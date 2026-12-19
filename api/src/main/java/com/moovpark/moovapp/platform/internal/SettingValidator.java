@@ -94,9 +94,9 @@ final class SettingValidator {
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);
             case "ai.daily_cap" -> integer(key, value, 1, 10_000);
             case "ai.daily_cap_zone" -> zoneId(key, value);
-            case "ai.cost_hint", "ai.cost_pronunciation", "ai.cost_code_debug", "ai.cost_buddy" -> integer(key, value, 0, 1_000);
+            case "ai.cost_hint", "ai.cost_code_debug", "ai.cost_buddy" -> integer(key, value, 1, 1_000);
+            case "ai.cost_pronunciation" -> integer(key, value, 0, 1_000);
             // K4c, K12 (V113): AI Buddy. Trần ngày của gói kèm Buddy; câu hỏi của em; file tải lên (trần 10485760 byte = trần Caddy 11MB của đường /buddy/upload); ảnh chụp (trần 2,5MB dưới trần chung 3MB của Caddy).
-            case "ai.buddy_included_daily_cap" -> integer(key, value, 1, 500);
             // Trần 300 theo hợp đồng ai-service (`BuddyRequest.question` tối đa 300 ký tự): lớn hơn thì AI từ chối cả lượt; câu hỏi nằm ở query string của đường tải file và ảnh nên cũng cần ngắn.
             case "ai.buddy_question_max_chars" -> integer(key, value, 20, 300);
             case "ai.buddy_upload_max_bytes" -> integer(key, value, 10_000, 10_485_760);

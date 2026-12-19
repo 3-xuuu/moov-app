@@ -55,7 +55,7 @@ class ProductAdminController {
 
         ProductService.ProductInput toInput() {
             return new ProductService.ProductInput(sku, kind, name.trim(), description == null || description.isBlank() ? null : description.trim(),
-                    durationMonths, priceVnd, listPriceVnd, priceUsdCents, active, sortOrder, courseIds, aiBuddyIncluded, aiBuddyDailyCap);
+                    durationMonths, priceVnd, listPriceVnd, priceUsdCents, active, sortOrder, courseIds);
         }
     }
 

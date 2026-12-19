@@ -30,7 +30,7 @@ import java.util.UUID;
 
 /**
  * "Hỏi Buddy" (Nhóm 11, K12): em hỏi một câu về dự án của mình ở bài Sân khấu Bé, Sân khấu Khối hay Xưởng App và AI Buddy góp ý. Mở rộng gợi ý H1: cùng đường {@link AiPipeline} (tính năng {@code BUDDY},
- * công tắc {@code ai.buddy_enabled}, phụ huynh cho phép, IP, giờ nghỉ, trần ngày, trừ {@code ai.cost_buddy} credit hay miễn khi khoá kèm AI Buddy, hoàn khi lỗi).
+ * công tắc {@code ai.buddy_enabled}, phụ huynh cho phép, IP, giờ nghỉ, trần ngày, trừ {@code ai.cost_buddy} credit, hoàn khi lỗi).
  *
  * <p>Ba nguồn của cùng một lượt ({@link Mode}): bản dự án ĐÃ LƯU trong app; file {@code .sb3} (Sân khấu Khối) hay {@code .aia} (Xưởng App) làm ngoài app, đọc trong bộ nhớ và KHÔNG lưu ở đâu
  * ({@link Sb3Inspector}, {@link AiaInspector}); ảnh chụp màn hình (setting {@code ai.buddy_image_enabled}, mặc định TẮT), vẽ lại để bỏ siêu dữ liệu, xoá ngay sau lượt, tính {@code ai.buddy_image_uses} lượt.</p>
@@ -96,7 +96,7 @@ class BuddyService {
     AiStudentController.AiBuddyView ask(HttpServletRequest request, Mode mode, UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String rawQuestion, String clientIp) {
         int uses = mode == Mode.IMAGE ? Math.max(1, settings.getInt("ai.buddy_image_uses")) : 1;
         int cost = settings.getInt("ai.cost_buddy") * uses;
-        AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "BUDDY", activityId, null, cost, clientIp, courseId, uses);
+        AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "BUDDY", activityId, null, cost, clientIp, uses);
         JsonNode stored = pipeline.replay(probe).orElse(null);
         if (stored == null) {
             String question = BuddyQuestions.clean(rawQuestion, settings.getInt("ai.buddy_question_max_chars"));
@@ -120,11 +120,11 @@ class BuddyService {
                 case FILE -> "Hỏi Buddy (dự án tải lên): ";
                 case IMAGE -> "Hỏi Buddy (ảnh chụp): ";
             };
-            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "BUDDY", activityId, label + question, cost, clientIp, courseId, uses);
+            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "BUDDY", activityId, label + question, cost, clientIp, uses);
             String answerLanguage = served.code() == null ? "vi" : served.code();
             stored = pipeline.run(ask, job(request, mode, studentId, centerId, courseId, activityId, requestId, question, answerLanguage, served.lang(), context));
         }
-        return new AiStudentController.AiBuddyView(requestId, stored.path("answer").asText(), wallets.balance(studentId), pipeline.buddyQuota(studentId, centerId, courseId).map(AiPipeline.BuddyQuota::left).orElse(null));
+        return new AiStudentController.AiBuddyView(requestId, stored.path("answer").asText(), wallets.balance(studentId), null);
     }
 
     private AiPipeline.Job<Prepared> job(HttpServletRequest request, Mode mode, UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String question,

@@ -122,6 +122,7 @@ class CodeDebugIT {
 
     @Test
     void anExplanationCostsCreditAndTheRequestIdMakesItIdempotent() throws Exception {
+        jdbc.update("UPDATE enrollments SET ai_buddy_included = true, ai_buddy_daily_cap = 30 WHERE student_id = ?", anna.studentId());
         setSwitch(true);
         UUID request = UUID.randomUUID();
         debug(anna, code, request, "print(1 +)", "SyntaxError: invalid syntax").andExpect(status().isOk())

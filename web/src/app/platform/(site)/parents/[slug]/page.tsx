@@ -276,12 +276,6 @@ async function CourseProductCard({ product, appBase, money }: { product: CenterS
             </p>
             {listPrice ? <p className="mt-1 text-xs font-bold text-site-green">{p('coursesSave', { amount: money(listPrice - product.priceVnd) })}</p> : null}
           </div>
-          {product.aiBuddyIncluded ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-site-text-2">
-              <SparkleIcon size={14} className="text-site-orange-edge" />
-              {p('coursesBuddy', { cap: product.aiBuddyDailyCap ?? 30 })}
-            </span>
-          ) : null}
         </div>
 
         {details.length > 0 ? (

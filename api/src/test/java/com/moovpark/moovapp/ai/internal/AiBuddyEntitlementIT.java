@@ -49,8 +49,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Quyền AI Buddy kèm gói (Nhóm 11, K4c) và đường HTTP của "Hỏi Buddy" (K12, {@link BuddyController}). Khoá thường: Buddy trừ {@code ai.cost_buddy} Kim cương, tính vào trần
- * {@code ai.daily_cap}. Khoá có quyền học kèm AI Buddy: 0 Kim cương, trần ngày RIÊNG (của gói hay {@code ai.buddy_included_daily_cap}) không dính {@code ai.daily_cap}.
+ * Tính phí AI Buddy cho cả khóa từng kèm gói (Nhóm 11, cập nhật 19/12) và đường HTTP của "Hỏi Buddy" (K12, {@link BuddyController}). Buddy trừ {@code ai.cost_buddy} Kim cương, tính vào trần
+ * {@code ai.daily_cap}. Quyền học từng kèm AI Buddy cũng dùng cùng giá và trần ngày.
  * Cổng AI là {@code FakeAiGateway} (test đặt {@code moovapp.ai.mode=fake}).
  */
 @SpringBootTest
@@ -147,50 +147,38 @@ class AiBuddyEntitlementIT {
         assertThat(balance()).isEqualTo(48);
     }
 
-    // ── Khoá kèm AI Buddy: miễn Kim cương, trần riêng ─────────────────────────
+    // ── Khoá từng kèm AI Buddy vẫn trừ Kim cương, dùng trần chung ────────────
 
     @Test
-    void anIncludedCourseIsFreeAndUsesItsOwnDailyCapIgnoringTheGeneralOne() throws Exception {
-        includeBuddy(2);
-        // Trần chung đặt 1: nếu quyền kèm gói vẫn dính nó thì lượt thứ hai đã bị chặn.
-        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.daily_cap'");
+    void aPreviouslyIncludedCourseSpendsDiamondsAndUsesTheGeneralDailyCap() throws Exception {
+        includeBuddy(30);
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'ai.daily_cap'");
 
-        aiStatus().andExpect(jsonPath("$.buddyIncluded").value(true)).andExpect(jsonPath("$.buddyDailyCap").value(2)).andExpect(jsonPath("$.buddyUsesLeft").value(2));
-        ask(anna, UUID.randomUUID(), "Lượt một").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(50)).andExpect(jsonPath("$.usesLeft").value(1));
-        ask(anna, UUID.randomUUID(), "Lượt hai").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(50)).andExpect(jsonPath("$.usesLeft").value(0));
-        assertThat(jdbc.queryForObject("SELECT coalesce(sum(credits), 0) FROM ai_requests WHERE feature = 'BUDDY'", Integer.class)).isZero();
+        aiStatus().andExpect(jsonPath("$.buddyIncluded").value(false)).andExpect(jsonPath("$.buddyDailyCap").doesNotExist()).andExpect(jsonPath("$.buddyUsesLeft").doesNotExist());
+        ask(anna, UUID.randomUUID(), "Lượt một").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(48)).andExpect(jsonPath("$.usesLeft").doesNotExist());
+        ask(anna, UUID.randomUUID(), "Lượt hai").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(46));
+        assertThat(jdbc.queryForObject("SELECT coalesce(sum(credits), 0) FROM ai_requests WHERE feature = 'BUDDY'", Integer.class)).isEqualTo(4);
 
-        // Hết trần riêng: bị chặn, không tốn gì, và trạng thái nói còn 0.
         ask(anna, UUID.randomUUID(), "Lượt ba").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_DAILY_CAP"));
-        assertThat(balance()).isEqualTo(50);
-        aiStatus().andExpect(jsonPath("$.buddyUsesLeft").value(0));
+        assertThat(balance()).isEqualTo(46);
     }
 
     @Test
-    void theDefaultCapComesFromTheSettingWhenTheProductDoesNotSetOne() throws Exception {
-        includeBuddy(null);
-        jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'ai.buddy_included_daily_cap'");
-        aiStatus().andExpect(jsonPath("$.buddyDailyCap").value(3)).andExpect(jsonPath("$.buddyUsesLeft").value(3));
-    }
-
-    @Test
-    void anAiFailureOnAnIncludedCourseGivesTheUseBackAndChargesNothing() throws Exception {
+    void anAiFailureRefundsDiamondsAndReturnsTheDailyTurn() throws Exception {
         includeBuddy(1);
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.daily_cap'");
         ask(anna, UUID.randomUUID(), "fake-fail em hỏi").andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("AI_FAILED"));
         assertThat(balance()).isEqualTo(50);
-        // Lượt hỏng đã trả lại hạn mức: lượt duy nhất của em hôm nay còn nguyên.
-        aiStatus().andExpect(jsonPath("$.buddyUsesLeft").value(1));
-        ask(anna, UUID.randomUUID(), "Lượt thật").andExpect(status().isOk());
+        ask(anna, UUID.randomUUID(), "Lượt thật").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(48));
     }
 
     @Test
-    void theSameRequestIdReplaysTheStoredAnswerWithoutUsingAnotherTurn() throws Exception {
+    void theSameRequestIdReplaysTheStoredAnswerWithoutChargingTwice() throws Exception {
         includeBuddy(5);
         UUID requestId = UUID.randomUUID();
-        String first = ask(anna, requestId, "Một câu hỏi").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        String again = ask(anna, requestId, "Một câu hỏi").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String first = ask(anna, requestId, "Một câu hỏi").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(48)).andReturn().getResponse().getContentAsString();
+        String again = ask(anna, requestId, "Một câu hỏi").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(48)).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(again).path("answer").asText()).isEqualTo(json.readTree(first).path("answer").asText());
-        assertThat(again).contains("\"usesLeft\":4");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_requests WHERE feature = 'BUDDY'", Integer.class)).isEqualTo(1);
     }
 
@@ -337,13 +325,14 @@ class AiBuddyEntitlementIT {
     }
 
     @Test
-    void aScreenshotOnAnIncludedCourseUsesSeveralOfTheDailyTurns() throws Exception {
+    void aScreenshotOnAPreviouslyIncludedCourseCostsSeveralTurns() throws Exception {
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.buddy_image_enabled'");
         includeBuddy(4);
-        upload("/image", project, "image", "man-hinh.png", "image/png", png(64, 48), "Xem giúp em").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(50)).andExpect(jsonPath("$.usesLeft").value(1));
+        jdbc.update("UPDATE platform_settings SET value = '4' WHERE key = 'ai.daily_cap'");
+        upload("/image", project, "image", "man-hinh.png", "image/png", png(64, 48), "Xem giúp em").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(44)).andExpect(jsonPath("$.usesLeft").doesNotExist());
         // Còn 1 lượt mà ảnh cần 3: bị chặn, và 1 lượt còn lại không bị mất.
         upload("/image", project, "image", "man-hinh.png", "image/png", png(64, 48), "Xem tiếp").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_DAILY_CAP"));
-        aiStatus().andExpect(jsonPath("$.buddyUsesLeft").value(1));
+        assertThat(balance()).isEqualTo(44);
     }
 
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
@@ -433,7 +422,6 @@ class AiBuddyEntitlementIT {
         defaults.put("ai.cooldown_seconds", "0");
         defaults.put("ai.daily_cap", "50");
         defaults.put("ai.cost_buddy", "2");
-        defaults.put("ai.buddy_included_daily_cap", "30");
         defaults.put("ai.ip_max_per_minute", "120");
         defaults.put("ai.buddy_uploads_per_hour", "20");
         defaults.put("ai.buddy_upload_max_bytes", "10485760");

@@ -29,14 +29,13 @@ test('chủ trung tâm đặt tài khoản nhận tiền và sản phẩm; phụ
   await dialog.getByText('Khoa hoc lap trinh thu').click();
   await dialog.getByLabel('Giá (đồng)').fill('599000');
   await dialog.getByLabel('Giá niêm yết (đồng, không bắt buộc)').fill('999000');
-  // K4c: ô trần ngày chỉ hiện khi gói kèm AI Buddy.
+  // Không còn tùy chọn AI Buddy miễn phí kèm sản phẩm.
   await expect(dialog.getByLabel('Trần lượt mỗi ngày (không bắt buộc)')).toHaveCount(0);
-  await dialog.getByLabel('Kèm AI Buddy').check();
-  await dialog.getByLabel('Trần lượt mỗi ngày (không bắt buộc)').fill('12');
+  await expect(dialog.getByLabel('Kèm AI Buddy')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByText('Đã lưu sản phẩm.')).toBeVisible();
   await expect(page.getByText('Sân khấu thử')).toBeVisible();
-  await expect(page.getByText('Kèm AI Buddy', { exact: true })).toBeVisible();
+  await expect(page.getByText('Kèm AI Buddy', { exact: true })).toHaveCount(0);
 
   // 3) Phụ huynh (không đăng nhập, trình duyệt khác) mua bằng chuyển khoản.
   const parentContext = await browser.newContext({ locale: 'vi-VN' });
@@ -44,7 +43,7 @@ test('chủ trung tâm đặt tài khoản nhận tiền và sản phẩm; phụ
   await parent.goto(`http://${center.slug}.app.localhost:3000/buy`);
   await expect(parent.getByRole('heading', { level: 1, name: 'Mua khoá học cho bé' })).toBeVisible();
   await expect(parent.getByText('Sân khấu thử').first()).toBeVisible();
-  await expect(parent.getByText('Kèm AI Buddy: không giới hạn, dùng hợp lý (tối đa 12 lượt mỗi ngày)')).toBeVisible();
+  await expect(parent.getByText('Kèm AI Buddy: không giới hạn, dùng hợp lý (tối đa 12 lượt mỗi ngày)')).toHaveCount(0);
   // Chưa điền gì: không gửi được, báo thiếu điều khoản.
   await parent.getByRole('button', { name: /^Chuyển khoản \d/ }).click();
   await expect(parent.getByText('Hãy đồng ý điều khoản để tiếp tục.')).toBeVisible();

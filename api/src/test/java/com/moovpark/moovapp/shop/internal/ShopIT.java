@@ -122,6 +122,19 @@ class ShopIT {
     }
 
     @Test
+    void aLegacyProductRequestCannotIncludeFreeAiTurns() throws Exception {
+        Map<String, Object> product = single("JR-BUDDY", courseJr, true);
+        product.put("aiBuddyIncluded", true);
+        product.put("aiBuddyDailyCap", 30);
+        createProduct("a", ownerA, product).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.aiBuddyIncluded").value(false))
+                .andExpect(jsonPath("$.aiBuddyDailyCap").doesNotExist());
+        assertThat(jdbc.queryForObject("SELECT ai_buddy_included FROM course_products WHERE sku = 'JR-BUDDY'", Boolean.class)).isFalse();
+        mvc.perform(get("/api/public/shop/products").header("X-Forwarded-Host", host("a")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].aiBuddyIncluded").value(false));
+    }
+
+    @Test
     void productRulesAreEnforced() throws Exception {
         createProduct("a", ownerA, single("JR-6", courseJr, true)).andExpect(status().isCreated());
         createProduct("a", ownerA, single("JR-6", courseStage, true)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SKU_TAKEN"));

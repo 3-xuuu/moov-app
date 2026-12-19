@@ -184,6 +184,7 @@ class AiIT {
 
     @Test
     void hintsNeedAWrongAttemptAndGoStepByStepEachStepCostingCredits() throws Exception {
+        jdbc.update("UPDATE enrollments SET ai_buddy_included = true, ai_buddy_daily_cap = 30 WHERE student_id = ?", anna.studentId());
         UUID request = UUID.randomUUID();
 
         attempt(fill, "{\"answers\":[\"went\"]}").andExpect(status().isOk()).andExpect(jsonPath("$.correct").value(false));

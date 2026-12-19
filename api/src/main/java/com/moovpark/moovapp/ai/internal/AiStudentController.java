@@ -84,7 +84,7 @@ class AiStudentController {
     record AiBuddyBody(@NotNull UUID requestId, @NotNull @Size(max = 1_000) String question) {
     }
 
-    /** @param balance AI Credit còn lại; @param usesLeft số lượt Buddy còn lại hôm nay khi khoá kèm AI Buddy, null với khoá thường (trừ Kim cương) */
+    /** @param balance AI Credit còn lại; @param usesLeft trường tương thích app cũ, luôn null vì Buddy tính Kim cương */
     record AiBuddyView(UUID requestId, String answer, int balance, Integer usesLeft) {
     }
 
@@ -135,22 +135,18 @@ class AiStudentController {
         this.clientIp = clientIp;
     }
 
-    /**
-     * Nút AI hiện hay ẩn, giá mỗi lượt, số dư. Không gọi AI. {@code courseId} (tuỳ chọn, query): khoá đang học, để biết khoá có kèm AI Buddy không (K4c) và còn bao nhiêu lượt Buddy hôm nay;
-     * bỏ trống hay khoá lạ thì {@code buddyIncluded} là false.
-     */
+    /** Nút AI hiện hay ẩn, giá mỗi lượt và số dư. Các trường quyền Buddy cũ luôn trả false/null để tương thích app cũ. */
     @GetMapping("/ai/status")
     AiStatusView status(@RequestParam(required = false) UUID courseId) {
         UUID studentId = currentStudent.requireId();
+        centerId();
         // Công tắc tổng đọc MỘT lần: các cờ từng tính năng luôn khớp nó (không có `enabled=true` mà `hintEnabled` lệch vì admin vừa đổi), và bớt hai câu SELECT.
         boolean master = pipeline.enabled();
-        UUID center = centerId();
-        java.util.Optional<AiPipeline.BuddyQuota> buddy = courseId == null ? java.util.Optional.empty() : pipeline.buddyQuota(studentId, center, courseId);
         boolean buddyOn = master && pipeline.featureOn("BUDDY");
         return new AiStatusView(master, master && pipeline.featureOn("HINT"), master && pipeline.featureOn("PRONUNCIATION"), parentSettings.rules(studentId).aiEnabled(), wallets.balance(studentId), settings.getInt("ai.cost_hint"),
                 settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"), settings.getInt("ai.audio_max_seconds"), master && pipeline.featureOn("CODE_DEBUG"), settings.getInt("ai.cost_code_debug"), settings.getInt("ai.cooldown_seconds"),
                 buddyOn, settings.getInt("ai.cost_buddy"), buddyOn && settings.getBoolean("ai.buddy_image_enabled"), settings.getInt("ai.buddy_image_uses"), settings.getInt("ai.buddy_question_max_chars"),
-                buddy.isPresent(), buddy.map(AiPipeline.BuddyQuota::left).orElse(null), buddy.map(AiPipeline.BuddyQuota::cap).orElse(null));
+                false, null, null);
     }
 
     /** Gợi ý em đã nhận cho bài tập này, để màn học hiện lại sau khi làm lại bài. */

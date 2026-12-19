@@ -73,15 +73,6 @@ export function useAiCodeDebug(courseId: string, activityId: string) {
   });
 }
 
-/**
- * Trạng thái AI kèm khoá đang học (`?courseId=`): chỉ lúc đó api mới nói khoá có kèm AI Buddy không (`buddyIncluded`, gói của em) và còn bao nhiêu lượt Buddy hôm nay
- * (`buddyUsesLeft`). Khoá khác key khác; mọi lượt dùng AI làm mới cả nhóm `AI_KEY`.
- */
-export function useAiBuddyStatus(courseId: string) {
-  const me = useStudentMe();
-  return useQuery({ queryKey: [...AI_KEY, 'status', courseId], queryFn: () => api.get<AiStatus>(`/api/student/ai/status?courseId=${courseId}`), enabled: !!me.data, staleTime: 30_000, retry: false });
-}
-
 /** Thứ em gửi kèm câu hỏi Buddy: file làm ngoài app (`.sb3`, `.aia`) hay ảnh chụp màn hình. Không có thì Buddy đọc bản dự án em ĐÃ LƯU trong app. */
 export type BuddyAttachment = { kind: 'file' | 'image'; file: File };
 

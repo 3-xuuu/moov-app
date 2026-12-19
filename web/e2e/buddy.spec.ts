@@ -137,7 +137,7 @@ test('Hỏi Buddy: khoá thường trừ Kim cương mỗi câu, câu trả lờ
   });
 });
 
-test('Hỏi Buddy: khoá kèm gói AI Buddy không trừ Kim cương và đếm lượt trong ngày (K4c, K12)', async ({ page, browser }) => {
+test('Hỏi Buddy: khoá từng kèm AI Buddy vẫn trừ Kim cương (K12)', async ({ page, browser }) => {
   test.setTimeout(180_000);
   await withBuddy(async () => {
     const { center, student, home } = await studentWithCourse(page, browser, 0, false, false, false, false, false, false, true);
@@ -147,11 +147,11 @@ test('Hỏi Buddy: khoá kèm gói AI Buddy không trừ Kim cương và đếm 
 
     await student.getByRole('button', { name: 'Hỏi Buddy' }).click();
     const sheet = student.getByRole('dialog', { name: 'Hỏi Buddy' });
-    await expect(sheet.getByText('Gói của em có Buddy · hôm nay còn 3 lượt')).toBeVisible();
+    await expect(sheet.getByText('Mỗi câu hỏi trừ 2 Kim cương · em còn 10')).toBeVisible();
     await sheet.getByLabel('Câu hỏi của em').fill('Em nên thêm khối nào?');
-    await sheet.getByRole('button', { name: 'Hỏi Buddy', exact: true }).click();
+    await sheet.getByRole('button', { name: /Hỏi Buddy · 2/ }).click();
     await expect(sheet.getByText('Buddy trả lời')).toBeVisible();
-    await expect(sheet.getByText('Gói của em có Buddy · hôm nay còn 2 lượt')).toBeVisible();
+    await expect(sheet.getByText('Mỗi câu hỏi trừ 2 Kim cương · em còn 8')).toBeVisible();
     // Esc đóng tờ, mở lại vẫn còn lượt hỏi đáp trong lần làm bài này.
     await student.keyboard.press('Escape');
     await expect(sheet).toBeHidden();

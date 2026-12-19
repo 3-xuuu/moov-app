@@ -3439,7 +3439,8 @@
         "dailyCapHint": "Abuse limit; blocked requests cost no credit.",
         "audioSeconds": "Length of one reading (seconds)",
         "audioSecondsHint": "At most 15 seconds, the AI gateway limit.",
-        "costCodeDebug": "Price of one AI code-debug request (Diamonds)"
+        "costCodeDebug": "Price of one AI code-debug request (Diamonds)",
+        "costBuddy": "Diamonds per Buddy question"
       },
       "aiRevenue": {
         "title": "Diamond packs",

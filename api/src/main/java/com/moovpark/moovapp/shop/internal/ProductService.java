@@ -40,15 +40,15 @@ class ProductService {
     }
 
     record ProductInput(String sku, String kind, String name, String description, int durationMonths, long priceVnd, Long listPriceVnd,
-                        Integer priceUsdCents, boolean active, int sortOrder, List<UUID> courseIds, boolean aiBuddyIncluded, Integer aiBuddyDailyCap) {
+                        Integer priceUsdCents, boolean active, int sortOrder, List<UUID> courseIds) {
     }
 
     private record Row(UUID id, String sku, String kind, String name, String description, int durationMonths, long priceVnd, Long listPriceVnd,
-                       Integer priceUsdCents, boolean active, int sortOrder, boolean aiBuddyIncluded, Integer aiBuddyDailyCap) {
+                       Integer priceUsdCents, boolean active, int sortOrder) {
     }
 
     private static final String COLUMNS =
-            "id, sku, kind, name, description, duration_months, price_vnd, list_price_vnd, price_usd_cents, active, sort_order, ai_buddy_included, ai_buddy_daily_cap";
+            "id, sku, kind, name, description, duration_months, price_vnd, list_price_vnd, price_usd_cents, active, sort_order";
 
     private final JdbcClient jdbc;
     private final CenterStatusGuard centerStatus;
@@ -62,14 +62,6 @@ class ProductService {
         this.catalog = catalog;
         this.settings = settings;
         this.audit = audit;
-    }
-
-    /** Trần lượt AI Buddy mỗi ngày phụ huynh thấy ở trang bán: của sản phẩm, không thì setting {@code ai.buddy_included_daily_cap}; null khi gói không kèm AI Buddy. */
-    Integer buddyDailyCap(ShopProductView product) {
-        if (!product.aiBuddyIncluded()) {
-            return null;
-        }
-        return product.aiBuddyDailyCap() != null ? product.aiBuddyDailyCap() : settings.getInt("ai.buddy_included_daily_cap");
     }
 
     /** Sản phẩm phụ huynh có thể mua ngay: đang bán và mọi khoá của nó còn dùng được (không lưu trữ, không bị gỡ). */
@@ -176,10 +168,6 @@ class ProductService {
         if (in.priceUsdCents() != null && (in.priceUsdCents() < 100 || in.priceUsdCents() > 10_000_000)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PRICE", "Giá USD từ 1 đến 100.000 USD.");
         }
-        // Trần ngày chỉ có nghĩa khi gói kèm AI Buddy.
-        if (in.aiBuddyDailyCap() != null && (!in.aiBuddyIncluded() || in.aiBuddyDailyCap() < 1 || in.aiBuddyDailyCap() > 500)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_BUDDY_CAP", "Trần lượt AI Buddy mỗi ngày từ 1 đến 500 và chỉ đặt khi gói kèm AI Buddy.");
-        }
         List<UUID> courseIds = in.courseIds();
         if (courseIds == null || new HashSet<>(courseIds).size() != courseIds.size()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_COURSES", "Danh sách khoá không được rỗng hay trùng.");
@@ -214,8 +202,8 @@ class ProductService {
         p.put("usd", in.priceUsdCents());
         p.put("active", in.active());
         p.put("sort", in.sortOrder());
-        p.put("buddy", in.aiBuddyIncluded());
-        p.put("buddyCap", in.aiBuddyIncluded() ? in.aiBuddyDailyCap() : null);
+        p.put("buddy", false);
+        p.put("buddyCap", null);
         return p;
     }
 
@@ -227,7 +215,7 @@ class ProductService {
         payload.put("durationMonths", in.durationMonths());
         payload.put("active", in.active());
         payload.put("courses", in.courseIds().size());
-        payload.put("aiBuddyIncluded", in.aiBuddyIncluded());
+        payload.put("aiBuddyIncluded", false);
         return payload;
     }
 
@@ -250,13 +238,12 @@ class ProductService {
         Map<UUID, String> titles = catalog.titles(items.values().stream().flatMap(List::stream).distinct().toList());
         return rows.stream().map(r -> new ShopProductView(r.id(), r.sku(), r.kind(), r.name(), r.description(), r.durationMonths(), r.priceVnd(),
                 r.listPriceVnd(), r.priceUsdCents(), r.active(), r.sortOrder(),
-                items.getOrDefault(r.id(), List.of()).stream().map(c -> new ShopCourseRef(c, titles.get(c))).toList(), r.aiBuddyIncluded(), r.aiBuddyDailyCap())).toList();
+                items.getOrDefault(r.id(), List.of()).stream().map(c -> new ShopCourseRef(c, titles.get(c))).toList(), false, null)).toList();
     }
 
     private static Row mapRow(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
         return new Row(rs.getObject("id", UUID.class), rs.getString("sku"), rs.getString("kind"), rs.getString("name"), rs.getString("description"),
                 rs.getInt("duration_months"), rs.getLong("price_vnd"), (Long) rs.getObject("list_price_vnd"),
-                (Integer) rs.getObject("price_usd_cents"), rs.getBoolean("active"), rs.getInt("sort_order"), rs.getBoolean("ai_buddy_included"),
-                (Integer) rs.getObject("ai_buddy_daily_cap"));
+                (Integer) rs.getObject("price_usd_cents"), rs.getBoolean("active"), rs.getInt("sort_order"));
     }
 }

@@ -23,7 +23,7 @@ Gói bán:
 
 | Gói | Gồm | Giá niêm yết | Giá bán | Thời hạn |
 |---|---|---|---|---|
-| Đơn lẻ | 1 khoá (24 đơn vị), đổi ngôn ngữ học, AI Coding Buddy "không giới hạn" | 999.000đ | 599.000đ | 6 tháng (đặc tả ghi 180 ngày) |
+| Đơn lẻ | 1 khoá (24 đơn vị), đổi ngôn ngữ học, AI Coding Buddy (tính Kim cương) | 999.000đ | 599.000đ | 6 tháng (đặc tả ghi 180 ngày) |
 | Combo | Cả 3 khoá (60 dự án, 6 thi thử, 3 chứng chỉ, 3 portfolio), tặng quyền dự MoovPark Hackathon | 2.997.000đ | 1.650.000đ | 12 tháng (365 ngày) |
 
 **PDF bị thiếu nội dung:** trang 1 dừng ở câu "…sang các ngôn ngữ khác:" của mục 2, trang 2 nhảy sang mục 4. Bảng của mục 2 và toàn bộ mục 3 không có trong file (lỗi khi xuất PDF). Plan này suy ra khung 20 + 2 + 1 + 1 từ mục 1 và mục 5. Cần xin bản đủ (mục 8, câu 1).
@@ -42,7 +42,7 @@ Kiểm code `main` ngày 10/12 (migration tới V94).
 | Dữ liệu song ngữ, master tiếng Anh, AI dịch | Có: `*_texts` (V83), em chọn ngôn ngữ học (V84), AI dịch thêm ngôn ngữ vào cùng khoá. | **AI dịch bỏ qua ba loại bài dự án** (`BLOCK_STAGE`, `BLOCK_JR`, `APP_BUILDER` không nằm trong `TRANSLATE_TYPES`): đề và lời giải thích của chính bài dự án sẽ giữ chữ gốc. AI sinh bài cũng không sinh `BLOCK_STAGE`, `BLOCK_JR`. Quy ước soạn tiếng Anh trước. Giọng đọc theo ngôn ngữ. |
 | Đọc to hướng dẫn và câu thi thử cho bé 5–7 tuổi | Không có. `speechSynthesis` chỉ dùng ở bài SPEAKING (cứng `en-US`) và thành phần TextToSpeech của Xưởng App. | Toàn bộ. |
 | AI Debug: tải `.sb3`, `.aia`, ảnh chụp khối lệnh | `CODE_DEBUG` chỉ cho `CODE_TEXT`, nhận chữ, chờ ai-service. Gợi ý dự án H1 (V93) gửi tóm tắt khối, mặc định tắt. | Tải file, đọc ảnh, gợi ý cho cả ba công cụ khối. |
-| AI Coding Buddy "không giới hạn" | Mọi lượt AI trừ Kim cương, có trần ngày và thời gian chờ. | Quyền AI đi kèm gói. |
+| AI Coding Buddy (tính Kim cương) | Mọi lượt AI trừ Kim cương, có trần ngày và thời gian chờ. | Tính Kim cương theo mục 3.7 (19/12). |
 | Scratch GUI đổi ngôn ngữ khối | TurboWarp tự host trong iframe. Chỉ cho extension `pen` và `music` (`Sb3Inspector`). Không menu, không mạng. | Extension `text2speech`, `translate` (bài B8, B10), `videoSensing` (B19; đã chốt đổi đề, không làm). Đổi ngôn ngữ khối theo ngôn ngữ học (cần kiểm bản vá). |
 | Linh kiện App Inventor cho 20 bài | Xưởng App: Button, Label, Image, TextBox, Arrangement, Sound, Timer, ShakeSensor, Slider, CheckBox, Notifier, TextToSpeech, TinyDB, Canvas, ImageSprite, Ball, tối đa 5 màn, thủ tục, danh sách, số ngẫu nhiên. Cài app dạng PWA. | AccelerometerSensor (B13), OrientationSensor và Pedometer (B9), SpeechRecognizer và dịch (B8), BarcodeScanner và LocationSensor (B19). Không xuất được `.apk` (B2). |
 | Dự án tốt nghiệp, portfolio | `app_publications` (link riêng cho app, cần PIN phụ huynh). Trưng bày chỉ trong trung tâm, giáo viên duyệt. | Kiểu dự án tốt nghiệp, người chấm, trang hiện dự án công khai. Link chơi Sân khấu Khối và Sân khấu Bé ngoài app. |
@@ -97,7 +97,7 @@ Hoàn tiền (**chốt**: không hoàn tiền):
 - Trang bán và điều khoản ghi rõ "không hoàn tiền". Học thử miễn phí là cách để phụ huynh xem trước. Cần luật sư xem câu chữ.
 - Vẫn cần thao tác xử lý sự cố cho người bán: huỷ đơn chưa trả, ghi chú đơn trả hai lần hay trả sai số tiền. Hoàn tiền cho các ca đó người bán tự làm ngoài hệ thống.
 
-AI Coding Buddy (**chốt**: 30 lượt mỗi ngày): xem mục 3.7.
+AI Coding Buddy tính phí Kim cương theo mục 3.7 (cập nhật 19/12).
 
 ### 3.3. Thanh toán và mã kích hoạt tự động (chốt 10/12)
 
@@ -259,12 +259,12 @@ Quản trị: trung tâm cấp chứng chỉ (OWNER) và Moov admin tìm, xem, t
 
 ### 3.7. AI Coding Buddy và AI Debug
 
-Quyền kèm gói:
+**Cập nhật 19/12/2026 (chủ dự án chốt):** bỏ 30 lượt AI miễn phí kèm khoá, áp dụng cả quyền học đã cấp.
 
-- Enrollment tạo từ sản phẩm mang cờ `ai_buddy_included`. Khi đó `AiPipeline` không trừ Kim cương cho gợi ý, debug và Buddy **trong khoá đó**.
-- Vẫn qua công tắc AI và quyền "phụ huynh cho dùng AI".
-- **Chốt:** trần ngày "dùng hợp lý" là 30 lượt mỗi ngày mỗi em, đặt bằng setting (trung tâm đặt riêng cho sản phẩm của mình qua `ai_buddy_daily_cap`).
-- Trang bán ghi "không giới hạn (dùng hợp lý, 30 lượt mỗi ngày)".
+- Gợi ý, tìm lỗi mã và hỏi Buddy đều trừ Kim cương theo giá cấu hình (tối thiểu 1 Kim cương). Giá mặc định lần lượt là 1, 2, 2.
+- Dùng trần ngày chung `ai.daily_cap`, vẫn qua công tắc AI và quyền phụ huynh.
+- Lượt lỗi hoàn Kim cương, gửi lại cùng mã yêu cầu chỉ tính tiền một lần.
+- Trang bán và cấu hình sản phẩm không còn quyền AI miễn phí. Lịch sử đơn và quyền học cũ vẫn được giữ.
 
 Thứ tự làm:
 
@@ -392,6 +392,8 @@ Cách làm giữ như các nhóm trước: api rồi UI. Màn chưa có frame th
 ### Tiến độ
 
 Chỉ ghi việc đã xong và đã kiểm tra.
+
+**19/12 (V132):** bỏ lượt AI miễn phí kèm gói, kể cả quyền học cũ. Gợi ý/Buddy/tìm lỗi mã tính phí theo cấu hình, dùng trần chung. API xanh 121 test liên quan; web lint, typecheck và build Webpack xanh. E2E cập nhật, chưa chạy vì stack dev chưa bật. Chưa deploy.
 
 > **Tổng kết 11/12 (commit `3cf9554`, chưa push, chưa deploy):** K0–K11 và phần code của K8, K9a, K9, K9b đã xong; full api test 0 lỗi (30m30s), web `lint`/`typecheck`/`build` xanh. Các dòng "chưa commit" bên dưới là ghi tại lúc làm, nay đã commit. K4c/K12 mới xong api, chưa có web. Gói TurboWarp mới đã dựng nhưng CHƯA tải lên bucket.
 
@@ -563,7 +565,7 @@ Số migration ở trên là dự kiến, lấy số kế tiếp lúc làm.
 | 12 | Thử thách chặng | Có |
 | 13 | Chấm dự án tốt nghiệp, điều kiện chứng chỉ | Giáo viên của trung tâm bán khoá, 3 ngày làm việc; chứng chỉ cần thi đạt VÀ dự án được duyệt |
 | 14 | Trang xác thực | Phụ huynh chọn tên hiện và có hiện dự án không; không index |
-| 15 | AI Coding Buddy | 30 lượt mỗi ngày, không trừ Kim cương trong khoá có gói |
+| 15 | AI Coding Buddy | Tính Kim cương theo mục 3.7 (19/12) |
 | 16 | Bài B2 App (APK) | Đổi thành cài app PWA |
 | 17 | Bài cần camera, giọng nói, vị trí | Giữ App B8, B9, B19 (phụ huynh bật); thay Scratch B19 bằng game bàn phím |
 | 18 | Kênh Parent Pulse | Chỉ email, không Zalo |
@@ -583,7 +585,7 @@ Api:
 - `ExamGatingIT`: `EXAM_LOCKED`; bốc đề; giờ chờ giữa các lần; tính lần cao nhất; phần thực hành trong đề `CERT`.
 - `CertificateIT`: cấp khi đủ hai điều kiện, mã duy nhất, thu hồi, trang xác thực không lộ dữ liệu riêng.
 - `ParentPulseIT`: sự kiện, gộp thư, ngôn ngữ, token link hết hạn, không gửi khi phụ huynh chưa đồng ý.
-- `AiBuddyEntitlementIT`: không trừ Kim cương trong khoá có gói, có trần ngày.
+- `AiBuddyEntitlementIT`: trừ Kim cương và dùng trần ngày chung kể cả khoá từng kèm gói (cập nhật 19/12).
 - `ModularityTests`. `npm run gen:api` khi đổi DTO.
 
 Web:

@@ -64,7 +64,7 @@ class HintService {
      */
     AiStudentController.AiHintView hint(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, int step, String clientIp) {
         int cost = settings.getInt("ai.cost_hint");
-        AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "HINT", activityId, null, cost, clientIp, courseId);
+        AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "HINT", activityId, null, cost, clientIp);
         JsonNode stored = pipeline.replay(probe).orElse(null);
         if (stored == null) {
             stored = pipeline.run(withSummary(probe, validate(studentId, centerId, courseId, activityId, step)), job(studentId, centerId, activityId, requestId, step, courseId));

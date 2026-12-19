@@ -2,8 +2,6 @@ package com.moovpark.moovapp.ai.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.aicredit.AiWallets;
-import com.moovpark.moovapp.center.CenterLookup;
-import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -38,9 +36,7 @@ import java.util.UUID;
  * Lượt bị chặn ở bước 1 đến 5 hay hết credit (6) vẫn ghi nhật ký, 0 credit, và KHÔNG ăn hạn mức (trả lại các lượt đã giữ). Lỗi đầu vào của chính lượt ({@code prepare}
  * ném) cũng trả hạn mức và không ghi nhật ký: đó là request sai, không phải một lượt dùng AI.
  *
- * <p>Khoá có quyền học kèm AI Buddy ({@code enrollments.ai_buddy_included}, K4c; chỉ lượt có {@link Ask#courseId}: gợi ý, tìm lỗi mã, Buddy): bước 1 đến 4 giữ nguyên; bước 5 dùng trần riêng
- * {@code ai.buddy_included_daily_cap} (hay trần của gói) thay {@code ai.daily_cap}; bước 6 ghi lượt với 0 credit và KHÔNG gọi {@link AiWallets#charge}, nên lỗi AI cũng không có gì để hoàn
- * ({@code refundFailed} chỉ hoàn số credit đã ghi trên dòng): sổ credit không có dòng nào cho lượt đó, và gửi lại cùng {@code requestId} vẫn trả đúng kết quả cũ.</p>
+ * Từ 19/12, gợi ý, tìm lỗi mã và Buddy đều trừ Kim cương theo giá cấu hình và dùng trần ngày chung, kể cả khoá từng kèm AI Buddy.
  */
 @Service
 class AiPipeline {
@@ -74,29 +70,19 @@ class AiPipeline {
     /**
      * @param feature HINT, PRONUNCIATION, CODE_DEBUG hoặc BUDDY; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc, câu hỏi Buddy), không có câu trả lời hay giọng nói của em
      * @param cost credit mỗi lượt (0 là miễn phí); @param clientIp IP người dùng ({@code ClientIp.of}, đã gộp IPv6 về /64)
-     * @param courseId khoá của lượt (gợi ý, tìm lỗi mã, Buddy; null với chấm phát âm): quyền học của khoá kèm AI Buddy (K4c) thì lượt KHÔNG trừ credit và tính vào trần ngày riêng
-     *                 ({@code ai.buddy_included_daily_cap}, không dính {@code ai.daily_cap})
      * @param uses số lượt hạn mức lượt này tính (1; ảnh chụp của Buddy là {@code ai.buddy_image_uses})
      */
-    record Ask(UUID studentId, UUID centerId, UUID requestId, String feature, UUID activityId, String summary, int cost, String clientIp, UUID courseId, int uses) {
+    record Ask(UUID studentId, UUID centerId, UUID requestId, String feature, UUID activityId, String summary, int cost, String clientIp, int uses) {
 
         /** Lượt không gắn khoá (chấm phát âm). */
         Ask(UUID studentId, UUID centerId, UUID requestId, String feature, UUID activityId, String summary, int cost, String clientIp) {
-            this(studentId, centerId, requestId, feature, activityId, summary, cost, clientIp, null, 1);
-        }
-
-        /** Lượt của một khoá, tính một lượt hạn mức. */
-        Ask(UUID studentId, UUID centerId, UUID requestId, String feature, UUID activityId, String summary, int cost, String clientIp, UUID courseId) {
-            this(studentId, centerId, requestId, feature, activityId, summary, cost, clientIp, courseId, 1);
+            this(studentId, centerId, requestId, feature, activityId, summary, cost, clientIp, 1);
         }
 
         Ask withSummary(String newSummary) {
-            return new Ask(studentId, centerId, requestId, feature, activityId, newSummary, cost, clientIp, courseId, uses);
+            return new Ask(studentId, centerId, requestId, feature, activityId, newSummary, cost, clientIp, uses);
         }
 
-        Ask withCost(int newCost) {
-            return new Ask(studentId, centerId, requestId, feature, activityId, summary, newCost, clientIp, courseId, uses);
-        }
     }
 
     /** Một loại lượt AI. {@code prepare}: kiểm tra và đọc đầu vào sau bước 5, trước khi trừ credit. {@code finish}: trong transaction ghi DONE. */
@@ -118,21 +104,17 @@ class AiPipeline {
     private final AiGateway gateway;
     private final AiIpGuard ipGuard;
     private final RateLimiter limiter;
-    private final CenterLookup centers;
     private final AiWallets wallets;
     private final AiRequestStore store;
     private final TransactionTemplate tx;
-    private final StudentEnrollments enrollments;
 
-    AiPipeline(PlatformSettings settings, ParentSettings parents, AiGateway gateway, AiIpGuard ipGuard, RateLimiter limiter, CenterLookup centers, AiWallets wallets,
-               AiRequestStore store, TransactionTemplate tx, StudentEnrollments enrollments) {
-        this.enrollments = enrollments;
+    AiPipeline(PlatformSettings settings, ParentSettings parents, AiGateway gateway, AiIpGuard ipGuard, RateLimiter limiter, AiWallets wallets,
+               AiRequestStore store, TransactionTemplate tx) {
         this.settings = settings;
         this.parents = parents;
         this.gateway = gateway;
         this.ipGuard = ipGuard;
         this.limiter = limiter;
-        this.centers = centers;
         this.wallets = wallets;
         this.store = store;
         this.tx = tx;
@@ -195,28 +177,7 @@ class AiPipeline {
         };
     }
 
-    /** Gói AI Buddy của khoá (K4c): trần ngày riêng của quyền học này. Còn hạn và có cờ thì mới có; rỗng là khoá thường (trừ credit, trần {@code ai.daily_cap}). */
-    private record Included(int cap) {
-    }
-
-    private Optional<Included> included(Ask ask) {
-        if (ask.courseId() == null) {
-            return Optional.empty();
-        }
-        return enrollments.find(ask.studentId(), ask.centerId(), ask.courseId())
-                .filter(e -> e.aiBuddyIncluded() && e.activeAt(java.time.Instant.now()))
-                .map(e -> new Included(e.aiBuddyDailyCap() != null ? e.aiBuddyDailyCap() : settings.getInt("ai.buddy_included_daily_cap")));
-    }
-
-    private String dayKey(Ask ask, String prefix) {
-        return RateLimiter.key(prefix, ask.studentId() + ":" + ask.centerId() + ":" + LocalDate.now(centers.learningSettings(ask.centerId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm.")).zone()));
-    }
-
-    /**
-     * Khoá trần lượt AI mỗi ngày của em, CHUNG mọi trung tâm (V114): "ngày" theo {@code ai.daily_cap_zone}, không theo múi giờ từng trung tâm (nếu không em đổi
-     * trung tâm quanh nửa đêm để dùng hai lần trần). Trần Buddy theo gói của khoá học vẫn tính theo trung tâm: {@link #dayKey}.
-     */
+    /** Khoá trần lượt AI mỗi ngày của em, chung mọi trung tâm (V114), theo múi giờ ai.daily_cap_zone. */
     private String globalDayKey(Ask ask) {
         return RateLimiter.key("ai-day", ask.studentId() + ":" + globalToday(settings));
     }
@@ -235,21 +196,8 @@ class AiPipeline {
         return LocalDate.now(zone);
     }
 
-    /** @param cap trần lượt mỗi ngày của quyền học này; @param left số lượt còn lại hôm nay (không tính thêm lượt nào) */
-    record BuddyQuota(int cap, int left) {
-    }
-
-    /** Khoá có kèm AI Buddy (K4c) và trần, số lượt còn lại hôm nay của em; rỗng với khoá thường (trừ Kim cương, trần {@code ai.daily_cap}). */
-    Optional<BuddyQuota> buddyQuota(UUID studentId, UUID centerId, UUID courseId) {
-        Ask probe = new Ask(studentId, centerId, null, "BUDDY", null, null, 0, null, courseId);
-        return included(probe).map(inc -> new BuddyQuota(inc.cap(), Math.max(0, inc.cap() - limiter.used(dayKey(probe, "ai-day-buddy"), Duration.ofHours(26)))));
-    }
-
     /** @return kết quả đã lưu (kèm {@code finish}) */
-    <P> JsonNode run(Ask requested, Job<P> job) {
-        // Khoá kèm AI Buddy (K4c): lượt miễn credit và đếm vào trần ngày RIÊNG. Mọi bước 1 đến 4 vẫn áp dụng; chỉ bước 5 (trần) và 6 (trừ credit) đổi.
-        Optional<Included> included = included(requested);
-        Ask ask = included.isPresent() ? requested.withCost(0) : requested;
+    <P> JsonNode run(Ask ask, Job<P> job) {
         // 1. Công tắc toàn hệ thống và công tắc của tính năng này.
         if (!enabled(ask.feature())) {
             throw blocked(ask, Block.AI_OFF);
@@ -273,34 +221,19 @@ class AiPipeline {
             }
             held.add(key);
         }
-        // 5. Trần mỗi ngày. Khoá có ngày (múi giờ trung tâm) nên sang ngày mới là bộ đếm mới; cửa sổ 26 giờ chỉ để dòng đếm tự hết hạn.
-        if (included.isPresent()) {
-            // Gói AI Buddy: bộ đếm riêng, một lượt ảnh chụp tính `uses` lượt. Lượt vượt trần trả lại cả phần vừa tính (khác bộ đếm thường: ở đó lượt bị chặn vẫn nằm trong bộ đếm).
-            String buddyKey = dayKey(ask, "ai-day-buddy");
-            List<String> taken = new ArrayList<>();
-            for (int i = 0; i < Math.max(1, ask.uses()); i++) {
-                taken.add(buddyKey);
-                if (!limiter.tryAcquire(buddyKey, included.get().cap(), Duration.ofHours(26))) {
-                    release(taken);
-                    release(held);
-                    throw blocked(ask, Block.DAILY_CAP);
-                }
+        // 5. Trần mỗi ngày. Khoá có ngày theo múi giờ chung; cửa sổ 26 giờ để bộ đếm tự hết hạn.
+        String dayKey = globalDayKey(ask);
+        int cap = settings.getInt("ai.daily_cap");
+        List<String> taken = new ArrayList<>();
+        for (int i = 0; i < Math.max(1, ask.uses()); i++) {
+            if (!limiter.tryAcquire(dayKey, cap, Duration.ofHours(26))) {
+                release(taken);
+                release(held);
+                throw blocked(ask, Block.DAILY_CAP);
             }
-            held.addAll(taken);
-        } else {
-            String dayKey = globalDayKey(ask);
-            int cap = settings.getInt("ai.daily_cap");
-            List<String> taken = new ArrayList<>();
-            for (int i = 0; i < Math.max(1, ask.uses()); i++) {
-                if (!limiter.tryAcquire(dayKey, cap, Duration.ofHours(26))) {
-                    release(taken);
-                    release(held);
-                    throw blocked(ask, Block.DAILY_CAP);
-                }
-                taken.add(dayKey);
-            }
-            held.addAll(taken);
+            taken.add(dayKey);
         }
+        held.addAll(taken);
 
         P prepared;
         try {

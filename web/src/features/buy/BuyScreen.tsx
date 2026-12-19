@@ -144,7 +144,6 @@ export function BuyScreen() {
                     {p.kind === 'COMBO' && (p.courses ?? []).length > 0 ? ` · ${t('product.includes', { courses: (p.courses ?? []).join(', ') })}` : ''}
                   </span>
                   {p.description ? <span className={`mt-1 block text-sm ${on ? 'text-white/90' : 'text-site-text-2'}`}>{p.description}</span> : null}
-                  {p.aiBuddyIncluded && p.aiBuddyDailyCap ? <span className={`mt-1 block text-sm font-semibold ${on ? 'text-white' : 'text-site-navy'}`}>{t('product.buddy', { cap: p.aiBuddyDailyCap })}</span> : null}
                 </span>
                 <span className="num flex-none text-right text-lg font-bold">
                   {priceLabel(p, null)}

@@ -3439,7 +3439,8 @@
         "dailyCapHint": "Chặn lạm dụng; lượt bị chặn không trừ credit.",
         "audioSeconds": "Độ dài một lần đọc (giây)",
         "audioSecondsHint": "Tối đa 15 giây theo cổng AI.",
-        "costCodeDebug": "Giá một lần AI tìm lỗi mã (Kim cương)"
+        "costCodeDebug": "Giá một lần AI tìm lỗi mã (Kim cương)",
+        "costBuddy": "Kim cương mỗi câu hỏi Buddy"
       },
       "aiRevenue": {
         "title": "Gói Kim cương",

@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { ApiError } from '@/shared/api/http';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { useAiBuddy, useAiBuddyStatus, type BuddyAttachment } from '@/features/student/ui/ai/ai';
+import { useAiBuddy, useAiStatus, type BuddyAttachment } from '@/features/student/ui/ai/ai';
 import { BTN_NAVY, FOCUS, KID_INPUT } from '@/features/student/ui/hub/styles';
 import { ChatIcon, CloseIcon } from '../story/guideIcons';
 
@@ -17,13 +17,13 @@ type Turn = { question: string; answer: string };
 /**
  * "Hỏi Buddy" (K12): nút cạnh bóng đèn Gợi ý ở bài dự án (Sân khấu Bé, Sân khấu Khối, Xưởng App), mở một tờ hỏi đáp (hộp `<dialog>` gốc như tờ Gợi ý). Buddy đọc bản dự án em ĐÃ LƯU trong app
  * (tự lưu sau ít giây); em có thể gửi thêm file làm ngoài app (`.sb3`, `.aia`) hay ảnh chụp màn hình khi trung tâm nền tảng bật. Api tóm tắt CẤU TRÚC khối, không lưu file, không đưa lời giải.
- * Ẩn hẳn khi Buddy hay AI chưa bật hoặc phụ huynh không cho dùng. Khoá có kèm AI Buddy thì không trừ Kim cương mà đếm lượt trong ngày; khoá thường trừ Kim cương mỗi câu.
+ * Ẩn hẳn khi Buddy hay AI chưa bật hoặc phụ huynh không cho dùng. Mỗi câu hỏi trừ Kim cương theo giá cấu hình.
  * Các lượt hỏi đáp giữ trong lần làm bài này (api cũng đưa 2 lượt gần nhất cho Buddy để trả lời nối tiếp).
  */
 export function BuddyButton({ courseId, activityId, type }: { courseId: string; activityId: string; type: BuddyKind }) {
   const t = useTranslations('student.ai.buddy');
   const errorText = useErrorMessage();
-  const status = useAiBuddyStatus(courseId);
+  const status = useAiStatus();
   const ask = useAiBuddy(courseId, activityId);
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -52,16 +52,14 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
 
   const ext = FILE_EXT[type];
   const imageOn = !!s.buddyImageEnabled;
-  const included = !!s.buddyIncluded;
   const maxChars = s.buddyQuestionMaxChars ?? 300;
   const uses = attachment?.kind === 'image' ? Math.max(1, s.buddyImageUses ?? 1) : 1;
   const cost = s.buddyCost * uses;
   const balance = s.balance ?? 0;
-  const noUses = included && (s.buddyUsesLeft ?? 0) < uses;
-  const noCredit = !included && balance < cost;
+  const noCredit = balance < cost;
   const accept = [ext, imageOn ? 'image/png,image/jpeg' : null].filter(Boolean).join(',');
   const canAttach = accept !== '';
-  const canSend = question.trim().length > 0 && !ask.isPending && !noUses && !noCredit;
+  const canSend = question.trim().length > 0 && !ask.isPending && !noCredit;
 
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -136,7 +134,7 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
               </button>
             </div>
             <p className="text-[15px] text-site-text-2">{t('intro')}</p>
-            <p className="text-[15px] font-medium text-site-ink">{included ? t('included', { left: s.buddyUsesLeft ?? 0 }) : t('perAsk', { cost: s.buddyCost, balance })}</p>
+            <p className="text-[15px] font-medium text-site-ink">{t('perAsk', { cost, balance })}</p>
 
             {turns.length > 0 ? (
               <ol className="flex flex-col gap-3" aria-live="polite">
@@ -201,7 +199,6 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
               </div>
             ) : null}
 
-            {noUses ? <p role="status" className="text-[15px] font-medium text-site-text-2">{t('noUses')}</p> : null}
             {noCredit ? <p role="status" className="text-[15px] font-medium text-site-text-2">{t('noCredit')}</p> : null}
             {ask.isError ? (
               <p role="alert" className="text-[15px] text-site-red-ink">
@@ -210,7 +207,7 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
             ) : null}
 
             <button type="button" disabled={!canSend} onClick={send} className={`${BTN_NAVY} h-14 w-full text-lg disabled:opacity-60`}>
-              {ask.isPending ? t('thinking') : included ? t('send') : t('sendCost', { cost })}
+              {ask.isPending ? t('thinking') : t('sendCost', { cost })}
             </button>
           </div>
         ) : null}

@@ -127,7 +127,7 @@ class ShopPublicController {
         List<UUID> courseIds = buyable.stream().flatMap(p -> p.courses().stream()).map(ProductService.ShopCourseRef::id).distinct().toList();
         var details = catalog.publicDetails(center.id(), courseIds);
         return buyable.stream().map(p -> new ShopPublicProduct(p.id(), p.kind(), p.name(), p.description(), p.durationMonths(), p.priceVnd(), p.listPriceVnd(),
-                p.priceUsdCents(), p.courses().stream().map(ProductService.ShopCourseRef::title).toList(), p.aiBuddyIncluded(), products.buddyDailyCap(p),
+                p.priceUsdCents(), p.courses().stream().map(ProductService.ShopCourseRef::title).toList(), false, null,
                 p.courses().stream().map(c -> {
                     var d = details.get(c.id());
                     return d == null
