@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowDownIcon, ArrowUpIcon } from '@/shared/ui/icons';
+import { BlockView } from '../BlockView';
 import { CorrectAnswer } from '../CorrectAnswer';
 import type { PlayerProps } from '../player';
 import { boolList, stringList } from '../types';
@@ -36,6 +37,7 @@ export function OrderPlayer({ activity, feedback, onChange, initial }: PlayerPro
 
   return (
     <div className="flex flex-col gap-3">
+      {activity.prompt && activity.prompt.length > 0 ? <BlockView blocks={activity.prompt} /> : null}
       <p className="text-sm text-muted">{t('hint')}</p>
       <ol className="flex flex-col gap-2">
         {order.map((id, index) => {

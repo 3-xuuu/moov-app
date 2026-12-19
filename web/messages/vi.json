@@ -4868,6 +4868,7 @@
       "optionText": "Nội dung đáp án",
       "optionCorrect": "Đây là đáp án đúng",
       "addOption": "Thêm đáp án",
+      "promptOptional": "Hình hoặc chữ kèm theo đề (tuỳ chọn)",
       "fillText": "Câu có chỗ trống",
       "fillTextHint": "Đánh dấu chỗ trống bằng '{{'1'}}', '{{'2'}}'... Số chỗ trống phải bằng số đáp án bên dưới.",
       "blank": "Chỗ trống {n}",

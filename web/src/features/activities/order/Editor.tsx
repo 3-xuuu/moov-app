@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/shared/ui/Button';
-import { ExplanationField, ItemCard, RowControls, TextInput, moved } from '../editor/fields';
+import { BlocksEditor, ExplanationField, ItemCard, RowControls, TextInput, moved } from '../editor/fields';
 import { newId, newKey, type EditorProps } from '../editor/model';
 
 const MAX_ITEMS = 10;
@@ -14,6 +14,7 @@ export function OrderEditor({ content, onChange }: EditorProps<'ORDER'>) {
 
   return (
     <div className="flex flex-col gap-4">
+      <BlocksEditor label={t('promptOptional')} blocks={content.prompt} onChange={(prompt) => onChange({ ...content, prompt })} />
       <p className="text-sm text-muted">{t('orderHint')}</p>
       <ul className="flex flex-col gap-2">
         {items.map((item, index) => (

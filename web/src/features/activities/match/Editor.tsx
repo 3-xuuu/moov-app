@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/shared/ui/Button';
-import { ExplanationField, ItemCard, MediaPicker, RowControls, TextInput, moved } from '../editor/fields';
+import { BlocksEditor, ExplanationField, ItemCard, MediaPicker, RowControls, TextInput, moved } from '../editor/fields';
 import { newId, newKey, type EditorProps } from '../editor/model';
 
 const MAX_PAIRS = 10;
@@ -15,6 +15,7 @@ export function MatchEditor({ content, onChange }: EditorProps<'MATCH'>) {
 
   return (
     <div className="flex flex-col gap-4">
+      <BlocksEditor label={t('promptOptional')} blocks={content.prompt} onChange={(prompt) => onChange({ ...content, prompt })} />
       <ul className="flex flex-col gap-2">
         {pairs.map((pair, index) => (
           <ItemCard

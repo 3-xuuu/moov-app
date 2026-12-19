@@ -2,6 +2,7 @@
 
 import { Fragment, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { BlockView } from '../BlockView';
 import { CorrectAnswer } from '../CorrectAnswer';
 import type { PlayerProps } from '../player';
 import { boolList, stringList } from '../types';
@@ -28,6 +29,7 @@ export function FillBlankPlayer({ activity, feedback, onChange, initial }: Playe
   const parts = activity.text.split(BLANK);
   return (
     <div className="flex flex-col gap-4">
+      {activity.prompt && activity.prompt.length > 0 ? <BlockView blocks={activity.prompt} /> : null}
       {/* key theo vị trí: câu được tách ra từ một chuỗi, không có id riêng và không bao giờ đổi thứ tự khi đang hiện. */}
       <p className="text-[length:var(--content-text)] leading-[2.6]">
         {parts.map((part, i) => {

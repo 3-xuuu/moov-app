@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/shared/ui/Button';
-import { Checkbox, ExplanationField, ItemCard, TextArea } from '../editor/fields';
+import { BlocksEditor, Checkbox, ExplanationField, ItemCard, TextArea } from '../editor/fields';
 import { newKey, type EditorProps } from '../editor/model';
 
 const MAX_BLANKS = 20;
@@ -33,6 +33,7 @@ export function FillBlankEditor({ content, onChange }: EditorProps<'FILL_BLANK'>
 
   return (
     <div className="flex flex-col gap-4">
+      <BlocksEditor label={t('promptOptional')} blocks={content.prompt} onChange={(prompt) => onChange({ ...content, prompt })} />
       <TextArea label={t('fillText')} hint={t('fillTextHint')} value={content.text} maxLength={1000} rows={3} onChange={(text) => onChange({ ...content, text })} />
       <ul className="flex flex-col gap-2">
         {blanks.map((blank, index) => (

@@ -135,7 +135,7 @@ public class ActivityCodec {
         if (found.size() != expected.size() || !new HashSet<>(found).equals(new HashSet<>(expected))) {
             throw invalid("chỗ trống trong câu phải là {{1}} đến {{" + fill.blanks().size() + "}}, mỗi số đúng một lần, khớp số đáp án");
         }
-        return fill;
+        return new ActivityContent.FillBlank(fill.text(), fill.blanks(), fill.explanation(), optionalBlocks(fill.prompt()));
     }
 
     private ActivityContent.Match checkMatch(ActivityContent.Match match) {
@@ -143,13 +143,18 @@ public class ActivityCodec {
         // Hai vế phải giống hệt nhau thì học sinh không phân biệt được: bắt nối "đúng" mà không có cách biết.
         requireDistinct("vế phải", match.pairs().stream().map(p -> key(p.right())).toList());
         requireDistinct("vế trái", match.pairs().stream().map(p -> key(p.left())).toList());
-        return match;
+        return new ActivityContent.Match(match.pairs(), match.explanation(), optionalBlocks(match.prompt()));
     }
 
     private ActivityContent.Order checkOrder(ActivityContent.Order order) {
         requireDistinct("id mục", order.items().stream().map(ActivityContent.Order.Item::id).toList());
         requireDistinct("nội dung mục", order.items().stream().map(i -> key(i.text())).toList());
-        return order;
+        return new ActivityContent.Order(order.items(), order.explanation(), optionalBlocks(order.prompt()));
+    }
+
+    /** Đề bài tuỳ chọn của Điền chỗ trống, Nối cặp, Sắp xếp (thường chỉ là một ảnh): không có hay rỗng thì bỏ hẳn trường. */
+    private List<Block> optionalBlocks(List<Block> blocks) {
+        return blocks == null || blocks.isEmpty() ? null : canonicalBlocks(blocks);
     }
 
     private ActivityContent.Dialogue checkDialogue(ActivityContent.Dialogue dialogue) {

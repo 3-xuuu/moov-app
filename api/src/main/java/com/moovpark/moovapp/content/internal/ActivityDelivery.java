@@ -289,12 +289,18 @@ public class ActivityDelivery {
                 }
             }
             case ActivityContent.FillBlank fill -> {
+                if (fill.prompt() != null) {
+                    out.set("prompt", blocks(fill.prompt(), urlOf));
+                }
                 out.put("text", fill.text());
                 out.put("blankCount", fill.blanks().size());
             }
             case ActivityContent.Match match -> {
                 // Id gửi đi là token mờ, KHÔNG phải id của cặp: nếu hai vế của một cặp mang cùng id thì học sinh nối theo id là
                 // đúng hết. Vế trái và vế phải dùng hai "mục đích" khác nhau nên hai token của một cặp không liên quan nhau.
+                if (match.prompt() != null) {
+                    out.set("prompt", blocks(match.prompt(), urlOf));
+                }
                 ArrayNode lefts = out.putArray("lefts");
                 for (ActivityContent.Match.Pair pair : match.pairs()) {
                     ObjectNode node = lefts.addObject();
@@ -310,6 +316,9 @@ public class ActivityDelivery {
             case ActivityContent.Order order -> {
                 // Xáo ĐỀU, kể cả có thể ra đúng thứ tự (xác suất 1/n!). Loại trừ thứ tự đúng sẽ lộ đáp án: với n = 2 thứ tự
                 // phát ra luôn là đảo của đáp án, và với n lớn hơn, thứ tự không bao giờ xuất hiện qua nhiều lần tải lại là đáp án.
+                if (order.prompt() != null) {
+                    out.set("prompt", blocks(order.prompt(), urlOf));
+                }
                 ArrayNode items = out.putArray("items");
                 for (ActivityContent.Order.Item item : shuffled(order.items())) {
                     items.addObject().put("id", tokenOf.apply(ActivityTokens.ORDER_ITEM, item.id())).put("text", item.text());

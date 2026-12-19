@@ -38,6 +38,9 @@ public sealed interface ActivityContent {
 
     /** Dùng cho mọi loại có đề bài là danh sách khối. */
     private static Stream<MediaRef> refsOf(List<Block> blocks) {
+        if (blocks == null) {
+            return Stream.empty();
+        }
         return blocks.stream().flatMap(block -> switch (block) {
             case Block.Image image -> Stream.of(new MediaRef(image.mediaId(), "IMAGE"));
             case Block.Audio audio -> Stream.of(new MediaRef(audio.mediaId(), "AUDIO"));
@@ -123,27 +126,52 @@ public sealed interface ActivityContent {
      */
     record FillBlank(@NotBlank @Size(max = 1000) String text,
                      @NotNull @Size(min = 1, max = 20) List<@NotNull @Valid Blank> blanks,
-                     @Size(max = 1000) String explanation) implements ActivityContent {
+                     @Size(max = 1000) String explanation,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 10) List<@NotNull @Valid Block> prompt) implements ActivityContent {
+        public FillBlank(String text, List<Blank> blanks, String explanation) {
+            this(text, blanks, explanation, null);
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return refsOf(prompt).toList();
+        }
+
         public record Blank(@NotEmpty @Size(max = 10) List<@NotBlank @Size(max = 100) String> answers, boolean caseSensitive) {
         }
     }
 
     /** Nối cặp: mỗi {@code left} đi với đúng một {@code right}. Học sinh thấy hai cột, cột phải đã xáo. */
     record Match(@NotNull @Size(min = 2, max = 10) List<@NotNull @Valid Pair> pairs,
-                 @Size(max = 1000) String explanation) implements ActivityContent {
+                 @Size(max = 1000) String explanation,
+                 @JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 10) List<@NotNull @Valid Block> prompt) implements ActivityContent {
+        public Match(List<Pair> pairs, String explanation) {
+            this(pairs, explanation, null);
+        }
+
         public record Pair(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String left,
                            UUID leftImageMediaId, @NotBlank @Size(max = 300) String right) {
         }
 
         @Override
         public List<MediaRef> mediaRefs() {
-            return pairs.stream().filter(pair -> pair.leftImageMediaId() != null).map(pair -> new MediaRef(pair.leftImageMediaId(), "IMAGE")).toList();
+            return Stream.concat(refsOf(prompt), pairs.stream().filter(pair -> pair.leftImageMediaId() != null).map(pair -> new MediaRef(pair.leftImageMediaId(), "IMAGE"))).toList();
         }
     }
 
     /** Xếp thứ tự (xếp câu, sắp xếp STEM). {@code items} lưu theo thứ tự ĐÚNG; học sinh nhận bản đã xáo. */
     record Order(@NotNull @Size(min = 2, max = 10) List<@NotNull @Valid Item> items,
-                 @Size(max = 1000) String explanation) implements ActivityContent {
+                 @Size(max = 1000) String explanation,
+                 @JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 10) List<@NotNull @Valid Block> prompt) implements ActivityContent {
+        public Order(List<Item> items, String explanation) {
+            this(items, explanation, null);
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return refsOf(prompt).toList();
+        }
+
         public record Item(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text) {
         }
     }

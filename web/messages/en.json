@@ -4868,6 +4868,7 @@
       "optionText": "Answer text",
       "optionCorrect": "This is a correct answer",
       "addOption": "Add answer",
+      "promptOptional": "Picture or text shown with the question (optional)",
       "fillText": "Sentence with blanks",
       "fillTextHint": "Mark blanks as '{{'1'}}', '{{'2'}}'... The number of blanks must match the answers below.",
       "blank": "Blank {n}",

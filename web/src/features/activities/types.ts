@@ -30,9 +30,9 @@ export type Activity =
   | { type: 'CONTENT'; blocks: Block[]; phase?: Phase }
   | { type: 'FLASHCARD'; cards: { id: string; front: string; back: string; phonetic: string | null; example: string | null; imageUrl: string | null; audioUrl: string | null }[] }
   | { type: 'MCQ'; prompt: Block[]; multiple: boolean; options: { id: string; text: string }[] }
-  | { type: 'FILL_BLANK'; text: string; blankCount: number }
-  | { type: 'MATCH'; lefts: { id: string; text: string; imageUrl: string | null }[]; rights: { id: string; text: string }[] }
-  | { type: 'ORDER'; items: { id: string; text: string }[] }
+  | { type: 'FILL_BLANK'; prompt?: Block[]; text: string; blankCount: number }
+  | { type: 'MATCH'; prompt?: Block[]; lefts: { id: string; text: string; imageUrl: string | null }[]; rights: { id: string; text: string }[] }
+  | { type: 'ORDER'; prompt?: Block[]; items: { id: string; text: string }[] }
   | { type: 'NUMERIC'; prompt: Block[]; unit: string | null }
   | { type: 'DIALOGUE'; partnerName: string; turns: DialogueTurn[] }
   | { type: 'WRITING'; prompt: Block[]; maxWords: number | null }
@@ -279,7 +279,8 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
     }
     case 'FILL_BLANK': {
       const text = str(content.text);
-      return text !== null && typeof content.blankCount === 'number' ? { type, text, blankCount: content.blankCount } : null;
+      const prompt = content.prompt === undefined ? [] : list(content.prompt, parseBlock);
+      return text !== null && prompt && typeof content.blankCount === 'number' ? { type, prompt, text, blankCount: content.blankCount } : null;
     }
     case 'MATCH': {
       const lefts = list(content.lefts, (entry) => {
@@ -287,11 +288,13 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
         return base && isRecord(entry) ? { ...base, imageUrl: str(entry.imageUrl) } : null;
       });
       const rights = list(content.rights, idText);
-      return lefts && rights ? { type, lefts, rights } : null;
+      const prompt = content.prompt === undefined ? [] : list(content.prompt, parseBlock);
+      return lefts && rights && prompt ? { type, prompt, lefts, rights } : null;
     }
     case 'ORDER': {
       const items = list(content.items, idText);
-      return items ? { type, items } : null;
+      const prompt = content.prompt === undefined ? [] : list(content.prompt, parseBlock);
+      return items && prompt ? { type, prompt, items } : null;
     }
     case 'NUMERIC': {
       const prompt = list(content.prompt, parseBlock);

@@ -337,4 +337,20 @@ class ActivityCodecTest {
         assertInvalid(ActivityType.SPEAKING, many.append("]}").toString(), "sentences");
         assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"Hi\",\"correct\":true}]}", "định dạng");
     }
+
+    @Test
+    void fillBlankMatchAndOrderMayCarryAPictureInTheirPromptAndTheMediaIsLinked() throws Exception {
+        String image = "{\"type\":\"IMAGE\",\"mediaId\":\"11111111-1111-1111-1111-111111111111\",\"alt\":\"hình\"}";
+        ActivityCodec.Parsed fill = parse(ActivityType.FILL_BLANK, "{\"prompt\":[" + image + "],\"text\":\"Cần số {{1}}.\",\"blanks\":[{\"answers\":[\"4\"]}]}");
+        assertThat(fill.json().at("/prompt/0/type").asText()).isEqualTo("IMAGE");
+        assertThat(fill.content().mediaRefs()).extracting(ActivityContent.MediaRef::id).containsExactly(UUID.fromString("11111111-1111-1111-1111-111111111111"));
+        ActivityCodec.Parsed match = parse(ActivityType.MATCH, "{\"prompt\":[" + image + "],\"pairs\":[{\"id\":\"p1\",\"left\":\"A\",\"right\":\"1\"},{\"id\":\"p2\",\"left\":\"B\",\"right\":\"2\"}]}");
+        assertThat(match.content().mediaRefs()).hasSize(1);
+        ActivityCodec.Parsed order = parse(ActivityType.ORDER, "{\"prompt\":[" + image + "],\"items\":[{\"id\":\"a\",\"text\":\"một\"},{\"id\":\"b\",\"text\":\"hai\"}]}");
+        assertThat(order.content().mediaRefs()).hasSize(1);
+        // Không có đề bài thì không sinh trường prompt (nội dung cũ giữ nguyên dạng).
+        ActivityCodec.Parsed plain = parse(ActivityType.ORDER, "{\"items\":[{\"id\":\"a\",\"text\":\"một\"},{\"id\":\"b\",\"text\":\"hai\"}]}");
+        assertThat(plain.json().has("prompt")).isFalse();
+        assertThat(parse(ActivityType.ORDER, "{\"prompt\":[],\"items\":[{\"id\":\"a\",\"text\":\"một\"},{\"id\":\"b\",\"text\":\"hai\"}]}").json().has("prompt")).isFalse();
+    }
 }

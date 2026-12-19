@@ -2,6 +2,7 @@
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { BlockView } from '../BlockView';
 import { Choice, type Verdict } from '../Choice';
 import { CorrectAnswer } from '../CorrectAnswer';
 import type { PlayerProps } from '../player';
@@ -116,6 +117,7 @@ export function MatchPlayer({ activity, feedback, onChange, initial }: PlayerPro
 
   return (
     <div className="flex flex-col gap-3">
+      {activity.prompt && activity.prompt.length > 0 ? <BlockView blocks={activity.prompt} /> : null}
       <p className="text-sm text-muted">{t('hint')}</p>
       <div ref={box} className="relative grid grid-cols-[minmax(0,1fr)_3.5rem_minmax(0,1fr)] gap-y-3 lg:grid-cols-[minmax(0,1fr)_9rem_minmax(0,1fr)]">
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 size-full overflow-visible">

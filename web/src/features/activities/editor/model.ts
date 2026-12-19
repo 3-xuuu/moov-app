@@ -92,9 +92,9 @@ export type EContent =
   | { type: 'CONTENT'; blocks: EBlock[]; phase?: Phase | '' }
   | { type: 'FLASHCARD'; cards: (Keyed & { id: string; front: string; back: string; phonetic: string; example: string; imageMediaId: string; audioMediaId: string })[] }
   | { type: 'MCQ'; prompt: EBlock[]; options: (Keyed & { id: string; text: string; correct: boolean })[]; multiple: boolean; explanation: string }
-  | { type: 'FILL_BLANK'; text: string; blanks: (Keyed & { answers: string[]; caseSensitive: boolean })[]; explanation: string }
-  | { type: 'MATCH'; pairs: (Keyed & { id: string; left: string; right: string; leftImageMediaId: string })[]; explanation: string }
-  | { type: 'ORDER'; items: (Keyed & { id: string; text: string })[]; explanation: string }
+  | { type: 'FILL_BLANK'; prompt: EBlock[]; text: string; blanks: (Keyed & { answers: string[]; caseSensitive: boolean })[]; explanation: string }
+  | { type: 'MATCH'; prompt: EBlock[]; pairs: (Keyed & { id: string; left: string; right: string; leftImageMediaId: string })[]; explanation: string }
+  | { type: 'ORDER'; prompt: EBlock[]; items: (Keyed & { id: string; text: string })[]; explanation: string }
   | { type: 'NUMERIC'; prompt: EBlock[]; answer: string; tolerance: string; unit: string; explanation: string }
   | { type: 'DIALOGUE'; partnerName: string; turns: ETurn[]; explanation: string }
   // Số từ tối đa chỉ là gợi ý cho học sinh (api không chặn theo số từ); giữ chuỗi lúc gõ, trống là không giới hạn.
@@ -196,10 +196,11 @@ export function blankContent(type: ActivityType): EContent {
         explanation: '',
       };
     case 'FILL_BLANK':
-      return { type, text: 'I {{1}} a student.', blanks: [{ _k: newKey(), answers: [''], caseSensitive: false }], explanation: '' };
+      return { type, prompt: [], text: 'I {{1}} a student.', blanks: [{ _k: newKey(), answers: [''], caseSensitive: false }], explanation: '' };
     case 'MATCH':
       return {
         type,
+        prompt: [],
         pairs: [
           { _k: newKey(), id: newId(), left: '', right: '', leftImageMediaId: '' },
           { _k: newKey(), id: newId(), left: '', right: '', leftImageMediaId: '' },
@@ -209,6 +210,7 @@ export function blankContent(type: ActivityType): EContent {
     case 'ORDER':
       return {
         type,
+        prompt: [],
         items: [
           { _k: newKey(), id: newId(), text: '' },
           { _k: newKey(), id: newId(), text: '' },
@@ -350,15 +352,18 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
         answers: Array.isArray(b.answers) ? b.answers.filter((a): a is string => typeof a === 'string') : [],
         caseSensitive: b.caseSensitive === true,
       }));
-      return blanks ? { type, text: str(raw.text), blanks, explanation } : null;
+      const prompt = raw.prompt === undefined ? [] : items(raw.prompt, parseBlock);
+      return blanks && prompt ? { type, prompt, text: str(raw.text), blanks, explanation } : null;
     }
     case 'MATCH': {
       const pairs = items(raw.pairs, (p) => ({ _k: newKey(), id: str(p.id), left: str(p.left), right: str(p.right), leftImageMediaId: str(p.leftImageMediaId) }));
-      return pairs ? { type, pairs, explanation } : null;
+      const prompt = raw.prompt === undefined ? [] : items(raw.prompt, parseBlock);
+      return pairs && prompt ? { type, prompt, pairs, explanation } : null;
     }
     case 'ORDER': {
       const list = items(raw.items, (i) => ({ _k: newKey(), id: str(i.id), text: str(i.text) }));
-      return list ? { type, items: list, explanation } : null;
+      const prompt = raw.prompt === undefined ? [] : items(raw.prompt, parseBlock);
+      return list && prompt ? { type, prompt, items: list, explanation } : null;
     }
     case 'NUMERIC': {
       const prompt = items(raw.prompt, parseBlock);
@@ -560,14 +565,15 @@ export function serialize(content: EContent): Record<string, unknown> {
       };
     case 'FILL_BLANK':
       return {
+        prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined,
         text: content.text,
         blanks: content.blanks.map((b) => ({ answers: b.answers.map((a) => a.trim()).filter((a) => a !== ''), caseSensitive: b.caseSensitive })),
         explanation: orUndefined(content.explanation),
       };
     case 'MATCH':
-      return { pairs: content.pairs.map((p) => ({ id: p.id, left: p.left, right: p.right, leftImageMediaId: orUndefined(p.leftImageMediaId) })), explanation: orUndefined(content.explanation) };
+      return { prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined, pairs: content.pairs.map((p) => ({ id: p.id, left: p.left, right: p.right, leftImageMediaId: orUndefined(p.leftImageMediaId) })), explanation: orUndefined(content.explanation) };
     case 'ORDER':
-      return { items: content.items.map((i) => ({ id: i.id, text: i.text })), explanation: orUndefined(content.explanation) };
+      return { prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined, items: content.items.map((i) => ({ id: i.id, text: i.text })), explanation: orUndefined(content.explanation) };
     case 'NUMERIC':
       return {
         prompt: wireBlocks(content.prompt),
