@@ -8,7 +8,12 @@ import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 export function CenterBrand({ name, logoUrl }: { name: string; logoUrl: string | null }) {
   return (
     <div role="img" aria-label={name} className="shrink-0">
-      <CenterAvatar name={name} logoUrl={logoUrl} size={48} />
+      <span className="lg:hidden">
+        <CenterAvatar name={name} logoUrl={logoUrl} size={52} />
+      </span>
+      <span className="hidden lg:block">
+        <CenterAvatar name={name} logoUrl={logoUrl} size={68} />
+      </span>
     </div>
   );
 }

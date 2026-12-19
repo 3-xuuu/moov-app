@@ -9,10 +9,9 @@ test('đề IELTS: danh sách đề, làm từng phần có đồng hồ riêng,
   test.setTimeout(150_000);
   const { student, home, center, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, true);
 
-  // Danh sách đề: nhóm IELTS·TOEIC có đề, có giờ từng phần.
+  // Danh sách đề: đề IELTS·TOEIC có giờ từng phần.
   await student.goto(`${home}/exams`);
   await expect(student.getByRole('heading', { level: 1, name: 'Phòng thi' })).toBeVisible();
-  await student.getByRole('tab', { name: /IELTS · TOEIC/ }).click();
   const card = student.getByRole('listitem').filter({ hasText: 'IELTS mock' });
   await expect(card).toContainText('Listening');
   await expect(card).toContainText('Em chưa làm đề này.');
@@ -65,7 +64,6 @@ test('đề IELTS: danh sách đề, làm từng phần có đồng hồ riêng,
 
   // Học sinh mở lại kết quả: band tổng = (7.0 + 6.0 + 6.5) / 3 = 6.5 và nhận xét.
   await student.goto(`${home}/exams`);
-  await student.getByRole('tab', { name: /IELTS · TOEIC/ }).click();
   await expect(student.getByRole('listitem').filter({ hasText: 'IELTS mock' })).toContainText('Band 6.5');
   expect(courseId).toBeTruthy();
 });

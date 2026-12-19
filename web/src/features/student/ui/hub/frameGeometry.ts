@@ -60,3 +60,12 @@ export function frameOverhang(frame: string | undefined, size: number): { top: n
     bottom: Math.max(0, box.top + box.height - size),
   };
 }
+
+/**
+ * Đường kính avatar để TOÀN BỘ ảnh khung vừa chiều cao `height` (px): dùng ở thanh trên, nơi khung nhô ra không được vượt khỏi thanh. Khung chưa có hình học thì trả null.
+ */
+export function sizeToFitFrameHeight(frame: string | undefined, height: number): number | null {
+  const g = frame ? FRAME_GEOMETRY[frame] : undefined;
+  if (!g) return null;
+  return Math.round((g.hole * height) / (g.h * HOLE_RATIO));
+}

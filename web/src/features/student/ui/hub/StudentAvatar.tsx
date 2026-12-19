@@ -2,18 +2,31 @@
 
 import { useTranslations } from 'next-intl';
 import { AvatarFace } from './AvatarFace';
+import { sizeToFitFrameHeight } from './frameGeometry';
 import { useStudentProgress } from './queries';
 
 /**
  * Avatar của chính học sinh đang đăng nhập: Moov AI mặc trang phục và khung đã mua ở Cửa hàng (`progress.outfit`,
  * `progress.frame`), chưa mua gì thì chữ đầu của biệt danh trên nền navy, chưa đặt biệt danh thì hình người. Xem `AvatarFace`.
  */
-export function StudentAvatar({ size, showLevel = false }: { size: number; showLevel?: boolean }) {
+export function StudentAvatar({ size, showLevel = false, fitHeight }: { size: number; showLevel?: boolean; fitHeight?: number }) {
   const t = useTranslations('student.hub');
   const progress = useStudentProgress();
   const initial = progress.data?.nickname ? Array.from(progress.data.nickname.trim())[0]?.toLocaleUpperCase() : undefined;
-  const face = <AvatarFace size={size} initial={initial} outfit={progress.data?.outfit} frame={progress.data?.frame} avatar={progress.data?.avatar} />;
+  const face = <AvatarFace size={size} fitHeight={fitHeight} initial={initial} outfit={progress.data?.outfit} frame={progress.data?.frame} avatar={progress.data?.avatar} />;
   if (!showLevel || !progress.data) return face;
+  // Có khung thì khung thay vòng tiến độ (hai vòng đồng tâm chồng nhau): chỉ giữ nhãn cấp.
+  if (fitHeight && sizeToFitFrameHeight(progress.data.frame, fitHeight)) {
+    return (
+      <span className="relative inline-grid shrink-0 place-items-center" title={t('levelTitle', { xp: progress.data.xp ?? 0 })}>
+        {face}
+        <span className="num absolute -bottom-0.5 left-1/2 -translate-x-1/2 rounded-full bg-site-navy px-1.5 font-display text-[10px] leading-4 font-bold whitespace-nowrap text-white">
+          {t('level', { level: progress.data.level ?? 1 })}
+          <span className="sr-only"> {t('levelLabel', { xp: progress.data.xp ?? 0 })}</span>
+        </span>
+      </span>
+    );
+  }
   // Vòng tiến độ tới cấp kế (`levelXp` trên `nextLevelXp`, hai số của /progress) quanh avatar và nhãn "Lv N" ở đáy (Figma V1-01, V2-01).
   const span = progress.data.nextLevelXp ?? 0;
   const fraction = span > 0 ? Math.min(1, Math.max(0, (progress.data.levelXp ?? 0) / span)) : 0;

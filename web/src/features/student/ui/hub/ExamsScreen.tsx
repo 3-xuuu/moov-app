@@ -14,12 +14,9 @@ import { BTN_ORANGE, CARD, FOCUS } from './styles';
 
 type ExamItem = components['schemas']['ExamListItem'];
 export const EXAMS_KEY = ['student', 'exams'] as const;
-const TRACKS = ['CAMBRIDGE', 'IELTS_TOEIC'] as const;
-type Track = (typeof TRACKS)[number];
 
 /**
- * Phòng thi (Figma V1-15, U16): đề của mọi khoá còn hạn của em ở trung tâm này, chia hai nhóm theo thang điểm của đề: Cambridge (điểm thô) và IELTS·TOEIC (có band hay
- * điểm thang). Mỗi đề có lần thi gần nhất (đang làm dở, điểm, hay "chờ chấm Writing"). Mở một đề là vào phòng thi của nó (`/courses/<khoá>/exams/<bài>`), nơi có nút
+ * Phòng thi (Figma V1-15, U16): đề của mọi khoá còn hạn của em ở trung tâm này, không chia nhóm theo thang điểm. Mỗi đề có lần thi gần nhất (đang làm dở, điểm, hay "chờ chấm Writing"). Mở một đề là vào phòng thi của nó (`/courses/<khoá>/exams/<bài>`), nơi có nút
  * bắt đầu: bắt đầu là lúc giờ chạy nên danh sách này không bao giờ tự bắt đầu thi.
  */
 export function ExamsScreen() {
@@ -27,7 +24,6 @@ export function ExamsScreen() {
   const errorText = useErrorMessage();
   const me = useStudentMe();
   const exams = useQuery({ queryKey: EXAMS_KEY, queryFn: () => api.get<ExamItem[]>('/api/student/exams'), enabled: !!me.data, staleTime: 0 });
-  const [picked, setPicked] = useState<Track | null>(null);
   const [pickedCourse, setPickedCourse] = useState<string | null>(null);
 
   if (me.isPending) return null;
@@ -45,10 +41,7 @@ export function ExamsScreen() {
   if (exams.isError) return <Notice tone="error">{errorText(exams.error)}</Notice>;
 
   const all = exams.data;
-  const byTrack = (track: Track) => all.filter((exam) => exam.track === track);
-  // Mở đúng nhóm có đề: có đề IELTS·TOEIC mà không có Cambridge thì mở thẳng nhóm đó.
-  const track: Track = picked ?? (byTrack('CAMBRIDGE').length === 0 && byTrack('IELTS_TOEIC').length > 0 ? 'IELTS_TOEIC' : 'CAMBRIDGE');
-  const inTrack = byTrack(track);
+  const inTrack = all;
   // Lọc theo khoá: mỗi khoá có đề trong nhóm này là một lựa chọn (chỉ hiện khi có từ hai khoá trở lên). Khoá đã chọn mà nhóm mới không có đề thì quay về "Tất cả".
   const courses: [string, string][] = [...new Map(inTrack.flatMap((exam): [string, string][] => (exam.courseId ? [[exam.courseId, exam.courseTitle ?? '']] : []))).entries()];
   const course = courses.some(([id]) => id === pickedCourse) ? pickedCourse : null;
@@ -57,22 +50,6 @@ export function ExamsScreen() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <h1 className="font-display text-2xl font-bold text-site-ink lg:text-[28px]">{t('title')}</h1>
-      <div role="tablist" aria-label={t('title')} className="flex gap-2">
-        {TRACKS.map((item) => (
-          <button
-            key={item}
-            id={`exams-tab-${item}`}
-            type="button"
-            role="tab"
-            aria-selected={track === item}
-            aria-controls="exams-panel"
-            onClick={() => setPicked(item)}
-            className={`h-11 touch-manipulation rounded-xl border-2 px-4 font-display text-[15px] font-bold ${FOCUS} ${track === item ? 'border-site-navy bg-site-navy text-white' : 'border-site-lift bg-white text-site-ink'}`}
-          >
-            {t(`track.${item}`)} <span className="num font-semibold opacity-80">({byTrack(item).length})</span>
-          </button>
-        ))}
-      </div>
       {courses.length > 1 ? (
         <div role="group" aria-label={t('filterByCourse')} className="flex flex-wrap items-center gap-2">
           {([[null, t('allCourses')], ...courses] as [string | null, string][]).map(([id, title]) => (
@@ -89,14 +66,14 @@ export function ExamsScreen() {
           ))}
         </div>
       ) : null}
-      <div id="exams-panel" role="tabpanel" aria-labelledby={`exams-tab-${track}`} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {shown.length === 0 ? (
           <div className={`flex flex-col items-center gap-3 p-8 text-center ${CARD}`}>
             <img src="/site/mascot-empty.webp" alt="" width={140} height={140} className="size-32" />
             <p className="text-site-text-2">{t('empty')}</p>
           </div>
         ) : (
-          <ul aria-label={t(`track.${track}`)} className="flex flex-col gap-4">
+          <ul aria-label={t('title')} className="flex flex-col gap-4">
             {shown.map((exam) => (
               <ExamCard key={exam.lessonId} exam={exam} />
             ))}

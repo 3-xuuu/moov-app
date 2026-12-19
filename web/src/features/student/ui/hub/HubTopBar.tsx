@@ -40,7 +40,7 @@ export function HubTopBar({ name, logoUrl }: { slug?: string; name: string; logo
               </span>
               <StatChips />
               <Link href="/me" aria-label={t('me')} className={`relative rounded-full ${FOCUS}`}>
-                <StudentAvatar size={40} showLevel />
+                <StudentAvatar size={40} showLevel fitHeight={62} />
                 <UnreadDot className="sm:hidden" />
               </Link>
             </div>
