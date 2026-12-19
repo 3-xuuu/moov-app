@@ -49,4 +49,14 @@ class ActivitySkeletonsTest {
         assertThat(ActivitySkeletons.sameAs(j(jr), j(jr.replace("\"onflag\"", "\"forward\"")))).as("tên khối là mã máy").isFalse();
         assertThat(ActivitySkeletons.sameAs(j(jr), j(jr.replace(",\"Thêm khối\"", "")))).as("số gợi ý phải giữ").isFalse();
     }
+
+    @Test
+    void anAppStarterMayChangeItsComponentTextsAndTextBlocksButNotColorsIdsOrBlocks() throws Exception {
+        String app = "{\"prompt\":[],\"design\":{\"components\":[{\"id\":\"Btn\",\"type\":\"Button\",\"props\":{\"Text\":\"Bấm\",\"Hint\":\"Gõ\",\"BackgroundColor\":\"#fff\"}}]},"
+                + "\"blocks\":[{\"type\":\"text\",\"value\":\"Chào\"},{\"type\":\"num\",\"value\":1}],\"rubric\":{\"minBlocks\":2}}";
+        assertThat(ActivitySkeletons.sameAs(j(app), j(app.replace("Bấm", "Tap").replace("Gõ", "Type").replace("Chào", "Hello")))).isTrue();
+        assertThat(ActivitySkeletons.sameAs(j(app), j(app.replace("#fff", "#000")))).as("màu giữ nguyên").isFalse();
+        assertThat(ActivitySkeletons.sameAs(j(app), j(app.replace("\"id\":\"Btn\"", "\"id\":\"Btn2\"")))).isFalse();
+        assertThat(ActivitySkeletons.sameAs(j(app), j(app.replace("\"value\":1", "\"value\":2")))).as("số trong khối giữ nguyên").isFalse();
+    }
 }

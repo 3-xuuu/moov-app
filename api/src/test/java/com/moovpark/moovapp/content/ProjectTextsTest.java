@@ -80,4 +80,27 @@ class ProjectTextsTest {
         assertThat(ProjectTexts.overlay(node(WITH_GUIDE), node("{\"guide\":{\"say\":\"" + "x".repeat(161) + "\",\"hints\":[\"a\",\"b\"]}}")).at("/guide/say").asText()).isEqualTo("Cần khối cờ.");
         assertThat(ProjectTexts.overlay(node(BASE), node("{\"guide\":{\"say\":\"invented\",\"hints\":[]}}")).has("guide")).isFalse();
     }
+
+    private static final String APP = "{\"prompt\":[],\"design\":{\"screens\":[\"Screen1\"],\"components\":[{\"id\":\"Btn\",\"type\":\"Button\",\"parent\":null,\"screen\":\"Screen1\",\"props\":{\"Text\":\"Bấm\",\"BackgroundColor\":\"#fff\",\"FontSize\":14}}]},"
+            + "\"blocks\":[{\"type\":\"event\",\"component\":\"Btn\",\"event\":\"Click\",\"body\":[{\"type\":\"text\",\"value\":\"Chào\"},{\"type\":\"num\",\"value\":1}]}],\"rubric\":{\"minBlocks\":2}}";
+
+    @Test
+    void anAppStarterTakesTheTranslatedTextsOfComponentsAndTextBlocksButNothingElse() throws Exception {
+        JsonNode merged = ProjectTexts.overlay(node(APP), node("{\"design\":{\"components\":[{\"id\":\"Btn\",\"type\":\"Button\",\"parent\":null,\"screen\":\"Screen1\",\"props\":{\"Text\":\"Tap\",\"BackgroundColor\":\"#000\",\"FontSize\":99}}]},"
+                + "\"blocks\":[{\"type\":\"event\",\"component\":\"Btn\",\"event\":\"Click\",\"body\":[{\"type\":\"text\",\"value\":\"Hello\"},{\"type\":\"num\",\"value\":1}]}]}"));
+        assertThat(merged.at("/design/components/0/props/Text").asText()).isEqualTo("Tap");
+        assertThat(merged.at("/design/components/0/props/BackgroundColor").asText()).as("màu không dịch").isEqualTo("#fff");
+        assertThat(merged.at("/design/components/0/props/FontSize").asInt()).isEqualTo(14);
+        assertThat(merged.at("/blocks/0/body/0/value").asText()).isEqualTo("Hello");
+        assertThat(merged.at("/rubric")).isEqualTo(node(APP).get("rubric"));
+    }
+
+    @Test
+    void anAppStarterOfAnotherStructureKeepsTheBaseTexts() throws Exception {
+        // Khác id thành phần: không ghép chữ thành phần. Khối khác loại: không ghép chữ khối.
+        JsonNode merged = ProjectTexts.overlay(node(APP), node("{\"design\":{\"components\":[{\"id\":\"Other\",\"type\":\"Button\",\"parent\":null,\"screen\":\"Screen1\",\"props\":{\"Text\":\"Tap\"}}]},"
+                + "\"blocks\":[{\"type\":\"event\",\"component\":\"Btn\",\"event\":\"Click\",\"body\":[{\"type\":\"num\",\"value\":\"Hello\"},{\"type\":\"num\",\"value\":1}]}]}"));
+        assertThat(merged.at("/design/components/0/props/Text").asText()).isEqualTo("Bấm");
+        assertThat(merged.at("/blocks/0/body/0/value").asText()).isEqualTo("Chào");
+    }
 }

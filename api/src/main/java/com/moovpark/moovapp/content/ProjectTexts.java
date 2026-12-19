@@ -77,12 +77,96 @@ public final class ProjectTexts {
                 }
             }
         }
+        overlayStarterTexts(base, translated, out);
         String explanation = translated.path("explanation").asText("");
         if (base.path("explanation").isTextual() && !explanation.isBlank() && explanation.length() <= MAX_EXPLANATION) {
             out.put("explanation", explanation);
         }
         overlayGuide(base.path("guide"), translated.path("guide"), out);
         return out;
+    }
+
+
+    /** Thuộc tính thành phần là chữ hiện cho người học (App Inventor): bản dịch được đổi chữ ở đây, mọi thuộc tính khác (màu, ảnh, cỡ chữ) giữ như bản gốc. */
+    private static final Set<String> APP_TEXT_PROPS = Set.of("Text", "Hint");
+    private static final int MAX_STARTER_TEXT = 500;
+
+    /**
+     * Chữ trong dự án mẫu của bài App Inventor ({@code design.components[].props.Text/Hint} và khối chữ {@code {"type":"text","value"}}) theo ngôn ngữ người học. Chỉ ghép khi bản dịch CÙNG cấu trúc với bản gốc
+     * (cùng thành phần, id, loại, màn, cùng cây khối): lệch thì giữ chữ gốc. Tiêu chí chấm của App Inventor đọc loại thành phần và sự kiện ({@code Button.Click}), không đọc chữ, nên đổi chữ không làm chấm sai.
+     */
+    private static void overlayStarterTexts(JsonNode base, JsonNode translated, ObjectNode out) {
+        JsonNode baseComponents = base.path("design").path("components");
+        JsonNode components = translated.path("design").path("components");
+        if (baseComponents.isArray() && components.isArray() && baseComponents.size() == components.size() && out.path("design").path("components") instanceof com.fasterxml.jackson.databind.node.ArrayNode target) {
+            boolean ok = true;
+            for (int i = 0; ok && i < baseComponents.size(); i++) {
+                JsonNode b = baseComponents.get(i);
+                JsonNode t = components.get(i);
+                ok = b.path("id").asText().equals(t.path("id").asText()) && b.path("type").asText().equals(t.path("type").asText())
+                        && b.path("screen").asText().equals(t.path("screen").asText()) && b.path("parent").asText().equals(t.path("parent").asText());
+            }
+            for (int i = 0; ok && i < baseComponents.size(); i++) {
+                JsonNode props = baseComponents.get(i).path("props");
+                for (String key : APP_TEXT_PROPS) {
+                    String value = components.get(i).path("props").path(key).asText("");
+                    if (props.path(key).isTextual() && !value.isBlank() && value.length() <= MAX_STARTER_TEXT) {
+                        ((ObjectNode) target.get(i).path("props")).put(key, value);
+                    }
+                }
+            }
+        }
+        if (base.path("blocks").isArray() && translated.path("blocks").isArray() && out.path("blocks").isArray()) {
+            JsonNode merged = mergeTextBlocks(base.path("blocks"), translated.path("blocks"));
+            if (merged != null) {
+                out.set("blocks", merged);
+            }
+        }
+    }
+
+    /** Bản gốc với giá trị của khối chữ lấy từ bản dịch; {@code null} nếu hai cây khối khác cấu trúc (khác khoá, loại hay số phần tử). */
+    private static JsonNode mergeTextBlocks(JsonNode base, JsonNode variant) {
+        if (base.isObject() && variant.isObject()) {
+            if (base.size() != variant.size()) {
+                return null;
+            }
+            ObjectNode copy = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode();
+            boolean textBlock = "text".equals(base.path("type").asText());
+            for (java.util.Iterator<java.util.Map.Entry<String, JsonNode>> it = base.fields(); it.hasNext(); ) {
+                java.util.Map.Entry<String, JsonNode> field = it.next();
+                JsonNode other = variant.get(field.getKey());
+                if (other == null) {
+                    return null;
+                }
+                if (textBlock && "value".equals(field.getKey()) && field.getValue().isTextual() && other.isTextual()) {
+                    String value = other.asText();
+                    copy.put(field.getKey(), !value.isBlank() && value.length() <= MAX_STARTER_TEXT ? value : field.getValue().asText());
+                    continue;
+                }
+                JsonNode merged = mergeTextBlocks(field.getValue(), other);
+                if (merged == null) {
+                    return null;
+                }
+                copy.set(field.getKey(), merged);
+            }
+            return copy;
+        }
+        if (base.isArray() && variant.isArray()) {
+            if (base.size() != variant.size()) {
+                return null;
+            }
+            com.fasterxml.jackson.databind.node.ArrayNode copy = com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.arrayNode();
+            for (int i = 0; i < base.size(); i++) {
+                JsonNode merged = mergeTextBlocks(base.get(i), variant.get(i));
+                if (merged == null) {
+                    return null;
+                }
+                copy.add(merged);
+            }
+            return copy;
+        }
+        boolean same = base.isNumber() && variant.isNumber() ? base.decimalValue().compareTo(variant.decimalValue()) == 0 : base.equals(variant);
+        return same ? base : null;
     }
 
     /** Chữ Bí kíp dịch ghép vào bản gốc: {@code say} và từng gợi ý, chỉ khi cùng số gợi ý và chữ nào cũng không trống, không dài quá trần (lệch thì giữ chữ gốc của Bí kíp). Khối và media giữ nguyên bản gốc. */

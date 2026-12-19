@@ -30,18 +30,24 @@ public final class ActivitySkeletons {
     /** Danh sách chữ cùng số phần tử ở hai bản (gợi ý của Bí kíp, Nhóm 13): từng phần tử bị che. */
     private static final Set<String> TEXT_LISTS = Set.of("hints");
 
+    /** Thuộc tính thành phần App Inventor là chữ hiện cho người học. */
+    private static final Set<String> APP_PROPS = Set.of("Text", "Hint");
+
     private ActivitySkeletons() {
     }
 
     /** {@code true} nếu hai nội dung (đã qua {@code ActivityCodec}) cùng khung. */
     public static boolean sameAs(JsonNode base, JsonNode variant) {
-        return same(mask(base), mask(variant));
+        return same(mask(base, ""), mask(variant, ""));
     }
 
-    private static JsonNode mask(JsonNode node) {
+    private static JsonNode mask(JsonNode node, String parentKey) {
         if (node.isObject()) {
             ObjectNode out = JsonNodeFactory.instance.objectNode();
             boolean image = "IMAGE".equals(node.path("type").asText());
+            // Dự án mẫu App Inventor: chữ nút, nhãn, gợi ý (props.Text, props.Hint) và khối chữ đổi theo ngôn ngữ; màu, ảnh, id, loại, cây khối giữ nguyên.
+            boolean textBlock = "text".equals(node.path("type").asText());
+            boolean props = parentKey.equals("props");
             for (Iterator<Map.Entry<String, JsonNode>> it = node.fields(); it.hasNext(); ) {
                 Map.Entry<String, JsonNode> field = it.next();
                 String key = field.getKey();
@@ -54,6 +60,14 @@ public final class ActivitySkeletons {
                     out.put(key, "");
                     continue;
                 }
+                if (props && APP_PROPS.contains(key) && value.isTextual()) {
+                    out.put(key, "");
+                    continue;
+                }
+                if (textBlock && "value".equals(key) && value.isTextual()) {
+                    out.put(key, "");
+                    continue;
+                }
                 if (ANSWER_LISTS.contains(key) && value.isArray()) {
                     ArrayNode masked = out.putArray(key);
                     masked.add("");
@@ -63,14 +77,14 @@ public final class ActivitySkeletons {
                 } else if (TEXT.contains(key) && value.isTextual()) {
                     out.put(key, "");
                 } else {
-                    out.set(key, mask(value));
+                    out.set(key, mask(value, key));
                 }
             }
             return out;
         }
         if (node.isArray()) {
             ArrayNode out = JsonNodeFactory.instance.arrayNode();
-            node.forEach(item -> out.add(mask(item)));
+            node.forEach(item -> out.add(mask(item, parentKey)));
             return out;
         }
         return node;
