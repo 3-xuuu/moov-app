@@ -29,7 +29,7 @@
     "@lezer/highlight": "1.2.5",
     "@tailwindcss/postcss": "^4.3.5",
     "@tanstack/react-query": "^5.108.6",
-    "blockly": "11.2.2",
+    "blockly": "13.5.1",
     "function-plot": "^1.26.0",
     "jsqr": "1.4.0",
     "katex": "^0.19.1",
