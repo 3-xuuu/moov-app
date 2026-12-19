@@ -40,6 +40,11 @@ export const lessonKey = (courseId: string, lessonId: string) => ['student', 'le
  * (không tự tải lại khi quay lại tab): tải lại sẽ xáo lại ORDER và MATCH giữa chừng. URL ký của ảnh, audio sống 1 giờ nên cũng
  * không cần tải lại trong một buổi làm bài.
  */
+function isPictureOnly(content: unknown): boolean {
+  const blocks = (content as { blocks?: unknown } | null | undefined)?.blocks;
+  return Array.isArray(blocks) && blocks.length > 0 && blocks.every((block) => (block as { type?: unknown } | null)?.type === 'IMAGE');
+}
+
 export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   // Đọc bằng useSearchParams (không bằng window.location: chuyển trang bằng Link dựng màn trước khi địa chỉ đổi); trang cha bọc Suspense.
   const startId = useSearchParams().get('activity');
@@ -148,6 +153,8 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
   }, [studentId, course.data, courseId, lessonId]);
 
   const current = activities[index];
+  // Bài "Nội dung" chỉ chứa ảnh là hình đi kèm câu hỏi kế tiếp (dạng Điền chỗ trống, Nối cặp, Sắp xếp không có chỗ cho ảnh): gọi là "Hình", không phải "Lý thuyết".
+  const typeKey = current?.type === 'CONTENT' && isPictureOnly(current.content) ? 'FIGURE' : (current?.type ?? 'CONTENT');
   // Chặng của từng bài tập (Nhóm 13): CONTENT theo `phase`, loại khác là Nhiệm vụ. Không CONTENT nào có `phase` thì giữ header cũ "bước n/tổng · loại".
   const stages = useMemo(
     () =>
@@ -238,7 +245,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
               <>
                 <p className="truncate font-display text-base leading-tight font-bold text-site-ink">{current.title}</p>
                 <p className="num truncate text-xs font-semibold text-site-muted">
-                  {t(`types.${current.type ?? 'CONTENT'}`)} · {t('question', { n: index + 1, total })}
+                  {t(`types.${typeKey}`)} · {t('question', { n: index + 1, total })}
                 </p>
               </>
             ) : (
@@ -258,7 +265,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
                 ) : null}
                 {current && !staged ? (
                   <p className="num mt-1 hidden font-display text-[13px] font-bold text-site-ink lg:block">
-                    {t('step', { n: index + 1, total })} · {t(`types.${current.type ?? 'CONTENT'}`)}
+                    {t('step', { n: index + 1, total })} · {t(`types.${typeKey}`)}
                   </p>
                 ) : null}
               </>
@@ -331,7 +338,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
               <div className="mb-5 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-display text-[13px] font-semibold text-site-muted lg:hidden">
-                    {t(`types.${current.type ?? 'CONTENT'}`)} · {t('question', { n: index + 1, total })}
+                    {t(`types.${typeKey}`)} · {t('question', { n: index + 1, total })}
                   </p>
                   <h2 id="activity-title" className="font-display text-[22px] leading-tight font-bold text-site-ink lg:text-[28px]">
                     {current.title}

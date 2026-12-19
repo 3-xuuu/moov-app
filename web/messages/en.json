@@ -662,6 +662,7 @@
       "sessionXp": "XP this session",
       "types": {
         "CONTENT": "Lesson",
+        "FIGURE": "Picture",
         "FLASHCARD": "Flashcards",
         "MCQ": "Multiple choice",
         "FILL_BLANK": "Fill in",

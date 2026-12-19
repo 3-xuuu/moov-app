@@ -662,6 +662,7 @@
       "sessionXp": "XP trong buổi học này",
       "types": {
         "CONTENT": "Lý thuyết",
+        "FIGURE": "Hình",
         "FLASHCARD": "Thẻ từ",
         "MCQ": "Trắc nghiệm",
         "FILL_BLANK": "Điền từ",
