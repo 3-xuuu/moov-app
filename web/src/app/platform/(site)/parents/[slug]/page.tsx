@@ -10,7 +10,7 @@ import { initials } from '@/shared/initials';
 import { ArrowRightIcon, CheckIcon, ClockIcon, GamepadIcon, GlobeLinkIcon, MapPinIcon, SparkleIcon } from '@/features/public-site/ui/icons';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
-import { BTN_ORANGE, BTN_OUTLINE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, LEAD } from '@/features/public-site/ui/styles';
+import { BTN_ORANGE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, LEAD } from '@/features/public-site/ui/styles';
 import { COURSE_CENTER_SLUG, courseByKeyOrId } from '@/features/public-site/courses/data';
 import { worldForCenter } from '@/features/public-site/worlds';
 import { getCenterShopProducts, getDirectoryEntry, requestOrigin, safeColor, type CenterShopProduct } from '@/shared/api/server';
@@ -163,16 +163,7 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
 
         {products.length > 0 ? (
           <section id="courses" className="site-reveal mx-auto max-w-[1440px] px-4 pt-14 sm:px-8 lg:px-20">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className={`${LEAD} max-w-[720px]`}>{p('coursesLead')}</p>
-              </div>
-              <a href={`${appBase}/buy`} className={`${BTN_OUTLINE} h-[46px] px-4 text-sm ${FOCUS}`}>
-                {p('buy')}
-                <ArrowRightIcon size={16} stroke={2.4} />
-              </a>
-            </div>
-            <div className="mt-8 grid gap-5 lg:grid-cols-2">
+            <div className="grid gap-5 lg:grid-cols-2">
               {products.map((product) => (
                 <CourseProductCard key={product.id} product={product} appBase={appBase} money={money} />
               ))}
