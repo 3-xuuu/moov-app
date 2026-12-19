@@ -13,7 +13,7 @@ import { platformUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { WORLDS, worldOfCourse } from '@/shared/worlds';
+import { WORLDS } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
 import { ArchivedCourse } from './ArchivedCourse';
 import { CourseArchiveCard } from './CourseArchiveCard';
@@ -27,7 +27,6 @@ import { courseStatus, useCourseEdit, useCourseTree, type CourseTree } from './c
 import { ModuleCard } from './ModuleCard';
 import { ReadAloudStatus } from './ReadAloudStatus';
 import { SortableItem, SortableList } from './SortableList';
-import { StudentPreview } from './StudentPreview';
 
 const TITLE_MAX = 200;
 
@@ -311,9 +310,8 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
 
           {session.isMoov ? null : <CourseCustomWorld baseWorld={tree.world} customWorldId={tree.customWorldId} busy={busy} onChange={pickCustomWorld} />}
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div>
             <CourseDetailsForm key={`${tree.title}|${tree.description}|${tree.teachingLanguage}|${tree.subject}|${(tree.levels ?? []).join('|')}`} tree={tree} pending={editing} onSave={saveCourse} />
-            <StudentPreview world={worldOfCourse(courseId, tree.world)} title={tree.title ?? ''} />
           </div>
 
           {session.role === 'OWNER' ? (
