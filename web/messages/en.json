@@ -1113,8 +1113,16 @@
           "signIn": "Sign in",
           "retry": "Try again",
           "install": "Install app",
-          "installHint": "Want the app on your home screen? iPhone, iPad: tap Share, then “Add to Home Screen”. Android: tap the ⋮ menu, then “Add to Home screen”.",
-          "installButton": "Install app"
+          "installButton": "Install app",
+          "installTitle": "Add the app to your home screen",
+          "installLead": "Opens fast like a real app, full screen.",
+          "installStep": "Step {n}",
+          "installAndroidManual": "Tap the browser’s ⋮ menu, then choose “Install app” or “Add to Home screen”.",
+          "installIosShare": "Tap the Share button on Safari’s bottom bar",
+          "installIosAdd": "Scroll down and choose “Add to Home Screen”",
+          "installIosConfirm": "Tap “Add” at the top right",
+          "installIosSafari": "Opened inside Zalo or Facebook? Tap ⋯ and choose “Open in Safari” first, because only Safari can add it.",
+          "installIosLogin": "On iPhone, the installed app asks you to sign in once the first time you open it."
         },
         "dialogOk": "OK",
         "speechUnsupported": "This device can't read aloud. Try another device.",

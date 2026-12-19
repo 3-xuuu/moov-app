@@ -11,7 +11,7 @@ export type PropsOf = (component: Component) => Record<string, PropValue>;
  * bấm nút gọi `onClick`, gõ vào ô nhập gọi `onType`. Thuộc tính lấy qua `propsOf` (lúc chạy là trạng thái hiện tại của bộ chạy, lúc thiết kế là giá trị đã đặt). Thành phần ẩn
  * (âm thanh, hẹn giờ, cảm biến lắc) hiện thành các thẻ nhỏ bên dưới màn hình. Ảnh chỉ lấy từ `assets` (media của bài), không bao giờ từ chữ em gõ.
  */
-export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, selected, onSelect, onClick, onType, onSlide, onToggle, shapesOf, onCanvasPointer }: {
+export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, selected, onSelect, onClick, onType, onSlide, onToggle, shapesOf, onCanvasPointer, fill = false }: {
   /** Thiết kế ĐÃ lọc theo một màn hình (`screenDesign`); `screen` là tên màn đó, chỉ để đọc cho trình đọc màn hình. */
   design: Design;
   screen?: string;
@@ -27,6 +27,8 @@ export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, select
   shapesOf?: (canvas: string) => Shape[];
   /** Chạm, kéo, nhấc tay trên Canvas, toạ độ trong khung (lúc chạy). */
   onCanvasPointer?: (canvas: string, kind: 'down' | 'move' | 'up', x: number, y: number) => void;
+  /** App đã cài: màn hình lấp đầy cả khung nhìn, không viền điện thoại, chừa vùng an toàn (tai thỏ, thanh vuốt). */
+  fill?: boolean;
 }) {
   const t = useTranslations('student.learn.appBuilder');
   const hidden = design.components.filter((component) => COMPONENT_DEFS[component.type].hidden);
@@ -187,13 +189,13 @@ export function ScreenPreview({ design, screen = SCREEN, propsOf, assets, select
   }
 
   return (
-    <div className="mx-auto w-full max-w-[320px]">
-      <div className="rounded-[28px] border-[6px] border-ink bg-surface p-2 shadow-sm">
-        <div className="flex min-h-[420px] flex-col items-start gap-3 overflow-auto rounded-[20px] bg-white p-3" role="group" aria-label={t('screen', { name: screen })}>
+    <div className={fill ? 'flex w-full flex-1 flex-col' : 'mx-auto w-full max-w-[320px]'}>
+      <div className={fill ? 'flex flex-1 flex-col bg-white' : 'rounded-[28px] border-[6px] border-ink bg-surface p-2 shadow-sm'}>
+        <div className={fill ? 'flex flex-1 flex-col items-start gap-3 bg-white p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]' : 'flex min-h-[420px] flex-col items-start gap-3 overflow-auto rounded-[20px] bg-white p-3'} role="group" aria-label={t('screen', { name: screen })}>
           {childrenOf(design, null).filter((component) => !COMPONENT_DEFS[component.type].hidden).map(node)}
         </div>
       </div>
-      {hidden.length > 0 ? (
+      {hidden.length > 0 && !fill ? (
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={t('hiddenComponents')}>
           {hidden.map((component) => (
             <li key={component.id}>

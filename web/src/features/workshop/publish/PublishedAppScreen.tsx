@@ -8,6 +8,7 @@ import type { Asset } from '../Designer';
 import type { Project } from '../model';
 import { RunnerView } from '../RunnerView';
 import { appIcon, appIconUrl, APP_TOKEN } from './appIcons';
+import { InstallPanel, type InstallPrompt } from './InstallPanel';
 
 export type RunAsset = { id: string; kind: 'IMAGE' | 'AUDIO'; url: string };
 export type RunView = { visibility: 'SELF' | 'LINK'; name: string; icon: string; version: number; design: Project['design']; blocks: Project['blocks']; assets: RunAsset[]; sensors?: boolean };
@@ -16,8 +17,6 @@ type State =
   | { phase: 'loading' }
   | { phase: 'ready'; view: RunView; assets: Asset[] }
   | { phase: 'error'; reason: 'notFound' | 'login' | 'expired' | 'offline' | 'limited' | 'failed' };
-
-type InstallPrompt = Event & { prompt: () => Promise<void> };
 
 const subscribeStandalone = (onChange: () => void) => {
   const query = window.matchMedia('(display-mode: standalone)');
@@ -159,9 +158,20 @@ export function PublishedAppScreen({ token }: { token: string }) {
       event.preventDefault();
       setPrompt(event as InstallPrompt);
     };
+    const onInstalled = () => setPrompt(null);
     window.addEventListener('beforeinstallprompt', onPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
   }, []);
+
+  const install = useCallback(() => {
+    if (!prompt) return;
+    // Mỗi sự kiện chỉ gọi `prompt()` được một lần: xong (cài hay từ chối) thì bỏ, panel quay về hướng dẫn qua menu.
+    void prompt.prompt().then(() => prompt.userChoice).finally(() => setPrompt(null));
+  }, [prompt]);
 
   if (!APP_TOKEN.test(token) || (state.phase === 'error' && state.reason === 'notFound')) {
     // Cùng một màn (kèm lối đăng nhập) cho link sai, đã gỡ và app SELF của người khác: chủ app hết phiên vẫn tìm được đường vào.
@@ -193,23 +203,16 @@ export function PublishedAppScreen({ token }: { token: string }) {
   const { view, assets } = state;
   const project: Project = { design: view.design, blocks: view.blocks };
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col gap-3 px-3 py-4">
-      <header className="flex items-center gap-3">
-        {/* eslint-disable-next-line @next/next/no-img-element -- icon PNG dựng sẵn cỡ cố định, không cần tối ưu */}
-        <img src={appIconUrl(view.icon, 192)} alt="" width={40} height={40} className="size-10 rounded-xl" style={{ backgroundColor: appIcon(view.icon).color }} />
-        <h1 className="min-w-0 flex-1 truncate font-display text-lg font-bold">{view.name}</h1>
-      </header>
-      <RunnerView project={project} assets={assets} storage={`app:${token}`} sensorsAllowed={view.sensors === true} />
+    <main className={standalone ? 'flex min-h-dvh flex-col' : 'mx-auto flex min-h-dvh max-w-sm flex-col gap-3 px-3 py-4'}>
       {standalone ? null : (
-        <section aria-label={t('install')} className="rounded-lg border border-control bg-surface p-3 text-sm">
-          <p>{t('installHint')}</p>
-          {prompt ? (
-            <button type="button" onClick={() => void prompt.prompt()} className="mt-2 min-h-11 rounded-lg bg-primary px-4 font-semibold text-on-primary">
-              {t('installButton')}
-            </button>
-          ) : null}
-        </section>
+        <header className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element -- icon PNG dựng sẵn cỡ cố định, không cần tối ưu */}
+          <img src={appIconUrl(view.icon, 192)} alt="" width={40} height={40} className="size-10 rounded-xl" style={{ backgroundColor: appIcon(view.icon).color }} />
+          <h1 className="min-w-0 flex-1 truncate font-display text-lg font-bold">{view.name}</h1>
+        </header>
       )}
+      <RunnerView project={project} assets={assets} storage={`app:${token}`} sensorsAllowed={view.sensors === true} fill={standalone} />
+      <InstallPanel prompt={prompt} onInstall={install} selfApp={view.visibility === 'SELF'} />
     </main>
   );
 }

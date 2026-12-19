@@ -1113,8 +1113,16 @@
           "signIn": "Đăng nhập",
           "retry": "Thử lại",
           "install": "Cài app",
-          "installHint": "Muốn có app trên màn hình chính? iPhone, iPad: bấm nút Chia sẻ rồi “Thêm vào Màn hình chính”. Android: bấm menu ⋮ rồi “Thêm vào màn hình chính”.",
-          "installButton": "Cài app"
+          "installButton": "Cài app",
+          "installTitle": "Cài app ra màn hình chính",
+          "installLead": "Mở nhanh như app thật, chạy toàn màn hình.",
+          "installStep": "Bước {n}",
+          "installAndroidManual": "Bấm menu ⋮ của trình duyệt, rồi chọn “Cài đặt ứng dụng” hoặc “Thêm vào màn hình chính”.",
+          "installIosShare": "Bấm nút Chia sẻ ở thanh dưới của Safari",
+          "installIosAdd": "Kéo xuống, chọn “Thêm vào Màn hình chính”",
+          "installIosConfirm": "Bấm “Thêm” ở góc phải phía trên",
+          "installIosSafari": "Đang mở trong Zalo hay Facebook? Bấm ⋯ rồi chọn “Mở bằng Safari” trước, vì chỉ Safari mới thêm được.",
+          "installIosLogin": "Trên iPhone, lần đầu mở app đã cài cần đăng nhập lại một lần."
         },
         "dialogOk": "Đồng ý",
         "speechUnsupported": "Máy này chưa biết đọc to. Thử trên máy khác nhé.",

@@ -29,13 +29,15 @@ let dialogSeq = 0;
  * `translate` (K9): hàm dịch của khối `Translator` (gọi api `/api/student/stage/translate`). Chỉ truyền ở nơi có phiên đăng nhập của chính em (làm bài, chạy thử trên máy kia); Studio, trưng bày, link
  * chạy thử và app công khai không truyền nên `Translator.Translate` báo "chưa dùng được ở đây".
  */
-export function RunnerView({ project, assets, restartKey = 0, storage, sensorsAllowed = false, translate }: {
+export function RunnerView({ project, assets, restartKey = 0, storage, sensorsAllowed = false, translate, fill = false }: {
   project: Project;
   assets: Asset[];
   restartKey?: number;
   storage?: string;
   sensorsAllowed?: boolean;
   translate?: (text: string, language: string) => Promise<string>;
+  /** App đã cài (trang app của em ở chế độ standalone): màn hình tràn khung nhìn, hộp thoại nổi ở đáy, không nút Chạy lại. */
+  fill?: boolean;
 }) {
   const t = useTranslations('student.learn.appBuilder');
   const locale = useLocale();
@@ -246,12 +248,14 @@ export function RunnerView({ project, assets, restartKey = 0, storage, sensorsAl
   const asking = ask && ask.runtime === current ? ask : null;
   const error = failure && failure.project === project && failure.run === run && failure.restart === restartKey ? failure.message : null;
   return (
-    <div className="flex flex-col gap-3">
-      {error ? (
-        <p role="alert" className="rounded-lg border border-negative bg-white p-3 text-sm text-negative">
-          {error}
-        </p>
-      ) : null}
+    <div className={fill ? 'flex min-h-dvh flex-1 flex-col' : 'flex flex-col gap-3'}>
+      <Overlay fill={fill}>
+        {error ? (
+          <p role="alert" className="rounded-lg border border-negative bg-white p-3 text-sm text-negative shadow-lg">
+            {error}
+          </p>
+        ) : null}
+      </Overlay>
       <ScreenPreview
         design={screenDesign(project.design, current?.screen ?? 'Screen1')}
         screen={current?.screen}
@@ -263,7 +267,9 @@ export function RunnerView({ project, assets, restartKey = 0, storage, sensorsAl
         onToggle={(id, checked) => current?.toggle(id, checked)}
         shapesOf={(id) => current?.shapes.get(id) ?? []}
         onCanvasPointer={(id, kind, x, y) => current?.pointer(id, kind, x, y)}
+        fill={fill}
       />
+      <Overlay fill={fill}>
       {dialog ? (
         <div key={dialog.id} role="alertdialog" aria-modal="false" aria-label={dialog.message} className="mx-auto flex w-full max-w-[320px] flex-col gap-3 rounded-xl border-2 border-ink bg-white p-4 shadow-lg">
           <p className="break-words whitespace-pre-wrap text-base">{dialog.message}</p>
@@ -309,11 +315,15 @@ export function RunnerView({ project, assets, restartKey = 0, storage, sensorsAl
           }}
         />
       ) : null}
+      </Overlay>
       {usesSensors ? <SensorPanel types={sensorTypes} runtime={current} allowed={sensorsAllowed} deviceOn={deviceOn} needsGesture={needsMotionPermission()} onEnable={() => void enableDevice()} onSimSteps={addSteps} message={deviceMessage} /> : null}
-      <div className="flex flex-wrap justify-center gap-2">
-        <button type="button" onClick={() => setRun((n) => n + 1)} className="min-h-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
-          {t('restart')}
-        </button>
+      {fill && !hasShake ? null : (
+      <div className={fill ? 'flex flex-wrap justify-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]' : 'flex flex-wrap justify-center gap-2'}>
+        {fill ? null : (
+          <button type="button" onClick={() => setRun((n) => n + 1)} className="min-h-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
+            {t('restart')}
+          </button>
+        )}
         {hasShake ? (
           <button type="button" onClick={() => project.design.components.filter((c) => c.type === 'ShakeSensor' && screenOf(c) === current?.screen && current?.get(c.id, 'Enabled') === true).forEach((c) => current?.fire(c.id, 'Shaking'))} className="min-h-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised">
             {t('shakeTest')}
@@ -325,6 +335,12 @@ export function RunnerView({ project, assets, restartKey = 0, storage, sensorsAl
           </button>
         ) : null}
       </div>
+      )}
     </div>
   );
+}
+
+/** Ở app đã cài, hộp thoại và lỗi nổi ở đáy khung nhìn: màn hình chiếm trọn khung nên nếu để dưới màn thì nằm ngoài tầm nhìn. */
+function Overlay({ fill, children }: { fill: boolean; children: React.ReactNode }) {
+  return fill ? <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex flex-col gap-3">{children}</div> : <>{children}</>;
 }
