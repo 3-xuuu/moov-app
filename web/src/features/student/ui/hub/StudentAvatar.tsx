@@ -2,25 +2,27 @@
 
 import { useTranslations } from 'next-intl';
 import { AvatarFace } from './AvatarFace';
-import { sizeToFitFrameHeight } from './frameGeometry';
+import { frameOverhang } from './frameGeometry';
 import { useStudentProgress } from './queries';
 
 /**
  * Avatar của chính học sinh đang đăng nhập: Moov AI mặc trang phục và khung đã mua ở Cửa hàng (`progress.outfit`,
  * `progress.frame`), chưa mua gì thì chữ đầu của biệt danh trên nền navy, chưa đặt biệt danh thì hình người. Xem `AvatarFace`.
  */
-export function StudentAvatar({ size, showLevel = false, fitHeight }: { size: number; showLevel?: boolean; fitHeight?: number }) {
+export function StudentAvatar({ size, showLevel = false, hangFrame = false }: { size: number; showLevel?: boolean; hangFrame?: boolean }) {
   const t = useTranslations('student.hub');
   const progress = useStudentProgress();
   const initial = progress.data?.nickname ? Array.from(progress.data.nickname.trim())[0]?.toLocaleUpperCase() : undefined;
-  const face = <AvatarFace size={size} fitHeight={fitHeight} initial={initial} outfit={progress.data?.outfit} frame={progress.data?.frame} avatar={progress.data?.avatar} />;
+  const face = <AvatarFace size={size} hangFrame={hangFrame} initial={initial} outfit={progress.data?.outfit} frame={progress.data?.frame} avatar={progress.data?.avatar} />;
   if (!showLevel || !progress.data) return face;
-  // Có khung thì khung thay vòng tiến độ (hai vòng đồng tâm chồng nhau): chỉ giữ nhãn cấp.
-  if (fitHeight && sizeToFitFrameHeight(progress.data.frame, fitHeight)) {
+  // Thanh trên: khung rủ xuống đè lên nội dung, thay cho vòng tiến độ (hai vòng đồng tâm chồng nhau); chỉ giữ nhãn cấp. Avatar dời xuống đủ để phần khung nhô lên
+  // (đầu rồng) không vượt khỏi mép trên màn hình.
+  const overhang = hangFrame ? frameOverhang(progress.data.frame, size) : null;
+  if (overhang) {
     return (
-      <span className="relative inline-grid shrink-0 place-items-center" title={t('levelTitle', { xp: progress.data.xp ?? 0 })}>
+      <span className="relative inline-grid shrink-0 place-items-center" style={{ width: size, height: size, transform: `translateY(${Math.max(0, overhang.top - 8)}px)` }} title={t('levelTitle', { xp: progress.data.xp ?? 0 })}>
         {face}
-        <span className="num absolute -bottom-0.5 left-1/2 -translate-x-1/2 rounded-full bg-site-navy px-1.5 font-display text-[10px] leading-4 font-bold whitespace-nowrap text-white">
+        <span className="num absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full bg-site-navy px-1.5 font-display text-[10px] leading-4 font-bold whitespace-nowrap text-white">
           {t('level', { level: progress.data.level ?? 1 })}
           <span className="sr-only"> {t('levelLabel', { xp: progress.data.xp ?? 0 })}</span>
         </span>

@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { UserIcon } from './icons';
-import { FRAME_RING, frameBox, frameOverhang, MIN_FRAME_SIZE, sizeToFitFrameHeight } from './frameGeometry';
+import { FRAME_RING, frameBox, frameOverhang, MIN_FRAME_SIZE } from './frameGeometry';
 import { avatarImage } from './avatars';
 import { itemImage, outfitBust } from './shop';
 
@@ -11,8 +11,8 @@ import { itemImage, outfitBust } from './shop';
  * (nhỏ hơn thì nét khung nhoè thành vệt).
  */
 export function AvatarFace({
-  size: requestedSize,
-  fitHeight,
+  size,
+  hangFrame = false,
   initial,
   outfit,
   frame,
@@ -21,8 +21,8 @@ export function AvatarFace({
   fallbackRing,
 }: {
   size: number;
-  /** Có khung thì thu avatar để cả ảnh khung vừa chiều cao này (px) và luôn vẽ khung, kể cả khi avatar nhỏ: dùng ở thanh trên. */
-  fitHeight?: number;
+  /** Luôn vẽ khung (kể cả avatar nhỏ) và để nó nhô ra ngoài bố cục, không chiếm chỗ: dùng ở thanh trên, nơi khung rủ xuống đè lên nội dung. */
+  hangFrame?: boolean;
   /** Chữ đầu của biệt danh; không có thì hình người. */
   initial?: string;
   /** Khoá vật phẩm đang mặc (`progress.outfit`), api trả `key`. */
@@ -34,13 +34,11 @@ export function AvatarFace({
   /** Vòng viền nền CSS (màu hay gradient) dùng khi em chưa có khung: bục xếp hạng dùng vàng, bạc, đồng cho hạng 1, 2, 3. Có khung thì khung thắng. */
   fallbackRing?: string;
 }) {
-  const fitted = fitHeight ? sizeToFitFrameHeight(frame, fitHeight) : null;
-  const size = fitted ?? requestedSize;
   const outfitSrc = outfitBust(outfit);
   const avatarSrc = outfitSrc ? null : avatarImage(avatar);
-  const frameSrc = fitted || size >= MIN_FRAME_SIZE ? itemImage(frame) : null;
+  const frameSrc = hangFrame || size >= MIN_FRAME_SIZE ? itemImage(frame) : null;
   const frameStyle = frameSrc ? frameBox(frame, size) : null;
-  const room = frameSrc ? frameOverhang(frame, size) : null;
+  const room = frameSrc && !hangFrame ? frameOverhang(frame, size) : null;
   // Avatar nhỏ: vòng viền cùng tông với khung thay cho ảnh khung (xem `FRAME_RING`).
   const ring = frameSrc ? null : ((frame ? FRAME_RING[frame] : undefined) ?? fallbackRing ?? null);
   const face = (
