@@ -2278,7 +2278,7 @@
       "mode": {
         "DUEL": {
           "name": "1 vs 1",
-          "text": "Ghép ngẫu nhiên với một bạn cùng trung tâm, cùng trình độ. {count} câu, ai nhanh và đúng hơn thắng."
+          "text": "Ghép ngẫu nhiên với một bạn ở bất kỳ trung tâm nào, cùng trình độ. {count} câu, ai nhanh và đúng hơn thắng."
         },
         "GROUP": {
           "name": "Nhóm 4",
@@ -2366,7 +2366,7 @@
       "reconnecting": "Mất kết nối, đang nối lại…",
       "saveFailedNote": "Không lưu được kết quả trận này nên không có điểm hạng và phần thưởng. Em thử trận khác nhé.",
       "challengeLink": "Thách đấu bạn bằng mã",
-      "challengeLinkHint": "Gửi mã cho một bạn cùng trung tâm, đấu giao hữu",
+      "challengeLinkHint": "Gửi mã cho một bạn ở bất kỳ trung tâm nào, đấu giao hữu",
       "slots": {
         "hint": {
           "ORDER": "Chạm các mục theo đúng thứ tự, từ trên xuống",

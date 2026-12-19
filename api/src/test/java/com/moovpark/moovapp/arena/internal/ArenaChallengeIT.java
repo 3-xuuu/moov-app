@@ -172,13 +172,8 @@ class ArenaChallengeIT {
     // ── Cổng vào và lỗi ──────────────────────────────────────────────────────
 
     @Test
-    void aWrongOwnFullOrExpiredCodeIsRejectedAndOtherCentersSeeTheSameNotFound() throws Exception {
+    void aWrongOwnFullOrExpiredCodeIsRejected() throws Exception {
         String code = codeOf(create(anna, "a"));
-        // Em ở trung tâm khác (có khoá, có biệt danh ở đó) nhập mã của trung tâm A: như mã sai.
-        StudentFixtures.Browser outsider = students.login("student7@example.com", null);
-        enroll(outsider, centerB, courseB);
-        nickname(outsider, centerB, "Zed");
-        join(outsider, "b", code).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CHALLENGE_NOT_FOUND"));
         join(bob, "a", "ZZZZZZ").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CHALLENGE_NOT_FOUND"));
         join(bob, "a", "ab").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CHALLENGE_NOT_FOUND"));
         // Mã có ký tự ngoài bảng chữ (0, 1, I, L, O) cũng chỉ là không tìm thấy.
@@ -403,16 +398,19 @@ class ArenaChallengeIT {
     }
 
     @Test
-    void anotherCenterOnlyEverSeesItsOwnChallengeEvenWithTheSameCode() throws Exception {
-        // Hai trung tâm có thể trùng mã (mã chỉ duy nhất trong trung tâm). Ghi thẳng một thách đấu của B mang đúng mã của A.
+    void aFriendFromAnotherCenterCanJoinByCodeAndEachSeesTheOtherWithTheirOwnCard() throws Exception {
+        // Đấu trường mở cho mọi trung tâm: mã là duy nhất trong các thách đấu đang mở, bạn ở trung tâm khác nhập được và hai em thấy nhau.
         String code = codeOf(create(anna, "a"));
         StudentFixtures.Browser outsider = students.login("student7@example.com", null);
         enroll(outsider, centerB, courseB);
         nickname(outsider, centerB, "Zed");
+        join(outsider, "b", code).andExpect(status().isOk()).andExpect(jsonPath("$.challenge.status").value("READY_CHECK")).andExpect(jsonPath("$.challenge.other.nickname").value("Anna"));
+        get("/api/student/arena/challenges/current", anna, "a").andExpect(jsonPath("$.challenge.other.nickname").value("Zed"));
+        assertThat(jdbc.queryForObject("SELECT opponent_center_id FROM arena_challenges WHERE code = ?", UUID.class, code)).isEqualTo(centerB);
+        // Hai thách đấu đang mở không trùng mã dù ở hai trung tâm.
         UUID topic = jdbc.queryForObject("SELECT id FROM arena_topics WHERE key = 'quick-math'", UUID.class);
-        jdbc.update("INSERT INTO arena_challenges (center_id, code, creator_id, topic_id, expires_at) VALUES (?, ?, ?, ?, now() + interval '5 minutes')", centerB, code, outsider.studentId(), topic);
-        join(bob, "a", code).andExpect(status().isOk()).andExpect(jsonPath("$.challenge.other.nickname").value("Anna"));
-        get("/api/student/arena/challenges/current", outsider, "b").andExpect(jsonPath("$.challenge.status").value("WAITING_OPPONENT"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.update("INSERT INTO arena_challenges (center_id, code, creator_id, topic_id, expires_at) VALUES (?, ?, ?, ?, now() + interval '5 minutes')", centerB, code, bob.studentId(), topic))
+                .isInstanceOf(org.springframework.dao.DuplicateKeyException.class);
     }
 
     // ── Job dọn ──────────────────────────────────────────────────────────────

@@ -199,22 +199,18 @@ class ArenaIT {
     // ── Ghép trận ────────────────────────────────────────────────────────────
 
     @Test
-    void studentsOfDifferentCentersAreNeverMatchedNoMatterHowLongTheyWait() throws Exception {
+    void studentsOfDifferentCentersAreMatchedTogetherAndEachKeepsTheirOwnCenter() throws Exception {
+        // Đấu trường mở cho mọi trung tâm: hai em ở hai trung tâm ghép được với nhau, mỗi em vẫn thấy trận ở trung tâm của mình.
         StudentFixtures.Browser outsider = students.login("student7@example.com", null);
         enroll(outsider, centerB, courseB);
         nickname(outsider, centerB, "Zed");
         queue(anna, "a", "DUEL").andExpect(status().isOk());
         queue(outsider, "b", "DUEL").andExpect(status().isOk());
-        // Một giờ chờ, máy khách hai em vẫn hỏi trạng thái hàng chờ mỗi 20 giây (không thì bị loại vì im lặng).
-        for (int i = 0; i < 180; i++) {
-            advance(20);
-            get("/api/student/arena/queue", anna, "a").andExpect(status().isOk());
-            get("/api/student/arena/queue", outsider, "b").andExpect(status().isOk());
-        }
+        engine.tick();
         Thread.sleep(200);
-        get("/api/student/arena/queue", anna, "a").andExpect(jsonPath("$.state").value("WAITING"));
-        get("/api/student/arena/queue", outsider, "b").andExpect(jsonPath("$.state").value("WAITING"));
-        assertThat(count("arena_matches")).isZero();
+        UUID match = awaitMatched(anna, "a");
+        assertThat(awaitMatched(outsider, "b")).isEqualTo(match);
+        assertThat(count("arena_matches")).isEqualTo(1);
     }
 
     @Test
@@ -816,10 +812,10 @@ class ArenaIT {
         for (int i = 0; i < matches; i++) {
             UUID id = jdbc.queryForObject("INSERT INTO arena_matches (center_id, season_id, topic_id, mode, question_count, questions, status, finished_at) VALUES (?, ?, ?, 'DUEL', 3, '[]', 'DONE', now()) RETURNING id",
                     UUID.class, centerA, season, topic);
-            jdbc.update("INSERT INTO arena_match_players (match_id, student_id, seat, score, correct_count, placement, result, rating_before, rating_after, energy) VALUES (?, ?, 0, 100, 1, 1, 'WIN', 0, 25, 5)",
-                    id, anna.studentId());
-            jdbc.update("INSERT INTO arena_match_players (match_id, student_id, seat, score, correct_count, placement, result, rating_before, rating_after, energy) VALUES (?, ?, 1, 0, 0, 2, 'LOSS', 0, 0, 5)",
-                    id, bob.studentId());
+            jdbc.update("INSERT INTO arena_match_players (match_id, student_id, center_id, seat, score, correct_count, placement, result, rating_before, rating_after, energy) VALUES (?, ?, ?, 0, 100, 1, 1, 'WIN', 0, 25, 5)",
+                    id, anna.studentId(), centerA);
+            jdbc.update("INSERT INTO arena_match_players (match_id, student_id, center_id, seat, score, correct_count, placement, result, rating_before, rating_after, energy) VALUES (?, ?, ?, 1, 0, 0, 2, 'LOSS', 0, 0, 5)",
+                    id, bob.studentId(), centerA);
         }
     }
 }

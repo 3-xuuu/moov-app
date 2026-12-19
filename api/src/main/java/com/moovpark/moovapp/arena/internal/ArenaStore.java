@@ -43,7 +43,11 @@ class ArenaStore {
     }
 
     /** Kết quả cần lưu của một em: {@code energyWanted} chưa tính trần mỗi ngày (do {@link EnergyGrants} áp). */
-    record Outcome(LiveMatch.Standing standing, int seat, int ratingDelta, int energyWanted) {
+    record Outcome(LiveMatch.Standing standing, int seat, int ratingDelta, int energyWanted, UUID centerId) {
+        /** Em chơi ở trung tâm của trận (trận một trung tâm, và các test). */
+        Outcome(LiveMatch.Standing standing, int seat, int ratingDelta, int energyWanted) {
+            this(standing, seat, ratingDelta, energyWanted, null);
+        }
     }
 
     private static final TypeReference<List<String>> STRINGS = new TypeReference<>() {
@@ -161,13 +165,15 @@ class ArenaStore {
         for (Outcome outcome : ordered) {
             LiveMatch.Standing standing = outcome.standing();
             UUID studentId = standing.studentId();
+            // Trận ghép em của nhiều trung tâm: điểm hạng, huy hiệu và năng lượng đi theo trung tâm của TỪNG em.
+            UUID playerCenter = outcome.centerId() == null ? centerId : outcome.centerId();
             boolean win = "WIN".equals(standing.result());
             boolean draw = "DRAW".equals(standing.result());
             if (!ranked) {
                 jdbc.sql("""
-                                INSERT INTO arena_match_players (match_id, student_id, seat, score, correct_count, placement, result, rating_before, rating_after, energy)
-                                VALUES (:match, :student, :seat, :score, :correct, :placement, :result, :before, :before, 0)""")
-                        .param("match", matchId).param("student", studentId).param("seat", outcome.seat()).param("score", standing.score()).param("correct", standing.correct())
+                                INSERT INTO arena_match_players (match_id, student_id, center_id, seat, score, correct_count, placement, result, rating_before, rating_after, energy)
+                                VALUES (:match, :student, :playerCenter, :seat, :score, :correct, :placement, :result, :before, :before, 0)""")
+                        .param("match", matchId).param("student", studentId).param("playerCenter", playerCenter).param("seat", outcome.seat()).param("score", standing.score()).param("correct", standing.correct())
                         .param("placement", standing.placement()).param("result", standing.result()).param("before", standing.ratingBefore()).update();
                 saved.put(studentId, new LiveMatch.Saved(standing.ratingBefore(), 0));
                 continue;
@@ -179,19 +185,19 @@ class ArenaStore {
                                 rating = GREATEST(0, arena_ratings.rating + :delta),
                                 wins = arena_ratings.wins + :wins, losses = arena_ratings.losses + :losses, draws = arena_ratings.draws + :draws, updated_at = now()
                             RETURNING rating, wins""")
-                    .param("student", studentId).param("center", centerId).param("season", seasonId).param("delta", outcome.ratingDelta())
+                    .param("student", studentId).param("center", playerCenter).param("season", seasonId).param("delta", outcome.ratingDelta())
                     .param("wins", win ? 1 : 0).param("losses", !win && !draw ? 1 : 0).param("draws", draw ? 1 : 0)
                     .query((rs, i) -> new int[] {rs.getInt("rating"), rs.getInt("wins")}).single();
             int after = standingAfter[0];
             // Huy hiệu theo số trận thắng CÓ ĐIỂM HẠNG của mùa (cột `wins` vừa cộng ở trên; trận giao hữu không vào đây). `award` bỏ qua nếu đã có.
             if (win && standingAfter[1] >= badgeWins) {
-                badges.award(studentId, centerId, BadgeGrants.Badge.ARENA_CHAMPION, seasonId.toString());
+                badges.award(studentId, playerCenter, BadgeGrants.Badge.ARENA_CHAMPION, seasonId.toString());
             }
-            int energy = grants.grantCapped(studentId, centerId, EnergyGrants.Source.ARENA, "arena:" + matchId + ":" + studentId, outcome.energyWanted(), dailyCap);
+            int energy = grants.grantCapped(studentId, playerCenter, EnergyGrants.Source.ARENA, "arena:" + matchId + ":" + studentId, outcome.energyWanted(), dailyCap);
             jdbc.sql("""
-                            INSERT INTO arena_match_players (match_id, student_id, seat, score, correct_count, placement, result, rating_before, rating_after, energy)
-                            VALUES (:match, :student, :seat, :score, :correct, :placement, :result, :before, :after, :energy)""")
-                    .param("match", matchId).param("student", studentId).param("seat", outcome.seat()).param("score", standing.score()).param("correct", standing.correct())
+                            INSERT INTO arena_match_players (match_id, student_id, center_id, seat, score, correct_count, placement, result, rating_before, rating_after, energy)
+                            VALUES (:match, :student, :playerCenter, :seat, :score, :correct, :placement, :result, :before, :after, :energy)""")
+                    .param("match", matchId).param("student", studentId).param("playerCenter", playerCenter).param("seat", outcome.seat()).param("score", standing.score()).param("correct", standing.correct())
                     .param("placement", standing.placement()).param("result", standing.result()).param("before", standing.ratingBefore()).param("after", after)
                     .param("energy", energy).update();
             saved.put(studentId, new LiveMatch.Saved(after, energy));
@@ -206,7 +212,7 @@ class ArenaStore {
                           FROM arena_match_players p
                           JOIN arena_matches m ON m.id = p.match_id
                           JOIN arena_topics t ON t.id = m.topic_id
-                         WHERE p.student_id = :student AND m.center_id = :center AND m.status = 'DONE'
+                         WHERE p.student_id = :student AND p.center_id = :center AND m.status = 'DONE'
                          ORDER BY m.finished_at DESC LIMIT :limit""")
                 .param("student", studentId).param("center", centerId).param("limit", limit)
                 .query((rs, i) -> new Recent(rs.getObject("id", UUID.class), rs.getString("topic_key"), rs.getString("topic_name"), rs.getString("mode"), rs.getBoolean("ranked"), rs.getInt("placement"),
@@ -223,7 +229,7 @@ class ArenaStore {
                         SELECT p.student_id, sum(p.rating_after - p.rating_before) AS gained, count(*) FILTER (WHERE p.result = 'WIN') AS wins, count(*) AS played
                           FROM arena_match_players p
                           JOIN arena_matches m ON m.id = p.match_id
-                         WHERE m.center_id = :center AND m.status = 'DONE' AND m.ranked AND m.finished_at >= :from AND m.finished_at < :to
+                         WHERE p.center_id = :center AND m.status = 'DONE' AND m.ranked AND m.finished_at >= :from AND m.finished_at < :to
                          GROUP BY p.student_id
                          ORDER BY gained DESC, wins DESC, p.student_id
                          LIMIT :cap""")

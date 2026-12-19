@@ -91,7 +91,7 @@ class ArenaChallenges {
     /**
      * Vào thách đấu của bạn bằng mã.
      *
-     * @throws ApiException 404 {@code CHALLENGE_NOT_FOUND} (mã sai, hết hạn hay ở trung tâm khác: không phân biệt), 409 {@code CHALLENGE_OWN}, 409 {@code CHALLENGE_FULL}, 429 {@code RATE_LIMITED},
+     * @throws ApiException 404 {@code CHALLENGE_NOT_FOUND} (mã sai hay hết hạn: không phân biệt), 409 {@code CHALLENGE_OWN}, 409 {@code CHALLENGE_FULL}, 429 {@code RATE_LIMITED},
      *                      và các lỗi của {@link ArenaService#requireEligible}
      */
     ArenaChallengeState join(UUID studentId, UUID centerId, String rawCode) {
@@ -104,7 +104,7 @@ class ArenaChallenges {
         arena.requireEligible(studentId, centerId, () -> {
         });
         // Xét mã TRƯỚC khi bỏ thách đấu cũ của em: gõ nhầm mã không được làm mất thách đấu em đang mở. Em vào lại đúng thách đấu mình đang là bạn thì được (chỗ được nhả ngay dưới).
-        ArenaChallengeStore.Row open = store.findOpenByCode(centerId, code).orElseThrow(ArenaChallenges::notFound);
+        ArenaChallengeStore.Row open = store.findOpenByCode(code).orElseThrow(ArenaChallenges::notFound);
         if (open.creatorId().equals(studentId)) {
             throw new ApiException(HttpStatus.CONFLICT, "CHALLENGE_OWN", "Đây là thách đấu của chính em. Gửi mã cho bạn nhé.");
         }
@@ -125,7 +125,7 @@ class ArenaChallenges {
      * @throws ApiException 404 {@code CHALLENGE_NOT_FOUND} khi em không có thách đấu đã có bạn và còn hạn; 409 {@code ARENA_IN_MATCH}; 503 {@code ARENA_BUSY}
      */
     ArenaChallengeState ready(UUID studentId, UUID centerId) {
-        ArenaChallengeStore.Row row = store.markReady(centerId, studentId).orElse(null);
+        ArenaChallengeStore.Row row = store.markReady(studentId).orElse(null);
         if (row == null) {
             // Bấm đúp, hoặc bạn bấm sau và trận đã bắt đầu: trả thách đấu hiện tại (như `create`), chỉ 404 khi em không có thách đấu nào.
             ArenaChallengeState state = current(studentId, centerId);
@@ -150,9 +150,9 @@ class ArenaChallenges {
         return current(studentId, centerId);
     }
 
-    /** Thách đấu hiện tại của em ở trung tâm này, hoặc rỗng. Máy khách hỏi mỗi giây trong lúc chờ bạn và chờ sẵn sàng. */
+    /** Thách đấu hiện tại của em (mọi trung tâm), hoặc rỗng. Máy khách hỏi mỗi giây trong lúc chờ bạn và chờ sẵn sàng. */
     ArenaChallengeState current(UUID studentId, UUID centerId) {
-        ArenaChallengeStore.Row row = store.current(centerId, studentId).orElse(null);
+        ArenaChallengeStore.Row row = store.current(studentId).orElse(null);
         if (row == null) {
             return new ArenaChallengeState(null);
         }
@@ -172,11 +172,15 @@ class ArenaChallenges {
         ArenaStore.Topic topic = arenaStore.topicById(row.topicId()).orElse(null);
         ArenaStore.Season season = arenaStore.currentSeason().orElse(null);
         int tierPoints = settings.getInt("arena.tier_points");
-        Set<UUID> ids = otherId == null ? Set.of(studentId) : Set.of(studentId, otherId);
-        java.util.Map<UUID, StudentCards.Card> byId = cards.cards(centerId, ids);
+        // Bạn có thể ở trung tâm khác: thẻ và điểm hạng của mỗi em đọc theo trung tâm của em đó.
+        UUID otherCenter = otherId == null ? null : (creator ? row.opponentCenterId() : row.centerId());
+        java.util.Map<UUID, StudentCards.Card> byId = new java.util.HashMap<>(cards.cards(centerId, Set.of(studentId)));
+        if (otherId != null) {
+            byId.putAll(cards.cards(otherCenter, Set.of(otherId)));
+        }
         long expiresIn = Math.max(0, Duration.between(Instant.now(), row.expiresAt()).toSeconds());
         return new ArenaChallengeState(new ArenaChallengeView(creator ? "CREATOR" : "OPPONENT", row.code(), status(row), topic == null ? null : topic.key(), topic == null ? null : topic.name(),
-                row.expiresAt(), expiresIn, player(studentId, centerId, byId, season, tierPoints), otherId == null ? null : player(otherId, centerId, byId, season, tierPoints),
+                row.expiresAt(), expiresIn, player(studentId, centerId, byId, season, tierPoints), otherId == null ? null : player(otherId, otherCenter, byId, season, tierPoints),
                 creator ? row.creatorReady() : row.opponentReady(), creator ? row.opponentReady() : row.creatorReady(), matchId));
     }
 
@@ -199,9 +203,10 @@ class ArenaChallenges {
         try {
             ArenaStore.Topic topic = arenaStore.topicById(row.topicId()).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ARENA_TOPIC_NOT_FOUND", "Không tìm thấy chủ đề."));
             ArenaStore.Season season = arenaStore.currentSeason().orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "ARENA_NO_SEASON", "Đấu trường đang nghỉ giữa hai mùa."));
-            java.util.Map<UUID, StudentCards.Card> byId = cards.cards(row.centerId(), Set.of(row.creatorId(), row.opponentId()));
+            java.util.Map<UUID, StudentCards.Card> byId = new java.util.HashMap<>(cards.cards(row.centerId(), Set.of(row.creatorId())));
+            byId.putAll(cards.cards(row.opponentCenterId(), Set.of(row.opponentId())));
             UUID matchId = UUID.randomUUID();
-            engine.startFriendly(matchId, waiting(row, topic, season, row.creatorId(), byId), waiting(row, topic, season, row.opponentId(), byId));
+            engine.startFriendly(matchId, waiting(row.centerId(), topic, season, row.creatorId(), byId), waiting(row.opponentCenterId(), topic, season, row.opponentId(), byId));
             store.setMatch(row.id(), matchId);
         } catch (RuntimeException e) {
             store.cancel(row.id());
@@ -209,13 +214,13 @@ class ArenaChallenges {
         }
     }
 
-    private ArenaEngine.Waiting waiting(ArenaChallengeStore.Row row, ArenaStore.Topic topic, ArenaStore.Season season, UUID studentId, java.util.Map<UUID, StudentCards.Card> byId) {
+    private ArenaEngine.Waiting waiting(UUID centerId, ArenaStore.Topic topic, ArenaStore.Season season, UUID studentId, java.util.Map<UUID, StudentCards.Card> byId) {
         StudentCards.Card card = byId.get(studentId);
         if (card == null || card.nickname() == null) {
             throw new ApiException(HttpStatus.CONFLICT, "NICKNAME_REQUIRED", "Em cần đặt biệt danh trước khi vào Đấu trường.");
         }
-        int rating = arenaStore.standing(studentId, row.centerId(), season.id()).rating();
-        return new ArenaEngine.Waiting(studentId, row.centerId(), topic, LiveMatch.Mode.DUEL, rating, card.nickname(), card.level(), card.look(), 0);
+        int rating = arenaStore.standing(studentId, centerId, season.id()).rating();
+        return new ArenaEngine.Waiting(studentId, centerId, topic, LiveMatch.Mode.DUEL, rating, card.nickname(), card.level(), card.look(), 0);
     }
 
     /** Em đang xếp hàng ghép trận thì rời hàng chờ; đang trong trận thì không tạo hay vào thách đấu được. Rồi bỏ mọi thách đấu mở của em. */

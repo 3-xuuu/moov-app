@@ -2278,7 +2278,7 @@
       "mode": {
         "DUEL": {
           "name": "1 vs 1",
-          "text": "Matched at random with a classmate from your centre at a similar level. {count} questions, the faster and more accurate player wins."
+          "text": "Matched at random with a player from any centre at a similar level. {count} questions, the faster and more accurate player wins."
         },
         "GROUP": {
           "name": "Group of 4",
@@ -2366,7 +2366,7 @@
       "reconnecting": "Connection lost, reconnecting…",
       "saveFailedNote": "We couldn't save this match, so there is no rating change or reward. Try another match.",
       "challengeLink": "Challenge a friend with a code",
-      "challengeLinkHint": "Send a code to a friend at your center, play a friendly match",
+      "challengeLinkHint": "Send a code to a friend at any center, play a friendly match",
       "slots": {
         "hint": {
           "ORDER": "Tap the items in the right order, top to bottom",

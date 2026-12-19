@@ -73,6 +73,8 @@ class ArenaEngine {
     private static final class Live {
         final UUID id;
         final UUID centerId;
+        /** Trung tâm của từng em (trận ghép em của mọi trung tâm): điểm hạng và thưởng theo đây. */
+        final Map<UUID, UUID> centers;
         final UUID seasonId;
         final LiveMatch match;
         final Tuning tuning;
@@ -81,9 +83,10 @@ class ArenaEngine {
         final AtomicBoolean finishing = new AtomicBoolean();
         volatile boolean persisted;
 
-        Live(UUID id, UUID centerId, UUID seasonId, LiveMatch match, Tuning tuning) {
+        Live(UUID id, UUID centerId, Map<UUID, UUID> centers, UUID seasonId, LiveMatch match, Tuning tuning) {
             this.id = id;
             this.centerId = centerId;
+            this.centers = centers;
             this.seasonId = seasonId;
             this.match = match;
             this.tuning = tuning;
@@ -374,7 +377,7 @@ class ArenaEngine {
             }
             Map<String, List<Waiting>> pools = new LinkedHashMap<>();
             for (Waiting entry : waiting.values()) {
-                pools.computeIfAbsent(entry.centerId() + "|" + entry.topic().id() + "|" + entry.mode(), key -> new ArrayList<>()).add(entry);
+                pools.computeIfAbsent(entry.topic().id() + "|" + entry.mode(), key -> new ArrayList<>()).add(entry);
             }
             for (List<Waiting> pool : pools.values()) {
                 // Cũ nhất trước (LinkedHashMap giữ thứ tự vào hàng).
@@ -429,7 +432,9 @@ class ArenaEngine {
                 Waiting member = group.get(i);
                 seats.add(new LiveMatch.Seat(member.studentId(), member.nickname(), member.level(), ratings.get(i), member.look()));
             }
-            matches.put(pending.matchId(), new Live(pending.matchId(), first.centerId(), season.id(), new LiveMatch(pending.matchId(), mode, pending.ranked(), questions, seats, t.rules(), clock.getAsLong()), t));
+            Map<UUID, UUID> centers = new java.util.HashMap<>();
+            group.forEach(member -> centers.put(member.studentId(), member.centerId()));
+            matches.put(pending.matchId(), new Live(pending.matchId(), first.centerId(), Map.copyOf(centers), season.id(), new LiveMatch(pending.matchId(), mode, pending.ranked(), questions, seats, t.rules(), clock.getAsLong()), t));
         } catch (RuntimeException e) {
             log.error("Không dựng được trận Đấu trường {}", pending.matchId(), e);
             matches.remove(pending.matchId());
@@ -475,7 +480,7 @@ class ArenaEngine {
             List<ArenaStore.Outcome> outcomes = new ArrayList<>();
             for (int seat = 0; seat < standings.size(); seat++) {
                 LiveMatch.Standing standing = standings.get(seat);
-                outcomes.add(new ArenaStore.Outcome(standing, seat, deltas[seat], standing.answered() == 0 ? 0 : energy(standing.result(), live.tuning)));
+                outcomes.add(new ArenaStore.Outcome(standing, seat, deltas[seat], standing.answered() == 0 ? 0 : energy(standing.result(), live.tuning), live.centers.get(standing.studentId())));
             }
             Map<UUID, LiveMatch.Saved> saved = store.finish(live.id, live.centerId, live.seasonId, outcomes, live.tuning.energyCap(), live.tuning.badgeWins());
             if (!saved.isEmpty()) {

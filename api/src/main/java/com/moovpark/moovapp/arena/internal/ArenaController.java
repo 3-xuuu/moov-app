@@ -128,7 +128,7 @@ class ArenaController {
         return challenges.create(devices.requireActive(request), centerId(), body.topic());
     }
 
-    /** Vào thách đấu của bạn bằng mã (chỉ bạn cùng trung tâm). */
+    /** Vào thách đấu của bạn bằng mã (bạn ở bất kỳ trung tâm nào). */
     @PostMapping("/challenges/join")
     ArenaChallenges.ArenaChallengeState joinChallenge(HttpServletRequest request, @Valid @RequestBody JoinChallengeRequest body) {
         return challenges.join(devices.requireActive(request), centerId(), body.code());
