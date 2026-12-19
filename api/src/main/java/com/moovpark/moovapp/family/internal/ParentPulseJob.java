@@ -204,8 +204,8 @@ class ParentPulseJob {
         params.put("tip", tip(shown.get(shown.size() - 1).kind(), en));
         params.put("playDays", settings.getInt("workshop.share_days"));
         params.put("appUrl", urls.student(center.slug(), "/"));
-        // Parent Pulse AI (pilot): chỉ bật khi có cờ và trung tâm nằm trong danh sách test; AI lỗi thì vẫn gửi thư mẫu cũ.
-        if (aiEnabledFor(centerId)) {
+        // Parent Pulse AI: mọi trung tâm, khi cờ `parent.pulse_ai_enabled` và công tắc tổng AI đều bật; AI lỗi thì vẫn gửi thư mẫu cũ.
+        if (aiEnabled()) {
             Event latest = shown.get(shown.size() - 1);
             AiContext context = latest.context();
             try {
@@ -231,26 +231,9 @@ class ParentPulseJob {
         return true;
     }
 
-    /** Cờ tổng AI tắt, cờ pilot tắt, AI chưa sẵn sàng, hoặc trung tâm không nằm trong danh sách UUID test thì không gọi AI. */
-    private boolean aiEnabledFor(UUID centerId) {
-        if (!settings.getBoolean("ai.enabled") || !settings.getBoolean("parent.pulse_ai_enabled") || !parentPulseAi.available()) {
-            return false;
-        }
-        String raw = settings.get("parent.pulse_ai_center_ids").asText("");
-        for (String part : raw.split(",")) {
-            String value = part.strip();
-            if (value.isEmpty()) {
-                continue;
-            }
-            try {
-                if (UUID.fromString(value).equals(centerId)) {
-                    return true;
-                }
-            } catch (IllegalArgumentException ignored) {
-                // Setting đã được kiểm lúc lưu; phần hỏng thì bỏ qua, không mở AI cho trung tâm khác.
-            }
-        }
-        return false;
+    /** Cờ tổng AI tắt, cờ Parent Pulse AI tắt hoặc cổng AI chưa sẵn sàng thì không gọi AI (thư giữ mẫu cũ). Áp cho mọi trung tâm. */
+    private boolean aiEnabled() {
+        return settings.getBoolean("ai.enabled") && settings.getBoolean("parent.pulse_ai_enabled") && parentPulseAi.available();
     }
 
     private void advance(UUID studentId, UUID centerId, Instant now, boolean sent) {
@@ -259,7 +242,7 @@ class ParentPulseJob {
     }
 
     private List<Event> collect(UUID studentId, UUID centerId, Instant since, Instant until, boolean en, List<Play> plays) {
-        boolean aiOn = aiEnabledFor(centerId);
+        boolean aiOn = aiEnabled();
         List<Event> out = new ArrayList<>();
         for (ParentPulseSource.ExamResult result : exams.examResults(studentId, centerId, since, until)) {
             String title = safe(result.title(), en ? "the test" : "bài kiểm tra");

@@ -416,6 +416,10 @@ function Empty() {
       <Link href="/map" className={BTN_ORANGE}>
         {t('empty.action')}
       </Link>
+      {/* Sổ trống thì form thêm từ vẫn phải có: khoá lập trình không có thẻ từ nên đây là cách duy nhất để sổ có từ. */}
+      <div className="mt-2 w-full text-left">
+        <AddWordForm />
+      </div>
     </div>
   );
 }

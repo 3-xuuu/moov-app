@@ -148,32 +148,22 @@ export function SettingsScreen() {
 
             <SettingsRow title={t('parentPulseAi.title')} hint={t('parentPulseAi.hint')}>
               <SettingForm
-                updatedAt={updatedAt('parent.pulse_ai_enabled', 'parent.pulse_ai_center_ids')}
+                updatedAt={updatedAt('parent.pulse_ai_enabled')}
                 save={(form) =>
                   (
-                    [
-                      ['parent.pulse_ai_enabled', form.get('parentPulseAi') === 'true'],
-                      ['parent.pulse_ai_center_ids', String(form.get('parentPulseAiCenters') ?? '').trim()],
-                    ] satisfies Array<[string, unknown]>
+                    [['parent.pulse_ai_enabled', form.get('parentPulseAi') === 'true']] satisfies Array<[string, unknown]>
                   ).filter(([key, next]) => next !== value(key))
                 }
               >
                 <div
-                  key={updatedAt('parent.pulse_ai_enabled', 'parent.pulse_ai_center_ids')}
-                  className="grid gap-4 sm:grid-cols-2"
+                  key={updatedAt('parent.pulse_ai_enabled')}
+                  className="grid gap-4"
                 >
                   <SwitchSelect
                     name="parentPulseAi"
                     label={t('parentPulseAi.switch')}
                     hint={t('parentPulseAi.switchHint')}
                     defaultValue={value('parent.pulse_ai_enabled') === true}
-                  />
-                  <TextField
-                    label={t('parentPulseAi.centers')}
-                    hint={t('parentPulseAi.centersHint')}
-                    name="parentPulseAiCenters"
-                    maxLength={4000}
-                    defaultValue={typeof value('parent.pulse_ai_center_ids') === 'string' ? (value('parent.pulse_ai_center_ids') as string) : ''}
                   />
                 </div>
               </SettingForm>

@@ -659,7 +659,6 @@
       "question": "Câu {n}/{total}",
       "gemsLabel": "Kim cương của em",
       "gemsTitle": "Kim cương dùng được cho gợi ý AI",
-      "sessionXp": "XP trong buổi học này",
       "types": {
         "CONTENT": "Lý thuyết",
         "FIGURE": "Hình",
@@ -3471,12 +3470,10 @@
         "linkHoursHint": "Link con gửi cho bố mẹ hết hạn sau chừng này."
       },
       "parentPulseAi": {
-        "title": "Parent Pulse: tóm tắt bằng AI (pilot)",
-        "hint": "Chỉ bật cho trung tâm test. Tắt là email Parent Pulse giữ mẫu cũ, không gọi AI.",
+        "title": "Parent Pulse: tóm tắt bằng AI",
+        "hint": "Bật là email Parent Pulse của mọi trung tâm có đoạn tóm tắt do AI viết. Tắt là giữ mẫu cũ, không gọi AI.",
         "switch": "Bật tóm tắt AI",
-        "switchHint": "Mặc định tắt. Cần cả AI bật và trung tâm nằm trong danh sách bên cạnh.",
-        "centers": "UUID trung tâm test",
-        "centersHint": "Cách nhau bằng dấu phẩy; để trống là không trung tâm nào dùng AI."
+        "switchHint": "Cần cả công tắc tổng AI đang bật (mục Công tắc AI bên dưới). AI lỗi thì email vẫn gửi, chỉ thiếu phần tóm tắt."
       },
       "aiSwitches": {
         "title": "Công tắc AI",

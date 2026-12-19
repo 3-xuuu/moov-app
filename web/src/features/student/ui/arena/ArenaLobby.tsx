@@ -15,9 +15,11 @@ import { StudentError } from '../StudentError';
 import { useStudentMe } from '../useStudentMe';
 import { SwordsIcon } from '../hub/icons';
 import { ArenaHud, ArenaPanel, ArenaShell, useTierName } from './ArenaShell';
+import { initialOf } from './MatchParts';
 import {
   readLastChoice,
   tierProgress,
+  useArenaBoard,
   useArenaLobby,
   useArenaQueue,
   useJoinQueue,
@@ -190,9 +192,46 @@ export function ArenaLobby() {
             </>
           )}
         </div>
-        <RecentCard recent={data.recent ?? []} />
+        <div className="flex min-w-0 flex-col gap-4">
+          <RecentCard recent={data.recent ?? []} />
+          <BoardCard />
+        </div>
       </main>
     </ArenaShell>
+  );
+}
+
+/** Bảng xếp hạng tuần của Đấu trường ở sảnh: avatar, biệt danh và điểm hạng kiếm được trong tuần (cùng dữ liệu với bảng ở màn kết quả trận). Trung tâm tắt bảng xếp hạng thì không hiện. */
+function BoardCard() {
+  const t = useTranslations('student.arena');
+  const format = useFormatter();
+  const board = useArenaBoard(true);
+  if (board.data?.enabled === false) return null;
+  const entries = (board.data?.entries ?? []).slice(0, 10);
+  return (
+    <ArenaPanel>
+      <h2 className="font-display text-lg font-bold">{t('boardTitle')}</h2>
+      <p className="mt-0.5 mb-3 text-sm text-white/75">{t('boardSub')}</p>
+      {board.isPending ? (
+        <div aria-busy="true" className="h-48 animate-pulse rounded-2xl bg-white/10 motion-reduce:animate-none" />
+      ) : entries.length === 0 ? (
+        <p className="text-[15px] text-white/85">{t('boardEmpty')}</p>
+      ) : (
+        <ol className="flex flex-col gap-1.5">
+          {entries.map((entry) => (
+            <li key={`${entry.rank}-${entry.nickname}`} className={`flex items-center gap-3 rounded-xl px-2.5 py-1.5 ${entry.me ? 'bg-white/20' : 'bg-white/5'}`}>
+              <span className="num w-6 shrink-0 text-center font-display text-base font-bold">{entry.rank}</span>
+              <AvatarFace size={32} initial={initialOf(entry.nickname)} {...lookProps(entry.look)} borderClass="border-site-orange" />
+              <span className="min-w-0 flex-1 truncate font-display text-[15px] font-semibold">
+                {entry.nickname}
+                {entry.me ? ` (${t('you')})` : ''}
+              </span>
+              <span className="num shrink-0 font-display text-[15px] font-bold">{format.number(entry.gained ?? 0)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </ArenaPanel>
   );
 }
 

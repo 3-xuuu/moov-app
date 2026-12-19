@@ -102,37 +102,35 @@ class ParentPulseIT {
         TestDb.resetStaffAndCenters(jdbc);
         jdbc.update("DELETE FROM email_outbox");
         jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.enabled'");
-        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'parent.pulse_ai_enabled'");
-        jdbc.update("UPDATE platform_settings SET value = '\"\"' WHERE key = 'parent.pulse_ai_center_ids'");
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'parent.pulse_ai_enabled'");
         jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'exam.starts_per_hour'");
         jdbc.update("UPDATE platform_settings SET value = '5' WHERE key = 'parent.contact_changes_per_hour'");
     }
 
     @Test
-    void aiSummaryOnlyRunsForThePilotFlagAndAnAllowedCenter() throws Exception {
+    void aiSummaryRunsForEveryCenterWhileTheFlagAndTheAiSwitchAreOn() throws Exception {
         putContact("parent@example.com", "vi").andExpect(status().isOk());
         submitLesson();
 
-        // Cờ tắt (mặc định): thư giữ mẫu cũ, không gọi AI.
+        // Công tắc tổng AI tắt: thư giữ mẫu cũ, không gọi AI (dù cờ Parent Pulse AI bật mặc định).
         assertThat(job.runOnce(Instant.now())).isEqualTo(1);
         JsonNode off = json.readTree(jdbc.queryForObject("SELECT payload::text FROM email_outbox", String.class));
         assertThat(off.has("aiSummary")).isFalse();
         jdbc.update("DELETE FROM email_outbox");
         jdbc.update("UPDATE parent_pulse_state SET last_sent_at = last_sent_at - interval '25 hours'");
-        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
-        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'parent.pulse_ai_enabled'");
 
-        // Bật cờ nhưng trung tâm không nằm trong danh sách pilot: vẫn không gọi AI.
-        jdbc.update("UPDATE platform_settings SET value = CAST(? AS jsonb) WHERE key = 'parent.pulse_ai_center_ids'", "\"" + UUID.randomUUID() + "\"");
+        // Cờ Parent Pulse AI tắt (công tắc tổng bật): vẫn không gọi AI.
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'parent.pulse_ai_enabled'");
         takeMock(true);
         assertThat(job.runOnce(Instant.now())).isEqualTo(1);
-        JsonNode otherCenter = json.readTree(jdbc.queryForObject("SELECT payload::text FROM email_outbox", String.class));
-        assertThat(otherCenter.has("aiSummary")).isFalse();
+        JsonNode flagOff = json.readTree(jdbc.queryForObject("SELECT payload::text FROM email_outbox", String.class));
+        assertThat(flagOff.has("aiSummary")).isFalse();
         jdbc.update("DELETE FROM email_outbox");
         jdbc.update("UPDATE parent_pulse_state SET last_sent_at = last_sent_at - interval '25 hours'");
 
-        // Đúng trung tâm test: thư có tóm tắt AI; nội dung AI không gửi email/tên học sinh.
-        jdbc.update("UPDATE platform_settings SET value = CAST(? AS jsonb) WHERE key = 'parent.pulse_ai_center_ids'", "\"" + centerA + "\"");
+        // Cả hai bật: trung tâm nào cũng có tóm tắt AI; nội dung AI không gửi email/tên học sinh.
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'parent.pulse_ai_enabled'");
         takeMock(false);
         assertThat(job.runOnce(Instant.now())).isEqualTo(1);
         JsonNode on = json.readTree(jdbc.queryForObject("SELECT payload::text FROM email_outbox", String.class));

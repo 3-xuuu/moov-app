@@ -659,7 +659,6 @@
       "question": "Question {n}/{total}",
       "gemsLabel": "Your diamonds",
       "gemsTitle": "Diamonds you can spend on AI hints",
-      "sessionXp": "XP this session",
       "types": {
         "CONTENT": "Lesson",
         "FIGURE": "Picture",
@@ -3471,12 +3470,10 @@
         "linkHoursHint": "The link a child sends to a parent expires after this long."
       },
       "parentPulseAi": {
-        "title": "Parent Pulse: AI summary (pilot)",
-        "hint": "Turn on for test centers only. When off, Parent Pulse emails keep the old template and do not call AI.",
+        "title": "Parent Pulse: AI summary",
+        "hint": "On: every center’s Parent Pulse email gets an AI-written summary. Off: the old template, no AI call.",
         "switch": "Enable AI summary",
-        "switchHint": "Off by default. Also needs AI on and the center listed next to it.",
-        "centers": "Test center UUIDs",
-        "centersHint": "Comma-separated; empty means no center uses AI."
+        "switchHint": "The master AI switch (AI switches below) must be on too. If AI fails the email still goes out, just without the summary."
       },
       "aiSwitches": {
         "title": "AI switches",

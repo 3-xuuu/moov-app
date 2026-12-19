@@ -291,14 +291,6 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
               {theoryOpen ? t('theoryHide') : t('theoryShow')}
             </button>
           ) : null}
-          <span className="flex shrink-0 items-center gap-1 font-display text-base font-bold text-site-orange-edge" title={t('sessionXp')}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public/site */}
-            <img src="/site/icon-star.webp" alt="" width={36} height={36} className="size-9" />
-            <span className="num">{stats.xp}</span>
-            {/* Chữ "XP" hiện rõ: tia sét là năng lượng (cộng từ nhiệm vụ, rương), số này là XP của buổi học. */}
-            <span aria-hidden="true" className="text-sm">XP</span>
-            <span className="sr-only">{t('sessionXp')}</span>
-          </span>
         </div>
       </header>
 
