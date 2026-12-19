@@ -165,8 +165,6 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
           <section id="courses" className="site-reveal mx-auto max-w-[1440px] px-4 pt-14 sm:px-8 lg:px-20">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <p className="font-display text-sm font-extrabold tracking-[0.08em] text-site-orange-edge uppercase">{p('coursesKicker')}</p>
-                <h2 className={`${H2} mt-1 max-w-[720px]`}>{p('coursesTitle', { name: center.name })}</h2>
                 <p className={`${LEAD} max-w-[720px]`}>{p('coursesLead')}</p>
               </div>
               <a href={`${appBase}/buy`} className={`${BTN_OUTLINE} h-[46px] px-4 text-sm ${FOCUS}`}>
