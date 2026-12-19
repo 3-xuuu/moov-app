@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- ảnh hành tinh tĩnh trong public/site */
 import { useQuery } from '@tanstack/react-query';
+import { CourseLanguageSwitch } from '../CourseLanguage';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
@@ -97,6 +98,12 @@ function CourseOverview({ courseId, course, fromParent = false, destination, onC
             <h1 className="font-display text-3xl font-extrabold leading-tight break-words sm:text-4xl">{course.title || t('eyebrow')}</h1>
             {course.description?.trim() ? <p className="mt-3 max-w-prose whitespace-pre-line break-words text-base leading-relaxed text-site-text-2">{course.description}</p> : null}
             {facts.length ? <ul className="mt-4 flex flex-wrap gap-2">{facts.map((fact) => <li key={fact} className="rounded-xl bg-white px-3 py-1.5 text-sm font-semibold">{fact}</li>)}</ul> : null}
+            {/* Chỗ duy nhất đổi ngôn ngữ học sau lần chọn đầu (bản đồ không còn nút đổi). Phụ huynh xem khoá của con thì không đổi. */}
+            {!fromParent && (course.languages?.length ?? 0) >= 2 && course.language ? (
+              <div className="mt-4 max-w-sm rounded-2xl bg-white p-3">
+                <CourseLanguageSwitch courseId={courseId} languages={course.languages ?? []} language={course.language} />
+              </div>
+            ) : null}
           </div>
           <img src={planetImage(world)} alt="" width={180} height={180} className="hidden size-32 object-contain sm:block lg:size-44" />
         </header>

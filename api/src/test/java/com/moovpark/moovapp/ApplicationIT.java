@@ -33,7 +33,7 @@ class ApplicationIT {
     void v1SeedsDefaultSettings() {
         assertThat(setting("device.max_active")).isEqualTo("2");
         assertThat(setting("device.self_remove_per_year")).isEqualTo("3");
-        assertThat(setting("storage.quota_bytes")).isEqualTo("2147483648");
+        assertThat(setting("storage.quota_bytes")).isEqualTo("524288000");
         assertThat(setting("min_topup")).contains("\"credits\": 0").contains("\"grace_days\": 30");
     }
 

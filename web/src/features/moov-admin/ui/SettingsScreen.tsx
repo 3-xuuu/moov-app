@@ -17,8 +17,8 @@ const CREDIT_MONTHS = ['1', '3', '6', '9', '12'] as const;
 type Setting = components['schemas']['Setting'];
 type Values = Record<string, unknown>;
 
-const SETTINGS_KEY = ['moov-admin', 'settings'] as const;
-const GB = 1024 ** 3;
+export const SETTINGS_KEY = ['moov-admin', 'settings'] as const;
+const MB = 1024 ** 2;
 
 // Giá trị setting là JSON không có kiểu (api trả JsonNode): đọc qua các hàm kiểm tra, không ép kiểu.
 function asObject(value: unknown): Values {
@@ -129,18 +129,18 @@ export function SettingsScreen() {
             <SettingsRow title={t('quota.title')} hint={t('quota.hint')}>
               <SettingForm
                 updatedAt={updatedAt('storage.quota_bytes')}
-                save={(form) => [['storage.quota_bytes', Math.round(Number(form.get('quotaGb')) * GB)]]}
+                save={(form) => [['storage.quota_bytes', Math.round(Number(form.get('quotaMb')) * MB)]]}
               >
                 <TextField
                   label={t('quota.label')}
-                  name="quotaGb"
+                  name="quotaMb"
                   type="number"
-                  inputMode="decimal"
+                  inputMode="numeric"
                   min={0}
-                  max={1024}
-                  step={0.1}
+                  max={1024 * 1024}
+                  step={1}
                   required
-                  defaultValue={quotaBytes === undefined ? undefined : Math.round((quotaBytes / GB) * 10) / 10}
+                  defaultValue={quotaBytes === undefined ? undefined : Math.round(quotaBytes / MB)}
                   className="num max-w-[200px]"
                 />
               </SettingForm>

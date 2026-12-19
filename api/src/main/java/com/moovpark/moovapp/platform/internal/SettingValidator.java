@@ -89,6 +89,8 @@ final class SettingValidator {
             case "leaderboard.keep_weeks" -> integer(key, value, 2, 520);
             case "leaderboard.week_top_count" -> integer(key, value, 1, 20);
             case "vocab.mastery_streak" -> integer(key, value, 1, 20);
+            case "vocab.own_max" -> integer(key, value, 1, 1000);
+            case "vocab.own_writes_per_hour" -> integer(key, value, 1, 1000);
             case "ai.packs" -> aiPacks(value);
             case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.buddy_enabled", "ai.buddy_image_enabled", "ai.project_hint_enabled", "ai.stage_speech_enabled", "ai.stage_translate_enabled" -> bool(key, value);
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);

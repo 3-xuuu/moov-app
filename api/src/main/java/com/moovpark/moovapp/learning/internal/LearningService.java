@@ -115,8 +115,8 @@ class LearningService {
      * {@link #MAX_ANSWER_CHARS}; bộ chấm của từng loại còn kiểm kỹ hơn.
      */
     private static final int MAX_CODE_ANSWER_CHARS = 260_000;
-    /** Số câu trả lời lớn (trên {@link #MAX_ANSWER_CHARS}) tối đa mỗi giờ của một em. */
     private static final int BIG_ANSWERS_PER_HOUR = 60;
+    /** Số câu trả lời lớn (trên {@link #MAX_ANSWER_CHARS}) tối đa mỗi giờ của một em. */
 
     private final JdbcClient jdbc;
     private final StudentEnrollments enrollments;
@@ -145,10 +145,11 @@ class LearningService {
     List<CourseSummary> courses(UUID studentId, UUID centerId) {
         Instant now = Instant.now();
         Set<UUID> done = doneActivities(studentId, centerId, null);
+        Set<UUID> submittedExams = submittedExamLessons(jdbc, studentId, centerId, null);
         List<StudentEnrollments.Entitlement> entitlements = enrollments.list(studentId, centerId);
         Map<UUID, PublishedCourses.Outline> outlines = languages.outlines(centerId, studentId, entitlements.stream().map(StudentEnrollments.Entitlement::courseId).toList(), chosenLanguages(entitlements));
         return entitlements.stream()
-                .map(entitlement -> Optional.ofNullable(outlines.get(entitlement.courseId())).map(outline -> summary(outline, entitlement, done, now)))
+                .map(entitlement -> Optional.ofNullable(outlines.get(entitlement.courseId())).map(outline -> summary(outline, entitlement, withSubmittedExams(done, outline, submittedExams), now)))
                 .flatMap(Optional::stream)
                 .toList();
     }
@@ -159,14 +160,17 @@ class LearningService {
         PublishedCourses.Outline outline = published.outline(centerId, courseId, lang).orElseThrow(LearningService::courseNotFound);
         Map<UUID, Double> best = bestFractions(studentId, centerId, courseId);
         Set<UUID> done = best.keySet();
+        // Đề thi đã nộp tính là xong dù em chỉ làm một phần ngân hàng câu (bốc ngẫu nhiên, đề chia phần): không thì bản đồ cứ bắt thi lại.
+        Set<UUID> submittedExams = submittedExamLessons(jdbc, studentId, centerId, courseId);
         List<ModuleState> modules = outline.modules().stream().map(module -> new ModuleState(module.id(), module.title(),
                 module.lessons().stream().map(lesson -> {
                     List<ActivityState> states = lesson.activities().stream()
                             .map(a -> new ActivityState(a.id(), a.type(), a.title(), a.points(), done.contains(a.id()))).toList();
-                    return new LessonState(lesson.id(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(), states.size(), (int) states.stream().filter(ActivityState::done).count(), states,
+                    int statesDone = submittedExams.contains(lesson.id()) ? states.size() : (int) states.stream().filter(ActivityState::done).count();
+                    return new LessonState(lesson.id(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(), states.size(), statesDone, states,
                             lesson.examConfig() == null ? null : lesson.examConfig().role(), lesson.capstone(), score(lesson, best));
                 }).toList())).toList();
-        CourseSummary totals = summary(outline, entitlement, done, Instant.now());
+        CourseSummary totals = summary(outline, entitlement, withSubmittedExams(done, outline, submittedExams), Instant.now());
         CustomWorld customWorld = outline.customWorldId() == null ? null
                 : worlds.published(centerId, outline.customWorldId()).map(w -> new CustomWorld(w.id(), w.version(), w.name())).orElse(null);
         return new CourseState(courseId, outline.title(), outline.description(), outline.world(), customWorld, entitlement.accessEnd(), outline.version(),
@@ -293,6 +297,29 @@ class LearningService {
     }
 
     /** Id mọi bài tập học sinh đã làm ở trung tâm này. Một câu SELECT trên bảng cộng dồn, không quét lần nộp. */
+    /** Bài học EXAM em đã NỘP ít nhất một lần (lần thi dở không tính). Có khoá thì lọc theo khoá. */
+    static Set<UUID> submittedExamLessons(JdbcClient jdbc, UUID studentId, UUID centerId, UUID courseId) {
+        return new HashSet<>(jdbc.sql("SELECT DISTINCT lesson_id FROM exam_attempts WHERE student_id = :student AND center_id = :center AND status = 'SUBMITTED'"
+                        + " AND (CAST(:course AS uuid) IS NULL OR course_id = :course)")
+                .param("student", studentId).param("center", centerId).param("course", courseId).query(UUID.class).list());
+    }
+
+    /** Thêm vào tập "đã làm" mọi bài tập của đề thi đã nộp, để số bài xong và tiến độ khoá tính đề đó là xong. */
+    static Set<UUID> withSubmittedExams(Set<UUID> done, PublishedCourses.Outline outline, Set<UUID> submittedExams) {
+        if (submittedExams.isEmpty()) {
+            return done;
+        }
+        Set<UUID> out = new HashSet<>(done);
+        for (PublishedCourses.ModuleOutline module : outline.modules()) {
+            for (PublishedCourses.LessonOutline lesson : module.lessons()) {
+                if (submittedExams.contains(lesson.id())) {
+                    lesson.activities().forEach(a -> out.add(a.id()));
+                }
+            }
+        }
+        return out;
+    }
+
     private Set<UUID> doneActivities(UUID studentId, UUID centerId, UUID courseId) {
         // Có khoá thì lọc theo khoá (dùng ix_activity_progress_course): không tải tiến độ của mọi khoá khác ở mỗi lần mở bài.
         return new HashSet<>(jdbc.sql("SELECT activity_id FROM activity_progress WHERE student_id = :student AND center_id = :center"

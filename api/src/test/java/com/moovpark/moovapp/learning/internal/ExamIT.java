@@ -184,8 +184,9 @@ class ExamIT {
                 .containsEntry("activities_done", 4).containsEntry("first_points", 20).containsEntry("max_points", 30).containsEntry("first_correct", 2);
         assertThat(count("study_days")).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT answer->>'text' FROM activity_attempts WHERE activity_id = ?", String.class, writing)).isEqualTo("My name is An.");
-        mvc.perform(getS("/api/student/courses/" + course, anna, "a")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.modules[0].lessons[0].activitiesDone").value(4));
+        // Đề đã nộp tính là xong dù em chỉ trả lời 4 bài (bài chép chưa xem): số bài xong bằng tổng số bài của đề, không phải 4.
+        JsonNode lessonState = body(mvc.perform(getS("/api/student/courses/" + course, anna, "a")).andExpect(status().isOk())).at("/modules/0/lessons/0");
+        assertThat(lessonState.get("activitiesDone").asInt()).isEqualTo(lessonState.get("activitiesTotal").asInt());
 
         // Nộp lần hai trả đúng kết quả đã có, không ghi thêm; xem lại bằng GET cũng vậy; lưu nháp sau khi nộp là 409.
         JsonNode second = body(submit(anna, "a", attempt).andExpect(status().isOk()));

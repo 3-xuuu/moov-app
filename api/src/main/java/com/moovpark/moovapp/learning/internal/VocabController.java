@@ -10,10 +10,12 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,6 +30,9 @@ import java.util.UUID;
 class VocabController {
 
     record ReviewRequest(@NotNull UUID courseId, @NotBlank @Size(max = 300) String termKey, @NotNull Vocab.Result result) {
+    }
+
+    record AddRequest(@NotBlank @Size(max = Vocab.OWN_TERM_MAX) String term, @NotBlank @Size(max = Vocab.OWN_TEXT_MAX) String meaning, @Size(max = Vocab.OWN_TEXT_MAX) String example) {
     }
 
     private final CurrentStudent student;
@@ -53,6 +58,19 @@ class VocabController {
     @PostMapping("/review")
     Vocab.VocabReview review(@Valid @RequestBody ReviewRequest request) {
         return vocab.review(student.requireId(), centerId(), request.courseId(), request.termKey(), request.result());
+    }
+
+    /** Em tự thêm (hay sửa) một từ vào sổ. */
+    @PostMapping("/own")
+    Vocab.VocabItem addOwn(@Valid @RequestBody AddRequest request) {
+        return vocab.addOwn(student.requireId(), centerId(), request.term(), request.meaning(), request.example());
+    }
+
+    /** Em xoá một từ mình tự thêm. {@code termKey} ở query: khoá có thể chứa dấu cách và chữ có dấu. */
+    @DeleteMapping("/own")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteOwn(@RequestParam String termKey) {
+        vocab.deleteOwn(student.requireId(), centerId(), termKey);
     }
 
     private UUID centerId() {

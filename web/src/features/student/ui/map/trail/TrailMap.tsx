@@ -8,6 +8,7 @@ import { useStudentProgress } from '../../hub/queries';
 import { CoursePanel } from '../CoursePanel';
 import { characterSrc } from '../rooms/character';
 import { isExam, lessonDone, type CourseState, type MapLesson } from '../model';
+import { scoreOf, starsOf } from '../../review/model';
 import { worldOfCourse } from '@/shared/worlds';
 import type { TrailSpec } from '../rooms/customWorld';
 import { layoutTrail, midpoint, nodeState, type NodeState } from './layout';
@@ -361,6 +362,8 @@ function NodeButton({
 }) {
   const exam = isExam(item.lesson);
   const cfg = nodeConfigOf(world);
+  const score = scoreOf(item.lesson);
+  const stars = score === null ? 1 : Math.max(1, starsOf(score));
   const size = exam ? 'w-[clamp(72px,calc(var(--u)*21),116px)]' : 'w-[clamp(58px,calc(var(--u)*16),90px)]';
   return (
     <button
@@ -388,7 +391,14 @@ function NodeButton({
           <span className="num font-display text-[clamp(18px,calc(var(--u)*5.4),30px)] font-extrabold">{item.number}</span>
         )}
       </span>
-      {state === 'done' ? <DoneStar className="pointer-events-none absolute -right-[6%] bottom-[2%] size-[38%]" /> : null}
+      {state === 'done' ? (
+        // Số sao thật của bài (như màn xem lại): 3 ô, ô chưa đạt mờ đi. Api cũ không có điểm thì giữ một sao như trước.
+        <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-[8%] flex items-end justify-center gap-[1%]">
+          {[1, 2, 3].map((n) => (
+            <DoneStar key={n} dim={n > stars} className={`size-[28%] ${n === 2 ? 'mb-[3%]' : ''}`} />
+          ))}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -397,11 +407,11 @@ function NodeButton({
  * Huy hiệu "đã xong" ở góc nút: sao vàng năm cánh bo tròn, viền navy dày, ánh sáng phía trên và một chấm lấp lánh; nằm trên nền tối hay sáng đều rõ. Chỉ để trang trí
  * (nghĩa "đã xong" đã có trong tên truy cập của nút).
  */
-function DoneStar({ className }: { className?: string }) {
+function DoneStar({ className, dim = false }: { className?: string; dim?: boolean }) {
   const id = useId();
   const star = 'M50 8 L61.8 34.6 L90.8 37.6 L69.2 57 L75.6 85.4 L50 70.6 L24.4 85.4 L30.8 57 L9.2 37.6 L38.2 34.6 Z';
   return (
-    <svg viewBox="0 0 100 100" aria-hidden="true" className={`overflow-visible ${className ?? ''}`}>
+    <svg viewBox="0 0 100 100" aria-hidden="true" className={`overflow-visible ${dim ? 'opacity-40 grayscale' : ''} ${className ?? ''}`}>
       <defs>
         <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#fff2a8" />

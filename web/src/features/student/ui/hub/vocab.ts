@@ -50,3 +50,29 @@ export function useVocabReview() {
     },
   });
 }
+
+/** Id khoá giả của từ em tự thêm (khớp `Vocab.OWN_COURSE` ở api): từ này không thuộc khoá nào, không tính vào nhiệm vụ, xoá được. */
+export const OWN_COURSE_ID = '00000000-0000-0000-0000-000000000000';
+
+/** Em tự thêm (hay sửa) một từ vào sổ. Chỉ danh sách đổi, nhiệm vụ không đổi. */
+export function useAddOwnWord() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { term: string; meaning: string; example: string }) =>
+      api.post<VocabItem>('/api/student/vocab/own', { term: input.term, meaning: input.meaning, example: input.example.trim() ? input.example : null }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: VOCAB_KEY });
+    },
+  });
+}
+
+/** Em xoá một từ mình tự thêm. */
+export function useDeleteOwnWord() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (termKey: string) => api.del<void>(`/api/student/vocab/own?termKey=${encodeURIComponent(termKey)}`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: VOCAB_KEY });
+    },
+  });
+}

@@ -2509,7 +2509,17 @@
         "text": "Từ trong các thẻ từ em học sẽ được ghi vào đây để ôn lại.",
         "action": "Đi học"
       },
-      "removedCourse": "Khoá đã gỡ"
+      "removedCourse": "Khoá đã gỡ",
+      "ownCourse": "Từ của em",
+      "own": {
+        "title": "Thêm từ của em",
+        "hint": "Từ nào em muốn nhớ thì tự thêm vào đây. Thêm lại cùng một từ là sửa nghĩa. Từ tự thêm dùng để ôn, không tính vào nhiệm vụ.",
+        "term": "Từ",
+        "meaning": "Nghĩa",
+        "example": "Ví dụ (không bắt buộc)",
+        "add": "Thêm vào sổ",
+        "delete": "Xoá từ {term}"
+      }
     },
     "notifications": {
       "title": "Thông báo",
@@ -3015,9 +3025,10 @@
       }
     },
     "courseLanguage": {
+      "gateTitle": "Em muốn học khoá này bằng ngôn ngữ nào?",
+      "gateHint": "Chọn một ngôn ngữ để bắt đầu. Tiến độ và XP của em không bị ảnh hưởng.",
       "label": "Học bằng",
-      "hint": "Đổi lại bất cứ lúc nào ở trang khoá học. Tiến độ của em giữ nguyên.",
-      "switchTo": "Đổi sang {language}"
+      "hint": "Đổi lại bất cứ lúc nào ở trang khoá học. Tiến độ của em giữ nguyên."
     },
     "capstone": {
       "title": "Dự án tốt nghiệp",
@@ -3406,7 +3417,7 @@
       "quota": {
         "title": "Dung lượng ảnh và audio",
         "hint": "Cho mỗi trung tâm. Video chỉ dán link nên không tính.",
-        "label": "Dung lượng (GB)"
+        "label": "Dung lượng (MB)"
       },
       "topupPrice": {
         "title": "Giá nạp credit",
@@ -4448,7 +4459,14 @@
       "guide": {
         "count": "{n}/{max} ký tự",
         "title": "Bí kíp (bé xem trước khi làm bài)",
-        "intro": "Bé đọc Bí kíp trước khi vào bài thực hành. Để trống cả phần này nếu bài không cần.",
+        "intro": {
+          "title": "Lời mở đầu của khoá ({n}/{max} khung)",
+          "hint": "Nên có 3 đến 4 khung, mỗi khung một ý. Bé xem một lần khi vào khoá lần đầu.",
+          "frame": "Khung {n}",
+          "say": "Lời của robot ở khung {n}",
+          "image": "Ảnh của khung (tuỳ chọn)",
+          "add": "Thêm khung"
+        },
         "warning": "Gợi ý không được chứa đáp án hay lời giải. Bí kíp hiện công khai với bé và máy không kiểm được chỗ này: thầy cô tự kiểm trước khi lưu.",
         "sayLabel": "Lời của robot",
         "sayHint": "Một ý ngắn, bé nghe hết trong một hơi.",
@@ -4513,14 +4531,6 @@
             "introSayEmpty": "Lời của khung {n} còn trống.",
             "introSayLong": "Lời của khung {n} dài quá 160 ký tự."
           }
-        },
-        "intro": {
-          "title": "Lời mở đầu của khoá ({n}/{max} khung)",
-          "hint": "Nên có 3 đến 4 khung, mỗi khung một ý. Bé xem một lần khi vào khoá lần đầu.",
-          "frame": "Khung {n}",
-          "say": "Lời của robot ở khung {n}",
-          "image": "Ảnh của khung (tuỳ chọn)",
-          "add": "Thêm khung"
         },
         "translation": {
           "intro": "Lời mở đầu của khoá",

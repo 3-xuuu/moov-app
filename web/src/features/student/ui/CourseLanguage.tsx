@@ -88,27 +88,40 @@ export function CourseLanguageSwitch({ courseId, languages, language, compact = 
 }
 
 /**
- * Nút đổi ngôn ngữ gọn cho thanh trên điện thoại (chỗ hẹp, thanh dính nên không thể thêm hàng): hiện ngôn ngữ đang học, bấm là chuyển sang ngôn ngữ kế. Tên truy cập nói rõ sẽ đổi sang gì.
- * Cùng một lần lưu với `CourseLanguageSwitch`, nên tiến độ giữ nguyên.
+ * Lần đầu vào bản đồ của khoá nhiều ngôn ngữ (`languageChosen` false): em PHẢI chọn một ngôn ngữ rồi mới thấy bản đồ. Khác `CourseLanguageSwitch`: ngôn ngữ mặc định cũng
+ * không tính là đã chọn, nên bấm nút nào cũng lưu (kể cả nút đang là mặc định). Lưu xong cache `['student']` tải lại, `languageChosen` thành true và cổng tự đóng.
  */
-export function CourseLanguageToggle({ courseId, languages, language }: { courseId: string; languages: string[]; language: string }) {
+export function CourseLanguageGate({ courseId, languages }: { courseId: string; languages: string[] }) {
   const t = useTranslations('student.courseLanguage');
+  const errorText = useErrorMessage();
   const set = useSetCourseLanguage(courseId);
-  if (languages.length < 2) return null;
-  const shown = set.isPending && set.variables ? set.variables : language;
-  const next = languages[(languages.indexOf(shown) + 1) % languages.length];
   return (
-    <button
-      type="button"
-      aria-busy={set.isPending}
-      aria-label={t('switchTo', { language: NAMES[next] ?? next })}
-      onClick={() => {
-        if (!set.isPending) set.mutate(next);
-      }}
-      className={`flex h-11 min-w-11 shrink-0 touch-manipulation items-center justify-center gap-1 rounded-xl bg-site-paper-2 px-2.5 font-display text-[13px] font-bold text-site-ink transition-colors duration-150 hover:bg-site-lift motion-reduce:transition-none ${FOCUS}`}
-    >
-      <GlobeIcon size={16} />
-      <span lang={shown}>{shown.toUpperCase()}</span>
-    </button>
+    <div className="grid min-h-dvh place-items-center bg-site-paper px-4 py-10">
+      <div role="dialog" aria-modal="true" aria-labelledby="course-language-gate" className="flex w-full max-w-md flex-col gap-5 rounded-3xl bg-white p-6 shadow-[0_6px_0_var(--site-lift)]">
+        <div className="flex flex-col gap-1.5">
+          <h1 id="course-language-gate" className="flex items-center gap-2 font-display text-xl font-bold text-site-ink">
+            <GlobeIcon size={24} />
+            {t('gateTitle')}
+          </h1>
+          <p className="text-sm text-site-muted">{t('gateHint')}</p>
+        </div>
+        <div className="flex flex-col gap-2.5">
+          {languages.map((code) => (
+            <button
+              key={code}
+              type="button"
+              lang={code}
+              disabled={set.isPending}
+              aria-busy={set.isPending && set.variables === code}
+              onClick={() => set.mutate(code)}
+              className={`flex h-14 touch-manipulation items-center justify-center rounded-2xl bg-site-navy px-4 font-display text-lg font-bold text-white transition-colors duration-150 hover:bg-site-navy-deep disabled:opacity-60 motion-reduce:transition-none ${FOCUS}`}
+            >
+              {NAMES[code] ?? code}
+            </button>
+          ))}
+        </div>
+        {set.isError ? <Notice tone="error">{errorText(set.error)}</Notice> : null}
+      </div>
+    </div>
   );
 }

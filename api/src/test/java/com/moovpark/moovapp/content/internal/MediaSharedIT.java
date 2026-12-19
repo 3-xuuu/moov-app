@@ -467,7 +467,7 @@ class MediaSharedIT {
     }
 
     private void resetSettings() {
-        jdbc.update("UPDATE platform_settings SET value = '2147483648' WHERE key = 'storage.quota_bytes'");
+        jdbc.update("UPDATE platform_settings SET value = '524288000' WHERE key = 'storage.quota_bytes'");
         jdbc.update("UPDATE platform_settings SET value = '5242880' WHERE key = 'media.max_image_bytes'");
         jdbc.update("UPDATE platform_settings SET value = '60' WHERE key = 'media.uploads_per_hour'");
         jdbc.update("UPDATE platform_settings SET value = '16000000' WHERE key = 'media.max_image_pixels'");

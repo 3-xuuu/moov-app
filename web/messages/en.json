@@ -2509,7 +2509,17 @@
         "text": "Words from the flashcards you study are saved here for review.",
         "action": "Start learning"
       },
-      "removedCourse": "Removed course"
+      "removedCourse": "Removed course",
+      "ownCourse": "My words",
+      "own": {
+        "title": "Add your own word",
+        "hint": "Add any word you want to remember. Adding the same word again edits its meaning. Your own words are for practice and do not count toward the quest.",
+        "term": "Word",
+        "meaning": "Meaning",
+        "example": "Example (optional)",
+        "add": "Add to notebook",
+        "delete": "Delete {term}"
+      }
     },
     "notifications": {
       "title": "Notifications",
@@ -3015,9 +3025,10 @@
       }
     },
     "courseLanguage": {
+      "gateTitle": "Which language do you want to learn this course in?",
+      "gateHint": "Pick one to get started. Your progress and XP are not affected.",
       "label": "Learn in",
-      "hint": "You can change this any time on the course page. Your progress stays.",
-      "switchTo": "Switch to {language}"
+      "hint": "You can change this any time on the course page. Your progress stays."
     },
     "capstone": {
       "title": "Graduation project",
@@ -3406,7 +3417,7 @@
       "quota": {
         "title": "Image and audio storage",
         "hint": "Per center. Videos are links and do not count.",
-        "label": "Storage (GB)"
+        "label": "Storage (MB)"
       },
       "topupPrice": {
         "title": "Credit top-up price",
@@ -4448,7 +4459,14 @@
       "guide": {
         "count": "{n}/{max} characters",
         "title": "Cheat sheet (learners read it before the task)",
-        "intro": "Learners read the cheat sheet before they open the hands-on task. Leave this whole section empty if the task does not need one.",
+        "intro": {
+          "title": "Opening story ({n}/{max} frames)",
+          "hint": "3 to 4 frames work best, one idea each. A learner sees it once, the first time they open the course.",
+          "frame": "Frame {n}",
+          "say": "Robot's words in frame {n}",
+          "image": "Frame image (optional)",
+          "add": "Add a frame"
+        },
         "warning": "Hints must not contain the answer or the solution. The cheat sheet is public to learners and the system cannot check this part: please check it yourself before saving.",
         "sayLabel": "Robot's words",
         "sayHint": "One short idea a child can hear in one breath.",
@@ -4513,14 +4531,6 @@
             "introSayEmpty": "The words of frame {n} are empty.",
             "introSayLong": "The words of frame {n} are over 160 characters."
           }
-        },
-        "intro": {
-          "title": "Opening story ({n}/{max} frames)",
-          "hint": "3 to 4 frames work best, one idea each. A learner sees it once, the first time they open the course.",
-          "frame": "Frame {n}",
-          "say": "Robot's words in frame {n}",
-          "image": "Frame image (optional)",
-          "add": "Add a frame"
         },
         "translation": {
           "intro": "Opening story",

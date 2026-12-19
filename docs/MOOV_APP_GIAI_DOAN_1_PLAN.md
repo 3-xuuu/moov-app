@@ -374,7 +374,7 @@ Chủ dự án duyệt sau đợt 0 (hướng thiết kế) và sau mỗi đợt
 | 18 | Thiết bị | Tối đa 2 thiết bị. Chỉ 1 máy học tại một thời điểm. Tự xoá máy tối đa 3 lần/năm. Quá số này thì trung tâm reset |
 | 19 | Học ở 2 trung tâm | 1 tài khoản dùng chung. App có menu chuyển trung tâm. Báo cáo tách riêng từng trung tâm |
 | 20, 21 | App và quyền | 1 subdomain cho mỗi trung tâm. 2 vai trò: Chủ trung tâm, Giáo viên |
-| 22, 23 | Báo cáo và upload | Tiến độ, điểm, streak. Ảnh và audio tối đa 2GB/trung tâm (setting). Video chỉ dán link YouTube/Vimeo |
+| 22, 23 | Báo cáo và upload | Tiến độ, điểm, streak. Ảnh và audio tối đa 500MB/trung tâm (setting; từ V136, trước đó 2GB). Video chỉ dán link YouTube/Vimeo |
 | 24–26 | Điều khoản và ngôn ngữ | Tick đồng ý Điều khoản và Chính sách bảo mật (Moov cung cấp) khi trung tâm đăng ký và khi học sinh kích hoạt. Tiếng Việt và tiếng Anh |
 
 ## 2. Cần sếp xác nhận
@@ -551,7 +551,7 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 
 **Media:**
 - Upload qua server. Ảnh tối đa 5MB, audio tối đa 20MB. Kiểm tra MIME.
-- Dung lượng cộng dồn vào quota của trung tâm (mặc định 2GB, setting).
+- Dung lượng cộng dồn vào quota của trung tâm (mặc định 500MB từ V136, trước đó 2GB; setting).
 - Học sinh nhận URL ký của GCS, hạn 1 giờ.
 - Logo và icon app (192, 512, maskable, apple-touch 180) để ở bucket công khai `moov-app-public`, URL không hết hạn. Lý do: điện thoại lưu icon lúc cài app, URL ký hết hạn thì icon hỏng. Tên file có hash, đổi logo là ra URL mới, nên không bị cache cũ.
 - Code dùng interface `FileStorage`. Dev dùng `LocalFileStorage` (thư mục trên máy), chỉ bật ở profile dev.

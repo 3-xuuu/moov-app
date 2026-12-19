@@ -193,6 +193,31 @@ class ExamDrawIT {
                         + "SELECT ?, ?, course_id, lesson_id, id, 1, 1, 1 FROM activities WHERE id = ?", anna.studentId(), centerA, activityId);
     }
 
+    @Test
+    void aSubmittedExamCountsAsDoneOnTheMapAndHomeEvenWhenOnlyADrawnPartWasAnswered() throws Exception {
+        examConfig(exam, config(1, 1)).andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        // Đang làm dở (chưa nộp): vẫn là bài đang học.
+        JsonNode state = body(start(exam).andExpect(status().isOk()));
+        UUID attempt = UUID.fromString(state.get("attemptId").asText());
+        mvc.perform(MockMvcRequestBuilders.get("/api/student/courses/" + course).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].lessons[?(@.id=='" + exam + "')].activitiesDone").value(0));
+        mvc.perform(MockMvcRequestBuilders.get("/api/student/home").header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.resume.lessonId").value(exam.toString()));
+        // Nộp: chỉ 3 trong 8 câu của ngân hàng được bốc, nhưng đề tính là xong.
+        for (com.fasterxml.jackson.databind.JsonNode section : state.at("/sections")) {
+            for (com.fasterxml.jackson.databind.JsonNode a : section.get("activities")) {
+                save(attempt, UUID.fromString(a.get("id").asText()), "{\"optionIds\":[\"a\"]}").andExpect(status().isNoContent());
+            }
+        }
+        submit(attempt).andExpect(status().isOk());
+        mvc.perform(MockMvcRequestBuilders.get("/api/student/courses/" + course).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.modules[0].lessons[?(@.id=='" + exam + "')].activitiesDone").value(8))
+                .andExpect(jsonPath("$.lessonsDone").value(1));
+        mvc.perform(MockMvcRequestBuilders.get("/api/student/home").header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.resume").doesNotExist());
+    }
+
     private ResultActions listed() throws Exception {
         return mvc.perform(MockMvcRequestBuilders.get("/api/student/exams").header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk());
     }

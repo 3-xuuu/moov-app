@@ -7,7 +7,9 @@ import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.text.FreeTextPolicy;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 import org.springframework.http.HttpStatus;
@@ -19,6 +21,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.text.Normalizer;
+import java.time.Duration;
+import java.util.Locale;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -82,6 +87,14 @@ class Vocab {
 
     private static final int QUERY_MAX = 100;
 
+    /**
+     * {@code course_id} giả của từ em TỰ thêm (không thuộc khoá nào: không có khoá trong bảng nào mang id này). Từ tự thêm không tính vào nhiệm vụ "ôn từ hay sai" (em tự thêm rồi cố tình
+     * trả lời sai sẽ cày được thưởng) và không có hình hay tiếng.
+     */
+    static final UUID OWN_COURSE = new UUID(0L, 0L);
+    static final int OWN_TERM_MAX = 60;
+    static final int OWN_TEXT_MAX = 200;
+
     private final JdbcClient jdbc;
     private final ObjectMapper json;
     private final PlatformSettings settings;
@@ -90,9 +103,11 @@ class Vocab {
     private final Quests quests;
     private final CenterLookup centers;
     private final StudentEnrollments enrollments;
+    private final RateLimiter limiter;
 
     Vocab(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, Quests quests, CenterLookup centers,
-          StudentEnrollments enrollments, StudentLanguages languages) {
+          StudentEnrollments enrollments, StudentLanguages languages, RateLimiter limiter) {
+        this.limiter = limiter;
         this.languages = languages;
         this.jdbc = jdbc;
         this.json = json;
@@ -156,6 +171,69 @@ class Vocab {
                 .param("student", studentId).param("center", centerId).param("course", courseId).param("cards", cards).param("mastery", mastery).update();
     }
 
+    // ── Từ em tự thêm ─────────────────────────────────────────────────────────
+
+    /**
+     * Em tự thêm một từ vào Sổ tay. Chữ do em gõ nên qua {@link FreeTextPolicy#accept} như tên con hay câu hỏi Buddy (không đường dẫn, email, số điện thoại). Thêm lại đúng từ đó (không
+     * phân biệt hoa thường) là SỬA nghĩa và ví dụ, giữ nguyên số lần ôn. Trần {@code vocab.own_max} từ mỗi em mỗi trung tâm.
+     *
+     * @throws ApiException 404 {@code PROFILE_NOT_FOUND} (chưa có khoá nào ở trung tâm), 400 {@code VOCAB_TEXT_INVALID}, 409 {@code VOCAB_OWN_FULL}
+     */
+    @Transactional
+    VocabItem addOwn(UUID studentId, UUID centerId, String rawTerm, String rawMeaning, String rawExample) {
+        limitOwnWrites(studentId);
+        if (enrollments.list(studentId, centerId).isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Em chưa có khoá học nào ở trung tâm này.");
+        }
+        String term = FreeTextPolicy.accept(rawTerm, 1, OWN_TERM_MAX);
+        String meaning = FreeTextPolicy.accept(rawMeaning, 1, OWN_TEXT_MAX);
+        boolean hasExample = rawExample != null && !rawExample.isBlank();
+        String example = hasExample ? FreeTextPolicy.accept(rawExample, 1, OWN_TEXT_MAX) : null;
+        if (term == null || meaning == null || (hasExample && example == null)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VOCAB_TEXT_INVALID",
+                    "Từ, nghĩa hay ví dụ chưa hợp lệ. Em đừng ghi số điện thoại, email hay đường link nhé.");
+        }
+        String key = Normalizer.normalize(term, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
+        // Khoá theo em để hai lần thêm song song không cùng vượt trần.
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:lock, 0))").param("lock", "vocab-own:" + studentId + ":" + centerId).query().singleValue();
+        boolean exists = jdbc.sql("SELECT EXISTS (SELECT 1 FROM vocab_entries WHERE student_id = :student AND center_id = :center AND course_id = :course AND term_key = :key)")
+                .param("student", studentId).param("center", centerId).param("course", OWN_COURSE).param("key", key).query(Boolean.class).single();
+        if (!exists) {
+            long count = jdbc.sql("SELECT count(*) FROM vocab_entries WHERE student_id = :student AND center_id = :center AND course_id = :course")
+                    .param("student", studentId).param("center", centerId).param("course", OWN_COURSE).query(Long.class).single();
+            if (count >= settings.getInt("vocab.own_max")) {
+                throw new ApiException(HttpStatus.CONFLICT, "VOCAB_OWN_FULL", "Sổ tay đã đầy từ em tự thêm. Em xoá bớt từ cũ rồi thêm tiếp nhé.");
+            }
+        }
+        return jdbc.sql("""
+                        INSERT INTO vocab_entries (student_id, center_id, course_id, term_key, term, meaning, example, seen_count, wrong_count, streak)
+                        VALUES (:student, :center, :course, :key, :term, :meaning, :example, 1, 0, 0)
+                        ON CONFLICT (student_id, center_id, course_id, term_key) DO UPDATE SET
+                            term = EXCLUDED.term, meaning = EXCLUDED.meaning, example = EXCLUDED.example, updated_at = now()
+                        RETURNING term_key, course_id, term, meaning, phonetic, example, seen_count, wrong_count, streak, mastered_at IS NOT NULL AS mastered""")
+                .param("student", studentId).param("center", centerId).param("course", OWN_COURSE).param("key", key)
+                .param("term", term).param("meaning", meaning).param("example", example)
+                .query((rs, i) -> new VocabItem(rs.getString("term_key"), rs.getObject("course_id", UUID.class), rs.getString("term"), rs.getString("meaning"), rs.getString("phonetic"),
+                        rs.getString("example"), null, null, rs.getInt("seen_count"), rs.getInt("wrong_count"), rs.getInt("streak"), rs.getBoolean("mastered")))
+                .single();
+    }
+
+    /** Thêm, sửa và xoá từ tự thêm dùng chung một hạn mức mỗi giờ (tự động hoá không đổ ghi vào DB mãi: trần số từ chỉ chặn số dòng, không chặn thêm rồi xoá lặp lại). */
+    private void limitOwnWrites(UUID studentId) {
+        limiter.check(RateLimiter.key("vocab-own:student", studentId.toString()), settings.getInt("vocab.own_writes_per_hour"), Duration.ofHours(1));
+    }
+
+    /** Em xoá một từ mình tự thêm. Từ của khoá học không xoá được (chỉ từ có {@link #OWN_COURSE}). @throws ApiException 404 {@code VOCAB_NOT_FOUND} */
+    @Transactional
+    void deleteOwn(UUID studentId, UUID centerId, String termKey) {
+        limitOwnWrites(studentId);
+        int removed = jdbc.sql("DELETE FROM vocab_entries WHERE student_id = :student AND center_id = :center AND course_id = :course AND term_key = :key")
+                .param("student", studentId).param("center", centerId).param("course", OWN_COURSE).param("key", termKey).update();
+        if (removed == 0) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "VOCAB_NOT_FOUND", "Không tìm thấy từ này trong sổ.");
+        }
+    }
+
     // ── Ôn nhanh ──────────────────────────────────────────────────────────────
 
     /**
@@ -176,7 +254,7 @@ class Vocab {
                 .optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "VOCAB_NOT_FOUND", "Không tìm thấy từ này trong sổ."));
         LocalDate today = LocalDate.now(centers.learningSettings(centerId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm.")).zone());
-        boolean countsForQuest = before.hot() && !today.equals(before.questDay());
+        boolean countsForQuest = before.hot() && !today.equals(before.questDay()) && !OWN_COURSE.equals(courseId);
         record After(int streak, boolean mastered, int wrong) {
         }
         After after = jdbc.sql("UPDATE vocab_entries SET " + NEXT.formatted("CAST(:again AS boolean)")

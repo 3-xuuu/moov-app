@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -436,6 +437,77 @@ class VocabIT {
         ResultActions upload = mvc.perform(multipart("/api/admin/media").file(new MockMultipartFile("file", "fish.png", "application/octet-stream", content))
                 .header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA));
         return UUID.fromString(body(upload.andExpect(status().isCreated())).get("id").asText());
+    }
+
+    // ── Từ em tự thêm ─────────────────────────────────────────────────────────
+
+    private ResultActions addOwn(StudentFixtures.Browser by, String suffix, String term, String meaning, String example) throws Exception {
+        String ex = example == null ? "null" : "\"" + example + "\"";
+        return mvc.perform(postS("/api/student/vocab/own", by, suffix).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"term\":\"" + term + "\",\"meaning\":\"" + meaning + "\",\"example\":" + ex + "}"));
+    }
+
+    @Test
+    void aStudentCanAddEditAndDeleteOwnWordsAndTheyStayPrivate() throws Exception {
+        addOwn(anna, "a", "Robot", "người máy", "I like my robot.").andExpect(status().isOk())
+                .andExpect(jsonPath("$.termKey").value("robot")).andExpect(jsonPath("$.courseId").value("00000000-0000-0000-0000-000000000000"))
+                .andExpect(jsonPath("$.term").value("Robot")).andExpect(jsonPath("$.example").value("I like my robot."));
+        // Thêm lại cùng từ (khác hoa thường) là sửa, không thêm dòng.
+        addOwn(anna, "a", "ROBOT", "rô-bốt", null).andExpect(status().isOk()).andExpect(jsonPath("$.meaning").value("rô-bốt"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM vocab_entries WHERE student_id = ? AND course_id = '00000000-0000-0000-0000-000000000000'", Long.class, anna.studentId())).isEqualTo(1);
+        mvc.perform(getS("/api/student/vocab", anna, "a")).andExpect(status().isOk()).andExpect(jsonPath("$.entries.items[0].term").value("ROBOT"));
+        mvc.perform(getS("/api/student/vocab", bob, "a")).andExpect(status().isOk()).andExpect(jsonPath("$.entries.total").value(0));
+
+        // Xoá: chỉ từ tự thêm; từ của khoá học không xoá được.
+        submit(anna, activityA, "{}").andExpect(status().isOk());
+        mvc.perform(delete("/api/student/vocab/own").param("termKey", "cat").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies()))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("VOCAB_NOT_FOUND"));
+        mvc.perform(delete("/api/student/vocab/own").param("termKey", "robot").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies()))
+                .andExpect(status().isNoContent());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM vocab_entries WHERE student_id = ? AND term_key = 'cat'", Long.class, anna.studentId())).isEqualTo(1);
+    }
+
+    @Test
+    void ownWordsRejectContactInfoEmptyTextAndStudentsWithoutACourse() throws Exception {
+        addOwn(anna, "a", "call", "0912345678", null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VOCAB_TEXT_INVALID"));
+        addOwn(anna, "a", "mail", "a@b.com", null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VOCAB_TEXT_INVALID"));
+        addOwn(anna, "a", "ok", "tốt", "see https://x.com").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VOCAB_TEXT_INVALID"));
+        addOwn(anna, "a", " ", "tốt", null).andExpect(status().isBadRequest());
+        // Không có khoá ở trung tâm B.
+        addOwn(anna, "b", "ok", "tốt", null).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void ownWordsAreCappedAndDoNotCountForTheReviewQuest() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'vocab.own_max'");
+        try {
+            addOwn(anna, "a", "one", "một", null).andExpect(status().isOk());
+            addOwn(anna, "a", "two", "hai", null).andExpect(status().isOk());
+            addOwn(anna, "a", "three", "ba", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("VOCAB_OWN_FULL"));
+            // Sửa từ đã có vẫn được khi đã đầy.
+            addOwn(anna, "a", "two", "số hai", null).andExpect(status().isOk());
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '200' WHERE key = 'vocab.own_max'");
+        }
+        // Từ tự thêm cố tình trả lời sai rồi ôn: không cộng tiến độ nhiệm vụ "ôn từ hay sai" và nhiệm vụ không hiện chỉ vì có từ tự thêm.
+        review(anna, "a", UUID.fromString("00000000-0000-0000-0000-000000000000"), "one", "AGAIN").andExpect(status().isOk());
+        review(anna, "a", UUID.fromString("00000000-0000-0000-0000-000000000000"), "one", "AGAIN").andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM quest_progress WHERE student_id = ? AND quest_key = 'review-5' AND progress > 0", Long.class, anna.studentId())).isZero();
+        mvc.perform(getS("/api/student/quests", anna, "a")).andExpect(status().isOk()).andExpect(jsonPath("$.quests[?(@.key=='review-5')]").isEmpty());
+    }
+
+    @Test
+    void ownWordWritesAreRateLimitedPerStudent() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'vocab.own_writes_per_hour'");
+        try {
+            addOwn(anna, "a", "one", "một", null).andExpect(status().isOk());
+            addOwn(anna, "a", "two", "hai", null).andExpect(status().isOk());
+            addOwn(anna, "a", "three", "ba", null).andExpect(status().isTooManyRequests());
+            // Em khác không bị ảnh hưởng.
+            addOwn(bob, "a", "one", "một", null).andExpect(status().isOk());
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '60' WHERE key = 'vocab.own_writes_per_hour'");
+        }
     }
 
     private void enroll(StudentFixtures.Browser student, UUID center) {

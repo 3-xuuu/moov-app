@@ -113,13 +113,21 @@ class EnergyQuestsIT {
 
     @Test
     void theBoardListsOnlyEnabledQuestsWithTheNextResetAndNoProgressYet() throws Exception {
+        // Sổ tay trống (khoá không có thẻ từ): nhiệm vụ "ôn từ hay sai" không hiện vì không làm được.
         board(anna, "a").andExpect(status().isOk())
-                .andExpect(jsonPath("$.quests.length()").value(3))
+                .andExpect(jsonPath("$.quests.length()").value(2))
                 .andExpect(jsonPath("$.quests[0].key").value("lessons-2")).andExpect(jsonPath("$.quests[0].progress").value(0))
                 .andExpect(jsonPath("$.quests[0].target").value(2)).andExpect(jsonPath("$.quests[0].rewardEnergy").value(20))
-                .andExpect(jsonPath("$.quests[1].key").value("correct-5")).andExpect(jsonPath("$.quests[2].key").value("review-5"))
+                .andExpect(jsonPath("$.quests[1].key").value("correct-5"))
                 .andExpect(jsonPath("$.energyBalance").value(0)).andExpect(jsonPath("$.weekChest.claimable").value(false))
                 .andExpect(jsonPath("$.moduleChests.length()").value(0)).andExpect(jsonPath("$.resetsAt").exists());
+        // Có từ trong Sổ tay thì nhiệm vụ hiện.
+        jdbc.update("INSERT INTO vocab_entries (student_id, center_id, course_id, term_key, term, meaning) VALUES (?, ?, ?, 'w0', 'w0', 'n')", anna.studentId(), centerA, course);
+        try {
+            board(anna, "a").andExpect(jsonPath("$.quests.length()").value(3)).andExpect(jsonPath("$.quests[2].key").value("review-5"));
+        } finally {
+            jdbc.update("DELETE FROM vocab_entries WHERE student_id = ?", anna.studentId());
+        }
     }
 
     @Test
@@ -202,7 +210,7 @@ class EnergyQuestsIT {
         completeAllLessons(anna);
         jdbc.update("UPDATE daily_quests SET enabled = false WHERE key = 'lessons-2'");
         try {
-            board(anna, "a").andExpect(jsonPath("$.quests.length()").value(2));
+            board(anna, "a").andExpect(jsonPath("$.quests.length()").value(1));
             claimQuest(anna, "a", "lessons-2").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("QUEST_NOT_FOUND"));
             assertThat(jdbc.queryForObject("SELECT energy_balance FROM student_stats WHERE student_id = ?", Integer.class, anna.studentId())).isZero();
         } finally {

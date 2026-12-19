@@ -154,7 +154,7 @@ class MediaIT {
 
         assertThat(usedBytes(centerA)).isEqualTo(2300);
         mvc.perform(get("/api/admin/media/usage").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.usedBytes").value(2300)).andExpect(jsonPath("$.quotaBytes").value(2147483648L))
+                .andExpect(jsonPath("$.usedBytes").value(2300)).andExpect(jsonPath("$.quotaBytes").value(524288000L))
                 .andExpect(jsonPath("$.maxImageBytes").value(5242880)).andExpect(jsonPath("$.maxAudioBytes").value(20971520));
         assertThat(jdbc.queryForList("SELECT action FROM audit_log WHERE action LIKE 'media.%' ORDER BY id", String.class)).containsExactly("media.upload", "media.upload");
 
@@ -546,7 +546,7 @@ class MediaIT {
     }
 
     private void resetSettings() {
-        jdbc.update("UPDATE platform_settings SET value = '2147483648' WHERE key = 'storage.quota_bytes'");
+        jdbc.update("UPDATE platform_settings SET value = '524288000' WHERE key = 'storage.quota_bytes'");
         jdbc.update("UPDATE platform_settings SET value = '5242880' WHERE key = 'media.max_image_bytes'");
         jdbc.update("UPDATE platform_settings SET value = '20971520' WHERE key = 'media.max_audio_bytes'");
         jdbc.update("UPDATE platform_settings SET value = '60' WHERE key = 'media.uploads_per_hour'");

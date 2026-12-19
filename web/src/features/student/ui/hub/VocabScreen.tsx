@@ -4,7 +4,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Notice } from '@/shared/ui/Notice';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -13,7 +13,7 @@ import { sfx } from '../fx/sfx';
 import { useStudentMe } from '../useStudentMe';
 import { CheckIcon, SearchIcon, Volume2Icon } from './icons';
 import { BTN_ORANGE, CARD, FOCUS, H2 } from './styles';
-import { useVocab, useVocabReview, VOCAB_FILTERS, VOCAB_PAGE_SIZE, type VocabCourse, type VocabFilter, type VocabItem } from './vocab';
+import { OWN_COURSE_ID, useAddOwnWord, useDeleteOwnWord, useVocab, useVocabReview, VOCAB_FILTERS, VOCAB_PAGE_SIZE, type VocabCourse, type VocabFilter, type VocabItem } from './vocab';
 
 /**
  * Sổ tay từ vựng (Figma V2-05): từ em gặp ở các thẻ từ, theo khoá. Tab Tất cả, Hay sai, Đã thuộc; tìm theo từ hoặc nghĩa; phần Ôn nhanh
@@ -83,6 +83,9 @@ export function VocabScreen() {
             </div>
           </aside>
           <section className="min-w-0 max-lg:order-last" aria-label={t('words')}>
+            <div className="mb-4">
+              <AddWordForm />
+            </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div role="group" aria-label={t('filters')} className="flex flex-wrap gap-2">
                 {VOCAB_FILTERS.map((value) => (
@@ -151,7 +154,7 @@ function CourseFilter({ courses, selected, onPick }: { courses: VocabCourse[]; s
             <button type="button" aria-pressed={selected === course.courseId} onClick={() => onPick(course.courseId ?? null)} className={row(selected === course.courseId)}>
               <img src={planetImage(world)} alt="" width={40} height={40} className="size-10 shrink-0" />
               <span className="min-w-0">
-                <span className="block truncate font-display text-[15px] font-bold text-site-ink">{course.title ?? t('removedCourse')}</span>
+                <span className="block truncate font-display text-[15px] font-bold text-site-ink">{course.courseId === OWN_COURSE_ID ? t('ownCourse') : (course.title ?? t('removedCourse'))}</span>
                 <span className="block text-[13px] text-site-muted">{t('courseCounts', { total: course.total ?? 0, wrong: course.wrong ?? 0 })}</span>
               </span>
             </button>
@@ -178,6 +181,8 @@ function SpeakButton({ url, label }: { url: string; label: string }) {
 
 function WordRow({ item }: { item: VocabItem }) {
   const t = useTranslations('student.vocab');
+  const remove = useDeleteOwnWord();
+  const own = item.courseId === OWN_COURSE_ID && !!item.termKey;
   return (
     <li className="flex items-center gap-3 rounded-2xl border-2 border-site-lift bg-white p-3">
       {item.audioUrl ? <SpeakButton url={item.audioUrl} label={t('listen', { term: item.term ?? '' })} /> : null}
@@ -197,6 +202,17 @@ function WordRow({ item }: { item: VocabItem }) {
           </span>
         ) : (item.wrongCount ?? 0) > 0 ? (
           <span className="num rounded-full bg-site-orange-soft px-2.5 py-0.5 font-display text-xs font-bold text-site-orange-ink">{t('wrongCount', { count: item.wrongCount ?? 0 })}</span>
+        ) : null}
+        {own ? (
+          <button
+            type="button"
+            disabled={remove.isPending}
+            aria-label={t('own.delete', { term: item.term ?? '' })}
+            onClick={() => remove.mutate(item.termKey ?? '')}
+            className={`grid size-11 touch-manipulation place-items-center rounded-full text-site-muted hover:bg-site-paper hover:text-site-ink disabled:opacity-50 ${FOCUS}`}
+          >
+            <span aria-hidden="true" className="text-xl leading-none">×</span>
+          </button>
         ) : null}
       </div>
     </li>
@@ -335,6 +351,58 @@ function QuickReview({ items }: { items: VocabItem[] }) {
         {t('quickStop')}
       </button>
     </aside>
+  );
+}
+
+/** Em tự thêm một từ vào sổ (từ tự thêm dùng để ôn, không tính vào nhiệm vụ). Chữ qua bộ lọc của api; lỗi hiện ngay dưới form. */
+function AddWordForm() {
+  const t = useTranslations('student.vocab');
+  const errorText = useErrorMessage();
+  const add = useAddOwnWord();
+  const [term, setTerm] = useState('');
+  const [meaning, setMeaning] = useState('');
+  const [example, setExample] = useState('');
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    add.mutate(
+      { term, meaning, example },
+      {
+        onSuccess: () => {
+          setTerm('');
+          setMeaning('');
+          setExample('');
+        },
+      },
+    );
+  };
+  const input = 'h-11 w-full rounded-xl border-2 border-site-lift bg-white px-3 text-base text-site-ink placeholder:text-site-muted focus:border-site-cyan focus:outline-none';
+  return (
+    <form onSubmit={submit} className={`grid gap-3 p-4 ${CARD}`} aria-label={t('own.title')}>
+      <div>
+        <h2 className="font-display text-base font-bold text-site-ink">{t('own.title')}</h2>
+        <p className="text-[13px] text-site-muted">{t('own.hint')}</p>
+      </div>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        <label className="grid gap-1 text-sm font-semibold text-site-text-2">
+          {t('own.term')}
+          <input value={term} onChange={(event) => setTerm(event.target.value)} maxLength={60} required className={input} />
+        </label>
+        <label className="grid gap-1 text-sm font-semibold text-site-text-2">
+          {t('own.meaning')}
+          <input value={meaning} onChange={(event) => setMeaning(event.target.value)} maxLength={200} required className={input} />
+        </label>
+      </div>
+      <label className="grid gap-1 text-sm font-semibold text-site-text-2">
+        {t('own.example')}
+        <input value={example} onChange={(event) => setExample(event.target.value)} maxLength={200} className={input} />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={add.isPending || !term.trim() || !meaning.trim()} aria-busy={add.isPending} className={`${BTN_ORANGE} !h-12 disabled:opacity-50`}>
+          {t('own.add')}
+        </button>
+      </div>
+      {add.isError ? <Notice tone="error">{errorText(add.error)}</Notice> : null}
+    </form>
   );
 }
 

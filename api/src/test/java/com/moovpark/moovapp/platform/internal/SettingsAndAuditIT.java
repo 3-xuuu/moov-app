@@ -33,7 +33,7 @@ class SettingsAndAuditIT {
             Map.entry("code.credit_cost", "{\"OWN\": {\"1\": 1, \"3\": 1, \"6\": 1, \"9\": 1, \"12\": 1}, \"LIBRARY\": {\"1\": 1, \"3\": 1, \"6\": 1, \"9\": 1, \"12\": 1}}"),
             Map.entry("code.max_per_batch", "1000"),
             Map.entry("min_topup", "{\"period\": \"MONTH\", \"credits\": 0, \"grace_days\": 30}"),
-            Map.entry("storage.quota_bytes", "2147483648"),
+            Map.entry("storage.quota_bytes", "524288000"),
             Map.entry("media.max_image_bytes", "5242880"),
             Map.entry("media.max_audio_bytes", "20971520"),
             Map.entry("media.uploads_per_hour", "60"),
@@ -51,6 +51,8 @@ class SettingsAndAuditIT {
             Map.entry("quest.keep_days", "35"),
             Map.entry("leaderboard.week_top_count", "3"),
             Map.entry("vocab.mastery_streak", "3"),
+            Map.entry("vocab.own_max", "200"),
+            Map.entry("vocab.own_writes_per_hour", "60"),
             Map.entry("ai.packs", "[{\"credits\": 100, \"vnd\": 79000}, {\"credits\": 300, \"vnd\": 219000}, {\"credits\": 1000, \"vnd\": 649000}]"),
             Map.entry("ai.pay_link_hours", "24"),
             Map.entry("ai.orders_per_hour", "10"),
@@ -132,7 +134,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(233))
+                .andExpect(jsonPath("$.length()").value(235))
                 // ai.* (B17 8 khoá, B18 13 khoá) đứng đầu theo thứ tự khoá. Tìm theo khoá, không theo chỉ số: thêm khoá không làm lệch.
                 .andExpect(jsonPath("$[0].key").value("ai.audio_max_bytes"))
                 .andExpect(jsonPath("$[0].value").value(1048576));
@@ -201,7 +203,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(233);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(235);
     }
 
     @Test

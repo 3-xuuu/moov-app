@@ -208,7 +208,7 @@ class SettingValidatorTest {
             "code.max_per_batch, 1", "code.max_per_batch, 1000", "code.max_per_batch, 10000",
             "device.max_active, 1", "device.max_active, 10",
             "device.self_remove_per_year, 0", "device.self_remove_per_year, 100",
-            "storage.quota_bytes, 0", "storage.quota_bytes, 2147483648", "storage.quota_bytes, 1099511627776",
+            "storage.quota_bytes, 0", "storage.quota_bytes, 524288000", "storage.quota_bytes, 1099511627776",
     })
     void validIntegersPass(String key, String value) {
         assertThatCode(() -> SettingValidator.validate(key, json(value))).doesNotThrowAnyException();

@@ -81,16 +81,19 @@ class HomeService {
         Set<UUID> done = new HashSet<>();
         Map<UUID, Instant> lastActivity = new HashMap<>();
         progress(studentId, centerId, done, lastActivity);
+        // Đề thi đã nộp tính là xong (như bản đồ): nếu không "Học tiếp" cứ đưa em vào lại phòng thi vừa nộp.
+        Set<UUID> submittedExams = LearningService.submittedExamLessons(jdbc, studentId, centerId, null);
 
-        record Entry(PublishedCourses.Outline outline, LearningService.CourseSummary summary, Instant last, boolean active) {
+        record Entry(PublishedCourses.Outline outline, LearningService.CourseSummary summary, Instant last, boolean active, Set<UUID> done) {
         }
         List<StudentEnrollments.Entitlement> entitlements = enrollments.list(studentId, centerId);
         // Một câu SELECT cho mọi khoá (không phải mỗi khoá một câu): số query không tăng theo số khoá.
         Map<UUID, PublishedCourses.Outline> outlines = languages.outlines(centerId, studentId, entitlements.stream().map(StudentEnrollments.Entitlement::courseId).toList(), LearningService.chosenLanguages(entitlements));
         List<Entry> entries = entitlements.stream()
                 .map(entitlement -> Optional.ofNullable(outlines.get(entitlement.courseId())).map(outline -> {
-                    LearningService.CourseSummary summary = LearningService.summary(outline, entitlement, done, now);
-                    return new Entry(outline, summary, lastActivity.get(outline.courseId()), entitlement.activeAt(now));
+                    Set<UUID> courseDone = LearningService.withSubmittedExams(done, outline, submittedExams);
+                    LearningService.CourseSummary summary = LearningService.summary(outline, entitlement, courseDone, now);
+                    return new Entry(outline, summary, lastActivity.get(outline.courseId()), entitlement.activeAt(now), courseDone);
                 }))
                 .flatMap(Optional::stream)
                 // sort ổn định: cùng điều kiện thì giữ thứ tự của enrollments.list (hạn xa nhất trước)
@@ -99,7 +102,7 @@ class HomeService {
                 .toList();
 
         Resume resume = entries.stream().filter(Entry::active)
-                .map(e -> resumeIn(e.outline(), e.summary(), done)).flatMap(Optional::stream).findFirst().orElse(null);
+                .map(e -> resumeIn(e.outline(), e.summary(), e.done())).flatMap(Optional::stream).findFirst().orElse(null);
         return new Home(entries.stream().map(e -> new HomeCourse(e.summary(), e.last())).toList(), resume);
     }
 
