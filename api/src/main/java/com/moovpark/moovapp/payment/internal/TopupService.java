@@ -493,14 +493,29 @@ class TopupService {
         return self.settle(order.id().toString().replace("-", ""), result, "PAYPAL_RETURN");
     }
 
+    /** Đơn PayPal này có phải của moov-app (nạp credit, Kim cương, mua khoá qua cổng Moov) không. */
+    boolean ownsPaypalOrder(String paypalOrderId) {
+        return paypalOrderRef(paypalOrderId).isPresent();
+    }
+
+    private Optional<String> paypalOrderRef(String paypalOrderId) {
+        return jdbc.sql("SELECT id FROM topup_orders WHERE provider = 'PAYPAL' AND provider_ref = :ref").param("ref", paypalOrderId)
+                .query(UUID.class).optional().map(id -> id.toString().replace("-", ""));
+    }
+
     Outcome settlePaypalWebhook(String paypalOrderId) {
+        // App PayPal live dùng CHUNG với moovpark và Talent: PayPal gửi sự kiện của MỌI đơn trong app tới mọi webhook đã đăng ký. Đơn không phải
+        // của ta thì bỏ qua NGAY, không hỏi và nhất là không capture (capture đơn đã duyệt của hệ thống khác là thu tiền hộ mà họ không biết).
+        Optional<String> ours = paypalOrderRef(paypalOrderId);
+        if (ours.isEmpty()) {
+            return Outcome.NOT_FOUND;
+        }
         PaymentGateway.Result result = paypalState(paypalOrderId);
-        // `orderRef` chỉ có khi PayPal trả đơn đủ thông tin (SUCCESS); kết quả chưa rõ hay không tìm thấy thì không có: tìm đơn của ta theo mã
-        // đơn PayPal, như đối soát, để đơn bỏ dở vẫn được chốt (hết hạn, huỷ) thay vì kẹt PENDING tới lượt đối soát sau.
+        // `orderRef` chỉ có khi PayPal trả đơn đủ thông tin (SUCCESS); kết quả chưa rõ hay không tìm thấy thì không có: dùng đơn của ta đã tìm theo
+        // mã đơn PayPal, như đối soát, để đơn bỏ dở vẫn được chốt (hết hạn, huỷ) thay vì kẹt PENDING tới lượt đối soát sau.
         String ref = result.orderRef();
         if (ref == null || ref.isBlank()) {
-            ref = jdbc.sql("SELECT id FROM topup_orders WHERE provider = 'PAYPAL' AND provider_ref = :ref").param("ref", paypalOrderId)
-                    .query(UUID.class).optional().map(id -> id.toString().replace("-", "")).orElse(null);
+            ref = ours.get();
         }
         return self.settle(ref, result, "PAYPAL_WEBHOOK");
     }

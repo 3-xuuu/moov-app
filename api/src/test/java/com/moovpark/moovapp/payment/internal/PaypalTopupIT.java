@@ -29,6 +29,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -134,6 +135,42 @@ class PaypalTopupIT {
         assertThat(outcome).isEqualTo(TopupService.Outcome.CONFIRMED);
         verify(paypal).capture(PAYPAL_ORDER);
         assertThat(balance()).isEqualTo(100);
+    }
+
+    @Test
+    void aWebhookForAnOrderOfAnotherSystemSharingThePaypalAppIsIgnoredWithoutCallingPaypal() {
+        // App PayPal live dùng chung với moovpark và Talent: sự kiện đơn của họ cũng tới webhook này. Không được hỏi, càng không được capture.
+        paypalOrder(100, 5000, 3);
+
+        TopupService.Outcome outcome = topups.settlePaypalWebhook("9MOOVPARK0ORDER00");
+
+        assertThat(outcome).isEqualTo(TopupService.Outcome.NOT_FOUND);
+        verify(paypal, never()).query("9MOOVPARK0ORDER00");
+        verify(paypal, never()).capture("9MOOVPARK0ORDER00");
+        assertThat(balance()).isZero();
+    }
+
+    @Test
+    void theWebhookAnswersOkForAnotherSystemsOrderWithoutAskingPaypalToVerifyIt() throws Exception {
+        mvc.perform(post("/api/public/payments/paypal/webhook").contentType("application/json")
+                        .content("{\"event_type\":\"CHECKOUT.ORDER.APPROVED\",\"resource\":{\"id\":\"9MOOVPARK0ORDER00\"}}"))
+                .andExpect(status().isOk());
+
+        verify(paypal, never()).verifyWebhook(any(), any());
+        verify(paypal, never()).capture(anyString());
+    }
+
+    @Test
+    void ourOwnOrderStillNeedsAValidSignature() throws Exception {
+        paypalOrder(100, 5000, 3);
+        doReturn(false).when(paypal).verifyWebhook(any(), any());
+
+        mvc.perform(post("/api/public/payments/paypal/webhook").contentType("application/json")
+                        .content("{\"event_type\":\"CHECKOUT.ORDER.APPROVED\",\"resource\":{\"id\":\"" + PAYPAL_ORDER + "\"}}"))
+                .andExpect(status().isBadRequest());
+
+        verify(paypal, never()).capture(anyString());
+        assertThat(balance()).isZero();
     }
 
     @Test

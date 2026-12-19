@@ -76,6 +76,11 @@ services:
       VNPAY_BASE_URL: ${VNPAY_BASE_URL:-https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
       VNPAY_API_URL: ${VNPAY_API_URL:-https://sandbox.vnpayment.vn/merchant_webapi/api/transaction}
       VNPAY_IPN_ALLOWED_IPS: ${VNPAY_IPN_ALLOWED_IPS:-}
+      # PayPal (Kim cương quốc tế, nạp credit ngoài Việt Nam). Thiếu một trong ba khoá thì PayPal tắt. Chi tiết ở infra/.env.example.
+      PAYPAL_CLIENT_ID: ${PAYPAL_CLIENT_ID:-}
+      PAYPAL_CLIENT_SECRET: ${PAYPAL_CLIENT_SECRET:-}
+      PAYPAL_WEBHOOK_ID: ${PAYPAL_WEBHOOK_ID:-}
+      PAYPAL_BASE_URL: ${PAYPAL_BASE_URL:-https://api-m.sandbox.paypal.com}
       # Cổng AI (B18): off (mặc định: ẩn mọi nút AI) | http (dịch vụ AI thật, cần base-url https và api-key). Bật runtime bằng setting ai.enabled ở Moov admin.
       MOOVAPP_AI_MODE: ${MOOVAPP_AI_MODE:-off}
       MOOVAPP_AI_BASE_URL: ${MOOVAPP_AI_BASE_URL:-}

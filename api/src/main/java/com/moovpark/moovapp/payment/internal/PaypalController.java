@@ -88,17 +88,20 @@ class PaypalController {
     ResponseEntity<Void> webhook(HttpServletRequest request, @RequestBody JsonNode event) {
         // Webhook thật của PayPal đến từ ít địa chỉ và thưa; mỗi lượt giả mạo tốn hai lời gọi sang PayPal (token, kiểm chữ ký) nên chặn theo IP.
         limiter.check(RateLimiter.key("paypal-webhook:ip", clientIp.of(request)), settings.getInt("payment.paypal_webhooks_per_minute"), Duration.ofMinutes(1));
-        if (!paypal.verifyWebhook(headers(request), event)) {
-            return ResponseEntity.badRequest().build();
-        }
         JsonNode order = event.path("resource").path("supplementary_data").path("related_ids").path("order_id");
         if (!order.isTextual() && "CHECKOUT.ORDER.APPROVED".equals(event.path("event_type").asText())) {
             // Sự kiện duyệt đơn mang mã đơn ở resource.id (không có related_ids): đây là đường duy nhất capture đơn khách đã duyệt rồi đóng tab.
             order = event.path("resource").path("id");
         }
-        if (order.isTextual()) {
-            topups.settlePaypalWebhook(order.asText());
+        // App PayPal live dùng chung với moovpark và Talent nên phần lớn sự kiện tới đây là đơn của hệ thống khác: trả 200 ngay (PayPal không gửi
+        // lại), không tốn hai lời gọi PayPal để kiểm chữ ký. Tra trước bằng mã đơn CHƯA xác thực là an toàn: chỉ một câu SELECT, không đổi gì.
+        if (!order.isTextual() || !topups.ownsPaypalOrder(order.asText())) {
+            return ResponseEntity.ok().build();
         }
+        if (!paypal.verifyWebhook(headers(request), event)) {
+            return ResponseEntity.badRequest().build();
+        }
+        topups.settlePaypalWebhook(order.asText());
         return ResponseEntity.ok().build();
     }
 
