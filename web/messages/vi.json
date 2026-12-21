@@ -5010,6 +5010,45 @@
         "lesson": {
           "hint": "Bật hay tắt gợi ý AI cho mọi bài tập có gợi ý trong bài học này."
         }
+      },
+      "overview": {
+        "title": "Giới thiệu khoá (trang phụ huynh và trang giới thiệu trong app)",
+        "hint": "Chủ đề, kết quả từng chặng, kỹ năng, điều kiện chứng chỉ và tính năng phụ huynh. Lưu là có hiệu lực ngay, không cần xuất bản lại. Số chặng, bài, dự án tự tính từ khoá.",
+        "language": "Ngôn ngữ",
+        "loading": "Đang tải…",
+        "placeholders": "Chỗ giữ chỗ server tự điền số: {list}",
+        "translationHint": "Bản dịch phải cùng số phần tử với bản gốc; để trống thì trang dùng chữ gốc. Thêm bớt phần tử ở ngôn ngữ gốc.",
+        "stages": "Từng chặng",
+        "stage": "Chặng {n}: {title}",
+        "theme": "Chủ đề của chặng",
+        "outcome": "Sau chặng này, bé có thể…",
+        "base": "Bản gốc: {text}",
+        "lists": {
+          "badges": {
+            "title": "Nhãn của khoá",
+            "hint": "Tối đa {max} nhãn ngắn cạnh nhãn độ tuổi, ví dụ \"Khoá lập trình đầu đời\"."
+          },
+          "skills": {
+            "title": "Sau khoá học, bé biết",
+            "hint": "Tối đa {max} kỹ năng (mô tả có thể để trống)."
+          },
+          "certificate": {
+            "title": "Các bước nhận chứng chỉ",
+            "hint": "Tối đa {max} bước. Dùng chỗ giữ chỗ cho con số, ví dụ \"Thi chứng chỉ từ {passScore} điểm\"."
+          },
+          "parentTools": {
+            "title": "Ba mẹ đồng hành",
+            "hint": "Tối đa {max} tính năng cho phụ huynh."
+          }
+        },
+        "itemTitle": "Tiêu đề {n}",
+        "itemBody": "Mô tả",
+        "add": "Thêm phần tử",
+        "remove": "Xoá phần tử",
+        "startTranslating": "Bắt đầu dịch ({n} phần tử)",
+        "save": "Lưu giới thiệu",
+        "saved": "Đã lưu giới thiệu khoá.",
+        "badPlaceholder": "Chỗ giữ chỗ {name} không hợp lệ. Chỉ dùng các chỗ giữ chỗ liệt kê ở trên."
       }
     },
     "media": {

@@ -73,7 +73,7 @@ class LearningController {
     /** Đọc đề cương của khoá đã kích hoạt mà không giành chỗ thiết bị đang học. */
     @GetMapping("/{courseId}/overview")
     LearningService.CourseState overview(@PathVariable UUID courseId) {
-        return learning.course(currentStudent.requireId(), centerId(), courseId);
+        return learning.course(currentStudent.requireId(), centerId(), courseId, true);
     }
 
     @GetMapping("/{courseId}/lessons/{lessonId}")

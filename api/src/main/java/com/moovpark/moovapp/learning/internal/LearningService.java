@@ -71,7 +71,7 @@ class LearningService {
     /**
      * @param intro lời mở đầu kể chuyện của khoá (Nhóm 13): mảng 1 đến 4 khung {@code {say, mood, imageUrl?, speak?, lang?, audioUrl?, autoplay?}} theo ngôn ngữ em học (chữ gốc nếu chưa dịch); null nếu khoá không có
      *              (app dùng lời mở đầu chung của thế giới)
-     * @param overview giới thiệu khoá (V139): chủ đề và kết quả từng chặng, kỹ năng, điều kiện chứng chỉ, tính năng phụ huynh, số liệu tính từ cây khoá
+     * @param overview giới thiệu khoá (V139), chỉ có ở {@code /overview}, null ở nơi khác: chủ đề và kết quả từng chặng, kỹ năng, điều kiện chứng chỉ, tính năng phụ huynh, số liệu tính từ cây khoá
      * @param modulesTotal, ageMin, ageMax, durationWeeks như {@link CourseSummary}
      */
     record CourseState(UUID courseId, String title, String description, String world, CustomWorld customWorld, Instant accessEnd, int version,
@@ -158,6 +158,11 @@ class LearningService {
     }
 
     CourseState course(UUID studentId, UUID centerId, UUID courseId) {
+        return course(studentId, centerId, courseId, false);
+    }
+
+    /** @param withOverview kèm giới thiệu khoá ({@link CourseState#overview}): chỉ trang giới thiệu cần; bản đồ và bài học không (đỡ 3 truy vấn mỗi lần tải lại). */
+    CourseState course(UUID studentId, UUID centerId, UUID courseId, boolean withOverview) {
         StudentEnrollments.Entitlement entitlement = requireAccess(studentId, centerId, courseId);
         String lang = languages.of(centerId, studentId, courseId, entitlement.language());
         PublishedCourses.Outline outline = published.outline(centerId, courseId, lang).orElseThrow(LearningService::courseNotFound);
@@ -178,7 +183,7 @@ class LearningService {
                 : worlds.published(centerId, outline.customWorldId()).map(w -> new CustomWorld(w.id(), w.version(), w.name())).orElse(null);
         return new CourseState(courseId, outline.title(), outline.description(), outline.world(), customWorld, entitlement.accessEnd(), outline.version(),
                 totals.lessonsTotal(), totals.lessonsDone(), totals.activitiesTotal(), totals.activitiesDone(), modules, totals.languages(), totals.language(), totals.languageChosen(),
-                totals.modulesTotal(), totals.ageMin(), totals.ageMax(), totals.durationWeeks(), published.intro(centerId, courseId, lang).orElse(null), overviews.overview(outline, lang));
+                totals.modulesTotal(), totals.ageMin(), totals.ageMax(), totals.durationWeeks(), published.intro(centerId, courseId, lang).orElse(null), withOverview ? overviews.overview(outline, lang) : null);
     }
 
     /** Điểm của bài học để tính sao (xem {@link LessonState#score}); null nếu không có bài chấm được hay chưa làm bài nào trong số đó. */

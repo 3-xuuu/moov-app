@@ -14,6 +14,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,6 +39,8 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/public/shop")
 class ShopPublicController {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ShopPublicController.class);
 
     private final ProductService products;
     private final OrderService orders;
@@ -140,7 +144,17 @@ class ShopPublicController {
                 intro(center.id(), courseId, lang)));
     }
 
+    /** Phần giới thiệu là phụ: bản xuất bản đọc không được (dữ liệu cũ) thì landing vẫn trả, chỉ thiếu {@code intro} (trang phụ huynh ẩn trang chi tiết). */
     private ShopCourseIntro intro(UUID centerId, UUID courseId, String lang) {
+        try {
+            return buildIntro(centerId, courseId, lang);
+        } catch (RuntimeException e) {
+            LOG.warn("Không dựng được phần giới thiệu của khoá {}", courseId, e);
+            return null;
+        }
+    }
+
+    private ShopCourseIntro buildIntro(UUID centerId, UUID courseId, String lang) {
         String chosen = lang == null ? null : PublishedCourses.choose(published.languagesOf(centerId, courseId), List.of(lang));
         return published.outline(centerId, courseId, chosen).map(outline -> new ShopCourseIntro(
                 outline.language(), outline.languages(),

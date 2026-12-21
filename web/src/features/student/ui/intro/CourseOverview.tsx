@@ -32,8 +32,9 @@ export function CourseWelcome({ courseId, course, studentId, destination, childr
   if (!course || !studentId) return children;
   const key = courseOverviewKey(studentId, courseId);
   if (accepted || readIntroSeen(key) || (course.activitiesDone ?? 0) > 0 || (course.lessonsDone ?? 0) > 0) return children;
+  // Bản đồ không mang phần giới thiệu (nặng hơn mỗi lần tải lại): chỉ lần đầu này mới tải từ trang giới thiệu.
   return (
-    <CourseOverview courseId={courseId} course={course} destination={destination} onContinue={() => {
+    <WelcomeOverview courseId={courseId} destination={destination} fallback={children} onContinue={() => {
       writeIntroSeen(key);
       window.scrollTo({ top: 0, behavior: 'instant' });
       setAccepted(true);
@@ -41,14 +42,32 @@ export function CourseWelcome({ courseId, course, studentId, destination, childr
   );
 }
 
-export function CourseOverviewScreen({ courseId, fromParent }: { courseId: string; fromParent: boolean }) {
-  const t = useTranslations('student.courseOverview');
-  const course = useQuery({
+function useCourseOverview(courseId: string) {
+  return useQuery({
     queryKey: ['student', 'course-overview', courseId],
     queryFn: () => api.get<CourseState>(`/api/student/courses/${courseId}/overview`),
     // Tiến độ đổi sau mỗi bài: không dùng bản cache cũ khi mở lại trang.
     refetchOnMount: 'always',
   });
+}
+
+/** Lỗi tải giới thiệu (mạng yếu, ngoại tuyến) không được chặn bé vào học: bỏ qua lời chào lần này, lần sau sẽ chào lại. */
+function WelcomeOverview({ courseId, destination, fallback, onContinue }: { courseId: string; destination: 'map' | 'lesson'; fallback: ReactNode; onContinue: () => void }) {
+  const t = useTranslations('student.courseOverview');
+  const course = useCourseOverview(courseId);
+  if (course.data) return <CourseOverview courseId={courseId} course={course.data} destination={destination} onContinue={onContinue} />;
+  if (course.isError) return fallback;
+  return (
+    <main className="mx-auto max-w-2xl px-4 py-8">
+      <BackLink href="/" label={t('backHome')} />
+      <p role="status">{t('loading')}</p>
+    </main>
+  );
+}
+
+export function CourseOverviewScreen({ courseId, fromParent }: { courseId: string; fromParent: boolean }) {
+  const t = useTranslations('student.courseOverview');
+  const course = useCourseOverview(courseId);
   if (course.data) return <CourseOverview courseId={courseId} course={course.data} fromParent={fromParent} />;
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">

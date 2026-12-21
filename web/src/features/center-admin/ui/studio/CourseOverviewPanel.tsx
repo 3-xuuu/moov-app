@@ -1,0 +1,143 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { useState } from 'react';
+import { TextArea, TextInput } from '@/features/activities/editor/fields';
+import { api } from '@/shared/api/http';
+import { Button } from '@/shared/ui/Button';
+import { Notice } from '@/shared/ui/Notice';
+import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+
+type Item = { title: string; body: string };
+type Stage = { id: string; title: string; theme: string | null; outcome: string | null };
+type Lists = { badges: Item[]; skills: Item[]; certificate: Item[]; parentTools: Item[] };
+type View = { language: string; baseLanguage: string; stages: Stage[]; lists: Lists; baseStages: Stage[]; baseLists: Lists; placeholders: string[] };
+
+/** Khớp `CourseOverviewService` (V139). */
+const LIMITS = { badges: 2, skills: 5, certificate: 4, parentTools: 4 } as const;
+const TITLE_MAX = 120;
+const BODY_MAX = 300;
+const THEME_MAX = 120;
+const OUTCOME_MAX = 240;
+const LIST_KEYS = ['badges', 'skills', 'certificate', 'parentTools'] as const;
+type ListKey = (typeof LIST_KEYS)[number];
+
+const overviewKey = (courseId: string, language: string) => ['admin', 'course-overview', courseId, language] as const;
+
+/**
+ * Giới thiệu khoá (V139): chủ đề và "sau chặng này" của từng chặng, nhãn, kỹ năng, điều kiện chứng chỉ, tính năng phụ huynh, theo từng ngôn ngữ của khoá. Chữ không nằm trong bản
+ * xuất bản nên lưu là có hiệu lực ngay ở trang phụ huynh và trang giới thiệu trong app, không cần xuất bản lại. Con số viết bằng chỗ giữ chỗ để server điền từ cây khoá.
+ */
+export function CourseOverviewPanel({ courseId, languages }: { courseId: string; languages: string[] }) {
+  const t = useTranslations('centerAdmin.studio.overview');
+  const tLang = useTranslations('centerAdmin.studio.languages');
+  const errorText = useErrorMessage();
+  const [language, setLanguage] = useState(languages[0] ?? 'vi');
+  const view = useQuery({ queryKey: overviewKey(courseId, language), queryFn: () => api.get<View>(`/api/admin/courses/${courseId}/overview?language=${encodeURIComponent(language)}`) });
+
+  return (
+    <details className="rounded-[var(--radius-card)] border border-border p-4">
+      <summary className="cursor-pointer text-sm font-medium">{t('title')}</summary>
+      <p className="mt-2 text-xs text-muted">{t('hint')}</p>
+      {languages.length > 1 ? (
+        <div role="radiogroup" aria-label={t('language')} className="mt-3 flex flex-wrap gap-2">
+          {languages.map((code) => (
+            <Button key={code} role="radio" aria-checked={code === language} variant={code === language ? 'primary' : 'secondary'} onClick={() => setLanguage(code)}>
+              {tLang(code as 'en' | 'vi')}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+      {view.isError ? <div className="mt-3"><Notice tone="error">{errorText(view.error)}</Notice></div> : null}
+      {view.data ? <OverviewForm key={`${courseId}|${language}`} courseId={courseId} data={view.data} /> : view.isPending ? <p role="status" className="mt-3 text-sm text-muted">{t('loading')}</p> : null}
+    </details>
+  );
+}
+
+function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
+  const t = useTranslations('centerAdmin.studio.overview');
+  const errorText = useErrorMessage();
+  const queryClient = useQueryClient();
+  const translated = data.language !== data.baseLanguage;
+  const [stages, setStages] = useState(data.stages);
+  const [lists, setLists] = useState(data.lists);
+  const [saved, setSaved] = useState(false);
+  const [badPlaceholder, setBadPlaceholder] = useState<string | null>(null);
+  const save = useMutation({
+    mutationFn: () => api.put<View>(`/api/admin/courses/${courseId}/overview?language=${encodeURIComponent(data.language)}`, { stages: stages.map(({ id, theme, outcome }) => ({ id, theme, outcome })), ...lists }),
+    onSuccess: (next) => {
+      queryClient.setQueryData(overviewKey(courseId, data.language), next);
+      setSaved(true);
+    },
+  });
+
+  const edit = <T,>(apply: () => T) => {
+    setSaved(false);
+    return apply();
+  };
+  const setItem = (key: ListKey, index: number, patch: Partial<Item>) => edit(() => setLists({ ...lists, [key]: lists[key].map((item, i) => (i === index ? { ...item, ...patch } : item)) }));
+  const baseCount = (key: ListKey) => data.baseLists[key].length;
+
+  return (
+    <form className="mt-3 flex flex-col gap-4" onSubmit={(event) => {
+      event.preventDefault();
+      // Chữ lạ trong {} làm phần tử bị ẩn ở trang: báo rõ chỗ sai trước khi gửi (api cũng kiểm).
+      const texts = [...stages.flatMap((s) => [s.theme ?? '', s.outcome ?? '']), ...LIST_KEYS.flatMap((key) => lists[key].flatMap((item) => [item.title, item.body]))];
+      const unknown = texts.flatMap((text) => [...text.matchAll(/\{(\w+)}/g)].map((m) => m[1])).find((name) => !data.placeholders.includes(name));
+      setBadPlaceholder(unknown ?? null);
+      if (!unknown) save.mutate();
+    }}>
+      <p className="text-xs text-muted">{t('placeholders', { list: data.placeholders.map((name) => `{${name}}`).join(' ') })}</p>
+      {translated ? <p className="text-xs text-muted">{t('translationHint')}</p> : null}
+
+      <fieldset className="min-w-0 rounded-[var(--radius-card)] border border-border p-3">
+        <legend className="px-1 text-sm font-medium">{t('stages')}</legend>
+        <ul className="flex flex-col gap-3">
+          {stages.map((stage, index) => {
+            const base = data.baseStages[index];
+            return (
+              <li key={stage.id} className="grid gap-2">
+                <p className="text-sm font-medium">{t('stage', { n: index + 1, title: stage.title })}</p>
+                <TextInput label={t('theme')} maxLength={THEME_MAX} value={stage.theme ?? ''} hint={translated && base?.theme ? t('base', { text: base.theme }) : undefined}
+                  onChange={(theme) => edit(() => setStages(stages.map((s) => (s.id === stage.id ? { ...s, theme } : s))))} />
+                <TextArea label={t('outcome')} rows={2} maxLength={OUTCOME_MAX} value={stage.outcome ?? ''} hint={translated && base?.outcome ? t('base', { text: base.outcome }) : undefined}
+                  onChange={(outcome) => edit(() => setStages(stages.map((s) => (s.id === stage.id ? { ...s, outcome } : s))))} />
+              </li>
+            );
+          })}
+        </ul>
+      </fieldset>
+
+      {LIST_KEYS.map((key) => {
+        const items = lists[key];
+        // Bản dịch phải cùng số phần tử với bản gốc (hoặc để trống): thêm bớt chỉ ở ngôn ngữ gốc.
+        const canResize = !translated;
+        return (
+          <fieldset key={key} className="min-w-0 rounded-[var(--radius-card)] border border-border p-3">
+            <legend className="px-1 text-sm font-medium">{t(`lists.${key}.title`)}</legend>
+            <p className="mb-2 text-xs text-muted">{t(`lists.${key}.hint`, { max: LIMITS[key] })}</p>
+            {translated && items.length === 0 && baseCount(key) > 0 ? (
+              <Button onClick={() => edit(() => setLists({ ...lists, [key]: data.baseLists[key].map(() => ({ title: '', body: '' })) }))}>{t('startTranslating', { n: baseCount(key) })}</Button>
+            ) : null}
+            <ul className="flex flex-col gap-3">
+              {items.map((item, index) => (
+                <li key={index} className="grid gap-2 rounded-[var(--radius-card)] bg-surface p-3">
+                  <TextInput label={t('itemTitle', { n: index + 1 })} maxLength={TITLE_MAX} value={item.title} hint={translated && data.baseLists[key][index] ? t('base', { text: data.baseLists[key][index].title }) : undefined} onChange={(title) => setItem(key, index, { title })} />
+                  <TextArea label={t('itemBody')} rows={2} maxLength={BODY_MAX} value={item.body} hint={translated && data.baseLists[key][index]?.body ? t('base', { text: data.baseLists[key][index].body }) : undefined} onChange={(body) => setItem(key, index, { body })} />
+                  {canResize ? <div><Button onClick={() => edit(() => setLists({ ...lists, [key]: items.filter((_, i) => i !== index) }))}>{t('remove')}</Button></div> : null}
+                </li>
+              ))}
+            </ul>
+            {canResize && items.length < LIMITS[key] ? <div className="mt-2"><Button onClick={() => edit(() => setLists({ ...lists, [key]: [...items, { title: '', body: '' }] }))}>{t('add')}</Button></div> : null}
+          </fieldset>
+        );
+      })}
+
+      {badPlaceholder ? <p role="alert" className="text-sm text-negative">{t('badPlaceholder', { name: badPlaceholder })}</p> : null}
+      {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+      {saved ? <Notice tone="success">{t('saved')}</Notice> : null}
+      <div><Button type="submit" variant="primary" pending={save.isPending}>{t('save')}</Button></div>
+    </form>
+  );
+}

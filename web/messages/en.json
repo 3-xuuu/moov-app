@@ -5010,6 +5010,45 @@
         "lesson": {
           "hint": "Turn AI hints on or off for every activity that can have one in this lesson."
         }
+      },
+      "overview": {
+        "title": "Course introduction (parent page and in-app overview)",
+        "hint": "Stage themes and outcomes, skills, certificate steps and parent features. Saving takes effect immediately, no republish needed. Stage, lesson and project counts are computed from the course.",
+        "language": "Language",
+        "loading": "Loading…",
+        "placeholders": "Placeholders the server fills with numbers: {list}",
+        "translationHint": "A translation needs the same number of items as the original; leave empty to use the original text. Add or remove items in the original language.",
+        "stages": "Stages",
+        "stage": "Stage {n}: {title}",
+        "theme": "Stage theme",
+        "outcome": "After this stage, the child can…",
+        "base": "Original: {text}",
+        "lists": {
+          "badges": {
+            "title": "Course badges",
+            "hint": "Up to {max} short badges next to the age badge, e.g. \"Coding for first-timers\"."
+          },
+          "skills": {
+            "title": "After the course, the child can",
+            "hint": "Up to {max} skills (description may be empty)."
+          },
+          "certificate": {
+            "title": "Steps to the certificate",
+            "hint": "Up to {max} steps. Use placeholders for numbers, e.g. \"Pass the exam with {passScore}+ points\"."
+          },
+          "parentTools": {
+            "title": "Parents walk alongside",
+            "hint": "Up to {max} parent features."
+          }
+        },
+        "itemTitle": "Title {n}",
+        "itemBody": "Description",
+        "add": "Add item",
+        "remove": "Remove item",
+        "startTranslating": "Start translating ({n} items)",
+        "save": "Save introduction",
+        "saved": "Course introduction saved.",
+        "badPlaceholder": "Placeholder {name} is not valid. Use only the placeholders listed above."
       }
     },
     "media": {
@@ -8044,17 +8083,17 @@
   "courseIntro": {
     "kidSmall": "your child",
     "kidBig": "your child",
-    "ages": "Ages {min}–{max}",
-    "ageFrom": "Ages {n}+",
+    "ages": "{Kid}, ages {min}–{max}",
+    "ageFrom": "{Kid} aged {n}+",
     "stats": {
       "stages": "adventure stages",
       "lessons": "lessons",
-      "projects": "projects to build",
+      "projects": "projects {kid} builds",
       "certificate": "certificate with QR"
     },
     "learner": {
-      "studying": "Now learning · Stage: {stage}",
-      "finished": "All lessons finished",
+      "studying": "{Kid} is learning now · Stage: {stage}",
+      "finished": "{Kid} has finished all lessons",
       "progress": "Course progress",
       "count": "{done}/{total}",
       "continue": "Continue",
@@ -8092,7 +8131,7 @@
       }
     },
     "projects": {
-      "eyebrow": "Built by {kid}",
+      "eyebrow": "{Kid} builds these",
       "title": "{n} small projects, each one a working creation",
       "lead": "Parents get a link to play {kid}'s projects, no account needed.",
       "more": "and {n} more"

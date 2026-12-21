@@ -65,9 +65,10 @@ class CourseLandingIT {
         course = UUID.fromString(json.readTree(body).get("id").asText());
         jdbc.update("UPDATE courses SET published_at = now(), age_min = 8, age_max = 12 WHERE id = ?", course);
         String snapshot = """
-                {"modules":[{"title":"Chặng 1","lessons":[{"title":"Tên nhảy múa","kind":"STANDARD"},{"title":"Thi thử","kind":"EXAM"},
-                {"title":"Thi chứng chỉ","kind":"EXAM","examRole":"CERT"},{"title":"Dự án tốt nghiệp","kind":"STANDARD","capstone":true}]},
-                {"title":"Chỉ có bài thi","lessons":[{"title":"Thi","kind":"EXAM"}]}]}""";
+                {"modules":[{"id":"00000000-0000-0000-0000-0000000000a1","title":"Chặng 1","lessons":[
+                {"id":"00000000-0000-0000-0000-0000000000b1","title":"Tên nhảy múa","kind":"STANDARD"},{"id":"00000000-0000-0000-0000-0000000000b2","title":"Thi thử","kind":"EXAM"},
+                {"id":"00000000-0000-0000-0000-0000000000b3","title":"Thi chứng chỉ","kind":"EXAM","examRole":"CERT"},{"id":"00000000-0000-0000-0000-0000000000b4","title":"Dự án tốt nghiệp","kind":"STANDARD","capstone":true}]},
+                {"id":"00000000-0000-0000-0000-0000000000a2","title":"Chỉ có bài thi","lessons":[{"id":"00000000-0000-0000-0000-0000000000b5","title":"Thi","kind":"EXAM"}]}]}""";
         jdbc.update("INSERT INTO course_versions (center_id, course_id, version, snapshot, published_by) VALUES (?, ?, 1, CAST(? AS jsonb), ?)", center, course, snapshot, staffId);
     }
 
@@ -82,7 +83,18 @@ class CourseLandingIT {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Scratch")).andExpect(jsonPath("$.ageMin").value(8))
                 .andExpect(jsonPath("$.hasCertificate").value(true)).andExpect(jsonPath("$.hasCapstone").value(true))
                 .andExpect(jsonPath("$.chapters.length()").value(1)).andExpect(jsonPath("$.chapters[0].lessons.length()").value(1))
-                .andExpect(jsonPath("$.chapters[0].lessons[0]").value("Tên nhảy múa"));
+                .andExpect(jsonPath("$.chapters[0].lessons[0]").value("Tên nhảy múa"))
+                // Phần giới thiệu (trang phụ huynh): mọi chặng, kể cả bài thi, kèm vai trò đề thi và cờ dự án tốt nghiệp.
+                .andExpect(jsonPath("$.intro.stages.length()").value(2)).andExpect(jsonPath("$.intro.stages[0].lessons.length()").value(4))
+                .andExpect(jsonPath("$.intro.stages[0].lessons[2].examRole").value("CERT")).andExpect(jsonPath("$.intro.stages[0].lessons[3].capstone").value(true))
+                .andExpect(jsonPath("$.intro.overview.stats.lessonsTotal").value(5));
+    }
+
+    @Test
+    void anUnreadableSnapshotDoesNotBreakTheLanding() throws Exception {
+        jdbc.update("UPDATE course_versions SET snapshot = '{\"modules\":[{\"title\":\"Không có id\",\"lessons\":[{\"title\":\"A\",\"kind\":\"STANDARD\"}]}]}'::jsonb WHERE course_id = ?", course);
+        mvc.perform(get("/api/public/shop/centers/center-a/courses/" + course + "/landing").header("X-Forwarded-Host", "app.moovpark.com"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Scratch")).andExpect(jsonPath("$.intro").doesNotExist());
     }
 
     @Test

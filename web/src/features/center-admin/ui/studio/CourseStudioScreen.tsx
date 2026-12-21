@@ -19,6 +19,7 @@ import { ArchivedCourse } from './ArchivedCourse';
 import { CourseArchiveCard } from './CourseArchiveCard';
 import { CourseCustomWorld } from './CourseCustomWorld';
 import { CourseDetailsForm, type CourseDetails } from './CourseDetailsForm';
+import { CourseOverviewPanel } from './CourseOverviewPanel';
 import { LanguagesBar } from './LanguagesBar';
 import { useAiStatus } from './ai/aiGenerate';
 import { HintsAllButton } from './HintsAllButton';
@@ -313,6 +314,8 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
           <div>
             <CourseDetailsForm key={`${tree.title}|${tree.description}|${tree.teachingLanguage}|${tree.subject}|${(tree.levels ?? []).join('|')}`} tree={tree} pending={editing} onSave={saveCourse} />
           </div>
+
+          <CourseOverviewPanel courseId={courseId} languages={tree.languages ?? [tree.teachingLanguage ?? 'vi']} />
 
           {session.role === 'OWNER' ? (
             <CourseArchiveCard courseId={courseId} title={tree.title ?? ''} published={tree.publishedAt != null} counts={{ modules: modules.length, lessons: lessonCount, activities: activityCount }} />
