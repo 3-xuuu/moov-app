@@ -199,6 +199,8 @@ class AiIT {
         assertThat(sent.getValue().content().path("blanks").get(0).path("answers").get(0).asText()).isEqualTo("go-secret");
         assertThat(sent.getValue().studentAnswer().path("answers").get(0).asText()).isEqualTo("went");
         assertThat(sent.getValue().step()).isEqualTo(1);
+        // Gợi ý viết theo ngôn ngữ của khoá (F1, 21/12), không cố định "vi".
+        assertThat(sent.getValue().language()).isEqualTo(jdbc.queryForObject("SELECT teaching_language FROM courses WHERE id = ?", String.class, course));
 
         // Gửi lại cùng mã: đúng kết quả cũ, không gọi AI, không trừ credit lần hai.
         hint(anna, "a", fill, request, 1).andExpect(status().isOk()).andExpect(jsonPath("$.hint").value(json.readTree(first).get("hint").asText())).andExpect(jsonPath("$.balance").value(49));

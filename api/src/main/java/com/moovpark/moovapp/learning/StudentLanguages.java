@@ -72,7 +72,12 @@ public class StudentLanguages {
 
     /** Như {@link #of} khi nơi gọi chưa có dòng quyền học trong tay: tra ngôn ngữ em đã chọn rồi quyết. */
     public String of(UUID centerId, UUID studentId, UUID courseId) {
-        return of(centerId, studentId, courseId, enrollments.find(studentId, centerId, courseId).map(StudentEnrollments.Entitlement::language).orElse(null));
+        return served(centerId, studentId, courseId).lang();
+    }
+
+    /** Như {@link #served(UUID, UUID, UUID, String, String)} khi nơi gọi chưa có dòng quyền học trong tay; cần cả mã ngôn ngữ chữ đang phát (gợi ý AI viết theo nó). */
+    public Served served(UUID centerId, UUID studentId, UUID courseId) {
+        return served(centerId, studentId, courseId, enrollments.find(studentId, centerId, courseId).map(StudentEnrollments.Entitlement::language).orElse(null), null);
     }
 
     /**

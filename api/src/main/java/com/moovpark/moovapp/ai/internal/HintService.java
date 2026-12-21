@@ -51,7 +51,8 @@ class HintService {
     }
 
     /** @param answer câu trả lời gửi AI: câu trả lời sai của em, hay với bài dự án là tóm tắt khối và tiêu chí ({@link PublishedCourses#projectHintSummary}) */
-    private record Prepared(PublishedCourses.HintContext context, JsonNode answer, List<String> previous) {
+    /** @param language ngôn ngữ chữ em đang học ({@code vi}, {@code en}): gợi ý viết theo nó, không cố định tiếng Việt */
+    private record Prepared(PublishedCourses.HintContext context, JsonNode answer, List<String> previous, String language) {
     }
 
     /** Loại bài cho xin gợi ý trước khi nộp (ai-service nhận {@code student_answer} rỗng). */
@@ -123,23 +124,25 @@ class HintService {
             public Prepared prepare() {
                 // Đọc lại sau các cổng: ngữ cảnh (kèm đáp án đúng, câu trả lời của em) chỉ đi từ đây tới AI, không ra khỏi server.
                 StudentAttempts.LastAttempt last = attempts.last(studentId, centerId, activityId).orElse(null);
-                PublishedCourses.HintContext context = published.hintContext(centerId, courseId, activityId, last == null ? null : last.answer(), languages.of(centerId, studentId, courseId))
+                StudentLanguages.Served served = languages.served(centerId, studentId, courseId);
+                PublishedCourses.HintContext context = published.hintContext(centerId, courseId, activityId, last == null ? null : last.answer(), served.lang())
                         .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."));
                 if (last == null && !EARLY_TYPES.contains(context.type())) {
                     throw new ApiException(HttpStatus.CONFLICT, "HINT_NEEDS_WRONG_ATTEMPT", "Em hãy thử làm bài trước. Gợi ý chỉ có khi em làm chưa đúng.");
                 }
                 // Bài dự án (H1): gửi tóm tắt khối và tiêu chí còn thiếu THAY cho câu trả lời (file dự án, chữ em gõ không đi tới AI).
                 JsonNode answer = context.project()
-                        ? published.projectHintSummary(centerId, courseId, activityId, last.answer(), languages.of(centerId, studentId, courseId)).orElseThrow(
+                        ? published.projectHintSummary(centerId, courseId, activityId, last.answer(), served.lang()).orElseThrow(
                                 () -> new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài tập."))
                         : (last == null ? null : context.answer());
-                return new Prepared(context, answer, store.previousHints(studentId, centerId, activityId));
+                // Bản xuất bản cũ không ghi ngôn ngữ (code null): giữ tiếng Việt như trước.
+                return new Prepared(context, answer, store.previousHints(studentId, centerId, activityId), served.code() == null ? "vi" : served.code());
             }
 
             @Override
             public JsonNode call(Prepared prepared) {
                 PublishedCourses.HintContext c = prepared.context();
-                AiGateway.HintInput input = new AiGateway.HintInput("vi", c.type(), c.title(), c.content(), prepared.answer(), prepared.previous(), step);
+                AiGateway.HintInput input = new AiGateway.HintInput(prepared.language(), c.type(), c.title(), c.content(), prepared.answer(), prepared.previous(), step);
                 String hint = gateway.hint(requestId, input).strip();
                 if (hint.isEmpty()) {
                     throw new AiGatewayException("EMPTY_HINT", "AI trả gợi ý rỗng");

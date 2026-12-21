@@ -24,7 +24,8 @@ export const JR_OPCODES = [
   'hide',
   'show',
   'playsnd',
-  'playusersnd',
+  // Không có `playusersnd` (phát tiếng em thu): Sân khấu Bé của app tắt thu âm (`moov-jr-shim.js`), em không làm được bài đòi khối này (21/12).
+  // `JrInspector` ở api vẫn nhận opcode này để dự án và rubric cũ không hỏng; rubric cũ đã có nó vẫn hiện ở `Editor` (nhóm `extra`).
   'wait',
   'stopmine',
   'setspeed',
