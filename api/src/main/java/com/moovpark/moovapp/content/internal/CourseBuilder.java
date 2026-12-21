@@ -36,7 +36,7 @@ public class CourseBuilder {
 
     /** Kiểm luật thi bằng ĐÚNG bộ kiểm khi lưu tay ({@link ExamConfigService#validate}), để từ chối sớm lúc xếp job AI, trước khi tốn tiền. */
     public static void checkExamRules(StudioDrafts.ExamRulesDraft r) {
-        ExamConfigService.ExamRuleSet rules = new ExamConfigService.ExamRuleSet(r.passScore(), r.maxAttempts(), r.waitHours(), null, false, r.passMode(), r.passCount(), r.shuffleQuestions(),
+        ExamConfigService.ExamRuleSet rules = new ExamConfigService.ExamRuleSet(r.passScore(), r.maxAttempts(), r.waitHours(), r.minLessonsDone(), r.requiresMock(), r.passMode(), r.passCount(), r.shuffleQuestions(),
                 r.shuffleOptions(), r.showAnswers(), r.scoreCounts());
         ExamConfigService.validate(new ExamConfigService.Config(List.of(), "NONE", java.util.Map.of(), null, rules, null));
     }
@@ -70,7 +70,7 @@ public class CourseBuilder {
             draw = new ExamConfigService.ExamDrawConfig(tags, rules, null);
         }
         StudioDrafts.ExamRulesDraft r = draft.rules();
-        ExamConfigService.ExamRuleSet rules = r == null ? null : new ExamConfigService.ExamRuleSet(r.passScore(), r.maxAttempts(), r.waitHours(), null, false, r.passMode(), r.passCount(),
+        ExamConfigService.ExamRuleSet rules = r == null ? null : new ExamConfigService.ExamRuleSet(r.passScore(), r.maxAttempts(), r.waitHours(), r.minLessonsDone(), r.requiresMock(), r.passMode(), r.passCount(),
                 r.shuffleQuestions(), r.shuffleOptions(), r.showAnswers(), r.scoreCounts());
         examConfigs.put(centerId, courseId, lessonId, new ExamConfigService.Config(List.of(), "NONE", java.util.Map.of(), null, rules, draw));
         return new StudioDrafts.ExamCreated(lessonId, nodes.size());

@@ -45,6 +45,7 @@ Mỗi lát: api trước, test (kể cả test "trung tâm A không đọc, ghi 
 - Cập nhật entity, mục "Module" trong `AGENTS.md` (module `content`), `schema.d.ts` nếu API đổi.
 
 ### I2. Schema bản nháp và `dryRun`
+> Đã làm (21/12), lệch plan ở ba điểm có chủ ý: (1) kiểu bản nháp nằm ở lớp mới `CourseImports` thay vì nhét thêm trường vào `CourseDraft`/`LessonDraft`/`ActivityDraft` (ba record đó còn dùng cho đường AI cũ, giữ nguyên chữ ký); (2) TRƯỜNG LẠ là lỗi `UNKNOWN_FIELD` (bỏ qua lặng lẽ thì mất thông tin mà không ai biết); (3) `ExamConfigService.validate` và `checkExamConfigs` dừng ở lỗi đầu của chúng nên mỗi đề báo tối đa hai lỗi (`exam` và `EXAM_CONFIG_MISMATCH`), mọi lỗi khác thì gom đủ. Việc kiểm media chỉ trong phạm vi bản nháp (id, loại, locale, sha256 xung đột); `sha256`/`bytes` thật đối chiếu ở I3.
 - Mở rộng `StudioDrafts` (siêu tập của `CourseDraft`): `schemaVersion`, `draftId`, `media[]`, `strings`, `LessonDraft.capstone/exam/teacherNote`, `ActivityDraft.tag/meta`.
 - `ExamRulesDraft` đủ `ExamRuleSet`, gồm `requiresMock`, `minLessonsDone` (hiện bộ dựng gán cứng `null, false`).
 - Bộ kiểm gom MỌI lỗi (không dừng ở lỗi đầu): codec, giới hạn đếm và cỡ, loại bài theo môn (`CourseSubjects`, hiện chỉ kiểm lúc đặt job AI), luật EXAM (rules, sections, draw), capstone, luật xuất bản (`CoursePublishService`), id `frame:` không có trong `media[]`.
@@ -102,7 +103,7 @@ Mỗi lát: api trước, test (kể cả test "trung tâm A không đọc, ghi 
 |---|---|
 | I0 Chốt hợp đồng | Gửi AI 21/12, chờ phản hồi |
 | I1 Migration nền | Xong 21/12: `V142__course_import.sql`, `CourseImportSchemaIT` (5 ca). Chưa push. |
-| I2 Schema và dryRun | Chưa |
+| I2 Schema và dryRun | Xong 21/12: `content.CourseImports` (kiểu bản nháp), `content.internal.ImportValidator` (gom mọi lỗi theo `path`, tái dùng codec, `ExamConfigService.validate`, `CoursePublishService.checkExamConfigs`, `CourseSubjects`), `ExamRulesDraft` thêm `minLessonsDone`, `requiresMock` (bộ dựng hết gán cứng `null, false`), `ImportValidatorIT` (9 ca). Chưa có endpoint (I5). Chưa push. |
 | I3 Kéo media | Chưa (chờ endpoint của AI) |
 | I4 Đường dựng mới | Chưa |
 | I5 Endpoint và idempotency | Chưa |

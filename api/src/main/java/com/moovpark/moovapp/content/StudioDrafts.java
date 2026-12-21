@@ -64,9 +64,17 @@ public class StudioDrafts {
     /**
      * Luật thi của một đề AI tạo (Nhóm 12): cùng nghĩa với {@code ExamRuleSet} của Studio, kiểm bằng cùng bộ kiểm khi lưu. null là đề không có luật (thi lại thoải mái).
      *
-     * @param passMode PERCENT hay CORRECT_COUNT; @param showAnswers AFTER_SUBMIT, AFTER_PASS, AFTER_LAST_ATTEMPT hay NEVER; @param scoreCounts BEST hay LAST
+     * @param passMode PERCENT hay CORRECT_COUNT; @param showAnswers AFTER_SUBMIT, AFTER_PASS, AFTER_LAST_ATTEMPT hay NEVER; @param scoreCounts BEST hay LAST;
+     * @param minLessonsDone số bài học phải xong trước khi thi, null là không đòi; @param requiresMock đòi đã nộp một đề thi thử của khoá (khung của đề chứng chỉ khoá bán lẻ)
      */
-    public record ExamRulesDraft(int passScore, Integer maxAttempts, int waitHours, String passMode, Integer passCount, boolean shuffleQuestions, boolean shuffleOptions, String showAnswers, String scoreCounts) {
+    public record ExamRulesDraft(int passScore, Integer maxAttempts, int waitHours, String passMode, Integer passCount, boolean shuffleQuestions, boolean shuffleOptions, String showAnswers,
+                                 String scoreCounts, Integer minLessonsDone, boolean requiresMock) {
+
+        /** Luật của đề AI tạo (không có khung khoá bán lẻ): không đòi số bài đã học hay thi thử. */
+        public ExamRulesDraft(int passScore, Integer maxAttempts, int waitHours, String passMode, Integer passCount, boolean shuffleQuestions, boolean shuffleOptions, String showAnswers,
+                              String scoreCounts) {
+            this(passScore, maxAttempts, waitHours, passMode, passCount, shuffleQuestions, shuffleOptions, showAnswers, scoreCounts, null, false);
+        }
     }
 
     /** Một câu của đề AI tạo kèm thẻ nhóm (độ khó) dùng cho luật bốc. */

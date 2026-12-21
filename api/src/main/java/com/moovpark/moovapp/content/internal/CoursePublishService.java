@@ -222,7 +222,12 @@ class CoursePublishService {
      * @throws ApiException 409 {@code EXAM_CONFIG_MISMATCH}
      */
     private static void checkExamConfigs(CourseTreeService.CourseTree draft, Map<UUID, ExamConfigService.Config> configs) {
-        for (CourseTreeService.ModuleNode module : draft.modules()) {
+        checkExamConfigs(draft.modules(), configs);
+    }
+
+    /** Cùng luật, trên một danh sách chương: để kiểm bản nháp nhập khoá ({@code ImportValidator}) bằng ĐÚNG bộ kiểm lúc xuất bản. */
+    static void checkExamConfigs(List<CourseTreeService.ModuleNode> modules, Map<UUID, ExamConfigService.Config> configs) {
+        for (CourseTreeService.ModuleNode module : modules) {
             for (CourseTreeService.LessonNode lesson : module.lessons()) {
                 ExamConfigService.Config config = configs.get(lesson.id());
                 // Bài dự án chỉ ở đề chứng chỉ (K5c phần B): vai trò có thể bị đổi sau khi đã thêm bài, nên kiểm lại lúc xuất bản (bản xuất bản không sửa được).
@@ -302,7 +307,7 @@ class CoursePublishService {
         }
     }
 
-    private static ApiException mismatch(String lessonTitle, String detail) {
+    static ApiException mismatch(String lessonTitle, String detail) {
         return new ApiException(HttpStatus.CONFLICT, "EXAM_CONFIG_MISMATCH", "Đề thi \"" + lessonTitle + "\": " + detail + ".");
     }
 
