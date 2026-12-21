@@ -492,4 +492,14 @@ class HttpAiGatewayTest {
                 .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("AI_OFF"));
         assertThatThrownBy(() -> fake.synthesizeSpeech(UUID.randomUUID(), "this will FAIL", "en", AiGateway.SpeechOptions.DEFAULT)).isInstanceOf(AiGatewayException.class);
     }
+
+    @Test
+    void validationDetailKeepsOnlyTheFieldAndTheRuleNeverAnyValue() {
+        String ok = "{\"error\":{\"code\":\"INVALID_REQUEST\",\"message\":\"/instructions: Expected string length less or equal to 2000\"}}";
+        assertThat(HttpAiGateway.validationDetail(ok)).isEqualTo("/instructions: Expected string length less or equal to 2000");
+        // Câu chen giá trị đã gửi (dấu nháy, chữ có dấu) bị bỏ: chỉ giữ dạng "trường: luật" an toàn.
+        assertThat(HttpAiGateway.validationDetail("{\"error\":{\"code\":\"INVALID_REQUEST\",\"message\":\"/topic: Expected 'Em hãy tính 2+3'\"}}")).isNull();
+        assertThat(HttpAiGateway.validationDetail("{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"/a: b\"}}")).isNull();
+        assertThat(HttpAiGateway.validationDetail("không phải json")).isNull();
+    }
 }

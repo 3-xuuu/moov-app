@@ -85,11 +85,13 @@ class StudioJobProcessor {
             }
             AiGateway.GeneratedActivity activity = null;
             String error = null;
+            String detail = null;
             try {
                 // Sau mỗi bài đã ghi kết quả + gia hạn khoá; lời gọi AI không giữ transaction.
                 activity = gateway.generateActivity(UUID.randomUUID(), input(params, item.path("type").asText(), job.source(), item.path("index").asInt(), result.path("items")));
             } catch (AiGatewayException e) {
                 error = e.code();
+                detail = e.detail();
             } catch (RuntimeException e) {
                 // Lỗi bất ngờ ở MỘT bài không được làm mất các bài đã xong (và đã trả tiền): đánh dấu bài này hỏng, job vẫn đi tiếp.
                 log.warn("Job AI {} bài {} lỗi: {}", job.id(), item.path("index").asInt(), e.getClass().getSimpleName());
@@ -102,12 +104,14 @@ class StudioJobProcessor {
                 } else {
                     ObjectNode saved = savedDraft(json, activity, content.get());
                     item.put("status", "DONE").remove("errorCode");
+                    item.remove("errorDetail");
                     item.set("activity", saved);
                     done++;
                 }
             }
             if (error != null) {
                 item.put("status", "FAILED").put("errorCode", error);
+                setDetail(item, detail);
                 lastCode = error;
                 permanent &= StudioJobStore.PERMANENT.contains(error);
             }
@@ -156,6 +160,15 @@ class StudioJobProcessor {
 
     /** Chữ nguồn ngắn hơn chừng này mỗi bài thì không chia (đoạn quá ngắn không đủ chất liệu cho một bài). */
     static final int MIN_SEGMENT_CHARS = 1500;
+    /** Ghi (hay xoá) {@code errorDetail} của một bài lỗi: câu kiểm tra đầu vào của ai-service, đã lọc ở {@code HttpAiGateway.validationDetail}. */
+    static void setDetail(ObjectNode item, String detail) {
+        if (detail == null) {
+            item.remove("errorDetail");
+        } else {
+            item.put("errorDetail", detail);
+        }
+    }
+
     /** Trần của {@code instructions} bên ai-service (2.000 ký tự): ghép thêm ghi chú thì phải cắt phần của giáo viên, không để lượt bị 400. */
     static final int MAX_INSTRUCTIONS = 2000;
 

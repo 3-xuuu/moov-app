@@ -555,7 +555,7 @@ class HttpAiGateway implements AiGateway {
                 int http = e.getStatusCode().value();
                 // 402 (hết credit của Moov) và 401/403 (sai khoá) thử lại không đổi được gì: mã riêng để job không giữ chỗ của trung tâm vô ích.
                 String code = http == 402 ? "NO_CREDIT" : http == 401 || http == 403 ? "NOT_CONFIGURED" : errorCode(e.getResponseBodyAsString());
-                throw new AiGatewayException(code, "AI trả lỗi HTTP " + http);
+                throw new AiGatewayException(code, "AI trả lỗi HTTP " + http, http == 400 ? validationDetail(e.getResponseBodyAsString()) : null);
             }
         });
     }
@@ -578,6 +578,23 @@ class HttpAiGateway implements AiGateway {
             case "DIALOGUE" -> Map.of("choices", value.path("choices"));
             default -> Map.of("value", value.path("value"));
         };
+    }
+
+    /**
+     * Câu kiểm tra đầu vào của ai-service ({@code "/instructions: Expected string length less or equal to 2000"}) để biết TRƯỜNG nào bị từ chối. Chỉ nhận đúng dạng
+     * "đường dẫn trường: luật" gồm ký tự ASCII an toàn, không dấu nháy: câu có thể chen giá trị đã gửi (nội dung bài) thì bỏ.
+     */
+    static String validationDetail(String responseBody) {
+        try {
+            JsonNode error = new com.fasterxml.jackson.databind.ObjectMapper().readTree(responseBody).path("error");
+            if (!"INVALID_REQUEST".equals(error.path("code").asText())) {
+                return null;
+            }
+            String message = error.path("message").asText("").strip();
+            return message.matches("[A-Za-z0-9_./\\[\\]-]{1,80}: [A-Za-z0-9 ,.<>=_()/-]{1,140}") ? message : null;
+        } catch (java.io.IOException | RuntimeException e) {
+            return null;
+        }
     }
 
     private static String errorCode(String responseBody) {

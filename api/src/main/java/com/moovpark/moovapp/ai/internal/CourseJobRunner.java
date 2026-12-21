@@ -146,10 +146,12 @@ class CourseJobRunner {
                     item.path("topic").asText(), text(lesson, "objective"), part, instructions, null, null, examLesson ? "MEDIUM" : null, examLesson ? avoid(items, lessonIndex) : null);
             String error = null;
             AiGateway.GeneratedActivity activity = null;
+            String detail = null;
             try {
                 activity = gateway.generateActivity(UUID.randomUUID(), input);
             } catch (AiGatewayException e) {
                 error = e.code();
+                detail = e.detail();
             } catch (RuntimeException e) {
                 log.warn("Job tạo khoá {} bài {} lỗi: {}", job.id(), item.path("index").asInt(), e.getClass().getSimpleName());
                 error = "FAILED";
@@ -160,12 +162,14 @@ class CourseJobRunner {
                     error = "INVALID_OUTPUT";
                 } else {
                     item.put("status", "DONE").remove("errorCode");
+                    item.remove("errorDetail");
                     item.set("activity", StudioJobProcessor.savedDraft(json, activity, normalized.get()));
                     done++;
                 }
             }
             if (error != null) {
                 item.put("status", "FAILED").put("errorCode", error);
+                StudioJobProcessor.setDetail(item, detail);
                 lastCode = error;
                 permanent &= StudioJobStore.PERMANENT.contains(error);
             }
@@ -269,10 +273,12 @@ class CourseJobRunner {
                     text(p, "topic"), text(p, "objective"), part, instructions, null, null, item.path("difficulty").asText("medium").toUpperCase(java.util.Locale.ROOT), avoid(items, -1));
             String error = null;
             AiGateway.GeneratedActivity activity = null;
+            String detail = null;
             try {
                 activity = gateway.generateActivity(UUID.randomUUID(), input);
             } catch (AiGatewayException e) {
                 error = e.code();
+                detail = e.detail();
             } catch (RuntimeException e) {
                 log.warn("Job tạo đề {} câu {} lỗi: {}", job.id(), index, e.getClass().getSimpleName());
                 error = "FAILED";
@@ -286,12 +292,14 @@ class CourseJobRunner {
                     error = "DUPLICATE";
                 } else {
                     item.put("status", "DONE").remove("errorCode");
+                    item.remove("errorDetail");
                     item.set("activity", StudioJobProcessor.savedDraft(json, activity, normalized.get()));
                     done++;
                 }
             }
             if (error != null) {
                 item.put("status", "FAILED").put("errorCode", error);
+                StudioJobProcessor.setDetail(item, detail);
                 // Chỉ lỗi của nhà cung cấp mới nối thành chuỗi: câu bị loại vì không hợp lệ hay trùng là chuyện của từng câu.
                 streak = Set.of("DUPLICATE", "INVALID_OUTPUT").contains(error) ? 0 : error.equals(lastCode) ? streak + 1 : 1;
                 lastCode = error;
