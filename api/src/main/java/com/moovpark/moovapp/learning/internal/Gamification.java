@@ -3,6 +3,7 @@ package com.moovpark.moovapp.learning.internal;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.StreakRules;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -158,12 +159,12 @@ class Gamification {
         // Lần làm lại cao hơn điểm cao nhất: chỉ cộng phần chênh (cùng điểm hay thấp hơn thì 0), nên làm đi làm lại không cày được XP.
         int xp = first ? earned : improvement;
 
-        // Một câu upsert: streak nối tiếp nếu hôm qua có học, giữ nguyên nếu hôm nay đã học (hay ngày học gần nhất còn ở tương lai, khi
-        // múi giờ trung tâm bị đổi lùi), ngược lại về 1. Câu tự khoá dòng nên hai
+        // Một câu upsert: streak nối tiếp (+1 mỗi ngày học) nếu ngày học gần nhất cách hôm nay không quá `gamification.streak_grace_days` ngày (StreakRules: nghỉ tới 7 ngày vẫn giữ chuỗi),
+        // giữ nguyên nếu hôm nay đã học (hay ngày học gần nhất còn ở tương lai, khi múi giờ trung tâm bị đổi lùi), ngược lại về 1. Câu tự khoá dòng nên hai
         // lần nộp song song của một học sinh đi lần lượt. CASE lặp hai lần vì SET không đọc được giá trị mới của chính nó.
         String nextStreak = """
                 CASE WHEN student_stats.last_active_date >= CAST(:today AS date) THEN student_stats.streak_current
-                     WHEN student_stats.last_active_date = CAST(:today AS date) - 1 THEN student_stats.streak_current + 1
+                     WHEN student_stats.last_active_date >= CAST(:today AS date) - CAST(:grace AS integer) THEN student_stats.streak_current + 1
                      ELSE 1 END""";
         record Stats(int streak, int completed) {
         }
@@ -178,7 +179,7 @@ class Gamification {
                             last_active_date = GREATEST(student_stats.last_active_date, CAST(:today AS date)),
                             updated_at = now()
                         RETURNING streak_current, activities_completed""".formatted(nextStreak, nextStreak))
-                .param("student", studentId).param("center", centerId).param("xp", xp).param("completed", first ? 1 : 0).param("today", today)
+                .param("student", studentId).param("center", centerId).param("xp", xp).param("completed", first ? 1 : 0).param("today", today).param("grace", platform.getInt("gamification.streak_grace_days"))
                 .query((rs, i) -> new Stats(rs.getInt("streak_current"), rs.getInt("activities_completed"))).single();
 
         studyDays.record(new StudyDays.Entry(studentId, centerId, courseId, lessonId, today, first, earned, possible, correct, xp, activeMs));
@@ -313,7 +314,7 @@ class Gamification {
                         rs.getObject("last_active_date", LocalDate.class), rs.getString("nickname"), rs.getString("avatar")))
                 .optional().orElse(new Stats(0, 0, 0, 0, null, null, null));
         // Chuỗi còn sống nếu hôm nay hoặc hôm qua có học; đứt thì hiện 0 (bản ghi giữ số cũ tới lần học sau).
-        boolean alive = stats.last() != null && !stats.last().isBefore(today.minusDays(1));
+        boolean alive = StreakRules.alive(stats.last(), today, platform.getInt("gamification.streak_grace_days"));
         boolean activeToday = stats.last() != null && !stats.last().isBefore(today);
         int weekXp = jdbc.sql("SELECT COALESCE(sum(xp), 0) FROM weekly_xp WHERE center_id = :center AND week_start = :week AND student_id = :student")
                 .param("center", centerId).param("week", weekStart(today)).param("student", studentId).query(Integer.class).single();

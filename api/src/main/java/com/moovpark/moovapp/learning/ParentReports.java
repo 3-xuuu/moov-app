@@ -2,6 +2,7 @@ package com.moovpark.moovapp.learning;
 
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.learning.internal.GamificationBadges;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,20 +53,23 @@ public class ParentReports {
 
     private final JdbcClient jdbc;
     private final PublishedCourses published;
+    private final PlatformSettings platform;
 
-    ParentReports(JdbcClient jdbc, PublishedCourses published) {
+    ParentReports(JdbcClient jdbc, PublishedCourses published, PlatformSettings platform) {
+        this.platform = platform;
         this.jdbc = jdbc;
         this.published = published;
     }
 
-    /** Chuỗi ngày học hiện tại và dài nhất; chuỗi còn sống nếu hôm nay hoặc hôm qua có học (như {@code /progress}). */
+    /** Chuỗi ngày học hiện tại và dài nhất; chuỗi còn sống theo {@link StreakRules} (như {@code /progress}). */
     @Transactional(readOnly = true)
     public Streak streak(UUID studentId, UUID centerId, LocalDate today) {
+        int grace = platform.getInt("gamification.streak_grace_days");
         return jdbc.sql("SELECT streak_current, streak_best, last_active_date FROM student_stats WHERE student_id = :student AND center_id = :center")
                 .param("student", studentId).param("center", centerId)
                 .query((rs, i) -> {
                     LocalDate last = rs.getObject("last_active_date", LocalDate.class);
-                    boolean alive = last != null && !last.isBefore(today.minusDays(1));
+                    boolean alive = StreakRules.alive(last, today, grace);
                     return new Streak(alive ? rs.getInt("streak_current") : 0, rs.getInt("streak_best"), last != null && !last.isBefore(today));
                 })
                 .optional().orElse(new Streak(0, 0, false));

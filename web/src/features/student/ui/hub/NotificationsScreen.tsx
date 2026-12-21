@@ -55,6 +55,7 @@ const ICONS: Record<string, string> = {
   CONTENT_NEW: '/site/icon-school.webp',
   RANK_UP: '/site/icon-leaderboard.webp',
   COURSE_EXPIRING: '/site/icon-coin.webp',
+  STREAK_REMINDER: '/site/badge-streak.webp',
   WEEK_CHEST: '/site/icon-gift.webp',
 };
 
@@ -188,6 +189,10 @@ function kindText(kind: string, course: string, params: unknown, t: ReturnType<t
   if (kind === 'COURSE_EXPIRING') {
     return { title: t('kind.COURSE_EXPIRING.title', { course, days: numberParam(params, 'daysLeft') ?? 0 }), body: t('kind.COURSE_EXPIRING.body') };
   }
+  if (kind === 'STREAK_REMINDER') {
+    const days = numberParam(params, 'daysLeft') ?? 1;
+    return { title: t('kind.STREAK_REMINDER.title', { streak: numberParam(params, 'streak') ?? 0 }), body: t('kind.STREAK_REMINDER.body', { days }) };
+  }
   return { title: t('kind.OTHER'), body: null };
 }
 
@@ -195,6 +200,7 @@ function kindHref(kind: string, courseId: string | null): string | null {
   if (kind === 'CONTENT_NEW') return courseId ? `/courses/${courseId}` : '/map';
   if (kind === 'RANK_UP') return '/leaderboard';
   if (kind === 'COURSE_EXPIRING') return '/activate';
+  if (kind === 'STREAK_REMINDER') return '/map';
   return null;
 }
 

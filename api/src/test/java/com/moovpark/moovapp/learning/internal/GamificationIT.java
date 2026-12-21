@@ -154,8 +154,11 @@ class GamificationIT {
         // Cùng ngày nộp thêm: không tăng, không mở lại huy hiệu.
         submit(anna, activities.get(3), UUID.randomUUID(), "a").andExpect(jsonPath("$.streak").value(3)).andExpect(jsonPath("$.newBadges[?(@=='STREAK_3')]").doesNotExist());
 
-        // Cách 3 ngày: chuỗi về 1, kỷ lục giữ nguyên.
-        setStreak(anna, 6, 6, 3);
+        // Nghỉ 3 ngày: chuỗi vẫn giữ (chịu được nghỉ tới `gamification.streak_grace_days` = 7 ngày), học lại là +1.
+        setStreak(anna, 4, 4, 4);
+        submit(anna, activities.get(0), UUID.randomUUID(), "a").andExpect(jsonPath("$.streak").value(5));
+        // Cách 8 ngày (đã nghỉ trọn 7 ngày): chuỗi về 1, kỷ lục giữ nguyên.
+        setStreak(anna, 6, 6, 8);
         submit(anna, activities.get(0), UUID.randomUUID(), "a").andExpect(jsonPath("$.streak").value(1));
         assertThat(jdbc.queryForObject("SELECT streak_best FROM student_stats WHERE student_id = ?", Integer.class, anna.studentId())).isEqualTo(6);
 
@@ -182,8 +185,26 @@ class GamificationIT {
         submit(anna, activities.get(0), UUID.randomUUID(), "a").andExpect(status().isOk());
         setStreak(anna, 5, 5, 1);
         progress(anna).andExpect(jsonPath("$.streak").value(5)).andExpect(jsonPath("$.activeToday").value(false));
-        setStreak(anna, 5, 5, 2);
+        // Nghỉ tới 7 ngày vẫn còn chuỗi (ngày học gần nhất cách hôm nay 7 ngày: hôm nay là ngày cuối để giữ); sang ngày thứ 8 mới đứt.
+        setStreak(anna, 5, 5, 7);
+        progress(anna).andExpect(jsonPath("$.streak").value(5));
+        setStreak(anna, 5, 5, 8);
         progress(anna).andExpect(jsonPath("$.streak").value(0)).andExpect(jsonPath("$.streakBest").value(5));
+    }
+
+    @Test
+    void theGraceDaysAreASettingAndOneIsTheOldRuleOfLosingTheStreakAfterOneMissedDay() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'gamification.streak_grace_days'");
+        try {
+            submit(anna, activities.get(0), UUID.randomUUID(), "a").andExpect(status().isOk());
+            setStreak(anna, 5, 5, 1);
+            progress(anna).andExpect(jsonPath("$.streak").value(5));
+            setStreak(anna, 5, 5, 2);
+            progress(anna).andExpect(jsonPath("$.streak").value(0));
+            submit(anna, activities.get(1), UUID.randomUUID(), "a").andExpect(jsonPath("$.streak").value(1));
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '7' WHERE key = 'gamification.streak_grace_days'");
+        }
     }
 
     // ── Huy hiệu theo khoá ────────────────────────────────────────────────────

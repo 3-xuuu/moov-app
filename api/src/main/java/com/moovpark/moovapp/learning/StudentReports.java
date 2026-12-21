@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,8 +81,10 @@ public class StudentReports {
     private final PublishedCourses published;
     private final CenterLookup centers;
     private final ObjectMapper json;
+    private final PlatformSettings platform;
 
-    StudentReports(JdbcClient jdbc, PublishedCourses published, CenterLookup centers, ObjectMapper json) {
+    StudentReports(JdbcClient jdbc, PublishedCourses published, CenterLookup centers, ObjectMapper json, PlatformSettings platform) {
+        this.platform = platform;
         this.jdbc = jdbc;
         this.published = published;
         this.centers = centers;
@@ -127,12 +130,13 @@ public class StudentReports {
         }
         ZoneId zone = centers.learningSettings(centerId).map(CenterLookup.LearningSettings::zone).orElse(ZoneId.of("UTC"));
         LocalDate today = LocalDate.now(zone);
+        int grace = platform.getInt("gamification.streak_grace_days");
         jdbc.sql("SELECT student_id, xp_total, activities_completed, streak_current, streak_best, last_active_date, nickname FROM student_stats"
                         + " WHERE center_id = :center AND student_id IN (:students)")
                 .param("center", centerId).param("students", studentIds)
                 .query((rs, i) -> {
                     LocalDate last = rs.getObject("last_active_date", LocalDate.class);
-                    boolean alive = last != null && !last.isBefore(today.minusDays(1));
+                    boolean alive = StreakRules.alive(last, today, grace);
                     return stats.put(rs.getObject("student_id", UUID.class), new StudentStat(rs.getInt("xp_total"), rs.getInt("activities_completed"),
                             alive ? rs.getInt("streak_current") : 0, rs.getInt("streak_best"), rs.getString("nickname")));
                 }).list();

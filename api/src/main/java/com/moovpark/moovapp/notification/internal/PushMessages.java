@@ -27,6 +27,12 @@ final class PushMessages {
                 }
                 yield vi ? "Khoá học của em sắp hết hạn." : "Your course is about to expire.";
             }
+            case "STREAK_REMINDER" -> {
+                int streak = params.path("streak").asInt(0);
+                int days = params.path("daysLeft").asInt(0);
+                yield vi ? "Chuỗi " + streak + " ngày của em" + (days <= 1 ? " sắp đứt! Học một bài hôm nay nhé." : " đang chờ. Học một bài để giữ chuỗi nhé.")
+                        : "Your " + streak + "-day streak " + (days <= 1 ? "is about to end! Do one lesson today." : "is waiting. Do a lesson to keep it.");
+            }
             default -> vi ? "Em có thông báo mới." : "You have a new notification.";
         };
     }

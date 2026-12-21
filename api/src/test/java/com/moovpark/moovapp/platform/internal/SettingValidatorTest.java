@@ -51,7 +51,7 @@ class SettingValidatorTest {
                 {"arena.energy_daily_cap", "0", "10000"}, {"arena.max_live_players", "2", "5000"}, {"arena.queue_per_minute", "1", "600"}, {"arena.answers_per_minute", "1", "600"},
                 {"arena.result_keep_seconds", "10", "3600"}, {"arena.recent_matches", "1", "50"}, {"arena.board_size", "1", "100"},
                 {"arena.badge_wins", "1", "1000"}, {"arena.challenge_minutes", "1", "60"}, {"arena.challenge_creates_per_hour", "1", "600"}, {"arena.challenge_joins_per_minute", "1", "120"}, {"arena.challenge_keep_days", "1", "90"},
-                {"arena.practice_minutes", "1", "120"}, {"arena.practice_wait_minutes", "1", "120"}, {"arena.practice_energy_win", "0", "1000"}, {"arena.practice_energy_draw", "0", "1000"},
+                {"arena.practice_minutes_stage", "1", "240"}, {"arena.practice_minutes_jr", "1", "240"}, {"arena.practice_minutes_app", "1", "240"}, {"arena.practice_wait_minutes", "1", "120"}, {"arena.practice_energy_win", "0", "1000"}, {"arena.practice_energy_draw", "0", "1000"},
                 {"arena.practice_creates_per_hour", "1", "600"}, {"arena.practice_result_minutes", "1", "120"},
                 {"referral.energy", "0", "1000"}, {"referral.max_per_month", "1", "1000"}, {"referral.claims_per_hour", "1", "600"}}) {
             assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[1]))).doesNotThrowAnyException();

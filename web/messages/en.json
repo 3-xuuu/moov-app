@@ -2387,6 +2387,7 @@
         "leave": "Cancel duel",
         "timeLeft": "Time left",
         "you": "you",
+        "backToRace": "Back to the race",
         "progress": "Goals met",
         "percent": "{percent}% of goals met",
         "raceText": "Open the project, build it and submit. Every submission counts and your best one is the one compared. Meeting every goal first wins right away.",
@@ -2529,6 +2530,10 @@
         "COURSE_EXPIRING": {
           "title": "{course} has {days} days left",
           "body": "Ask your parents to enter a new code to keep learning. Your progress is kept."
+        },
+        "STREAK_REMINDER": {
+          "title": "Your {streak}-day streak is waiting",
+          "body": "{days, plural, =0 {Do a lesson to keep your streak.} =1 {Today is the last day to keep it. Do a lesson!} other {# days left to keep it. Do a lesson!}}"
         },
         "OTHER": "New notification"
       },
@@ -3855,7 +3860,9 @@
           "practice_creates_per_hour": "Practice duels created per student per hour",
           "practice_energy_draw": "Energy for a practice draw",
           "practice_energy_win": "Energy for a practice win",
-          "practice_minutes": "Practice duel working time",
+          "practice_minutes_stage": "Practice duel time: Scratch (Block Stage)",
+          "practice_minutes_jr": "Practice duel time: ScratchJr",
+          "practice_minutes_app": "Practice duel time: App Inventor (App Workshop)",
           "practice_result_minutes": "Practice duel result retention",
           "practice_wait_minutes": "Practice duel waiting time",
           "question_seconds": "Time per question",
@@ -3937,6 +3944,8 @@
         "gamification": {
           "level_base_xp": "XP to reach level 2",
           "level_step_xp": "Extra XP per level",
+          "streak_grace_days": "Most days off before a study streak ends",
+          "streak_reminder_hour": "Hour of the daily streak reminder (center time)",
           "nickname_changes_per_hour": "Nickname changes per student per hour"
         },
         "jr": {

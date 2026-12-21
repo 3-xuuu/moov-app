@@ -30,7 +30,7 @@ public class InAppNotifications {
 
     /** Loại thông báo; trùng với {@code ck_student_notifications_kind}. Thêm loại thì thêm vào migration và vào i18n của web. */
     public enum Kind {
-        CONTENT_NEW, RANK_UP, COURSE_EXPIRING
+        CONTENT_NEW, RANK_UP, COURSE_EXPIRING, STREAK_REMINDER
     }
 
     /** Người nhận một thông báo (một em ở một trung tâm). */

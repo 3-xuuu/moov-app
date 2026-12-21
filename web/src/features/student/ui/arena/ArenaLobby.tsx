@@ -189,6 +189,10 @@ export function ArenaLobby() {
                 <span className="font-display text-base font-bold">{t('challengeLink')}</span>
                 <span className="text-sm text-site-night-text">{t('challengeLinkHint')}</span>
               </Link>
+              <Link href="/arena/practice" className={`mx-auto flex w-full max-w-[420px] touch-manipulation flex-col items-center rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-white/10 px-4 py-3 text-center transition-colors hover:bg-white/20 ${FOCUS_LIGHT}`}>
+                <span className="font-display text-base font-bold">{t('practiceLink')}</span>
+                <span className="text-sm text-site-night-text">{t('practiceLinkHint')}</span>
+              </Link>
             </>
           )}
         </div>

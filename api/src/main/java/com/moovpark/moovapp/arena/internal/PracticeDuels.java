@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Đấu thực hành: hai em cùng khoá nhận CÙNG MỘT bài dự án (Sân khấu Khối, Sân khấu Bé, Xưởng App) và đua trong {@code arena.practice_minutes} phút. Mỗi em làm bài ở trình dựng quen thuộc và
+ * Đấu thực hành: hai em cùng khoá nhận CÙNG MỘT bài dự án (Sân khấu Khối, Sân khấu Bé, Xưởng App) và đua trong số phút theo LOẠI bài ({@code arena.practice_minutes_stage}, {@code _jr}, {@code _app}: dựng một dự án thật cần nhiều thời gian hơn một con số chung). Mỗi em làm bài ở trình dựng quen thuộc và
  * nộp như bài thường; trận chỉ ĐỌC các lần nộp từ lúc bắt đầu ({@link StudentAttempts#bestSince}) rồi so: nhiều tiêu chí rubric đạt hơn thắng, bằng nhau thì ai đạt sớm hơn thắng, cả hai 0 là hoà.
  * Có ai đạt đủ mọi tiêu chí thì trận chốt ngay (người kia không thể hơn một em đã đạt tối đa và đạt trước).
  *
@@ -178,7 +178,7 @@ class PracticeDuels {
             throw new ApiException(HttpStatus.CONFLICT, "PRACTICE_IN_PROGRESS", "Em đang trong một trận đấu thực hành.");
         }
         String code = rawCode.strip().toUpperCase(Locale.ROOT);
-        PracticeDuelStore.Row row = store.claim(centerId, code, studentId, settings.getInt("arena.practice_minutes")).orElseThrow(PracticeDuels::invalidCode);
+        PracticeDuelStore.Row row = store.claim(centerId, code, studentId, settings.getInt("arena.practice_minutes_stage"), settings.getInt("arena.practice_minutes_jr"), settings.getInt("arena.practice_minutes_app")).orElseThrow(PracticeDuels::invalidCode);
         // Em chưa học khoá của bài thì không đấu được: ném lỗi làm transaction rollback, câu chiếm không giữ lại và trận vẫn chờ bạn khác.
         Instant now = Instant.now();
         if (enrollments.find(studentId, centerId, row.courseId()).filter(e -> e.activeAt(now)).isEmpty()) {

@@ -1,0 +1,37 @@
+'use client';
+
+import Link from 'next/link';
+import { useTranslations } from 'next-intl';
+import { usePracticeDuel } from './practice';
+
+/**
+ * Thanh đua của đấu thực hành, hiện NGAY trong trình soạn thật (Scratch, ScratchJr, App Inventor) khi em đang trong một trận đang chạy của CHÍNH bài này: đồng hồ còn lại và phần trăm
+ * tiêu chí đạt của hai bạn, cùng lối về màn trận. Dùng chung bộ hỏi mỗi giây của màn trận (`usePracticeDuel`, react-query gộp request), nên không thêm gánh cho api. Không có trận, trận
+ * của bài khác hay đã kết thúc thì không hiện gì.
+ */
+export function PracticeRaceBar({ activityId }: { activityId: string }) {
+  const t = useTranslations('student.arena.practice');
+  const duel = usePracticeDuel().data?.duel;
+  if (!duel || duel.status !== 'RUNNING' || duel.task.activityId !== activityId) return null;
+  const minutes = Math.floor(duel.remainingSeconds / 60);
+  const seconds = String(duel.remainingSeconds % 60).padStart(2, '0');
+  const low = duel.remainingSeconds <= 60;
+  return (
+    <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-site-night px-4 py-2 text-white">
+      <p role="timer" aria-label={t('timeLeft')} className={`num rounded-xl px-3 py-1 font-display text-xl font-bold ${low ? 'bg-site-orange text-white' : 'bg-white text-site-ink'}`}>
+        {minutes}:{seconds}
+      </p>
+      <p className="num font-display text-sm font-semibold">
+        {t('you')} {duel.me.percent}%
+      </p>
+      {duel.other ? (
+        <p className="num font-display text-sm font-semibold">
+          {duel.other.nickname ?? ''} {duel.other.percent}%
+        </p>
+      ) : null}
+      <Link href="/arena/practice" className="ml-auto font-display text-sm font-semibold underline underline-offset-2">
+        {t('backToRace')}
+      </Link>
+    </div>
+  );
+}

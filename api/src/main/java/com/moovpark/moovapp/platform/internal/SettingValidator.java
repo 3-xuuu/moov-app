@@ -177,7 +177,7 @@ final class SettingValidator {
             case "arena.challenge_joins_per_minute" -> integer(key, value, 1, 120);
             case "arena.challenge_keep_days" -> integer(key, value, 1, 90);
             // Đấu thực hành: thời gian làm bài, hạn chờ bạn vào, năng lượng thắng và hoà, hạn mức tạo, thời gian giữ màn kết quả.
-            case "arena.practice_minutes" -> integer(key, value, 1, 120);
+            case "arena.practice_minutes_stage", "arena.practice_minutes_jr", "arena.practice_minutes_app" -> integer(key, value, 1, 240);
             case "arena.practice_wait_minutes" -> integer(key, value, 1, 120);
             case "arena.practice_energy_win", "arena.practice_energy_draw" -> integer(key, value, 0, 1_000);
             case "arena.practice_creates_per_hour" -> integer(key, value, 1, 600);
@@ -236,6 +236,8 @@ final class SettingValidator {
             // StudyDaysPurger xoá dòng của học sinh còn đang học. Cũng cao hơn trần của learning.history_max_days (366) vì lịch sử học đọc cùng bảng.
             case "learning.study_days_keep_days" -> integer(key, value, 730, 3_650);
             case "gamification.level_base_xp" -> integer(key, value, 1, 100_000);
+            case "gamification.streak_grace_days" -> integer(key, value, 1, 60);
+            case "gamification.streak_reminder_hour" -> integer(key, value, 0, 23);
             case "gamification.level_step_xp" -> integer(key, value, 0, 100_000);
             // Số ngày học trong tuần để có rương tuần: tối đa 7 (một tuần chỉ có 7 ngày, lớn hơn thì không bao giờ có rương).
             case "chest.week_days" -> integer(key, value, 1, 7);

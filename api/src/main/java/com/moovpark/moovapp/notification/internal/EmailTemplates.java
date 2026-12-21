@@ -143,6 +143,20 @@ class EmailTemplates {
                             + "Tiến độ học vẫn được giữ. Để học tiếp, hãy nhập mã gia hạn của trung tâm:",
                     p, "activateUrl", "Nhập mã gia hạn",
                     "Nếu không muốn gia hạn, hãy bỏ qua email này.");
+            // Nhắc giữ chuỗi ngày học: một thư mỗi ngày em chưa học trong thời gian chuỗi còn giữ được. Tiêu đề không chèn tên trung tâm (người dùng nhập, và là header thư).
+            case "streak-reminder" -> en
+                    ? layout("Keep your learning streak going on Moov App",
+                    "Hello,",
+                    "Your child has a <b>" + e(p, "streak") + "-day</b> learning streak at <b>" + e(p, "centerName") + "</b>. " + streakLeft(true, p)
+                            + " One short lesson today keeps it going:",
+                    p, "learnUrl", "Open the app",
+                    "You get this reminder on days your child has not studied while the streak is still alive.")
+                    : layout("Giữ chuỗi ngày học của con trên Moov App",
+                    "Xin chào,",
+                    "Con đang có chuỗi học <b>" + e(p, "streak") + " ngày</b> tại <b>" + e(p, "centerName") + "</b>. " + streakLeft(false, p)
+                            + " Chỉ cần một bài ngắn hôm nay là giữ được chuỗi:",
+                    p, "learnUrl", "Mở app học",
+                    "Bạn nhận thư này vào những ngày con chưa học trong lúc chuỗi còn giữ được.");
             // Link trả tiền AI Credit (B17) gửi tới email tài khoản học sinh. Tiêu đề không chèn tên trung tâm (người dùng nhập, và là header thư).
             case "ai-pay-link" -> en
                     ? layout("Your child asked for Diamonds on Moov App",
@@ -313,6 +327,20 @@ class EmailTemplates {
                 : "Quá hạn trên mà chưa nạp đủ, trung tâm sẽ tạm thời không tạo được mã mới. Học sinh vẫn học bình thường.");
         return layout(subject, en ? "Hello," : "Xin chào,", intro, params,
                 "centerUrl", en ? "Open admin" : "Mở trang quản trị", footer);
+    }
+
+    /** Câu "còn mấy ngày" của thư {@code streak-reminder}: {@code daysLeft} là số nguyên do job đặt (số lạ thì coi như còn 1 ngày: câu gấp nhất). */
+    private static String streakLeft(boolean en, Map<String, Object> params) {
+        int days;
+        try {
+            days = Integer.parseInt(e(params, "daysLeft"));
+        } catch (NumberFormatException ex) {
+            days = 1;
+        }
+        if (days <= 1) {
+            return en ? "Today is the <b>last day</b> to keep it." : "Hôm nay là <b>ngày cuối</b> để giữ chuỗi.";
+        }
+        return en ? "There are <b>" + days + " days</b> left to keep it." : "Còn <b>" + days + " ngày</b> để giữ chuỗi.";
     }
 
     /** Danh sách khoá sắp hết hạn của thư {@code course-expiring} (tên khoá do giáo viên nhập, nên mọi giá trị đều escape). */

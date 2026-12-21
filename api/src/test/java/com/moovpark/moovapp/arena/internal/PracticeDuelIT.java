@@ -131,7 +131,9 @@ class PracticeDuelIT {
         code = json.readTree(code).at("/duel/code").asText();
         assertThat(code).hasSize(6);
         join(bea, "  " + code.toLowerCase() + " ").andExpect(status().isOk()).andExpect(jsonPath("$.duel.status").value("RUNNING")).andExpect(jsonPath("$.duel.role").value("OPPONENT"))
-                .andExpect(jsonPath("$.duel.other.nickname").isNotEmpty()).andExpect(jsonPath("$.duel.remainingSeconds").isNumber());
+                .andExpect(jsonPath("$.duel.other.nickname").isNotEmpty())
+                // Bài Xưởng App (APP_BUILDER) được 25 phút (V145: arena.practice_minutes_app), không còn 10 phút chung cho mọi loại.
+                .andExpect(jsonPath("$.duel.remainingSeconds").value(org.hamcrest.Matchers.allOf(org.hamcrest.Matchers.greaterThan(1400), org.hamcrest.Matchers.lessThanOrEqualTo(1500))));
         // Chưa ai nộp: đang chạy, hai bên 0%.
         current(anna).andExpect(jsonPath("$.duel.status").value("RUNNING")).andExpect(jsonPath("$.duel.me.percent").value(0)).andExpect(jsonPath("$.duel.other.percent").value(0));
         submit(anna, HALF);

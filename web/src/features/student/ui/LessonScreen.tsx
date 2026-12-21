@@ -25,6 +25,7 @@ import { reviewPath, startIndex } from './review/model';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StudentError } from './StudentError';
 import { useAiStatus } from './ai/ai';
+import { PracticeRaceBar } from './arena/PracticeRaceBar';
 import { useStudentMe } from './useStudentMe';
 
 /** Bài thực hành có khung làm bài riêng (Sân khấu Bé, Sân khấu Khối, Xưởng App). */
@@ -344,6 +345,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
               </div>
             )}
             <div className={project ? 'min-h-0 flex-1' : undefined}>
+              {project ? <PracticeRaceBar activityId={current.id ?? ''} /> : null}
               <ActivityRunner
                 key={current.id}
                 courseId={courseId}

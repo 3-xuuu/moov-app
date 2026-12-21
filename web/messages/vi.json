@@ -2387,6 +2387,7 @@
         "leave": "Huỷ trận",
         "timeLeft": "Thời gian còn lại",
         "you": "em",
+        "backToRace": "Về màn trận",
         "progress": "Số tiêu chí đã đạt",
         "percent": "Đạt {percent}% tiêu chí",
         "raceText": "Mở bài, làm và nộp bài. Mỗi lần nộp đều được tính, bài tốt nhất của em là bài được so. Đạt đủ tiêu chí trước sẽ thắng ngay.",
@@ -2529,6 +2530,10 @@
         "COURSE_EXPIRING": {
           "title": "Khoá {course} còn {days} ngày",
           "body": "Nhờ bố mẹ nhập mã mới để học tiếp. Tiến độ của em được giữ nguyên."
+        },
+        "STREAK_REMINDER": {
+          "title": "Chuỗi {streak} ngày của em đang chờ",
+          "body": "{days, plural, =0 {Học một bài để giữ chuỗi nhé.} =1 {Hôm nay là ngày cuối để giữ chuỗi. Học một bài nhé!} other {Còn # ngày để giữ chuỗi. Học một bài nhé!}}"
         },
         "OTHER": "Thông báo mới"
       },
@@ -3855,7 +3860,9 @@
           "practice_creates_per_hour": "Số lần tạo đấu thực hành mỗi em mỗi giờ",
           "practice_energy_draw": "Năng lượng đấu thực hành khi hoà",
           "practice_energy_win": "Năng lượng đấu thực hành khi thắng",
-          "practice_minutes": "Thời gian làm bài đấu thực hành",
+          "practice_minutes_stage": "Thời gian đấu thực hành: Scratch (Sân khấu Khối)",
+          "practice_minutes_jr": "Thời gian đấu thực hành: ScratchJr",
+          "practice_minutes_app": "Thời gian đấu thực hành: App Inventor (Xưởng App)",
           "practice_result_minutes": "Thời gian giữ kết quả đấu thực hành",
           "practice_wait_minutes": "Thời gian chờ đối thủ đấu thực hành",
           "question_seconds": "Thời gian mỗi câu hỏi",
@@ -3937,6 +3944,8 @@
         "gamification": {
           "level_base_xp": "XP để lên cấp 2",
           "level_step_xp": "XP tăng thêm cho mỗi cấp",
+          "streak_grace_days": "Số ngày nghỉ tối đa mà chuỗi học chưa đứt",
+          "streak_reminder_hour": "Giờ gửi nhắc giữ chuỗi mỗi ngày (giờ trung tâm)",
           "nickname_changes_per_hour": "Số lần đổi biệt danh mỗi em mỗi giờ"
         },
         "jr": {

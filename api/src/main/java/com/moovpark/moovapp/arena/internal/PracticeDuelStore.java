@@ -66,10 +66,10 @@ class PracticeDuelStore {
 
     /** Vào trận bằng mã: câu chiếm. Rỗng nếu mã sai, đã hết hạn, ở trung tâm khác, đã có bạn, hay là trận của chính em. Trận chạy ngay khi bạn vào. */
     @Transactional
-    Optional<Row> claim(UUID centerId, String code, UUID studentId, int minutes) {
-        return jdbc.sql("UPDATE practice_duels SET opponent_id = :student, status = 'RUNNING', started_at = now(), ends_at = now() + make_interval(mins => :minutes) "
+    Optional<Row> claim(UUID centerId, String code, UUID studentId, int stageMinutes, int jrMinutes, int appMinutes) {
+        return jdbc.sql("UPDATE practice_duels SET opponent_id = :student, status = 'RUNNING', started_at = now(), ends_at = now() + make_interval(mins => CASE task_type WHEN 'BLOCK_STAGE' THEN :stage WHEN 'BLOCK_JR' THEN :jr ELSE :app END) "
                         + "WHERE center_id = :center AND code = :code AND status = 'WAITING' AND opponent_id IS NULL AND expires_at > now() AND creator_id <> :student RETURNING " + COLUMNS)
-                .param("center", centerId).param("code", code).param("student", studentId).param("minutes", minutes).query(PracticeDuelStore::row).optional();
+                .param("center", centerId).param("code", code).param("student", studentId).param("stage", stageMinutes).param("jr", jrMinutes).param("app", appMinutes).query(PracticeDuelStore::row).optional();
     }
 
     /** Trận hiện tại của em: đang chờ bạn (chưa hết hạn), đang chạy, hoặc vừa xong trong {@code resultMinutes} phút gần đây. */
