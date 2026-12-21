@@ -112,6 +112,7 @@ class StudioJobProcessor {
             if (error != null) {
                 item.put("status", "FAILED").put("errorCode", error);
                 setDetail(item, detail);
+                logRejected(log, job.id(), item, detail);
                 lastCode = error;
                 permanent &= StudioJobStore.PERMANENT.contains(error);
             }
@@ -166,6 +167,13 @@ class StudioJobProcessor {
             item.remove("errorDetail");
         } else {
             item.put("errorDetail", detail);
+        }
+    }
+
+    /** Ghi log (warn) khi ai-service từ chối một bài vì đầu vào sai, để người vận hành thấy tên trường mà không phải đọc DB. Không có chi tiết thì thôi. */
+    static void logRejected(org.slf4j.Logger log, UUID jobId, JsonNode item, String detail) {
+        if (detail != null) {
+            log.warn("Job AI {} bài {} bị ai-service từ chối: {}", jobId, item.path("index").asInt(), detail);
         }
     }
 

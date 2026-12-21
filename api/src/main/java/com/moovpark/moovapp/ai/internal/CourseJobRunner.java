@@ -170,6 +170,7 @@ class CourseJobRunner {
             if (error != null) {
                 item.put("status", "FAILED").put("errorCode", error);
                 StudioJobProcessor.setDetail(item, detail);
+                StudioJobProcessor.logRejected(log, job.id(), item, detail);
                 lastCode = error;
                 permanent &= StudioJobStore.PERMANENT.contains(error);
             }
@@ -300,6 +301,7 @@ class CourseJobRunner {
             if (error != null) {
                 item.put("status", "FAILED").put("errorCode", error);
                 StudioJobProcessor.setDetail(item, detail);
+                StudioJobProcessor.logRejected(log, job.id(), item, detail);
                 // Chỉ lỗi của nhà cung cấp mới nối thành chuỗi: câu bị loại vì không hợp lệ hay trùng là chuyện của từng câu.
                 streak = Set.of("DUPLICATE", "INVALID_OUTPUT").contains(error) ? 0 : error.equals(lastCode) ? streak + 1 : 1;
                 lastCode = error;
@@ -377,6 +379,7 @@ class CourseJobRunner {
             if (!StudioJobService.TRANSLATE_TYPES.contains(type)) {
                 // Loại ai-service chưa dịch được (bài đọc, đáp số, hội thoại, bài viết, luyện nói): giữ bản gốc trong khoá mới, báo "giữ nguyên".
                 item.put("status", "KEPT").remove("errorCode");
+                item.remove("errorDetail");
                 item.set("activity", item.remove("source"));
                 done++;
                 store.save(job, result);
@@ -384,6 +387,7 @@ class CourseJobRunner {
             }
             AiGateway.GeneratedActivity translated = null;
             String error = null;
+            String detail = null;
             boolean project = ProjectTexts.isProjectType(type);
             try {
                 // Bài dự án (K9b): CHỈ đề bài và lời giải thích rời khỏi server; dự án mẫu, rubric, id, media ở lại.
@@ -391,6 +395,7 @@ class CourseJobRunner {
                         project ? ProjectTexts.projection(source.path("content")) : source.path("content"));
             } catch (AiGatewayException e) {
                 error = e.code();
+                detail = e.detail();
             } catch (RuntimeException e) {
                 log.warn("Job dịch khoá {} bài {} lỗi: {}", job.id(), item.path("index").asInt(), e.getClass().getSimpleName());
                 error = "FAILED";
@@ -412,6 +417,7 @@ class CourseJobRunner {
                     ObjectNode saved = StudioJobProcessor.savedDraft(json, merged, finalContent, false);
                     saved.put("hintEnabled", source.path("hintEnabled").asBoolean(false));
                     item.put("status", "DONE").remove("errorCode");
+                    item.remove("errorDetail");
                     item.remove("source");
                     item.set("activity", saved);
                     done++;
@@ -419,6 +425,8 @@ class CourseJobRunner {
             }
             if (error != null) {
                 item.put("status", "FAILED").put("errorCode", error);
+                StudioJobProcessor.setDetail(item, detail);
+                StudioJobProcessor.logRejected(log, job.id(), item, detail);
                 lastCode = error;
                 permanent &= StudioJobStore.PERMANENT.contains(error);
             }

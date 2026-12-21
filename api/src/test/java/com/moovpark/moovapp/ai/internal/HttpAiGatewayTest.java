@@ -499,6 +499,8 @@ class HttpAiGatewayTest {
         assertThat(HttpAiGateway.validationDetail(ok)).isEqualTo("/instructions: Expected string length less or equal to 2000");
         // Câu chen giá trị đã gửi (dấu nháy, chữ có dấu) bị bỏ: chỉ giữ dạng "trường: luật" an toàn.
         assertThat(HttpAiGateway.validationDetail("{\"error\":{\"code\":\"INVALID_REQUEST\",\"message\":\"/topic: Expected 'Em hãy tính 2+3'\"}}")).isNull();
+        // ASCII không dấu nháy nhưng không mở đầu bằng cách nói của bộ kiểm tra: có thể là giá trị đã gửi, bỏ.
+        assertThat(HttpAiGateway.validationDetail("{\"error\":{\"code\":\"INVALID_REQUEST\",\"message\":\"/title: Em hay tinh 2+3\"}}")).isNull();
         assertThat(HttpAiGateway.validationDetail("{\"error\":{\"code\":\"RATE_LIMITED\",\"message\":\"/a: b\"}}")).isNull();
         assertThat(HttpAiGateway.validationDetail("không phải json")).isNull();
     }

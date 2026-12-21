@@ -591,7 +591,8 @@ class HttpAiGateway implements AiGateway {
                 return null;
             }
             String message = error.path("message").asText("").strip();
-            return message.matches("[A-Za-z0-9_./\\[\\]-]{1,80}: [A-Za-z0-9 ,.<>=_()/-]{1,140}") ? message : null;
+            // Phần luật phải mở đầu bằng cách nói của bộ kiểm tra (TypeBox "Expected ...", "Required property", Ajv "must ..."), không phải một giá trị tuỳ ý.
+            return message.matches("[A-Za-z0-9_./\\[\\]-]{1,80}: (Expected |Required property|must )[A-Za-z0-9 ,.<>=_()/-]{0,120}") ? message : null;
         } catch (java.io.IOException | RuntimeException e) {
             return null;
         }
