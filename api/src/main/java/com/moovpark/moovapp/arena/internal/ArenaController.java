@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -72,10 +73,10 @@ class ArenaController {
         return service.lobby(student.requireId(), centerId());
     }
 
-    /** Bảng tuần của trung tâm. */
+    /** Bảng của trung tâm theo {@code scope}: {@code week} (mặc định), {@code month} hay {@code season}. */
     @GetMapping("/board")
-    ArenaService.ArenaBoardView board() {
-        return service.board(student.requireId(), centerId());
+    ArenaService.ArenaBoardView board(@RequestParam(defaultValue = "week") String scope) {
+        return service.board(student.requireId(), centerId(), scope);
     }
 
     /** Trạng thái hàng chờ (IDLE, WAITING, MATCHED kèm id trận): máy khách hỏi mỗi giây trong lúc chờ ghép. */

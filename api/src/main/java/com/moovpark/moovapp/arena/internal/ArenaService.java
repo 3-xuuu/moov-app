@@ -64,8 +64,12 @@ class ArenaService {
     record ArenaBoardEntry(int rank, String nickname, int level, long gained, long wins, long played, boolean me, StudentCards.Look look) {
     }
 
-    /** @param enabled false khi trung tâm tắt bảng xếp hạng (cùng cờ với bảng XP tuần) */
-    record ArenaBoardView(boolean enabled, LocalDate weekStart, List<ArenaBoardEntry> entries) {
+    /**
+     * @param enabled false khi trung tâm tắt bảng xếp hạng (cùng cờ với bảng XP tuần)
+     * @param scope {@code week}, {@code month} hay {@code season}; ở {@code season} {@code gained} là điểm hạng hiện có trong mùa, còn lại là điểm hạng kiếm được trong kỳ
+     * @param periodStart ngày đầu của kỳ (thứ Hai, mùng 1, ngày bắt đầu mùa; theo múi giờ trung tâm)
+     */
+    record ArenaBoardView(boolean enabled, LocalDate weekStart, List<ArenaBoardEntry> entries, String scope, LocalDate periodStart) {
     }
 
     /** Số dòng lấy dư cho mỗi dòng của bảng: em ẩn hoặc chưa có biệt danh bị lọc sau khi đã cắt theo điểm. */
@@ -201,17 +205,32 @@ class ArenaService {
     }
 
     /** Bảng tuần của trung tâm: điểm hạng kiếm được trong tuần. Em ẩn khỏi bảng xếp hạng không hiện (trừ chính em), em chưa có biệt danh không hiện. */
-    ArenaBoardView board(UUID studentId, UUID centerId) {
+    ArenaBoardView board(UUID studentId, UUID centerId, String scope) {
+        if (!List.of("week", "month", "season").contains(scope)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "BOARD_SCOPE_INVALID", "Bảng chỉ có week, month hoặc season.");
+        }
         CenterLookup.LearningSettings learning = centers.learningSettings(centerId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
         ZoneId zone = learning.zone();
         LocalDate week = LocalDate.now(zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         if (!learning.leaderboardEnabled()) {
-            return new ArenaBoardView(false, week, List.of());
+            return new ArenaBoardView(false, week, List.of(), scope, week);
         }
         requireProfile(studentId, centerId);
         int size = settings.getInt("arena.board_size");
-        Instant from = week.atStartOfDay(zone).toInstant();
-        List<ArenaStore.WeekRow> rows = store.weekBoard(centerId, from, week.plusWeeks(1).atStartOfDay(zone).toInstant(), size * BOARD_OVERFETCH);
+        LocalDate start = week;
+        List<ArenaStore.WeekRow> rows;
+        if ("season".equals(scope)) {
+            ArenaStore.Season season = store.currentSeason().orElse(null);
+            start = season == null ? week : season.startsAt().atZone(zone).toLocalDate();
+            rows = season == null ? List.of() : store.seasonBoard(centerId, season.id(), size * BOARD_OVERFETCH);
+        } else {
+            LocalDate end = week.plusWeeks(1);
+            if ("month".equals(scope)) {
+                start = LocalDate.now(zone).withDayOfMonth(1);
+                end = start.plusMonths(1);
+            }
+            rows = store.weekBoard(centerId, start.atStartOfDay(zone).toInstant(), end.atStartOfDay(zone).toInstant(), size * BOARD_OVERFETCH);
+        }
         Map<UUID, StudentCards.Card> byStudent = cards.cards(centerId, rows.stream().map(ArenaStore.WeekRow::studentId).collect(Collectors.toSet()));
         List<ArenaBoardEntry> entries = new ArrayList<>();
         for (ArenaStore.WeekRow row : rows) {
@@ -225,7 +244,7 @@ class ArenaService {
                 break;
             }
         }
-        return new ArenaBoardView(true, week, entries);
+        return new ArenaBoardView(true, week, entries, scope, start);
     }
 
     /** Em phải có khoá ở trung tâm này (không thì như chưa vào trung tâm: biệt danh của trẻ em chỉ lộ cho học sinh của trung tâm). */

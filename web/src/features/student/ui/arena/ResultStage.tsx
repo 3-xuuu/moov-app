@@ -174,13 +174,13 @@ export function ResultStage({ snapshot, previousTier }: { snapshot: ArenaSnapsho
       </section>
 
       {board.data?.enabled === false ? null : (
-        <section aria-label={t('boardTitle')} className={`self-start p-5 text-site-ink ${CARD}`}>
-          <h2 className="font-display text-lg font-bold">{t('boardTitle')}</h2>
-          <p className="mt-0.5 mb-3 text-sm text-site-text-2">{t('boardSub')}</p>
+        <section aria-label={t('boardWeekTitle')} className={`self-start p-5 text-site-ink ${CARD}`}>
+          <h2 className="font-display text-lg font-bold">{t('boardWeekTitle')}</h2>
+          <p className="mt-0.5 mb-3 text-sm text-site-text-2">{t('boardSub.week')}</p>
           {board.isPending ? (
             <div aria-busy="true" className="h-48 animate-pulse rounded-2xl bg-site-paper-2 motion-reduce:animate-none" />
           ) : (board.data?.entries ?? []).length === 0 ? (
-            <p className="text-[15px] text-site-text-2">{t('boardEmpty')}</p>
+            <p className="text-[15px] text-site-text-2">{t('boardEmpty.week')}</p>
           ) : (
             <ol className="flex flex-col gap-1.5">
               {(board.data?.entries ?? []).slice(0, 8).map((entry) => (

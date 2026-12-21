@@ -24,6 +24,7 @@ export type ArenaMode = 'DUEL' | 'GROUP';
 const LOBBY_KEY = [...ARENA_KEY, 'lobby'] as const;
 const QUEUE_KEY = [...ARENA_KEY, 'queue'] as const;
 const BOARD_KEY = [...ARENA_KEY, 'board'] as const;
+export type BoardScope = 'week' | 'month' | 'season';
 const CHALLENGE_KEY = [...ARENA_KEY, 'challenge'] as const;
 const REFERRALS_KEY = ['student', 'referrals'] as const;
 
@@ -133,10 +134,10 @@ export function useReferrals() {
   return useQuery({ queryKey: REFERRALS_KEY, queryFn: () => api.get<Referrals>('/api/student/referrals'), enabled: !!me.data, staleTime: 15_000 });
 }
 
-/** Bảng tuần (điểm hạng kiếm được trong tuần). `enabled` false khi trung tâm tắt bảng xếp hạng. */
-export function useArenaBoard(enabled: boolean) {
+/** Bảng của trung tâm: tuần, tháng (điểm hạng kiếm được trong kỳ) hay mùa (điểm hạng hiện có). `enabled` false khi trung tâm tắt bảng xếp hạng. */
+export function useArenaBoard(enabled: boolean, scope: BoardScope = 'week') {
   const me = useStudentMe();
-  return useQuery({ queryKey: BOARD_KEY, queryFn: () => api.get<ArenaBoard>('/api/student/arena/board'), enabled: !!me.data && enabled, staleTime: 15_000 });
+  return useQuery({ queryKey: [...BOARD_KEY, scope], queryFn: () => api.get<ArenaBoard>(`/api/student/arena/board?scope=${scope}`), enabled: !!me.data && enabled, staleTime: 15_000 });
 }
 
 /** Khi kết quả trận vừa được lưu: điểm hạng, trận gần đây và bảng tuần đã đổi, đọc lại. Gọi ở màn kết quả với `saved`. */

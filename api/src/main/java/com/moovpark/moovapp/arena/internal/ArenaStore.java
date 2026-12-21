@@ -237,6 +237,22 @@ class ArenaStore {
                 .query((rs, i) -> new WeekRow(rs.getObject("student_id", UUID.class), rs.getLong("gained"), rs.getLong("wins"), rs.getLong("played"))).list();
     }
 
+    /**
+     * Bảng mùa của trung tâm: điểm hạng HIỆN CÓ trong mùa (không phải điểm kiếm trong kỳ), nhiều nhất trước; em chưa đánh trận xếp hạng nào của mùa không có dòng. Cùng quy ước lọc với
+     * {@link #weekBoard}: người gọi lọc em ẩn, chưa có biệt danh rồi cắt.
+     */
+    @Transactional(readOnly = true)
+    List<WeekRow> seasonBoard(UUID centerId, UUID seasonId, int cap) {
+        return jdbc.sql("""
+                        SELECT student_id, rating AS gained, wins, wins + losses + draws AS played
+                          FROM arena_ratings
+                         WHERE center_id = :center AND season_id = :season AND wins + losses + draws > 0
+                         ORDER BY rating DESC, wins DESC, student_id
+                         LIMIT :cap""")
+                .param("center", centerId).param("season", seasonId).param("cap", cap)
+                .query((rs, i) -> new WeekRow(rs.getObject("student_id", UUID.class), rs.getLong("gained"), rs.getLong("wins"), rs.getLong("played"))).list();
+    }
+
     private List<String> read(String options) {
         try {
             return json.readValue(options, STRINGS);

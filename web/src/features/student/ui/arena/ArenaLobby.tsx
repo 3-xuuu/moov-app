@@ -20,6 +20,7 @@ import {
   readLastChoice,
   tierProgress,
   useArenaBoard,
+  type BoardScope,
   useArenaLobby,
   useArenaQueue,
   useJoinQueue,
@@ -202,20 +203,37 @@ export function ArenaLobby() {
 }
 
 /** Bảng xếp hạng tuần của Đấu trường ở sảnh: avatar, biệt danh và điểm hạng kiếm được trong tuần (cùng dữ liệu với bảng ở màn kết quả trận). Trung tâm tắt bảng xếp hạng thì không hiện. */
+const BOARD_SCOPES: BoardScope[] = ['season', 'month', 'week'];
+
 function BoardCard() {
   const t = useTranslations('student.arena');
   const format = useFormatter();
-  const board = useArenaBoard(true);
+  const [scope, setScope] = useState<BoardScope>('season');
+  const board = useArenaBoard(true, scope);
   if (board.data?.enabled === false) return null;
   const entries = (board.data?.entries ?? []).slice(0, 10);
   return (
     <ArenaPanel>
       <h2 className="font-display text-lg font-bold">{t('boardTitle')}</h2>
-      <p className="mt-0.5 mb-3 text-sm text-white/75">{t('boardSub')}</p>
+      <div role="tablist" aria-label={t('boardTitle')} className="mt-2 flex gap-1.5">
+        {BOARD_SCOPES.map((s) => (
+          <button
+            key={s}
+            type="button"
+            role="tab"
+            aria-selected={scope === s}
+            onClick={() => setScope(s)}
+            className={`min-h-9 rounded-full px-3.5 font-display text-sm font-semibold ${scope === s ? 'bg-white text-site-navy' : 'bg-white/10 text-white'}`}
+          >
+            {t(`boardScope.${s}`)}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 mb-3 text-sm text-white/75">{t(`boardSub.${scope}`)}</p>
       {board.isPending ? (
         <div aria-busy="true" className="h-48 animate-pulse rounded-2xl bg-white/10 motion-reduce:animate-none" />
       ) : entries.length === 0 ? (
-        <p className="text-[15px] text-white/85">{t('boardEmpty')}</p>
+        <p className="text-[15px] text-white/85">{t(`boardEmpty.${scope}`)}</p>
       ) : (
         <ol className="flex flex-col gap-1.5">
           {entries.map((entry) => (
