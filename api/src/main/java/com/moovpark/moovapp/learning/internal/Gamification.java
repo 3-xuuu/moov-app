@@ -76,7 +76,7 @@ class Gamification {
     }
 
     /**
-     * @param streak 0 nếu chuỗi đã đứt (không học hôm nay lẫn hôm qua)
+     * @param streak 0 nếu chuỗi đã đứt (nghỉ quá `gamification.streak_grace_days` ngày)
      * @param activeToday hôm nay đã học: app hiện "giữ chuỗi" nếu chưa
      * @param weekXp XP tuần này (theo múi giờ trung tâm)
      * @param nickname null nếu học sinh chưa đặt: chưa vào bảng xếp hạng
@@ -313,7 +313,7 @@ class Gamification {
                 .query((rs, i) -> new Stats(rs.getInt("xp_total"), rs.getInt("activities_completed"), rs.getInt("streak_current"), rs.getInt("streak_best"),
                         rs.getObject("last_active_date", LocalDate.class), rs.getString("nickname"), rs.getString("avatar")))
                 .optional().orElse(new Stats(0, 0, 0, 0, null, null, null));
-        // Chuỗi còn sống nếu hôm nay hoặc hôm qua có học; đứt thì hiện 0 (bản ghi giữ số cũ tới lần học sau).
+        // Chuỗi còn sống nếu ngày học gần nhất cách hôm nay không quá `gamification.streak_grace_days` (StreakRules); đứt thì hiện 0 (bản ghi giữ số cũ tới lần học sau).
         boolean alive = StreakRules.alive(stats.last(), today, platform.getInt("gamification.streak_grace_days"));
         boolean activeToday = stats.last() != null && !stats.last().isBefore(today);
         int weekXp = jdbc.sql("SELECT COALESCE(sum(xp), 0) FROM weekly_xp WHERE center_id = :center AND week_start = :week AND student_id = :student")

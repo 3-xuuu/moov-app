@@ -26,7 +26,7 @@ import java.util.UUID;
 @Service
 public class ParentReports {
 
-    /** @param current 0 nếu chuỗi đã đứt (không học hôm nay lẫn hôm qua) */
+    /** @param current 0 nếu chuỗi đã đứt (nghỉ quá `gamification.streak_grace_days` ngày) */
     public record Streak(int current, int best, boolean activeToday) {
     }
 

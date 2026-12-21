@@ -19,6 +19,10 @@ public final class StreakRules {
 
     /** Số ngày còn lại (kể cả hôm nay) để học một bài giữ chuỗi; 0 khi đã đứt. Học hôm nay (last = today) thì chuỗi an toàn tới hết {@code graceDays} ngày sau. */
     public static int daysLeft(LocalDate last, LocalDate today, int graceDays) {
-        return alive(last, today, graceDays) ? (int) (graceDays - java.time.temporal.ChronoUnit.DAYS.between(last, today) + 1) : 0;
+        if (!alive(last, today, graceDays)) {
+            return 0;
+        }
+        // Kẹp ở graceDays + 1: ngày học gần nhất ở tương lai (trung tâm đổi múi giờ lùi) không được ra số "còn 9 ngày".
+        return (int) Math.min(graceDays + 1L, graceDays - java.time.temporal.ChronoUnit.DAYS.between(last, today) + 1);
     }
 }

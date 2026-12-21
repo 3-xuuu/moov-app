@@ -154,6 +154,8 @@ class StreakReminderIT {
         assertThat(StreakRules.daysLeft(today.minusDays(7), today, 7)).isEqualTo(1);
         assertThat(StreakRules.daysLeft(today.minusDays(1), today, 7)).isEqualTo(7);
         assertThat(StreakRules.daysLeft(today.minusDays(8), today, 7)).isZero();
+        // Ngày học gần nhất ở tương lai (trung tâm đổi múi giờ lùi): kẹp ở graceDays + 1, không ra "còn 9 ngày".
+        assertThat(StreakRules.daysLeft(today.plusDays(2), today, 7)).isEqualTo(8);
     }
 
     private void stats(int streak, int daysAgo) {

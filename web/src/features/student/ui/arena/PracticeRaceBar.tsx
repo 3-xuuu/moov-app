@@ -23,7 +23,9 @@ export function PracticeRaceBar({ activityId }: { activityId: string }) {
     return () => clearInterval(timer);
   }, [running]);
   if (!duel || !running) return null;
-  const elapsed = tick === null ? 0 : Math.max(0, Math.floor((tick - query.dataUpdatedAt) / 1000));
+  // Lần hỏi còn mới (dưới 2,5 giây) thì tin số của api; chỉ khi các lần hỏi hỏng liên tiếp mới tự đếm lùi ở máy, nên số không giật khi hai nhịp (hỏi và đồng hồ) lệch pha.
+  const sinceUpdate = tick === null ? 0 : tick - query.dataUpdatedAt;
+  const elapsed = sinceUpdate > 2500 ? Math.floor(sinceUpdate / 1000) : 0;
   const left = Math.max(0, duel.remainingSeconds - elapsed);
   const minutes = Math.floor(left / 60);
   const seconds = String(left % 60).padStart(2, '0');
