@@ -156,6 +156,15 @@ export type CourseLanding = {
   chapters: { title: string; lessons: string[] }[];
   products: CenterShopProduct[];
   custom?: LandingCustom;
+  /** Giới thiệu khoá dùng chung với trang trong app (V139); null khi khoá chưa xuất bản. */
+  intro?: LandingIntro | null;
+};
+
+export type LandingIntro = {
+  language?: string | null;
+  languages: string[];
+  stages: { id: string; title: string; lessons: { id: string; title: string; kind?: string | null; examRole?: string | null; capstone: boolean }[] }[];
+  overview: components['schemas']['IntroOverview'];
 };
 
 /** Phần riêng của trung tâm trên trang giới thiệu khoá (Studio, V124): mục nào trống thì trang ẩn. */
@@ -171,10 +180,10 @@ export type LandingCustom = {
 };
 
 /** Trang giới thiệu một khoá cho phụ huynh: phần tự dựng từ khoá đã xuất bản (chặng, bài, tuổi) và các gói đang bán. Không có khoá, lỗi mạng hay api cũ thì null. */
-export const getCourseLanding = cache(async (slug: string, courseId: string): Promise<CourseLanding | null> => {
+export const getCourseLanding = cache(async (slug: string, courseId: string, lang?: string): Promise<CourseLanding | null> => {
   const clientIp = clientIpOf(await headers());
   try {
-    const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/courses/${encodeURIComponent(courseId)}/landing`, {
+    const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/courses/${encodeURIComponent(courseId)}/landing${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`, {
       headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
       cache: 'no-store',
       signal: AbortSignal.timeout(5_000),

@@ -3,6 +3,7 @@ package com.moovpark.moovapp.learning.internal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.CenterWorlds;
+import com.moovpark.moovapp.content.CourseOverviews;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -70,11 +71,12 @@ class LearningService {
     /**
      * @param intro lời mở đầu kể chuyện của khoá (Nhóm 13): mảng 1 đến 4 khung {@code {say, mood, imageUrl?, speak?, lang?, audioUrl?, autoplay?}} theo ngôn ngữ em học (chữ gốc nếu chưa dịch); null nếu khoá không có
      *              (app dùng lời mở đầu chung của thế giới)
+     * @param overview giới thiệu khoá (V139): chủ đề và kết quả từng chặng, kỹ năng, điều kiện chứng chỉ, tính năng phụ huynh, số liệu tính từ cây khoá
      * @param modulesTotal, ageMin, ageMax, durationWeeks như {@link CourseSummary}
      */
     record CourseState(UUID courseId, String title, String description, String world, CustomWorld customWorld, Instant accessEnd, int version,
                        int lessonsTotal, int lessonsDone, int activitiesTotal, int activitiesDone, List<ModuleState> modules, List<String> languages, String language, boolean languageChosen,
-                       int modulesTotal, Integer ageMin, Integer ageMax, Integer durationWeeks, JsonNode intro) {
+                       int modulesTotal, Integer ageMin, Integer ageMax, Integer durationWeeks, JsonNode intro, CourseOverviews.IntroOverview overview) {
     }
 
     /**
@@ -126,9 +128,11 @@ class LearningService {
     private final SpeakingScoreStore speaking;
     private final StudentLanguages languages;
     private final CenterWorlds worlds;
+    private final CourseOverviews overviews;
 
     LearningService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, AttemptStore attempts, RateLimiter limiter, PlatformSettings settings,
-                    SpeakingScoreStore speaking, StudentLanguages languages, CenterWorlds worlds) {
+                    SpeakingScoreStore speaking, StudentLanguages languages, CenterWorlds worlds, CourseOverviews overviews) {
+        this.overviews = overviews;
         this.worlds = worlds;
         this.speaking = speaking;
         this.languages = languages;
@@ -174,7 +178,7 @@ class LearningService {
                 : worlds.published(centerId, outline.customWorldId()).map(w -> new CustomWorld(w.id(), w.version(), w.name())).orElse(null);
         return new CourseState(courseId, outline.title(), outline.description(), outline.world(), customWorld, entitlement.accessEnd(), outline.version(),
                 totals.lessonsTotal(), totals.lessonsDone(), totals.activitiesTotal(), totals.activitiesDone(), modules, totals.languages(), totals.language(), totals.languageChosen(),
-                totals.modulesTotal(), totals.ageMin(), totals.ageMax(), totals.durationWeeks(), published.intro(centerId, courseId, lang).orElse(null));
+                totals.modulesTotal(), totals.ageMin(), totals.ageMax(), totals.durationWeeks(), published.intro(centerId, courseId, lang).orElse(null), overviews.overview(outline, lang));
     }
 
     /** Điểm của bài học để tính sao (xem {@link LessonState#score}); null nếu không có bài chấm được hay chưa làm bài nào trong số đó. */

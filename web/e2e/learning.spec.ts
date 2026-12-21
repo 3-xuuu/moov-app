@@ -117,8 +117,8 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   // ── Giới thiệu khoá vừa kích hoạt trước khi mở bản đồ ──
   await student.getByRole('link', { name: 'Vào thế giới' }).click();
   await expect(student.getByRole('heading', { name: 'Cambridge Starters', level: 1 })).toBeVisible();
-  await expect(student.getByRole('heading', { name: 'Con sẽ học gì?' })).toBeVisible();
-  await expect(student.getByRole('heading', { name: 'Con sẽ học như thế nào?' })).toBeVisible();
+  await expect(student.getByRole('heading', { name: /^Hành trình \d+ chặng/ })).toBeVisible();
+  await expect(student.getByRole('heading', { name: 'Dự án chấm tự động' })).toBeVisible();
   await expect(student.getByRole('link', { name: 'Bắt đầu học' })).toHaveCount(0);
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await student.getByRole('button', { name: 'Vào bản đồ học' }).click();

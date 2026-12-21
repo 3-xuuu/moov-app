@@ -223,7 +223,7 @@ test('truyện mở đầu khoá, bài dẫn chuyện 5 chặng, thử tay, kế
   });
   await student.goto(`${home}/courses/${courseId}/lessons/${lessonId}`);
   const stages = student.getByRole('list', { name: 'Các chặng của bài học' });
-  await expect(student.getByRole('heading', { name: 'Con sẽ học gì?' })).toBeVisible();
+  await expect(student.getByRole('heading', { name: /^Hành trình \d+ chặng/ })).toBeVisible();
   await expect(stages).toHaveCount(0);
   await student.getByRole('button', { name: 'Bắt đầu làm bài' }).click();
   await expect(stages.getByRole('listitem')).toHaveCount(5); // 4 gạch nối giữa các chặng ẩn với trình đọc màn hình

@@ -8342,6 +8342,48 @@ export interface components {
             /** Format: int32 */
             durationWeeks?: number;
             intro?: components["schemas"]["JsonNode"];
+            overview?: components["schemas"]["IntroOverview"];
+        };
+        IntroOverview: {
+            badges?: components["schemas"]["IntroItem"][];
+            skills?: components["schemas"]["IntroItem"][];
+            certificate?: components["schemas"]["IntroItem"][];
+            parentTools?: components["schemas"]["IntroItem"][];
+            stages?: components["schemas"]["IntroStage"][];
+            stats?: components["schemas"]["IntroStats"];
+        };
+        IntroItem: {
+            /** Format: int32 */
+            index?: number;
+            /** Format: int32 */
+            module?: number;
+            /** Format: int32 */
+            lesson?: number;
+            type?: string;
+            title?: string;
+            status?: string;
+            errorCode?: string;
+        };
+        IntroStage: {
+            /** Format: uuid */
+            moduleId?: string;
+            theme?: string;
+            outcome?: string;
+        };
+        IntroStats: {
+            /** Format: int32 */
+            lessonsTotal?: number;
+            /** Format: int32 */
+            projectsTotal?: number;
+            projects?: string[];
+            /** Format: int32 */
+            minLessons?: number;
+            /** Format: int32 */
+            passScore?: number;
+            /** Format: int32 */
+            maxAttempts?: number;
+            /** Format: int32 */
+            waitHours?: number;
         };
         CustomWorld: {
             /** Format: uuid */

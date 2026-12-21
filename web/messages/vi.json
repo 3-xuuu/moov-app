@@ -8067,5 +8067,86 @@
     "failed": "Chưa mở được sản phẩm. Kiểm tra mạng rồi thử lại.",
     "retry": "Thử lại",
     "note": "Chỉ chơi thử. Link dùng được tới {date}."
+  },
+  "courseIntro": {
+    "kidSmall": "bé",
+    "kidBig": "con",
+    "ages": "{Kid} {min}–{max} tuổi",
+    "ageFrom": "{Kid} từ {n} tuổi",
+    "stats": {
+      "stages": "chặng phiêu lưu",
+      "lessons": "bài học",
+      "projects": "dự án {kid} tự làm",
+      "certificate": "chứng chỉ có QR"
+    },
+    "learner": {
+      "studying": "{Kid} đang học · Chặng: {stage}",
+      "finished": "{Kid} đã học hết các bài",
+      "progress": "Tiến độ khoá học",
+      "count": "{done}/{total}",
+      "continue": "Học tiếp",
+      "languageNote": "Đổi lại bất cứ lúc nào, tiến độ giữ nguyên."
+    },
+    "path": {
+      "eyebrow": "Lộ trình học",
+      "title": "Hành trình {n} chặng, từ bước đi đầu tiên đến dự án tốt nghiệp",
+      "lead": "Mỗi chặng là một cuộc phiêu lưu nhỏ, kết thúc bằng một thử thách ngắn. Chọn chặng để xem {kid} học gì.",
+      "lessons": "{n} bài",
+      "stage": "Chặng {n}",
+      "stageLabel": "Chặng {n}: {title}",
+      "theme": "Chủ đề: {theme}",
+      "outcome": "Sau chặng này, {kid} có thể",
+      "stageLessons": "Các bài trong chặng",
+      "done": "Đã học"
+    },
+    "formats": {
+      "explore": {
+        "title": "Khám phá",
+        "body": "Câu chuyện mở đầu, quan sát ví dụ có đọc to."
+      },
+      "steps": {
+        "title": "Làm theo từng bước",
+        "body": "Hướng dẫn từng bước, câu chữ ngắn."
+      },
+      "project": {
+        "title": "Dự án chấm tự động",
+        "body": "{Kid} làm dự án nhỏ, máy chấm ngay."
+      },
+      "quiz": {
+        "title": "3 câu hỏi nhanh",
+        "body": "Ôn lại kiến thức cuối mỗi bài."
+      }
+    },
+    "projects": {
+      "eyebrow": "{Kid} tự tay làm",
+      "title": "{n} dự án nhỏ, mỗi dự án là một sản phẩm chạy được",
+      "lead": "Ba mẹ nhận đường link xem dự án của {kid}, mở được mà không cần tài khoản.",
+      "more": "và {n} dự án khác"
+    },
+    "skills": {
+      "title": "Sau khoá học, {kid} biết"
+    },
+    "certificate": {
+      "eyebrow": "Đích đến",
+      "title": "{n} bước để nhận chứng chỉ",
+      "note": "Chứng chỉ có mã QR và bản PDF, cấp khi {kid} đạt bài thi và dự án tốt nghiệp được giáo viên duyệt."
+    },
+    "parents": {
+      "title": "Ba mẹ đồng hành, không phải làm thay {kid}"
+    },
+    "cta": {
+      "title": "Bắt đầu hành trình của {kid}",
+      "lead": "Nghỉ vài hôm vẫn được, tiến độ luôn được lưu.",
+      "from": "Từ {price}",
+      "duration": "Học trong {n} tháng",
+      "contact": "Liên hệ trung tâm để biết học phí",
+      "keepGoing": "Tiếp tục hành trình"
+    },
+    "public": {
+      "back": "Về trang phụ huynh",
+      "languageLabel": "Học bằng",
+      "languageNote": "Chọn ngôn ngữ khi bắt đầu học, đổi lại bất cứ lúc nào.",
+      "register": "Nhập mã thẻ / Đăng ký"
+    }
   }
 }

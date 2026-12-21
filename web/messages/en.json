@@ -8067,5 +8067,86 @@
     "failed": "Could not open the project. Check your connection and try again.",
     "retry": "Try again",
     "note": "Play only. This link works until {date}."
+  },
+  "courseIntro": {
+    "kidSmall": "your child",
+    "kidBig": "your child",
+    "ages": "Ages {min}–{max}",
+    "ageFrom": "Ages {n}+",
+    "stats": {
+      "stages": "adventure stages",
+      "lessons": "lessons",
+      "projects": "projects to build",
+      "certificate": "certificate with QR"
+    },
+    "learner": {
+      "studying": "Now learning · Stage: {stage}",
+      "finished": "All lessons finished",
+      "progress": "Course progress",
+      "count": "{done}/{total}",
+      "continue": "Continue",
+      "languageNote": "Change it any time, progress stays."
+    },
+    "path": {
+      "eyebrow": "Learning path",
+      "title": "A {n}-stage journey, from the first step to a graduation project",
+      "lead": "Each stage is a small adventure that ends with a short challenge. Pick a stage to see what {kid} learns.",
+      "lessons": "{n} lessons",
+      "stage": "Stage {n}",
+      "stageLabel": "Stage {n}: {title}",
+      "theme": "Theme: {theme}",
+      "outcome": "After this stage, {kid} can",
+      "stageLessons": "Lessons in this stage",
+      "done": "Done"
+    },
+    "formats": {
+      "explore": {
+        "title": "Explore",
+        "body": "An opening story and worked examples, read aloud."
+      },
+      "steps": {
+        "title": "Follow the steps",
+        "body": "Step-by-step guidance in short sentences."
+      },
+      "project": {
+        "title": "Auto-graded project",
+        "body": "{Kid} builds a small project and gets graded right away."
+      },
+      "quiz": {
+        "title": "3 quick questions",
+        "body": "A quick review at the end of every lesson."
+      }
+    },
+    "projects": {
+      "eyebrow": "Built by {kid}",
+      "title": "{n} small projects, each one a working creation",
+      "lead": "Parents get a link to play {kid}'s projects, no account needed.",
+      "more": "and {n} more"
+    },
+    "skills": {
+      "title": "After the course, {kid} can"
+    },
+    "certificate": {
+      "eyebrow": "The goal",
+      "title": "{n} steps to the certificate",
+      "note": "The certificate has a QR code and a PDF, awarded when {kid} passes the exam and a teacher approves the graduation project."
+    },
+    "parents": {
+      "title": "Parents walk alongside, never do it for {kid}"
+    },
+    "cta": {
+      "title": "Start {kid}'s journey",
+      "lead": "Taking a few days off is fine, progress is always saved.",
+      "from": "From {price}",
+      "duration": "{n} months of learning",
+      "contact": "Contact the centre for pricing",
+      "keepGoing": "Keep going"
+    },
+    "public": {
+      "back": "Back to parents",
+      "languageLabel": "Learn in",
+      "languageNote": "Pick a language when you start, change it any time.",
+      "register": "Enter card code / Sign up"
+    }
   }
 }

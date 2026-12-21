@@ -2,6 +2,8 @@ package com.moovpark.moovapp.shop.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.content.CourseCatalog;
+import com.moovpark.moovapp.content.CourseOverviews;
+import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
@@ -44,9 +47,13 @@ class ShopPublicController {
     private final RateLimiter limiter;
     private final PlatformSettings settings;
     private final LandingService landingContent;
+    private final PublishedCourses published;
+    private final CourseOverviews overviews;
 
     ShopPublicController(ProductService products, OrderService orders, CourseCatalog catalog, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp,
-                         RateLimiter limiter, PlatformSettings settings, LandingService landingContent) {
+                         RateLimiter limiter, PlatformSettings settings, LandingService landingContent, PublishedCourses published, CourseOverviews overviews) {
+        this.published = published;
+        this.overviews = overviews;
         this.products = products;
         this.orders = orders;
         this.catalog = catalog;
@@ -101,11 +108,21 @@ class ShopPublicController {
     /** Trang giới thiệu một khoá cho phụ huynh: phần tự dựng từ khoá (chặng, bài, tuổi) cộng các gói đang bán có khoá này. */
     record ShopCourseLanding(UUID id, String title, String description, String world, Integer ageMin, Integer ageMax, Integer durationWeeks,
                              int lessons, boolean hasCertificate, boolean hasCapstone, List<ShopLandingChapter> chapters, List<ShopPublicProduct> products,
-                             LandingService.ShopLandingContent custom) {
+                             LandingService.ShopLandingContent custom, ShopCourseIntro intro) {
+    }
+
+    record ShopIntroLesson(UUID id, String title, String kind, String examRole, boolean capstone) {
+    }
+
+    record ShopIntroStage(UUID id, String title, List<ShopIntroLesson> lessons) {
+    }
+
+    /** Giới thiệu khoá dùng chung với trang giới thiệu trong app (cùng {@link CourseOverviews.IntroOverview}); null nếu khoá chưa xuất bản. */
+    record ShopCourseIntro(String language, List<String> languages, List<ShopIntroStage> stages, CourseOverviews.IntroOverview overview) {
     }
 
     @GetMapping("/centers/{slug}/courses/{courseId}/landing")
-    ResponseEntity<ShopCourseLanding> courseLanding(@PathVariable String slug, @PathVariable UUID courseId, HttpServletRequest http) {
+    ResponseEntity<ShopCourseLanding> courseLanding(@PathVariable String slug, @PathVariable UUID courseId, @RequestParam(required = false) String lang, HttpServletRequest http) {
         limit(http);
         CenterLookup.CenterRef center = centers.findBySlug(slug).filter(CenterLookup.CenterRef::active)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
@@ -119,7 +136,17 @@ class ShopPublicController {
         List<ShopPublicProduct> mine = publicProducts(center).stream().filter(p -> p.courseDetails().stream().anyMatch(d -> courseId.equals(d.id()))).toList();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ShopCourseLanding(c.id(), c.title(), c.description(), c.world(), c.ageMin(), c.ageMax(),
                 c.durationWeeks(), c.lessons(), landing.hasCertificate(), landing.hasCapstone(),
-                landing.chapters().stream().map(ch -> new ShopLandingChapter(ch.title(), ch.lessons())).toList(), mine, landingContent.content(center.id(), courseId)));
+                landing.chapters().stream().map(ch -> new ShopLandingChapter(ch.title(), ch.lessons())).toList(), mine, landingContent.content(center.id(), courseId),
+                intro(center.id(), courseId, lang)));
+    }
+
+    private ShopCourseIntro intro(UUID centerId, UUID courseId, String lang) {
+        String chosen = lang == null ? null : PublishedCourses.choose(published.languagesOf(centerId, courseId), List.of(lang));
+        return published.outline(centerId, courseId, chosen).map(outline -> new ShopCourseIntro(
+                outline.language(), outline.languages(),
+                outline.modules().stream().map(m -> new ShopIntroStage(m.id(), m.title(), m.lessons().stream().map(l -> new ShopIntroLesson(l.id(), l.title(), l.kind(),
+                        l.examConfig() == null ? null : l.examConfig().role(), l.capstone())).toList())).toList(),
+                overviews.overview(outline, outline.language()))).orElse(null);
     }
 
     private List<ShopPublicProduct> publicProducts(CenterLookup.CenterRef center) {
