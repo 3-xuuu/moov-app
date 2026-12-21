@@ -8693,7 +8693,7 @@ export interface components {
             /** Format: int32 */
             level?: number;
             /** Format: int64 */
-            gained?: number;
+            points?: number;
             /** Format: int64 */
             wins?: number;
             /** Format: int64 */
@@ -8706,6 +8706,9 @@ export interface components {
             /** Format: date */
             weekStart?: string;
             entries?: components["schemas"]["ArenaBoardEntry"][];
+            scope?: string;
+            /** Format: date */
+            periodStart?: string;
         };
         AiStatusView: {
             enabled?: boolean;

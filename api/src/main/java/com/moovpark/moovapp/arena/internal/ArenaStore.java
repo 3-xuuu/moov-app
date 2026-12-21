@@ -247,7 +247,7 @@ class ArenaStore {
                         SELECT student_id, rating AS gained, wins, wins + losses + draws AS played
                           FROM arena_ratings
                          WHERE center_id = :center AND season_id = :season AND wins + losses + draws > 0
-                         ORDER BY rating DESC, wins DESC, student_id
+                         ORDER BY rating DESC, wins DESC, wins + losses + draws ASC, student_id
                          LIMIT :cap""")
                 .param("center", centerId).param("season", seasonId).param("cap", cap)
                 .query((rs, i) -> new WeekRow(rs.getObject("student_id", UUID.class), rs.getLong("gained"), rs.getLong("wins"), rs.getLong("played"))).list();

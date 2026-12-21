@@ -191,7 +191,7 @@ export function ResultStage({ snapshot, previousTier }: { snapshot: ArenaSnapsho
                     {entry.nickname}
                     {entry.me ? ` (${t('you')})` : ''}
                   </span>
-                  <span className="num shrink-0 font-display text-[15px] font-bold">{format.number(entry.gained ?? 0)}</span>
+                  <span className="num shrink-0 font-display text-[15px] font-bold">{format.number(entry.points ?? 0)}</span>
                 </li>
               ))}
             </ol>

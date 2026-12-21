@@ -363,7 +363,7 @@ class ArenaIT {
                 .andExpect(jsonPath("$.recent[0].ratingDelta").value(25)).andExpect(jsonPath("$.recent[0].energy").value(20));
         // Bảng tuần: chỉ điểm hạng kiếm được; Anna đứng đầu.
         get("/api/student/arena/board", bob, "a").andExpect(jsonPath("$.enabled").value(true)).andExpect(jsonPath("$.entries[0].nickname").value("Anna"))
-                .andExpect(jsonPath("$.entries[0].gained").value(25)).andExpect(jsonPath("$.entries[0].wins").value(1)).andExpect(jsonPath("$.entries[1].me").value(true));
+                .andExpect(jsonPath("$.entries[0].points").value(25)).andExpect(jsonPath("$.entries[0].wins").value(1)).andExpect(jsonPath("$.entries[1].me").value(true));
         // Bạn chơi chỉ thấy biệt danh, cấp, bậc: không id học sinh trong ảnh chụp.
         assertThat(json.writeValueAsString(done)).doesNotContain(anna.studentId().toString()).doesNotContain(bob.studentId().toString());
     }
@@ -549,11 +549,11 @@ class ArenaIT {
         }
         awaitSaved(match);
         // Hoà: mỗi em +5.
-        get("/api/student/arena/board", cara, "a").andExpect(jsonPath("$.entries.length()").value(2)).andExpect(jsonPath("$.entries[0].gained").value(5));
+        get("/api/student/arena/board", cara, "a").andExpect(jsonPath("$.entries.length()").value(2)).andExpect(jsonPath("$.entries[0].points").value(5));
         // Bảng tháng cùng luật với bảng tuần (kỳ dài hơn); bảng mùa xếp theo điểm hạng HIỆN CÓ của mùa.
-        get("/api/student/arena/board?scope=month", cara, "a").andExpect(jsonPath("$.scope").value("month")).andExpect(jsonPath("$.entries.length()").value(2)).andExpect(jsonPath("$.entries[0].gained").value(5));
+        get("/api/student/arena/board?scope=month", cara, "a").andExpect(jsonPath("$.scope").value("month")).andExpect(jsonPath("$.entries.length()").value(2)).andExpect(jsonPath("$.entries[0].points").value(5));
         int top = jdbc.queryForObject("SELECT max(rating) FROM arena_ratings WHERE center_id = ?", Integer.class, centerA);
-        get("/api/student/arena/board?scope=season", cara, "a").andExpect(jsonPath("$.scope").value("season")).andExpect(jsonPath("$.entries.length()").value(2)).andExpect(jsonPath("$.entries[0].gained").value(top));
+        get("/api/student/arena/board?scope=season", cara, "a").andExpect(jsonPath("$.scope").value("season")).andExpect(jsonPath("$.entries.length()").value(2)).andExpect(jsonPath("$.entries[0].points").value(top));
         get("/api/student/arena/board?scope=year", cara, "a").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("BOARD_SCOPE_INVALID"));
 
         jdbc.update("UPDATE student_stats SET leaderboard_hidden = true WHERE student_id = ?", bob.studentId());

@@ -61,12 +61,12 @@ class ArenaService {
                           int questionSeconds) {
     }
 
-    record ArenaBoardEntry(int rank, String nickname, int level, long gained, long wins, long played, boolean me, StudentCards.Look look) {
+    record ArenaBoardEntry(int rank, String nickname, int level, long points, long wins, long played, boolean me, StudentCards.Look look) {
     }
 
     /**
      * @param enabled false khi trung tâm tắt bảng xếp hạng (cùng cờ với bảng XP tuần)
-     * @param scope {@code week}, {@code month} hay {@code season}; ở {@code season} {@code gained} là điểm hạng hiện có trong mùa, còn lại là điểm hạng kiếm được trong kỳ
+     * @param scope {@code week}, {@code month} hay {@code season}; ở {@code season} mỗi dòng {@code points} là điểm hạng hiện có trong mùa, còn lại là điểm hạng kiếm được trong kỳ (tên chung vì cùng một cột trên bảng; đọc theo {@code scope})
      * @param periodStart ngày đầu của kỳ (thứ Hai, mùng 1, ngày bắt đầu mùa; theo múi giờ trung tâm)
      */
     record ArenaBoardView(boolean enabled, LocalDate weekStart, List<ArenaBoardEntry> entries, String scope, LocalDate periodStart) {
@@ -211,7 +211,9 @@ class ArenaService {
         }
         CenterLookup.LearningSettings learning = centers.learningSettings(centerId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
         ZoneId zone = learning.zone();
-        LocalDate week = LocalDate.now(zone).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        // Một lần đọc ngày cho cả tuần và tháng: hai lần đọc có thể rơi hai bên nửa đêm (weekStart của hôm qua, periodStart của tháng mới).
+        LocalDate today = LocalDate.now(zone);
+        LocalDate week = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         if (!learning.leaderboardEnabled()) {
             return new ArenaBoardView(false, week, List.of(), scope, week);
         }
@@ -226,7 +228,7 @@ class ArenaService {
         } else {
             LocalDate end = week.plusWeeks(1);
             if ("month".equals(scope)) {
-                start = LocalDate.now(zone).withDayOfMonth(1);
+                start = today.withDayOfMonth(1);
                 end = start.plusMonths(1);
             }
             rows = store.weekBoard(centerId, start.atStartOfDay(zone).toInstant(), end.atStartOfDay(zone).toInstant(), size * BOARD_OVERFETCH);

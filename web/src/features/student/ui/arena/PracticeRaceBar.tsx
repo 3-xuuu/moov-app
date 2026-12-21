@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { usePracticeDuel } from './practice';
 
@@ -11,11 +12,22 @@ import { usePracticeDuel } from './practice';
  */
 export function PracticeRaceBar({ activityId }: { activityId: string }) {
   const t = useTranslations('student.arena.practice');
-  const duel = usePracticeDuel().data?.duel;
-  if (!duel || duel.status !== 'RUNNING' || duel.task.activityId !== activityId) return null;
-  const minutes = Math.floor(duel.remainingSeconds / 60);
-  const seconds = String(duel.remainingSeconds % 60).padStart(2, '0');
-  const low = duel.remainingSeconds <= 60;
+  const query = usePracticeDuel();
+  const duel = query.data?.duel;
+  const running = !!duel && duel.status === 'RUNNING' && duel.task.activityId === activityId;
+  // Đồng hồ chạy ở máy từ mốc lần hỏi gần nhất (`remainingSeconds` của api tại `dataUpdatedAt`, không so giờ máy với giờ server): mất mạng giữa chừng thì số vẫn giảm đúng, không đứng yên.
+  const [tick, setTick] = useState<number | null>(null);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setTick(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  if (!duel || !running) return null;
+  const elapsed = tick === null ? 0 : Math.max(0, Math.floor((tick - query.dataUpdatedAt) / 1000));
+  const left = Math.max(0, duel.remainingSeconds - elapsed);
+  const minutes = Math.floor(left / 60);
+  const seconds = String(left % 60).padStart(2, '0');
+  const low = left <= 60;
   return (
     <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-site-night px-4 py-2 text-white">
       <p role="timer" aria-label={t('timeLeft')} className={`num rounded-xl px-3 py-1 font-display text-xl font-bold ${low ? 'bg-site-orange text-white' : 'bg-white text-site-ink'}`}>

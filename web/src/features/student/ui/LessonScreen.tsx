@@ -344,8 +344,9 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
                 </span>
               </div>
             )}
+            {/* Thanh đua là anh em của khung trình soạn (section là flex cột): trình soạn `fullHeight` chỉ lấy phần còn lại, không bị đẩy ra ngoài màn. */}
+            {project ? <PracticeRaceBar activityId={current.id ?? ''} /> : null}
             <div className={project ? 'min-h-0 flex-1' : undefined}>
-              {project ? <PracticeRaceBar activityId={current.id ?? ''} /> : null}
               <ActivityRunner
                 key={current.id}
                 courseId={courseId}
