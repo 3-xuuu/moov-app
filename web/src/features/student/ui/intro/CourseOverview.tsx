@@ -46,6 +46,8 @@ export function CourseOverviewScreen({ courseId, fromParent }: { courseId: strin
   const course = useQuery({
     queryKey: ['student', 'course-overview', courseId],
     queryFn: () => api.get<CourseState>(`/api/student/courses/${courseId}/overview`),
+    // Tiến độ đổi sau mỗi bài: không dùng bản cache cũ khi mở lại trang.
+    refetchOnMount: 'always',
   });
   if (course.data) return <CourseOverview courseId={courseId} course={course.data} fromParent={fromParent} />;
   return (
@@ -85,6 +87,7 @@ function CourseOverview({ courseId, course, fromParent = false, destination, onC
   return (
     <main className="min-h-dvh bg-white pb-[env(safe-area-inset-bottom)]">
       <CourseIntro
+        key={currentStageIndex(course)}
         mode="learner"
         data={data}
         world={world}
@@ -97,7 +100,7 @@ function CourseOverview({ courseId, course, fromParent = false, destination, onC
             <p className="mt-2 text-xs text-site-muted">{tIntro('learner.languageNote')}</p>
           </>
         ) : undefined}
-        learner={{ done: course.lessonsDone ?? 0, total: course.lessonsTotal ?? data.lessonsTotal, stageIndex: currentStageIndex(course), stageTitle: next ? stageName(next.module.title) : null, action }}
+        learner={{ done: course.lessonsDone ?? 0, total: course.lessonsTotal ?? data.lessonsTotal, stageIndex: currentStageIndex(course), stageTitle: next ? stageName(next.module.title) : null, action, bottomAction: onContinue ? undefined : { ...action, label: tIntro('cta.keepGoing') } }}
       />
     </main>
   );

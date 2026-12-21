@@ -1460,44 +1460,17 @@
       }
     },
     "courseOverview": {
-      "eyebrow": "Course overview",
       "backHome": "Back to learning home",
       "backMap": "Back to map",
       "backParent": "Back to parent area",
       "parentLink": "View course content",
       "loading": "Loading course overview…",
-      "topics": "What will I learn?",
-      "method": "How will I learn?",
-      "methodLead": "Lessons are grouped into stages on the map. Open each lesson to see and complete its activities.",
-      "noTopics": "This course has no published content yet.",
       "modules": "{n, plural, one {# stage} other {# stages}}",
       "lessons": "{n, plural, one {# lesson} other {# lessons}}",
       "weeks": "{n, plural, one {# week} other {# weeks}}",
       "ages": "Ages {min}–{max}",
-      "ageFrom": "Ages {n} and up",
-      "ageTo": "Up to age {n}",
-      "module": "Stage {n}",
-      "lesson": "Lesson {n}",
       "openMap": "Open learning map",
-      "startLesson": "Start the lesson",
-      "formats": {
-        "explore": {
-          "title": "Explore new ideas",
-          "description": "Read, look at examples, or follow the lesson guide."
-        },
-        "practice": {
-          "title": "Practice",
-          "description": "Review what you learned through activities and questions."
-        },
-        "build": {
-          "title": "Build and create",
-          "description": "Apply what you learn in coding tasks or projects."
-        },
-        "exam": {
-          "title": "Check your understanding",
-          "description": "Take the course assessments to see what you have learned."
-        }
-      }
+      "startLesson": "Start the lesson"
     },
     "intro": {
       "label": "Course opening story",
@@ -8097,7 +8070,8 @@
       "theme": "Theme: {theme}",
       "outcome": "After this stage, {kid} can",
       "stageLessons": "Lessons in this stage",
-      "done": "Done"
+      "done": "Done",
+      "titleShort": "A {n}-stage journey"
     },
     "formats": {
       "explore": {
@@ -8113,7 +8087,7 @@
         "body": "{Kid} builds a small project and gets graded right away."
       },
       "quiz": {
-        "title": "3 quick questions",
+        "title": "Quick questions",
         "body": "A quick review at the end of every lesson."
       }
     },
@@ -8144,9 +8118,9 @@
     },
     "public": {
       "back": "Back to parents",
-      "languageLabel": "Learn in",
       "languageNote": "Pick a language when you start, change it any time.",
-      "register": "Enter card code / Sign up"
+      "register": "Enter card code / Sign up",
+      "languagesInfo": "Available in"
     }
   }
 }

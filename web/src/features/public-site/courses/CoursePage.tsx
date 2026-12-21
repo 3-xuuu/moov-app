@@ -63,7 +63,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
     { q: 'Chính sách hoàn phí thế nào?', a: 'Học phí không hoàn lại sau khi ba mẹ đã nhận mã kích hoạt, nên ba mẹ nên cho con học thử trước (nếu có) hoặc nhắn chúng tôi để được tư vấn. Chính sách chính thức ghi ở trang đăng ký.' },
     { q: 'Con chưa có nền tảng thì có học được không?', a: 'Được. Khoá bắt đầu từ bài đầu tiên, không đòi con biết lập trình trước.' },
     { q: 'Con học xong khi nào?', a: 'Con tự quyết tốc độ trong thời hạn gói (ba mẹ chọn thời hạn khi đăng ký).' },
-    ...(intro.hasCertificate && intro.certificate.length > 0 ? [{ q: 'Con nhận chứng chỉ ra sao?', a: `${intro.certificate.map((step) => step.title).join('; ')}.` }] : []),
+    ...(intro.hasCertificate && intro.certificate.length > 0 ? [{ q: 'Con nhận chứng chỉ ra sao?', a: intro.certificate.map((step) => `${step.title}. ${step.body}`).join(' ') }] : []),
     { q: 'Thông tin của con có an toàn không?', a: 'Giáo viên chỉ thấy biệt danh của con, không thấy tên thật. Sản phẩm con làm không được chứa số điện thoại, email hay đường link. Ba mẹ có chế độ phụ huynh riêng, mở bằng mã PIN.' },
   ];
 
@@ -93,12 +93,8 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
           languageBlock={
             intro.languages.length >= 2 ? (
               <>
-                <p className="font-display text-[15px] font-semibold text-site-text-2">{t('public.languageLabel')}</p>
-                <ul className="mt-2 flex gap-1.5 rounded-2xl bg-site-paper-2 p-1">
-                  {intro.languages.map((code) => (
-                    <li key={code} className="flex min-h-12 flex-1 items-center justify-center rounded-xl bg-white font-display font-bold">{code === 'en' ? 'English' : 'Tiếng Việt'}</li>
-                  ))}
-                </ul>
+                <p className="font-display text-[15px] font-semibold text-site-text-2">{t('public.languagesInfo')}</p>
+                <p className="mt-1 font-display text-lg font-bold">{intro.languages.map((code) => (code === 'en' ? 'English' : 'Tiếng Việt')).join(' · ')}</p>
                 <p className="mt-2 text-xs text-site-muted">{t('public.languageNote')}</p>
               </>
             ) : undefined

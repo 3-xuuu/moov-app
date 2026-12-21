@@ -48,7 +48,7 @@ export function CourseIntro({ mode, data, world, locale, back, languageBlock, le
   /** Khối "Học bằng"; bỏ trống thì không hiện. */
   languageBlock?: ReactNode;
   /** Chỉ mode learner: tiến độ và nút đi tiếp. `stageIndex` là chặng mở sẵn trong lộ trình. */
-  learner?: { done: number; total: number; stageIndex: number; stageTitle: string | null; action: IntroAction };
+  learner?: { done: number; total: number; stageIndex: number; stageTitle: string | null; action: IntroAction; /** Nút ở CTA cuối trang; bỏ trống thì không có (lần đầu vào khoá chỉ có một nút, ở hero). */ bottomAction?: IntroAction };
   /** Chỉ mode public: giá (cửa hàng của trung tâm) và nút đăng ký. */
   cta?: { price: IntroPrice | null; action: IntroAction };
 }) {
@@ -140,7 +140,7 @@ export function CourseIntro({ mode, data, world, locale, back, languageBlock, le
         <section className="bg-white" aria-labelledby={`${panelId}-path`}>
           <div className={`mx-auto ${MAXW} ${PX} py-12 lg:py-16`}>
             <p className={`font-display text-sm font-extrabold uppercase tracking-wide ${ACCENT}`}>{tt('path.eyebrow')}</p>
-            <h2 id={`${panelId}-path`} className="mt-1 max-w-3xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">{tt('path.title', { n: stages.length })}</h2>
+            <h2 id={`${panelId}-path`} className="mt-1 max-w-3xl font-display text-3xl font-extrabold leading-tight sm:text-4xl">{data.hasCertificate ? tt('path.title', { n: stages.length }) : tt('path.titleShort', { n: stages.length })}</h2>
             <p className="mt-3 max-w-2xl text-lg text-site-text-2">{tt('path.lead')}</p>
 
             <div className="-mx-4 mt-8 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0">
@@ -195,7 +195,7 @@ export function CourseIntro({ mode, data, world, locale, back, languageBlock, le
             ) : null}
 
             <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {(['explore', 'steps', 'project', 'quiz'] as const).map((key) => (
+              {(['explore', 'steps', 'project', 'quiz'] as const).filter((key) => key !== 'project' || projectsTotal > 0).map((key) => (
                 <li key={key} className="rounded-2xl border border-site-line bg-white p-5">
                   <h3 className="font-display text-lg font-extrabold">{tt(`formats.${key}.title`)}</h3>
                   <p className="mt-1 text-[15px] leading-relaxed text-site-text-2">{tt(`formats.${key}.body`)}</p>
@@ -304,7 +304,7 @@ export function CourseIntro({ mode, data, world, locale, back, languageBlock, le
               </div>
             ) : null}
             {mode === 'public' && cta ? <ActionButton action={cta.action} className={`${BTN_ORANGE} ${FOCUS_LIGHT}`} /> : null}
-            {mode === 'learner' && learner ? <ActionButton action={{ ...learner.action, label: tt('cta.keepGoing') }} className={`${BTN_ORANGE} ${FOCUS_LIGHT}`} /> : null}
+            {mode === 'learner' && learner?.bottomAction ? <ActionButton action={learner.bottomAction} className={`${BTN_ORANGE} ${FOCUS_LIGHT}`} /> : null}
           </div>
         </div>
       </section>
