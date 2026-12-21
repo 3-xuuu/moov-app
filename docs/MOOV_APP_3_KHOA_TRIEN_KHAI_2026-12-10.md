@@ -6,9 +6,9 @@ Trung tâm: `future-education-group` — https://future-education-group.app.moov
 
 | Khoá | Course ID | Bản xuất bản | Cấu trúc |
 |---|---|---|---|
-| Lập trình tư duy sáng tạo với Scratch Jr | `1fdd60f2-1d1b-4ba9-b66e-f030eafaceb9` | v2 | 5 chặng / 24 bài / 131 bài tập |
-| Lập trình Game & Hoạt hình với Scratch 3.0 | `1a39ac7e-b31d-466b-a027-c25d0c88791d` | v4 | 5 chặng / 24 bài / 131 bài tập |
-| Lập trình Ứng dụng Di động với MIT App Inventor | `8db60e79-5408-453f-ac56-d7252e01d3f0` | v3 | 5 chặng / 24 bài / 131 bài tập |
+| Lập trình tư duy sáng tạo với Scratch Jr (từ V141, 21/12: Moov Little Coders: Story & Motion) | `1fdd60f2-1d1b-4ba9-b66e-f030eafaceb9` | v2 | 5 chặng / 24 bài / 131 bài tập |
+| Lập trình Game & Hoạt hình với Scratch 3.0 (từ V141: Moov Global Game & Animation Creator) | `1a39ac7e-b31d-466b-a027-c25d0c88791d` | v4 | 5 chặng / 24 bài / 131 bài tập |
+| Lập trình Ứng dụng Di động với MIT App Inventor (từ V141: Moov Global Mobile App Builder) | `8db60e79-5408-453f-ac56-d7252e01d3f0` | v3 | 5 chặng / 24 bài / 131 bài tập |
 
 Mỗi khoá đúng khung 20 + 2 + 1 + 1:
 

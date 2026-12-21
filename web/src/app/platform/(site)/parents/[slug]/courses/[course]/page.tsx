@@ -39,7 +39,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const age = intro.ageMin && intro.ageMax ? ` cho bé ${intro.ageMin} đến ${intro.ageMax} tuổi` : '';
   return pageMetadata({
     title: `${course.name}${age} | ${centerName}`,
-    description: `${intro.description ?? course.name} Xem lộ trình, học phí và đăng ký hoặc nhận tư vấn miễn phí.`.slice(0, 300),
+    // Đoạn mở đầu dài: cắt ngắn trước để lời kêu gọi ở cuối không bị cắt mất.
+    description: `${(intro.description ?? course.name).slice(0, 170).trimEnd()}… Xem lộ trình, học phí và đăng ký hoặc nhận tư vấn miễn phí.`,
     path: `/parents/${route.slug}/courses/${route.course}`,
   });
 }
