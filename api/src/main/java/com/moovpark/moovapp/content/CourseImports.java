@@ -17,7 +17,11 @@ public final class CourseImports {
     public static final int SCHEMA_VERSION = 1;
 
     /** Khoá idempotency của một lần nhập ({@code course_imports.draft_id}); trùng {@code ck_course_imports_draft_id}. */
-    public static final String DRAFT_ID_PATTERN = "[A-Za-z0-9._:-]{1,64}";
+    /**
+     * {@code <jobId>[:v<n>]}, {@code jobId} chỉ chữ, số, {@code _} và {@code -} (không có dấu chấm: {@code jobId} đi vào đường dẫn tới ai-service, {@code ..} sẽ đổi địa chỉ). Chặt hơn
+     * {@code ck_course_imports_draft_id} của DB (V142) có chủ đích.
+     */
+    public static final String DRAFT_ID_PATTERN = "[A-Za-z0-9_-]{1,56}(:v[0-9]{1,6})?";
 
     /** Tối đa mỗi lần báo: bản nháp hỏng nặng không được làm phình phản hồi. */
     public static final int MAX_ERRORS = 200;

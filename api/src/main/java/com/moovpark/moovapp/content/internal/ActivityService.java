@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -105,10 +106,23 @@ class ActivityService {
     @Transactional
     CourseTreeService.CourseTree createBatch(UUID centerId, UUID courseId, UUID lessonId, List<NewActivity> items) {
         tree.lockCourse(centerId, courseId);
+        insertAll(centerId, courseId, lessonId, items);
+        tree.touch(courseId);
+        return tree.load(centerId, courseId);
+    }
+
+    /**
+     * Thân của {@link #createBatch} không đọc lại cây và không {@code touch}: cho bộ dựng cả khoá, nơi đọc lại sau mỗi bài học là O(n²). Người gọi đã khoá khoá học
+     * ({@link CourseTreeService#lockCourse}) và tự {@code touch} ở cuối.
+     *
+     * @return id các bài vừa tạo, đúng thứ tự {@code items}
+     */
+    List<UUID> insertAll(UUID centerId, UUID courseId, UUID lessonId, List<NewActivity> items) {
+        List<UUID> ids = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
             NewActivity item = items.get(i);
             try {
-                insert(centerId, courseId, lessonId, item.type(), item.title(), item.points(), item.section(), item.content(), item.hintEnabled());
+                ids.add(insert(centerId, courseId, lessonId, item.type(), item.title(), item.points(), item.section(), item.content(), item.hintEnabled()));
             } catch (ApiException e) {
                 if ("ACTIVITY_INVALID".equals(e.code())) {
                     throw new ApiException(e.status(), e.code(), "Bài thứ " + (i + 1) + ": " + e.getMessage());
@@ -116,8 +130,7 @@ class ActivityService {
                 throw e;
             }
         }
-        tree.touch(courseId);
-        return tree.load(centerId, courseId);
+        return ids;
     }
 
     /** Thân của {@link #create} sau khi đã khoá khoá học: kiểm tra rồi INSERT, trả id bài mới. */

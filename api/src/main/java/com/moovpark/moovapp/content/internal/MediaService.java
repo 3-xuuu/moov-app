@@ -116,6 +116,10 @@ class MediaService {
      * @throws ApiException 400 {@code MEDIA_EMPTY}, {@code STAGE_PROJECT_INVALID}, 413 {@code MEDIA_TOO_LARGE}, 409 {@code QUOTA_EXCEEDED}, 409 {@code CENTER_NOT_EDITABLE}
      */
     MediaView uploadProject(UUID centerId, UUID staffId, String originalName, long size, InputStream stream) {
+        return uploadProject(centerId, staffId, originalName, size, stream, MediaStore.Origin.UPLOAD).media();
+    }
+
+    private Imported uploadProject(UUID centerId, UUID staffId, String originalName, long size, InputStream stream, MediaStore.Origin origin) {
         if (size <= 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_EMPTY", "File rỗng.");
         }
@@ -140,7 +144,7 @@ class MediaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "STAGE_PROJECT_INVALID", e.getMessage());
         }
         MediaSniffer.Detected type = new MediaSniffer.Detected(MediaSniffer.PROJECT, "application/octet-stream", "sb3");
-        return persist(centerId, staffId, originalName, bytes.length, new ByteArrayInputStream(bytes), type, MediaStore.Origin.UPLOAD).media();
+        return persist(centerId, staffId, originalName, bytes.length, new ByteArrayInputStream(bytes), type, origin);
     }
 
     /**
@@ -150,6 +154,10 @@ class MediaService {
      * @throws ApiException 400 {@code MEDIA_EMPTY}, {@code JR_PROJECT_INVALID}, 413 {@code MEDIA_TOO_LARGE}, 409 {@code QUOTA_EXCEEDED}, 409 {@code CENTER_NOT_EDITABLE}
      */
     MediaView uploadJrProject(UUID centerId, UUID staffId, String originalName, long size, InputStream stream) {
+        return uploadJrProject(centerId, staffId, originalName, size, stream, MediaStore.Origin.UPLOAD).media();
+    }
+
+    private Imported uploadJrProject(UUID centerId, UUID staffId, String originalName, long size, InputStream stream, MediaStore.Origin origin) {
         if (size <= 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_EMPTY", "File rỗng.");
         }
@@ -173,7 +181,7 @@ class MediaService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "JR_PROJECT_INVALID", e.getMessage());
         }
         MediaSniffer.Detected type = new MediaSniffer.Detected(MediaSniffer.JR_PROJECT, "application/octet-stream", "json");
-        return persist(centerId, staffId, originalName, bytes.length, new ByteArrayInputStream(bytes), type, MediaStore.Origin.UPLOAD).media();
+        return persist(centerId, staffId, originalName, bytes.length, new ByteArrayInputStream(bytes), type, origin);
     }
 
     /**
@@ -270,6 +278,66 @@ class MediaService {
             throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE", "Audio đọc to tối đa " + max + " byte.");
         }
         return persist(centerId, staffId, "read-aloud." + type.extension(), bytes.length, new ByteArrayInputStream(bytes), type, new MediaStore.Origin("TTS", ref, null));
+    }
+
+    /** Kết quả của {@link #storeAi}: dòng media và có phải vừa tạo không. */
+    record AiStored(UUID id, boolean created) {
+    }
+
+    /**
+     * Có sẵn dòng media AI cùng sha256 ở trung tâm thì trả luôn (không cần kéo file). Khác locale hay render_spec với bản nháp là xung đột: dòng nhập trước giữ spec của nó, không lặng lẽ dùng spec cũ.
+     *
+     * @return null khi chưa có dòng nào (cần kéo file)
+     * @throws ApiException 409 {@code MEDIA_CONFLICT}
+     */
+    AiStored findAi(UUID centerId, String sha256, String locale, String renderSpecJson) {
+        Boolean same = store.aiRowMatches(centerId, sha256, locale, renderSpecJson);
+        if (same == null) {
+            return null;
+        }
+        if (!same) {
+            throw new ApiException(HttpStatus.CONFLICT, "MEDIA_CONFLICT", "Đã có media cùng sha256 ở thư viện của trung tâm nhưng khác ngôn ngữ hoặc mô tả dựng ảnh.");
+        }
+        return new AiStored(store.findBySource(centerId, "AI", sha256).orElseThrow().id(), false);
+    }
+
+    /**
+     * Ghi một file do ai-service dựng (lát I3) vào thư viện: CÙNG đường kiểm với tải lên tay (nhận diện loại từ nội dung, trần byte, trần điểm ảnh, {@link Sb3Inspector}, {@link JrInspector}, quota, dấu file
+     * mồ côi) nhưng không qua {@code MediaController} nên không dính hạn mức tải lên. {@code source = 'AI'}, {@code source_ref = sha256}: nhập lại cùng file không tạo bản trùng.
+     * Byte là thứ ai-service gửi, tức dữ liệu KHÔNG tin cậy: sha256 và độ dài phải khớp bản nháp, loại phải đúng {@code kind} đã khai.
+     *
+     * @param kind {@code IMAGE}, {@code PROJECT} hay {@code JR_PROJECT}
+     * @throws ApiException 400 {@code MEDIA_SHA_MISMATCH}, {@code MEDIA_BYTES_MISMATCH}, 415 {@code MEDIA_UNSUPPORTED}, 400 {@code STAGE_PROJECT_INVALID}, {@code JR_PROJECT_INVALID}, 413, 409 {@code QUOTA_EXCEEDED},
+     *                      {@code CENTER_NOT_EDITABLE}, {@code MEDIA_CONFLICT}
+     */
+    AiStored storeAi(UUID centerId, UUID staffId, String kind, String sha256, long declaredBytes, String locale, String renderSpecJson, byte[] bytes) {
+        if (bytes == null || bytes.length != declaredBytes) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_BYTES_MISMATCH", "File nhận về dài " + (bytes == null ? 0 : bytes.length) + " byte, bản nháp khai " + declaredBytes + ".");
+        }
+        if (!sha256(bytes).equals(sha256)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_SHA_MISMATCH", "sha256 của file nhận về không khớp bản nháp.");
+        }
+        AiStored existing = findAi(centerId, sha256, locale, renderSpecJson);
+        if (existing != null) {
+            return existing;
+        }
+        MediaStore.Origin origin = new MediaStore.Origin("AI", sha256, null, renderSpecJson, locale);
+        String name = "ai-" + sha256.substring(0, 12);
+        Imported done = switch (kind) {
+            case "IMAGE" -> upload(centerId, staffId, name, bytes.length, new ByteArrayInputStream(bytes), origin, true);
+            case "PROJECT" -> uploadProject(centerId, staffId, name + ".sb3", bytes.length, new ByteArrayInputStream(bytes), origin);
+            case "JR_PROJECT" -> uploadJrProject(centerId, staffId, name + ".json", bytes.length, new ByteArrayInputStream(bytes), origin);
+            default -> throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_UNSUPPORTED", "Loại media không nhận: " + kind);
+        };
+        return new AiStored(done.media().id(), done.created());
+    }
+
+    private static String sha256(byte[] bytes) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Audio đọc to để phát lại (đường công khai): chỉ thông tin, CHƯA mở file; {@link #openSpeechFile} mở khi thật sự phát. */

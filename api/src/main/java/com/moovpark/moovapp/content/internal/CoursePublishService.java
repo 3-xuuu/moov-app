@@ -131,6 +131,19 @@ class CoursePublishService {
     }
 
     /**
+     * Luật xuất bản về đề thi và dự án tốt nghiệp, trên bản nháp ĐÃ LƯU, không ghi gì. Bộ dựng khoá nhập ({@code CourseImportBuilder}) gọi nó ở cuối để
+     * {@code EXAM_CONFIG_MISMATCH} và {@code CAPSTONE_INVALID} lộ ra lúc nhập, không đợi giáo viên bấm xuất bản. Các luật "chưa đầy đủ" (chương trống, bài học chưa có
+     * bài tập) KHÔNG kiểm ở đây: khoá nhập vào là bản nháp, giáo viên còn bổ sung.
+     *
+     * @throws ApiException 409 {@code EXAM_CONFIG_MISMATCH}, {@code CAPSTONE_INVALID}
+     */
+    void checkExamAndCapstoneRules(UUID centerId, UUID courseId) {
+        CourseTreeService.CourseTree draft = tree.load(centerId, courseId);
+        checkExamConfigs(draft, loadExamConfigs(courseId));
+        loadCapstones(draft);
+    }
+
+    /**
      * Bài học đánh dấu dự án tốt nghiệp (K5c): phải còn là bài học thường và có ít nhất một bài dự án (Sân khấu Bé, Sân khấu Khối hay Xưởng App), không thì học sinh không có gì để nộp.
      * Kiểm lúc xuất bản vì bản xuất bản sai thì không sửa được.
      *

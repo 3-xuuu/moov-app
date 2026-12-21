@@ -3896,6 +3896,9 @@
         },
         "content": {
           "default_activity_points": "Điểm mặc định của một bài tập",
+          "import_checks_per_hour": "Số lần kiểm thử nhập khoá AI mỗi trung tâm mỗi giờ",
+          "import_media_pull_seconds": "Số giây tối đa kéo media từ AI trong một lần nhập khoá",
+          "imports_per_hour": "Số lần nhập khoá AI mỗi trung tâm mỗi giờ",
           "max_activities_per_course": "Số bài tập tối đa mỗi khoá",
           "max_activities_per_lesson": "Số bài tập tối đa mỗi bài học",
           "max_activity_bytes": "Dung lượng tối đa một bài tập",

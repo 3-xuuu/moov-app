@@ -75,6 +75,18 @@
 		import api_proxy
 	}
 
+	# Nhập khoá do AI dựng sẵn (POST /api/admin/course-imports, JSON một khoá cả bài tập, plan docs/MOOV_APP_NHAP_KHOA_AI_PLAN.md lát I5): tới 16MB, không nơi nào khác.
+	@course_import {
+		method POST
+		path /api/admin/course-imports
+	}
+	handle @course_import {
+		request_body {
+			max_size 16MB
+		}
+		import api_proxy
+	}
+
 	# Ảnh phòng của thế giới riêng (Nhóm 9, W3) tối đa 4MB: thân multipart tới 5MB ở đúng đường dẫn tải ảnh, không nơi nào khác.
 	@world_upload {
 		method POST

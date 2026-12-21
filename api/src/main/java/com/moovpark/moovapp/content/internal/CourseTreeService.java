@@ -375,19 +375,30 @@ class CourseTreeService {
     @Transactional
     CourseTree addModule(UUID centerId, UUID courseId, String title) {
         lockCourse(centerId, courseId);
+        insertModule(centerId, courseId, title);
+        touch(courseId);
+        return load(centerId, courseId);
+    }
+
+    /**
+     * Thêm chương KHÔNG đọc lại cả cây và không {@link #touch}: cho bộ dựng cả khoá ({@code CourseImportBuilder}), nơi đọc lại sau mỗi chương là O(n²). Người gọi đã
+     * {@link #lockCourse} và tự {@code touch} một lần ở cuối.
+     *
+     * @return id chương mới
+     */
+    UUID insertModule(UUID centerId, UUID courseId, String title) {
         int max = settings.getInt("content.max_modules_per_course");
         int count = jdbc.sql("SELECT count(*) FROM course_modules WHERE course_id = :course")
                 .param("course", courseId).query(Integer.class).single();
         if (count >= max) {
             throw new ApiException(HttpStatus.CONFLICT, "MODULE_LIMIT", "Mỗi khoá tối đa " + max + " module.");
         }
-        jdbc.sql("""
+        return jdbc.sql("""
                         INSERT INTO course_modules (center_id, course_id, title, position)
                         VALUES (:center, :course, :title,
-                                (SELECT COALESCE(max(position), 0) + 1 FROM course_modules WHERE course_id = :course))""")
-                .param("center", centerId).param("course", courseId).param("title", title).update();
-        touch(courseId);
-        return load(centerId, courseId);
+                                (SELECT COALESCE(max(position), 0) + 1 FROM course_modules WHERE course_id = :course))
+                        RETURNING id""")
+                .param("center", centerId).param("course", courseId).param("title", title).query(UUID.class).single();
     }
 
     @Transactional
@@ -450,6 +461,13 @@ class CourseTreeService {
     @Transactional
     CourseTree addLesson(UUID centerId, UUID courseId, UUID moduleId, String title, String kind, Integer timeLimitMinutes) {
         lockCourse(centerId, courseId);
+        insertLesson(centerId, courseId, moduleId, title, kind, timeLimitMinutes);
+        touch(courseId);
+        return load(centerId, courseId);
+    }
+
+    /** Như {@link #insertModule} cho bài học: không đọc lại cây, không {@code touch}, người gọi đã khoá khoá học. @return id bài học mới */
+    UUID insertLesson(UUID centerId, UUID courseId, UUID moduleId, String title, String kind, Integer timeLimitMinutes) {
         requireModule(courseId, moduleId);
         int max = settings.getInt("content.max_lessons_per_module");
         int count = jdbc.sql("SELECT count(*) FROM lessons WHERE module_id = :module")
@@ -457,14 +475,13 @@ class CourseTreeService {
         if (count >= max) {
             throw new ApiException(HttpStatus.CONFLICT, "LESSON_LIMIT", "Mỗi module tối đa " + max + " bài học.");
         }
-        jdbc.sql("""
+        return jdbc.sql("""
                         INSERT INTO lessons (center_id, course_id, module_id, title, kind, time_limit_minutes, position)
                         VALUES (:center, :course, :module, :title, :kind, :limit,
-                                (SELECT COALESCE(max(position), 0) + 1 FROM lessons WHERE module_id = :module))""")
+                                (SELECT COALESCE(max(position), 0) + 1 FROM lessons WHERE module_id = :module))
+                        RETURNING id""")
                 .param("center", centerId).param("course", courseId).param("module", moduleId)
-                .param("title", title).param("kind", kind).param("limit", examMinutes(kind, timeLimitMinutes, null)).update();
-        touch(courseId);
-        return load(centerId, courseId);
+                .param("title", title).param("kind", kind).param("limit", examMinutes(kind, timeLimitMinutes, null)).query(UUID.class).single();
     }
 
     @Transactional

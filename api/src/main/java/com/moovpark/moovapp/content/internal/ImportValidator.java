@@ -102,6 +102,9 @@ class ImportValidator {
         private final Map<UUID, String> dummyKinds = new HashMap<>();
         /** Media tham chiếu bằng UUID thật (không phải {@code frame:}): phải có sẵn trong thư viện của trung tâm. */
         private final Map<UUID, String[]> literalRefs = new LinkedHashMap<>();
+        /** Ngôn ngữ của từng id media khai ở {@code media[]} ({@code ""} là bản không locale), để chọn ảnh theo ngôn ngữ khoá lúc dựng. */
+        private final Map<String, Set<String>> mediaLocales = new HashMap<>();
+        private String language;
         private int capstones;
         private int activityTotal;
 
@@ -114,21 +117,28 @@ class ImportValidator {
                 err("", "DRAFT_INVALID", "Bản nháp phải là một đối tượng JSON.");
                 return result(null);
             }
-            keys(root, "", Set.of("schemaVersion", "draftId", "title", "description", "teachingLanguage", "subject", "levels", "world", "modules", "media", "strings"));
+            keys(root, "", Set.of("schemaVersion", "draftId", "title", "description", "teachingLanguage", "subject", "levels", "world", "modules", "media", "strings", "targetCenterId"));
             JsonNode version = root.get("schemaVersion");
             if (version != null && !version.isNull() && !(version.isIntegralNumber() && version.asInt() == CourseImports.SCHEMA_VERSION)) {
                 err("schemaVersion", "SCHEMA_VERSION_UNSUPPORTED", "Chỉ hỗ trợ schemaVersion " + CourseImports.SCHEMA_VERSION + ".");
             }
             String draftId = str(root, "", "draftId", requireDraftId, 64);
             if (draftId != null && !DRAFT_ID.matcher(draftId).matches()) {
-                err("draftId", "DRAFT_ID_INVALID", "draftId gồm chữ, số và . _ : - , từ 1 đến 64 ký tự.");
+                err("draftId", "DRAFT_ID_INVALID", "draftId dạng <jobId> hoặc <jobId>:v<n>; jobId gồm chữ, số, _ và -, từ 1 đến 56 ký tự.");
+            }
+            // Trung tâm đích do ai-service ghi lúc dựng bản nháp (bản kéo bằng /from-ai BẮT BUỘC có, xem CourseImportService.fetchDraft); có thì phải đúng trung tâm đang nhập.
+            JsonNode target = root.get("targetCenterId");
+            if (target != null && !target.isNull() && !(target.isTextual() && target.asText().equalsIgnoreCase(centerId.toString()))) {
+                err("targetCenterId", "TARGET_CENTER_MISMATCH", "Bản nháp dành cho một trung tâm khác.");
             }
             String title = str(root, "", "title", true, 200);
             String description = str(root, "", "description", false, 2000);
             String language = str(root, "", "teachingLanguage", true, 8);
             if (language != null && !LOCALES.contains(language)) {
                 err("teachingLanguage", "LANGUAGE_UNSUPPORTED", "Ngôn ngữ giảng dạy chỉ là vi hoặc en.");
+                language = null;
             }
+            this.language = language;
             String subject = str(root, "", "subject", false, 20);
             if (subject != null && !CourseSubjects.ALL.contains(subject)) {
                 err("subject", "SUBJECT_INVALID", "Môn phải là một trong " + String.join(", ", CourseSubjects.ALL) + ".");
@@ -657,6 +667,11 @@ class ImportValidator {
                     err(path, "FRAME_MEDIA_MISSING", "\"" + text + "\" không có trong media[].");
                     return node;
                 }
+                // Lúc dựng, ảnh của khoá lấy bản cùng ngôn ngữ, không có thì bản không locale: không có cả hai thì không còn ảnh nào để dùng.
+                Set<String> locales = mediaLocales.getOrDefault(m.group(1), Set.of());
+                if (language != null && !locales.contains(language) && !locales.contains("")) {
+                    err(path, "FRAME_MEDIA_LOCALE", "\"" + text + "\" không có bản " + language + " (ngôn ngữ của khoá) cũng không có bản không locale.");
+                }
                 return JsonNodeFactory.instance.textNode(dummy(m.group(1)).toString());
             }
             if (node.isObject()) {
@@ -722,6 +737,7 @@ class ImportValidator {
                 if (!idLocale.add(m.id() + "|" + m.locale())) {
                     err("media[" + i + "].id", "MEDIA_DUPLICATE", "Hai media cùng id \"" + m.id() + "\" và locale " + m.locale() + ".");
                 }
+                mediaLocales.computeIfAbsent(m.id(), k -> new HashSet<>()).add(m.locale() == null ? "" : m.locale());
                 String known = mediaKinds.putIfAbsent(m.id(), m.kind());
                 if (known != null && !known.equals(m.kind())) {
                     err("media[" + i + "].kind", "MEDIA_KIND_CONFLICT", "Id \"" + m.id() + "\" đã khai loại " + known + ".");

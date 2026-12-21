@@ -249,6 +249,9 @@ final class SettingValidator {
             case "code.lookups_per_minute" -> integer(key, value, 1, 10_000);
             case "content.max_activities_per_lesson" -> integer(key, value, 1, 500);
             case "content.max_activities_per_course" -> integer(key, value, 1, 5_000);
+            case "content.imports_per_hour" -> integer(key, value, 1, 1_000);
+            case "content.import_media_pull_seconds" -> integer(key, value, 10, 3_600);
+            case "content.import_checks_per_hour" -> integer(key, value, 1, 10_000);
             case "content.max_activity_bytes" -> integer(key, value, 1_000, 200_000);
             case "content.default_activity_points" -> integer(key, value, 0, 1_000);
             case "content.max_modules_per_course" -> integer(key, value, 1, 500);

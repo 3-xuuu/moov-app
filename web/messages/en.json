@@ -3896,6 +3896,9 @@
         },
         "content": {
           "default_activity_points": "Default activity points",
+          "import_checks_per_hour": "AI course import dry-runs per center per hour",
+          "import_media_pull_seconds": "Max seconds to pull media from AI in one course import",
+          "imports_per_hour": "AI course imports per center per hour",
           "max_activities_per_course": "Max activities per course",
           "max_activities_per_lesson": "Max activities per lesson",
           "max_activity_bytes": "Max size of one activity",

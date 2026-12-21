@@ -43,8 +43,12 @@ class MediaStore {
     }
 
     /** Nguồn của một dòng media khi đăng ký ({@code ref} là id ảnh ở nguồn, để nhập lại cùng ảnh thì trả ảnh cũ). */
-    record Origin(String source, String ref, String attributionJson) {
+    record Origin(String source, String ref, String attributionJson, String renderSpecJson, String locale) {
         static final Origin UPLOAD = new Origin("UPLOAD", null, null);
+
+        Origin(String source, String ref, String attributionJson) {
+            this(source, ref, attributionJson, null, null);
+        }
     }
 
     /** Cột của một dòng media (câu SELECT hay RETURNING), khớp {@link #map}. */
@@ -167,13 +171,14 @@ class MediaStore {
             }
         }
         Asset asset = jdbc.sql("""
-                        INSERT INTO media_assets (id, center_id, kind, content_type, size_bytes, original_name, storage_key, created_by, source, source_ref, attribution)
-                        VALUES (:id, :center, :kind, :type, :size, :name, :key, :actor, :source, :ref, CAST(:attribution AS jsonb))
+                        INSERT INTO media_assets (id, center_id, kind, content_type, size_bytes, original_name, storage_key, created_by, source, source_ref, attribution, render_spec, locale)
+                        VALUES (:id, :center, :kind, :type, :size, :name, :key, :actor, :source, :ref, CAST(:attribution AS jsonb), CAST(:spec AS jsonb), :locale)
                         RETURNING
                         """ + COLUMNS)
                 .param("id", assetId).param("center", centerId).param("kind", type.kind()).param("type", type.contentType())
                 .param("size", sizeBytes).param("name", originalName).param("key", storageKey).param("actor", staffId)
                 .param("source", origin.source()).param("ref", origin.ref()).param("attribution", origin.attributionJson())
+                .param("spec", origin.renderSpecJson()).param("locale", origin.locale())
                 .query(MediaStore::map).single();
         // File đã có chủ: bỏ dấu "file có thể mồ côi" trong CÙNG transaction với dòng media (V31).
         jdbc.sql("DELETE FROM media_file_intents WHERE storage_key = :key").param("key", storageKey).update();
@@ -419,6 +424,18 @@ class MediaStore {
     @Transactional(readOnly = true)
     Optional<Asset> findSpeech(UUID id) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM media_assets WHERE id = :id AND source IN ('TTS', 'RECORDED') AND kind = 'AUDIO'").param("id", id).query(MediaStore::map).optional();
+    }
+
+    /**
+     * Dòng media AI có sẵn (cùng sha256) có CÙNG locale và render_spec với bản nháp không (so jsonb bằng nhau theo giá trị, không theo chuỗi). Null nếu chưa có dòng nào.
+     * Khác nhau thì đường kéo media báo lỗi ở media[i], không lặng lẽ dùng spec cũ (V142).
+     */
+    @Transactional(readOnly = true)
+    Boolean aiRowMatches(UUID centerId, String sha256, String locale, String renderSpecJson) {
+        return jdbc.sql("""
+                        SELECT locale IS NOT DISTINCT FROM :locale AND render_spec IS NOT DISTINCT FROM CAST(:spec AS jsonb)
+                          FROM media_assets WHERE center_id = :c AND source = 'AI' AND source_ref = :ref""")
+                .param("c", centerId).param("ref", sha256).param("locale", locale).param("spec", renderSpecJson).query(Boolean.class).optional().orElse(null);
     }
 
     @Transactional(readOnly = true)
