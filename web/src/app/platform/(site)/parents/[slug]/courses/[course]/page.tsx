@@ -7,7 +7,7 @@ import type { CourseIntroData } from '@/features/course-intro/types';
 import { COURSE_CENTER_SLUG, COURSES, courseByKeyOrId } from '@/features/public-site/courses/data';
 import { CoursePage, type CourseRef } from '@/features/public-site/courses/CoursePage';
 import { pageMetadata } from '@/features/public-site/seo';
-import { getCourseLanding, getDirectoryEntry, requestOrigin, type CourseLanding } from '@/shared/api/server';
+import { getCenterShopProducts, getCourseLanding, getDirectoryEntry, requestOrigin, type CourseLanding } from '@/shared/api/server';
 import { centerUrl } from '@/shared/urls';
 
 type Params = { slug: string; course: string };
@@ -27,7 +27,14 @@ async function resolve({ slug, course: param }: Params): Promise<{ course: Cours
   const intro = landing ? introFromLanding(landing) : null;
   if (!landing || !intro) return null;
   const course: CourseRef = { key: known?.key ?? courseId, courseId, name: landing.title };
-  const formCourses = known ? COURSES.map((c) => ({ key: c.key, name: c.name })) : [{ key: course.key, name: course.name }];
+  // Ô chọn khoá của form tư vấn: các khoá trung tâm đang bán, tên lấy từ dữ liệu khoá (đổi tên ở Studio là đổi theo).
+  const sold = known ? await getCenterShopProducts(slug) : [];
+  const names = new Map<string, string>([[courseId, landing.title]]);
+  for (const detail of sold.flatMap((p) => p.courseDetails ?? [])) if (!names.has(detail.id)) names.set(detail.id, detail.title);
+  const order = (id: string) => COURSES.findIndex((c) => c.courseId === id);
+  const formCourses = [...names]
+    .sort(([a], [b]) => order(a) - order(b))
+    .map(([id, name]) => ({ key: courseByKeyOrId(id)?.key ?? id, name }));
   return { course, landing, intro, centerName: center?.name ?? (slug === COURSE_CENTER_SLUG ? 'Future Education' : slug), formCourses };
 }
 

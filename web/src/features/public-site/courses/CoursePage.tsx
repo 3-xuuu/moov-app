@@ -52,6 +52,8 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
   const testimonials = custom?.testimonials ?? [];
   const prices = pricesFor(course, products);
   const buyHref = `${appBase}/buy`;
+  // Thời hạn gói thật của trung tâm (không viết cứng): mỗi trung tâm tự đặt gói.
+  const durations = [...new Set(prices.single.map((p) => p.durationMonths))].sort((a, b) => a - b);
   // Giá hiện ở CTA: gói một khoá rẻ nhất; có nhiều gói thì ghi "Từ".
   const cheapest = [...prices.single].sort((a, b) => a.priceVnd - b.priceVnd)[0];
   const lowest = cheapest;
@@ -128,7 +130,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
                 ['Tên khoá', course.name],
                 ...(ageLabel ? ([['Độ tuổi', ageLabel]] as const) : []),
                 ['Nội dung', `${intro.lessonsTotal} bài học, chia ${intro.stages.length} chặng${intro.projects.length ? `, ${intro.projects.length} dự án con tự làm` : ''}`],
-                ['Thời lượng', 'Con tự học theo nhịp của mình trong thời hạn gói (ba mẹ chọn 1, 3, 6, 9 hoặc 12 tháng)'],
+                ['Thời lượng', durations.length ? `Con tự học theo nhịp của mình trong thời hạn gói (ba mẹ chọn ${durations.join(', ')} tháng)` : 'Con tự học theo nhịp của mình trong thời hạn gói'],
                 ['Hình thức', 'Học trực tuyến trên Moov App. Ba mẹ nhận mã kích hoạt qua email và con bắt đầu học ngay'],
                 ['Cách học', 'Con học một mình theo nhịp riêng, ba mẹ có thể ngồi cùng'],
               ] as const

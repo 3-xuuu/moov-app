@@ -59,7 +59,7 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
     if (seen.has(detail.id)) return [];
     seen.add(detail.id);
     const own = center.slug === COURSE_CENTER_SLUG ? courseByKeyOrId(detail.id) : null;
-    return [{ href: `/parents/${center.slug}/courses/${own?.key ?? detail.id}`, title: own?.name ?? detail.title, pitch: '', planet: own?.planet ?? 'planet-robot' }];
+    return [{ href: `/parents/${center.slug}/courses/${own?.key ?? detail.id}`, title: detail.title, pitch: '', planet: own?.planet ?? 'planet-robot' }];
   });
   const color = safeColor(center.primaryColor) ?? DEFAULT_COLOR;
   const world = worldForCenter(center.subjects, center.slug);
