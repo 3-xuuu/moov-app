@@ -77,7 +77,12 @@ class CourseJobRunner {
         ObjectNode outline;
         try {
             // Trần của MỘT lượt soạn là số bài tập đã yêu cầu (đã qua hạn mức lúc nhận), không phải trần nền tảng.
-            outline = CourseOutlines.normalize(json, json.valueToTree(generated), Set.copyOf(types), input.activities());
+            ObjectNode raw = json.valueToTree(generated);
+            // Giáo viên đã đặt tên khoá thì dùng đúng tên đó (qua cùng luật làm sạch của dàn bài), không lấy tên AI nghĩ.
+            if (text(p, "courseTitle") != null) {
+                raw.put("title", text(p, "courseTitle"));
+            }
+            outline = CourseOutlines.normalize(json, raw, Set.copyOf(types), input.activities());
         } catch (CourseOutlines.Invalid e) {
             // Dàn bài AI sai luật (thiếu bài, loại lạ): thử lại có thể ra bản khác, không phải lỗi vĩnh viễn.
             store.retryOrFail(job, "INVALID_OUTPUT", "INVALID_OUTPUT", false);

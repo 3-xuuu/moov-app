@@ -52,7 +52,7 @@ class StudioCourseService {
      */
     record OutlineCommand(String subject, String level, Integer learnerAge, String instructionLanguage, String contentLanguage, String topic, String objective, String instructions,
                           String sourceText, String sourceUrl, List<StudioJobService.SourceFile> files, Integer modules, Integer lessonsPerModule, Integer activitiesPerLesson,
-                          List<AiGateway.ModuleSize> moduleSizes, List<String> activityTypes) {
+                          List<AiGateway.ModuleSize> moduleSizes, List<String> activityTypes, String title, String priorKnowledge, Integer lessonMinutes) {
 
         /** Quy mô từng chương, đã gộp hai cách gửi. */
         List<AiGateway.ModuleSize> sizes() {
@@ -137,8 +137,31 @@ class StudioCourseService {
 
     // ── Yêu cầu ───────────────────────────────────────────────────────────────
 
+    /** Trần {@code instructions} của ai-service, cũng là trần ô "Yêu cầu thêm" của form. */
+    private static final int MAX_NOTES = 2000;
+
     /**
-     * @throws ApiException 503 {@code AI_OFF}; 400 {@code INVALID_REQUEST}, {@code OUTLINE_TOO_LARGE}, {@code ACTIVITY_TYPE_NOT_SUPPORTED}, {@code FILE_INVALID}, {@code FILE_TYPE_UNSUPPORTED},
+     * Tên khoá, điều học sinh đã biết và thời lượng mỗi bài tới AI như lời dặn (ai-service chưa có trường riêng), đặt TRƯỚC lời dặn của giáo viên: lúc sinh bài lời dặn bị cắt ở ĐUÔI khi ghép thêm ghi chú.
+     */
+    private static String outlineNotes(String title, String priorKnowledge, Integer lessonMinutes, String instructions, boolean english) {
+        List<String> lines = new java.util.ArrayList<>();
+        if (title != null) {
+            lines.add((english ? "Course title: " : "Tên khoá: ") + title);
+        }
+        if (priorKnowledge != null) {
+            lines.add((english ? "Students already know this, do not teach it again: " : "Học sinh đã biết, không dạy lại: ") + priorKnowledge);
+        }
+        if (lessonMinutes != null) {
+            lines.add(english ? "Each lesson lasts about " + lessonMinutes + " minutes; fit the amount of content to that." : "Mỗi bài học khoảng " + lessonMinutes + " phút; chia lượng nội dung cho vừa.");
+        }
+        if (instructions != null) {
+            lines.add(instructions);
+        }
+        return lines.isEmpty() ? null : String.join("\n", lines);
+    }
+
+    /**
+     * @throws ApiException 503 {@code AI_OFF}; 400 {@code INVALID_REQUEST}, {@code OUTLINE_TOO_LARGE}, {@code OUTLINE_NOTES_TOO_LONG}, {@code ACTIVITY_TYPE_NOT_SUPPORTED}, {@code FILE_INVALID}, {@code FILE_TYPE_UNSUPPORTED},
      *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code AI_QUOTA_EXCEEDED}; 502 {@code SOURCE_FETCH_FAILED}, {@code FILE_EXTRACT_FAILED}
      */
     CourseJob requestOutline(UUID centerId, UUID staffId, OutlineCommand c) {
@@ -156,6 +179,12 @@ class StudioCourseService {
         if (StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl()) && c.files().isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file).");
         }
+        String title = StudioJobService.trimToNull(c.title(), 200);
+        String notes = outlineNotes(title, StudioJobService.trimToNull(c.priorKnowledge(), 500), c.lessonMinutes(), StudioJobService.trimToNull(c.instructions(), MAX_NOTES),
+                "en".equals(StudioJobService.isBlank(c.instructionLanguage()) ? c.contentLanguage() : c.instructionLanguage()));
+        if (notes != null && notes.length() > MAX_NOTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "OUTLINE_NOTES_TOO_LONG", "Yêu cầu thêm cùng tên khoá và điều học sinh đã biết tối đa " + MAX_NOTES + " ký tự.");
+        }
         if (jobs.active(centerId)) {
             throw StudioJobService.inProgress();
         }
@@ -170,12 +199,13 @@ class StudioCourseService {
         params.put("level", StudioJobService.trimToNull(c.level(), 20));
         params.put("learnerAge", c.learnerAge());
         String content = "en".equals(c.contentLanguage()) || "vi".equals(c.contentLanguage()) ? c.contentLanguage()
-                : StudioJobService.detectLanguage(source != null ? source : String.join(" ", nonNull(c.topic()), nonNull(c.instructions())), "en");
+                : StudioJobService.detectLanguage(source != null ? source : String.join(" ", nonNull(title), nonNull(c.topic()), nonNull(c.instructions())), "en");
         params.put("contentLanguage", content);
         params.put("instructionLanguage", StudioJobService.isBlank(c.instructionLanguage()) ? content : c.instructionLanguage());
         params.put("topic", StudioJobService.trimToNull(c.topic(), 300));
         params.put("objective", StudioJobService.trimToNull(c.objective(), 1000));
-        params.put("instructions", StudioJobService.trimToNull(c.instructions(), 2000));
+        params.put("courseTitle", title);
+        params.put("instructions", notes);
         params.put("moduleSizes", sizes);
         params.put("activityTypes", types);
         UUID id = insert(run, staffId, "OUTLINE", null, params, source, json.createObjectNode(), "ai.studio_outline",

@@ -149,6 +149,7 @@
     "INVALID_REQUEST": "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file), và chọn ít nhất một bài.",
     "FILE_INVALID": "Không đọc được file (hỏng, có mật khẩu hoặc quá 30MB).",
     "FILE_TYPE_UNSUPPORTED": "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML. Ảnh, Word và PowerPoint cũ thì lưu lại thành PDF hay DOCX.",
+    "OUTLINE_NOTES_TOO_LONG": "Yêu cầu thêm cùng tên khoá và điều học sinh đã biết dài quá 2000 ký tự. Hãy viết ngắn lại.",
     "OUTLINE_TOO_LARGE": "Dàn bài quá lớn. Một lần tạo khoá tối đa 60 bài học và số bài tập theo giới hạn hiện hành. Hãy giảm bớt rồi thử lại.",
     "OUTLINE_INVALID": "Dàn bài chưa hợp lệ: mỗi chương cần ít nhất một bài học, mọi tên và chủ đề không được để trống, và cần ít nhất một bài tập.",
     "OUTLINE_USED": "Dàn bài này đã dùng để tạo bài tập. Hãy lập dàn bài mới.",
@@ -6256,6 +6257,12 @@
         "hint": "Tuỳ chọn nếu bạn đã nhập chủ đề. Có nguồn thì AI bám sát tài liệu và chia đều các phần cho các bài học."
       },
       "request": {
+        "courseTitle": "Tên khoá (tuỳ chọn)",
+        "courseTitleHint": "Có nhập thì dàn bài dùng đúng tên này; để trống AI tự đặt.",
+        "priorKnowledge": "Học sinh đã biết gì (tuỳ chọn)",
+        "priorKnowledgeHint": "Để AI không dạy lại hay nhảy cóc.",
+        "lessonMinutes": "Thời lượng mỗi bài học, phút (tuỳ chọn)",
+        "lessonMinutesInvalid": "Nhập số từ {min} đến {max}.",
         "title": "Yêu cầu",
         "topic": "Chủ đề của khoá",
         "topicHint": "Cần ít nhất một trong: chủ đề, hướng dẫn hay nguồn.",

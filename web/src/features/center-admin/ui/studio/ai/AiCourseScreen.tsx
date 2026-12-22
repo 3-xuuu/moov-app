@@ -19,6 +19,10 @@ import { OutlineEditor } from './OutlineEditor';
 import { OutliningPanel } from './OutliningPanel';
 import { SourceFilesField } from './SourceFilesField';
 
+/** Khớp @Min/@Max của `lessonMinutes` ở api. */
+const MIN_LESSON_MINUTES = 5;
+const MAX_LESSON_MINUTES = 180;
+
 const SELECT =
   'block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none transition-colors focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60';
 
@@ -58,6 +62,9 @@ export function AiCourseScreen() {
   const [topic, setTopic] = useState('');
   const [objective, setObjective] = useState('');
   const [instructions, setInstructions] = useState('');
+  const [title, setTitle] = useState('');
+  const [priorKnowledge, setPriorKnowledge] = useState('');
+  const [minutes, setMinutes] = useState('');
   const [subject, setSubject] = useState<CourseSubject>('GENERAL');
   const [level, setLevel] = useState('');
   const [age, setAge] = useState('');
@@ -92,9 +99,10 @@ export function AiCourseScreen() {
   const sizes = parseSizes(size);
   const totals = sizeTotals(sizes ?? []);
   const ageValue = age.trim() === '' ? null : /^\d{1,2}$/.test(age.trim()) && Number(age) >= 2 ? Number(age) : NaN;
+  const minutesValue = minutes.trim() === '' ? null : /^\d{1,3}$/.test(minutes.trim()) && Number(minutes) >= MIN_LESSON_MINUTES && Number(minutes) <= MAX_LESSON_MINUTES ? Number(minutes) : NaN;
   const tooLarge = totals.lessons > MAX_LESSONS || totals.activities > maxActivities;
   const hasInput = files.length > 0 || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
-  const ready = sizes != null && !tooLarge && types.size > 0 && hasInput && !Number.isNaN(ageValue);
+  const ready = sizes != null && !tooLarge && types.size > 0 && hasInput && !Number.isNaN(ageValue) && !Number.isNaN(minutesValue);
 
   // AI đang lập dàn bài thì không được rời trang (bước sinh bài do CourseJobPanel canh): hỏi lại, và rời thì dừng job.
   const leftEarly = useRef(false);
@@ -127,6 +135,9 @@ export function AiCourseScreen() {
     if (!ready || sizes == null) return;
     setSubmitted(true);
     const created = await start.mutateAsync({
+      title,
+      priorKnowledge,
+      lessonMinutes: minutesValue,
       topic,
       objective,
       instructions,
@@ -224,7 +235,8 @@ export function AiCourseScreen() {
             <h2 id="aic-request" className="text-base font-semibold">
               {t('request.title')}
             </h2>
-            <TextField className="mt-3" label={t('request.topic')} hint={t('request.topicHint')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
+            <TextField className="mt-3" label={t('request.courseTitle')} hint={t('request.courseTitleHint')} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} disabled={running} />
+            <TextField className="mt-4" label={t('request.topic')} hint={t('request.topicHint')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
             <TextField className="mt-4" label={t('request.objective')} maxLength={1000} value={objective} onChange={(e) => setObjective(e.target.value)} disabled={running} />
             <div className="mt-4">
               <SubjectPicker value={subject} onChange={pickSubject} disabled={running} />
@@ -243,6 +255,19 @@ export function AiCourseScreen() {
                 disabled={running}
               />
             </div>
+            <TextField className="mt-4" label={t('request.priorKnowledge')} hint={t('request.priorKnowledgeHint')} maxLength={500} value={priorKnowledge} onChange={(e) => setPriorKnowledge(e.target.value)} disabled={running} />
+            <TextField
+              className="mt-4"
+              label={t('request.lessonMinutes')}
+              type="number"
+              inputMode="numeric"
+              min={MIN_LESSON_MINUTES}
+              max={MAX_LESSON_MINUTES}
+              value={minutes}
+              onChange={(e) => setMinutes(e.target.value)}
+              error={Number.isNaN(minutesValue) ? t('request.lessonMinutesInvalid', { min: MIN_LESSON_MINUTES, max: MAX_LESSON_MINUTES }) : undefined}
+              disabled={running}
+            />
             <label htmlFor="aic-instructions" className="mb-2 mt-4 block text-sm font-medium">
               {t('request.instructions')}
             </label>

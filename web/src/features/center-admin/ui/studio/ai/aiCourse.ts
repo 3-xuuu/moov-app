@@ -76,6 +76,10 @@ export function useCourseJob(id: string | null) {
 }
 
 export type OutlineInput = {
+  /** Ba ô tuỳ chọn: để trống (hay null) là không gửi. */
+  title: string;
+  priorKnowledge: string;
+  lessonMinutes: number | null;
   topic: string;
   objective: string;
   instructions: string;
@@ -113,6 +117,9 @@ export function useStartOutline() {
   return useMutation({
     mutationFn: (input: OutlineInput) => {
       const body = {
+        title: input.title.trim() || undefined,
+        priorKnowledge: input.priorKnowledge.trim() || undefined,
+        lessonMinutes: input.lessonMinutes ?? undefined,
         topic: input.topic.trim() || undefined,
         objective: input.objective.trim() || undefined,
         instructions: input.instructions.trim() || undefined,

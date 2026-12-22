@@ -48,7 +48,7 @@ class StudioCourseController {
                           @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions,
                           @Size(max = 100_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(30) Integer modules, @Min(1) @Max(30) Integer lessonsPerModule,
                           @Min(1) @Max(30) Integer activitiesPerLesson, @Valid @Size(min = 1, max = 30) List<@NotNull ModuleSizeRequest> moduleSizes,
-                          @Size(max = 12) List<@NotNull @Size(max = 16) String> activityTypes) {
+                          @Size(max = 12) List<@NotNull @Size(max = 16) String> activityTypes, @Size(max = 200) String title, @Size(max = 500) String priorKnowledge, @Min(5) @Max(180) Integer lessonMinutes) {
     }
 
     /** Quy mô một chương: số bài học, số bài tập mỗi bài học (mỗi cái 1 đến 30). */
@@ -190,6 +190,7 @@ class StudioCourseController {
     private StudioCourseService.CourseJob startOutline(CenterAccess.Context center, OutlineRequest r, List<StudioJobService.SourceFile> files) {
         List<AiGateway.ModuleSize> sizes = r.moduleSizes() == null ? null : r.moduleSizes().stream().map(m -> new AiGateway.ModuleSize(m.lessons(), m.activitiesPerLesson())).toList();
         return courses.requestOutline(center.centerId(), center.staffId(), new StudioCourseService.OutlineCommand(r.subject(), r.level(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(),
-                r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), files, r.modules(), r.lessonsPerModule(), r.activitiesPerLesson(), sizes, r.activityTypes()));
+                r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), files, r.modules(), r.lessonsPerModule(), r.activitiesPerLesson(), sizes, r.activityTypes(),
+                r.title(), r.priorKnowledge(), r.lessonMinutes()));
     }
 }

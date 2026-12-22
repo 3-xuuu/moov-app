@@ -613,6 +613,27 @@ class StudioCourseIT {
 
     // ── Dùng chung ────────────────────────────────────────────────────────────
 
+    @Test
+    void theCourseNameIsKeptAndTheOtherNotesReachTheAiAsInstructions() throws Exception {
+        Map<String, Object> request = outlineRequest("Animals", 1, 1, 2);
+        request.put("instructionLanguage", "vi");
+        request.put("title", "  Tiếng Anh cùng muông thú  ");
+        request.put("priorKnowledge", "Bảng chữ cái");
+        request.put("lessonMinutes", 30);
+        request.put("instructions", "Vui vẻ.");
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isAccepted())).get("id").asText());
+        assertThat(jdbc.queryForObject("SELECT params->>'instructions' FROM ai_studio_jobs WHERE id = ?", String.class, job))
+                .isEqualTo("Tên khoá: Tiếng Anh cùng muông thú\nHọc sinh đã biết, không dạy lại: Bảng chữ cái\nMỗi bài học khoảng 30 phút; chia lượng nội dung cho vừa.\nVui vẻ.");
+        processor.runOnce();
+        assertThat(jdbc.queryForObject("SELECT result->'outline'->>'title' FROM ai_studio_jobs WHERE id = ?", String.class, job)).isEqualTo("Tiếng Anh cùng muông thú");
+
+        // Ghép lại vượt 2000 ký tự thì báo ngay, không cắt ngầm và không tạo job.
+        request.put("instructions", "x".repeat(1950));
+        request.put("priorKnowledge", "y".repeat(400));
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_NOTES_TOO_LONG"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isEqualTo(1);
+    }
+
     private Map<String, Object> outlineRequest(String topic, int modules, int lessons, int activities) {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("topic", topic);
