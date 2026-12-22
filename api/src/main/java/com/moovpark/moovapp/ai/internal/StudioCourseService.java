@@ -78,7 +78,7 @@ class StudioCourseService {
      */
     record ExamCommand(UUID courseId, UUID moduleId, String title, Integer learnerAge, String instructionLanguage, String contentLanguage, String level, String topic, String objective, String instructions,
                        String sourceText, String sourceUrl, List<StudioJobService.SourceFile> files, int perAttempt, Integer bankFactor, Integer easyPercent, Integer mediumPercent, Integer hardPercent,
-                       List<String> activityTypes, int minutes, StudioDrafts.ExamRulesDraft rules, List<UUID> moduleIds) {
+                       List<String> activityTypes, int minutes, StudioDrafts.ExamRulesDraft rules, List<UUID> moduleIds, boolean certificate) {
     }
 
     /** Một bài tập của job cả khoá, KHÔNG kèm nội dung (xem ở khoá đã tạo): {@code module}, {@code lesson} là số thứ tự (từ 0) trong {@code structure}. */
@@ -455,7 +455,14 @@ class StudioCourseService {
     CourseJob requestExam(UUID centerId, UUID staffId, ExamCommand c) {
         requireAi();
         StudioDrafts.SourceCourse course = drafts.course(centerId, c.courseId()).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
-        int room = drafts.examRoom(centerId, c.courseId(), c.moduleId());
+        // Đề chứng chỉ: mỗi khoá một đề, luôn đặt ở cuối chương cuối và ra đề từ mọi chương có chữ, bất kể client chọn gì.
+        if (c.certificate() && drafts.hasCertExam(centerId, c.courseId())) {
+            throw new ApiException(HttpStatus.CONFLICT, "CERT_EXAM_EXISTS", "Khoá đã có đề chứng chỉ. Bỏ vai trò của đề cũ hoặc xoá nó trước khi tạo đề mới.");
+        }
+        UUID moduleId = c.certificate() && !course.modules().isEmpty() ? course.modules().getLast().id() : c.moduleId();
+        List<UUID> moduleIds = !c.certificate() ? c.moduleIds()
+                : course.modules().stream().filter(m -> !ExamChapterSource.of(m, CourseJobRunner.CHAPTER_SOURCE_MAX).isEmpty()).map(StudioDrafts.SourceModule::id).toList();
+        int room = drafts.examRoom(centerId, c.courseId(), moduleId);
         String title = StudioJobService.trimToNull(c.title(), 200);
         if (title == null || c.perAttempt() < 1 || c.perAttempt() > 100 || c.minutes() < 1 || c.minutes() > 300) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần tên đề, số câu mỗi lần thi từ 1 đến 100 và giờ làm bài từ 1 đến 300 phút.");
@@ -472,7 +479,7 @@ class StudioCourseService {
         }
         int[] mix = mix(c.easyPercent(), c.mediumPercent(), c.hardPercent());
         List<String> types = examTypes(c.activityTypes(), course.subject());
-        ArrayNode chapters = chapters(course, c.moduleIds());
+        ArrayNode chapters = chapters(course, moduleIds);
         if (chapters.isEmpty() && StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl())
                 && c.files().isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn, nguồn (chữ, link, file) hoặc chọn chương đã có bài.");
@@ -504,7 +511,7 @@ class StudioCourseService {
         params.put("objective", StudioJobService.trimToNull(c.objective(), 1000));
         params.put("instructions", StudioJobService.trimToNull(c.instructions(), 1000));
         ObjectNode exam = params.putObject("exam");
-        exam.put("moduleId", c.moduleId().toString()).put("title", title).put("minutes", c.minutes()).put("perAttempt", c.perAttempt()).put("bankFactor", factor);
+        exam.put("certificate", c.certificate()).put("moduleId", moduleId.toString()).put("title", title).put("minutes", c.minutes()).put("perAttempt", c.perAttempt()).put("bankFactor", factor);
         // Số câu mỗi độ khó trong ngân hàng và trong một lần bốc (cùng tỉ lệ; phần dư dồn vào nhóm vừa).
         ObjectNode draw = exam.putObject("draw");
         ObjectNode bank = exam.putObject("bank");
@@ -863,7 +870,8 @@ class StudioCourseService {
         // Ngân hàng vừa đúng số câu mỗi lần thi thì khỏi bốc: mỗi lần thi dùng mọi câu.
         boolean drawing = kept.size() > target;
         StudioDrafts.ExamRulesDraft rules = exam.path("rules").isObject() ? examRules(exam.path("rules"), target) : null;
-        return new StudioDrafts.ExamDraft(exam.path("title").asText(), exam.path("minutes").asInt(), rules, kept, drawing ? draw : Map.of(), null);
+        return new StudioDrafts.ExamDraft(exam.path("title").asText(), exam.path("minutes").asInt(), rules, kept, drawing ? draw : Map.of(), null,
+                exam.path("certificate").asBoolean(false) ? "CERT" : null);
     }
 
     /**

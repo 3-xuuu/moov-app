@@ -83,9 +83,9 @@ public class StudioDrafts {
 
     /**
      * Một bài học đề thi cần dựng ({@link #addExamLesson}): {@code drawPerTag} là luật bốc "lấy n câu từ nhóm", theo thứ tự thẻ; {@code drawAll} (loại trừ với {@code drawPerTag}) bốc n câu từ cả đề.
-     * Cả hai rỗng: mỗi lần thi dùng mọi câu.
+     * Cả hai rỗng: mỗi lần thi dùng mọi câu. {@code examRole} null là đề thường, {@code CERT} là đề chứng chỉ.
      */
-    public record ExamDraft(String title, int minutes, ExamRulesDraft rules, List<ExamQuestion> questions, Map<String, Integer> drawPerTag, Integer drawAll) {
+    public record ExamDraft(String title, int minutes, ExamRulesDraft rules, List<ExamQuestion> questions, Map<String, Integer> drawPerTag, Integer drawAll, String examRole) {
     }
 
     /** @param lessonId bài học đề vừa tạo; @param activities số câu đã lưu */
@@ -247,6 +247,13 @@ public class StudioDrafts {
     /** Kiểm luật thi như khi giáo viên lưu tay (400 {@code EXAM_CONFIG_INVALID}); không lưu gì. */
     public void validateExamRules(ExamRulesDraft rules) {
         CourseBuilder.checkExamRules(rules);
+    }
+
+    /** Khoá đã có đề chứng chỉ chưa (mỗi khoá một đề). Người gọi đã kiểm khoá thuộc trung tâm. */
+    @Transactional(readOnly = true)
+    public boolean hasCertExam(UUID centerId, UUID courseId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM lessons WHERE course_id = :course AND center_id = :center AND exam_role = 'CERT')")
+                .param("course", courseId).param("center", centerId).query(Boolean.class).single();
     }
 
     /**

@@ -8070,6 +8070,7 @@ export interface components {
             minutes?: number;
             rules?: components["schemas"]["ExamRulesRequest"];
             moduleIds?: string[];
+            certificate?: boolean;
         };
         ExamRulesRequest: {
             /** Format: int32 */

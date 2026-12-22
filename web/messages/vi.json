@@ -13,6 +13,8 @@
     }
   },
   "errors": {
+    "CERT_NOT_LAST": "Đề thi chứng chỉ phải là bài cuối khoá (chỉ dự án tốt nghiệp được đứng sau). Dời bài này lên trước đề.",
+    "CERT_EXAM_EXISTS": "Khoá đã có đề thi chứng chỉ. Xoá đề cũ hoặc bỏ vai trò của nó trước.",
     "REVENUE_RANGE_INVALID": "Chọn khoảng ngày từ năm 2000 và không sau hôm nay.",
     "REVENUE_RANGE_TOO_LONG": "Khoảng quá dài để xem theo ngày hay tháng. Hãy chọn nhóm lớn hơn.",
     "CERTIFICATE_IMAGE_TOO_LARGE": "Ảnh quá lớn: tối đa 2 MB và 4096 px mỗi cạnh.",
@@ -3977,7 +3979,6 @@
         },
         "exam": {
           "cert_max_attempts": "Đề chứng chỉ: số lần thi tối đa mặc định",
-          "cert_min_lessons_done": "Đề chứng chỉ: số bài học phải xong mặc định",
           "cert_pass_score": "Đề chứng chỉ: điểm đạt mặc định",
           "cert_wait_hours": "Đề chứng chỉ: giờ chờ giữa hai lần thi mặc định",
           "default_minutes": "Thời gian làm đề mặc định",
@@ -6097,7 +6098,7 @@
         },
         "limits": "Luật thi",
         "limitsHint": "Bật luật thi để đặt điều kiện đạt, số lần thi lại, giờ chờ, lúc cho xem đáp án. Không bật thì học sinh thi lại thoải mái, đáp án hiện sau khi nộp. Để trống ô \"Số lần tối đa\" là không giới hạn.",
-        "limitsHintCert": "Đề chứng chỉ không bật luật thì dùng mặc định của nền tảng (70 điểm, 3 lần, cách nhau 24 giờ, xong 16 bài, đã làm thi thử).",
+        "limitsHintCert": "Đề chứng chỉ luôn đòi học sinh xong mọi bài học và nộp mọi đề khác. Không bật luật thì dùng mặc định của nền tảng (70 điểm, 3 lần, cách nhau 24 giờ).",
         "pass": "Điểm đạt (%)",
         "attempts": "Số lần tối đa",
         "wait": "Giờ chờ giữa 2 lần",
@@ -7263,6 +7264,8 @@
       "wrongJob": "Công việc này không phải của màn tạo đề. Bạn có thể tạo đề mới bên dưới.",
       "restart": "Tạo đề khác",
       "about": {
+        "certificateHint": "Đề đặt ở cuối chương cuối và ra câu từ tất cả các chương. Học sinh phải xong mọi bài và nộp mọi đề khác mới thi được. AI chỉ soạn câu lý thuyết: phần thực hành (dự án) bạn thêm ở màn soạn đề.",
+        "certificate": "Đề thi chứng chỉ (bài cuối khoá)",
         "title": "Đề thi",
         "name": "Tên đề",
         "module": "Đặt đề ở chương",
@@ -7300,6 +7303,7 @@
         "types": "Loại câu"
       },
       "rules": {
+        "certificate": "Dùng luật mặc định của đề chứng chỉ. Sửa ở màn soạn đề sau khi tạo.",
         "title": "Đặt luật thi",
         "hint": "Điều kiện đạt, số lần thi lại, giờ chờ, đảo câu và lúc cho xem đáp án. Có thể sửa lại ở màn soạn đề.",
         "passMode": "Đạt khi",

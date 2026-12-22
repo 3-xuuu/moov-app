@@ -109,7 +109,7 @@ class ExamRulesIT {
     void aCertExamWithoutExplicitRulesGetsTheDefaultsFromTheSettings() throws Exception {
         examConfig(certLesson, "{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\"}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.rules.passScore").value(70)).andExpect(jsonPath("$.rules.maxAttempts").value(3)).andExpect(jsonPath("$.rules.waitHours").value(24))
-                .andExpect(jsonPath("$.rules.minLessonsDone").value(16)).andExpect(jsonPath("$.rules.requiresMock").value(true));
+                .andExpect(jsonPath("$.rules.minLessonsDone").doesNotExist()).andExpect(jsonPath("$.rules.requiresMock").value(false));
         // Setting đổi thì lần lưu SAU lấy giá trị mới (bản đã lưu giữ nguyên).
         jdbc.update("UPDATE platform_settings SET value = '80' WHERE key = 'exam.cert_pass_score'");
         examConfig(certLesson, "{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\"}").andExpect(jsonPath("$.rules.passScore").value(80));
@@ -140,18 +140,21 @@ class ExamRulesIT {
     }
 
     @Test
-    void theCertExamIsLockedUntilEnoughLessonsAreDoneAndAMockIsTaken() throws Exception {
-        configure("{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\",\"rules\":{\"passScore\":70,\"maxAttempts\":3,\"waitHours\":24,\"minLessonsDone\":2,\"requiresMock\":true}}");
-        // Chưa xong bài nào.
+    void theCertExamIsLockedUntilEveryLessonIsDoneAndEveryOtherExamIsTaken() throws Exception {
+        // Luật cũ còn trong bản xuất bản (2 bài, không cần thi thử) không nới được: đề chứng chỉ đòi xong cả khoá.
+        configure("{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\",\"rules\":{\"passScore\":70,\"maxAttempts\":3,\"waitHours\":24,\"minLessonsDone\":2,\"requiresMock\":false}}");
         start(certLesson).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("EXAM_LOCKED"));
         listed().andExpect(jsonPath("$[?(@.lessonId == '" + certLesson + "')].rules.lockedCode").value("EXAM_LOCKED"))
                 .andExpect(jsonPath("$[?(@.lessonId == '" + certLesson + "')].rules.role").value("CERT"));
-        // Xong 2 bài nhưng chưa thi thử.
+        // Còn một bài học chưa xong.
         for (int i = 0; i < 2; i++) {
             done(learnActivities.get(i));
         }
         start(certLesson).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("EXAM_LOCKED"));
-        // Thi thử (vai trò MOCK, không giới hạn): nộp xong thì chứng chỉ mở.
+        // Xong cả 3 bài nhưng đề thi thử chưa làm.
+        done(learnActivities.get(2));
+        start(certLesson).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("EXAM_LOCKED"));
+        // Nộp nốt đề thi thử thì đề chứng chỉ mở.
         UUID mock = UUID.fromString(body(start(mockLesson).andExpect(status().isOk())).get("attemptId").asText());
         submit(mock).andExpect(status().isOk());
         listed().andExpect(jsonPath("$[?(@.lessonId == '" + certLesson + "')].rules.lockedCode").value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())));
@@ -159,8 +162,30 @@ class ExamRulesIT {
     }
 
     @Test
+    void theCertExamMustBeTheOnlyOneAndTheLastLessonOfTheCourse() throws Exception {
+        configure("{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\"}");
+        UUID module = jdbc.queryForObject("SELECT module_id FROM lessons WHERE id = ?", UUID.class, certLesson);
+        // Bài thêm sau đề chứng chỉ được xếp TRƯỚC nó, nên vẫn xuất bản được.
+        UUID extra = lessonIn(module, "Bài thêm", "STANDARD");
+        activity(extra, "MCQ", MCQ, null, 1);
+        assertThat(jdbc.queryForObject("SELECT id FROM lessons WHERE module_id = ? ORDER BY position DESC LIMIT 1", UUID.class, module)).isEqualTo(certLesson);
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        // Đề chứng chỉ thứ hai (đặt vai trò tay): không xuất bản được.
+        examConfig(mockLesson, "{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\"}").andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERT_EXAM_EXISTS"));
+        examConfig(mockLesson, "{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"MOCK\"}").andExpect(status().isOk());
+        // Chương mới sau đề chứng chỉ: bị chặn, kèm tên bài đứng sau.
+        UUID later = UUID.fromString(body(staff(post(base("/modules")), Map.of("title", "Chặng 2")).andExpect(status().isCreated())).at("/modules/1/id").asText());
+        UUID after = lessonIn(later, "Bài sau đề", "STANDARD");
+        activity(after, "MCQ", MCQ, null, 1);
+        staff(post(base("/publish")), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERT_NOT_LAST"))
+                .andExpect(jsonPath("$.details.chapter").value("Bài sau đề"));
+    }
+
+    @Test
     void attemptsAreLimitedSpacedApartAndTheBestOneCountsAndAPartlyDoneAttemptCanBeResumed() throws Exception {
         configure("{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\",\"rules\":{\"passScore\":70,\"maxAttempts\":2,\"waitHours\":24,\"requiresMock\":false}}");
+        finishTheCourse();
         // Lần 1: sai cả hai câu, 0 điểm. Đang làm dở thì mở lại được (không bị chặn bởi luật).
         UUID first = UUID.fromString(body(start(certLesson).andExpect(status().isOk())).get("attemptId").asText());
         UUID again = UUID.fromString(body(start(certLesson).andExpect(status().isOk())).get("attemptId").asText());
@@ -186,6 +211,7 @@ class ExamRulesIT {
     @Test
     void theRulesAreFrozenInThePublishedVersionAndAnExamWithoutARoleIsNotLimited() throws Exception {
         configure("{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\",\"rules\":{\"passScore\":70,\"maxAttempts\":1,\"waitHours\":0,\"requiresMock\":false}}");
+        finishTheCourse();
         // Sửa luật SAU khi xuất bản mà chưa xuất bản lại: học sinh vẫn thấy luật của bản đã xuất bản.
         examConfig(certLesson, "{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\",\"rules\":{\"passScore\":70,\"maxAttempts\":9,\"waitHours\":0,\"requiresMock\":false}}").andExpect(status().isOk());
         UUID first = UUID.fromString(body(start(certLesson).andExpect(status().isOk())).get("attemptId").asText());
@@ -346,7 +372,14 @@ class ExamRulesIT {
 
     private UUID lessonIn(UUID module, String title, String kind) throws Exception {
         staff(post(base("/modules/" + module + "/lessons")), Map.of("title", title, "kind", kind)).andExpect(status().isCreated());
-        return jdbc.queryForObject("SELECT id FROM lessons WHERE module_id = ? ORDER BY position DESC LIMIT 1", UUID.class, module);
+        // Theo tên: bài thêm vào chương đã có đề chứng chỉ không nằm cuối (đề xuống cuối).
+        return jdbc.queryForObject("SELECT id FROM lessons WHERE module_id = ? AND title = ?", UUID.class, module, title);
+    }
+
+    /** Đủ điều kiện thi chứng chỉ: xong mọi bài học và nộp đề thi thử. */
+    private void finishTheCourse() throws Exception {
+        learnActivities.forEach(this::done);
+        submit(UUID.fromString(body(start(mockLesson).andExpect(status().isOk())).get("attemptId").asText())).andExpect(status().isOk());
     }
 
     private void done(UUID activityId) {

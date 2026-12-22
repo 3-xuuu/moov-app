@@ -348,12 +348,12 @@ class LearningService {
      * Số bài học THƯỜNG (không phải đề thi) em đã làm hết mọi bài tập, theo bản xuất bản mới nhất: điều kiện mở thi chứng chỉ (K5a, "xong ít nhất 16/20 bài"). Đề thi, thử thách chặng và
      * thi thử đều là bài học EXAM nên không tính.
      */
-    int lessonsDone(UUID studentId, UUID centerId, PublishedCourses.Outline outline) {
+    int lessonsDone(UUID studentId, UUID centerId, PublishedCourses.Outline outline, boolean withCapstone) {
         Set<UUID> done = doneActivities(studentId, centerId, outline.courseId());
         int count = 0;
         for (PublishedCourses.ModuleOutline module : outline.modules()) {
             for (PublishedCourses.LessonOutline lesson : module.lessons()) {
-                if (!"EXAM".equals(lesson.kind()) && !lesson.activities().isEmpty() && lesson.activities().stream().allMatch(a -> done.contains(a.id()))) {
+                if (!"EXAM".equals(lesson.kind()) && (withCapstone || !lesson.capstone()) && !lesson.activities().isEmpty() && lesson.activities().stream().allMatch(a -> done.contains(a.id()))) {
                     count++;
                 }
             }

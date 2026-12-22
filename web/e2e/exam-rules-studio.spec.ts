@@ -38,7 +38,8 @@ test('giáo viên đặt vai trò thi chứng chỉ, luật thi và luật bốc
   const url = `${origin}/api/admin/courses/${course.id}/lessons/${lessonId}/exam-config`;
   let config = await (await page.request.get(url)).json();
   expect(config.role).toBe('CERT');
-  expect(config.rules).toMatchObject({ passScore: 70, maxAttempts: 3, waitHours: 24, minLessonsDone: 16, requiresMock: true });
+  // Đề chứng chỉ luôn đòi xong cả khoá (server kiểm), nên luật không mang mức bài hay thi thử.
+  expect(config.rules).toMatchObject({ passScore: 70, maxAttempts: 3, waitHours: 24, minLessonsDone: null, requiresMock: false });
   expect(config.draw.rules).toEqual([{ tag: 'de', count: 2 }]);
   expect(Object.keys(config.draw.tags)).toHaveLength(3);
 

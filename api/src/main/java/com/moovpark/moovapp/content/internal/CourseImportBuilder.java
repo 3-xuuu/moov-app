@@ -106,7 +106,13 @@ class CourseImportBuilder {
     @Transactional
     Added addLesson(UUID centerId, UUID courseId, UUID moduleId, CourseImports.LessonImport lesson) {
         tree.lockCourse(centerId, courseId);
+        // Kiểm lại dưới khoá khoá học: job AI kiểm lúc xếp việc, giữa đó có thể đã có đề chứng chỉ khác (job thứ hai, hay giáo viên tự đặt vai trò).
+        if ("CERT".equals(lesson.examRole())
+                && jdbc.sql("SELECT EXISTS (SELECT 1 FROM lessons WHERE course_id = :course AND exam_role = 'CERT')").param("course", courseId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "CERT_EXAM_EXISTS", "Khoá đã có đề chứng chỉ.");
+        }
         Added added = lesson(centerId, courseId, moduleId, lesson, null);
+        tree.placeByCert(moduleId, added.lessonId());
         tree.touch(courseId);
         return added;
     }

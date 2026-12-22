@@ -38,7 +38,8 @@ class CourseOverviewsTest {
         CourseOverviews.IntroStats stats = CourseOverviews.stats(outline);
         assertEquals(5, stats.lessonsTotal());
         assertEquals(List.of("A", "C"), stats.projects());
-        assertEquals(19, stats.minLessons());
+        // Đề chứng chỉ đòi xong mọi bài học thường (A, B, C), không theo minLessonsDone của luật.
+        assertEquals(3, stats.minLessons());
         assertEquals(70, stats.passScore());
         assertEquals(3, stats.maxAttempts());
         assertEquals(24, stats.waitHours());

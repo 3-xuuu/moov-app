@@ -100,8 +100,9 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
         passScore: passScore ?? 70,
         maxAttempts: maxAttempts ?? undefined,
         waitHours,
-        minLessonsDone: role === '' ? undefined : (minLessonsDone ?? undefined),
-        requiresMock: role === '' ? false : needMock,
+        // Đề chứng chỉ luôn đòi xong cả khoá (server tự kiểm), không có hai ô này.
+        minLessonsDone: role === '' || role === 'CERT' ? undefined : (minLessonsDone ?? undefined),
+        requiresMock: role === '' || role === 'CERT' ? false : needMock,
         passMode,
         passCount: passMode === 'CORRECT_COUNT' ? (count ?? undefined) : undefined,
         shuffleQuestions,
@@ -174,7 +175,7 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
                 )}
                 <label className="flex flex-col gap-1 text-sm">{t('attempts')}<input inputMode="numeric" maxLength={2} value={attempts} onChange={(e) => setAttempts(e.target.value)} placeholder={t('unlimited')} className={inputClass} /></label>
                 <label className="flex flex-col gap-1 text-sm">{t('wait')}<input inputMode="numeric" maxLength={3} value={wait} onChange={(e) => setWait(e.target.value)} className={inputClass} /></label>
-                {role !== '' ? <label className="flex flex-col gap-1 text-sm">{t('minDone')}<input inputMode="numeric" maxLength={3} value={minDone} onChange={(e) => setMinDone(e.target.value)} placeholder={t('none')} className={inputClass} /></label> : null}
+                {role !== '' && role !== 'CERT' ? <label className="flex flex-col gap-1 text-sm">{t('minDone')}<input inputMode="numeric" maxLength={3} value={minDone} onChange={(e) => setMinDone(e.target.value)} placeholder={t('none')} className={inputClass} /></label> : null}
               </div>
               <div className="flex flex-wrap gap-x-6 gap-y-3">
                 <label className="flex flex-col gap-1 text-sm">{t('showAnswers')}
@@ -197,7 +198,7 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
                   <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} className="size-5 accent-[var(--accent)]" />
                   {t('shuffleOptions')}
                 </label>
-                {role !== '' ? (
+                {role !== '' && role !== 'CERT' ? (
                   <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
                     <input type="checkbox" checked={needMock} onChange={(e) => setNeedMock(e.target.checked)} className="size-5 accent-[var(--accent)]" />
                     {t('needMock')}

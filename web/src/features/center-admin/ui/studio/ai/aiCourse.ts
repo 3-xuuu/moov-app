@@ -177,6 +177,7 @@ export type ExamInput = {
   moduleId: string;
   /** Chương lấy nội dung để hỏi; rỗng là chỉ dùng chủ đề và nguồn đã nhập. */
   moduleIds: string[];
+  certificate: boolean;
   title: string;
   topic: string;
   instructions: string;
@@ -205,6 +206,7 @@ export function useStartExam() {
         courseId: input.courseId,
         moduleId: input.moduleId,
         moduleIds: input.moduleIds.length ? input.moduleIds : undefined,
+        certificate: input.certificate || undefined,
         title: input.title.trim(),
         topic: input.topic.trim() || undefined,
         instructions: input.instructions.trim() || undefined,

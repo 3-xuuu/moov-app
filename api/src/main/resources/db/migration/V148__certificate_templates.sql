@@ -27,3 +27,17 @@ COMMENT ON COLUMN certificates.template IS 'Mẫu chụp lúc cấp (kèm key lo
 
 -- Dựng PDF giải mã tới ba ảnh: hạn mức mỗi học sinh (tải) và mỗi trung tâm (xem thử).
 INSERT INTO platform_settings (key, value) VALUES ('certificate.pdfs_per_hour', '60');
+
+-- Đề chứng chỉ là bài cuối khoá (chủ dự án chốt 22/12): mở khi em xong mọi bài học và nộp mọi đề khác, nên mức "16 bài" không còn dùng.
+DELETE FROM platform_settings WHERE key = 'exam.cert_min_lessons_done';
+
+-- Chữ điều kiện nhận chứng chỉ đã seed ở V141: chỉ đổi đúng hai tiêu đề cũ, chữ giáo viên đã sửa giữ nguyên.
+UPDATE courses SET overview = replace(replace(overview::text,
+        'Hoàn thành ≥ {minLessons}/{lessonsTotal} bài', 'Hoàn thành cả {minLessons} bài học'),
+        'Làm ít nhất 1 bài thi thử', 'Làm hết các bài thi trước đó')::jsonb
+ WHERE overview::text LIKE '%{minLessons}/{lessonsTotal}%' OR overview::text LIKE '%Làm ít nhất 1 bài thi thử%';
+
+UPDATE course_texts SET overview = replace(replace(overview::text,
+        'Finish at least {minLessons} of {lessonsTotal} lessons', 'Finish all {minLessons} lessons'),
+        'Take at least 1 mock exam', 'Take every earlier exam')::jsonb
+ WHERE overview::text LIKE '%Finish at least {minLessons} of%' OR overview::text LIKE '%Take at least 1 mock exam%';

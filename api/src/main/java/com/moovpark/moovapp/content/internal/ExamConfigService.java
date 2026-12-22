@@ -290,8 +290,7 @@ class ExamConfigService {
         if (!"CERT".equals(config.role()) || config.rules() != null) {
             return config;
         }
-        ExamRuleSet rules = new ExamRuleSet(settings.getInt("exam.cert_pass_score"), settings.getInt("exam.cert_max_attempts"), settings.getInt("exam.cert_wait_hours"),
-                settings.getInt("exam.cert_min_lessons_done"), true);
+        ExamRuleSet rules = new ExamRuleSet(settings.getInt("exam.cert_pass_score"), settings.getInt("exam.cert_max_attempts"), settings.getInt("exam.cert_wait_hours"), null, false);
         return new Config(config.sections(), config.scoreScale(), config.scoreTable(), config.role(), rules, config.draw());
     }
 

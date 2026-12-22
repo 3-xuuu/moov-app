@@ -268,6 +268,33 @@ class StudioExamIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
     }
 
+    @Test
+    void aCertificateExamUsesEveryChapterGoesLastAndIsTheOnlyOne() throws Exception {
+        UUID second = addModule(ownerA, "a", course, "Unit 2");
+        addMcq(module, "What says meow?", "Cat");
+        addMcq(second, "What says woof?", "Dog");
+        Map<String, Object> request = examRequest();
+        request.remove("topic");
+        // Client chọn chương đầu và một chương: server vẫn đặt cuối khoá và lấy chữ của mọi chương.
+        request.put("moduleIds", List.of(module));
+        request.put("certificate", true);
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isAccepted())).get("id").asText());
+        assertThat(jdbc.queryForObject("SELECT jsonb_array_length(params -> 'exam' -> 'chapters') FROM ai_studio_jobs WHERE id = ?", Integer.class, job)).isEqualTo(2);
+        assertThat(processor.runOnce()).isTrue();
+        // Job thứ hai xếp được khi job đầu chưa áp dụng; áp dụng sau đề đầu thì bị từ chối.
+        UUID again = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isAccepted())).get("id").asText());
+        assertThat(processor.runOnce()).isTrue();
+        UUID lesson = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated())).get("lessonId").asText());
+        assertThat(jdbc.queryForObject("SELECT module_id FROM lessons WHERE id = ?", UUID.class, lesson)).isEqualTo(second);
+        assertThat(jdbc.queryForObject("SELECT exam_role FROM lessons WHERE id = ?", String.class, lesson)).isEqualTo("CERT");
+        getAs(ownerA, "a", "/api/admin/courses/" + course + "/lessons/" + lesson + "/exam-config").andExpect(jsonPath("$.rules.passScore").value(70))
+                .andExpect(jsonPath("$.rules.maxAttempts").value(3)).andExpect(jsonPath("$.rules.waitHours").value(24));
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + again + "/apply", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERT_EXAM_EXISTS"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM lessons WHERE exam_role = 'CERT'", Long.class)).isEqualTo(1);
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/publish", Map.of()).andExpect(status().isOk());
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERT_EXAM_EXISTS"));
+    }
+
     /** Thêm một chương và trả id của nó (chương mới nằm cuối). */
     private UUID addModule(Cookie by, String suffix, UUID target, String title) throws Exception {
         JsonNode tree = body(postAs(by, suffix, "/api/admin/courses/" + target + "/modules", Map.of("title", title)).andExpect(status().isCreated()));

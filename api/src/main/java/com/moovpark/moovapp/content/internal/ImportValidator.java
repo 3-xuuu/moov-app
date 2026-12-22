@@ -176,10 +176,19 @@ class ImportValidator {
                     lessonsWithActivities += "STANDARD".equals(l.kind()) && !l.activities().isEmpty() ? 1 : 0;
                 }
             }
+            boolean cert = false;
             for (int i = 0; i < modules.size(); i++) {
                 ModuleImport m = modules.get(i);
                 for (int j = 0; j < (m == null ? 0 : m.lessons().size()); j++) {
                     LessonImport l = m.lessons().get(j);
+                    if (l != null && cert && !l.capstone()) {
+                        err("modules[" + i + "].lessons[" + j + "]", "CERT_NOT_LAST", "Đề chứng chỉ phải là bài cuối của khoá: sau nó chỉ được có dự án tốt nghiệp.");
+                    }
+                    boolean isCert = l != null && "CERT".equals(l.examRole());
+                    if (isCert && cert) {
+                        err("modules[" + i + "].lessons[" + j + "].examRole", "CERT_EXAM_EXISTS", "Mỗi khoá chỉ có một đề chứng chỉ.");
+                    }
+                    cert |= isCert;
                     StudioDrafts.ExamRulesDraft rules = l == null || l.exam() == null ? null : l.exam().rules();
                     if (rules == null) {
                         continue;

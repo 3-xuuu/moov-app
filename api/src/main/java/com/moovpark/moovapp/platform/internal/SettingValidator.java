@@ -238,7 +238,6 @@ final class SettingValidator {
             case "capstone.submits_per_hour" -> integer(key, value, 1, 1_000);
             case "exam.cert_max_attempts" -> integer(key, value, 1, 20);
             case "exam.cert_wait_hours" -> integer(key, value, 0, 720);
-            case "exam.cert_min_lessons_done" -> integer(key, value, 0, 200);
             case "learning.attempts_per_hour" -> integer(key, value, 1, 100_000);
             // Trần thời gian của một lần nộp: tối thiểu 1 giây, tối đa 1 giờ (client đo nên không tin được).
             case "learning.max_active_ms" -> integer(key, value, 1_000, 3_600_000);

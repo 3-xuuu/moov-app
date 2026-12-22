@@ -97,7 +97,7 @@ class CourseImportBuilderIT {
         assertThat(jdbc.queryForObject("SELECT exam_role FROM lessons WHERE course_id = ? AND title = 'Thi thử'", String.class, courseId)).isEqualTo("MOCK");
         // Thứ tự hiển thị theo bản nháp.
         assertThat(jdbc.queryForList("SELECT title FROM lessons WHERE course_id = ? ORDER BY (SELECT position FROM course_modules m WHERE m.id = module_id), position", String.class, courseId))
-                .containsExactly("B01", "Thử thách chặng 1", "Thi chứng chỉ", "Thi thử", "Dự án tốt nghiệp");
+                .containsExactly("B01", "Thử thách chặng 1", "Thi thử", "Thi chứng chỉ", "Dự án tốt nghiệp");
     }
 
     @Test
@@ -126,7 +126,7 @@ class CourseImportBuilderIT {
     @Test
     void thePublishRulesRunAtTheEndSoAMismatchShowsAtImportTime() throws Exception {
         // Qua được từng bước tạo, nhưng đề CERT có giờ theo phần mà một câu không thuộc phần nào: chỉ luật xuất bản bắt được.
-        CourseImports.Draft broken = withLesson(1, 0, l -> {
+        CourseImports.Draft broken = withLesson(1, 1, l -> {
             List<CourseImports.ActivityImport> acts = new java.util.ArrayList<>(l.activities());
             StudioDrafts.ActivityDraft first = acts.get(0).activity();
             acts.set(0, new CourseImports.ActivityImport(new StudioDrafts.ActivityDraft(first.type(), first.title(), first.points(), null, first.hintEnabled(), first.content()), acts.get(0).tag(), null));
@@ -139,7 +139,7 @@ class CourseImportBuilderIT {
 
     @Test
     void aProjectActivityInANonCertExamIsRejectedByTheStudioRulesAndLeavesNothing() throws Exception {
-        CourseImports.Draft broken = withLesson(1, 0, l -> new CourseImports.LessonImport(l.title(), l.kind(), l.timeLimitMinutes(), l.plan(), "MOCK", l.capstone(), l.teacherNote(), l.exam(), l.activities()));
+        CourseImports.Draft broken = withLesson(1, 1, l -> new CourseImports.LessonImport(l.title(), l.kind(), l.timeLimitMinutes(), l.plan(), "MOCK", l.capstone(), l.teacherNote(), l.exam(), l.activities()));
 
         assertThatThrownBy(() -> builder.build(centerA, staff, broken, rows())).isInstanceOf(ApiException.class).extracting(e -> ((ApiException) e).code()).isEqualTo("ACTIVITY_INVALID");
         assertThatThrownBy(() -> builder.build(centerA, staff, broken, rows())).hasMessageContaining("Chương \"Chặng 5\"").hasMessageContaining("bài học \"Thi chứng chỉ\"");

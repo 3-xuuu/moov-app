@@ -461,9 +461,25 @@ class CourseTreeService {
     @Transactional
     CourseTree addLesson(UUID centerId, UUID courseId, UUID moduleId, String title, String kind, Integer timeLimitMinutes) {
         lockCourse(centerId, courseId);
-        insertLesson(centerId, courseId, moduleId, title, kind, timeLimitMinutes);
+        placeByCert(moduleId, insertLesson(centerId, courseId, moduleId, title, kind, timeLimitMinutes));
         touch(courseId);
         return load(centerId, courseId);
+    }
+
+    /**
+     * Giữ thứ tự cuối khoá khi thêm bài vào chương (đề AI, bài thêm tay): bài mới chen TRƯỚC đề chứng chỉ, đề chứng chỉ mới chen TRƯỚC dự án tốt nghiệp. Không thì lần xuất bản kế bị
+     * {@code CERT_NOT_LAST}. Vị trí là UNIQUE hoãn kiểm nên dời trong một transaction là đủ.
+     */
+    void placeByCert(UUID moduleId, UUID added) {
+        jdbc.sql("""
+                        SELECT min(o.position) FROM lessons o JOIN lessons a ON a.module_id = o.module_id
+                         WHERE a.id = :added AND o.module_id = :module AND o.id <> a.id AND o.position < a.position
+                           AND CASE WHEN a.exam_role = 'CERT' THEN o.capstone ELSE o.exam_role = 'CERT' END""")
+                .param("added", added).param("module", moduleId).query(Integer.class).optional().ifPresent(anchor -> {
+                    jdbc.sql("UPDATE lessons SET position = position + 1 WHERE module_id = :module AND position >= :anchor AND id <> :added")
+                            .param("module", moduleId).param("anchor", anchor).param("added", added).update();
+                    jdbc.sql("UPDATE lessons SET position = :anchor WHERE id = :added").param("anchor", anchor).param("added", added).update();
+                });
     }
 
     /** Như {@link #insertModule} cho bài học: không đọc lại cây, không {@code touch}, người gọi đã khoá khoá học. @return id bài học mới */

@@ -13,6 +13,8 @@
     }
   },
   "errors": {
+    "CERT_NOT_LAST": "The certificate exam must be the last lesson of the course (only the graduation project may follow). Move this lesson above the exam.",
+    "CERT_EXAM_EXISTS": "This course already has a certificate exam. Delete it or remove its role first.",
     "REVENUE_RANGE_INVALID": "Choose dates from the year 2000 onwards and not after today.",
     "REVENUE_RANGE_TOO_LONG": "This period is too long to group by day or month. Choose a larger group.",
     "CERTIFICATE_IMAGE_TOO_LARGE": "Image too large: 2 MB and 4096 px per side at most.",
@@ -3977,7 +3979,6 @@
         },
         "exam": {
           "cert_max_attempts": "Certificate exam: default max attempts",
-          "cert_min_lessons_done": "Certificate exam: default lessons to finish first",
           "cert_pass_score": "Certificate exam: default passing score",
           "cert_wait_hours": "Certificate exam: default wait between attempts",
           "default_minutes": "Default exam time",
@@ -6097,7 +6098,7 @@
         },
         "limits": "Exam rules",
         "limitsHint": "Turn on exam rules to set the pass condition, retakes, waiting time and when answers are shown. Off means students can retake freely and see answers after submitting. Leave \"Max attempts\" empty for unlimited.",
-        "limitsHintCert": "A certificate exam without rules uses the platform defaults (70 points, 3 attempts, 24 hours apart, 16 lessons done, a mock taken).",
+        "limitsHintCert": "The certificate exam always requires every lesson and every other exam first. Without rules it uses the platform defaults (70 points, 3 attempts, 24 hours apart).",
         "pass": "Pass score (%)",
         "attempts": "Max attempts",
         "wait": "Hours between attempts",
@@ -7263,6 +7264,8 @@
       "wrongJob": "This job does not belong to the exam screen. You can create a new exam below.",
       "restart": "Create another exam",
       "about": {
+        "certificateHint": "The exam goes at the end of the last chapter and asks about every chapter. Students must finish all lessons and take every other exam first. AI writes theory questions only: add the practical (project) part on the exam screen.",
+        "certificate": "Certificate exam (last lesson of the course)",
         "title": "Exam",
         "name": "Exam name",
         "module": "Put the exam in chapter",
@@ -7300,6 +7303,7 @@
         "types": "Question types"
       },
       "rules": {
+        "certificate": "Uses the default certificate exam rules. Change them on the exam screen after creating it.",
         "title": "Set exam rules",
         "hint": "Pass condition, retakes, waiting time, shuffling and when answers are shown. You can change them later in the exam editor.",
         "passMode": "Pass when",

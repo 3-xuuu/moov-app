@@ -335,7 +335,8 @@ class CertificateIT {
 
     private UUID lessonIn(UUID module, String title, String kind) throws Exception {
         staff(post(base("/modules/" + module + "/lessons")), Map.of("title", title, "kind", kind)).andExpect(status().isCreated());
-        return jdbc.queryForObject("SELECT id FROM lessons WHERE module_id = ? ORDER BY position DESC LIMIT 1", UUID.class, module);
+        // Theo tên: bài thêm vào chương đã có đề chứng chỉ không nằm cuối (đề xuống cuối).
+        return jdbc.queryForObject("SELECT id FROM lessons WHERE module_id = ? AND title = ?", UUID.class, module, title);
     }
 
     private UUID activity(UUID lessonId, String type, String contentJson) throws Exception {

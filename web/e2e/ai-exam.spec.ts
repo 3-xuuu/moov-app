@@ -1,6 +1,33 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { resetRateLimits, setSetting, settingValue } from './devDb';
 import { adminUrl, ownerOfNewCenter } from './helpers';
+
+/** Thêm một chương; có {@code question} thì kèm một bài học có một câu trắc nghiệm (chương có chữ để ra đề). Trả id chương. */
+async function addChapter(page: Page, origin: string, course: string, title: string, question: string | null) {
+  const headers = { Origin: origin };
+  const response = await page.request.post(`${origin}/api/admin/courses/${course}/modules`, { headers, data: { title } });
+  expect(response.ok()).toBeTruthy();
+  const chapter = ((await response.json()).modules as { id: string; title: string }[]).find((m) => m.title === title)!.id;
+  if (!question) return chapter;
+  const added = await page.request.post(`${origin}/api/admin/courses/${course}/modules/${chapter}/lessons`, { headers, data: { title: `Bài của ${title}`, kind: 'STANDARD' } });
+  expect(added.ok()).toBeTruthy();
+  const modules = (await added.json()).modules as { id: string; lessons: { id: string }[] }[];
+  const lesson = modules.find((m) => m.id === chapter)!.lessons[0].id;
+  const activity = await page.request.post(`${origin}/api/admin/courses/${course}/lessons/${lesson}/activities`, {
+    headers,
+    data: {
+      type: 'MCQ',
+      title: 'Câu hỏi',
+      content: {
+        prompt: [{ type: 'TEXT', markdown: question }],
+        options: [{ id: 'a', text: 'Đúng', correct: true }, { id: 'b', text: 'Sai', correct: false }],
+        multiple: false,
+      },
+    },
+  });
+  expect(activity.ok()).toBeTruthy();
+  return chapter;
+}
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -111,34 +138,9 @@ test('AI tạo đề từ nhiều chương: chọn chương có bài, chương t
     expect(created.ok()).toBeTruthy();
     const course = (await created.json()).id as string;
 
-    async function addChapter(title: string, question: string | null) {
-      const response = await page.request.post(`${origin}/api/admin/courses/${course}/modules`, { headers, data: { title } });
-      expect(response.ok()).toBeTruthy();
-      const chapter = ((await response.json()).modules as { id: string; title: string }[]).find((m) => m.title === title)!.id;
-      if (!question) return chapter;
-      const added = await page.request.post(`${origin}/api/admin/courses/${course}/modules/${chapter}/lessons`, { headers, data: { title: `Bài của ${title}`, kind: 'STANDARD' } });
-      expect(added.ok()).toBeTruthy();
-      const modules = (await added.json()).modules as { id: string; lessons: { id: string }[] }[];
-      const lesson = modules.find((m) => m.id === chapter)!.lessons[0].id;
-      const activity = await page.request.post(`${origin}/api/admin/courses/${course}/lessons/${lesson}/activities`, {
-        headers,
-        data: {
-          type: 'MCQ',
-          title: 'Câu hỏi',
-          content: {
-            prompt: [{ type: 'TEXT', markdown: question }],
-            options: [{ id: 'a', text: 'Đúng', correct: true }, { id: 'b', text: 'Sai', correct: false }],
-            multiple: false,
-          },
-        },
-      });
-      expect(activity.ok()).toBeTruthy();
-      return chapter;
-    }
-
-    const first = await addChapter('Con vật', 'Con nào kêu meo?');
-    const second = await addChapter('Hành tinh', 'Hành tinh nào màu đỏ?');
-    await addChapter('Chương chưa soạn', null);
+    const first = await addChapter(page, origin, course, 'Con vật', 'Con nào kêu meo?');
+    const second = await addChapter(page, origin, course, 'Hành tinh', 'Hành tinh nào màu đỏ?');
+    await addChapter(page, origin, course, 'Chương chưa soạn', null);
     await page.goto(adminUrl(center.slug, `/courses/${course}/ai-exam`));
 
     await expect(page.getByRole('checkbox', { name: /Chương chưa soạn/ })).toBeDisabled();
@@ -155,6 +157,57 @@ test('AI tạo đề từ nhiều chương: chọn chương có bài, chương t
     expect(body.moduleIds).toEqual([first, second]);
     expect(body.moduleId).toBe(second);
     await expect(page.getByRole('button', { name: 'Tạo đề', exact: true })).toBeVisible({ timeout: 90_000 });
+  } finally {
+    setSetting('ai.enabled', enabled);
+  }
+});
+
+test('AI tạo đề chứng chỉ: lấy mọi chương, đặt cuối khoá, mỗi khoá một đề', async ({ page }) => {
+  const enabled = settingValue('ai.enabled');
+  setSetting('ai.enabled', 'true');
+  try {
+    const center = await ownerOfNewCenter(page);
+    const origin = new URL(page.url()).origin;
+    const headers = { Origin: origin };
+    const created = await page.request.post(`${origin}/api/admin/courses`, { headers, data: { title: 'Khoá có chứng chỉ' } });
+    expect(created.ok()).toBeTruthy();
+    const course = (await created.json()).id as string;
+    const first = await addChapter(page, origin, course, 'Con vật', 'Con nào kêu meo?');
+    const second = await addChapter(page, origin, course, 'Hành tinh', 'Hành tinh nào màu đỏ?');
+    await page.goto(adminUrl(center.slug, `/courses/${course}/ai-exam`));
+
+    await page.getByRole('checkbox', { name: 'Đề thi chứng chỉ (bài cuối khoá)' }).check();
+    for (const name of ['Con vật', 'Hành tinh']) {
+      await expect(page.getByRole('checkbox', { name })).toBeChecked();
+      await expect(page.getByRole('checkbox', { name })).toBeDisabled();
+    }
+    await expect(page.getByLabel('Đặt đề ở chương')).toHaveValue(second);
+    await expect(page.getByRole('combobox', { name: 'Đạt khi' })).toHaveCount(0);
+
+    await page.getByRole('textbox', { name: 'Tên đề' }).fill('Thi chứng chỉ');
+    await page.getByRole('spinbutton', { name: 'Số câu mỗi lần thi' }).fill('4');
+    const sent = page.waitForRequest((request) => request.url().endsWith('/api/admin/ai/exam') && request.method() === 'POST');
+    await page.getByRole('button', { name: 'AI soạn đề' }).click();
+    const body = (await sent).postDataJSON() as { certificate: boolean; moduleIds: string[]; rules?: unknown };
+    expect(body.certificate).toBe(true);
+    expect(body.moduleIds).toEqual([first, second]);
+    expect(body.rules).toBeUndefined();
+    const create = page.getByRole('button', { name: 'Tạo đề', exact: true });
+    await expect(create).toBeVisible({ timeout: 90_000 });
+    await create.click();
+    await expect(page).toHaveURL(new RegExp(`/courses/${course}/exams/[0-9a-f-]{36}$`), { timeout: 30_000 });
+
+    const lessonId = page.url().split('/').at(-1)!;
+    const config = await (await page.request.get(`${origin}/api/admin/courses/${course}/lessons/${lessonId}/exam-config`, { headers })).json();
+    expect(config.role).toBe('CERT');
+
+    // Tạo đề chứng chỉ thứ hai: bị từ chối kèm câu giải thích.
+    await page.goto(adminUrl(center.slug, `/courses/${course}/ai-exam`));
+    await page.getByRole('checkbox', { name: 'Đề thi chứng chỉ (bài cuối khoá)' }).check();
+    await page.getByRole('textbox', { name: 'Tên đề' }).fill('Đề nữa');
+    await page.getByRole('spinbutton', { name: 'Số câu mỗi lần thi' }).fill('4');
+    await page.getByRole('button', { name: 'AI soạn đề' }).click();
+    await expect(page.getByText('Khoá đã có đề thi chứng chỉ.')).toBeVisible();
   } finally {
     setSetting('ai.enabled', enabled);
   }

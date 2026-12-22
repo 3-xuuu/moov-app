@@ -88,6 +88,7 @@ class CoursePublishService {
         Map<UUID, ExamConfigService.Config> examConfigs = loadExamConfigs(courseId);
         checkExamConfigs(draft, examConfigs);
         java.util.Set<UUID> capstones = loadCapstones(draft);
+        checkCertLast(draft, examConfigs, capstones);
         checkCustomWorld(centerId, draft);
         if (!draft.hasUnpublishedChanges()) {
             throw new ApiException(HttpStatus.CONFLICT, "NOTHING_TO_PUBLISH", "Không có thay đổi nào chưa xuất bản.");
@@ -139,8 +140,36 @@ class CoursePublishService {
      */
     void checkExamAndCapstoneRules(UUID centerId, UUID courseId) {
         CourseTreeService.CourseTree draft = tree.load(centerId, courseId);
-        checkExamConfigs(draft, loadExamConfigs(courseId));
-        loadCapstones(draft);
+        Map<UUID, ExamConfigService.Config> configs = loadExamConfigs(courseId);
+        checkExamConfigs(draft, configs);
+        checkCertLast(draft, configs, loadCapstones(draft));
+    }
+
+    /**
+     * Đề chứng chỉ là bài cuối của khoá: tối đa một đề, sau nó chỉ còn dự án tốt nghiệp.
+     *
+     * @throws ApiException 409 {@code CERT_NOT_LAST} (kèm {@code chapter}: tên bài đứng sau, để người soạn biết dời bài nào)
+     */
+    private static void checkCertLast(CourseTreeService.CourseTree draft, Map<UUID, ExamConfigService.Config> configs, java.util.Set<UUID> capstones) {
+        long certs = draft.modules().stream().flatMap(m -> m.lessons().stream()).filter(l -> isCert(l, configs)).count();
+        if (certs > 1) {
+            throw new ApiException(HttpStatus.CONFLICT, "CERT_EXAM_EXISTS", "Mỗi khoá chỉ có một đề chứng chỉ: xoá bớt hoặc bỏ vai trò của đề thừa.");
+        }
+        boolean cert = false;
+        for (CourseTreeService.ModuleNode module : draft.modules()) {
+            for (CourseTreeService.LessonNode lesson : module.lessons()) {
+                if (cert && !capstones.contains(lesson.id())) {
+                    throw new ApiException(HttpStatus.CONFLICT, "CERT_NOT_LAST",
+                            "Đề chứng chỉ phải là bài cuối của khoá (chỉ dự án tốt nghiệp được đứng sau): còn bài \"" + lesson.title() + "\" ở sau.", Map.of("chapter", lesson.title()));
+                }
+                cert |= isCert(lesson, configs);
+            }
+        }
+    }
+
+    private static boolean isCert(CourseTreeService.LessonNode lesson, Map<UUID, ExamConfigService.Config> configs) {
+        ExamConfigService.Config config = configs.get(lesson.id());
+        return "EXAM".equals(lesson.kind()) && config != null && "CERT".equals(config.role());
     }
 
     /**

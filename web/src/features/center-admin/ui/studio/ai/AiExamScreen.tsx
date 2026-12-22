@@ -66,6 +66,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   useShellCrumb(tree.data?.title);
 
   const [moduleId, setModuleId] = useState('');
+  const [certificate, setCertificate] = useState(false);
   const [chapters, setChapters] = useState<Set<string>>(new Set());
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('');
@@ -125,9 +126,11 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
 
   const modules = course.modules ?? [];
   const askable = modules.filter(hasMaterial).map((module) => module.id ?? '');
-  const chosenChapters = askable.filter((id) => chapters.has(id));
+  // Đề chứng chỉ: mọi chương có chữ, đặt ở cuối chương cuối, luật mặc định (api tự làm đúng như vậy).
+  const chosenChapters = certificate ? askable : askable.filter((id) => chapters.has(id));
+  const ownRules = rulesOn && !certificate;
   // Chưa chọn nơi đặt đề thì đặt ở chương cuối trong các chương lấy nội dung (đề tổng hợp nằm sau bài đã học).
-  const chosenModule = moduleId || chosenChapters.at(-1) || modules[0]?.id || '';
+  const chosenModule = certificate ? (modules.at(-1)?.id ?? '') : moduleId || chosenChapters.at(-1) || modules[0]?.id || '';
   const examTypes = aiTypesFor('EXAM', subjectOf(course.subject)).filter((type) => !NOT_FOR_EXAMS.includes(type));
   const per = num(perAttempt, 0);
   const factor = num(bankFactor, 2);
@@ -147,10 +150,10 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   else if (mixSum !== 100) problem = 'mix';
   else if (types.size === 0) problem = 'types';
   else if (num(minutes, 0) < 1 || num(minutes, 0) > 300) problem = 'minutes';
-  else if (rulesOn && passMode === 'PERCENT' && (num(passScore, 0) < 1 || num(passScore, 0) > 100)) problem = 'passScore';
-  else if (rulesOn && passMode === 'CORRECT_COUNT' && (num(passCount, 0) < 1 || num(passCount, 0) > per)) problem = 'passCount';
-  else if (rulesOn && attempts != null && (attempts < 1 || attempts > 20)) problem = 'attempts';
-  else if (rulesOn && showAnswers === 'AFTER_LAST_ATTEMPT' && attempts == null) problem = 'lastAttempt';
+  else if (ownRules && passMode === 'PERCENT' && (num(passScore, 0) < 1 || num(passScore, 0) > 100)) problem = 'passScore';
+  else if (ownRules && passMode === 'CORRECT_COUNT' && (num(passCount, 0) < 1 || num(passCount, 0) > per)) problem = 'passCount';
+  else if (ownRules && attempts != null && (attempts < 1 || attempts > 20)) problem = 'attempts';
+  else if (ownRules && showAnswers === 'AFTER_LAST_ATTEMPT' && attempts == null) problem = 'lastAttempt';
 
   function toggleType(type: AiType) {
     setTypes((current) => {
@@ -168,6 +171,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
         courseId,
         moduleId: chosenModule,
         moduleIds: chosenChapters,
+        certificate,
         title,
         topic,
         instructions,
@@ -182,7 +186,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
         hardPercent: num(hard, 0),
         types: examTypes.filter((type) => types.has(type)),
         minutes: num(minutes, 30),
-        rules: rulesOn
+        rules: ownRules
           ? { passScore: passMode === 'PERCENT' ? num(passScore, 70) : 70, maxAttempts: attempts, waitHours: num(waitHours, 0), passMode, passCount: passMode === 'CORRECT_COUNT' ? num(passCount, 1) : null, shuffleQuestions, shuffleOptions, showAnswers, scoreCounts: 'BEST' }
           : null,
       },
@@ -232,10 +236,15 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
           <section className="rounded-[var(--radius-card)] border border-control bg-surface p-4">
             <h2 className="text-base font-semibold">{t('about.title')}</h2>
             <TextField className="mt-3" label={t('about.name')} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} disabled={running} />
+            <label className="mt-3 flex min-h-11 items-center gap-3 text-sm font-medium">
+              <input type="checkbox" className="size-5 shrink-0 accent-[var(--color-accent)]" checked={certificate} disabled={running} onChange={(e) => setCertificate(e.target.checked)} />
+              {t('about.certificate')}
+            </label>
+            {certificate ? <p className="text-xs text-muted">{t('about.certificateHint')}</p> : null}
             <label htmlFor="exam-module" className="mt-3 block text-sm font-medium">
               {t('about.module')}
             </label>
-            <select id="exam-module" className={`${SELECT} mt-1`} value={chosenModule} disabled={running} onChange={(e) => setModuleId(e.target.value)}>
+            <select id="exam-module" className={`${SELECT} mt-1`} value={chosenModule} disabled={running || certificate} onChange={(e) => setModuleId(e.target.value)}>
               {modules.map((module) => (
                 <option key={module.id} value={module.id}>
                   {module.title}
@@ -251,7 +260,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
             <fieldset className="mt-3">
               <legend className="text-sm font-medium">{t('source.chapters')}</legend>
               <p className="mt-1 text-xs text-muted">{t('source.chaptersHint')}</p>
-              {askable.length > 1 ? (
+              {askable.length > 1 && !certificate ? (
                 <Button variant="ghost" className="mt-1" disabled={running} onClick={() => setChapters(new Set(chosenChapters.length === askable.length ? [] : askable))}>
                   {chosenChapters.length === askable.length ? t('source.clearChapters') : t('source.allChapters')}
                 </Button>
@@ -267,7 +276,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
                           type="checkbox"
                           className="size-5 shrink-0 accent-[var(--color-accent)]"
                           checked={chosenChapters.includes(id)}
-                          disabled={running || empty}
+                          disabled={running || certificate || empty}
                           onChange={() => setChapters((current) => toggled(current, id))}
                         />
                         <span className="min-w-0 flex-1 break-words">{module.title}</span>
@@ -339,52 +348,61 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
           </section>
 
           <section className="rounded-[var(--radius-card)] border border-control bg-surface p-4">
-            <label className="flex items-center gap-2 text-base font-semibold">
-              <input type="checkbox" checked={rulesOn} onChange={(e) => setRulesOn(e.target.checked)} disabled={running} />
-              {t('rules.title')}
-            </label>
-            <p className="mt-1 text-sm text-muted">{t('rules.hint')}</p>
-            {rulesOn ? (
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="exam-passmode" className="block text-sm font-medium">
-                    {t('rules.passMode')}
-                  </label>
-                  <select id="exam-passmode" className={`${SELECT} mt-1`} value={passMode} disabled={running} onChange={(e) => setPassMode(e.target.value as ExamRulesInput['passMode'])}>
-                    <option value="PERCENT">{t('rules.percent')}</option>
-                    <option value="CORRECT_COUNT">{t('rules.count')}</option>
-                  </select>
-                </div>
-                {passMode === 'PERCENT' ? (
-                  <TextField label={t('rules.passScore')} type="number" inputMode="numeric" min={1} max={100} value={passScore} onChange={(e) => setPassScore(e.target.value)} disabled={running} />
-                ) : (
-                  <TextField label={t('rules.passCount', { per })} type="number" inputMode="numeric" min={1} max={per} value={passCount} onChange={(e) => setPassCount(e.target.value)} disabled={running} />
-                )}
-                <TextField label={t('rules.attempts')} hint={t('rules.attemptsHint')} type="number" inputMode="numeric" min={1} max={20} value={maxAttempts} onChange={(e) => setMaxAttempts(e.target.value)} disabled={running} />
-                <TextField label={t('rules.wait')} type="number" inputMode="numeric" min={0} max={720} value={waitHours} onChange={(e) => setWaitHours(e.target.value)} disabled={running} />
-                <div>
-                  <label htmlFor="exam-show" className="block text-sm font-medium">
-                    {t('rules.show')}
-                  </label>
-                  <select id="exam-show" className={`${SELECT} mt-1`} value={showAnswers} disabled={running} onChange={(e) => setShowAnswers(e.target.value as ExamRulesInput['showAnswers'])}>
-                    <option value="AFTER_SUBMIT">{t('rules.showAfterSubmit')}</option>
-                    <option value="AFTER_PASS">{t('rules.showAfterPass')}</option>
-                    <option value="AFTER_LAST_ATTEMPT">{t('rules.showAfterLast')}</option>
-                    <option value="NEVER">{t('rules.showNever')}</option>
-                  </select>
-                </div>
-                <div className="flex flex-col justify-end gap-2 text-sm">
-                  <label className="inline-flex items-center gap-2">
-                    <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} disabled={running} />
-                    {t('rules.shuffleQuestions')}
-                  </label>
-                  <label className="inline-flex items-center gap-2">
-                    <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} disabled={running} />
-                    {t('rules.shuffleOptions')}
-                  </label>
-                </div>
-              </div>
-            ) : null}
+            {certificate ? (
+              <>
+                <h2 className="text-base font-semibold">{t('rules.title')}</h2>
+                <p className="mt-1 text-sm text-muted">{t('rules.certificate')}</p>
+              </>
+            ) : (
+              <>
+                <label className="flex items-center gap-2 text-base font-semibold">
+                  <input type="checkbox" checked={rulesOn} onChange={(e) => setRulesOn(e.target.checked)} disabled={running} />
+                  {t('rules.title')}
+                </label>
+                <p className="mt-1 text-sm text-muted">{t('rules.hint')}</p>
+                {rulesOn ? (
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="exam-passmode" className="block text-sm font-medium">
+                        {t('rules.passMode')}
+                      </label>
+                      <select id="exam-passmode" className={`${SELECT} mt-1`} value={passMode} disabled={running} onChange={(e) => setPassMode(e.target.value as ExamRulesInput['passMode'])}>
+                        <option value="PERCENT">{t('rules.percent')}</option>
+                        <option value="CORRECT_COUNT">{t('rules.count')}</option>
+                      </select>
+                    </div>
+                    {passMode === 'PERCENT' ? (
+                      <TextField label={t('rules.passScore')} type="number" inputMode="numeric" min={1} max={100} value={passScore} onChange={(e) => setPassScore(e.target.value)} disabled={running} />
+                    ) : (
+                      <TextField label={t('rules.passCount', { per })} type="number" inputMode="numeric" min={1} max={per} value={passCount} onChange={(e) => setPassCount(e.target.value)} disabled={running} />
+                    )}
+                    <TextField label={t('rules.attempts')} hint={t('rules.attemptsHint')} type="number" inputMode="numeric" min={1} max={20} value={maxAttempts} onChange={(e) => setMaxAttempts(e.target.value)} disabled={running} />
+                    <TextField label={t('rules.wait')} type="number" inputMode="numeric" min={0} max={720} value={waitHours} onChange={(e) => setWaitHours(e.target.value)} disabled={running} />
+                    <div>
+                      <label htmlFor="exam-show" className="block text-sm font-medium">
+                        {t('rules.show')}
+                      </label>
+                      <select id="exam-show" className={`${SELECT} mt-1`} value={showAnswers} disabled={running} onChange={(e) => setShowAnswers(e.target.value as ExamRulesInput['showAnswers'])}>
+                        <option value="AFTER_SUBMIT">{t('rules.showAfterSubmit')}</option>
+                        <option value="AFTER_PASS">{t('rules.showAfterPass')}</option>
+                        <option value="AFTER_LAST_ATTEMPT">{t('rules.showAfterLast')}</option>
+                        <option value="NEVER">{t('rules.showNever')}</option>
+                      </select>
+                    </div>
+                    <div className="flex flex-col justify-end gap-2 text-sm">
+                      <label className="inline-flex items-center gap-2">
+                        <input type="checkbox" checked={shuffleQuestions} onChange={(e) => setShuffleQuestions(e.target.checked)} disabled={running} />
+                        {t('rules.shuffleQuestions')}
+                      </label>
+                      <label className="inline-flex items-center gap-2">
+                        <input type="checkbox" checked={shuffleOptions} onChange={(e) => setShuffleOptions(e.target.checked)} disabled={running} />
+                        {t('rules.shuffleOptions')}
+                      </label>
+                    </div>
+                  </div>
+                ) : null}
+              </>
+            )}
           </section>
 
           {problem && hasInput ? <Notice tone="warning">{t(`problem.${problem}`, { total, max: maxTotal, per })}</Notice> : null}

@@ -52,6 +52,8 @@ class ImportValidatorIT {
                  {"type":"MCQ","title":"C1","points":10,"tag":"cp1","content":{"prompt":[{"type":"TEXT","markdown":"Tọa độ giữa?"}],"options":[{"id":"a","text":"0,0","correct":true},{"id":"b","text":"240,180","correct":false}],"multiple":false,"explanation":null}},
                  {"type":"FILL_BLANK","title":"C2","points":10,"tag":"cp1","content":{"text":"y = {{1}}","blanks":[{"answers":["0"],"caseSensitive":false}],"explanation":null}}]}]},
               {"title":"Chặng 5","lessons":[
+               {"title":"Thi thử","kind":"EXAM","timeLimitMinutes":30,"examRole":"MOCK",
+                "activities":[{"type":"MCQ","title":"T1","points":10,"content":{"prompt":[{"type":"TEXT","markdown":"Tọa độ giữa?"}],"options":[{"id":"a","text":"0,0","correct":true},{"id":"b","text":"240,180","correct":false}],"multiple":false,"explanation":null}}]},
                {"title":"Thi chứng chỉ","kind":"EXAM","timeLimitMinutes":75,"examRole":"CERT",
                 "exam":{"sections":[{"name":"Phần A","minutes":30},{"name":"Phần B","minutes":45}],
                  "rules":{"passScore":70,"maxAttempts":3,"waitHours":24,"minLessonsDone":2,"requiresMock":true,"passMode":"PERCENT","passCount":null,
@@ -63,8 +65,6 @@ class ImportValidatorIT {
                   "rubric":{"requiredSprites":[],"requiredOpcodes":["sensing_touchingobject"],"requiredEvents":["event_whenflagclicked"],"minBlocks":12,"minSprites":2},"explanation":null}},
                  {"type":"BLOCK_STAGE","title":"TH2","points":100,"section":"Phần B","tag":"th","content":{"prompt":[{"type":"TEXT","markdown":"Đề TH2"}],"starterMediaId":null,
                   "rubric":{"requiredSprites":[],"requiredOpcodes":["motion_changexby"],"requiredEvents":["event_whenkeypressed"],"minBlocks":10,"minSprites":1},"explanation":null}}]},
-               {"title":"Thi thử","kind":"EXAM","timeLimitMinutes":30,"examRole":"MOCK",
-                "activities":[{"type":"MCQ","title":"T1","points":10,"content":{"prompt":[{"type":"TEXT","markdown":"Tọa độ giữa?"}],"options":[{"id":"a","text":"0,0","correct":true},{"id":"b","text":"240,180","correct":false}],"multiple":false,"explanation":null}}]},
                {"title":"Dự án tốt nghiệp","kind":"STANDARD","capstone":true,
                 "activities":[{"type":"BLOCK_STAGE","title":"Game của em","points":10,"hintEnabled":true,"content":{"prompt":[{"type":"TEXT","markdown":"Làm game"}],"starterMediaId":null,
                   "rubric":{"requiredSprites":[],"requiredOpcodes":[],"requiredEvents":["event_whenflagclicked"],"minBlocks":30,"minSprites":2},"explanation":null}}]}]}],
@@ -112,7 +112,7 @@ class ImportValidatorIT {
         assertThat(draft.modules().get(0).lessons().get(0).activities().get(0).meta().path("code").asText()).isEqualTo("B01");
         // Nội dung giữ NGUYÊN BẢN: id media tạm chưa bị thay (lát I4 thay sau khi media đã về).
         assertThat(draft.modules().get(0).lessons().get(0).activities().get(0).activity().content().toString()).contains("frame:img1");
-        CourseImports.LessonImport cert = draft.modules().get(1).lessons().get(0);
+        CourseImports.LessonImport cert = draft.modules().get(1).lessons().get(1);
         assertThat(cert.exam().rules().requiresMock()).isTrue();
         assertThat(cert.exam().rules().minLessonsDone()).isEqualTo(2);
         assertThat(cert.exam().sections()).extracting(CourseImports.ExamSection::name).containsExactly("Phần A", "Phần B");
@@ -154,7 +154,7 @@ class ImportValidatorIT {
         ObjectNode cp = (ObjectNode) draft.at("/modules/0/lessons/1");
         ((ObjectNode) cp.at("/exam/rules")).put("passScore", 0);
         // CERT: thêm một câu không thuộc phần nào (đề có giờ theo phần).
-        ObjectNode cert = (ObjectNode) draft.at("/modules/1/lessons/0");
+        ObjectNode cert = (ObjectNode) draft.at("/modules/1/lessons/1");
         ((ArrayNode) cert.get("activities")).add(JSON.readTree("{\"type\":\"MCQ\",\"title\":\"Lạc\",\"points\":10,\"content\":{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"?\"}],\"options\":[{\"id\":\"a\",\"text\":\"x\",\"correct\":true},{\"id\":\"b\",\"text\":\"y\",\"correct\":false}],\"multiple\":false,\"explanation\":null}}"));
         // Dự án tốt nghiệp không có bài dự án.
         ObjectNode capstone = (ObjectNode) draft.at("/modules/1/lessons/2");
@@ -171,7 +171,7 @@ class ImportValidatorIT {
                 "modules[0].lessons[0].activities[0].meta:WRONG_TYPE",
                 "modules[0].lessons[0].activities[2].content:ACTIVITY_INVALID",
                 "modules[0].lessons[1].exam:EXAM_CONFIG_INVALID",
-                "modules[1].lessons[0]:EXAM_CONFIG_MISMATCH",
+                "modules[1].lessons[1]:EXAM_CONFIG_MISMATCH",
                 "modules[1].lessons[2].capstone:CAPSTONE_INVALID");
     }
 
@@ -197,9 +197,9 @@ class ImportValidatorIT {
         assertThat(codes(validator.validate(centerA, shortDraw, true))).contains("modules[0].lessons[1]:EXAM_CONFIG_MISMATCH");
 
         ObjectNode projectInCheckpoint = (ObjectNode) JSON.readTree(VALID);
-        ((ObjectNode) projectInCheckpoint.at("/modules/1/lessons/0")).put("examRole", "MOCK");
+        ((ObjectNode) projectInCheckpoint.at("/modules/1/lessons/1")).put("examRole", "MOCK");
         assertThat(codes(validator.validate(centerA, projectInCheckpoint, true))).contains(
-                "modules[1].lessons[0].activities[1].type:ACTIVITY_INVALID", "modules[1].lessons[0].activities[2].type:ACTIVITY_INVALID");
+                "modules[1].lessons[1].activities[1].type:ACTIVITY_INVALID", "modules[1].lessons[1].activities[2].type:ACTIVITY_INVALID");
     }
 
     @Test
@@ -281,14 +281,23 @@ class ImportValidatorIT {
     }
 
     @Test
+    void nothingButTheGraduationProjectFollowsTheCertificateExam() throws Exception {
+        ObjectNode draft = (ObjectNode) JSON.readTree(VALID);
+        ArrayNode lessons = (ArrayNode) draft.at("/modules/1/lessons");
+        lessons.insert(0, lessons.remove(1));
+
+        assertThat(codes(validator.validate(centerA, draft, true))).contains("modules[1].lessons[1]:CERT_NOT_LAST");
+    }
+
+    @Test
     void anExamCannotRequireWhatTheCourseCannotOffer() throws Exception {
         ObjectNode draft = (ObjectNode) JSON.readTree(VALID);
-        ObjectNode rules = (ObjectNode) draft.at("/modules/1/lessons/0/exam/rules");
+        ObjectNode rules = (ObjectNode) draft.at("/modules/1/lessons/1/exam/rules");
         rules.put("minLessonsDone", 3);
-        ((ObjectNode) draft.at("/modules/1/lessons/1")).put("examRole", "CHECKPOINT");
+        ((ObjectNode) draft.at("/modules/1/lessons/0")).put("examRole", "CHECKPOINT");
 
         assertThat(codes(validator.validate(centerA, draft, true))).contains(
-                "modules[1].lessons[0].exam.rules.requiresMock:EXAM_CONFIG_MISMATCH", "modules[1].lessons[0].exam.rules.minLessonsDone:EXAM_CONFIG_MISMATCH");
+                "modules[1].lessons[1].exam.rules.requiresMock:EXAM_CONFIG_MISMATCH", "modules[1].lessons[1].exam.rules.minLessonsDone:EXAM_CONFIG_MISMATCH");
     }
 
     @Test

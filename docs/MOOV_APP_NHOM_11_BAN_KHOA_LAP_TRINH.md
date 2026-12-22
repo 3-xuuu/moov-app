@@ -171,7 +171,7 @@ Câu hỏi "mỗi chặng có phòng thi không, có thi giữa kỳ, cuối k�
 
 Thi chứng chỉ:
 
-- Mở khi em đã xong ít nhất 16/20 bài và đã làm ít nhất 1 thi thử. Server kiểm, trả 403 `EXAM_LOCKED` nếu chưa đủ.
+- **Đổi 22/12 (chủ dự án):** đề chứng chỉ là bài CUỐI của khoá, mở khi em đã xong mọi bài học thường và đã nộp mọi đề khác (thử thách chặng, thi thử) ít nhất một lần; dự án tốt nghiệp làm song song. Trước đó là "16/20 bài và 1 thi thử". Server kiểm, trả 403 `EXAM_LOCKED` nếu chưa đủ. Xuất bản chặn 409 `CERT_NOT_LAST` khi sau đề chứng chỉ còn bài không phải dự án tốt nghiệp; mỗi khoá một đề chứng chỉ.
 - Phần A, lý thuyết: 20–30 câu, 30 phút. Dạng câu: trắc nghiệm, đúng/sai, sắp xếp khối (ORDER), nối (MATCH), đoán kết quả chạy chương trình, tìm khối sai.
 - Phần B, thực hành: một đề dự án nhỏ làm ngay trong phòng thi, 45 phút. Chấm tự động theo rubric (`facts`: khối bắt buộc, số nhân vật, sự kiện, số màn…).
 - Điểm = 40% phần A + 60% phần B. Đạt từ 70. Xếp loại: Đạt 70–79, Giỏi 80–89, Xuất sắc từ 90.
@@ -553,7 +553,7 @@ Số migration ở trên là dự kiến, lấy số kế tiếp lúc làm.
 |---|---|---|
 | 1 | Nơi học của học sinh mua lẻ | Trung tâm thường (`kind = CENTER`) của Moov, tên "Future Education", slug `future-education-group` (chốt 10/12) |
 | 2 | Tên khoá | Tên Moov riêng; chỉ nhắc Scratch khi luật sư đồng ý |
-| 3 | Luật thi chứng chỉ | 40% lý thuyết + 60% thực hành, đạt từ 70, tối đa 3 lần, cách 24 giờ, tính lần cao nhất, mở khi xong 16/20 bài và 1 thi thử |
+| 3 | Luật thi chứng chỉ | 40% lý thuyết + 60% thực hành, đạt từ 70, tối đa 3 lần, cách 24 giờ, tính lần cao nhất, mở khi xong mọi bài học và nộp mọi đề khác (đổi 22/12) |
 | 4 | Thanh toán | Trung tâm của Moov: VNPAY, VietQR, PayPal của Moov. Trung tâm khác: QR ngân hàng, VNPAY, PayPal, Stripe của chính họ |
 | 5 | Phạm vi bán hàng | Cửa hàng khoá chung cho mọi trung tâm |
 | 6 | Xác nhận VietQR | Tay trước, tự động (SePay hoặc Casso) sau |
@@ -612,6 +612,7 @@ Kiểm tay:
 
 - V100: `lessons.exam_role` (`CHECKPOINT`, `MOCK`, `CERT`) và `lessons.exam_rules` ({điểm đạt, số lần tối đa, giờ chờ, số bài phải xong, có cần thi thử}), setting `exam.cert_pass_score` (70), `exam.cert_max_attempts` (3), `exam.cert_wait_hours` (24), `exam.cert_min_lessons_done` (16). Đề `CERT` chưa có luật thì lấy mặc định từ các setting này lúc lưu. Vai trò và luật đi vào bản xuất bản (snapshot schema 15), nên một lần thi giữ đúng luật lúc nó bắt đầu.
 - Server chặn lần thi MỚI (`ExamService.gate`): hết lượt 409 `EXAM_ATTEMPTS_EXHAUSTED`; chưa tới giờ thi lại 409 `EXAM_WAIT`; chưa đủ bài đã xong (chỉ tính bài học thường, không tính đề thi) hay chưa làm thi thử 403 `EXAM_LOCKED`. Lần thi đang làm dở vẫn mở lại được. Khoá không có đề `MOCK` nào thì điều kiện "đã làm thi thử" bỏ qua. `GET /api/student/exams` trả thêm `rules` mỗi đề: vai trò, điểm đạt, số lần đã dùng, điểm phần trăm cao nhất, đã đạt chưa, lý do bị khoá.
+- 22/12 (V148): đề vai trò `CERT` không còn dùng `minLessonsDone`, `requiresMock` (xoá setting `exam.cert_min_lessons_done`); `ExamService.certGate` đòi xong mọi bài học thường trừ dự án tốt nghiệp và nộp mọi đề khác. Màn "AI tạo đề thi" có ô "Đề thi chứng chỉ": đề đặt cuối chương cuối, lấy chữ của mọi chương, luật mặc định; AI chỉ soạn câu lý thuyết, phần thực hành giáo viên thêm tay.
 - Khác kế hoạch ở mục 3.4: không có trường "cách tính lần (đầu hay cao nhất)". Thi chứng chỉ luôn tính lần cao nhất (K6 dùng `bestPercent`); đề khác không giới hạn và không đổi cách tính XP.
 - V101: bốc đề. Thẻ nhóm của từng bài tập và luật "lấy n câu từ nhóm này" nằm ở cấu hình đề (`lessons.exam_draw`), KHÔNG gắn vào bài tập (khác kế hoạch ở mục 3.4: ghi `pool_tag` trên hoạt động): tránh sửa hơn mười chỗ của bài tập. Bài không gắn thẻ luôn có mặt; thẻ không có luật thì lấy hết. Mỗi lần thi bốc ngẫu nhiên MỘT lần lúc bắt đầu (`SecureRandom`) và lưu `exam_attempts.activity_ids`: mở lại, lưu nháp (bài chưa bốc là 404 `ACTIVITY_NOT_FOUND`) và chấm đều theo danh sách này. Xuất bản bị từ chối (409 `EXAM_CONFIG_MISMATCH`) khi nhóm không đủ câu cho luật bốc. Chưa làm: đảo thứ tự đáp án, bốc theo độ khó riêng, khuyến nghị "ngân hàng gấp 3 lần số câu" (chỉ là lời khuyên cho giáo viên, UI nên nhắc).
 - Kiểm tra: `ExamRulesIT` (5 ca), `ExamDrawIT` (3 ca), `ExamIT`, `ExamIeltsIT`, `SettingsAndAuditIT`, `ModularityTests` xanh.

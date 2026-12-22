@@ -332,6 +332,9 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
                 return new Gate("EXAM_WAIT", HttpStatus.CONFLICT, "Chưa tới lần thi tiếp theo: còn khoảng " + hours + " giờ nữa (mỗi lần thi cách nhau ít nhất " + rules.waitHours() + " giờ).");
             }
         }
+        if ("CERT".equals(config.role())) {
+            return certGate(studentId, centerId, courseId, outlines);
+        }
         if (rules.minLessonsDone() != null || rules.requiresMock()) {
             PublishedCourses.Outline outline = outlines == null ? published.outline(centerId, courseId).orElse(null)
                     : outlines.computeIfAbsent(courseId, id -> published.outline(centerId, id).orElse(null));
@@ -339,10 +342,10 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
                 return null;
             }
             if (rules.minLessonsDone() != null) {
-                // Khoá có ít bài học thường hơn mức đòi (mặc định exam.cert_min_lessons_done = 16) thì đòi tối đa số bài có thật, không thì thi chứng chỉ khoá mãi mãi.
+                // Đề thường (không phải chứng chỉ) đòi nhiều bài hơn khoá đang có thì đòi tối đa số bài có thật, không thì khoá đề mãi mãi.
                 int available = (int) outline.modules().stream().flatMap(m -> m.lessons().stream()).filter(l -> !"EXAM".equals(l.kind()) && !l.activities().isEmpty()).count();
                 int required = Math.min(rules.minLessonsDone(), available);
-                int done = learning.lessonsDone(studentId, centerId, outline);
+                int done = learning.lessonsDone(studentId, centerId, outline, true);
                 if (done < required) {
                     return new Gate("EXAM_LOCKED", HttpStatus.FORBIDDEN, "Cần học xong ít nhất " + required + " bài trước khi thi (bạn đã xong " + done + ").");
                 }
@@ -355,6 +358,32 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
                     return new Gate("EXAM_LOCKED", HttpStatus.FORBIDDEN, "Hãy làm ít nhất một bài thi thử trước khi thi chứng chỉ.");
                 }
             }
+        }
+        return null;
+    }
+
+    /**
+     * Đề chứng chỉ là bài cuối của khoá (chủ dự án chốt 22/12): em phải xong MỌI bài học thường và nộp mọi đề khác ít nhất một lần. Dự án tốt nghiệp làm song song (chứng chỉ đòi riêng).
+     * Cố ý không dùng {@code minLessonsDone}, {@code requiresMock} của luật: bản đã xuất bản trước đó còn mang "16 bài và 1 thi thử".
+     */
+    private Gate certGate(UUID studentId, UUID centerId, UUID courseId, Map<UUID, PublishedCourses.Outline> outlines) {
+        PublishedCourses.Outline outline = outlines == null ? published.outline(centerId, courseId).orElse(null)
+                : outlines.computeIfAbsent(courseId, id -> published.outline(centerId, id).orElse(null));
+        if (outline == null) {
+            return null;
+        }
+        int required = (int) outline.modules().stream().flatMap(m -> m.lessons().stream())
+                .filter(l -> !"EXAM".equals(l.kind()) && !l.capstone() && !l.activities().isEmpty()).count();
+        int done = learning.lessonsDone(studentId, centerId, outline, false);
+        if (done < required) {
+            return new Gate("EXAM_LOCKED", HttpStatus.FORBIDDEN, "Cần học xong tất cả " + required + " bài trước khi thi chứng chỉ (bạn đã xong " + done + ").");
+        }
+        List<UUID> exams = outline.modules().stream().flatMap(m -> m.lessons().stream())
+                .filter(l -> "EXAM".equals(l.kind()) && !l.activities().isEmpty() && (l.examConfig() == null || !"CERT".equals(l.examConfig().role())))
+                .map(PublishedCourses.LessonOutline::id).toList();
+        int left = exams.size() - store.statsByLesson(studentId, centerId, exams).size();
+        if (left > 0) {
+            return new Gate("EXAM_LOCKED", HttpStatus.FORBIDDEN, "Còn " + left + " bài thi chưa làm: làm hết các bài thi trước đó rồi mới thi chứng chỉ.");
         }
         return null;
     }

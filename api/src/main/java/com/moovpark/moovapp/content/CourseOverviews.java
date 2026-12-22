@@ -50,11 +50,16 @@ public class CourseOverviews {
     /** Dự án = bài thường (không phải đề thi) có bài tập dự án; đề thi có bài thực hành riêng nên không tính. */
     public static IntroStats stats(PublishedCourses.Outline outline) {
         int lessons = 0;
+        int required = 0;
         List<String> projects = new ArrayList<>();
         PublishedCourses.ExamRules cert = null;
         for (PublishedCourses.ModuleOutline module : outline.modules()) {
             for (PublishedCourses.LessonOutline lesson : module.lessons()) {
                 lessons++;
+                // Thi chứng chỉ đòi xong mọi bài học thường (trừ dự án tốt nghiệp), cùng luật với {@code ExamService.certGate}.
+                if (!"EXAM".equals(lesson.kind()) && !lesson.capstone() && !lesson.activities().isEmpty()) {
+                    required++;
+                }
                 PublishedCourses.ExamConfig exam = lesson.examConfig();
                 if (exam != null && "CERT".equals(exam.role()) && exam.rules() != null) {
                     cert = exam.rules();
@@ -64,7 +69,7 @@ public class CourseOverviews {
                 }
             }
         }
-        return new IntroStats(lessons, projects.size(), List.copyOf(projects), cert == null ? null : cert.minLessonsDone(), cert == null ? null : cert.passScore(),
+        return new IntroStats(lessons, projects.size(), List.copyOf(projects), cert == null ? null : required, cert == null ? null : cert.passScore(),
                 cert == null ? null : cert.maxAttempts(), cert == null ? null : cert.waitHours());
     }
 

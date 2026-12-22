@@ -178,7 +178,6 @@ export const LIMITS: LimitItem[] = [
   { key: 'chest.week_days', group: 'learning', kind: 'int', unit: 'days' },
   { key: 'chest.week_energy', group: 'learning', kind: 'int' },
   { key: 'exam.cert_max_attempts', group: 'learning', kind: 'int' },
-  { key: 'exam.cert_min_lessons_done', group: 'learning', kind: 'int' },
   { key: 'exam.cert_pass_score', group: 'learning', kind: 'int', unit: 'percent' },
   { key: 'exam.cert_wait_hours', group: 'learning', kind: 'int', unit: 'hours' },
   { key: 'exam.default_minutes', group: 'learning', kind: 'int', unit: 'minutes' },

@@ -41,7 +41,7 @@ public class CourseBuilder {
         if (draft.drawAll() == null && draft.drawPerTag() != null) {
             draft.drawPerTag().forEach((tag, count) -> rules.add(new CourseImports.DrawRule(tag, count)));
         }
-        CourseImports.LessonImport lesson = new CourseImports.LessonImport(draft.title(), "EXAM", draft.minutes(), null, null, false, null,
+        CourseImports.LessonImport lesson = new CourseImports.LessonImport(draft.title(), "EXAM", draft.minutes(), null, draft.examRole(), false, null,
                 new CourseImports.ExamSpec(List.of(), draft.rules(), rules, draft.drawAll()), questions);
         CourseImportBuilder.Added added = importer.addLesson(centerId, courseId, moduleId, lesson);
         return new StudioDrafts.ExamCreated(added.lessonId(), added.activityIds().size());
