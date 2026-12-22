@@ -13,6 +13,11 @@
     }
   },
   "errors": {
+    "TESTIMONIAL_LIMIT": "Tối đa 6 cảm nhận.",
+    "TESTIMONIAL_INVALID": "Mỗi cảm nhận cần nội dung (10 đến 300 ký tự) và tên người viết.",
+    "ZALO_INVALID": "Link Zalo có dạng https://zalo.me/số-hoặc-tên.",
+    "PHONE_INVALID": "Số điện thoại chưa đúng: 8 đến 19 chữ số, có thể bắt đầu bằng +.",
+    "LANDING_TEXT_INVALID": "Chữ quá ngắn, quá dài, hoặc có số điện thoại hay đường dẫn.",
     "CERT_NOT_LAST": "Đề thi chứng chỉ phải là bài cuối khoá (chỉ dự án tốt nghiệp được đứng sau). Dời bài này lên trước đề.",
     "CERT_EXAM_EXISTS": "Khoá đã có đề thi chứng chỉ. Xoá đề cũ hoặc bỏ vai trò của nó trước.",
     "REVENUE_RANGE_INVALID": "Chọn khoảng ngày từ năm 2000 và không sau hôm nay.",
@@ -6937,6 +6942,12 @@
         "buddyTag": "Kèm AI Buddy"
       },
       "landings": {
+        "fixFields": "Chưa lưu: sửa các ô được báo lỗi.",
+        "noContact": "Không ghi số điện thoại, email hay đường dẫn ở ô này.",
+        "testimonialIncomplete": "Cần nội dung (từ 10 ký tự) và tên người viết (từ 2 ký tự).",
+        "zaloInvalid": "Link Zalo có dạng https://zalo.me/số-hoặc-tên.",
+        "phoneInvalid": "Số điện thoại gồm 8 đến 19 chữ số, có thể bắt đầu bằng +.",
+        "tooShort": "Cần ít nhất {min} ký tự (đang có {length}), hoặc để trống.",
         "title": "Trang giới thiệu khoá",
         "subtitle": "Mỗi khoá đã xuất bản có một trang giới thiệu cho phụ huynh, tự dựng từ chính khoá (tên, độ tuổi, các chặng và bài, học phí). Ở đây ba mẹ thêm phần riêng của trung tâm.",
         "empty": "Chưa có khoá nào đã xuất bản.",

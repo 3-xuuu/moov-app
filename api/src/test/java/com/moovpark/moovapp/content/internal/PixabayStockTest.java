@@ -175,6 +175,23 @@ class PixabayStockTest {
         assertThat(java.time.Duration.ofNanos(System.nanoTime() - start)).isLessThan(java.time.Duration.ofSeconds(5));
     }
 
+    /** Kết nối bị đóng ngang lúc tải ảnh: thử lại một lần thay vì báo lỗi cho giáo viên. */
+    @Test
+    void aDroppedConnectionIsRetriedOnce() {
+        java.util.concurrent.atomic.AtomicInteger tries = new java.util.concurrent.atomic.AtomicInteger();
+        server.createContext("/img/flaky.jpg", exchange -> {
+            if (tries.incrementAndGet() == 1) {
+                exchange.close();
+                return;
+            }
+            send(exchange, 200, "image/jpeg", new byte[]{1, 2, 3});
+        });
+        largeImageUrl = base + "/img/flaky.jpg";
+
+        assertThat(pixabay().fetch(42, 1_000_000).bytes()).containsExactly(1, 2, 3);
+        assertThat(tries).hasValue(2);
+    }
+
     @Test
     void fetchDownloadsTheLargeImageAndReturnsTheAttribution() {
         StockPhotos.Photo photo = pixabay().fetch(42, 1_000_000);

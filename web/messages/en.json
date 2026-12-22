@@ -13,6 +13,11 @@
     }
   },
   "errors": {
+    "TESTIMONIAL_LIMIT": "6 testimonials at most.",
+    "TESTIMONIAL_INVALID": "Each testimonial needs a quote (10 to 300 characters) and the writer's name.",
+    "ZALO_INVALID": "A Zalo link looks like https://zalo.me/number-or-name.",
+    "PHONE_INVALID": "The phone number is not valid: 8 to 19 digits, may start with +.",
+    "LANDING_TEXT_INVALID": "The text is too short, too long, or contains a phone number or link.",
     "CERT_NOT_LAST": "The certificate exam must be the last lesson of the course (only the graduation project may follow). Move this lesson above the exam.",
     "CERT_EXAM_EXISTS": "This course already has a certificate exam. Delete it or remove its role first.",
     "REVENUE_RANGE_INVALID": "Choose dates from the year 2000 onwards and not after today.",
@@ -6937,6 +6942,12 @@
         "duration": "{months} months"
       },
       "landings": {
+        "fixFields": "Not saved: fix the fields marked with an error.",
+        "noContact": "Do not put phone numbers, emails or links in this box.",
+        "testimonialIncomplete": "A quote (10 characters or more) and the writer's name (2 or more) are both needed.",
+        "zaloInvalid": "A Zalo link looks like https://zalo.me/number-or-name.",
+        "phoneInvalid": "A phone number has 8 to 19 digits and may start with +.",
+        "tooShort": "At least {min} characters are needed (now {length}), or leave it empty.",
         "title": "Course page",
         "subtitle": "Every published course has a page for parents, built from the course itself (name, ages, chapters and lessons, price). Add your center's own content here.",
         "empty": "No published course yet.",

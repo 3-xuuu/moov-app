@@ -194,7 +194,8 @@ class LandingService {
         }
         String accepted = FreeTextPolicy.accept(raw, min, max);
         if (accepted == null) {
-            throw invalid("LANDING_TEXT_INVALID", "Chữ ở mục này cần từ " + min + " đến " + max + " ký tự, không chứa số điện thoại hay đường dẫn (" + field + ").");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LANDING_TEXT_INVALID", "Chữ ở mục này cần từ " + min + " đến " + max + " ký tự, không chứa số điện thoại hay đường dẫn (" + field + ").",
+                    Map.of("field", field));
         }
         return accepted;
     }

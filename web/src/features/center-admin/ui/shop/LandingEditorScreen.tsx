@@ -4,7 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, type ChangeEvent } from 'react';
-import { api } from '@/shared/api/http';
+import { api, ApiError } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
@@ -17,6 +17,8 @@ type View = { courseId: string; courseTitle: string; blocked: boolean; blockedRe
 
 const SLOTS = ['hero', 'activity1', 'activity2', 'activity3', 'activity4', 'certificate', 'grader'] as const;
 const MAX_TESTIMONIALS = 6;
+const PHONE = /^\+?[0-9][0-9 .()-]{7,18}$/;
+const ZALO = /^https:\/\/zalo\.me\/[0-9A-Za-z._-]{3,60}$/;
 const TEXTAREA = 'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent-track';
 
 const key = (courseId: string) => ['admin', 'shop', 'landing', courseId] as const;
@@ -49,6 +51,7 @@ function Editor({ courseId, view, origin }: { courseId: string; view: View; orig
   const [graderBio, setGraderBio] = useState(c.graderBio ?? '');
   const [testimonials, setTestimonials] = useState<Testimonial[]>(c.testimonials);
   const [saved, setSaved] = useState(false);
+  const [checked, setChecked] = useState(false);
   const save = useMutation({
     mutationFn: () => api.put<View>(`/api/admin/shop/landings/${courseId}`, { enabled, intro, phone, zaloUrl: zalo, graderName, graderBio, testimonials }),
     onSuccess: (next) => {
@@ -64,6 +67,32 @@ function Editor({ courseId, view, origin }: { courseId: string; view: View; orig
       setSaved(true);
     },
   });
+  // Cùng luật với api (LandingService): báo ngay dưới ô sai thay vì chỉ một câu ở cuối form. Ô trống là hợp lệ (trang ẩn mục đó).
+  const short = (value: string, min: number) => {
+    const length = [...value.trim()].length;
+    return length > 0 && length < min ? t('tooShort', { min, length }) : undefined;
+  };
+  const serverField = save.error instanceof ApiError && save.error.code === 'LANDING_TEXT_INVALID' ? save.error.details.field : undefined;
+  const fromServer = (field: string) => (serverField === field ? t('noContact') : undefined);
+  const problems = {
+    intro: short(intro, 10),
+    phone: phone.trim() && !PHONE.test(phone.trim()) ? t('phoneInvalid') : undefined,
+    zalo: zalo.trim() && !ZALO.test(zalo.trim()) ? t('zaloInvalid') : undefined,
+    graderName: short(graderName, 2),
+    graderBio: short(graderBio, 5),
+    testimonials: testimonials.map(({ quote, author }) => {
+      if (!quote.trim() && !author.trim()) return undefined;
+      return [...quote.trim()].length < 10 || [...author.trim()].length < 2 ? t('testimonialIncomplete') : undefined;
+    }),
+  };
+  const invalid = [problems.intro, problems.phone, problems.zalo, problems.graderName, problems.graderBio, ...problems.testimonials].some(Boolean);
+  const shown = (problem: string | undefined) => (checked ? problem : undefined);
+  const submit = () => {
+    setChecked(true);
+    setSaved(false);
+    if (invalid) save.reset();
+    else save.mutate();
+  };
   return (
     <>
       {view.blocked ? <Notice tone="error">{t('blocked', { reason: view.blockedReason ?? '' })}</Notice> : null}
@@ -90,13 +119,14 @@ function Editor({ courseId, view, origin }: { courseId: string; view: View; orig
         <h3 id="landing-text" className="text-lg font-semibold">{t('texts')}</h3>
         <div>
           <label htmlFor="landing-intro" className="mb-2 block text-sm font-medium">{t('intro')}</label>
-          <textarea id="landing-intro" value={intro} maxLength={300} rows={3} onChange={(e) => { setIntro(e.target.value); setSaved(false); }} className={TEXTAREA} />
+          <textarea id="landing-intro" value={intro} maxLength={300} rows={3} aria-invalid={shown(problems.intro) || fromServer('intro') ? true : undefined} onChange={(e) => { setIntro(e.target.value); setSaved(false); }} className={TEXTAREA} />
           <p className="mt-1.5 text-xs text-muted">{t('introHint')}</p>
+          {shown(problems.intro) || fromServer('intro') ? <p role="alert" className="mt-1.5 text-xs text-negative">{shown(problems.intro) ?? fromServer('intro')}</p> : null}
         </div>
-        <TextField label={t('phone')} hint={t('phoneHint')} value={phone} maxLength={20} inputMode="tel" onChange={(e) => { setPhone(e.target.value); setSaved(false); }} />
-        <TextField label={t('zalo')} hint={t('zaloHint')} value={zalo} maxLength={80} onChange={(e) => { setZalo(e.target.value); setSaved(false); }} />
-        <TextField label={t('graderName')} value={graderName} maxLength={80} onChange={(e) => { setGraderName(e.target.value); setSaved(false); }} />
-        <TextField label={t('graderBio')} hint={t('graderHint')} value={graderBio} maxLength={200} onChange={(e) => { setGraderBio(e.target.value); setSaved(false); }} />
+        <TextField label={t('phone')} error={shown(problems.phone)} hint={t('phoneHint')} value={phone} maxLength={20} inputMode="tel" onChange={(e) => { setPhone(e.target.value); setSaved(false); }} />
+        <TextField label={t('zalo')} error={shown(problems.zalo)} hint={t('zaloHint')} value={zalo} maxLength={80} onChange={(e) => { setZalo(e.target.value); setSaved(false); }} />
+        <TextField label={t('graderName')} error={shown(problems.graderName) ?? fromServer('graderName')} value={graderName} maxLength={80} onChange={(e) => { setGraderName(e.target.value); setSaved(false); }} />
+        <TextField label={t('graderBio')} error={shown(problems.graderBio) ?? fromServer('graderBio')} hint={t('graderHint')} value={graderBio} maxLength={200} onChange={(e) => { setGraderBio(e.target.value); setSaved(false); }} />
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="landing-testimonials">
@@ -113,7 +143,7 @@ function Editor({ courseId, view, origin }: { courseId: string; view: View; orig
                 onChange={(e) => { setTestimonials(testimonials.map((x, i) => (i === index ? { ...x, quote: e.target.value } : x))); setSaved(false); }}
                 className={TEXTAREA}
               />
-              <TextField label={t('author')} value={item.author} maxLength={80} onChange={(e) => { setTestimonials(testimonials.map((x, i) => (i === index ? { ...x, author: e.target.value } : x))); setSaved(false); }} />
+              <TextField label={t('author')} error={shown(problems.testimonials[index])} value={item.author} maxLength={80} onChange={(e) => { setTestimonials(testimonials.map((x, i) => (i === index ? { ...x, author: e.target.value } : x))); setSaved(false); }} />
               <Button onClick={() => { setTestimonials(testimonials.filter((_, i) => i !== index)); setSaved(false); }} className="self-start">{t('removeTestimonial')}</Button>
             </li>
           ))}
@@ -123,10 +153,11 @@ function Editor({ courseId, view, origin }: { courseId: string; view: View; orig
         ) : null}
       </section>
 
+      {checked && invalid ? <Notice tone="error">{t('fixFields')}</Notice> : null}
       {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
       {saved ? <p role="status" className="text-sm font-medium text-positive">{t('saved')}</p> : null}
       <div className="flex flex-wrap items-center gap-3">
-        <Button variant="primary" pending={save.isPending} onClick={() => save.mutate()}>{t('save')}</Button>
+        <Button variant="primary" pending={save.isPending} onClick={submit}>{t('save')}</Button>
         {origin ? <PublicLink courseId={courseId} origin={origin} /> : null}
       </div>
     </>

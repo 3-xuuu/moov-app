@@ -191,10 +191,23 @@ class PixabayStockPhotos implements StockPhotos {
         }
     }
 
+    /**
+     * GET thử lại MỘT lần khi đứt kết nối (nguồn đóng kết nối giữ sẵn, mạng chập). Hết hạn chờ thì không thử lại: người dùng đã đợi đủ lâu.
+     */
+    private HttpResponse<InputStream> send(HttpRequest request) throws IOException, InterruptedException {
+        try {
+            return http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        } catch (java.net.http.HttpTimeoutException e) {
+            throw e;
+        } catch (IOException e) {
+            return http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        }
+    }
+
     private byte[] download(String url, long maxBytes) {
         HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).GET().build();
         try {
-            HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            HttpResponse<InputStream> response = send(request);
             try (InputStream stream = response.body()) {
                 if (response.statusCode() != 200) {
                     // Gồm cả 3xx: không theo chuyển hướng (có thể trỏ ra host lạ).
@@ -236,7 +249,7 @@ class PixabayStockPhotos implements StockPhotos {
         acquireCall();
         HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).header("Accept", "application/json").GET().build();
         try {
-            HttpResponse<InputStream> response = http.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            HttpResponse<InputStream> response = send(request);
             try (InputStream stream = response.body()) {
                 if (response.statusCode() == 429) {
                     throw new StockException("STOCK_BUSY", "Kho ảnh Pixabay đang bận.");

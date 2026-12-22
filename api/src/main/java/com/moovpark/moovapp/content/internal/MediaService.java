@@ -497,6 +497,9 @@ class MediaService {
     }
 
     private static ApiException stockError(StockPhotos.StockException e) {
+        // Người dùng chỉ thấy "thử lại sau": lý do thật phải nằm trong log. Che khoá API phòng thông báo của thư viện HTTP kèm địa chỉ.
+        String cause = e.getCause() == null ? "" : " | " + e.getCause().getClass().getSimpleName() + ": " + String.valueOf(e.getCause().getMessage()).replaceAll("key=[^&\\s]+", "key=***");
+        log.warn("Kho ảnh Pixabay lỗi {}: {}{}", e.code(), e.getMessage(), cause);
         return switch (e.code()) {
             case "STOCK_OFF" -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STOCK_OFF", "Kho ảnh Pixabay đang tắt.");
             case "STOCK_BUSY" -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "STOCK_BUSY", "Kho ảnh Pixabay đang bận. Thử lại sau một phút.");

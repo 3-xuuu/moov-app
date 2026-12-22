@@ -50,6 +50,14 @@ test('Studio lưu giới thiệu khoá (gốc và bản dịch), chỉ trang gi�
   await expect(page).toHaveURL(new RegExp(`/admin/courses/${courseId}/intro\\?from=shop$`));
   await expect(page.getByRole("link", { name: "← Các khoá" })).toHaveAttribute("href", "/admin/shop/landings");
   const intro = page.getByLabel('Lời giới thiệu ngắn của trung tâm');
+  // Chữ quá ngắn: báo ngay dưới ô, không gửi lên api. Chữ có đường dẫn: api từ chối và ô đó được chỉ ra.
+  await intro.fill('s');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Cần ít nhất 10 ký tự (đang có 1), hoặc để trống.')).toBeVisible();
+  await expect(page.getByText('Chưa lưu: sửa các ô được báo lỗi.')).toBeVisible();
+  await intro.fill('Xem thêm tại https://example.com nhé cả nhà.');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Không ghi số điện thoại, email hay đường dẫn ở ô này.')).toBeVisible();
   await intro.fill('Trung tâm dạy lập trình cho bé từ sáu tuổi.');
   // Tải ảnh lên không được xoá chữ đang gõ.
   await page.getByLabel('Ảnh đầu trang').setInputFiles({ name: 'anh.png', mimeType: 'image/png', buffer: solidPng(400, 300, [20, 60, 160]) });
