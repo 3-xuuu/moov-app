@@ -189,6 +189,8 @@ Dự án tốt nghiệp:
   - Mỗi chứng chỉ có hai PDF riêng, một thuần tiếng Việt, một thuần tiếng Anh, cùng mã (trước đó một bản song ngữ).
   - Đã chốt, làm ở các bước sau: dự án mở khi xong 80% bài thường; giữ bản dự án lúc nộp; duyệt từ 14/20; chủ trung tâm duyệt yêu cầu trước khi cấp; thông báo và email cho cả hai phía.
   - Đã làm (V154): mở dự án ở 80% bài (làm tròn xuống, 24 bài là 19), thẻ nộp hai bước, phải đạt yêu cầu tối thiểu mới nộp, giữ bản đã nộp cho người chấm, duyệt từ 14/20. Hai mức này là `platform_settings`.
+  - Đã làm (V155): phụ huynh không tự nhận nữa mà gửi yêu cầu; chủ trung tâm xem tên, khoá, số bài, điểm thi, dự án trên một thẻ rồi cấp hoặc trả lại kèm lý do. Chứng chỉ đã cấp trước đó giữ nguyên. Điều kiện "học xong bài thường" vẫn do cổng đề chứng chỉ giữ (chưa làm hết bài thì không vào thi được), thẻ duyệt hiện số bài để chủ trung tâm thấy.
+  - Đã làm (V156): chuông và thư cho em, phụ huynh ở từng mốc; thư gộp 30 phút và số đỏ menu cho chủ, giáo viên.
 
 Riêng Scratch Jr (5–8 tuổi):
 
@@ -638,7 +640,7 @@ Kiểm tay:
 
 - V103: bảng `certificates` (mỗi em mỗi khoá một dòng, kể cả đã thu hồi; tên khoá chụp lúc cấp), setting `certificate.good_from` (80), `certificate.excellent_from` (90), `certificate.verifies_per_minute` (30), `certificate.issues_per_hour` (10). Mã công khai `MP-XXXX-XXXX-XXXX` (bảng chữ cái bỏ I, L, O, 0, 1), khác ví dụ `MP-SJR-...` ở mục 3.5 (không mã khoá trong mã).
 - Module mới `certificate`. Đủ điều kiện = đề chứng chỉ có điểm cao nhất từ điểm đạt của đề (`learning.CertificateEvidence`) VÀ dự án tốt nghiệp được duyệt (`learning.Capstones`, bỏ qua nếu khoá không có dự án tốt nghiệp). Xếp loại theo điểm cao nhất: Đạt từ điểm đạt, Giỏi từ 80, Xuất sắc từ 90.
-- **Khác kế hoạch ở mục 3.5:** không "tự động cấp". Chứng chỉ cần tên người nhận do phụ huynh nhập, nên cấp lúc phụ huynh xác nhận ở chế độ phụ huynh (`POST /api/student/parent/certificates/{courseId}`; server kiểm điều kiện, không tin client). Không có email kèm PDF (hàng đợi email chưa có đính kèm); phụ huynh tải PDF trong chế độ phụ huynh.
+- **Khác kế hoạch ở mục 3.5:** không "tự động cấp". Chứng chỉ cần tên người nhận do phụ huynh nhập, nên cấp lúc phụ huynh xác nhận ở chế độ phụ huynh (`POST /api/student/parent/certificates/{courseId}`; server kiểm điều kiện, không tin client). Không có email kèm PDF (hàng đợi email chưa có đính kèm); phụ huynh tải PDF trong chế độ phụ huynh. **Đổi 22/12 (V155):** phụ huynh chỉ gửi yêu cầu; chủ trung tâm duyệt thì mới cấp.
 - Phụ huynh: xem điều kiện còn thiếu, nhận chứng chỉ, tải PDF, sửa tên MỘT lần (409 `CERTIFICATE_NAME_LOCKED` sau đó), bật tắt hiện dự án. Công khai: `GET /api/public/certificates/{code}` không đăng nhập, hạn mức IP, `X-Robots-Tag: noindex`; trả tên, khoá, xếp loại, đơn vị cấp, ngày cấp, trạng thái (VALID, REVOKED) và `showProject`; KHÔNG có điểm, tuổi, trường, email, ảnh. Chủ trung tâm (OWNER): `GET /api/admin/certificates`, `POST .../{id}/revoke` kèm lý do; thu hồi xong PDF không tải được và không cấp lại tự động. Chưa làm: Moov admin tìm và thu hồi chứng chỉ mọi trung tâm.
 - PDF A4 ngang song ngữ (Be Vietnam Pro nhúng, QR vector tới `app.moovpark.com/verify/<mã>`), dựng theo mockup v6, kiểm bằng mắt trên ảnh chụp trang. Chữ lạ (emoji, CJK) thành `?`, tên dài tự thu nhỏ.
 - Web: thẻ "Chứng chỉ" trong chế độ phụ huynh (`ParentCertificates`), `/verify` và `/verify/<mã>` ở trang Moov (song ngữ, noindex, chưa hiện dự án vì trang chơi dự án là K7), màn `/admin/certificates` cho chủ trung tâm (mục menu "Chứng chỉ"). Chưa có frame Figma cho màn quản trị.

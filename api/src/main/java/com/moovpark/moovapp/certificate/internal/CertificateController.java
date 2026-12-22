@@ -36,7 +36,8 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Chứng chỉ (Nhóm 11, K6). Phụ huynh (chế độ phụ huynh, {@code /api/student/parent/**} vì cookie phiên phụ huynh chỉ đi tới đó): xem điều kiện, nhập tên và nhận chứng chỉ, sửa tên một lần, tải PDF.
+ * Chứng chỉ (Nhóm 11, K6). Phụ huynh (chế độ phụ huynh, {@code /api/student/parent/**} vì cookie phiên phụ huynh chỉ đi tới đó): xem điều kiện, nhập tên và gửi yêu cầu cấp, sửa tên một lần, tải PDF.
+ * Chủ trung tâm duyệt hay trả lại yêu cầu (V155).
  * Trang xác thực công khai ({@code /api/public/certificates/{code}}) không đăng nhập, hạn mức theo IP, không lộ tuổi, trường, email, ảnh. Chủ trung tâm (OWNER) xem và thu hồi chứng chỉ của trung tâm mình.
  */
 @RestController
@@ -46,6 +47,10 @@ class CertificateController {
     }
 
     record CertificateEditRequest(@Size(max = 200) String holderName, Boolean showProject) {
+    }
+
+    /** @param holderName tên người duyệt đang nhìn thấy, để không duyệt nhầm tên phụ huynh vừa sửa */
+    record CertificateApproveRequest(@NotNull @Size(min = 1, max = 200) String holderName) {
     }
 
     record CertificateRevokeRequest(@NotNull @Size(min = 1, max = 600) String reason) {
@@ -92,9 +97,9 @@ class CertificateController {
     }
 
     @PostMapping("/api/student/parent/certificates/{courseId}")
-    ResponseEntity<CertificateService.CertificateView> issue(HttpServletRequest request, @PathVariable UUID courseId, @Valid @RequestBody CertificateIssueRequest body) {
+    ResponseEntity<CertificateService.CertificateRequestView> request(HttpServletRequest request, @PathVariable UUID courseId, @Valid @RequestBody CertificateIssueRequest body) {
         UUID student = parentMode.requireUnlocked(request);
-        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(service.issue(student, centerId(), courseId, body.holderName(), body.showProject(), body.nameConfirmed()));
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(service.request(student, centerId(), courseId, body.holderName(), body.showProject(), body.nameConfirmed()));
     }
 
     @PatchMapping("/api/student/parent/certificates/{id}")
@@ -132,6 +137,27 @@ class CertificateController {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
         Paging paging = Paging.of(page, size);
         return service.list(context.centerId(), paging.page(), paging.size());
+    }
+
+    /** Yêu cầu cấp đang chờ duyệt (chỉ chủ trung tâm). */
+    @GetMapping("/api/admin/certificates/requests")
+    PageResponse<CertificateService.CertificateRequestItem> requests(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        Paging paging = Paging.of(page, size);
+        return service.requests(context.centerId(), paging.page(), paging.size());
+    }
+
+    @PostMapping("/api/admin/certificates/requests/{id}/approve")
+    CertificateService.CertificateAdminItem approve(@PathVariable UUID id, @Valid @RequestBody CertificateApproveRequest body) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        return service.approve(context.centerId(), context.staffId(), id, body.holderName());
+    }
+
+    @PostMapping("/api/admin/certificates/requests/{id}/return")
+    ResponseEntity<Void> sendBack(@PathVariable UUID id, @Valid @RequestBody CertificateRevokeRequest body) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        service.sendBack(context.centerId(), context.staffId(), id, body.reason());
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/api/admin/certificates/{id}/name")

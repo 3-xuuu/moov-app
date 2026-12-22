@@ -231,8 +231,52 @@ class EmailTemplates {
                             : "Có phụ huynh vừa " + (Boolean.TRUE.equals(p.get("register")) ? "đăng ký học" : "xin tư vấn") + " tại <b>" + e(p, "centerName") + "</b>.")
                             + paragraph(en ? "Please call them back soon: parents usually decide in the first day." : "Ba mẹ thường quyết định trong ngày đầu, nên hãy gọi lại sớm.")
                             + button(e(p, "adminUrl"), en ? "Open the list" : "Xem danh sách"));
+            case "family-progress" -> familyProgress(en, p);
+            // Thư gộp cho trung tâm: chỉ có số lượng và link, không có tên hay dữ liệu của học sinh.
+            case "center-review-waiting" -> {
+                int projects = number(p, "capstones");
+                int requests = number(p, "requests");
+                String body = paragraph(en ? "Waiting for you at <b>" + e(p, "centerName") + "</b>:" : "Đang chờ bạn tại <b>" + e(p, "centerName") + "</b>:")
+                        + (projects > 0 ? paragraph(en ? "Graduation projects to review: <b>" + projects + "</b>" : "Dự án tốt nghiệp chờ chấm: <b>" + projects + "</b>")
+                        + button(e(p, "capstonesUrl"), en ? "Review projects" : "Chấm dự án") : "")
+                        + (requests > 0 ? paragraph(en ? "Certificate requests to approve: <b>" + requests + "</b>" : "Yêu cầu cấp chứng chỉ chờ duyệt: <b>" + requests + "</b>")
+                        + button(e(p, "certificatesUrl"), en ? "Review requests" : "Duyệt chứng chỉ") : "");
+                yield new Rendered(en ? "Work waiting for your review" : "Có việc đang chờ bạn duyệt", body);
+            }
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
         };
+    }
+
+    private static int number(Map<String, Object> params, String key) {
+        return params.get(key) instanceof Number n ? n.intValue() : 0;
+    }
+
+    /** Một mẫu cho mọi mốc của dự án và chứng chỉ. Tiêu đề không chèn tên khoá hay trung tâm (người dùng nhập, và là header thư). */
+    private static Rendered familyProgress(boolean en, Map<String, Object> p) {
+        String course = "<b>" + e(p, "courseTitle") + "</b>";
+        String kind = String.valueOf(p.get("kind"));
+        String[] text = switch (kind) {
+            case "CAPSTONE_APPROVED" -> en
+                    ? new String[]{"Your child's graduation project was approved", "The teacher approved the graduation project for " + course + ".", "Open the course"}
+                    : new String[]{"Dự án tốt nghiệp của bé đã được duyệt", "Giáo viên đã duyệt dự án tốt nghiệp của khoá " + course + ".", "Mở khoá học"};
+            case "CAPSTONE_RETURNED" -> en
+                    ? new String[]{"The graduation project needs some changes", "The teacher asked for changes to the graduation project for " + course + ". Read the comment, fix it and submit again.", "Open the course"}
+                    : new String[]{"Giáo viên nhờ bé sửa dự án tốt nghiệp", "Dự án tốt nghiệp của khoá " + course + " cần sửa thêm. Xem nhận xét, sửa rồi nộp lại.", "Mở khoá học"};
+            case "CERTIFICATE_ELIGIBLE" -> en
+                    ? new String[]{"Your child can get a certificate", "Your child has met the conditions for " + course + ". Open parent mode, enter their full name and request the certificate.", "Request the certificate"}
+                    : new String[]{"Bé đã đủ điều kiện nhận chứng chỉ", "Bé đã đạt điều kiện của khoá " + course + ". Vào chế độ phụ huynh, nhập họ tên thật của bé rồi gửi yêu cầu.", "Gửi yêu cầu"};
+            case "CERTIFICATE_ISSUED" -> en
+                    ? new String[]{"Your child's certificate has been issued", "The certificate for " + course + " is ready. Download it in English or Vietnamese in parent mode.", "Download the certificate"}
+                    : new String[]{"Chứng chỉ của bé đã được cấp", "Chứng chỉ khoá " + course + " đã sẵn sàng. Tải bản tiếng Việt hay tiếng Anh ở chế độ phụ huynh.", "Tải chứng chỉ"};
+            case "CERTIFICATE_RETURNED" -> en
+                    ? new String[]{"The certificate request needs a fix", "The center sent back the request for " + course + ". See the reason in parent mode and send it again.", "See the reason"}
+                    : new String[]{"Yêu cầu cấp chứng chỉ cần sửa", "Trung tâm trả lại yêu cầu của khoá " + course + ". Xem lý do ở chế độ phụ huynh rồi gửi lại.", "Xem lý do"};
+            case "CERTIFICATE_REVOKED" -> en
+                    ? new String[]{"A certificate was revoked", "The certificate for " + course + " was revoked. Please contact the center for details.", "Open parent mode"}
+                    : new String[]{"Một chứng chỉ của bé đã bị thu hồi", "Chứng chỉ khoá " + course + " đã bị thu hồi. Ba mẹ liên hệ trung tâm để biết thêm.", "Mở chế độ phụ huynh"};
+            default -> throw new IllegalArgumentException("Không có nội dung thư cho: " + kind);
+        };
+        return new Rendered(text[0], paragraph(en ? "Hello," : "Xin chào,") + paragraph(text[1] + " (" + e(p, "centerName") + ")") + button(e(p, "openUrl"), text[2]));
     }
 
     // Màu theo bộ Moov v3 (globals.css: site-navy, site-ink, site-orange, site-paper). Email chỉ dùng style nội tuyến và bảng

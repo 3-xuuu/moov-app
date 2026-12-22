@@ -147,7 +147,7 @@ function CapstoneCard({ item }: { item: Item }) {
       <p className="mt-3 rounded-[var(--radius-control)] bg-raised p-3 text-sm whitespace-pre-wrap">{item.description}</p>
       <div className="mt-3 flex flex-col items-start gap-3">
         <Button aria-expanded={viewing} onClick={() => setViewing(!viewing)}>{t(viewing ? 'hideProject' : 'openProject')}</Button>
-        {viewing ? <SubmittedProject key={item.submittedAt} item={item} /> : null}
+        {viewing ? <SubmittedProject key={item.submittedAt} id={item.id ?? ''} stamp={item.submittedAt} /> : null}
       </div>
       <fieldset className="mt-4">
         <legend className="text-sm font-medium">{t('criteria')}</legend>
@@ -181,10 +181,10 @@ function CapstoneCard({ item }: { item: Item }) {
 }
 
 /** Dự án đúng như lúc em nộp (bản giữ riêng), em sửa tiếp không làm bài đang chấm đổi theo. */
-function SubmittedProject({ item }: { item: Item }) {
+export function SubmittedProject({ id, stamp }: { id: string; stamp?: string }) {
   const t = useTranslations('centerAdmin.capstones');
-  const base = `/api/admin/reports/capstones/${item.id}`;
-  const project = useQuery({ queryKey: [...KEY, 'project', item.id, item.submittedAt], queryFn: () => api.get<Submitted>(`${base}/project`), staleTime: 0, retry: false });
+  const base = `/api/admin/reports/capstones/${id}`;
+  const project = useQuery({ queryKey: [...KEY, 'project', id, stamp], queryFn: () => api.get<Submitted>(`${base}/project`), staleTime: 0, retry: false });
   if (project.isPending) return <p className="text-sm text-muted">…</p>;
   if (project.isError) return <p role="alert" className="text-sm text-negative">{t('projectFailed')}</p>;
   const { activityType, snapshot, design, blocks } = project.data;

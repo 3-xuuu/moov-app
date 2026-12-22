@@ -39,6 +39,9 @@ public interface Capstones {
     /** Bài nộp là của em nào, ở bài dự án nào: {@code workshop} dùng để mở dự án cho giáo viên. Rỗng nếu không thuộc trung tâm này. */
     Optional<SubmittedProject> submittedProject(UUID centerId, UUID submissionId);
 
+    /** Số bài chờ chấm chưa báo cho trung tâm, theo trung tâm; gọi là đánh dấu đã báo (trong giao dịch của người gọi). */
+    java.util.Map<UUID, Integer> claimUnannounced();
+
     record SubmittedProject(UUID studentId, UUID activityId, String activityType, int projectVersion) {
     }
 

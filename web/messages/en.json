@@ -366,7 +366,10 @@
     "CERT_PROJECT_MISSING": "This course has a certificate exam but no graduation project: mark a project lesson, or tick \"Passing the exam is enough\" on the certificate exam.",
     "CAPSTONE_LOCKED": "Finish a few more lessons before submitting your graduation project.",
     "PROJECT_REQUIREMENTS": "Your project is still missing some requirements. Add them, save, then submit.",
-    "GRADE_BELOW_PASS": "The score is too low to approve. Return it with a comment instead."
+    "GRADE_BELOW_PASS": "The score is too low to approve. Return it with a comment instead.",
+    "CERTIFICATE_REQUEST_NOT_FOUND": "Certificate request not found.",
+    "CERTIFICATE_REQUEST_DECIDED": "This request has already been handled.",
+    "CERTIFICATE_REQUEST_CHANGED": "The parent just changed the name. Check it and approve again."
   },
   "platform": {
     "title": "Moov App",
@@ -2578,7 +2581,35 @@
           "title": "Your {streak}-day streak is waiting",
           "body": "{days, plural, =0 {Do a lesson to keep your streak.} =1 {Today is the last day to keep it. Do a lesson!} other {# days left to keep it. Do a lesson!}}"
         },
-        "OTHER": "New notification"
+        "OTHER": "New notification",
+        "CAPSTONE_SUBMITTED": {
+          "title": "Project submitted: {course}",
+          "body": "Your teacher will review it within a few working days."
+        },
+        "CAPSTONE_APPROVED": {
+          "title": "Project approved: {course}",
+          "body": "Well done! See your score and feedback in the course."
+        },
+        "CAPSTONE_RETURNED": {
+          "title": "Changes needed: {course}",
+          "body": "Read your teacher's comment, fix it and submit again."
+        },
+        "CERTIFICATE_ELIGIBLE": {
+          "title": "Certificate available: {course}",
+          "body": "Ask a parent to open parent mode and request it."
+        },
+        "CERTIFICATE_ISSUED": {
+          "title": "Certificate issued: {course}",
+          "body": "A parent can download it in Vietnamese or English in parent mode."
+        },
+        "CERTIFICATE_RETURNED": {
+          "title": "Certificate request needs a fix: {course}",
+          "body": "Ask a parent to read the reason and send it again."
+        },
+        "CERTIFICATE_REVOKED": {
+          "title": "Certificate revoked: {course}",
+          "body": "A parent can contact the center for details."
+        }
       },
       "weekChestReady": "Your weekly chest is ready",
       "weekChestReadyText": "Open Quests to open it.",
@@ -2750,7 +2781,7 @@
         "confirm": "I confirm this is my child's real full name",
         "oneWord": "This is a single word. A certificate should carry the full name.",
         "title": "Certificates",
-        "lead": "Once your child passes the certificate exam and the graduation project is approved, enter the recipient's name to get a PDF certificate with a code anyone can verify.",
+        "lead": "When your child is eligible, enter their name and send a request. Once the center approves, you get the PDF certificate with a code anyone can check.",
         "grades": {
           "PASS": "Pass",
           "GOOD": "Merit",
@@ -2770,7 +2801,7 @@
         "nameLabel": "Child's real full name",
         "nameHint": "As on the birth certificate. You can correct it only once after issue. No phone numbers or links.",
         "showProject": "Allow the graduation project to appear on the public verification page",
-        "claim": "Get the certificate",
+        "claim": "Request the certificate",
         "download": {
           "vi": "Download Vietnamese",
           "en": "Download English"
@@ -2779,7 +2810,14 @@
         "editOnce": "The name can be changed only once.",
         "saveName": "Save name",
         "shareLink": "Verification link",
-        "revoked": "This certificate has been revoked."
+        "revoked": "This certificate has been revoked.",
+        "resend": "Send again",
+        "pending": "Waiting for the center to approve",
+        "sentAt": "Sent on {date}.",
+        "printedName": "Name to print: {name}",
+        "pendingHint": "The center checks and then issues it. The result shows up here.",
+        "changeName": "Change the name while waiting",
+        "returned": "The center sent it back: {reason}"
       },
       "contact": {
         "title": "Parent email reports",
@@ -4213,7 +4251,8 @@
       "shop": "Course shop",
       "revenue": "Revenue",
       "capstones": "Graduation projects",
-      "certificates": "Certificates"
+      "certificates": "Certificates",
+      "waiting": "{n} waiting"
     },
     "role": {
       "OWNER": "Owner",
@@ -7261,10 +7300,11 @@
       "rename": "Correct name",
       "tabs": {
         "issued": "Issued",
-        "template": "Certificate design"
+        "template": "Certificate design",
+        "requests": "Requests"
       },
       "title": "Certificates",
-      "subtitle": "Certificates parents have received and how your centre prints them. Revoke one issued by mistake: the verification page shows \"revoked\" and the PDF can no longer be downloaded.",
+      "subtitle": "Approve parents' requests, review issued certificates and the print template. Revoke one issued by mistake: the verify page shows it as revoked and the PDF can no longer be downloaded.",
       "empty": "No certificates yet.",
       "grades": {
         "PASS": "Pass",
@@ -7282,7 +7322,28 @@
       "pages": "Pages",
       "previous": "Previous page",
       "next": "Next page",
-      "pageOf": "Page {page} of {pages}"
+      "pageOf": "Page {page} of {pages}",
+      "requests": {
+        "empty": "No requests waiting.",
+        "nickname": "Nickname: {name}",
+        "sent": "Sent {date}",
+        "course": "Course",
+        "lessons": "Lessons done",
+        "exam": "Certificate exam",
+        "examValue": "{score}/100 (pass mark {pass})",
+        "project": "Graduation project",
+        "projectValue": "{score}/20 · approved {date}",
+        "projectMissing": "Not approved",
+        "examOnly": "This course only needs a passed exam",
+        "grade": "Grade",
+        "view": "View submitted project",
+        "hide": "Close project",
+        "notEligible": "No longer eligible (for example the project was re-graded). Send it back or wait.",
+        "approve": "Issue certificate",
+        "sendBack": "Send back to parent",
+        "reason": "Reason (the parent will read this)",
+        "confirmReturn": "Send back"
+      }
     },
     "aiSources": {
       "hint": "Choose or drop up to {max} files: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, 30MB in total, with text (images and image-only scans may not be readable).",

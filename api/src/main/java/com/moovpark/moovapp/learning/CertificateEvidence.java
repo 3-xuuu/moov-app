@@ -28,6 +28,12 @@ public interface CertificateEvidence {
         }
     }
 
+    /** Số bài thường (không tính đề thi và bài dự án) em đã xong trên tổng số: người duyệt cấp chứng chỉ xem. */
+    record LessonCount(int done, int total) {
+    }
+
+    LessonCount lessons(UUID studentId, UUID centerId, UUID courseId);
+
     /** Rỗng nếu khoá chưa xuất bản hay không có đề chứng chỉ. */
     Optional<CertResult> certExam(UUID studentId, UUID centerId, UUID courseId);
 }

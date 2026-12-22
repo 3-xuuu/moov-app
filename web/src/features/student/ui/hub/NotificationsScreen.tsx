@@ -57,7 +57,13 @@ const ICONS: Record<string, string> = {
   COURSE_EXPIRING: '/site/icon-coin.webp',
   STREAK_REMINDER: '/site/badge-streak.webp',
   WEEK_CHEST: '/site/icon-gift.webp',
+  CAPSTONE_SUBMITTED: '/site/icon-school.webp',
+  CAPSTONE_APPROVED: '/site/icon-gift.webp',
+  CAPSTONE_RETURNED: '/site/icon-school.webp',
 };
+
+/** Loại về dự án tốt nghiệp và chứng chỉ: cùng một dạng chữ (tên khoá trong tiêu đề, một câu giải thích). */
+const PROGRESS_KINDS = ['CAPSTONE_SUBMITTED', 'CAPSTONE_APPROVED', 'CAPSTONE_RETURNED', 'CERTIFICATE_ELIGIBLE', 'CERTIFICATE_ISSUED', 'CERTIFICATE_RETURNED', 'CERTIFICATE_REVOKED'] as const;
 
 function NotificationList() {
   const t = useTranslations('student.notifications');
@@ -193,6 +199,10 @@ function kindText(kind: string, course: string, params: unknown, t: ReturnType<t
     const days = numberParam(params, 'daysLeft') ?? 1;
     return { title: t('kind.STREAK_REMINDER.title', { streak: numberParam(params, 'streak') ?? 0 }), body: t('kind.STREAK_REMINDER.body', { days }) };
   }
+  const progress = PROGRESS_KINDS.find((known) => known === kind);
+  if (progress) {
+    return { title: t(`kind.${progress}.title`, { course }), body: t(`kind.${progress}.body`) };
+  }
   return { title: t('kind.OTHER'), body: null };
 }
 
@@ -201,6 +211,8 @@ function kindHref(kind: string, courseId: string | null): string | null {
   if (kind === 'RANK_UP') return '/leaderboard';
   if (kind === 'COURSE_EXPIRING') return '/activate';
   if (kind === 'STREAK_REMINDER') return '/map';
+  if (kind.startsWith('CAPSTONE_')) return courseId ? `/courses/${courseId}` : '/map';
+  if (kind.startsWith('CERTIFICATE_')) return '/parent';
   return null;
 }
 

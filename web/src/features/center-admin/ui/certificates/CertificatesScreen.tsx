@@ -10,20 +10,22 @@ import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { CertificateRequestsTab, usePendingRequests } from './CertificateRequestsTab';
 import { CertificateTemplateTab } from './CertificateTemplateTab';
 
 type Item = components['schemas']['CertificateAdminItem'];
 type Page = components['schemas']['PageResponseCertificateAdminItem'];
 const PAGE_SIZE = 10;
 const KEY = ['admin', 'certificates'] as const;
-const TABS = ['issued', 'template'] as const;
+const TABS = ['requests', 'issued', 'template'] as const;
 
-/** Chứng chỉ (Nhóm 11, K6; chưa có frame Figma): chỉ chủ trung tâm. Tab đã cấp (mới nhất trước; sửa tên hay thu hồi đều kèm lý do) và tab mẫu chứng chỉ. */
+/** Chứng chỉ (Nhóm 11, K6; chưa có frame Figma): chỉ chủ trung tâm. Tab chờ duyệt (mở đầu tiên), tab đã cấp (mới nhất trước; sửa tên hay thu hồi đều kèm lý do) và tab mẫu chứng chỉ. */
 export function CertificatesScreen() {
   const t = useTranslations('centerAdmin.certificates');
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
-  const [tab, setTab] = useState<(typeof TABS)[number]>('issued');
+  const [tab, setTab] = useState<(typeof TABS)[number]>('requests');
+  const waiting = usePendingRequests(0).data?.total ?? 0;
   // Mở tab mẫu rồi thì giữ nó: chuyển tab không được xoá chữ đang gõ.
   const [templateOpened, setTemplateOpened] = useState(false);
   const [page, setPage] = useState(0);
@@ -51,10 +53,12 @@ export function CertificatesScreen() {
             className={`-mb-px h-11 border-b-2 px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${tab === item ? 'border-accent text-ink' : 'border-transparent text-muted hover:text-ink'}`}
           >
             {t(`tabs.${item}`)}
+            {item === 'requests' && waiting > 0 ? <span className="num ml-1.5 rounded-full bg-negative px-1.5 py-0.5 text-xs font-bold text-white">{waiting}</span> : null}
           </button>
         ))}
       </div>
       {templateOpened ? <div hidden={tab !== 'template'}><CertificateTemplateTab /></div> : null}
+      {tab === 'requests' ? <CertificateRequestsTab /> : null}
       {tab === 'issued' ? (
       <>
       <div className="mt-5" role="tabpanel">

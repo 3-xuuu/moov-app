@@ -17,6 +17,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -93,6 +94,24 @@ class StaffMembersService implements StaffMembers {
                 .list()
                 .forEach(entry -> owners.put(entry.getKey(), entry.getValue()));
         return owners;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, List<ReviewerContact>> reviewerContacts(Collection<UUID> centerIds) {
+        if (centerIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<ReviewerContact>> reviewers = new HashMap<>();
+        jdbc.sql("""
+                        SELECT m.center_id, u.email, u.locale, m.role
+                          FROM center_members m JOIN staff_users u ON u.id = m.staff_user_id
+                         WHERE m.center_id IN (:ids) AND m.role IN ('OWNER', 'TEACHER') AND m.status = 'ACTIVE' AND u.disabled_at IS NULL""")
+                .param("ids", centerIds)
+                .query((rs, i) -> reviewers.computeIfAbsent(rs.getObject("center_id", UUID.class), id -> new ArrayList<>())
+                        .add(new ReviewerContact(rs.getString("email"), rs.getString("locale"), CenterRole.valueOf(rs.getString("role")))))
+                .list();
+        return reviewers;
     }
 
     @Override

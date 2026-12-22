@@ -47,8 +47,12 @@ public class EmailOutbox {
     public static final String PARENT_PIN_CHANGED_TEMPLATE = "parent-pin-changed";
     /** Link trả tiền AI Credit gửi tới email tài khoản học sinh (B17): link mang token (ai nhận được link là trả được và thấy gói), nên mã hoá {@code payUrl}. */
     public static final String AI_PAY_LINK_TEMPLATE = "ai-pay-link";
+    /** Kết quả dự án tốt nghiệp và chứng chỉ của con, gửi phụ huynh (hay email tài khoản học sinh). */
+    public static final String FAMILY_PROGRESS_TEMPLATE = "family-progress";
+    /** Thư gộp cho chủ và giáo viên: còn bao nhiêu dự án chờ chấm, yêu cầu chứng chỉ chờ duyệt. Chỉ có số, không có tên học sinh. */
+    public static final String CENTER_REVIEW_TEMPLATE = "center-review-waiting";
     /** Mẫu gửi tới địa chỉ của gia đình học sinh: {@code EmailOutboxPurger} không giữ lâu sau khi gửi. */
-    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(CODE_TEMPLATE, EXPIRY_TEMPLATE, STREAK_TEMPLATE, WEEKLY_REPORT_TEMPLATE, PARENT_PULSE_TEMPLATE, PARENT_PIN_CHANGED_TEMPLATE, AI_PAY_LINK_TEMPLATE);
+    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(FAMILY_PROGRESS_TEMPLATE, CODE_TEMPLATE, EXPIRY_TEMPLATE, STREAK_TEMPLATE, WEEKLY_REPORT_TEMPLATE, PARENT_PULSE_TEMPLATE, PARENT_PIN_CHANGED_TEMPLATE, AI_PAY_LINK_TEMPLATE);
     public static final String ENCRYPTED_PREFIX = "enc:";
 
     /**

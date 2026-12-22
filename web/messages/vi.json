@@ -366,7 +366,10 @@
     "CERT_PROJECT_MISSING": "Khoá có đề chứng chỉ nhưng chưa có dự án tốt nghiệp: đánh dấu một bài dự án, hoặc tick \"Chỉ cần thi đạt\" ở đề chứng chỉ.",
     "CAPSTONE_LOCKED": "Con học thêm vài bài nữa rồi mới nộp được dự án tốt nghiệp.",
     "PROJECT_REQUIREMENTS": "Dự án còn thiếu yêu cầu của đề. Bổ sung, lưu lại rồi nộp.",
-    "GRADE_BELOW_PASS": "Điểm chưa đủ để duyệt. Hãy trả về sửa kèm nhận xét."
+    "GRADE_BELOW_PASS": "Điểm chưa đủ để duyệt. Hãy trả về sửa kèm nhận xét.",
+    "CERTIFICATE_REQUEST_NOT_FOUND": "Không tìm thấy yêu cầu cấp chứng chỉ.",
+    "CERTIFICATE_REQUEST_DECIDED": "Yêu cầu này đã được xử lý.",
+    "CERTIFICATE_REQUEST_CHANGED": "Phụ huynh vừa sửa tên. Xem lại rồi duyệt."
   },
   "platform": {
     "title": "Moov App",
@@ -2578,7 +2581,35 @@
           "title": "Chuỗi {streak} ngày của em đang chờ",
           "body": "{days, plural, =0 {Học một bài để giữ chuỗi nhé.} =1 {Hôm nay là ngày cuối để giữ chuỗi. Học một bài nhé!} other {Còn # ngày để giữ chuỗi. Học một bài nhé!}}"
         },
-        "OTHER": "Thông báo mới"
+        "OTHER": "Thông báo mới",
+        "CAPSTONE_SUBMITTED": {
+          "title": "Đã nộp dự án: {course}",
+          "body": "Giáo viên sẽ chấm trong vài ngày làm việc."
+        },
+        "CAPSTONE_APPROVED": {
+          "title": "Dự án được duyệt: {course}",
+          "body": "Giỏi lắm! Xem điểm và nhận xét trong khoá học."
+        },
+        "CAPSTONE_RETURNED": {
+          "title": "Dự án cần sửa: {course}",
+          "body": "Đọc nhận xét của giáo viên, sửa rồi nộp lại."
+        },
+        "CERTIFICATE_ELIGIBLE": {
+          "title": "Đủ điều kiện nhận chứng chỉ: {course}",
+          "body": "Nhờ ba mẹ vào chế độ phụ huynh để gửi yêu cầu."
+        },
+        "CERTIFICATE_ISSUED": {
+          "title": "Đã có chứng chỉ: {course}",
+          "body": "Ba mẹ tải bản tiếng Việt hay tiếng Anh ở chế độ phụ huynh."
+        },
+        "CERTIFICATE_RETURNED": {
+          "title": "Yêu cầu chứng chỉ cần sửa: {course}",
+          "body": "Nhờ ba mẹ xem lý do rồi gửi lại."
+        },
+        "CERTIFICATE_REVOKED": {
+          "title": "Chứng chỉ bị thu hồi: {course}",
+          "body": "Ba mẹ liên hệ trung tâm để biết thêm."
+        }
       },
       "weekChestReady": "Rương tuần đã sẵn sàng",
       "weekChestReadyText": "Vào Nhiệm vụ để mở rương.",
@@ -2750,7 +2781,7 @@
         "confirm": "Tôi xác nhận đây là họ và tên thật của bé",
         "oneWord": "Tên mới có một chữ. Chứng chỉ nên ghi đầy đủ họ và tên.",
         "title": "Chứng chỉ",
-        "lead": "Khi bé thi chứng chỉ đạt và dự án tốt nghiệp được duyệt, bạn nhập tên người nhận để nhận chứng chỉ PDF, có mã để ai cũng tra được.",
+        "lead": "Khi bé đủ điều kiện, bạn nhập tên người nhận và gửi yêu cầu. Trung tâm duyệt thì có chứng chỉ PDF, kèm mã để ai cũng tra được.",
         "grades": {
           "PASS": "Đạt",
           "GOOD": "Giỏi",
@@ -2770,7 +2801,7 @@
         "nameLabel": "Họ và tên thật của bé",
         "nameHint": "Đúng như giấy khai sinh. Sau khi cấp chỉ tự sửa được một lần. Không nhập số điện thoại hay liên kết.",
         "showProject": "Cho phép hiện dự án tốt nghiệp ở trang xác thực công khai",
-        "claim": "Nhận chứng chỉ",
+        "claim": "Gửi yêu cầu cấp chứng chỉ",
         "download": {
           "vi": "Tải bản tiếng Việt",
           "en": "Tải bản tiếng Anh"
@@ -2779,7 +2810,14 @@
         "editOnce": "Tên chỉ sửa được một lần.",
         "saveName": "Lưu tên",
         "shareLink": "Link xác thực",
-        "revoked": "Chứng chỉ này đã bị thu hồi."
+        "revoked": "Chứng chỉ này đã bị thu hồi.",
+        "resend": "Gửi lại",
+        "pending": "Chờ trung tâm duyệt",
+        "sentAt": "Đã gửi ngày {date}.",
+        "printedName": "Tên in: {name}",
+        "pendingHint": "Trung tâm kiểm tra rồi cấp. Kết quả hiện ở đây.",
+        "changeName": "Sửa tên trong lúc chờ",
+        "returned": "Trung tâm trả lại: {reason}"
       },
       "contact": {
         "title": "Email báo cáo cho phụ huynh",
@@ -4213,7 +4251,8 @@
       "shop": "Cửa hàng khoá",
       "revenue": "Doanh thu",
       "capstones": "Dự án tốt nghiệp",
-      "certificates": "Chứng chỉ"
+      "certificates": "Chứng chỉ",
+      "waiting": "{n} việc đang chờ"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -7261,10 +7300,11 @@
       "rename": "Sửa tên",
       "tabs": {
         "issued": "Đã cấp",
-        "template": "Mẫu chứng chỉ"
+        "template": "Mẫu chứng chỉ",
+        "requests": "Chờ duyệt"
       },
       "title": "Chứng chỉ",
-      "subtitle": "Chứng chỉ phụ huynh đã nhận và mẫu in của trung tâm. Thu hồi khi cấp nhầm: trang xác thực hiện \"đã thu hồi\" và PDF không tải được nữa.",
+      "subtitle": "Duyệt yêu cầu cấp của phụ huynh, xem chứng chỉ đã cấp và mẫu in. Thu hồi khi cấp nhầm: trang xác thực hiện \"đã thu hồi\" và PDF không tải được nữa.",
       "empty": "Chưa có chứng chỉ nào.",
       "grades": {
         "PASS": "Đạt",
@@ -7282,7 +7322,28 @@
       "pages": "Trang",
       "previous": "Trang trước",
       "next": "Trang sau",
-      "pageOf": "Trang {page} / {pages}"
+      "pageOf": "Trang {page} / {pages}",
+      "requests": {
+        "empty": "Chưa có yêu cầu nào chờ duyệt.",
+        "nickname": "Biệt danh: {name}",
+        "sent": "Gửi {date}",
+        "course": "Khoá",
+        "lessons": "Bài đã học",
+        "exam": "Thi chứng chỉ",
+        "examValue": "{score}/100 (đạt từ {pass})",
+        "project": "Dự án tốt nghiệp",
+        "projectValue": "{score}/20 · duyệt {date}",
+        "projectMissing": "Chưa được duyệt",
+        "examOnly": "Khoá này chỉ cần thi đạt",
+        "grade": "Xếp loại",
+        "view": "Xem dự án đã nộp",
+        "hide": "Đóng dự án",
+        "notEligible": "Không còn đủ điều kiện (ví dụ dự án bị chấm lại). Trả lại hoặc chờ.",
+        "approve": "Cấp chứng chỉ",
+        "sendBack": "Trả lại phụ huynh",
+        "reason": "Lý do trả lại (phụ huynh đọc được)",
+        "confirmReturn": "Gửi trả lại"
+      }
     },
     "aiSources": {
       "hint": "Chọn hoặc kéo thả tối đa {max} file: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tổng tối đa 30MB, có chữ (ảnh và bản scan thành ảnh có thể không đọc được).",

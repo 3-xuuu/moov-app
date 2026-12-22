@@ -11,6 +11,10 @@ export type ShellNavItem = {
   label: string;
   icon: () => ReactNode;
   active: boolean;
+  /** Số việc đang chờ ở mục này; 0 hay bỏ trống thì không hiện. */
+  badge?: number;
+  /** Câu đọc cho trình đọc màn hình thay con số trơ. */
+  badgeLabel?: string;
 };
 
 type Props = {
@@ -71,6 +75,12 @@ export function AppShell({ product, navLabel, menuLabels, items, footer, topRigh
               >
                 <Icon />
                 <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                {item.badge ? (
+                  <span className="num shrink-0 rounded-full bg-negative px-1.5 py-0.5 text-xs font-bold text-white">
+                    <span aria-hidden="true">{item.badge > 99 ? '99+' : item.badge}</span>
+                    <span className="sr-only">{item.badgeLabel}</span>
+                  </span>
+                ) : null}
               </Link>
             </li>
           );

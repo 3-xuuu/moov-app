@@ -8566,6 +8566,58 @@ export interface components {
             best?: number;
             activeToday?: boolean;
         };
+        CertificateRule: {
+            examOnly?: boolean;
+            hasProject?: boolean;
+        };
+        CertificateApproveRequest: {
+            holderName: string;
+        };
+        CertificateRequestView: {
+            /** Format: uuid */
+            id?: string;
+            status?: string;
+            holderName?: string;
+            showProject?: boolean;
+            /** Format: date-time */
+            requestedAt?: string;
+            reason?: string;
+        };
+        CertificateRequestItem: {
+            /** Format: uuid */
+            id?: string;
+            courseTitle?: string;
+            holderName?: string;
+            nickname?: string;
+            /** Format: date-time */
+            requestedAt?: string;
+            eligible?: boolean;
+            /** Format: int32 */
+            lessonsDone?: number;
+            /** Format: int32 */
+            lessonsTotal?: number;
+            /** Format: int32 */
+            examScore?: number;
+            /** Format: int32 */
+            passScore?: number;
+            capstoneStatus?: string;
+            /** Format: uuid */
+            capstoneId?: string;
+            /** Format: int32 */
+            capstoneScore?: number;
+            /** Format: date-time */
+            capstoneApprovedAt?: string;
+            grade?: string;
+        };
+        PageResponseCertificateRequestItem: {
+            items?: components["schemas"]["CertificateRequestItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         CertificateCourseView: {
             /** Format: uuid */
             courseId?: string;
@@ -8581,6 +8633,7 @@ export interface components {
             grade?: string;
             certificate?: components["schemas"]["CertificateView"];
             suggestedName?: string;
+            request?: components["schemas"]["CertificateRequestView"];
         };
         AiLogEntry: {
             /** Format: uuid */

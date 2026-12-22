@@ -30,7 +30,9 @@ public class InAppNotifications {
 
     /** Loại thông báo; trùng với {@code ck_student_notifications_kind}. Thêm loại thì thêm vào migration và vào i18n của web. */
     public enum Kind {
-        CONTENT_NEW, RANK_UP, COURSE_EXPIRING, STREAK_REMINDER
+        CONTENT_NEW, RANK_UP, COURSE_EXPIRING, STREAK_REMINDER,
+        /** Dự án tốt nghiệp và chứng chỉ (V156): params {@code courseId}, {@code courseTitle}. */
+        CAPSTONE_SUBMITTED, CAPSTONE_APPROVED, CAPSTONE_RETURNED, CERTIFICATE_ELIGIBLE, CERTIFICATE_ISSUED, CERTIFICATE_RETURNED, CERTIFICATE_REVOKED
     }
 
     /** Người nhận một thông báo (một em ở một trung tâm). */

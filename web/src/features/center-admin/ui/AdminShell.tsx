@@ -1,5 +1,7 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
+import { api } from '@/shared/api/http';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -57,10 +59,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations('centerAdmin');
   const session = useAdminSession();
   const pathname = usePathname();
+  const waiting = useWaiting(session.role === 'OWNER');
   const items = NAV.filter((item) => RANK[session.role] >= RANK[item.minRole] && !(item.centersOnly && session.isMoov)).map((item) => ({
     href: item.href,
     label: t(`nav.${item.label}`),
     icon: item.icon,
+    badge: waiting[item.label],
+    badgeLabel: waiting[item.label] ? t('nav.waiting', { n: waiting[item.label] ?? 0 }) : undefined,
     // Trang con (/admin/codes/<lô>) vẫn sáng mục cha, trừ Tổng quan: /admin là tiền tố của mọi trang.
     active: pathname.endsWith(item.href) || (item.href !== '/admin' && pathname.includes(`${item.href}/`) && !(item.label === 'shop' && pathname.endsWith('/admin/shop/revenue'))),
   }));
@@ -84,6 +89,26 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {children}
     </AppShell>
   );
+}
+
+/** Số đỏ ở menu: dự án chờ chấm (giáo viên trở lên) và yêu cầu chứng chỉ chờ duyệt (chủ trung tâm). Hỏi lại mỗi phút khi tab đang mở. */
+function useWaiting(owner: boolean): Partial<Record<NavItem['label'], number>> {
+  const projects = useQuery({
+    queryKey: ['admin', 'capstones', 'waiting'],
+    queryFn: () => api.get<{ total?: number }>('/api/admin/reports/capstones', { size: 1 }),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+  const requests = useQuery({
+    queryKey: ['admin', 'certificates', 'requests', 'waiting'],
+    queryFn: () => api.get<{ total?: number }>('/api/admin/certificates/requests', { size: 1 }),
+    enabled: owner,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+  return { capstones: projects.data?.total, certificates: requests.data?.total };
 }
 
 /** Số credit còn lại (`useIssueOptions`, chung với form tạo lô mã); bấm để mở Ví. */

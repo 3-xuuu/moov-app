@@ -33,6 +33,13 @@ final class PushMessages {
                 yield vi ? "Chuỗi " + streak + " ngày của em" + (days <= 1 ? " sắp đứt! Học một bài hôm nay nhé." : " đang chờ. Học một bài để giữ chuỗi nhé.")
                         : "Your " + streak + "-day streak " + (days <= 1 ? "is about to end! Do one lesson today." : "is waiting. Do a lesson to keep it.");
             }
+            case "CAPSTONE_SUBMITTED" -> vi ? "Dự án tốt nghiệp của em đã được nộp." : "Your graduation project was submitted.";
+            case "CAPSTONE_APPROVED" -> vi ? "Dự án tốt nghiệp của em đã được duyệt." : "Your graduation project was approved.";
+            case "CAPSTONE_RETURNED" -> vi ? "Giáo viên nhờ em sửa dự án tốt nghiệp. Vào xem nhận xét nhé." : "Your teacher asked for changes to your graduation project.";
+            case "CERTIFICATE_ELIGIBLE" -> vi ? "Đủ điều kiện nhận chứng chỉ rồi. Nhờ ba mẹ gửi yêu cầu nhé." : "You can get your certificate now. Ask a parent to request it.";
+            case "CERTIFICATE_ISSUED" -> vi ? "Chứng chỉ của em đã được cấp." : "Your certificate has been issued.";
+            case "CERTIFICATE_RETURNED" -> vi ? "Yêu cầu cấp chứng chỉ cần sửa. Nhờ ba mẹ xem nhé." : "The certificate request needs a fix. Ask a parent to look.";
+            case "CERTIFICATE_REVOKED" -> vi ? "Một chứng chỉ của em đã bị thu hồi." : "One of your certificates was revoked.";
             default -> vi ? "Em có thông báo mới." : "You have a new notification.";
         };
     }

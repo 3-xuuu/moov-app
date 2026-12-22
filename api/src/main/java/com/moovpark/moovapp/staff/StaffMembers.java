@@ -47,6 +47,12 @@ public interface StaffMembers {
      */
     Map<UUID, OwnerContact> ownerContacts(Collection<UUID> centerIds);
 
+    /** Người chấm bài của trung tâm (chủ và giáo viên đang ACTIVE, chưa bị khoá), để gửi thư việc đang chờ. */
+    record ReviewerContact(String email, String locale, CenterRole role) {
+    }
+
+    Map<UUID, java.util.List<ReviewerContact>> reviewerContacts(Collection<UUID> centerIds);
+
     /** Vai trò của người này ở trung tâm, rỗng nếu chưa nhận lời mời, đã bị gỡ hoặc không thuộc trung tâm. */
     Optional<CenterRole> activeRole(UUID centerId, UUID staffUserId);
 

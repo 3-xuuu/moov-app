@@ -77,6 +77,7 @@ public final class TestDb {
         jdbc.update("DELETE FROM otp_challenges");
         jdbc.update("UPDATE students SET active_device_id = NULL");
         jdbc.update("DELETE FROM devices");
+        jdbc.update("DELETE FROM certificate_requests");
         jdbc.update("DELETE FROM certificates");
         jdbc.update("DELETE FROM capstone_submissions");
         jdbc.update("DELETE FROM topup_orders WHERE course_order_id IS NOT NULL");

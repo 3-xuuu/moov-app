@@ -5,6 +5,10 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.learning.Capstones;
+import com.moovpark.moovapp.learning.CourseResultChanged;
+import com.moovpark.moovapp.learning.FamilyNotices;
+import com.moovpark.moovapp.notification.InAppNotifications;
+import org.springframework.context.ApplicationEventPublisher;
 import com.moovpark.moovapp.learning.StudentCards;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -56,9 +60,14 @@ class CapstoneService implements Capstones {
     private final StudentCards cards;
     private final PublishedCourses published;
     private final LearningService learning;
+    private final FamilyNotices notices;
+    private final ApplicationEventPublisher events;
 
-    CapstoneService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, AuditLog audit, StudentCards cards, PublishedCourses published, LearningService learning) {
+    CapstoneService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, AuditLog audit, StudentCards cards, PublishedCourses published, LearningService learning,
+                    FamilyNotices notices, ApplicationEventPublisher events) {
         this.learning = learning;
+        this.notices = notices;
+        this.events = events;
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
@@ -107,7 +116,7 @@ class CapstoneService implements Capstones {
         } else if ("REVISION".equals(existing.get().status())) {
             jdbc.sql("""
                             UPDATE capstone_submissions SET status = 'SUBMITTED', revision = revision + 1, description = :description, project_version = :version, lesson_id = :lesson, activity_id = :activity,
-                                   activity_type = :type, submitted_at = now(), due_at = :due, graded_at = NULL, graded_by = NULL, scores = NULL, comment = NULL
+                                   activity_type = :type, submitted_at = now(), due_at = :due, graded_at = NULL, graded_by = NULL, scores = NULL, comment = NULL, staff_notified_at = NULL
                              WHERE id = :id AND status = 'REVISION'""")
                     .param("description", text).param("version", projectVersion).param("lesson", lessonId).param("activity", activityId).param("type", activityType)
                     .param("due", OffsetDateTime.ofInstant(due, java.time.ZoneOffset.UTC)).param("id", existing.get().id()).update();
@@ -120,7 +129,9 @@ class CapstoneService implements Capstones {
         // Dấu vân tay của bản nộp lần này (mọi nhánh trên đều đã chắc chắn có dòng và chưa duyệt).
         jdbc.sql("UPDATE capstone_submissions SET fingerprint = :fingerprint WHERE student_id = :student AND center_id = :center AND course_id = :course")
                 .param("fingerprint", fingerprint).param("student", studentId).param("center", centerId).param("course", courseId).update();
-        return find(studentId, centerId, courseId).orElseThrow();
+        CapstoneSubmission saved = find(studentId, centerId, courseId).orElseThrow();
+        notices.tell(studentId, centerId, courseId, title(centerId, courseId), InAppNotifications.Kind.CAPSTONE_SUBMITTED, "capstone:" + saved.id() + ":" + saved.revision() + ":submitted", false);
+        return saved;
     }
 
     @Override
@@ -167,6 +178,19 @@ class CapstoneService implements Capstones {
                 .optional();
     }
 
+    @Override
+    @Transactional
+    public Map<UUID, Integer> claimUnannounced() {
+        Map<UUID, Integer> counts = new HashMap<>();
+        jdbc.sql("UPDATE capstone_submissions SET staff_notified_at = now() WHERE status = 'SUBMITTED' AND staff_notified_at IS NULL RETURNING center_id")
+                .query((rs, i) -> rs.getObject("center_id", UUID.class)).list().forEach(center -> counts.merge(center, 1, Integer::sum));
+        return counts;
+    }
+
+    private String title(UUID centerId, UUID courseId) {
+        return published.outline(centerId, courseId).map(PublishedCourses.Outline::title).orElse("");
+    }
+
     /** Hàng chờ của trung tâm: {@code status} PENDING (chờ chấm, hạn gần nhất trước), GRADED (đã chấm, mới nhất trước) hoặc ALL. Hai câu SELECT cố định và một câu thẻ học sinh. */
     @Transactional(readOnly = true)
     PageResponse<CapstoneQueueItem> list(UUID centerId, String status, int page, int size) {
@@ -210,6 +234,11 @@ class CapstoneService implements Capstones {
                 .param("status", approve ? "APPROVED" : "REVISION").param("staff", staffId).param("scores", write(clean)).param("comment", note).param("id", id).update();
         audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, approve ? "capstone.approve" : "capstone.revision", "capstone_submission", id.toString(),
                 Map.of("revision", row.revision(), "total", clean.values().stream().mapToInt(Integer::intValue).sum()));
+        notices.tell(row.studentId(), centerId, row.courseId(), title(centerId, row.courseId()), approve ? InAppNotifications.Kind.CAPSTONE_APPROVED : InAppNotifications.Kind.CAPSTONE_RETURNED,
+                "capstone:" + id + ":" + row.revision() + ":" + (approve ? "approved" : "returned"), true);
+        if (approve) {
+            events.publishEvent(new CourseResultChanged(row.studentId(), centerId, row.courseId()));
+        }
         Row graded = jdbc.sql("SELECT " + COLUMNS + " FROM capstone_submissions WHERE id = :id").param("id", id).query(this::row).single();
         return items(centerId, List.of(graded)).get(0);
     }

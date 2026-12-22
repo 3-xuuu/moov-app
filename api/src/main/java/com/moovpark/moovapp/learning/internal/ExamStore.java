@@ -68,8 +68,11 @@ class ExamStore {
     private final com.moovpark.moovapp.learning.ExamProjects projects;
     private final com.moovpark.moovapp.shared.crypto.PiiCipher pii;
 
+    private final org.springframework.context.ApplicationEventPublisher events;
+
     ExamStore(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, PublishedCourses published, AttemptStore attempts, Gamification gamification,
-              SpeakingScoreStore speaking, com.moovpark.moovapp.learning.ExamProjects projects, com.moovpark.moovapp.shared.crypto.PiiCipher pii) {
+              SpeakingScoreStore speaking, com.moovpark.moovapp.learning.ExamProjects projects, com.moovpark.moovapp.shared.crypto.PiiCipher pii, org.springframework.context.ApplicationEventPublisher events) {
+        this.events = events;
         this.pii = pii;
         this.speaking = speaking;
         this.projects = projects;
@@ -404,6 +407,8 @@ class ExamStore {
                                result = CAST(:result AS jsonb), points_earned = :earned, points_possible = :possible
                          WHERE id = :id""")
                 .param("auto", auto).param("result", text(result)).param("earned", earnedTotal).param("possible", possibleTotal).param("id", attemptId).update();
+        // Module chứng chỉ nghe sau khi commit: đạt đề chứng chỉ có thể làm em đủ điều kiện.
+        events.publishEvent(new com.moovpark.moovapp.learning.CourseResultChanged(studentId, centerId, locked.courseId()));
         return find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
     }
 

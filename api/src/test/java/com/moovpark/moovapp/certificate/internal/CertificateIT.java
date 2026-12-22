@@ -57,6 +57,7 @@ class CertificateIT {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
     @Autowired EmailOutbox outbox;
+    @Autowired ReviewDigestJob digest;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -105,7 +106,7 @@ class CertificateIT {
     }
 
     @Test
-    void theCertificateNeedsAPassedExamAndAnApprovedCapstoneThenTheParentClaimsItWithTheirName() throws Exception {
+    void theCertificateNeedsAPassedExamAndAnApprovedCapstoneThenTheOwnerIssuesWhatTheParentAsked() throws Exception {
         // Chưa làm gì: không đủ điều kiện.
         parentList().andExpect(jsonPath("$[0].eligible").value(false)).andExpect(jsonPath("$[0].capstoneStatus").value("NONE"));
         claim("Nguyễn Minh An", true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_NOT_ELIGIBLE"));
@@ -125,8 +126,11 @@ class CertificateIT {
         claim("http://xau.example Nguyễn", true).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("HOLDER_NAME_INVALID"));
         claim("A", true).andExpect(status().isBadRequest());
 
-        JsonNode cert = body(claim("Nguyễn Minh An", true).andExpect(status().isCreated()).andExpect(jsonPath("$.grade").value("EXCELLENT")).andExpect(jsonPath("$.score").value(100))
-                .andExpect(jsonPath("$.nameEditable").value(true)).andExpect(jsonPath("$.publicCode").value(org.hamcrest.Matchers.matchesPattern("MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}"))));
+        JsonNode cert = issue("Nguyễn Minh An", true);
+        assertThat(cert.get("grade").asText()).isEqualTo("EXCELLENT");
+        assertThat(cert.get("score").asInt()).isEqualTo(100);
+        assertThat(cert.get("nameEditable").asBoolean()).isTrue();
+        assertThat(cert.get("publicCode").asText()).matches("MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}");
         UUID id = UUID.fromString(cert.get("id").asText());
         String code = cert.get("publicCode").asText();
         claim("Nguyễn Minh An", true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_EXISTS"));
@@ -167,7 +171,8 @@ class CertificateIT {
         mvc.perform(get("/api/student/parent/certificates/" + id + "/pdf").header("X-Forwarded-Host", host("a")).cookie(anna.cookies()).cookie(unlocked(anna))).andExpect(status().isConflict());
         // Đã thu hồi thì không tự cấp lại.
         claim("Nguyễn Minh An", true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_EXISTS"));
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action LIKE 'certificate.%'", Long.class)).isEqualTo(4L);
+        // Yêu cầu, cấp, sửa tên, bật tắt dự án, thu hồi.
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action LIKE 'certificate.%'", Long.class)).isEqualTo(5L);
     }
 
     @Test
@@ -185,7 +190,7 @@ class CertificateIT {
     void aStudentWithoutTheCourseOrAnotherStudentsCertificateIsNotFound() throws Exception {
         approveCapstone();
         takeExam(true);
-        UUID id = UUID.fromString(body(claim("Nguyễn Minh An", false).andExpect(status().isCreated())).get("id").asText());
+        UUID id = UUID.fromString(issue("Nguyễn Minh An", false).get("id").asText());
         StudentFixtures.Browser bea = students.login("student2@example.com", null);
         mvc.perform(get("/api/student/parent/certificates/" + id + "/pdf").header("X-Forwarded-Host", host("a")).cookie(bea.cookies()).cookie(unlocked(bea))).andExpect(status().isNotFound());
         mvc.perform(MockMvcRequestBuilders.patch("/api/student/parent/certificates/" + id).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(bea.cookies()).cookie(unlocked(bea))
@@ -211,7 +216,7 @@ class CertificateIT {
     void theOwnerCorrectsTheNameAndTheLogNeverHoldsIt() throws Exception {
         approveCapstone();
         takeExam(true);
-        UUID id = UUID.fromString(body(claim("Nguyễn Minh An", false).andExpect(status().isCreated())).get("id").asText());
+        UUID id = UUID.fromString(issue("Nguyễn Minh An", false).get("id").asText());
         rename("b", ownerB, id, "Kẻ Lạ Mặt", "thử sửa").andExpect(status().isNotFound());
         rename("a", ownerA, id, "x@y.com", "sai").andExpect(status().isBadRequest());
         rename("a", ownerA, id, "Nguyễn Minh Ân", "").andExpect(status().isBadRequest());
@@ -242,7 +247,7 @@ class CertificateIT {
 
         approveCapstone();
         takeExam(true);
-        UUID id = UUID.fromString(body(claim("Nguyễn Minh An", false).andExpect(status().isCreated())).get("id").asText());
+        UUID id = UUID.fromString(issue("Nguyễn Minh An", false).get("id").asText());
         saveTemplate("a", ownerA, "MẪU MỚI", "#00AA00").andExpect(status().isOk());
         mvc.perform(MockMvcRequestBuilders.delete("/api/admin/certificates/template/images/signature").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.hasSignature").value(false));
@@ -286,7 +291,7 @@ class CertificateIT {
 
         examOnly(true);
         parentList().andExpect(jsonPath(toan + ".eligible").value(true)).andExpect(jsonPath(toan + ".capstoneStatus").value("NOT_REQUIRED"));
-        claim("Nguyễn Minh An", true).andExpect(status().isCreated()).andExpect(jsonPath("$.courseTitle").value("Toán"));
+        assertThat(issue("Nguyễn Minh An", true).get("courseTitle").asText()).isEqualTo("Toán");
 
         // Khoá lập trình có dự án nhưng chưa thi: vẫn chưa được cấp.
         course = coding;
@@ -309,12 +314,22 @@ class CertificateIT {
         mvc.perform(post("/api/student/exams/" + attempt + "/submit").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())).andExpect(status().isOk());
     }
 
+    private UUID submission;
+
     private void approveCapstone() throws Exception {
+        saveAndSubmitCapstone();
+        gradeCapstone();
+    }
+
+    private void saveAndSubmitCapstone() throws Exception {
         mvc.perform(put("/api/student/courses/" + course + "/activities/" + app + "/project").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"version\":0,\"design\":" + DESIGN + ",\"blocks\":[]}")).andExpect(status().isOk());
-        UUID id = UUID.fromString(body(mvc.perform(post("/api/student/courses/" + course + "/capstone").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
+        submission = UUID.fromString(body(mvc.perform(post("/api/student/courses/" + course + "/capstone").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"description\":\"Ứng dụng nhỏ có một nút bấm của em.\"}")).andExpect(status().isOk())).get("id").asText());
-        mvc.perform(put("/api/admin/reports/capstones/" + id).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON)
+    }
+
+    private void gradeCapstone() throws Exception {
+        mvc.perform(put("/api/admin/reports/capstones/" + submission).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"scores\":{\"idea\":5,\"technique\":4,\"creativity\":5,\"presentation\":5},\"comment\":\"Tốt\",\"approve\":true}")).andExpect(status().isOk());
     }
 
@@ -325,6 +340,115 @@ class CertificateIT {
     private ResultActions claim(String name, boolean showProject) throws Exception {
         return mvc.perform(post("/api/student/parent/certificates/" + course).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies()).cookie(unlocked(anna))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("holderName", name, "showProject", showProject, "nameConfirmed", true))));
+    }
+
+    /** Trọn đường cấp: phụ huynh gửi yêu cầu, chủ trung tâm duyệt; trả chứng chỉ như phụ huynh thấy. */
+    private JsonNode issue(String name, boolean showProject) throws Exception {
+        UUID request = UUID.fromString(body(claim(name, showProject).andExpect(status().isCreated())).get("id").asText());
+        approve("a", ownerA, request, name).andExpect(status().isOk());
+        return body(parentList()).get(0).get("certificate");
+    }
+
+    private ResultActions approve(String suffix, Cookie owner, UUID request, String name) throws Exception {
+        return mvc.perform(post("/api/admin/certificates/requests/" + request + "/approve").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(owner)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("holderName", name))));
+    }
+
+    private ResultActions sendBack(String suffix, Cookie owner, UUID request, String reason) throws Exception {
+        return mvc.perform(post("/api/admin/certificates/requests/" + request + "/return").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(owner)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("reason", reason))));
+    }
+
+    private ResultActions requests(String suffix, Cookie owner) throws Exception {
+        return mvc.perform(get("/api/admin/certificates/requests").header("X-Forwarded-Host", host(suffix)).cookie(owner));
+    }
+
+    @Test
+    void theOwnerSeesEverythingNeededToDecideAndMayReturnTheRequest() throws Exception {
+        approveCapstone();
+        takeExam(true);
+        UUID request = UUID.fromString(body(claim("Minh An", false).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING"))).get("id").asText());
+        // Chưa cấp gì cả: không có chứng chỉ, phụ huynh thấy đang chờ.
+        parentList().andExpect(jsonPath("$[0].certificate").doesNotExist()).andExpect(jsonPath("$[0].request.status").value("PENDING"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM certificates", Long.class)).isZero();
+        requests("a", ownerA).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].holderName").value("Minh An"))
+                .andExpect(jsonPath("$.items[0].courseTitle").value("Xưởng App")).andExpect(jsonPath("$.items[0].eligible").value(true)).andExpect(jsonPath("$.items[0].examScore").value(100))
+                .andExpect(jsonPath("$.items[0].capstoneStatus").value("APPROVED")).andExpect(jsonPath("$.items[0].capstoneId").exists()).andExpect(jsonPath("$.items[0].grade").value("EXCELLENT"));
+
+        // Trung tâm khác không thấy, không duyệt, không trả lại được. Giáo viên không phải chủ cũng không.
+        requests("b", ownerB).andExpect(jsonPath("$.total").value(0));
+        approve("b", ownerB, request, "Minh An").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("CERTIFICATE_REQUEST_NOT_FOUND"));
+        sendBack("b", ownerB, request, "Thử").andExpect(status().isNotFound());
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        UUID teacherId = fixtures.createStaff("teacher-a@example.com", "NONE");
+        fixtures.addMember(centerA, teacherId, "TEACHER", "ACTIVE");
+        Cookie teacher = fixtures.login("teacher-a@example.com");
+        requests("a", teacher).andExpect(status().isForbidden());
+        approve("a", teacher, request, "Minh An").andExpect(status().isForbidden());
+
+        // Trả lại phải có lý do; phụ huynh đọc được, sửa tên rồi gửi lại.
+        sendBack("a", ownerA, request, " ").andExpect(status().isBadRequest());
+        sendBack("a", ownerA, request, "Tên còn thiếu họ.").andExpect(status().isNoContent());
+        parentList().andExpect(jsonPath("$[0].request.status").value("RETURNED")).andExpect(jsonPath("$[0].request.reason").value("Tên còn thiếu họ."));
+        requests("a", ownerA).andExpect(jsonPath("$.total").value(0));
+        approve("a", ownerA, request, "Minh An").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_REQUEST_DECIDED"));
+        claim("Nguyễn Minh An", false).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.reason").doesNotExist());
+
+        // Phụ huynh đổi tên sau khi người duyệt mở trang: duyệt theo tên cũ bị từ chối.
+        claim("Nguyễn Minh Anh", false).andExpect(status().isCreated());
+        approve("a", ownerA, request, "Nguyễn Minh An").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_REQUEST_CHANGED"));
+
+        // Dự án bị chấm lại thành trả về sau khi gửi: không cấp.
+        jdbc.update("UPDATE capstone_submissions SET status = 'REVISION' WHERE student_id = ?", anna.studentId());
+        requests("a", ownerA).andExpect(jsonPath("$.items[0].eligible").value(false)).andExpect(jsonPath("$.items[0].capstoneStatus").value("REVISION"));
+        approve("a", ownerA, request, "Nguyễn Minh Anh").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_NOT_ELIGIBLE"));
+        jdbc.update("UPDATE capstone_submissions SET status = 'APPROVED' WHERE student_id = ?", anna.studentId());
+        approve("a", ownerA, request, "Nguyễn Minh Anh").andExpect(status().isOk()).andExpect(jsonPath("$.holderName").value("Nguyễn Minh Anh"));
+        approve("a", ownerA, request, "Nguyễn Minh Anh").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_REQUEST_DECIDED"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM certificates", Long.class)).isEqualTo(1L);
+    }
+
+    @Test
+    void bothSidesAreToldAsTheProjectAndCertificateMoveAlong() throws Exception {
+        // Chủ trung tâm và một giáo viên nhận thư gộp; học sinh có email tài khoản, phụ huynh chưa đặt email riêng.
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        fixtures.addMember(centerA, fixtures.createStaff("teacher-a@example.com", "NONE"), "TEACHER", "ACTIVE");
+        jdbc.update("DELETE FROM email_outbox");
+
+        takeExam(true);
+        saveAndSubmitCapstone();
+        assertThat(kinds()).containsExactly("CAPSTONE_SUBMITTED");
+        // Một thư cho chủ, một cho giáo viên; chạy lại không gửi nữa.
+        assertThat(digest.runOnce()).isEqualTo(2);
+        assertThat(digest.runOnce()).isZero();
+        assertThat(mails("center-review-waiting")).isEqualTo(2);
+
+        gradeCapstone();
+        // Duyệt dự án xong là đủ điều kiện (thi đã đạt): báo cả hai việc, mỗi việc một thư cho gia đình.
+        assertThat(kinds()).containsExactly("CAPSTONE_SUBMITTED", "CAPSTONE_APPROVED", "CERTIFICATE_ELIGIBLE");
+        assertThat(mails("family-progress")).isEqualTo(2);
+
+        jdbc.update("DELETE FROM email_outbox");
+        UUID request = UUID.fromString(body(claim("Nguyễn Minh An", false).andExpect(status().isCreated())).get("id").asText());
+        // Yêu cầu cấp chỉ báo chủ trung tâm.
+        assertThat(digest.runOnce()).isEqualTo(1);
+        sendBack("a", ownerA, request, "Ghi đủ họ tên.").andExpect(status().isNoContent());
+        claim("Nguyễn Minh An", false).andExpect(status().isCreated());
+        approve("a", ownerA, request, "Nguyễn Minh An").andExpect(status().isOk());
+        UUID certificate = jdbc.queryForObject("SELECT id FROM certificates", UUID.class);
+        revoke("a", ownerA, certificate, "Cấp nhầm").andExpect(status().isOk());
+        assertThat(kinds()).containsExactly("CAPSTONE_SUBMITTED", "CAPSTONE_APPROVED", "CERTIFICATE_ELIGIBLE", "CERTIFICATE_RETURNED", "CERTIFICATE_ISSUED", "CERTIFICATE_REVOKED");
+        assertThat(mails("family-progress")).isEqualTo(3);
+        // Thư không mang tên bé hay lý do.
+        assertThat(jdbc.queryForList("SELECT payload::text FROM email_outbox WHERE template = 'family-progress'", String.class)).noneMatch(p -> p.contains("Minh An") || p.contains("Ghi đủ"));
+    }
+
+    private List<String> kinds() {
+        return jdbc.queryForList("SELECT kind FROM student_notifications WHERE student_id = ? ORDER BY id", String.class, anna.studentId());
+    }
+
+    private long mails(String template) {
+        return jdbc.queryForObject("SELECT count(*) FROM email_outbox WHERE template = ?", Long.class, template);
     }
 
     private ResultActions patch(UUID id, String body) throws Exception {

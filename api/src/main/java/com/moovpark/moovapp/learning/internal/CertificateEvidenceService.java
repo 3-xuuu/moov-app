@@ -15,8 +15,10 @@ class CertificateEvidenceService implements CertificateEvidence {
     private final PublishedCourses published;
     private final ExamStore store;
     private final PlatformSettings settings;
+    private final LearningService learning;
 
-    CertificateEvidenceService(PublishedCourses published, ExamStore store, PlatformSettings settings) {
+    CertificateEvidenceService(PublishedCourses published, ExamStore store, PlatformSettings settings, LearningService learning) {
+        this.learning = learning;
         this.published = published;
         this.store = store;
         this.settings = settings;
@@ -34,5 +36,12 @@ class CertificateEvidenceService implements CertificateEvidence {
                     boolean custom = rules != null && (rules.byCorrectCount() || rules.passScore() > 0);
                     return new CertResult(lesson.id(), pass, stats.bestPercent(), stats.submitted(), custom ? ExamPass.passedByStats(rules, stats) : null);
                 }));
+    }
+
+    @Override
+    public LessonCount lessons(UUID studentId, UUID centerId, UUID courseId) {
+        return published.outline(centerId, courseId).map(outline -> new LessonCount(learning.lessonsDone(studentId, centerId, outline, false),
+                (int) outline.modules().stream().flatMap(m -> m.lessons().stream()).filter(l -> !"EXAM".equals(l.kind()) && !l.capstone() && !l.activities().isEmpty()).count()))
+                .orElse(new LessonCount(0, 0));
     }
 }
