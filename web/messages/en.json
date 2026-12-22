@@ -82,7 +82,7 @@
     "COURSE_EMPTY": "The course has no module to publish yet.",
     "MODULE_EMPTY": "A module has no lesson. Add a lesson or delete the module before publishing.",
     "NOTHING_TO_PUBLISH": "There are no unpublished changes.",
-    "QUOTA_EXCEEDED": "The media library is full. Delete some files or contact Moov for more space.",
+    "QUOTA_EXCEEDED": "The media library is full. Delete some files, or the center owner can buy more storage in Wallet & billing.",
     "MEDIA_UNSUPPORTED": "Only PNG, JPEG, WebP images and MP3, M4A, WAV audio are accepted.",
     "MEDIA_TOO_LARGE": "The file is larger than the limit for this file type.",
     "MEDIA_EMPTY": "The file is empty.",
@@ -346,7 +346,9 @@
     "FAMILY_HAS_CHILDREN": "This account already has several child profiles, so it can't be attached.",
     "ALREADY_IN_FAMILY": "This account is already in your family.",
     "ATTACH_NOT_POSSIBLE": "This account can't be attached. Check the email and both verification codes, then try again.",
-    "ATTACH_SAME_EMAIL": "Enter the email of a different account, not the family email."
+    "ATTACH_SAME_EMAIL": "Enter the email of a different account, not the family email.",
+    "AI_QUOTA_EXCEEDED": "Your center has used all of today's AI authoring uses. Try again tomorrow, or the center owner can buy more in Wallet & billing.",
+    "QUOTA_PRICE_CHANGED": "The pack price has just changed. Check the new price, then confirm."
   },
   "platform": {
     "title": "Moov App",
@@ -2347,9 +2349,21 @@
       "toLobby": "Back to lobby",
       "boardTitle": "Leaderboard",
       "boardWeekTitle": "Weekly board",
-      "boardScope": { "season": "Season", "month": "Month", "week": "Week" },
-      "boardSub": { "season": "Rating points held this season", "month": "Rating points earned this month", "week": "Rating points earned this week" },
-      "boardEmpty": { "season": "Nobody has played a ranked match this season yet.", "month": "Nobody has earned rating points this month yet.", "week": "Nobody has earned rating points this week yet." },
+      "boardScope": {
+        "season": "Season",
+        "month": "Month",
+        "week": "Week"
+      },
+      "boardSub": {
+        "season": "Rating points held this season",
+        "month": "Rating points earned this month",
+        "week": "Rating points earned this week"
+      },
+      "boardEmpty": {
+        "season": "Nobody has played a ranked match this season yet.",
+        "month": "Nobody has earned rating points this month yet.",
+        "week": "Nobody has earned rating points this week yet."
+      },
       "missingTitle": "We can't find this match",
       "missingText": "The match ended a while ago, or you aren't a player in it.",
       "replacedTitle": "This match is open somewhere else",
@@ -3316,7 +3330,9 @@
           "CODE_CANCEL_REFUND": "Canceled code refund",
           "AI_REVENUE": "Converted from AI revenue",
           "AI_VOICE": "AI voice",
-          "AI_VOICE_REFUND": "AI voice refund"
+          "AI_VOICE_REFUND": "AI voice refund",
+          "AI_PACK": "AI uses",
+          "STORAGE_PACK": "Storage"
         },
         "shown": "{shown} / {total} transactions",
         "more": "Load more"
@@ -4127,6 +4143,15 @@
           "register_per_email_per_day": "Center registrations per email per day",
           "invites_per_center_per_hour": "Teacher invites per center per hour",
           "invites_per_recipient_per_day": "Invites to one email per day"
+        },
+        "quota": {
+          "ai_pack_course_runs": "AI pack: course, translation and exam uses",
+          "ai_pack_credits": "AI pack: price (credits)",
+          "ai_pack_lesson_runs": "AI pack: single uses",
+          "max_packs_per_purchase": "Most limit packs per purchase",
+          "storage_pack_bytes": "Storage pack: extra storage",
+          "storage_pack_credits": "Storage pack: price (credits)",
+          "storage_pack_months": "Storage pack: months valid"
         }
       }
     }
@@ -5810,7 +5835,9 @@
           "MANUAL_ADJUST": "Moov adjustments",
           "AI_REVENUE": "Converted from AI revenue",
           "AI_VOICE": "AI voice",
-          "AI_VOICE_REFUND": "AI voice refund"
+          "AI_VOICE_REFUND": "AI voice refund",
+          "AI_PACK": "AI uses",
+          "STORAGE_PACK": "Storage"
         },
         "kind": {
           "TOPUP": "VNPAY top-up",
@@ -5819,7 +5846,9 @@
           "MANUAL_ADJUST": "Moov adjustment",
           "AI_REVENUE": "Converted from AI revenue",
           "AI_VOICE": "AI voice",
-          "AI_VOICE_REFUND": "AI voice refund"
+          "AI_VOICE_REFUND": "AI voice refund",
+          "AI_PACK": "AI uses",
+          "STORAGE_PACK": "Storage"
         },
         "appendOnly": "The ledger is append-only: nothing is edited or deleted. Each row shows the balance after it.",
         "col": {
@@ -5842,7 +5871,8 @@
         "prev": "Previous",
         "next": "Next",
         "page": "Page {page}/{pages}",
-        "after": "Balance after: {balance}"
+        "after": "Balance after: {balance}",
+        "packs": "{count, plural, one {# pack} other {# packs}}"
       },
       "order": {
         "checking": "Checking your top-up…",
@@ -5906,6 +5936,42 @@
         "openWallet": "Open Wallet & billing",
         "notFound": "We could not find this top-up order.",
         "retry": "Try again"
+      },
+      "quota": {
+        "title": "Raise your limits",
+        "subtitle": "Every center has a free allowance. Need more? Buy extra with credits.",
+        "bought": "Purchase complete. The new limit is available now.",
+        "aiTitle": "AI authoring",
+        "courseRuns": "Create course, translate course, create exam",
+        "lessonRuns": "Outlines and single lessons",
+        "runsLine": "{used, number}/{free, number} free uses today",
+        "extra": "{extra, number} extra uses left",
+        "aiPack": "One pack adds {courses, number} course, translation or exam uses and {lessons, number} single uses. They are only spent once the free uses run out, and never expire.",
+        "buyAi": "Buy more AI uses · {credits, plural, one {# credit} other {# credits}}",
+        "storageTitle": "Image and audio storage",
+        "storageUsed": "Used",
+        "storageLine": "{used} / {total}",
+        "storageActive": "{size} pack, valid until {date}",
+        "storagePack": "One pack adds {size} for {months, plural, one {# month} other {# months}}. When it expires your files stay; you just cannot upload more while over the limit.",
+        "buyStorage": "Buy {size} more · {credits, plural, one {# credit} other {# credits}}",
+        "aiDialog": "Buy more AI uses",
+        "storageDialog": "Buy more storage",
+        "aiHint": "Packs are not refundable. If the AI fails for a whole run, that use is given back.",
+        "storageHint": "Packs are not refundable and do not renew automatically.",
+        "quantity": "Number of packs",
+        "quantityInvalid": "Enter 1 to {max, number} packs.",
+        "getCourseRuns": "Course, translation and exam uses",
+        "getLessonRuns": "Single uses",
+        "getStorage": "Extra storage",
+        "getMonths": "Valid for",
+        "months": "{months, plural, one {# month} other {# months}}",
+        "total": "Total",
+        "after": "Balance after purchase",
+        "credits": "{credits, plural, one {# credit} other {# credits}}",
+        "confirm": "Pay {credits, plural, one {# credit} other {# credits}}",
+        "cancel": "Not now",
+        "short": "You need {credits, plural, one {# more credit} other {# more credits}}.",
+        "topup": "Top up"
       }
     },
     "exam": {

@@ -4,9 +4,13 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.quota.AiRunKind;
+import com.moovpark.moovapp.quota.CenterQuotas;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -35,8 +39,10 @@ class StudioJobStore {
 
     private final JdbcClient jdbc;
     private final ObjectMapper json;
+    private final CenterQuotas quotas;
 
-    StudioJobStore(JdbcClient jdbc, ObjectMapper json) {
+    StudioJobStore(JdbcClient jdbc, ObjectMapper json, CenterQuotas quotas) {
+        this.quotas = quotas;
         this.jdbc = jdbc;
         this.json = json;
     }
@@ -76,6 +82,23 @@ class StudioJobStore {
                          WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts""")
                 .param("status", giveUp ? "FAILED" : "PENDING").param("detail", detail.length() > 500 ? detail.substring(0, 500) : detail).param("code", giveUp ? errorCode : null)
                 .param("wait", 1 << job.attempts()).param("giveUp", giveUp).param("id", job.id()).param("attempts", job.attempts()).update();
+    }
+
+    /**
+     * Trả lượt AI mua thêm cho job hỏng hẳn. Trung tâm tự bấm Dừng ({@code CANCELLED}) khi job đã chạy thì không trả: các bài đã sinh đã tốn tiền AI; dừng lúc còn chờ thì trả. Quét theo trạng thái nên mọi đường tới FAILED
+     * (lỗi, worker chết) đều được trả; hạ cờ cùng câu lệnh nên chỉ trả một lần.
+     */
+    @Transactional
+    public void refundExtraRuns() {
+        record Failed(UUID centerId, String kind) {
+        }
+        List<Failed> failed = jdbc.sql("""
+                        UPDATE ai_studio_jobs SET extra_run = false
+                         WHERE extra_run AND status = 'FAILED' AND (error_code IS DISTINCT FROM 'CANCELLED' OR attempts = 0) RETURNING center_id, kind""")
+                .query((rs, i) -> new Failed(rs.getObject("center_id", UUID.class), rs.getString("kind"))).list();
+        for (Failed job : failed) {
+            quotas.refund(job.centerId(), "GENERATE".equals(job.kind()) || "OUTLINE".equals(job.kind()) ? AiRunKind.LESSON : AiRunKind.COURSE);
+        }
     }
 
     /** Job RUNNING mà khoá hết hạn và đã đủ số lần: worker chết giữa chừng. FAILED thay vì nhận lại mãi (nó còn giữ chỗ của trung tâm ở {@code ux_ai_studio_jobs_active}). */

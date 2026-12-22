@@ -82,7 +82,7 @@
     "COURSE_EMPTY": "Khoá chưa có module nào để xuất bản.",
     "MODULE_EMPTY": "Có module chưa có bài học. Thêm bài hoặc xoá module đó trước khi xuất bản.",
     "NOTHING_TO_PUBLISH": "Không có thay đổi nào chưa xuất bản.",
-    "QUOTA_EXCEEDED": "Thư viện media đã đầy. Xoá bớt file hoặc liên hệ Moov để tăng dung lượng.",
+    "QUOTA_EXCEEDED": "Thư viện media đã đầy. Xoá bớt file, hoặc chủ trung tâm mua thêm dung lượng ở Ví & Thanh toán.",
     "MEDIA_UNSUPPORTED": "Chỉ nhận ảnh PNG, JPEG, WebP và audio MP3, M4A, WAV.",
     "MEDIA_TOO_LARGE": "File quá lớn so với giới hạn của loại file này.",
     "MEDIA_EMPTY": "File rỗng.",
@@ -346,7 +346,9 @@
     "FAMILY_HAS_CHILDREN": "Tài khoản này đã có nhiều hồ sơ con nên không gắn thêm được.",
     "ALREADY_IN_FAMILY": "Tài khoản này đã ở trong gia đình của bạn rồi.",
     "ATTACH_NOT_POSSIBLE": "Không gắn được tài khoản này. Hãy kiểm tra email và hai mã xác minh rồi thử lại.",
-    "ATTACH_SAME_EMAIL": "Hãy nhập email của tài khoản khác, không phải email của gia đình."
+    "ATTACH_SAME_EMAIL": "Hãy nhập email của tài khoản khác, không phải email của gia đình.",
+    "AI_QUOTA_EXCEEDED": "Trung tâm đã dùng hết lượt soạn bài bằng AI hôm nay. Chờ sang ngày mai, hoặc chủ trung tâm mua thêm lượt ở Ví & Thanh toán.",
+    "QUOTA_PRICE_CHANGED": "Giá gói vừa thay đổi. Xem lại giá mới rồi xác nhận."
   },
   "platform": {
     "title": "Moov App",
@@ -2347,9 +2349,21 @@
       "toLobby": "Về sảnh",
       "boardTitle": "Bảng xếp hạng",
       "boardWeekTitle": "Bảng tuần",
-      "boardScope": { "season": "Mùa", "month": "Tháng", "week": "Tuần" },
-      "boardSub": { "season": "Điểm hạng hiện có trong mùa này", "month": "Điểm hạng kiếm được trong tháng này", "week": "Điểm hạng kiếm được trong tuần này" },
-      "boardEmpty": { "season": "Mùa này chưa có ai đánh trận xếp hạng.", "month": "Tháng này chưa có ai ghi điểm hạng.", "week": "Tuần này chưa có ai ghi điểm hạng." },
+      "boardScope": {
+        "season": "Mùa",
+        "month": "Tháng",
+        "week": "Tuần"
+      },
+      "boardSub": {
+        "season": "Điểm hạng hiện có trong mùa này",
+        "month": "Điểm hạng kiếm được trong tháng này",
+        "week": "Điểm hạng kiếm được trong tuần này"
+      },
+      "boardEmpty": {
+        "season": "Mùa này chưa có ai đánh trận xếp hạng.",
+        "month": "Tháng này chưa có ai ghi điểm hạng.",
+        "week": "Tuần này chưa có ai ghi điểm hạng."
+      },
       "missingTitle": "Không tìm thấy trận này",
       "missingText": "Trận đã kết thúc từ lâu hoặc em không phải người chơi của trận này.",
       "replacedTitle": "Trận đang mở ở nơi khác",
@@ -3316,7 +3330,9 @@
           "CODE_CANCEL_REFUND": "Hoàn huỷ mã",
           "AI_REVENUE": "Đổi từ doanh thu AI",
           "AI_VOICE": "Tạo giọng đọc AI",
-          "AI_VOICE_REFUND": "Hoàn giọng đọc AI"
+          "AI_VOICE_REFUND": "Hoàn giọng đọc AI",
+          "AI_PACK": "Mua lượt AI",
+          "STORAGE_PACK": "Mua dung lượng"
         },
         "shown": "{shown} / {total} giao dịch",
         "more": "Xem thêm"
@@ -4127,6 +4143,15 @@
           "register_per_email_per_day": "Số lần đăng ký trung tâm mỗi email mỗi ngày",
           "invites_per_center_per_hour": "Số lời mời giáo viên mỗi trung tâm mỗi giờ",
           "invites_per_recipient_per_day": "Số lời mời tới một email mỗi ngày"
+        },
+        "quota": {
+          "ai_pack_course_runs": "Gói lượt AI: số lượt tạo khoá, dịch khoá, đề thi",
+          "ai_pack_credits": "Gói lượt AI: giá (credit)",
+          "ai_pack_lesson_runs": "Gói lượt AI: số lượt soạn lẻ",
+          "max_packs_per_purchase": "Số gói nâng hạn mức tối đa mỗi lần mua",
+          "storage_pack_bytes": "Gói dung lượng: thêm bao nhiêu",
+          "storage_pack_credits": "Gói dung lượng: giá (credit)",
+          "storage_pack_months": "Gói dung lượng: số tháng dùng"
         }
       }
     }
@@ -5810,7 +5835,9 @@
           "MANUAL_ADJUST": "Moov điều chỉnh",
           "AI_REVENUE": "Đổi từ doanh thu AI",
           "AI_VOICE": "Tạo giọng đọc AI",
-          "AI_VOICE_REFUND": "Hoàn giọng đọc AI"
+          "AI_VOICE_REFUND": "Hoàn giọng đọc AI",
+          "AI_PACK": "Mua lượt AI",
+          "STORAGE_PACK": "Mua dung lượng"
         },
         "kind": {
           "TOPUP": "Nạp VNPAY",
@@ -5819,7 +5846,9 @@
           "MANUAL_ADJUST": "Moov điều chỉnh",
           "AI_REVENUE": "Đổi từ doanh thu AI",
           "AI_VOICE": "Tạo giọng đọc AI",
-          "AI_VOICE_REFUND": "Hoàn giọng đọc AI"
+          "AI_VOICE_REFUND": "Hoàn giọng đọc AI",
+          "AI_PACK": "Mua lượt AI",
+          "STORAGE_PACK": "Mua dung lượng"
         },
         "appendOnly": "Sổ chỉ ghi thêm, không sửa, không xoá. Mỗi dòng ghi số dư sau giao dịch.",
         "col": {
@@ -5842,7 +5871,8 @@
         "prev": "Trang trước",
         "next": "Trang sau",
         "page": "Trang {page}/{pages}",
-        "after": "Số dư sau: {balance}"
+        "after": "Số dư sau: {balance}",
+        "packs": "{count, number} gói"
       },
       "order": {
         "checking": "Đang kiểm tra đơn nạp…",
@@ -5906,6 +5936,42 @@
         "openWallet": "Mở Ví & Thanh toán",
         "notFound": "Không tìm thấy đơn nạp này.",
         "retry": "Thử lại"
+      },
+      "quota": {
+        "title": "Nâng hạn mức",
+        "subtitle": "Mỗi trung tâm có sẵn phần miễn phí. Cần nhiều hơn thì mua thêm bằng credit.",
+        "bought": "Đã mua xong, hạn mức mới dùng được ngay.",
+        "aiTitle": "Soạn bài bằng AI",
+        "courseRuns": "Tạo khoá, dịch khoá, tạo đề thi",
+        "lessonRuns": "Dàn bài, soạn bài lẻ",
+        "runsLine": "{used, number}/{free, number} lượt miễn phí hôm nay",
+        "extra": "còn {extra, number} lượt mua thêm",
+        "aiPack": "Một gói thêm {courses, number} lượt tạo khoá, dịch khoá hay đề thi và {lessons, number} lượt soạn lẻ. Chỉ trừ khi hết lượt miễn phí, không hết hạn.",
+        "buyAi": "Mua thêm lượt AI · {credits, number} credit",
+        "storageTitle": "Dung lượng ảnh và audio",
+        "storageUsed": "Đã dùng",
+        "storageLine": "{used} / {total}",
+        "storageActive": "Gói {size}, dùng đến {date}",
+        "storagePack": "Một gói thêm {size} trong {months, number} tháng. Hết hạn thì file vẫn còn, chỉ không tải thêm được khi vượt mức.",
+        "buyStorage": "Mua thêm {size} · {credits, number} credit",
+        "aiDialog": "Mua thêm lượt AI",
+        "storageDialog": "Mua thêm dung lượng",
+        "aiHint": "Gói đã mua không hoàn lại. AI lỗi cả lượt thì lượt đó được trả lại.",
+        "storageHint": "Gói đã mua không hoàn lại và không tự gia hạn.",
+        "quantity": "Số gói",
+        "quantityInvalid": "Nhập từ 1 đến {max, number} gói.",
+        "getCourseRuns": "Lượt tạo khoá, dịch khoá, đề thi",
+        "getLessonRuns": "Lượt soạn lẻ",
+        "getStorage": "Dung lượng thêm",
+        "getMonths": "Thời hạn",
+        "months": "{months, number} tháng",
+        "total": "Tổng tiền",
+        "after": "Số dư còn lại",
+        "credits": "{credits, number} credit",
+        "confirm": "Trả {credits, number} credit",
+        "cancel": "Để sau",
+        "short": "Còn thiếu {credits, number} credit.",
+        "topup": "Nạp credit"
       }
     },
     "exam": {

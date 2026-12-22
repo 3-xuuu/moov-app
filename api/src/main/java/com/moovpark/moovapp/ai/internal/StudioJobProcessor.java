@@ -52,6 +52,7 @@ class StudioJobProcessor {
         store.failPoisonJobs();
         // Trước khi nhận job: đơn giọng đọc nào có job đã kết thúc (kể cả bị dừng hay worker chết) đều được kết toán ở đây.
         readAloudOrders.settle();
+        store.refundExtraRuns();
         Optional<StudioJobStore.Claimed> claimed = store.claim();
         if (claimed.isEmpty()) {
             return false;

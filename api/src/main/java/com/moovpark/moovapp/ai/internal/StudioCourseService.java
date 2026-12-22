@@ -11,7 +11,8 @@ import com.moovpark.moovapp.content.CourseTemplates;
 import com.moovpark.moovapp.content.StudioDrafts;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
-import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.quota.AiRunKind;
+import com.moovpark.moovapp.quota.CenterQuotas;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -20,7 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -42,7 +42,6 @@ import java.util.UUID;
 @Service
 class StudioCourseService {
 
-    private static final Duration DAY = Duration.ofDays(1);
 
     /**
      * Yêu cầu lập dàn bài. Cần ít nhất một trong {@code topic}, {@code instructions}, {@code sourceText}, {@code sourceUrl}, {@code file}.
@@ -114,7 +113,7 @@ class StudioCourseService {
     private final JdbcClient jdbc;
     private final ObjectMapper json;
     private final PlatformSettings settings;
-    private final RateLimiter limiter;
+    private final CenterQuotas quotas;
     private final AuditLog audit;
     private final AiGateway gateway;
     private final StudioDrafts drafts;
@@ -122,12 +121,12 @@ class StudioCourseService {
     private final CourseTemplates templates;
     private final TransactionTemplate tx;
 
-    StudioCourseService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, AuditLog audit, AiGateway gateway, StudioDrafts drafts, StudioJobService jobs,
+    StudioCourseService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, CenterQuotas quotas, AuditLog audit, AiGateway gateway, StudioDrafts drafts, StudioJobService jobs,
                         CourseTemplates templates, TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
-        this.limiter = limiter;
+        this.quotas = quotas;
         this.audit = audit;
         this.gateway = gateway;
         this.drafts = drafts;
@@ -140,7 +139,7 @@ class StudioCourseService {
 
     /**
      * @throws ApiException 503 {@code AI_OFF}; 400 {@code INVALID_REQUEST}, {@code OUTLINE_TOO_LARGE}, {@code ACTIVITY_TYPE_NOT_SUPPORTED}, {@code FILE_INVALID}, {@code FILE_TYPE_UNSUPPORTED},
-     *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}; 502 {@code SOURCE_FETCH_FAILED}, {@code FILE_EXTRACT_FAILED}
+     *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code AI_QUOTA_EXCEEDED}; 502 {@code SOURCE_FETCH_FAILED}, {@code FILE_EXTRACT_FAILED}
      */
     CourseJob requestOutline(UUID centerId, UUID staffId, OutlineCommand c) {
         requireAi();
@@ -161,8 +160,8 @@ class StudioCourseService {
             throw StudioJobService.inProgress();
         }
         // Dàn bài là MỘT lần gọi: tính chung hạn mức sinh bài; hạn mức riêng của cả khoá tính khi sinh bài tập (requestContent).
-        limiter.check(RateLimiter.key("ai-studio:center", centerId.toString()), settings.getInt("ai.studio_jobs_per_day"), DAY);
-        String source = jobs.readSources(centerId, RateLimiter.key("ai-studio:center", centerId.toString()), c.files(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
+        CenterQuotas.AiRun run = quotas.reserveAiRun(centerId, AiRunKind.LESSON);
+        String source = jobs.readSources(run, c.files(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
 
         Map<String, Object> params = new LinkedHashMap<>();
         // subject là môn của khoá (V82): khoá AI tạo mang môn này, và tên môn bằng chữ đi tới ai-service.
@@ -179,7 +178,7 @@ class StudioCourseService {
         params.put("instructions", StudioJobService.trimToNull(c.instructions(), 2000));
         params.put("moduleSizes", sizes);
         params.put("activityTypes", types);
-        UUID id = insert(centerId, staffId, "OUTLINE", null, params, source, json.createObjectNode(), "ai.studio_outline",
+        UUID id = insert(run, staffId, "OUTLINE", null, params, source, json.createObjectNode(), "ai.studio_outline",
                 Map.of("modules", sizes.size(), "lessons", lessons, "activities", activities, "sourceChars", source == null ? 0 : source.length()));
         return get(centerId, id);
     }
@@ -189,7 +188,7 @@ class StudioCourseService {
      *
      * @param outlineJobId job OUTLINE đã xong; @param edited dàn bài giáo viên đã sửa (cùng hình dạng {@link CourseJob#outline})
      * @throws ApiException 404 {@code JOB_NOT_FOUND}; 409 {@code JOB_NOT_READY} (dàn bài chưa xong), {@code OUTLINE_USED}, {@code STUDIO_JOB_IN_PROGRESS}; 400 {@code OUTLINE_INVALID},
-     *                      {@code OUTLINE_TOO_LARGE}, {@code ACTIVITY_TYPE_NOT_SUPPORTED}; 429 {@code RATE_LIMITED}; 503 {@code AI_OFF}
+     *                      {@code OUTLINE_TOO_LARGE}, {@code ACTIVITY_TYPE_NOT_SUPPORTED}; 429 {@code AI_QUOTA_EXCEEDED}; 503 {@code AI_OFF}
      */
     CourseJob requestContent(UUID centerId, UUID staffId, UUID outlineJobId, JsonNode edited, Integer chapterExamQuestions) {
         requireAi();
@@ -216,7 +215,7 @@ class StudioCourseService {
         if (jobs.active(centerId)) {
             throw StudioJobService.inProgress();
         }
-        limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
+        CenterQuotas.AiRun run = quotas.reserveAiRun(centerId, AiRunKind.COURSE);
 
         String courseSubject = p.path("courseSubject").asText(CourseSubjects.GENERAL);
         ChapterExam chapter = null;
@@ -262,7 +261,7 @@ class StudioCourseService {
                 if (marked == 0) {
                     throw new ApiException(HttpStatus.CONFLICT, "OUTLINE_USED", "Dàn bài này đã dùng để tạo khoá. Hãy lập dàn bài mới.");
                 }
-                return insertRow(centerId, staffId, "COURSE", null, params, row.source(), json.createObjectNode().set("items", items), "ai.studio_course_generate",
+                return insertRow(run, staffId, "COURSE", null, params, row.source(), json.createObjectNode().set("items", items), "ai.studio_course_generate",
                         Map.of("outlineJobId", outlineJobId.toString(), "activities", total));
             });
         } catch (DuplicateKeyException e) {
@@ -334,7 +333,7 @@ class StudioCourseService {
      * gợi ý loại khác bị tách ra, KHÔNG sinh, và nằm lại ở khoá nháp làm gợi ý "Làm theo mẫu" cho giáo viên tự soạn. Thế giới, ngôn ngữ dạy và cấp độ lấy từ mẫu.
      *
      * @param edited khung đã sửa (cùng hình với {@code outline} của mẫu), null là dùng khung gốc
-     * @throws ApiException 503 {@code AI_OFF}; 404 {@code TEMPLATE_NOT_FOUND}; 400 {@code OUTLINE_INVALID}, {@code OUTLINE_TOO_LARGE}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}
+     * @throws ApiException 503 {@code AI_OFF}; 404 {@code TEMPLATE_NOT_FOUND}; 400 {@code OUTLINE_INVALID}, {@code OUTLINE_TOO_LARGE}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code AI_QUOTA_EXCEEDED}
      */
     CourseJob requestFromTemplate(UUID centerId, UUID staffId, UUID templateId, JsonNode edited) {
         requireAi();
@@ -384,7 +383,7 @@ class StudioCourseService {
         if (jobs.active(centerId)) {
             throw StudioJobService.inProgress();
         }
-        limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
+        CenterQuotas.AiRun run = quotas.reserveAiRun(centerId, AiRunKind.COURSE);
 
         Plan plan = plan(outline, null);
         ObjectNode params = json.createObjectNode();
@@ -408,7 +407,7 @@ class StudioCourseService {
         params.set("templatePlans", leftovers);
         UUID id;
         try {
-            id = tx.execute(status -> insertRow(centerId, staffId, "COURSE", null, params, null, json.createObjectNode().set("items", plan.items()), "ai.studio_course_from_template",
+            id = tx.execute(status -> insertRow(run, staffId, "COURSE", null, params, null, json.createObjectNode().set("items", plan.items()), "ai.studio_course_from_template",
                     Map.of("templateId", templateId.toString(), "activities", plan.total())));
         } catch (DuplicateKeyException e) {
             throw StudioJobService.inProgress();
@@ -421,7 +420,7 @@ class StudioCourseService {
      * thi và luật bốc. Chi phí do Moov trả nên tính chung hạn mức {@code ai.studio_course_jobs_per_day} và {@code ai.studio_course_max_activities} với tạo cả khoá.
      *
      * @throws ApiException 503 {@code AI_OFF}; 404 {@code COURSE_NOT_FOUND}, {@code MODULE_NOT_FOUND}; 400 {@code INVALID_REQUEST}, {@code EXAM_TOO_LARGE}, {@code ACTIVITY_TYPE_NOT_SUPPORTED},
-     *                      {@code EXAM_CONFIG_INVALID}, các lỗi nguồn như sinh bài; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}
+     *                      {@code EXAM_CONFIG_INVALID}, các lỗi nguồn như sinh bài; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code AI_QUOTA_EXCEEDED}
      */
     CourseJob requestExam(UUID centerId, UUID staffId, ExamCommand c) {
         requireAi();
@@ -455,8 +454,8 @@ class StudioCourseService {
         if (jobs.active(centerId)) {
             throw StudioJobService.inProgress();
         }
-        limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
-        String source = jobs.readSources(centerId, RateLimiter.key("ai-studio-course:center", centerId.toString()), c.files(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
+        CenterQuotas.AiRun run = quotas.reserveAiRun(centerId, AiRunKind.COURSE);
+        String source = jobs.readSources(run, c.files(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
 
         ObjectNode params = json.createObjectNode();
         params.put("courseSubject", course.subject());
@@ -496,7 +495,7 @@ class StudioCourseService {
         }
         UUID id;
         try {
-            id = tx.execute(status -> insertRow(centerId, staffId, "EXAM", c.courseId(), params, source, json.createObjectNode().set("items", items), "ai.studio_exam",
+            id = tx.execute(status -> insertRow(run, staffId, "EXAM", c.courseId(), params, source, json.createObjectNode().set("items", items), "ai.studio_exam",
                     Map.of("courseId", c.courseId().toString(), "questions", total, "perAttempt", c.perAttempt(), "sourceChars", source == null ? 0 : source.length())));
         } catch (DuplicateKeyException e) {
             throw StudioJobService.inProgress();
@@ -568,7 +567,7 @@ class StudioCourseService {
     }
 
     /**
-     * @throws ApiException 503 {@code AI_OFF}; 404 {@code COURSE_NOT_FOUND}; 400 {@code SAME_LANGUAGE}, {@code COURSE_EMPTY}, {@code COURSE_TOO_LARGE}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}
+     * @throws ApiException 503 {@code AI_OFF}; 404 {@code COURSE_NOT_FOUND}; 400 {@code SAME_LANGUAGE}, {@code COURSE_EMPTY}, {@code COURSE_TOO_LARGE}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code AI_QUOTA_EXCEEDED}
      */
     CourseJob requestTranslate(UUID centerId, UUID staffId, UUID courseId, String targetLanguage) {
         requireAi();
@@ -586,7 +585,7 @@ class StudioCourseService {
         if (jobs.active(centerId)) {
             throw StudioJobService.inProgress();
         }
-        limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
+        CenterQuotas.AiRun run = quotas.reserveAiRun(centerId, AiRunKind.COURSE);
 
         ArrayNode items = json.createArrayNode();
         ObjectNode tree = json.createObjectNode();
@@ -639,7 +638,7 @@ class StudioCourseService {
         UUID id;
         try {
             id = tx.execute(status -> {
-                UUID created = insertRow(centerId, staffId, "TRANSLATE", courseId, params, null, json.createObjectNode().set("items", items), "ai.studio_translate",
+                UUID created = insertRow(run, staffId, "TRANSLATE", courseId, params, null, json.createObjectNode().set("items", items), "ai.studio_translate",
                         Map.of("courseId", courseId.toString(), "targetLanguage", targetLanguage, "activities", course.activityCount(), "titles", titles.size()));
                 return created;
             });
@@ -950,22 +949,23 @@ class StudioCourseService {
         return types;
     }
 
-    private UUID insert(UUID centerId, UUID staffId, String kind, UUID courseId, Map<String, Object> params, String source, ObjectNode result, String action, Map<String, Object> audited) {
+    private UUID insert(CenterQuotas.AiRun run, UUID staffId, String kind, UUID courseId, Map<String, Object> params, String source, ObjectNode result, String action, Map<String, Object> audited) {
         try {
-            return tx.execute(status -> insertRow(centerId, staffId, kind, courseId, json.valueToTree(params), source, result, action, audited));
+            return tx.execute(status -> insertRow(run, staffId, kind, courseId, json.valueToTree(params), source, result, action, audited));
         } catch (DuplicateKeyException e) {
             throw StudioJobService.inProgress();
         }
     }
 
-    /** Trong transaction của người gọi. Nhật ký chỉ ghi số liệu, không ghi nội dung nguồn. */
-    private UUID insertRow(UUID centerId, UUID staffId, String kind, UUID courseId, JsonNode params, String source, JsonNode result, String action, Map<String, Object> audited) {
+    /** Trong transaction của người gọi: lượt AI mua thêm chỉ mất khi job thật sự được tạo. Nhật ký chỉ ghi số liệu, không ghi nội dung nguồn. */
+    private UUID insertRow(CenterQuotas.AiRun run, UUID staffId, String kind, UUID courseId, JsonNode params, String source, JsonNode result, String action, Map<String, Object> audited) {
+        quotas.spend(run);
         UUID id = jdbc.sql("""
-                        INSERT INTO ai_studio_jobs (center_id, requested_by, course_id, kind, params, source_text, result)
-                        VALUES (:center, :staff, :course, :kind, CAST(:params AS jsonb), :source, CAST(:result AS jsonb)) RETURNING id""")
-                .param("center", centerId).param("staff", staffId).param("course", courseId).param("kind", kind).param("params", params.toString()).param("source", source)
+                        INSERT INTO ai_studio_jobs (center_id, requested_by, course_id, kind, params, source_text, result, extra_run)
+                        VALUES (:center, :staff, :course, :kind, CAST(:params AS jsonb), :source, CAST(:result AS jsonb), :extra) RETURNING id""")
+                .param("extra", run.extra()).param("center", run.centerId()).param("staff", staffId).param("course", courseId).param("kind", kind).param("params", params.toString()).param("source", source)
                 .param("result", result.toString()).query(UUID.class).single();
-        audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, action, "ai_studio_job", id.toString(), audited);
+        audit.record(AuditLog.ACTOR_STAFF, staffId, run.centerId(), action, "ai_studio_job", id.toString(), audited);
         return id;
     }
 

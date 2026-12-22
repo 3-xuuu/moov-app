@@ -132,6 +132,12 @@ final class SettingValidator {
             // Trần 8: Tomcat nhận mặc định tối đa 10 phần mỗi multipart (file cộng phần request).
             case "ai.studio_source_max_files" -> integer(key, value, 1, 8);
             case "ai.studio_source_refunds_per_day" -> integer(key, value, 0, 200);
+            // Gói nâng hạn mức bán bằng credit (V148).
+            case "quota.ai_pack_credits", "quota.storage_pack_credits" -> integer(key, value, 1, 1_000);
+            case "quota.ai_pack_course_runs", "quota.ai_pack_lesson_runs" -> integer(key, value, 1, 10_000);
+            case "quota.storage_pack_bytes" -> integer(key, value, 1L << 20, MAX_QUOTA_BYTES);
+            case "quota.storage_pack_months" -> integer(key, value, 1, 60);
+            case "quota.max_packs_per_purchase" -> integer(key, value, 1, 100);
             case "ai.studio_course_jobs_per_day" -> integer(key, value, 1, 100);
             case "ai.studio_course_max_activities" -> integer(key, value, 1, 200); // ai-service tối đa 200 bài tập mỗi dàn bài
             case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);

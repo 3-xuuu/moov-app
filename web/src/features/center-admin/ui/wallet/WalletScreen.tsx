@@ -12,6 +12,7 @@ import { formatLocalDate, minTopupState } from '@/shared/minTopup';
 import { topupRef } from '@/shared/topupRef';
 import { useReplaceQuery } from '@/shared/useReplaceQuery';
 import { LEDGER_PAGE_SIZE, LEDGER_TYPES, useLedger, useWallet, type LedgerRow, type LedgerType, type Wallet } from './queries';
+import { QuotaCard } from './QuotaCard';
 import { TopupStatus } from './TopupStatus';
 
 /**
@@ -55,6 +56,7 @@ export function WalletScreen() {
             <BalanceCard wallet={wallet.data} />
             {(wallet.data.minTopup?.periodCredits ?? 0) > 0 ? <MinTopupCard wallet={wallet.data} /> : null}
           </div>
+          <QuotaCard balance={wallet.data.balance ?? 0} />
         </>
       )}
 
@@ -344,6 +346,9 @@ function Detail({ row }: { row: LedgerRow }) {
     case 'AI_VOICE':
     case 'AI_VOICE_REFUND':
       return <>{row.courseTitle || '—'}</>;
+    case 'AI_PACK':
+    case 'STORAGE_PACK':
+      return <>{t('packs', { count: row.quantity ?? 1 })}</>;
     default:
       return <>{row.note ?? '—'}</>;
   }

@@ -77,6 +77,8 @@ class WalletService {
                 }
                 // Giọng đọc AI: tên khoá nằm ngay trong dòng sổ, chỉ cần tra tên người xác nhận.
                 case AI_VOICE, AI_VOICE_REFUND -> { }
+                // Gói nâng hạn mức: số gói nằm ngay trong dòng sổ.
+                case AI_PACK, STORAGE_PACK -> { }
             }
             addIfPresent(actorIds, entry.actorStaffId());
         }
@@ -125,6 +127,7 @@ class WalletService {
             case MANUAL_ADJUST -> actor = null;
             case AI_REVENUE -> actor = null;
             case AI_VOICE, AI_VOICE_REFUND -> courseTitle = entry.note();
+            case AI_PACK, STORAGE_PACK -> quantity = Integer.valueOf(entry.note());
         }
         boolean byMoov = entry.type() == EntryType.MANUAL_ADJUST;
         return new LedgerRow(entry.id(), entry.type(), entry.delta(), entry.balanceAfter(), entry.createdAt(), batchId,

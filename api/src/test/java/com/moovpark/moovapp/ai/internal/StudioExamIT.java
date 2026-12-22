@@ -183,7 +183,7 @@ class StudioExamIT {
         upload(request, bad).andExpect(status().isBadRequest());
         // Lần hỏng thứ ba hết lượt trả lại: nó ăn lượt duy nhất trong ngày.
         upload(request, bad).andExpect(status().isBadRequest());
-        upload(request, textFile("ok.txt", "Whales sing.")).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+        upload(request, textFile("ok.txt", "Whales sing.")).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_QUOTA_EXCEEDED"));
         jdbc.update("DELETE FROM rate_limits WHERE limit_key LIKE 'ai-studio%'");
         upload(request, bad).andExpect(status().isBadRequest());
         upload(request, textFile("ok.txt", "Whales sing.")).andExpect(status().isAccepted());

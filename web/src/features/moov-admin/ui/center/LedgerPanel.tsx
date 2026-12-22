@@ -13,7 +13,7 @@ type LedgerPage = components['schemas']['LedgerPage'];
 type Entry = components['schemas']['EntryView'];
 
 const PAGE_SIZE = 10;
-const TYPES = ['TOPUP', 'MANUAL_ADJUST', 'CODE_ISSUE', 'CODE_CANCEL_REFUND', 'AI_REVENUE', 'AI_VOICE', 'AI_VOICE_REFUND'] as const;
+const TYPES = ['TOPUP', 'MANUAL_ADJUST', 'CODE_ISSUE', 'CODE_CANCEL_REFUND', 'AI_REVENUE', 'AI_VOICE', 'AI_VOICE_REFUND', 'AI_PACK', 'STORAGE_PACK'] as const;
 
 /**
  * Sổ credit của trung tâm cho Moov admin (Figma V6-10): khác màn Ví của trung tâm, cột người thao tác có cả tên nhân sự

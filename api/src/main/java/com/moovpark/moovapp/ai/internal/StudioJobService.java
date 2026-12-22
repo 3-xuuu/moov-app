@@ -10,6 +10,8 @@ import com.moovpark.moovapp.content.StudioDrafts;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.quota.AiRunKind;
+import com.moovpark.moovapp.quota.CenterQuotas;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -107,18 +109,20 @@ class StudioJobService {
     private final ObjectMapper json;
     private final PlatformSettings settings;
     private final RateLimiter limiter;
+    private final CenterQuotas quotas;
     private final AuditLog audit;
     private final AiGateway gateway;
     private final StudioDrafts drafts;
     private final StudioSources sources;
     private final TransactionTemplate tx;
 
-    StudioJobService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, AuditLog audit, AiGateway gateway, StudioDrafts drafts,
+    StudioJobService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, CenterQuotas quotas, AuditLog audit, AiGateway gateway, StudioDrafts drafts,
                      StudioSources sources, TransactionTemplate tx) {
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
         this.limiter = limiter;
+        this.quotas = quotas;
         this.audit = audit;
         this.gateway = gateway;
         this.drafts = drafts;
@@ -128,7 +132,7 @@ class StudioJobService {
 
     /**
      * @throws ApiException 503 {@code AI_OFF}; 404 {@code LESSON_NOT_FOUND}; 400 {@code ACTIVITY_TYPE_NOT_SUPPORTED}, {@code INVALID_REQUEST}, {@code FILE_INVALID}, {@code FILE_TYPE_UNSUPPORTED},
-     *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code RATE_LIMITED}; 502 {@code SOURCE_FETCH_FAILED}, {@code FILE_EXTRACT_FAILED}
+     *                      {@code SOURCE_URL_INVALID}, {@code SOURCE_EMPTY}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code AI_QUOTA_EXCEEDED}; 502 {@code SOURCE_FETCH_FAILED}, {@code FILE_EXTRACT_FAILED}
      */
     Job request(UUID centerId, UUID staffId, Command command) {
         if (!settings.getBoolean("ai.enabled") || !gateway.canGenerate()) {
@@ -147,9 +151,9 @@ class StudioJobService {
         if (active(centerId)) {
             throw inProgress();
         }
-        limiter.check(RateLimiter.key("ai-studio:center", centerId.toString()), settings.getInt("ai.studio_jobs_per_day"), DAY);
+        CenterQuotas.AiRun run = quotas.reserveAiRun(centerId, AiRunKind.LESSON);
         int maxChars = settings.getInt("ai.studio_source_max_chars");
-        String source = readSources(centerId, RateLimiter.key("ai-studio:center", centerId.toString()), command.file() == null ? List.of() : List.of(command.file()), command.sourceUrl(),
+        String source = readSources(run, command.file() == null ? List.of() : List.of(command.file()), command.sourceUrl(),
                 command.sourceText(), maxChars);
 
         Map<String, Object> params = new LinkedHashMap<>();
@@ -177,9 +181,11 @@ class StudioJobService {
         try {
             // Giao dịch ngắn chỉ cho INSERT và nhật ký: đọc file hay tải link ở trên là việc chậm, không giữ kết nối DB (AGENTS.md, mục Transaction).
             id = tx.execute(status -> {
+                quotas.spend(run);
                 UUID created = jdbc.sql("""
-                                INSERT INTO ai_studio_jobs (center_id, requested_by, course_id, lesson_id, params, source_text, result)
-                                VALUES (:center, :staff, :course, :lesson, CAST(:params AS jsonb), :source, CAST(:result AS jsonb)) RETURNING id""")
+                                INSERT INTO ai_studio_jobs (center_id, requested_by, course_id, lesson_id, params, source_text, result, extra_run)
+                                VALUES (:center, :staff, :course, :lesson, CAST(:params AS jsonb), :source, CAST(:result AS jsonb), :extra) RETURNING id""")
+                        .param("extra", run.extra())
                         .param("center", centerId).param("staff", staffId).param("course", command.courseId()).param("lesson", command.lessonId())
                         .param("params", text(params)).param("source", source).param("result", text(json.createObjectNode().set("items", items)))
                         .query(UUID.class).single();
@@ -284,15 +290,17 @@ class StudioJobService {
     }
 
     /**
-     * {@link #joinSources} SAU khi người gọi đã giữ một lượt trong ngày ({@code dailyKey}). Nguồn hỏng thì chưa có job nên trả lại lượt: nhiều file thì một file hỏng rất dễ gặp. Chỉ trả tới trần
-     * {@code ai.studio_source_refunds_per_day} mỗi trung tâm; quá trần thì lượt hỏng tính như thường, để không ai bắt máy đọc file mãi.
+     * {@link #joinSources} SAU khi người gọi đã giữ một lượt ({@code run}). Nguồn hỏng thì chưa có job nên trả lại lượt: nhiều file thì một file hỏng rất dễ gặp. Chỉ trả tới trần
+     * {@code ai.studio_source_refunds_per_day} mỗi trung tâm; quá trần thì lượt hỏng tính như thường (lượt mua thêm bị trừ), để không ai bắt máy đọc file mãi.
      */
-    String readSources(UUID centerId, String dailyKey, List<SourceFile> files, String url, String text, int maxChars) {
+    String readSources(CenterQuotas.AiRun run, List<SourceFile> files, String url, String text, int maxChars) {
         try {
             return joinSources(files, url, text, maxChars);
         } catch (ApiException e) {
-            if (limiter.tryAcquire(RateLimiter.key("ai-studio-source:center", centerId.toString()), settings.getInt("ai.studio_source_refunds_per_day"), DAY)) {
-                limiter.release(dailyKey);
+            if (limiter.tryAcquire(RateLimiter.key("ai-studio-source:center", run.centerId().toString()), settings.getInt("ai.studio_source_refunds_per_day"), DAY)) {
+                quotas.release(run);
+            } else {
+                quotas.spend(run);
             }
             throw e;
         }

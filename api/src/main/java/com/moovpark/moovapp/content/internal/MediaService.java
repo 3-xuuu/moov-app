@@ -73,7 +73,7 @@ class MediaService {
     record StockPage(List<StockHitView> hits, long total, int page) {
     }
 
-    /** @param quotaBytes trần của trung tâm (setting {@code storage.quota_bytes}); các trần còn lại là theo từng file */
+    /** @param quotaBytes trần của trung tâm (miễn phí {@code storage.quota_bytes} cộng gói đã mua); các trần còn lại là theo từng file */
     record Usage(long usedBytes, long quotaBytes, long maxImageBytes, long maxAudioBytes, boolean stockAvailable) {
     }
 
@@ -91,7 +91,7 @@ class MediaService {
     }
 
     Usage usage(UUID centerId) {
-        return new Usage(store.usedBytes(centerId), store.quotaBytes(), store.maxBytes(MediaSniffer.IMAGE), store.maxBytes(MediaSniffer.AUDIO), stock.available());
+        return new Usage(store.usedBytes(centerId), store.quotaBytes(centerId), store.maxBytes(MediaSniffer.IMAGE), store.maxBytes(MediaSniffer.AUDIO), stock.available());
     }
 
     PageResponse<MediaView> list(UUID centerId, String kind, String query, Paging paging) {
@@ -221,7 +221,7 @@ class MediaService {
      */
     private Imported persist(UUID centerId, UUID staffId, String originalName, long size, InputStream content, MediaSniffer.Detected type, MediaStore.Origin origin) {
         // Từ chối sớm khi chắc chắn hết chỗ, để không ghi 20MB rồi mới báo. Câu giữ chỗ ở register mới là bản quyết định. Audio TTS không tính quota (xem MediaStore.register).
-        if (!"TTS".equals(origin.source()) && store.usedBytes(centerId) + size > store.quotaBytes()) {
+        if (!"TTS".equals(origin.source()) && store.usedBytes(centerId) + size > store.quotaBytes(centerId)) {
             throw quotaExceeded();
         }
 
@@ -391,7 +391,7 @@ class MediaService {
             return new Imported(view(existing), false);
         }
         store.requireEditable(centerId);
-        if (store.usedBytes(centerId) + source.sizeBytes() > store.quotaBytes()) {
+        if (store.usedBytes(centerId) + source.sizeBytes() > store.quotaBytes(centerId)) {
             throw quotaExceeded();
         }
         UUID assetId = UUID.randomUUID();
@@ -459,7 +459,7 @@ class MediaService {
         }
         store.requireEditable(centerId);
         // Hết chỗ rồi thì khỏi gọi Pixabay: mỗi lượt gọi tốn một phần ngân sách chung của khoá (trần chung mỗi phút) và băng thông, mà kết quả vẫn là hết quota.
-        if (store.usedBytes(centerId) >= store.quotaBytes()) {
+        if (store.usedBytes(centerId) >= store.quotaBytes(centerId)) {
             throw quotaExceeded();
         }
         StockPhotos.Photo photo;
@@ -638,6 +638,6 @@ class MediaService {
     }
 
     private static ApiException quotaExceeded() {
-        return new ApiException(HttpStatus.CONFLICT, "QUOTA_EXCEEDED", "Thư viện media đã đầy. Xoá bớt file hoặc liên hệ Moov.");
+        return new ApiException(HttpStatus.CONFLICT, "QUOTA_EXCEEDED", "Thư viện media đã đầy. Xoá bớt file hoặc mua thêm dung lượng ở Ví & Thanh toán.");
     }
 }

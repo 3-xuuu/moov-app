@@ -3,6 +3,7 @@ package com.moovpark.moovapp.content.internal;
 import com.moovpark.moovapp.center.CenterStatusGuard;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.quota.CenterQuotas;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
@@ -101,16 +102,19 @@ class MediaStore {
     private final CenterStatusGuard centerStatus;
     private final PlatformSettings settings;
     private final AuditLog audit;
+    private final CenterQuotas quotas;
 
-    MediaStore(JdbcClient jdbc, CenterStatusGuard centerStatus, PlatformSettings settings, AuditLog audit) {
+    MediaStore(JdbcClient jdbc, CenterStatusGuard centerStatus, PlatformSettings settings, AuditLog audit, CenterQuotas quotas) {
+        this.quotas = quotas;
         this.jdbc = jdbc;
         this.centerStatus = centerStatus;
         this.settings = settings;
         this.audit = audit;
     }
 
-    long quotaBytes() {
-        return settings.get("storage.quota_bytes").asLong();
+    /** Trần của trung tâm: phần miễn phí ({@code storage.quota_bytes}) cộng các gói dung lượng còn hạn. */
+    long quotaBytes(UUID centerId) {
+        return settings.get("storage.quota_bytes").asLong() + quotas.extraStorageBytes(centerId);
     }
 
     /** Trần dự án Sân khấu Khối (setting {@code stage.max_project_bytes}): dự án mẫu của giáo viên và dự án của học sinh dùng chung một trần. */
@@ -165,7 +169,7 @@ class MediaStore {
         boolean counted = !isUncounted(origin.source());
         Optional<Long> used = Optional.empty();
         if (counted) {
-            long quota = quotaBytes();
+            long quota = quotaBytes(centerId);
             // Dòng đầu tiên của trung tâm đi nhánh INSERT; các lần sau đi nhánh ON CONFLICT. Cả hai đều chỉ ghi khi còn chỗ.
             used = jdbc.sql("""
                             INSERT INTO media_usage (center_id, used_bytes)

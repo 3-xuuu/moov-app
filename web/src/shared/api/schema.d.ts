@@ -9103,6 +9103,52 @@ export interface components {
             deadline?: string;
             overdue?: boolean;
         };
+        ActiveStorage: {
+            /** Format: int64 */
+            bytes?: number;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        AiPack: {
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int32 */
+            courseRuns?: number;
+            /** Format: int32 */
+            lessonRuns?: number;
+        };
+        AiRuns: {
+            /** Format: int32 */
+            freePerDay?: number;
+            /** Format: int32 */
+            usedToday?: number;
+            /** Format: int32 */
+            extra?: number;
+        };
+        QuotaView: {
+            courseRuns?: components["schemas"]["AiRuns"];
+            lessonRuns?: components["schemas"]["AiRuns"];
+            storage?: components["schemas"]["Storage"];
+            aiPack?: components["schemas"]["AiPack"];
+            storagePack?: components["schemas"]["StoragePack"];
+            /** Format: int32 */
+            maxPacksPerPurchase?: number;
+        };
+        Storage: {
+            /** Format: int64 */
+            freeBytes?: number;
+            /** Format: int64 */
+            extraBytes?: number;
+            active?: components["schemas"]["ActiveStorage"][];
+        };
+        StoragePack: {
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int64 */
+            bytes?: number;
+            /** Format: int32 */
+            months?: number;
+        };
         Wallet: {
             /** Format: int32 */
             balance?: number;
@@ -9205,7 +9251,7 @@ export interface components {
             /** Format: int64 */
             id?: number;
             /** @enum {string} */
-            type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND" | "AI_REVENUE" | "AI_VOICE" | "AI_VOICE_REFUND";
+            type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND" | "AI_REVENUE" | "AI_VOICE" | "AI_VOICE_REFUND" | "AI_PACK" | "STORAGE_PACK";
             /** Format: int32 */
             delta?: number;
             /** Format: int32 */
@@ -17841,7 +17887,7 @@ export interface operations {
     ledger: {
         parameters: {
             query?: {
-                type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND" | "AI_REVENUE" | "AI_VOICE" | "AI_VOICE_REFUND";
+                type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND" | "AI_REVENUE" | "AI_VOICE" | "AI_VOICE_REFUND" | "AI_PACK" | "STORAGE_PACK";
                 page?: number;
                 size?: number;
             };

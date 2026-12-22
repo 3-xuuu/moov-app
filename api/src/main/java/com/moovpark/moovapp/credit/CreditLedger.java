@@ -61,4 +61,16 @@ public interface CreditLedger {
      * @return số dư sau khi hoàn
      */
     int refundReadAloud(UUID centerId, UUID orderId, int credits, String courseTitle);
+
+    /** Loại dòng sổ của gói nâng hạn mức. */
+    enum QuotaPack { AI_PACK, STORAGE_PACK }
+
+    /**
+     * Trừ credit cho một lần mua gói nâng hạn mức (khoá {@code quota-pack:<purchaseId>}). Số gói ghi vào {@code note} của dòng sổ để màn Ví hiện được mà không phải hỏi module {@code quota}.
+     *
+     * @param credits &gt; 0
+     * @return số dư sau khi trừ
+     * @throws com.moovpark.moovapp.shared.error.ApiException 409 {@code INSUFFICIENT_CREDIT}
+     */
+    int chargeQuotaPack(UUID centerId, UUID purchaseId, QuotaPack pack, int credits, int quantity, UUID actorStaffId);
 }
