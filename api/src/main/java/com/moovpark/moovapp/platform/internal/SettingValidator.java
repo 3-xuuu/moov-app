@@ -138,6 +138,7 @@ final class SettingValidator {
             case "quota.storage_pack_bytes" -> integer(key, value, 1L << 20, MAX_QUOTA_BYTES);
             case "quota.storage_pack_months" -> integer(key, value, 1, 60);
             case "quota.max_packs_per_purchase" -> integer(key, value, 1, 100);
+            case "quota.storage_reminder_first_days", "quota.storage_reminder_last_days" -> integer(key, value, 1, 90);
             case "ai.studio_course_jobs_per_day" -> integer(key, value, 1, 100);
             case "ai.studio_course_max_activities" -> integer(key, value, 1, 200); // ai-service tối đa 200 bài tập mỗi dàn bài
             case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);

@@ -81,6 +81,8 @@ export const LIMITS: LimitItem[] = [
   { key: 'quota.storage_pack_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
   { key: 'quota.storage_pack_credits', group: 'media', kind: 'int' },
   { key: 'quota.storage_pack_months', group: 'media', kind: 'int' },
+  { key: 'quota.storage_reminder_first_days', group: 'media', kind: 'int' },
+  { key: 'quota.storage_reminder_last_days', group: 'media', kind: 'int' },
   { key: 'jr.max_project_bytes', group: 'projects', kind: 'int', unit: 'mb', factor: 1048576 },
   { key: 'jr.saves_per_minute', group: 'projects', kind: 'int', unit: 'perMinute' },
   { key: 'jr.starter_uploads_per_hour', group: 'projects', kind: 'int', unit: 'perHour' },

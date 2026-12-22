@@ -4162,7 +4162,9 @@
           "max_packs_per_purchase": "Số gói nâng hạn mức tối đa mỗi lần mua",
           "storage_pack_bytes": "Gói dung lượng: thêm bao nhiêu",
           "storage_pack_credits": "Gói dung lượng: giá (credit)",
-          "storage_pack_months": "Gói dung lượng: số tháng dùng"
+          "storage_pack_months": "Gói dung lượng: số tháng dùng",
+          "storage_reminder_first_days": "Gói dung lượng: email nhắc lần đầu, số ngày trước khi hết hạn",
+          "storage_reminder_last_days": "Gói dung lượng: email nhắc lần cuối, số ngày trước khi hết hạn"
         }
       }
     }
@@ -5978,7 +5980,7 @@
         "aiDialog": "Mua thêm lượt AI",
         "storageDialog": "Mua thêm dung lượng",
         "aiHint": "Gói đã mua không hoàn lại. AI lỗi cả lượt thì lượt đó được trả lại.",
-        "storageHint": "Gói đã mua không hoàn lại và không tự gia hạn.",
+        "storageHint": "Gói đã mua không hoàn lại và không tự gia hạn. Moov gửi email nhắc trước khi hết hạn.",
         "quantity": "Số gói",
         "quantityInvalid": "Nhập từ 1 đến {max, number} gói.",
         "getCourseRuns": "Lượt tạo khoá, dịch khoá, đề thi",

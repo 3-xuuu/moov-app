@@ -4162,7 +4162,9 @@
           "max_packs_per_purchase": "Most limit packs per purchase",
           "storage_pack_bytes": "Storage pack: extra storage",
           "storage_pack_credits": "Storage pack: price (credits)",
-          "storage_pack_months": "Storage pack: months valid"
+          "storage_pack_months": "Storage pack: months valid",
+          "storage_reminder_first_days": "Storage pack: first reminder email, days before expiry",
+          "storage_reminder_last_days": "Storage pack: last reminder email, days before expiry"
         }
       }
     }
@@ -5978,7 +5980,7 @@
         "aiDialog": "Buy more AI uses",
         "storageDialog": "Buy more storage",
         "aiHint": "Packs are not refundable. If the AI fails for a whole run, that use is given back.",
-        "storageHint": "Packs are not refundable and do not renew automatically.",
+        "storageHint": "Packs are not refundable and do not renew automatically. We email you before they expire.",
         "quantity": "Number of packs",
         "quantityInvalid": "Enter 1 to {max, number} packs.",
         "getCourseRuns": "Course, translation and exam uses",

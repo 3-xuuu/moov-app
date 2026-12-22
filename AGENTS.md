@@ -260,8 +260,8 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - `GET /api/admin/quotas` và `POST /api/admin/quotas/purchases {requestId, kind: AI|STORAGE, quantity, credits}`, chỉ OWNER. `credits` là tổng tiền chủ trung tâm đã thấy: giá đổi thì 409 `QUOTA_PRICE_CHANGED`, không tự trừ số khác. Gửi lại cùng `requestId` không trừ lần hai. Mua xong không hoàn. Sổ: `AI_PACK`, `STORAGE_PACK` (âm, khoá `quota-pack:<lần mua>`), `note` là SỐ GÓI (màn Ví đọc lại thành số).
 - Gói AI bán LƯỢT, không nâng trần mỗi ngày: chi phí AI của một gói luôn có chặn trên. Lượt mua thêm chỉ dùng khi hết lượt miễn phí của 24 giờ và không hết hạn.
 - Endpoint AI Studio mới có tính hạn mức: gọi `CenterQuotas.reserveAiRun` sau các kiểm tra đầu vào, rồi `spend(run)` TRONG transaction tạo job và ghi `ai_studio_jobs.extra_run = run.extra()`. Không gọi `RateLimiter` trực tiếp cho hai hạn mức này. Job FAILED hẳn thì `StudioJobStore.refundExtraRuns` trả lượt (trừ khi trung tâm tự dừng lúc job đã chạy).
-- Gói dung lượng cộng vào trần tới `expires_at`, nhiều gói cộng dồn, không tự gia hạn và chưa có email nhắc. Hết hạn thì file còn nguyên, chỉ không tải thêm được khi vượt trần. Nơi nào cần trần thì hỏi `MediaStore.quotaBytes(centerId)`, đừng đọc thẳng `storage.quota_bytes`.
-- Test: `QuotaPackIT`, `web/e2e/quota-packs.spec.ts`.
+- Gói dung lượng cộng vào trần tới `expires_at`, nhiều gói cộng dồn, không tự gia hạn. `StorageExpiryReminder` (9:10 mỗi sáng, V150) gửi chủ trung tâm thư `storage-pack-expiring` ở hai mốc `quota.storage_reminder_first_days` (30) và `quota.storage_reminder_last_days` (7), các gói cùng tới mốc đi chung một thư; gói ngắn hơn hai lần mốc thì bỏ mốc đó; mốc đã nhắc ghi ở `quota_purchases.expiry_reminded_days`. Hết hạn thì file còn nguyên, chỉ không tải thêm được khi vượt trần. Nơi nào cần trần thì hỏi `MediaStore.quotaBytes(centerId)`, đừng đọc thẳng `storage.quota_bytes`.
+- Test: `QuotaPackIT`, `StorageExpiryReminderIT`, `web/e2e/quota-packs.spec.ts`.
 
 **Ví AI Credit (module `aicredit`, `payment`, B17)**
 

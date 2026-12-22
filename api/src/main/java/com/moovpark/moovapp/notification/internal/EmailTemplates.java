@@ -213,6 +213,16 @@ class EmailTemplates {
                     "Bạn nhận email này vì đã bật báo cáo cho phụ huynh. Tắt ở cài đặt chế độ phụ huynh.");
             // Nhắc trung tâm chưa nạp đủ mức tối thiểu (B9). Tiêu đề không chèn tên trung tâm (người dùng nhập).
             case "min-topup-reminder" -> minTopupReminder(en, p);
+            case "storage-pack-expiring" -> layout(
+                    en ? "Moov App: your storage pack is about to expire" : "Moov App: gói dung lượng sắp hết hạn",
+                    en ? "Hello," : "Xin chào,",
+                    en ? "The storage bought for <b>" + e(p, "centerName") + "</b> is about to expire: <b>" + e(p, "packs") + "</b>. After that, the storage limit goes from "
+                            + e(p, "limitNow") + " to <b>" + e(p, "limitAfter") + "</b>."
+                            : "Dung lượng mua thêm của <b>" + e(p, "centerName") + "</b> sắp hết hạn: <b>" + e(p, "packs") + "</b>. Sau đó, mức lưu ảnh và audio giảm từ "
+                            + e(p, "limitNow") + " còn <b>" + e(p, "limitAfter") + "</b>.",
+                    p, "walletUrl", en ? "Open Wallet & billing" : "Mở Ví & Thanh toán",
+                    en ? "Your files stay and students keep learning as usual, but you cannot upload more while over the limit. Packs do not renew automatically: buy a new one in Wallet & billing if you still need the space."
+                            : "File đã tải vẫn còn và học sinh vẫn học bình thường, nhưng trung tâm không tải thêm được khi đang vượt mức. Gói không tự gia hạn: cần dùng tiếp thì mua gói mới ở Ví & Thanh toán.");
             // Có phụ huynh để lại thông tin ở trang giới thiệu khoá. Thư KHÔNG chứa dữ liệu của phụ huynh hay của con, chỉ link tới trang quản trị.
             case "course-inquiry" -> new Rendered(
                     en ? "New course inquiry" : "Có phụ huynh vừa để lại thông tin tư vấn",

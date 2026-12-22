@@ -230,6 +230,19 @@ class EmailTemplatesTest {
     }
 
     @Test
+    void storagePackReminderSaysWhatChangesAndEscapesTheCenterName() {
+        Map<String, Object> params = Map.of("centerName", "Bee <b>English</b>", "packs", "1 GB (22/12/2027)", "limitNow", "1,5 GB", "limitAfter", "500 MB",
+                "walletUrl", "https://bee.app.moovpark.com/admin/wallet");
+        EmailTemplates.Rendered vi = templates.render(email("storage-pack-expiring", "vi", params));
+        EmailTemplates.Rendered en = templates.render(email("storage-pack-expiring", "en", params));
+        assertThat(vi.subject()).contains("sắp hết hạn");
+        assertThat(vi.html()).contains("1 GB (22/12/2027)").contains("từ 1,5 GB còn <b>500 MB</b>").contains("File đã tải vẫn còn").contains("Bee &lt;b&gt;English&lt;/b&gt;")
+                .contains("https://bee.app.moovpark.com/admin/wallet");
+        assertThat(en.subject()).contains("about to expire");
+        assertThat(en.html()).contains("from 1,5 GB to <b>500 MB</b>").contains("do not renew automatically");
+    }
+
+    @Test
     void anUnknownLocaleFallsBackToVietnamese() {
         assertThat(templates.render(email("password-reset", "th", Map.of("fullName", "A", "resetUrl", "https://x/y"))).subject())
                 .contains("Đặt lại mật khẩu");
