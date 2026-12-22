@@ -13,6 +13,8 @@
     }
   },
   "errors": {
+    "REVENUE_RANGE_INVALID": "Chọn khoảng ngày từ năm 2000 và không sau hôm nay.",
+    "REVENUE_RANGE_TOO_LONG": "Khoảng quá dài để xem theo ngày hay tháng. Hãy chọn nhóm lớn hơn.",
     "CERTIFICATE_IMAGE_TOO_LARGE": "Ảnh quá lớn: tối đa 2 MB và 4096 px mỗi cạnh.",
     "CERTIFICATE_IMAGE_INVALID": "Chỉ nhận ảnh PNG hoặc JPG, mỗi cạnh từ 40 px.",
     "NAME_NOT_CONFIRMED": "Hãy xác nhận đây là họ và tên thật của bé.",
@@ -6775,18 +6777,54 @@
       },
       "revenue": {
         "title": "Doanh thu",
-        "scope": "Tổng tiền đơn hàng qua Cửa hàng khóa học, tính theo ngày xác nhận thanh toán (giờ Việt Nam), trước phí thanh toán.",
-        "month": "Tháng báo cáo",
-        "reportPeriod": "Đang xem số liệu {month}",
-        "apply": "Xem báo cáo",
-        "received": "Tổng tiền đã thanh toán",
-        "paidOrders": "Đơn có thanh toán",
+        "scope": "Chỉ tính đơn phụ huynh trả tiền qua Cửa hàng khoá, theo ngày xác nhận thanh toán (giờ Việt Nam), trước phí thanh toán. Không gồm mã phát tay và tiền nạp credit.",
+        "cards": {
+          "today": "Hôm nay",
+          "month": "Tháng này",
+          "year": "Năm nay",
+          "all": "Tất cả"
+        },
+        "orderCount": "{count, plural, other {# đơn}}",
+        "range": "Khoảng thời gian",
+        "presets": {
+          "7d": "7 ngày",
+          "30d": "30 ngày",
+          "month": "Tháng này",
+          "year": "Năm nay",
+          "all": "Tất cả",
+          "custom": "Tự chọn"
+        },
+        "from": "Từ ngày",
+        "to": "Đến ngày",
+        "apply": "Xem",
+        "groupBy": "Nhóm theo",
+        "groups": {
+          "DAY": "Theo ngày",
+          "MONTH": "Theo tháng",
+          "YEAR": "Theo năm"
+        },
+        "periodTotal": "Đã thanh toán từ {from} đến {to}",
+        "previous": "Kỳ trước ({from} – {to}):",
+        "chart": "Biểu đồ doanh thu ({currency})",
+        "highest": "Cao nhất: {amount}",
+        "byPeriod": {
+          "DAY": "Ngày có doanh thu",
+          "MONTH": "Tháng có doanh thu",
+          "YEAR": "Năm có doanh thu"
+        },
+        "periodName": {
+          "DAY": "Ngày",
+          "MONTH": "Tháng",
+          "YEAR": "Năm"
+        },
         "byProduct": "Doanh thu theo sản phẩm",
+        "byMethod": "Theo cách thanh toán",
+        "method": "Cách thanh toán",
         "ordersLink": "Xem đơn mua",
         "product": "Sản phẩm",
         "orders": "Số đơn",
         "amount": "Doanh thu",
-        "empty": "Tháng này chưa có đơn hàng trả phí đã thanh toán.",
+        "empty": "Khoảng này chưa có đơn hàng trả phí đã thanh toán.",
         "loading": "Đang tải doanh thu…",
         "retry": "Thử lại"
       },

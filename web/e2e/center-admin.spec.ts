@@ -12,17 +12,22 @@ async function openNav(page: Page, isMobile: boolean, name: string) {
   await page.getByRole('navigation').getByRole('link', { name }).click();
 }
 
-test('chủ trung tâm xem doanh thu theo tháng và giữ riêng từng loại tiền', async ({ page, isMobile }) => {
+test('chủ trung tâm xem tổng quan doanh thu, giữ riêng từng loại tiền và giữ khoảng đang xem trên địa chỉ', async ({ page, isMobile }) => {
   await ownerOfNewCenter(page);
-  await page.route('**/api/admin/shop/orders/revenue*', async (route) => {
-    const month = new URL(route.request().url()).searchParams.get('month') ?? '2025-08';
+  const vnd = { currency: 'VND', orderCount: 2, amountMinor: 119800000 };
+  const usd = { currency: 'USD', orderCount: 1, amountMinor: 1500 };
+  const asked: URLSearchParams[] = [];
+  await page.route('**/api/admin/shop/orders/revenue/summary*', async (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    asked.push(query);
+    const empty = query.get('from') === '2025-07-01';
     await route.fulfill({ json: {
-      month,
-      currentMonth: '2025-08',
-      products: month === '2025-08' ? [
-        { productId: 'a', productName: 'Lập trình Scratch', currency: 'VND', orderCount: 2, amountMinor: 119800000 },
-        { productId: 'a', productName: 'Lập trình Scratch', currency: 'USD', orderCount: 1, amountMinor: 1500 },
-      ] : [],
+      today: '2025-08-20', from: query.get('from') ?? '2025-01-05', to: query.get('to') ?? '2025-08-20', group: query.get('group') ?? 'DAY',
+      cards: { today: [], month: [vnd], year: [vnd, usd], all: [vnd, usd] },
+      totals: empty ? [] : [usd, vnd], previousFrom: '2025-06-01', previousTo: '2025-06-30', previousTotals: empty ? [] : [{ ...vnd, amountMinor: 59900000 }],
+      series: [{ start: '2025-08-01', totals: empty ? [] : [usd, vnd] }, { start: '2025-08-02', totals: [] }],
+      products: empty ? [] : [{ ...vnd, productId: 'a', productName: 'Lập trình Scratch' }, { ...usd, productId: 'a', productName: 'Lập trình Scratch' }],
+      methods: empty ? [] : [{ ...vnd, provider: 'BANK_QR' }, { ...usd, provider: 'PAYPAL' }],
     } });
   });
 
@@ -30,12 +35,25 @@ test('chủ trung tâm xem doanh thu theo tháng và giữ riêng từng loại 
   const report = page.getByRole('region', { name: 'Doanh thu', exact: true });
   await expect(report.getByText(/1\.198\.000/).first()).toBeVisible();
   await expect(report.getByText(/15,00.*(?:US\$|USD|\$)/).first()).toBeVisible();
-  await expect(report.getByRole('row', { name: /Lập trình Scratch/ })).toHaveCount(2);
+  await expect(report.getByRole('img', { name: 'Biểu đồ doanh thu (VND)' })).toBeVisible();
+  await expect(report.getByRole('img', { name: 'Biểu đồ doanh thu (USD)' })).toBeVisible();
+  await expect(report.getByText('+100%')).toBeVisible();
+  await expect(report.getByRole('region', { name: 'Doanh thu theo sản phẩm' }).getByRole('row', { name: /Lập trình Scratch/ })).toHaveCount(2);
+  await expect(report.getByRole('row', { name: /Chuyển khoản/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-  await report.getByLabel('Tháng báo cáo').fill('2025-07');
-  await report.getByRole('button', { name: 'Xem báo cáo' }).click();
-  await expect(report.getByText('Tháng này chưa có đơn hàng trả phí đã thanh toán.')).toBeVisible();
+  await report.getByRole('button', { name: 'Theo tháng' }).click();
+  await expect(page).toHaveURL(/range=30d&group=MONTH/);
+  await report.getByRole('button', { name: 'Tự chọn' }).click();
+  await report.getByLabel('Từ ngày').fill('2025-07-01');
+  await report.getByLabel('Đến ngày').fill('2025-07-31');
+  await report.getByRole('button', { name: 'Xem', exact: true }).click();
+  await expect(report.getByText('Khoảng này chưa có đơn hàng trả phí đã thanh toán.')).toBeVisible();
+  await expect(page).toHaveURL(/range=custom&from=2025-07-01&to=2025-07-31/);
+  expect(asked.at(-1)?.get('to')).toBe('2025-07-31');
+  // Tải lại vẫn đúng khoảng đang xem.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Tự chọn' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('chủ trung tâm mời giáo viên; giáo viên đặt mật khẩu, vào trung tâm với quyền giáo viên', async ({ page, browser, isMobile }) => {

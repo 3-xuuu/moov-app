@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -265,16 +266,61 @@ class ShopIT {
         jdbc.update("UPDATE course_orders SET status = 'PAID', paid_at = ? WHERE id = ?", monthStart, otherCenter);
         jdbc.update("UPDATE course_orders SET status = 'PAID', paid_at = ? WHERE id = ?", OffsetDateTime.parse("2025-08-31T17:00:00Z"), nextMonth);
 
-        String path = "/api/admin/shop/orders/revenue";
-        mvc.perform(get(path).param("month", "2025-08").header("X-Forwarded-Host", host("a")).cookie(ownerA))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.month").value("2025-08"))
-                .andExpect(jsonPath("$.products.length()").value(2))
-                .andExpect(jsonPath("$.products[0].currency").value("USD")).andExpect(jsonPath("$.products[0].amountMinor").value(1500))
-                .andExpect(jsonPath("$.products[1].productId").value(productA.toString())).andExpect(jsonPath("$.products[1].currency").value("VND"))
-                .andExpect(jsonPath("$.products[1].amountMinor").value(59900000)).andExpect(jsonPath("$.products[1].orderCount").value(1));
-        mvc.perform(get(path).param("month", "2025-08").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isForbidden());
-        mvc.perform(get(path).param("month", "2025-08").header("X-Forwarded-Host", host("a")).cookie(ownerB)).andExpect(status().isForbidden());
-        mvc.perform(get(path).param("month", "2025-99").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isBadRequest());
+        String path = "/api/admin/shop/orders/revenue/summary";
+        // Đúng 00:00 ngày 1/8 giờ Việt Nam thuộc tháng 8; đúng 00:00 ngày 1/9 thì không.
+        mvc.perform(get(path).param("from", "2025-08-01").param("to", "2025-08-31").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.group").value("DAY"))
+                .andExpect(jsonPath("$.totals.length()").value(2))
+                .andExpect(jsonPath("$.totals[0].currency").value("USD")).andExpect(jsonPath("$.totals[0].amountMinor").value(1500))
+                .andExpect(jsonPath("$.totals[1].currency").value("VND")).andExpect(jsonPath("$.totals[1].amountMinor").value(59900000))
+                .andExpect(jsonPath("$.products[1].productId").value(productA.toString())).andExpect(jsonPath("$.products[1].orderCount").value(1))
+                .andExpect(jsonPath("$.methods.length()").value(2)).andExpect(jsonPath("$.methods[1].provider").value("BANK_QR"))
+                // Đủ 31 cột ngày, ngày không có đơn để trống.
+                .andExpect(jsonPath("$.series.length()").value(31)).andExpect(jsonPath("$.series[0].start").value("2025-08-01"))
+                .andExpect(jsonPath("$.series[0].totals.length()").value(2)).andExpect(jsonPath("$.series[1].totals.length()").value(0))
+                .andExpect(jsonPath("$.previousFrom").value("2025-07-01")).andExpect(jsonPath("$.previousTo").value("2025-07-31"))
+                .andExpect(jsonPath("$.previousTotals.length()").value(0))
+                .andExpect(jsonPath("$.cards.all.length()").value(2)).andExpect(jsonPath("$.cards.today.length()").value(0));
+        // Ngày 31/8 của kỳ trước nằm đúng trước ranh giới.
+        mvc.perform(get(path).param("from", "2025-09-01").param("to", "2025-09-30").param("group", "MONTH").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.series.length()").value(1)).andExpect(jsonPath("$.series[0].start").value("2025-09-01"))
+                .andExpect(jsonPath("$.totals[0].orderCount").value(1)).andExpect(jsonPath("$.previousTotals.length()").value(2));
+        // Tất cả: từ đơn trả tiền đầu tiên, không có kỳ trước.
+        mvc.perform(get(path).param("group", "YEAR").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.from").value("2025-08-01")).andExpect(jsonPath("$.previousFrom").doesNotExist())
+                .andExpect(jsonPath("$.series[0].start").value("2025-01-01")).andExpect(jsonPath("$.totals[1].orderCount").value(2));
+        // Đơn trả hôm nay vào thẻ Hôm nay, Tháng này, Năm nay.
+        jdbc.update("UPDATE course_orders SET paid_at = now() WHERE id = ?", nextMonth);
+        mvc.perform(get(path).header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.cards.today[0].amountMinor").value(59900000)).andExpect(jsonPath("$.cards.month[0].orderCount").value(1))
+                .andExpect(jsonPath("$.cards.year[0].orderCount").value(1)).andExpect(jsonPath("$.cards.all[1].orderCount").value(2));
+        // Trung tâm B chỉ thấy đơn của mình và không xem được của A.
+        mvc.perform(get(path).header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.cards.all.length()").value(1)).andExpect(jsonPath("$.cards.all[0].orderCount").value(1));
+        mvc.perform(get(path).header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isForbidden());
+        mvc.perform(get(path).header("X-Forwarded-Host", host("a")).cookie(ownerB)).andExpect(status().isForbidden());
+        for (String[] bad : new String[][]{{"from", "2025-99-01"}, {"to", "2999-01-01"}, {"group", "WEEK"}}) {
+            mvc.perform(get(path).param(bad[0], bad[1]).header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(get(path).param("from", "2024-01-01").param("to", "2025-08-31").param("group", "DAY").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("REVENUE_RANGE_TOO_LONG"));
+        mvc.perform(get(path).param("from", "1999-01-01").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("REVENUE_RANGE_INVALID"));
+    }
+
+    @Test
+    void thePreviousPeriodMatchesMonthToDateAndYearToDate() {
+        assertThat(ShopRevenue.previous(LocalDate.parse("2026-12-01"), LocalDate.parse("2026-12-22"), false))
+                .containsExactly(LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-22"));
+        assertThat(ShopRevenue.previous(LocalDate.parse("2026-03-01"), LocalDate.parse("2026-03-31"), false))
+                .containsExactly(LocalDate.parse("2026-02-01"), LocalDate.parse("2026-02-28"));
+        assertThat(ShopRevenue.previous(LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-22"), false))
+                .containsExactly(LocalDate.parse("2025-01-01"), LocalDate.parse("2025-12-22"));
+        assertThat(ShopRevenue.previous(LocalDate.parse("2026-12-16"), LocalDate.parse("2026-12-22"), false))
+                .containsExactly(LocalDate.parse("2026-12-09"), LocalDate.parse("2026-12-15"));
+        // "7 ngày gần nhất" tình cờ bắt đầu từ mùng 1 vẫn so với 7 ngày ngay trước.
+        assertThat(ShopRevenue.previous(LocalDate.parse("2026-12-01"), LocalDate.parse("2026-12-07"), true))
+                .containsExactly(LocalDate.parse("2026-11-24"), LocalDate.parse("2026-11-30"));
     }
 
     @Test

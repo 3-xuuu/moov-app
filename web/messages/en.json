@@ -13,6 +13,8 @@
     }
   },
   "errors": {
+    "REVENUE_RANGE_INVALID": "Choose dates from the year 2000 onwards and not after today.",
+    "REVENUE_RANGE_TOO_LONG": "This period is too long to group by day or month. Choose a larger group.",
     "CERTIFICATE_IMAGE_TOO_LARGE": "Image too large: 2 MB and 4096 px per side at most.",
     "CERTIFICATE_IMAGE_INVALID": "Only PNG or JPG images, at least 40 px on each side.",
     "NAME_NOT_CONFIRMED": "Please confirm this is your child's real full name.",
@@ -6775,20 +6777,56 @@
       },
       "revenue": {
         "title": "Revenue",
-        "scope": "Course shop orders by payment confirmation date (Vietnam time), before payment fees.",
-        "month": "Reporting month",
-        "reportPeriod": "Showing {month}",
-        "apply": "View report",
-        "received": "Total payments",
-        "paidOrders": "Paid orders",
+        "scope": "Only orders parents paid through the Course shop, by the day payment was confirmed (Vietnam time), before payment fees. Hand-issued codes and credit top-ups are not included.",
+        "cards": {
+          "today": "Today",
+          "month": "This month",
+          "year": "This year",
+          "all": "All time"
+        },
+        "orderCount": "{count, plural, one {# order} other {# orders}}",
+        "range": "Period",
+        "presets": {
+          "7d": "7 days",
+          "30d": "30 days",
+          "month": "This month",
+          "year": "This year",
+          "all": "All time",
+          "custom": "Custom"
+        },
+        "from": "From",
+        "to": "To",
+        "apply": "Show",
+        "groupBy": "Group by",
+        "groups": {
+          "DAY": "By day",
+          "MONTH": "By month",
+          "YEAR": "By year"
+        },
+        "periodTotal": "Paid from {from} to {to}",
+        "previous": "Previous period ({from} – {to}):",
+        "chart": "Revenue chart ({currency})",
+        "highest": "Highest: {amount}",
+        "byPeriod": {
+          "DAY": "Days with sales",
+          "MONTH": "Months with sales",
+          "YEAR": "Years with sales"
+        },
+        "periodName": {
+          "DAY": "Day",
+          "MONTH": "Month",
+          "YEAR": "Year"
+        },
         "byProduct": "Revenue by product",
+        "byMethod": "By payment method",
+        "method": "Payment method",
         "ordersLink": "View orders",
         "product": "Product",
         "orders": "Orders",
         "amount": "Revenue",
-        "empty": "No paid orders for this month.",
+        "empty": "No paid orders in this period.",
         "loading": "Loading revenue…",
-        "retry": "Retry"
+        "retry": "Try again"
       },
       "orders": {
         "subtitle": "Parents' orders. Bank-transfer orders wait for you to press “Money received” after checking your statement.",

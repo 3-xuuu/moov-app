@@ -5108,7 +5108,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/shop/orders/revenue": {
+    "/api/admin/shop/orders/revenue/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -9900,15 +9900,56 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
-        MonthRevenue: {
-            month?: string;
-            currentMonth?: string;
-            products?: components["schemas"]["ProductRevenue"][];
+        ShopRevenueBucket: {
+            /** Format: date */
+            start?: string;
+            totals?: components["schemas"]["ShopRevenueTotal"][];
         };
-        ProductRevenue: {
+        ShopRevenueCards: {
+            today?: components["schemas"]["ShopRevenueTotal"][];
+            month?: components["schemas"]["ShopRevenueTotal"][];
+            year?: components["schemas"]["ShopRevenueTotal"][];
+            all?: components["schemas"]["ShopRevenueTotal"][];
+        };
+        ShopRevenueMethod: {
+            provider?: string;
+            currency?: string;
+            /** Format: int64 */
+            orderCount?: number;
+            /** Format: int64 */
+            amountMinor?: number;
+        };
+        ShopRevenueProduct: {
             /** Format: uuid */
             productId?: string;
             productName?: string;
+            currency?: string;
+            /** Format: int64 */
+            orderCount?: number;
+            /** Format: int64 */
+            amountMinor?: number;
+        };
+        ShopRevenueSummary: {
+            /** Format: date */
+            today?: string;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** @enum {string} */
+            group?: "DAY" | "MONTH" | "YEAR";
+            cards?: components["schemas"]["ShopRevenueCards"];
+            totals?: components["schemas"]["ShopRevenueTotal"][];
+            /** Format: date */
+            previousFrom?: string;
+            /** Format: date */
+            previousTo?: string;
+            previousTotals?: components["schemas"]["ShopRevenueTotal"][];
+            series?: components["schemas"]["ShopRevenueBucket"][];
+            products?: components["schemas"]["ShopRevenueProduct"][];
+            methods?: components["schemas"]["ShopRevenueMethod"][];
+        };
+        ShopRevenueTotal: {
             currency?: string;
             /** Format: int64 */
             orderCount?: number;
@@ -19401,7 +19442,10 @@ export interface operations {
     revenue: {
         parameters: {
             query?: {
-                month?: string;
+                from?: string;
+                to?: string;
+                group?: "DAY" | "MONTH" | "YEAR";
+                rolling?: boolean;
             };
             header?: never;
             path?: never;
@@ -19415,7 +19459,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["MonthRevenue"];
+                    "*/*": components["schemas"]["ShopRevenueSummary"];
                 };
             };
         };

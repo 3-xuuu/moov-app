@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 /** Đơn mua khoá, phía trung tâm. Chỉ OWNER: xác nhận đã nhận tiền là phát một mã (tốn credit của trung tâm). Trung tâm lấy từ host. */
@@ -33,10 +34,13 @@ class OrderAdminController {
         this.revenue = revenue;
     }
 
-    @GetMapping("/revenue")
-    ShopRevenue.MonthRevenue revenue(@RequestParam(required = false) String month) {
+    /** Tổng quan doanh thu: {@code from}, {@code to} dạng yyyy-MM-dd; bỏ {@code from} là tất cả; {@code group} bỏ trống thì tự chọn. */
+    @GetMapping("/revenue/summary")
+    ShopRevenue.ShopRevenueSummary revenue(@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to,
+                                           @RequestParam(required = false) ShopRevenue.Group group,
+                                           @RequestParam(defaultValue = "false") boolean rolling) {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
-        return revenue.report(context.centerId(), month);
+        return revenue.summary(context.centerId(), from, to, group, rolling);
     }
 
     /** @param status PENDING, PAID, EXPIRED hoặc CANCELLED (trạng thái hiển thị); bỏ trống là tất cả; @param q mã đơn hay một phần của nó */
