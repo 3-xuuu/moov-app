@@ -25,6 +25,7 @@ import { reviewPath, startIndex } from './review/model';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StudentError } from './StudentError';
 import { useAiStatus } from './ai/ai';
+import { SelectionLookup } from './lookup/SelectionLookup';
 import { PracticeRaceBar } from './arena/PracticeRaceBar';
 import { useStudentMe } from './useStudentMe';
 
@@ -296,6 +297,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
       </header>
 
       <main
+        data-lookup-scope
         className={
           project
             ? `mx-auto flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pt-2 pb-[var(--action-bar,0px)] sm:px-4 ${showTheory ? 'xl:pr-[436px]' : ''}`
@@ -367,6 +369,8 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
         ) : null}
       </main>
       {showTheory ? <TheoryPanel items={theory} onClose={() => setTheoryOpen(false)} /> : null}
+      {/* Bài kiểm tra không cho tra từ: dịch hộ là làm hộ. */}
+      {lesson.kind === 'EXAM' ? null : <SelectionLookup />}
     </div>
   );
 }

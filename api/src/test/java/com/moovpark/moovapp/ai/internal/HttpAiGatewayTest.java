@@ -66,6 +66,30 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void lookupSendsOnlyTheSelectionAndCleansWhatComesBack() throws Exception {
+        reply.set("""
+                {"kind":"word","source_language":"en","text":"beautiful","translation":null,"cached":false,"meta":{},"word":{"headword":"beautiful","phonetic":"/x/","phonetic_system":"klingon",
+                 "senses":[{"part_of_speech":"adjective","meanings":["đẹp",""," xinh ","c","d","e"]},{"part_of_speech":"<b>","meanings":["f"]},{"part_of_speech":"noun","meanings":[]}],
+                 "examples":[{"text":"A.","translation":"B."},{"text":"C.","translation":null}]}}""");
+        AiGateway.LookupResult word = gateway().lookup(UUID.randomUUID(), new AiGateway.LookupInput("beautiful", "word", "vi", "She has a beautiful voice."));
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/lookup");
+        assertThat(json.readTree(seenBody.get())).isEqualTo(json.readTree("{\"text\":\"beautiful\",\"mode\":\"word\",\"target_language\":\"vi\",\"context\":\"She has a beautiful voice.\"}"));
+        assertThat(word.word()).isEqualTo(new AiGateway.LookupWord("beautiful", "/x/", null,
+                List.of(new AiGateway.LookupSense("adjective", List.of("đẹp", "xinh", "c")), new AiGateway.LookupSense(null, List.of("f"))), List.of(new AiGateway.LookupExample("A.", "B."))));
+
+        // Từ không có trong từ điển: ai-service tự dịch. Ngắt đoạn giữ nguyên, mã ngôn ngữ lạ thành und.
+        reply.set("{\"kind\":\"text\",\"source_language\":\"English!\",\"text\":\"a\",\"word\":null,\"translation\":\"Đoạn 1\\n\\nĐoạn 2\"}");
+        AiGateway.LookupResult text = gateway().lookup(UUID.randomUUID(), new AiGateway.LookupInput("a", "text", "vi", null));
+        assertThat(text).isEqualTo(new AiGateway.LookupResult("text", "und", "a", null, "Đoạn 1\n\nĐoạn 2"));
+        assertThat(json.readTree(seenBody.get()).has("context")).isFalse();
+
+        for (String bad : List.of("{}", "{\"kind\":\"word\",\"word\":null}", "{\"kind\":\"text\",\"translation\":\" \"}")) {
+            reply.set(bad);
+            assertThatThrownBy(() -> gateway().lookup(UUID.randomUUID(), new AiGateway.LookupInput("a", "text", "vi", null))).isInstanceOf(AiGatewayException.class);
+        }
+    }
+
+    @Test
     void aFileGoesToTheExtractEndpointAsMultipartAndOnlyItsTextComesBack() {
         reply.set("{\"text\":\"Cats like milk.\",\"file_kind\":\"text\",\"total_chars\":15,\"truncated\":false}");
         UUID request = UUID.randomUUID();

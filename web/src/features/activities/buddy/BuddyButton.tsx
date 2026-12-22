@@ -140,7 +140,7 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
               <ol className="flex flex-col gap-3" aria-live="polite">
                 {turns.map((turn, index) => (
                   <li key={index} className="flex flex-col gap-2">
-                    <p className="self-end rounded-2xl bg-site-paper-2 px-4 py-2 text-base text-site-ink">
+                    <p data-no-lookup className="self-end rounded-2xl bg-site-paper-2 px-4 py-2 text-base text-site-ink">
                       <span className="block text-sm font-semibold text-site-text-2">{t('you')}</span>
                       {turn.question}
                     </p>

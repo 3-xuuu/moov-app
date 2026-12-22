@@ -162,7 +162,7 @@ function Labeled({ label, text, tone }: { label: string; text: string; tone?: 'e
   return (
     <div className="mt-2">
       <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
-      <pre className={`mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-raised p-2 font-mono text-sm ${tone === 'error' ? 'text-negative' : ''}`}>{text}</pre>
+      <pre data-no-lookup className={`mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-raised p-2 font-mono text-sm ${tone === 'error' ? 'text-negative' : ''}`}>{text}</pre>
     </div>
   );
 }

@@ -85,11 +85,28 @@ class AiRequestStore implements AiRequestLog {
      * @return số credit phải hoàn (0 nếu lượt không trừ, hoặc dòng không còn PENDING: đã có người xử lý nó)
      */
     @Transactional(propagation = Propagation.MANDATORY)
+    void markRefunded(UUID id) {
+        jdbc.sql("UPDATE ai_requests SET refunded = true WHERE id = :id").param("id", id).update();
+    }
+
     int markFailed(UUID id, String errorCode) {
         return jdbc.sql("""
                         UPDATE ai_requests SET status = 'FAILED', error_code = :code, refunded = (credits > 0), finished_at = now()
                          WHERE id = :id AND status = 'PENDING' RETURNING credits""")
                 .param("id", id).param("code", errorCode).query(Integer.class).optional().orElse(0);
+    }
+
+    /** Số lượt tra từ của em từ {@code since}, ở MỌI trung tâm: lượt xong và lượt đang chạy (lượt lỗi, bị chặn không tính). */
+    @Transactional(readOnly = true)
+    int lookupsSince(UUID studentId, Instant since) {
+        return jdbc.sql("SELECT count(*) FROM ai_requests WHERE student_id = :student AND feature = 'LOOKUP' AND status IN ('PENDING', 'DONE') AND created_at >= :since")
+                .param("student", studentId).param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC)).query(Integer.class).single();
+    }
+
+    /** Khoá tới hết transaction: các lượt tra từ của MỘT em được đếm và ghi lần lượt. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void lockLookups(UUID studentId) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", "ai-lookup:" + studentId).query((rs, i) -> 1).single();
     }
 
     @Transactional(readOnly = true)

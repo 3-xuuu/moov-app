@@ -166,6 +166,35 @@ interface AiGateway {
     /** @return câu trả lời của Buddy (chưa qua kiểm tra độ dài và lộ lời giải: việc của người gọi) */
     String buddy(UUID requestId, BuddyInput input);
 
+    /**
+     * Chữ em bôi đen ({@code POST /api/moov-app/lookup}, hợp đồng 22/12). CHỈ gửi chữ trong bài học, không dữ liệu của em.
+     *
+     * @param mode {@code word} hay {@code text}; @param targetLanguage một trong 10 mã của {@link LookupService#TARGETS}; @param context câu chứa từ (chỉ {@code word}), null nếu không có
+     */
+    record LookupInput(String text, String mode, String targetLanguage, String context) {
+    }
+
+    /** @param partOfSpeech loại từ (tiếng Anh, viết thường) hoặc null; @param meanings nghĩa ở ngôn ngữ đích */
+    record LookupSense(String partOfSpeech, List<String> meanings) {
+    }
+
+    record LookupExample(String text, String translation) {
+    }
+
+    /** @param phonetic null khi không chắc; @param phoneticSystem ipa, pinyin, kana, romaji, romanization, hoặc null */
+    record LookupWord(String headword, String phonetic, String phoneticSystem, List<LookupSense> senses, List<LookupExample> examples) {
+    }
+
+    /**
+     * @param kind {@code word} (có {@code word}), {@code text} (có {@code translation}) hay {@code same_language} (cả hai null)
+     * @param sourceLanguage mã ISO 639-1, {@code und} khi không nhận ra; @param text chữ đã tra (ai-service có thể nới cho trọn từ)
+     */
+    record LookupResult(String kind, String sourceLanguage, String text, LookupWord word, String translation) {
+    }
+
+    /** @throws AiGatewayException AI lỗi, quá giờ (đọc 15 giây) hay trả sai định dạng */
+    LookupResult lookup(UUID requestId, LookupInput input);
+
     /** Sinh bài được không: {@link #available()} và (bản http) đã cấu hình tài khoản của Moov ở ai-service. Thiếu thì từ chối ngay, khỏi tạo job rồi mới lỗi. */
     default boolean canGenerate() {
         return available();
