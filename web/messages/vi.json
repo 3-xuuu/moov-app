@@ -363,7 +363,10 @@
     "ATTACH_SAME_EMAIL": "Hãy nhập email của tài khoản khác, không phải email của gia đình.",
     "AI_QUOTA_EXCEEDED": "Trung tâm đã dùng hết lượt soạn bài bằng AI hôm nay. Chờ sang ngày mai, hoặc chủ trung tâm mua thêm lượt ở Ví & Thanh toán.",
     "QUOTA_PRICE_CHANGED": "Giá gói vừa thay đổi. Xem lại giá mới rồi xác nhận.",
-    "CERT_PROJECT_MISSING": "Khoá có đề chứng chỉ nhưng chưa có dự án tốt nghiệp: đánh dấu một bài dự án, hoặc tick \"Chỉ cần thi đạt\" ở đề chứng chỉ."
+    "CERT_PROJECT_MISSING": "Khoá có đề chứng chỉ nhưng chưa có dự án tốt nghiệp: đánh dấu một bài dự án, hoặc tick \"Chỉ cần thi đạt\" ở đề chứng chỉ.",
+    "CAPSTONE_LOCKED": "Con học thêm vài bài nữa rồi mới nộp được dự án tốt nghiệp.",
+    "PROJECT_REQUIREMENTS": "Dự án còn thiếu yêu cầu của đề. Bổ sung, lưu lại rồi nộp.",
+    "GRADE_BELOW_PASS": "Điểm chưa đủ để duyệt. Hãy trả về sửa kèm nhận xét."
   },
   "platform": {
     "title": "Moov App",
@@ -3065,9 +3068,9 @@
     },
     "capstone": {
       "title": "Dự án tốt nghiệp",
-      "intro": "Làm một dự án của riêng em, nộp kèm vài dòng giới thiệu. Giáo viên chấm và duyệt, rồi em nhận chứng chỉ.",
+      "intro": "Làm một dự án của riêng em. Giáo viên chấm và duyệt; dự án được duyệt là một điều kiện để nhận chứng chỉ.",
       "state": {
-        "SUBMITTED": "Đã nộp. Giáo viên đang chấm dự án của em.",
+        "SUBMITTED": "Đã nộp. Giáo viên đang chấm bản em vừa nộp.",
         "APPROVED": "Dự án của em đã được duyệt. Giỏi lắm!",
         "REVISION": "Giáo viên nhờ em sửa lại một chút. Xem nhận xét rồi nộp lại nhé."
       },
@@ -3080,9 +3083,16 @@
       },
       "openProject": "Mở dự án của em",
       "describe": "Giới thiệu dự án của em",
-      "describeHint": "Từ 10 đến 600 ký tự. Em làm gì, dự án chạy thế nào? Nhớ lưu dự án trước khi nộp.",
+      "describeHint": "Từ 10 đến 600 ký tự. Em làm gì, dự án chạy thế nào?",
       "submit": "Nộp dự án",
-      "resubmit": "Nộp lại dự án"
+      "resubmit": "Nộp lại dự án",
+      "locked": "Học thêm {n} bài nữa để mở dự án.",
+      "step1": "Bước 1: Làm và lưu dự án",
+      "step2": "Bước 2: Giới thiệu và nộp",
+      "notSaved": "Em chưa lưu dự án. Mở dự án, làm rồi bấm Lưu.",
+      "saved": "Đã lưu dự án.",
+      "missing": "Còn {n} yêu cầu chưa đạt. Sửa trong dự án rồi bấm Lưu.",
+      "total": "Tổng {n}/20"
     },
     "family": {
       "pickTitle": "Ai đang học nào?",
@@ -3941,7 +3951,9 @@
         },
         "capstone": {
           "submits_per_hour": "Số lần nộp dự án tốt nghiệp mỗi em mỗi giờ",
-          "working_days": "Số ngày làm việc để duyệt dự án tốt nghiệp"
+          "working_days": "Số ngày làm việc để duyệt dự án tốt nghiệp",
+          "pass_total": "Dự án tốt nghiệp: tổng điểm tối thiểu để duyệt (trên 20)",
+          "unlock_percent": "Dự án tốt nghiệp: tỉ lệ bài thường phải xong mới được nộp"
         },
         "certificate": {
           "pdfs_per_hour": "Số lần tải hay xem thử PDF chứng chỉ mỗi giờ",
@@ -7163,7 +7175,7 @@
     },
     "capstones": {
       "title": "Dự án tốt nghiệp",
-      "subtitle": "Dự án tốt nghiệp học sinh đã nộp. Đọc mô tả, mở dự án của em trong Studio, chấm bốn tiêu chí rồi duyệt hoặc trả về sửa. Kết quả trong vài ngày làm việc kể từ lúc nộp.",
+      "subtitle": "Dự án tốt nghiệp học sinh đã nộp. Mở dự án, chấm bốn tiêu chí rồi duyệt hoặc trả về sửa. Kết quả trong vài ngày làm việc kể từ lúc nộp.",
       "status": {
         "PENDING": "Chờ chấm",
         "GRADED": "Đã chấm"
@@ -7186,8 +7198,7 @@
         "APPROVED": "Đã duyệt",
         "REVISION": "Trả về sửa"
       },
-      "openProject": "Mở bài dự án trong Studio",
-      "projectHint": "Chọn bài dự án, xem dự án của học sinh ở thuộc tính bài.",
+      "openProject": "Xem dự án đã nộp",
       "criteria": "Chấm từng tiêu chí (1 đến 5)",
       "criterion": {
         "idea": "Ý tưởng",
@@ -7204,7 +7215,11 @@
       "previous": "Trang trước",
       "next": "Trang sau",
       "pageOf": "Trang {page} / {pages}",
-      "similar": "Nghi trùng với {n} bài của em khác"
+      "similar": "Nghi trùng với {n} bài của em khác",
+      "hideProject": "Đóng dự án",
+      "liveProject": "Bài này nộp trước khi hệ thống giữ bản đã nộp: đây là bản học sinh đang lưu.",
+      "projectFailed": "Không mở được dự án.",
+      "totalNeeded": "Tổng {total}/20. Cần từ {pass} mới duyệt được."
     },
     "certificates": {
       "template": {

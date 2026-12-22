@@ -45,7 +45,7 @@ class CapstoneService implements Capstones {
     /** Một dòng của hàng chờ chấm. {@code student} là biệt danh (null nếu em chưa đặt); {@code overdue}: quá hạn mà chưa chấm. */
     record CapstoneQueueItem(UUID id, UUID courseId, String courseTitle, UUID lessonId, UUID activityId, String activityType, UUID studentId, String student, String status, String description,
                      int projectVersion, int revision, Instant submittedAt, Instant dueAt, boolean overdue, Instant gradedAt, Map<String, Integer> scores, Integer total, String comment,
-                     int similarCount) {
+                     int similarCount, int passTotal) {
     }
 
     private final JdbcClient jdbc;
@@ -55,8 +55,10 @@ class CapstoneService implements Capstones {
     private final AuditLog audit;
     private final StudentCards cards;
     private final PublishedCourses published;
+    private final LearningService learning;
 
-    CapstoneService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, AuditLog audit, StudentCards cards, PublishedCourses published) {
+    CapstoneService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, AuditLog audit, StudentCards cards, PublishedCourses published, LearningService learning) {
+        this.learning = learning;
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
@@ -87,6 +89,9 @@ class CapstoneService implements Capstones {
         Optional<Row> existing = jdbc.sql("SELECT " + COLUMNS + " FROM capstone_submissions WHERE student_id = :student AND center_id = :center AND course_id = :course FOR UPDATE")
                 .param("student", studentId).param("center", centerId).param("course", courseId).query(this::row).optional();
         if (existing.isEmpty()) {
+            if (lessonsNeeded(studentId, centerId, courseId) > 0) {
+                throw new ApiException(HttpStatus.CONFLICT, "CAPSTONE_LOCKED", "Học thêm vài bài nữa rồi mới nộp được dự án tốt nghiệp.");
+            }
             int inserted = jdbc.sql("""
                             INSERT INTO capstone_submissions (student_id, center_id, course_id, lesson_id, activity_id, activity_type, description, project_version, due_at)
                             VALUES (:student, :center, :course, :lesson, :activity, :type, :description, :version, :due)
@@ -132,6 +137,36 @@ class CapstoneService implements Capstones {
                 .param("student", studentId).param("center", centerId).param("course", courseId).query(Boolean.class).single());
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public int lessonsNeeded(UUID studentId, UUID centerId, UUID courseId) {
+        if (find(studentId, centerId, courseId).isPresent()) {
+            return 0;
+        }
+        PublishedCourses.Outline outline = published.outline(centerId, courseId).orElse(null);
+        if (outline == null) {
+            return 0;
+        }
+        int lessons = (int) outline.modules().stream().flatMap(m -> m.lessons().stream())
+                .filter(l -> !"EXAM".equals(l.kind()) && !l.capstone() && !l.activities().isEmpty()).count();
+        if (lessons == 0) {
+            return 0;
+        }
+        // Làm tròn xuống (80% của 24 bài là 19 bài), ít nhất 1 bài khi tỉ lệ khác 0.
+        int percent = settings.getInt("capstone.unlock_percent");
+        int required = percent == 0 ? 0 : Math.max(1, lessons * percent / 100);
+        return Math.max(0, required - learning.lessonsDone(studentId, centerId, outline, false));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<SubmittedProject> submittedProject(UUID centerId, UUID submissionId) {
+        return jdbc.sql("SELECT student_id, activity_id, activity_type, project_version FROM capstone_submissions WHERE id = :id AND center_id = :center")
+                .param("id", submissionId).param("center", centerId)
+                .query((rs, i) -> new SubmittedProject(rs.getObject("student_id", UUID.class), rs.getObject("activity_id", UUID.class), rs.getString("activity_type"), rs.getInt("project_version")))
+                .optional();
+    }
+
     /** Hàng chờ của trung tâm: {@code status} PENDING (chờ chấm, hạn gần nhất trước), GRADED (đã chấm, mới nhất trước) hoặc ALL. Hai câu SELECT cố định và một câu thẻ học sinh. */
     @Transactional(readOnly = true)
     PageResponse<CapstoneQueueItem> list(UUID centerId, String status, int page, int size) {
@@ -146,7 +181,7 @@ class CapstoneService implements Capstones {
     /**
      * Chấm hoặc chấm lại. {@code approve}: duyệt (chứng chỉ có thể cấp); không thì trả về sửa, bắt buộc có nhận xét để em biết sửa gì. Chấm lại bài đã duyệt hay đã trả về được (ghi đè).
      *
-     * @throws ApiException 404 {@code CAPSTONE_NOT_FOUND} (bài của trung tâm khác hay không có), 400 {@code GRADE_INVALID}
+     * @throws ApiException 404 {@code CAPSTONE_NOT_FOUND} (bài của trung tâm khác hay không có), 400 {@code GRADE_INVALID}, 400 {@code GRADE_BELOW_PASS} (duyệt khi tổng điểm chưa tới mức đạt)
      */
     @Transactional
     CapstoneQueueItem grade(UUID centerId, UUID staffId, UUID id, Map<String, Integer> scores, String comment, boolean approve) {
@@ -166,6 +201,10 @@ class CapstoneService implements Capstones {
         }
         if (!approve && note == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "GRADE_INVALID", "Trả về sửa thì cần ghi nhận xét để em biết sửa gì.");
+        }
+        int passTotal = settings.getInt("capstone.pass_total");
+        if (approve && clean.values().stream().mapToInt(Integer::intValue).sum() < passTotal) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "GRADE_BELOW_PASS", "Cần tổng từ " + passTotal + "/20 mới duyệt được. Dưới mức đó thì trả về sửa.");
         }
         jdbc.sql("UPDATE capstone_submissions SET status = :status, graded_at = now(), graded_by = :staff, scores = CAST(:scores AS jsonb), comment = :comment WHERE id = :id")
                 .param("status", approve ? "APPROVED" : "REVISION").param("staff", staffId).param("scores", write(clean)).param("comment", note).param("id", id).update();
@@ -196,7 +235,7 @@ class CapstoneService implements Capstones {
             CapstoneSubmission s = submission(row);
             return new CapstoneQueueItem(row.id(), row.courseId(), course, row.lessonId(), row.activityId(), row.activityType(), row.studentId(), card == null ? null : card.nickname(), row.status(),
                     row.description(), row.projectVersion(), row.revision(), row.submittedAt(), row.dueAt(), "SUBMITTED".equals(row.status()) && now.isAfter(row.dueAt()), row.gradedAt(), s.scores(), s.total(),
-                    row.comment(), similar.getOrDefault(row.id(), 0));
+                    row.comment(), similar.getOrDefault(row.id(), 0), settings.getInt("capstone.pass_total"));
         }).toList();
     }
 

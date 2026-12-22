@@ -2,8 +2,11 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { useState } from 'react';
+import { JrViewer } from '@/features/showcase/JrViewer';
+import { StageViewer } from '@/features/showcase/StageViewer';
+import { RunnerView } from '@/features/workshop/RunnerView';
+import type { Project } from '@/features/workshop/model';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
@@ -12,6 +15,7 @@ import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type Item = components['schemas']['CapstoneQueueItem'];
+type Submitted = components['schemas']['CapstoneProject'];
 type Page = components['schemas']['PageResponseCapstoneQueueItem'];
 const STATUSES = ['PENDING', 'GRADED'] as const;
 type Status = (typeof STATUSES)[number];
@@ -20,8 +24,8 @@ const PAGE_SIZE = 10;
 const KEY = ['admin', 'capstones'] as const;
 
 /**
- * Chấm dự án tốt nghiệp (Nhóm 11, K5c; chưa có frame Figma): hàng chờ của trung tâm, hạn gần nhất trước, bài quá hạn có nhãn. Giáo viên đọc mô tả của em, mở bài dự án trong Studio để xem dự án em đang lưu
- * (màn xem chỉ đọc của từng loại), chấm bốn tiêu chí 1 đến 5 rồi duyệt hoặc trả về sửa kèm nhận xét. Học sinh chỉ hiện biệt danh. Chấm lại thì ghi đè.
+ * Chấm dự án tốt nghiệp (Nhóm 11, K5c; chưa có frame Figma): hàng chờ của trung tâm, hạn gần nhất trước, bài quá hạn có nhãn. Giáo viên đọc mô tả của em, mở ngay tại đây dự án đúng như lúc em nộp,
+ * chấm bốn tiêu chí 1 đến 5 rồi duyệt (khi đủ điểm đạt) hoặc trả về sửa kèm nhận xét. Học sinh chỉ hiện biệt danh. Chấm lại thì ghi đè.
  */
 export function CapstonesScreen() {
   const t = useTranslations('centerAdmin.capstones');
@@ -118,6 +122,11 @@ function CapstoneCard({ item }: { item: Item }) {
   }
 
   const pending = item.status === 'SUBMITTED';
+  const [viewing, setViewing] = useState(false);
+  const scored = CRITERIA.every((c) => scores[c] !== '');
+  const sum = CRITERIA.reduce((all, c) => all + Number(scores[c] || 0), 0);
+  const passTotal = item.passTotal ?? 0;
+  const tooLow = scored && sum < passTotal;
   return (
     <li className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -136,10 +145,10 @@ function CapstoneCard({ item }: { item: Item }) {
         </div>
       </div>
       <p className="mt-3 rounded-[var(--radius-control)] bg-raised p-3 text-sm whitespace-pre-wrap">{item.description}</p>
-      <p className="mt-2 text-sm">
-        <Link href={`/admin/courses/${item.courseId}/lessons/${item.lessonId}`} className="text-accent underline-offset-2 hover:underline">{t('openProject')}</Link>
-        <span className="ml-2 text-xs text-muted">{t('projectHint')}</span>
-      </p>
+      <div className="mt-3 flex flex-col items-start gap-3">
+        <Button aria-expanded={viewing} onClick={() => setViewing(!viewing)}>{t(viewing ? 'hideProject' : 'openProject')}</Button>
+        {viewing ? <SubmittedProject key={item.submittedAt} item={item} /> : null}
+      </div>
       <fieldset className="mt-4">
         <legend className="text-sm font-medium">{t('criteria')}</legend>
         <div className="mt-2 flex flex-wrap gap-x-5 gap-y-3">
@@ -156,6 +165,7 @@ function CapstoneCard({ item }: { item: Item }) {
           ))}
         </div>
       </fieldset>
+      {scored ? <p role="status" className={`num mt-2 text-sm ${tooLow ? 'text-negative' : 'text-muted'}`}>{t('totalNeeded', { total: sum, pass: passTotal })}</p> : null}
       <label className="mt-3 block text-sm font-medium">
         {t('comment')}
         <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} maxLength={2000} className="mt-1 block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent" />
@@ -163,9 +173,33 @@ function CapstoneCard({ item }: { item: Item }) {
       {problem ? <p role="alert" className="mt-2 text-sm text-negative">{problem}</p> : null}
       {grade.isError ? <div className="mt-2"><Notice tone="error">{errorText(grade.error)}</Notice></div> : null}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="primary" pending={grade.isPending} onClick={() => submit(true)}>{t('approve')}</Button>
+        <Button variant="primary" pending={grade.isPending} disabled={tooLow} onClick={() => submit(true)}>{t('approve')}</Button>
         <Button pending={grade.isPending} onClick={() => submit(false)}>{t('revision')}</Button>
       </div>
     </li>
+  );
+}
+
+/** Dự án đúng như lúc em nộp (bản giữ riêng), em sửa tiếp không làm bài đang chấm đổi theo. */
+function SubmittedProject({ item }: { item: Item }) {
+  const t = useTranslations('centerAdmin.capstones');
+  const base = `/api/admin/reports/capstones/${item.id}`;
+  const project = useQuery({ queryKey: [...KEY, 'project', item.id, item.submittedAt], queryFn: () => api.get<Submitted>(`${base}/project`), staleTime: 0, retry: false });
+  if (project.isPending) return <p className="text-sm text-muted">…</p>;
+  if (project.isError) return <p role="alert" className="text-sm text-negative">{t('projectFailed')}</p>;
+  const { activityType, snapshot, design, blocks } = project.data;
+  return (
+    <div className="flex w-full max-w-[640px] flex-col gap-2">
+      {snapshot ? null : <p className="text-sm text-muted">{t('liveProject')}</p>}
+      {activityType === 'BLOCK_JR' ? (
+        <JrViewer fileUrl={`${base}/project-file`} />
+      ) : activityType === 'BLOCK_STAGE' ? (
+        <StageViewer fileUrl={`${base}/project-file`} />
+      ) : (
+        <div className="w-full max-w-sm">
+          <RunnerView project={{ design, blocks } as Project} assets={[]} sensorsAllowed />
+        </div>
+      )}
+    </div>
   );
 }

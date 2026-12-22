@@ -188,6 +188,7 @@ Dự án tốt nghiệp:
   - Khoá không có dự án chỉ cấp khi chủ khoá chọn rõ "chỉ cần thi đạt" (trước đó thiếu dự án là tự bỏ điều kiện: khoá quên đánh dấu vẫn cấp bằng điểm thi).
   - Mỗi chứng chỉ có hai PDF riêng, một thuần tiếng Việt, một thuần tiếng Anh, cùng mã (trước đó một bản song ngữ).
   - Đã chốt, làm ở các bước sau: dự án mở khi xong 80% bài thường; giữ bản dự án lúc nộp; duyệt từ 14/20; chủ trung tâm duyệt yêu cầu trước khi cấp; thông báo và email cho cả hai phía.
+  - Đã làm (V154): mở dự án ở 80% bài (làm tròn xuống, 24 bài là 19), thẻ nộp hai bước, phải đạt yêu cầu tối thiểu mới nộp, giữ bản đã nộp cho người chấm, duyệt từ 14/20. Hai mức này là `platform_settings`.
 
 Riêng Scratch Jr (5–8 tuổi):
 

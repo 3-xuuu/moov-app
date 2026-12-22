@@ -106,6 +106,12 @@ class StageProjectStore {
         return Optional.of(new Saved(version, replaced));
     }
 
+    /** File bị thay (không phải qua {@link #save}): xoá sau {@code graceMinutes} phút, để lượt tải đang chạy xong. */
+    void discard(String key, int graceMinutes) {
+        jdbc.sql("INSERT INTO stage_file_trash (storage_key, delete_after) VALUES (:key, now() + make_interval(mins => :grace)) ON CONFLICT (storage_key) DO NOTHING")
+                .param("key", key).param("grace", graceMinutes).update();
+    }
+
     /** Lần lưu thua (version lệch) hay lỗi: bỏ dấu của file đã xoá. */
     void forget(String key) {
         jdbc.sql("DELETE FROM stage_file_trash WHERE storage_key = :key").param("key", key).update();
@@ -130,6 +136,7 @@ class StageProjectStore {
                         SELECT storage_key FROM gone WHERE NOT EXISTS (SELECT 1 FROM stage_projects p WHERE p.storage_key = gone.storage_key)
                            AND NOT EXISTS (SELECT 1 FROM jr_projects j WHERE j.storage_key = gone.storage_key)
                            AND NOT EXISTS (SELECT 1 FROM project_history h WHERE h.storage_key = gone.storage_key)
+                           AND NOT EXISTS (SELECT 1 FROM capstone_snapshots c WHERE c.storage_key = gone.storage_key)
                            AND NOT EXISTS (SELECT 1 FROM showcase_items s WHERE s.file_key = gone.storage_key)
                            AND NOT EXISTS (SELECT 1 FROM free_projects f WHERE f.file_key = gone.storage_key)
                            AND NOT EXISTS (SELECT 1 FROM free_project_media m WHERE m.storage_key = gone.storage_key)""")

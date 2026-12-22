@@ -128,6 +128,53 @@ class JrIT {
                 + ",\"rubric\":{\"minSprites\":2,\"minPages\":1,\"requiredOpcodes\":[\"onflag\",\"forward\"],\"minBlocks\":4},\"explanation\":\"EXPL-JR-secret\"}";
     }
 
+    // ── Dự án tốt nghiệp ──────────────────────────────────────────────────────
+
+    @Test
+    void theTeacherOpensTheProjectAsItWasSubmittedAndOnlyInTheirOwnCenter() throws Exception {
+        staff("a", ownerA, org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(base("/lessons/" + lesson + "/capstone")), Map.of("capstone", true)).andExpect(status().isOk());
+        staff("a", ownerA, post(base("/publish")), Map.of()).andExpect(status().isOk());
+
+        // Thiếu yêu cầu của đề (một nhân vật, thiếu khối): lưu được nhưng chưa nộp được.
+        save(anna, "a", 0, JrFixtures.project(List.of("Mèo"), Map.of("onflag", 1))).andExpect(status().isOk());
+        capstone(anna, "a").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROJECT_REQUIREMENTS"));
+
+        byte[] first = JrFixtures.project(List.of("Mèo", "Chó"), Map.of("onflag", 1, "forward", 3));
+        save(anna, "a", 1, first).andExpect(status().isOk());
+        UUID id = UUID.fromString(body(capstone(anna, "a").andExpect(status().isOk())).get("id").asText());
+
+        // Em sửa tiếp sau khi nộp: giáo viên vẫn mở đúng bản đã nộp, kể cả sau khi janitor dọn file bị thay.
+        byte[] later = JrFixtures.project(List.of("Mèo", "Chó", "Gấu"), Map.of("onflag", 1, "forward", 5));
+        save(anna, "a", 2, later).andExpect(status().isOk());
+        jdbc.update("UPDATE stage_file_trash SET delete_after = now() - interval '1 minute'");
+        janitor.runOnce();
+        submittedFile(id, "a", ownerA).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(first));
+        mvc.perform(get("/api/admin/reports/capstones/" + id + "/project").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.activityType").value("BLOCK_JR")).andExpect(jsonPath("$.snapshot").value(true)).andExpect(jsonPath("$.projectVersion").value(2));
+        submittedFile(id, "b", ownerB).andExpect(status().isNotFound());
+        mvc.perform(get("/api/admin/reports/capstones/" + id + "/project").header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isNotFound());
+
+        // Nộp lại lúc đang chờ chấm: bản chụp đổi theo, bản chụp cũ được dọn.
+        String old = jdbc.queryForObject("SELECT storage_key FROM capstone_snapshots WHERE submission_id = ?", String.class, id);
+        capstone(anna, "a").andExpect(status().isOk());
+        submittedFile(id, "a", ownerA).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(later));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM stage_file_trash WHERE storage_key = ?", Long.class, old)).isEqualTo(1);
+
+        // Bài nộp từ trước khi giữ bản chụp: mở bản đang lưu và nói rõ.
+        jdbc.update("DELETE FROM capstone_snapshots WHERE submission_id = ?", id);
+        submittedFile(id, "a", ownerA).andExpect(status().isOk()).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().bytes(later));
+        mvc.perform(get("/api/admin/reports/capstones/" + id + "/project").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(jsonPath("$.snapshot").value(false));
+    }
+
+    private ResultActions capstone(StudentFixtures.Browser by, String suffix) throws Exception {
+        return mvc.perform(post("/api/student/courses/" + course + "/capstone").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"description\":\"Mèo và chó chơi đuổi bắt trong vườn.\"}"));
+    }
+
+    private ResultActions submittedFile(UUID id, String suffix, Cookie by) throws Exception {
+        return mvc.perform(get("/api/admin/reports/capstones/" + id + "/project-file").header("X-Forwarded-Host", host(suffix)).cookie(by));
+    }
+
     // ── Dự án mẫu và loại bài ─────────────────────────────────────────────────
 
     @Test

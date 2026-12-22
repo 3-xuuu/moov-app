@@ -24,11 +24,23 @@ public interface Capstones {
     /**
      * Nộp hoặc nộp lại. Em đã được duyệt thì không nộp nữa; đang chờ chấm thì sửa mô tả và version dự án (giữ nguyên hạn); bị trả về thì thành lần nộp mới (revision tăng, hạn mới).
      *
-     * @throws com.moovpark.moovapp.shared.error.ApiException 400 {@code CAPSTONE_DESCRIPTION_INVALID}, 409 {@code CAPSTONE_APPROVED}, 429
+     * @throws com.moovpark.moovapp.shared.error.ApiException 400 {@code CAPSTONE_DESCRIPTION_INVALID}, 409 {@code CAPSTONE_APPROVED} hay {@code CAPSTONE_LOCKED} (lần đầu, chưa học đủ bài), 429
      */
     CapstoneSubmission submit(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID activityId, String activityType, String description, int projectVersion, String fingerprint);
 
     Optional<CapstoneSubmission> find(UUID studentId, UUID centerId, UUID courseId);
+
+    /**
+     * Còn bao nhiêu bài thường (không tính đề thi và bài dự án) em phải học xong thì mới được nộp lần đầu; 0 là đã mở. Đã nộp rồi thì không khoá lại (khoá có thêm bài mới không chặn em nộp lại).
+     * Tỉ lệ lấy ở {@code platform_settings.capstone.unlock_percent}.
+     */
+    int lessonsNeeded(UUID studentId, UUID centerId, UUID courseId);
+
+    /** Bài nộp là của em nào, ở bài dự án nào: {@code workshop} dùng để mở dự án cho giáo viên. Rỗng nếu không thuộc trung tâm này. */
+    Optional<SubmittedProject> submittedProject(UUID centerId, UUID submissionId);
+
+    record SubmittedProject(UUID studentId, UUID activityId, String activityType, int projectVersion) {
+    }
 
     /** Em đã được duyệt dự án tốt nghiệp ở khoá này chưa: điều kiện cấp chứng chỉ (cùng với thi chứng chỉ đạt). */
     boolean approved(UUID studentId, UUID centerId, UUID courseId);

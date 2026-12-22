@@ -219,6 +219,8 @@ final class SettingValidator {
             case "exam.saves_per_hour" -> integer(key, value, 1, 100_000);
             case "exam.cert_pass_score" -> integer(key, value, 1, 100);
             case "capstone.working_days" -> integer(key, value, 1, 30);
+            case "capstone.unlock_percent" -> integer(key, value, 0, 100);
+            case "capstone.pass_total" -> integer(key, value, 4, 20);
             case "certificate.good_from", "certificate.excellent_from" -> integer(key, value, 1, 100);
             case "certificate.verifies_per_minute" -> integer(key, value, 1, 1_000);
             case "certificate.issues_per_hour" -> integer(key, value, 1, 1_000);

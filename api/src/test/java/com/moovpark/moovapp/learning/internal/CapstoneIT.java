@@ -127,6 +127,54 @@ class CapstoneIT {
     }
 
     @Test
+    void theProjectOpensAfterMostLessonsAndOnlyAGoodEnoughGradeApprovesIt() throws Exception {
+        // Một chặng có 5 bài thường đứng trước bài dự án: 80% là xong 4 bài.
+        List<UUID> questions = new java.util.ArrayList<>();
+        for (int i = 1; i <= 5; i++) {
+            staff(post(base("/modules/" + module + "/lessons")), Map.of("title", "Bài " + i, "kind", "STANDARD")).andExpect(status().isCreated());
+            UUID regular = jdbc.queryForObject("SELECT id FROM lessons WHERE module_id = ? ORDER BY position DESC LIMIT 1", UUID.class, module);
+            Map<String, Object> mcq = new HashMap<>();
+            mcq.put("type", "MCQ");
+            mcq.put("title", "Câu " + i);
+            mcq.put("content", json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"q\"}],\"options\":[{\"id\":\"a\",\"text\":\"A\",\"correct\":true},{\"id\":\"b\",\"text\":\"B\"}]}"));
+            staff(post(base("/lessons/" + regular + "/activities")), mcq).andExpect(status().isCreated());
+            questions.add(jdbc.queryForObject("SELECT id FROM activities WHERE lesson_id = ?", UUID.class, regular));
+        }
+        publishWithCapstone();
+        readiness().andExpect(status().isOk()).andExpect(jsonPath("$.lessonsNeeded").value(4)).andExpect(jsonPath("$.saved").value(false));
+        saveProject();
+        readiness().andExpect(jsonPath("$.saved").value(true)).andExpect(jsonPath("$.checks[0].ok").value(true));
+        submit("Dự án của em là một ứng dụng nhỏ.").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CAPSTONE_LOCKED"));
+        for (UUID question : questions.subList(0, 4)) {
+            answer(question);
+        }
+        readiness().andExpect(jsonPath("$.lessonsNeeded").value(0));
+        UUID id = UUID.fromString(body(submit("Dự án của em là một ứng dụng nhỏ.").andExpect(status().isOk())).get("id").asText());
+
+        // Tổng 13/20 chưa duyệt được, chỉ trả về sửa; 14 thì duyệt được.
+        Map<String, Integer> thirteen = Map.of("idea", 4, "technique", 3, "creativity", 3, "presentation", 3);
+        grade("a", ownerA, id, thirteen, "Cố thêm nhé.", true).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("GRADE_BELOW_PASS"));
+        mvc.perform(get("/api/admin/reports/capstones").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(jsonPath("$.items[0].passTotal").value(14));
+        grade("a", ownerA, id, Map.of("idea", 4, "technique", 4, "creativity", 3, "presentation", 3), "Đạt.", true).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+
+        // Bản giáo viên mở là bản đã nộp; trung tâm khác không mở được.
+        mvc.perform(put("/api/student/courses/" + course + "/activities/" + app + "/project").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":1,\"design\":" + DESIGN.replace("Bấm", "Sửa sau") + ",\"blocks\":[]}")).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/reports/capstones/" + id + "/project").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.snapshot").value(true)).andExpect(jsonPath("$.design.components[0].props.Text").value("Bấm"));
+        mvc.perform(get("/api/admin/reports/capstones/" + id + "/project").header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isNotFound());
+    }
+
+    private ResultActions readiness() throws Exception {
+        return mvc.perform(get("/api/student/courses/" + course + "/capstone/readiness").header("X-Forwarded-Host", host("a")).cookie(anna.cookies()));
+    }
+
+    private void answer(UUID activity) throws Exception {
+        mvc.perform(post("/api/student/courses/" + course + "/activities/" + activity + "/attempts").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":{\"optionIds\":[\"a\"]}}")).andExpect(status().isOk());
+    }
+
+    @Test
     void thePublishCheckNeedsAProjectActivityAndOnlyOneLessonPerCourseCanBeTheCapstone() throws Exception {
         // Bài học chỉ có bài trắc nghiệm, chưa có bài dự án: đánh dấu được nhưng xuất bản bị từ chối.
         Map<String, Object> mcq = new HashMap<>();

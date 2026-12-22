@@ -363,7 +363,10 @@
     "ATTACH_SAME_EMAIL": "Enter the email of a different account, not the family email.",
     "AI_QUOTA_EXCEEDED": "Your center has used all of today's AI authoring uses. Try again tomorrow, or the center owner can buy more in Wallet & billing.",
     "QUOTA_PRICE_CHANGED": "The pack price has just changed. Check the new price, then confirm.",
-    "CERT_PROJECT_MISSING": "This course has a certificate exam but no graduation project: mark a project lesson, or tick \"Passing the exam is enough\" on the certificate exam."
+    "CERT_PROJECT_MISSING": "This course has a certificate exam but no graduation project: mark a project lesson, or tick \"Passing the exam is enough\" on the certificate exam.",
+    "CAPSTONE_LOCKED": "Finish a few more lessons before submitting your graduation project.",
+    "PROJECT_REQUIREMENTS": "Your project is still missing some requirements. Add them, save, then submit.",
+    "GRADE_BELOW_PASS": "The score is too low to approve. Return it with a comment instead."
   },
   "platform": {
     "title": "Moov App",
@@ -3065,9 +3068,9 @@
     },
     "capstone": {
       "title": "Graduation project",
-      "intro": "Make a project of your own and submit it with a short introduction. Your teacher grades and approves it, then you get your certificate.",
+      "intro": "Make a project of your own. Your teacher reviews it; an approved project is one of the conditions for your certificate.",
       "state": {
-        "SUBMITTED": "Submitted. Your teacher is grading your project.",
+        "SUBMITTED": "Submitted. Your teacher is reviewing the version you just sent.",
         "APPROVED": "Your project was approved. Well done!",
         "REVISION": "Your teacher asked for a small change. Read the comment and submit again."
       },
@@ -3080,9 +3083,16 @@
       },
       "openProject": "Open my project",
       "describe": "Introduce your project",
-      "describeHint": "10 to 600 characters. What did you make, how does it work? Remember to save the project before submitting.",
+      "describeHint": "10 to 600 characters. What did you make and how does it work?",
       "submit": "Submit project",
-      "resubmit": "Submit again"
+      "resubmit": "Submit again",
+      "locked": "{n, plural, one {Finish # more lesson to unlock the project.} other {Finish # more lessons to unlock the project.}}",
+      "step1": "Step 1: Make and save your project",
+      "step2": "Step 2: Describe and submit",
+      "notSaved": "You haven't saved a project yet. Open it, build it, then press Save.",
+      "saved": "Project saved.",
+      "missing": "{n, plural, one {# requirement is not met yet.} other {# requirements are not met yet.}} Fix it in your project, then press Save.",
+      "total": "Total {n}/20"
     },
     "family": {
       "pickTitle": "Who is learning?",
@@ -3941,7 +3951,9 @@
         },
         "capstone": {
           "submits_per_hour": "Capstone submissions per student per hour",
-          "working_days": "Working days to review a capstone"
+          "working_days": "Working days to review a capstone",
+          "pass_total": "Graduation project: minimum total score to approve (out of 20)",
+          "unlock_percent": "Graduation project: share of regular lessons to finish before submitting"
         },
         "certificate": {
           "pdfs_per_hour": "Certificate PDF downloads and previews per hour",
@@ -7163,7 +7175,7 @@
     },
     "capstones": {
       "title": "Graduation projects",
-      "subtitle": "Graduation projects students have submitted. Read the description, open the student's project in Studio, grade four criteria, then approve or return for revision. Results within a few working days of submission.",
+      "subtitle": "Graduation projects submitted by students. Open the project, score four criteria, then approve or return it. Results are due within a few working days.",
       "status": {
         "PENDING": "To grade",
         "GRADED": "Graded"
@@ -7186,8 +7198,7 @@
         "APPROVED": "Approved",
         "REVISION": "Returned"
       },
-      "openProject": "Open the project in Studio",
-      "projectHint": "Pick the project activity and see the student's project in its properties.",
+      "openProject": "View submitted project",
       "criteria": "Grade each criterion (1 to 5)",
       "criterion": {
         "idea": "Idea",
@@ -7204,7 +7215,11 @@
       "previous": "Previous page",
       "next": "Next page",
       "pageOf": "Page {page} of {pages}",
-      "similar": "Looks the same as {n} other student(s)"
+      "similar": "Looks the same as {n} other student(s)",
+      "hideProject": "Close project",
+      "liveProject": "Submitted before snapshots were kept: this is the student's current saved version.",
+      "projectFailed": "Could not open the project.",
+      "totalNeeded": "Total {total}/20. At least {pass} is needed to approve."
     },
     "certificates": {
       "template": {

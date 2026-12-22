@@ -6261,6 +6261,20 @@ export interface components {
             comment?: string;
             approve?: boolean;
         };
+        CapstoneReadiness: {
+            /** Format: int32 */
+            lessonsNeeded?: number;
+            saved?: boolean;
+            checks?: components["schemas"]["ProjectCheck"][];
+        };
+        CapstoneProject: {
+            activityType?: string;
+            snapshot?: boolean;
+            /** Format: int32 */
+            projectVersion?: number;
+            design?: components["schemas"]["JsonNode"];
+            blocks?: components["schemas"]["JsonNode"];
+        };
         CapstoneQueueItem: {
             /** Format: uuid */
             id?: string;
@@ -6296,6 +6310,8 @@ export interface components {
             comment?: string;
             /** Format: int32 */
             similarCount?: number;
+            /** Format: int32 */
+            passTotal?: number;
         };
         SetVnpay: {
             tmnCode: string;
