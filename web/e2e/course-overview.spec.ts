@@ -55,6 +55,21 @@ test('Studio lưu giới thiệu khoá (gốc và bản dịch), chỉ trang gi�
   await page.getByLabel('Ảnh đầu trang').setInputFiles({ name: 'anh.png', mimeType: 'image/png', buffer: solidPng(400, 300, [20, 60, 160]) });
   await expect(page.getByRole('button', { name: 'Đổi ảnh' })).toBeVisible();
   await expect(intro).toHaveValue('Trung tâm dạy lập trình cho bé từ sáu tuổi.');
+  // Lưu phần của trung tâm rồi tải lại: chữ, liên hệ, cảm nhận và ảnh còn nguyên; cảm nhận để trống bị bỏ.
+  await page.getByLabel('Số điện thoại').fill('0901234567');
+  await page.getByLabel('Link Zalo').fill('https://zalo.me/0901234567');
+  await page.getByRole('button', { name: 'Thêm cảm nhận' }).click();
+  await page.getByRole('button', { name: 'Thêm cảm nhận' }).click();
+  await page.getByLabel('Nội dung cảm nhận').first().fill('Con thích học và hay khoe sản phẩm với cả nhà.');
+  await page.getByLabel('Tên người viết (ví dụ: Mẹ bé An)').first().fill('Mẹ bé Na');
+  await page.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(page.getByText('Đã lưu.', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Nội dung cảm nhận')).toHaveCount(1);
+  await page.reload();
+  await expect(intro).toHaveValue('Trung tâm dạy lập trình cho bé từ sáu tuổi.');
+  await expect(page.getByLabel('Số điện thoại')).toHaveValue('0901234567');
+  await expect(page.getByLabel('Tên người viết (ví dụ: Mẹ bé An)')).toHaveValue('Mẹ bé Na');
+  await expect(page.getByRole('button', { name: 'Đổi ảnh' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await student.goto(`${home}/courses/${courseId}/overview`);
   await expect(student.getByText(/Chủ đề: (Màu sắc|Bản Việt)/)).toBeVisible();
