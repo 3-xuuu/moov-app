@@ -17,6 +17,7 @@ import { CARD, FOCUS } from '../hub/styles';
 import { flattenLessons, type CourseState } from '../map/model';
 import { CloseShape, PendingIcon, StarShape } from './icons';
 import { countStatuses, fingerprint, scoreOf, starsOf, statusOf, type LessonReview, type ReviewStatus } from './model';
+import { SelectionLookup } from '../lookup/SelectionLookup';
 import { ReviewDetail } from './ReviewDetail';
 import { StatusChip } from './StatusChip';
 import type { components } from '@/shared/api/schema';
@@ -233,7 +234,8 @@ export function LessonReviewScreen({ courseId, lessonId }: { courseId: string; l
           ) : null}
         </div>
       </header>
-      <main className="mx-auto w-full max-w-[1180px] flex-1 px-4 pt-5 pb-10 lg:pt-8">{body}</main>
+      <main data-lookup-scope className="mx-auto w-full max-w-[1180px] flex-1 px-4 pt-5 pb-10 lg:pt-8">{body}</main>
+      <SelectionLookup />
       {!wide && active && detail ? (
         <Sheet labelledBy={detailId} closeLabel={t('close')} onClose={closeSheet}>
           {detail}
@@ -281,7 +283,7 @@ function Sheet({ labelledBy, closeLabel, onClose, children }: { labelledBy: stri
           <CloseShape size={22} />
           <span className="sr-only">{closeLabel}</span>
         </button>
-        <div className="max-h-[calc(88dvh-1rem)] overflow-y-auto overscroll-contain px-5 pt-12 pb-[max(env(safe-area-inset-bottom),1.5rem)]">{children}</div>
+        <div data-lookup-scope className="max-h-[calc(88dvh-1rem)] overflow-y-auto overscroll-contain px-5 pt-12 pb-[max(env(safe-area-inset-bottom),1.5rem)]">{children}</div>
       </div>
     </dialog>
   );

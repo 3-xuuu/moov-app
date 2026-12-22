@@ -76,6 +76,22 @@ class FakeAiGateway implements AiGateway {
      * Dev, test: câu trả lời giả đếm được từ đầu vào (để test thấy Buddy nhận gì). Câu hỏi chứa {@code fake-fail} thì lỗi AI, {@code fake-leak:} thì trả phần chữ sau đó (đường chặn lộ lời giải),
      * {@code fake-long} thì trả câu dài quá trần, {@code fake-empty} thì trả rỗng.
      */
+    /** Chữ chứa "fake-fail" thì lỗi; đích là tiếng Anh thì {@code same_language}; còn lại là mẫu của hợp đồng. */
+    @Override
+    public LookupResult lookup(UUID requestId, LookupInput input) {
+        if (input.text().contains("fake-fail")) {
+            throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
+        }
+        if ("en".equals(input.targetLanguage())) {
+            return new LookupResult("same_language", "en", input.text(), null, null);
+        }
+        if ("word".equals(input.mode())) {
+            return new LookupResult("word", "en", input.text(), new LookupWord(input.text(), "/ˈbjuː.tɪ.fəl/", "ipa", List.of(new LookupSense("adjective", List.of("xinh đẹp", "tuyệt đẹp"))),
+                    List.of(new LookupExample("She has a beautiful voice.", "Cô ấy có một giọng hát tuyệt đẹp."))), null);
+        }
+        return new LookupResult("text", "en", input.text(), null, "[" + input.targetLanguage() + "] " + input.text());
+    }
+
     @Override
     public String buddy(UUID requestId, BuddyInput input) {
         String question = input.question() == null ? "" : input.question();

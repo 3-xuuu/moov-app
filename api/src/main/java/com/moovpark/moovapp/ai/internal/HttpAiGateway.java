@@ -42,6 +42,13 @@ class HttpAiGateway implements AiGateway {
     private static final String HINT_PATH = "/api/moov-app/activities/hint";
     private static final String CODE_DEBUG_PATH = "/api/moov-app/code/debug";
     private static final String BUDDY_PATH = "/api/moov-app/code/buddy";
+    /** Tra từ: ai-service tự dừng sau 12 giây ({@code LOOKUP_DEADLINE_MS}). */
+    private static final java.time.Duration LOOKUP_READ_TIMEOUT = java.time.Duration.ofSeconds(15);
+    private static final String LOOKUP_PATH = "/api/moov-app/lookup";
+    private static final int MAX_LOOKUP_TRANSLATION = 8_000;
+    private static final java.util.Set<String> LOOKUP_POS = java.util.Set.of("noun", "verb", "adjective", "adverb", "pronoun", "preposition", "conjunction", "interjection", "determiner", "numeral",
+            "particle", "classifier", "phrase");
+    private static final java.util.Set<String> LOOKUP_PHONETICS = java.util.Set.of("ipa", "pinyin", "kana", "romaji", "romanization");
     private static final String PARENT_PULSE_PATH = "/api/moov-app/parent-pulse";
     /** Trần độ dài câu trả lời Buddy (ký tự): phản hồi là dữ liệu không tin cậy. Cắt ở đây là lớp thứ nhất, {@link BuddyService} cắt lớp thứ hai. */
     private static final int MAX_BUDDY_ANSWER = 1_500;
@@ -69,6 +76,7 @@ class HttpAiGateway implements AiGateway {
     private final RestClient outlineClient;
     private final RestClient slowClient;
     private final RestClient speechClient;
+    private final RestClient lookupClient;
     private final int rootId;
     private final int partnerId;
 
@@ -90,6 +98,8 @@ class HttpAiGateway implements AiGateway {
         this.slowClient = slow.requestFactory(OutboundHttp.requestFactory(GENERATE_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.speechClient = builder.clone().requestFactory(OutboundHttp.requestFactory(TTS_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
+        this.lookupClient = builder.clone().requestFactory(OutboundHttp.requestFactory(LOOKUP_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.rootId = properties.rootId();
         this.partnerId = properties.partnerId();
@@ -528,6 +538,83 @@ class HttpAiGateway implements AiGateway {
         } catch (org.springframework.util.InvalidMimeTypeException e) {
             return MediaType.APPLICATION_OCTET_STREAM;
         }
+    }
+
+    @Override
+    public LookupResult lookup(UUID requestId, LookupInput input) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("text", input.text());
+        body.put("mode", input.mode());
+        body.put("target_language", input.targetLanguage());
+        if (input.context() != null) {
+            body.put("context", input.context());
+        }
+        JsonNode response = post(lookupClient, LOOKUP_PATH, requestId, body);
+        String kind = response.path("kind").asText("");
+        String language = response.path("source_language").asText("");
+        String source = language.matches("[a-z]{2,3}") ? language : "und";
+        String text = lookupText(response.path("text"), MAX_LOOKUP_TRANSLATION);
+        if (text == null) {
+            text = input.text().replace("\u0000", "");
+        }
+        switch (kind) {
+            case "word" -> {
+                LookupWord word = lookupWord(response.path("word"));
+                if (word == null) {
+                    throw new AiGatewayException("BAD_RESPONSE", "Kết quả tra từ thiếu từ hoặc nghĩa");
+                }
+                return new LookupResult(kind, source, text, word, null);
+            }
+            case "text" -> {
+                String translation = lookupText(response.path("translation"), MAX_LOOKUP_TRANSLATION);
+                if (translation == null) {
+                    throw new AiGatewayException("BAD_RESPONSE", "Kết quả tra từ thiếu bản dịch");
+                }
+                return new LookupResult(kind, source, text, null, translation);
+            }
+            case "same_language" -> {
+                return new LookupResult(kind, source, text, null, null);
+            }
+            default -> throw new AiGatewayException("BAD_RESPONSE", "Kết quả tra từ sai kind");
+        }
+    }
+
+    private static LookupWord lookupWord(JsonNode node) {
+        String headword = lookupText(node.path("headword"), MAX_TEXT);
+        List<LookupSense> senses = new ArrayList<>();
+        for (JsonNode sense : limited(node.path("senses"), 4)) {
+            List<String> meanings = new ArrayList<>();
+            for (JsonNode meaning : limited(sense.path("meanings"), 4)) {
+                String value = lookupText(meaning, MAX_TEXT);
+                if (value != null) {
+                    meanings.add(value);
+                }
+            }
+            if (!meanings.isEmpty()) {
+                String pos = sense.path("part_of_speech").asText("");
+                senses.add(new LookupSense(LOOKUP_POS.contains(pos) ? pos : null, meanings));
+            }
+        }
+        if (headword == null || senses.isEmpty()) {
+            return null;
+        }
+        List<LookupExample> examples = new ArrayList<>();
+        for (JsonNode example : limited(node.path("examples"), 2)) {
+            String sentence = lookupText(example.path("text"), MAX_HINT);
+            String translation = lookupText(example.path("translation"), MAX_HINT);
+            if (sentence != null && translation != null) {
+                examples.add(new LookupExample(sentence, translation));
+            }
+        }
+        String phonetic = lookupText(node.path("phonetic"), MAX_TEXT);
+        String system = node.path("phonetic_system").asText("");
+        return new LookupWord(headword, phonetic, phonetic != null && LOOKUP_PHONETICS.contains(system) ? system : null, senses, examples);
+    }
+
+    /** Chữ đã cắt, null nếu rỗng hay không phải chuỗi. Bỏ ký tự U+0000: jsonb không lưu được. */
+    private static String lookupText(JsonNode value, int max) {
+        String text = value.isTextual() ? clipCodePoints(value.asText().replace("\u0000", "").strip(), max) : "";
+        return text.isEmpty() ? null : text;
     }
 
     /** Cắt theo ký tự Unicode (không cắt đôi cặp thay thế UTF-16 của emoji). */

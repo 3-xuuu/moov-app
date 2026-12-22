@@ -852,6 +852,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/ai/read-aloud/courses/{courseId}/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["configure"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/vocab/review": {
         parameters: {
             query?: never;
@@ -1732,6 +1748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/ai/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["lookupText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/ai-credit/pay-links": {
         parameters: {
             query?: never;
@@ -2436,6 +2468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/quotas/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["buy_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/members": {
         parameters: {
             query?: never;
@@ -2862,6 +2910,22 @@ export interface paths {
         get: operations["status_1"];
         put?: never;
         post: operations["rebuild"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ai/read-aloud/courses/{courseId}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5252,6 +5316,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/quotas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/payment-accounts": {
         parameters: {
             query?: never;
@@ -6773,6 +6853,77 @@ export interface components {
             maskable512?: string;
             appleTouch180?: string;
         };
+        VoiceSettingsRequest: {
+            enabled: boolean;
+            languages?: string[];
+        };
+        VoiceLanguage: {
+            code?: string;
+            voice?: string;
+            selected?: boolean;
+            /** Format: int32 */
+            texts?: number;
+            /** Format: int32 */
+            voiced?: number;
+            /** Format: int32 */
+            chars?: number;
+        };
+        VoiceOrder: {
+            status?: string;
+            renew?: boolean;
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int32 */
+            creditsRefunded?: number;
+            /** Format: int32 */
+            chars?: number;
+            /** Format: int32 */
+            charsCreated?: number;
+            /** Format: int32 */
+            leftoverReturned?: number;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        VoiceQuote: {
+            /** Format: int32 */
+            texts?: number;
+            /** Format: int32 */
+            chars?: number;
+            /** Format: int32 */
+            leftoverUsed?: number;
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int64 */
+            leftoverAfter?: number;
+        };
+        VoiceStatus: {
+            available?: boolean;
+            readAloud?: boolean;
+            enabled?: boolean;
+            narrated?: boolean;
+            /** Format: int32 */
+            texts?: number;
+            /** Format: int32 */
+            voiced?: number;
+            /** Format: int32 */
+            tooLong?: number;
+            /** Format: int32 */
+            overCap?: number;
+            job?: string;
+            errorCode?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            languages?: components["schemas"]["VoiceLanguage"][];
+            /** Format: int32 */
+            charsPerCredit?: number;
+            /** Format: int64 */
+            leftoverChars?: number;
+            missing?: components["schemas"]["VoiceQuote"];
+            renewal?: components["schemas"]["VoiceQuote"];
+            /** Format: int32 */
+            balance?: number;
+            lastOrder?: components["schemas"]["VoiceOrder"];
+        };
         ReviewRequest: {
             /** Format: uuid */
             courseId: string;
@@ -7430,6 +7581,48 @@ export interface components {
             score?: number;
             phonemes?: components["schemas"]["PhonemeScore"][];
         };
+        AiLookupBody: {
+            /** Format: uuid */
+            requestId: string;
+            text: string;
+            mode: string;
+            targetLanguage: string;
+            context?: string;
+            allowPaid?: boolean;
+            /** Format: int32 */
+            acceptedCost?: number;
+        };
+        AiLookupView: {
+            /** Format: uuid */
+            requestId?: string;
+            kind?: string;
+            sourceLanguage?: string;
+            text?: string;
+            word?: components["schemas"]["LookupWord"];
+            translation?: string;
+            paid?: boolean;
+            /** Format: int32 */
+            freeLeft?: number;
+            /** Format: int32 */
+            usedToday?: number;
+            /** Format: int32 */
+            balance?: number;
+        };
+        LookupExample: {
+            text?: string;
+            translation?: string;
+        };
+        LookupSense: {
+            partOfSpeech?: string;
+            meanings?: string[];
+        };
+        LookupWord: {
+            headword?: string;
+            phonetic?: string;
+            phoneticSystem?: string;
+            senses?: components["schemas"]["LookupSense"][];
+            examples?: components["schemas"]["LookupExample"][];
+        };
         AiPayLinkRequest: {
             /** Format: int32 */
             credits?: number;
@@ -7735,6 +7928,62 @@ export interface components {
             errorCode?: string;
             downloadUrl?: string;
         };
+        QuotaPurchaseRequest: {
+            /** Format: uuid */
+            requestId: string;
+            /** @enum {string} */
+            kind: "AI" | "STORAGE";
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            credits: number;
+        };
+        ActiveStorage: {
+            /** Format: int64 */
+            bytes?: number;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        AiPack: {
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int32 */
+            courseRuns?: number;
+            /** Format: int32 */
+            lessonRuns?: number;
+        };
+        AiRuns: {
+            /** Format: int32 */
+            freePerDay?: number;
+            /** Format: int32 */
+            usedToday?: number;
+            /** Format: int32 */
+            extra?: number;
+        };
+        QuotaView: {
+            courseRuns?: components["schemas"]["AiRuns"];
+            lessonRuns?: components["schemas"]["AiRuns"];
+            storage?: components["schemas"]["Storage"];
+            aiPack?: components["schemas"]["AiPack"];
+            storagePack?: components["schemas"]["StoragePack"];
+            /** Format: int32 */
+            maxPacksPerPurchase?: number;
+        };
+        Storage: {
+            /** Format: int64 */
+            freeBytes?: number;
+            /** Format: int64 */
+            extraBytes?: number;
+            active?: components["schemas"]["ActiveStorage"][];
+        };
+        StoragePack: {
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int64 */
+            bytes?: number;
+            /** Format: int32 */
+            months?: number;
+        };
         InviteTeacherRequest: {
             /** Format: email */
             email: string;
@@ -7974,19 +8223,12 @@ export interface components {
             /** Format: uuid */
             lessonId?: string;
         };
-        Status: {
-            available?: boolean;
-            readAloud?: boolean;
+        VoiceOrderRequest: {
+            /** Format: uuid */
+            requestId: string;
             /** Format: int32 */
-            texts?: number;
-            /** Format: int32 */
-            voiced?: number;
-            /** Format: int32 */
-            skipped?: number;
-            job?: string;
-            errorCode?: string;
-            /** Format: date-time */
-            finishedAt?: string;
+            credits: number;
+            renew?: boolean;
         };
         Draft: {
             /** Format: int32 */
@@ -8230,6 +8472,16 @@ export interface components {
             wrong?: number;
             /** Format: int32 */
             mastered?: number;
+        };
+        Status: {
+            speechEnabled?: boolean;
+            translateEnabled?: boolean;
+            parentAllowed?: boolean;
+            /** Format: int32 */
+            maxChars?: number;
+            /** Format: int32 */
+            perMinute?: number;
+            languages?: string[];
         };
         ShowcaseSubmittable: {
             /** Format: uuid */
@@ -9237,6 +9489,15 @@ export interface components {
             buddyUsesLeft?: number;
             /** Format: int32 */
             buddyDailyCap?: number;
+            lookupEnabled?: boolean;
+            /** Format: int32 */
+            lookupFreeDaily?: number;
+            /** Format: int32 */
+            lookupFreeLeft?: number;
+            /** Format: int32 */
+            lookupCost?: number;
+            /** Format: int32 */
+            lookupDailyCap?: number;
         };
         AiCreditView: {
             /** Format: int32 */
@@ -9641,52 +9902,6 @@ export interface components {
             /** Format: date */
             deadline?: string;
             overdue?: boolean;
-        };
-        ActiveStorage: {
-            /** Format: int64 */
-            bytes?: number;
-            /** Format: date-time */
-            expiresAt?: string;
-        };
-        AiPack: {
-            /** Format: int32 */
-            credits?: number;
-            /** Format: int32 */
-            courseRuns?: number;
-            /** Format: int32 */
-            lessonRuns?: number;
-        };
-        AiRuns: {
-            /** Format: int32 */
-            freePerDay?: number;
-            /** Format: int32 */
-            usedToday?: number;
-            /** Format: int32 */
-            extra?: number;
-        };
-        QuotaView: {
-            courseRuns?: components["schemas"]["AiRuns"];
-            lessonRuns?: components["schemas"]["AiRuns"];
-            storage?: components["schemas"]["Storage"];
-            aiPack?: components["schemas"]["AiPack"];
-            storagePack?: components["schemas"]["StoragePack"];
-            /** Format: int32 */
-            maxPacksPerPurchase?: number;
-        };
-        Storage: {
-            /** Format: int64 */
-            freeBytes?: number;
-            /** Format: int64 */
-            extraBytes?: number;
-            active?: components["schemas"]["ActiveStorage"][];
-        };
-        StoragePack: {
-            /** Format: int32 */
-            credits?: number;
-            /** Format: int64 */
-            bytes?: number;
-            /** Format: int32 */
-            months?: number;
         };
         Wallet: {
             /** Format: int32 */
@@ -12693,6 +12908,32 @@ export interface operations {
             };
         };
     };
+    configure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VoiceStatus"];
+                };
+            };
+        };
+    };
     review: {
         parameters: {
             query?: never;
@@ -14218,6 +14459,30 @@ export interface operations {
             };
         };
     };
+    lookupText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiLookupBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiLookupView"];
+                };
+            };
+        };
+    };
     createAiPayLink: {
         parameters: {
             query?: never;
@@ -15425,6 +15690,30 @@ export interface operations {
             };
         };
     };
+    buy_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuotaPurchaseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuotaView"];
+                };
+            };
+        };
+    };
     list_7: {
         parameters: {
             query?: {
@@ -16153,7 +16442,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Status"];
+                    "*/*": components["schemas"]["VoiceStatus"];
                 };
             };
         };
@@ -16175,7 +16464,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["Status"];
+                    "*/*": components["schemas"]["VoiceStatus"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VoiceStatus"];
                 };
             };
         };
@@ -19648,6 +19963,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResponseCapstoneQueueItem"];
+                };
+            };
+        };
+    };
+    view_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuotaView"];
                 };
             };
         };

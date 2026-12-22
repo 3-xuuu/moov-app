@@ -53,7 +53,7 @@ export function TheoryPanel({ items, onClose }: { items: ReturnType<typeof theor
           {t('theoryClose')}
         </button>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">{body}</div>
+      <div data-lookup-scope className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">{body}</div>
     </aside>
   );
 }

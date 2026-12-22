@@ -2715,7 +2715,9 @@
         "feature": {
           "HINT": "Hint",
           "PRONUNCIATION": "Speaking",
-          "CODE_DEBUG": "Code debugger"
+          "CODE_DEBUG": "Code debugger",
+          "LOOKUP": "Look up / translate",
+          "BUDDY": "AI Buddy"
         },
         "blocked": "blocked",
         "refunded": "Diamonds refunded",
@@ -3128,6 +3130,44 @@
         "confirm": "Link to the family",
         "done": "Linked. This profile is now in the family."
       }
+    },
+    "lookup": {
+      "title": "Look up",
+      "language": "Translate to",
+      "close": "Close",
+      "loading": "Looking it up…",
+      "tooLong": "That selection is too long ({max, number} characters at most). Try a shorter one.",
+      "sameLanguage": "This is already {language}. Pick another language above.",
+      "freeUsed": "You have used all {count} free lookups for today.",
+      "payAndLook": "Look it up ({cost, plural, one {# Diamond} other {# Diamonds}})",
+      "noCredit": "You do not have enough Diamonds to look this up.",
+      "expired": "Your course has expired, so lookups are paused.",
+      "dailyCap": "You have reached today’s limit of {count} lookups. Come back tomorrow.",
+      "failed": "We could not look that up. Please try again.",
+      "retry": "Try again",
+      "listen": "Listen",
+      "copy": "Copy",
+      "copied": "Copied",
+      "more": "Show more",
+      "less": "Show less",
+      "original": "Original text · {language}",
+      "originalUnknown": "Original text",
+      "translation": "{language} translation",
+      "pos": {
+        "noun": "Noun",
+        "verb": "Verb",
+        "adjective": "Adjective",
+        "adverb": "Adverb",
+        "pronoun": "Pronoun",
+        "preposition": "Preposition",
+        "conjunction": "Conjunction",
+        "interjection": "Interjection",
+        "determiner": "Determiner",
+        "numeral": "Numeral",
+        "particle": "Particle",
+        "classifier": "Classifier",
+        "phrase": "Phrase"
+      }
     }
   },
   "moovAdmin": {
@@ -3493,7 +3533,11 @@
         "audioSeconds": "Length of one reading (seconds)",
         "audioSecondsHint": "At most 15 seconds, the AI gateway limit.",
         "costCodeDebug": "Price of one AI code-debug request (Diamonds)",
-        "costBuddy": "Diamonds per Buddy question"
+        "costBuddy": "Diamonds per Buddy question",
+        "costLookup": "Price of a lookup after the free ones (Diamonds)",
+        "lookupFree": "Free lookups per student per day",
+        "lookupCap": "Maximum lookups per student per day",
+        "lookupCapHint": "Includes lookups paid with Diamonds. Not counted in the shared AI limit."
       },
       "aiRevenue": {
         "title": "Diamond packs",
@@ -3531,7 +3575,9 @@
         "stageSpeech": "Block Stage: read aloud",
         "stageSpeechHint": "The Block Stage Text to Speech extension and lesson read-aloud audio (TTS). Free for students.",
         "stageTranslate": "Block Stage: translate",
-        "stageTranslateHint": "The Block Stage Translate extension and the App Workshop Translate block. Free for students."
+        "stageTranslateHint": "The Block Stage Translate extension and the App Workshop Translate block. Free for students.",
+        "lookup": "Look up selected text",
+        "lookupHint": "Students select text in a lesson (not in exams) to see its meaning or a translation. The selected text is sent to the AI and deleted a few minutes later."
       },
       "workshopLink": {
         "title": "App Workshop: public links",
