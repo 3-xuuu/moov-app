@@ -7,6 +7,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.multipart.MultipartRequest;
 import org.springframework.web.util.WebUtils;
 
+import java.util.List;
+
 /**
  * Lấy file từ request multipart SAU khi controller đã kiểm tra quyền và giới hạn tần suất. Với
  * {@code spring.servlet.multipart.resolve-lazily=true}, Tomcat chỉ ghi file ra đĩa tạm khi {@code getFile} được gọi, không
@@ -28,5 +30,15 @@ public final class UploadedFile {
             throw new ApiException(HttpStatus.BAD_REQUEST, "HTTP_400", "Yêu cầu phải là multipart/form-data kèm file.");
         }
         return file;
+    }
+
+    /** Mọi phần {@code name} (upload nhiều file), cùng lỗi và cùng luật gọi SAU kiểm quyền như {@link #require}. */
+    public static List<MultipartFile> requireAll(HttpServletRequest request, String name) {
+        MultipartRequest multipart = WebUtils.getNativeRequest(request, MultipartRequest.class);
+        List<MultipartFile> files = multipart == null ? List.of() : multipart.getFiles(name);
+        if (files.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "HTTP_400", "Yêu cầu phải là multipart/form-data kèm file.");
+        }
+        return files;
     }
 }

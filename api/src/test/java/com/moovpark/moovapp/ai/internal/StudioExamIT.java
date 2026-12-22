@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.shared.error.ApiException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
@@ -12,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -26,6 +28,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.atLeastOnce;
@@ -33,6 +36,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -51,6 +55,7 @@ class StudioExamIT {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
     @Autowired StudioJobProcessor processor;
+    @Autowired StudioJobService jobs;
     @MockitoSpyBean AiGateway gateway;
     final ObjectMapper json = new ObjectMapper();
 
@@ -147,6 +152,63 @@ class StudioExamIT {
         // Khoá của trung tâm khác như không tồn tại.
         postAs(ownerB, "b", "/api/admin/ai/exam", examRequest()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
+    }
+
+    @Test
+    void severalFilesBecomeOneSourceAndOneBadFileRefusesTheWholeRequest() throws Exception {
+        Map<String, Object> request = examRequest();
+        request.remove("topic");
+        upload(request, textFile("Bai 1.txt", "Dolphins are mammals."), textFile("C:\\tai lieu\\notes.md", "Sharks are fish.")).andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs", String.class))
+                .isEqualTo("--- Bai 1.txt ---\nDolphins are mammals.\n\n--- notes.md ---\nSharks are fish.");
+        jdbc.update("DELETE FROM ai_studio_jobs");
+        upload(request, textFile("ok.txt", "Whales sing."), new MockMultipartFile("file", "anh.png", "image/png", new byte[]{1, 2, 3}))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("FILE_TYPE_UNSUPPORTED")).andExpect(jsonPath("$.details.file").value("anh.png"));
+        MockMultipartFile[] six = java.util.stream.IntStream.range(0, 6).mapToObj(i -> textFile(i + ".txt", "x")).toArray(MockMultipartFile[]::new);
+        upload(request, six).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_TOO_MANY_FILES"));
+        byte[] big = new byte[16 * 1024 * 1024];
+        upload(request, new MockMultipartFile("file", "a.txt", "text/plain", big), new MockMultipartFile("file", "b.txt", "text/plain", big))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_FILES_TOO_LARGE"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
+    }
+
+    @Test
+    void aBadSourceGivesTheDailySlotBackOnlySoManyTimes() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.studio_course_jobs_per_day'");
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'ai.studio_source_refunds_per_day'");
+        Map<String, Object> request = examRequest();
+        request.remove("topic");
+        MockMultipartFile bad = new MockMultipartFile("file", "anh.png", "image/png", new byte[]{1, 2, 3});
+        upload(request, bad).andExpect(status().isBadRequest());
+        upload(request, bad).andExpect(status().isBadRequest());
+        // Lần hỏng thứ ba hết lượt trả lại: nó ăn lượt duy nhất trong ngày.
+        upload(request, bad).andExpect(status().isBadRequest());
+        upload(request, textFile("ok.txt", "Whales sing.")).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+        jdbc.update("DELETE FROM rate_limits WHERE limit_key LIKE 'ai-studio%'");
+        upload(request, bad).andExpect(status().isBadRequest());
+        upload(request, textFile("ok.txt", "Whales sing.")).andExpect(status().isAccepted());
+    }
+
+    @Test
+    void readingStopsWhenTheTimeBudgetIsSpentAndTheFirstFileIsAlwaysRead() {
+        var files = List.of(new StudioJobService.SourceFile("Dolphins".getBytes(), "a.txt", "text/plain"), new StudioJobService.SourceFile("Sharks".getBytes(), "b.txt", "text/plain"));
+        assertThat(jobs.joinSources(files.subList(0, 1), null, null, 1000, java.time.Duration.ZERO)).isEqualTo("Dolphins");
+        assertThatThrownBy(() -> jobs.joinSources(files, null, null, 1000, java.time.Duration.ZERO)).isInstanceOfSatisfying(ApiException.class, e -> {
+            assertThat(e.code()).isEqualTo("SOURCE_READ_TIMEOUT");
+            assertThat(e.details()).containsEntry("file", "b.txt");
+        });
+    }
+
+    private static MockMultipartFile textFile(String name, String text) {
+        return new MockMultipartFile("file", name, "text/plain", text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private ResultActions upload(Map<String, Object> body, MockMultipartFile... files) throws Exception {
+        var builder = multipart("/api/admin/ai/exam").file(new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE, json.writeValueAsBytes(body)));
+        for (MockMultipartFile file : files) {
+            builder.file(file);
+        }
+        return mvc.perform(builder.header("X-Forwarded-Host", "center-a.app.moovpark.com").header("Origin", ORIGIN).cookie(ownerA));
     }
 
     @Test
@@ -449,6 +511,7 @@ class StudioExamIT {
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
         jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'ai.studio_jobs_per_day'");
         jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'ai.studio_course_jobs_per_day'");
+        jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'ai.studio_source_refunds_per_day'");
         jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'ai.studio_course_max_activities'");
         jdbc.update("DELETE FROM ai_studio_jobs");
         jdbc.update("DELETE FROM rate_limits");

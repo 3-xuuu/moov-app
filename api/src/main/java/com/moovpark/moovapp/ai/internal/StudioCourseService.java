@@ -52,7 +52,7 @@ class StudioCourseService {
      * @param activityTypes null hay rỗng là năm dạng cũ (MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD)
      */
     record OutlineCommand(String subject, String level, Integer learnerAge, String instructionLanguage, String contentLanguage, String topic, String objective, String instructions,
-                          String sourceText, String sourceUrl, StudioJobService.SourceFile file, Integer modules, Integer lessonsPerModule, Integer activitiesPerLesson,
+                          String sourceText, String sourceUrl, List<StudioJobService.SourceFile> files, Integer modules, Integer lessonsPerModule, Integer activitiesPerLesson,
                           List<AiGateway.ModuleSize> moduleSizes, List<String> activityTypes) {
 
         /** Quy mô từng chương, đã gộp hai cách gửi. */
@@ -78,7 +78,7 @@ class StudioCourseService {
      * @param rules null là đề không có luật (thi lại thoải mái); @param minutes giờ làm bài (1 đến 300)
      */
     record ExamCommand(UUID courseId, UUID moduleId, String title, Integer learnerAge, String instructionLanguage, String contentLanguage, String level, String topic, String objective, String instructions,
-                       String sourceText, String sourceUrl, StudioJobService.SourceFile file, int perAttempt, Integer bankFactor, Integer easyPercent, Integer mediumPercent, Integer hardPercent,
+                       String sourceText, String sourceUrl, List<StudioJobService.SourceFile> files, int perAttempt, Integer bankFactor, Integer easyPercent, Integer mediumPercent, Integer hardPercent,
                        List<String> activityTypes, int minutes, StudioDrafts.ExamRulesDraft rules) {
     }
 
@@ -154,7 +154,7 @@ class StudioCourseService {
         }
         String courseSubject = CourseSubjects.of(c.subject());
         List<String> types = types(c.activityTypes(), courseSubject);
-        if (StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl()) && c.file() == null) {
+        if (StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl()) && c.files().isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file).");
         }
         if (jobs.active(centerId)) {
@@ -162,7 +162,7 @@ class StudioCourseService {
         }
         // Dàn bài là MỘT lần gọi: tính chung hạn mức sinh bài; hạn mức riêng của cả khoá tính khi sinh bài tập (requestContent).
         limiter.check(RateLimiter.key("ai-studio:center", centerId.toString()), settings.getInt("ai.studio_jobs_per_day"), DAY);
-        String source = jobs.joinSources(c.file(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
+        String source = jobs.readSources(centerId, RateLimiter.key("ai-studio:center", centerId.toString()), c.files(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
 
         Map<String, Object> params = new LinkedHashMap<>();
         // subject là môn của khoá (V82): khoá AI tạo mang môn này, và tên môn bằng chữ đi tới ai-service.
@@ -443,7 +443,7 @@ class StudioCourseService {
         }
         int[] mix = mix(c.easyPercent(), c.mediumPercent(), c.hardPercent());
         List<String> types = examTypes(c.activityTypes(), course.subject());
-        if (StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl()) && c.file() == null) {
+        if (StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl()) && c.files().isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file).");
         }
         if (c.rules() != null) {
@@ -456,7 +456,7 @@ class StudioCourseService {
             throw StudioJobService.inProgress();
         }
         limiter.check(RateLimiter.key("ai-studio-course:center", centerId.toString()), settings.getInt("ai.studio_course_jobs_per_day"), DAY);
-        String source = jobs.joinSources(c.file(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
+        String source = jobs.readSources(centerId, RateLimiter.key("ai-studio-course:center", centerId.toString()), c.files(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
 
         ObjectNode params = json.createObjectNode();
         params.put("courseSubject", course.subject());

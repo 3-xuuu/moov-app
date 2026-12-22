@@ -62,11 +62,12 @@
 	# X-Client-IP: IP thật của người dùng, cho giới hạn tần suất ở api. Ghi đè header client gửi lên, nên không giả mạo
 	# được. api không mở cổng ra ngoài, chỉ Caddy tới được (api/.../shared/web/ClientIp.java).
 	# Body tối đa 3MB: body lớn hơn bị từ chối ở Caddy, không vào heap của api.
-	# Ngoại lệ: POST /api/admin/media (upload ảnh, audio, plan mục 4.8) và POST /api/admin/ai/generate và POST /api/admin/ai/course/outline (file giáo án cho AI sinh bài và lập dàn bài cả khoá, tới 30MB, B19, B19b) nhận tới 32MB (Caddy tính MB = 10^6 byte,
+	# Ngoại lệ: POST /api/admin/media (upload ảnh, audio, plan mục 4.8), POST /api/admin/ai/generate, /api/admin/ai/course/outline và /api/admin/ai/exam (file giáo án cho AI sinh bài, lập dàn bài cả khoá và tạo đề, tổng tới 30MB, B19, B19b) nhận tới 32MB (Caddy tính MB = 10^6 byte,
 	# nên 32MB vẫn nhỏ hơn spring.servlet.multipart.max-request-size = 31MiB; file giáo án 30MiB cộng phần đầu multipart lọt). Không mở rộng cho đường dẫn khác.
+	# Thêm endpoint multipart mới nhận file lớn PHẢI thêm đường dẫn ở đây, không thì Caddy trả 413 từ 3MB trong khi dev (không qua Caddy) vẫn chạy.
 	@media_upload {
 		method POST
-		path /api/admin/media /api/admin/ai/generate /api/admin/ai/course/outline
+		path /api/admin/media /api/admin/ai/generate /api/admin/ai/course/outline /api/admin/ai/exam
 	}
 	handle @media_upload {
 		request_body {

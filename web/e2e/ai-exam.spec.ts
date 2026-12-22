@@ -63,3 +63,39 @@ test('AI tạo đề: nhập chủ đề, AI soạn ngân hàng câu, tạo đ�
     setSetting('ai.enabled', enabled);
   }
 });
+
+test('AI tạo đề từ nhiều file: thêm dần, bỏ bớt, file không nhận được nêu tên, không cần nhập chủ đề', async ({ page }) => {
+  const enabled = settingValue('ai.enabled');
+  setSetting('ai.enabled', 'true');
+  try {
+    const center = await ownerOfNewCenter(page);
+    const origin = new URL(page.url()).origin;
+    const headers = { Origin: origin };
+    const created = await page.request.post(`${origin}/api/admin/courses`, { headers, data: { title: 'Khoá đề từ file' } });
+    expect(created.ok()).toBeTruthy();
+    const course = (await created.json()).id as string;
+    const moduleResponse = await page.request.post(`${origin}/api/admin/courses/${course}/modules`, { headers, data: { title: 'Unit 1' } });
+    expect(moduleResponse.ok()).toBeTruthy();
+    await page.goto(adminUrl(center.slug, `/courses/${course}/ai-exam`));
+
+    const picker = page.getByLabel('File tài liệu', { exact: true });
+    const doc = (name: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(`Animals: cat, dog, bird. ${name}`) });
+    await picker.setInputFiles([doc('bai-1.txt'), doc('bai-2.txt')]);
+    // Chọn thêm lần nữa: nối vào danh sách, file không nhận được nêu tên, file còn lại vẫn vào.
+    await picker.setInputFiles([doc('bai-3.txt'), { name: 'anh.png', mimeType: 'image/png', buffer: Buffer.from('png') }]);
+    await expect(page.getByRole('alert').filter({ hasText: 'Không nhận anh.png' })).toBeVisible();
+    await expect(page.getByText('3/5 file')).toBeVisible();
+    await page.getByRole('button', { name: 'Bỏ file bai-2.txt' }).click();
+    await expect(page.getByText('2/5 file')).toBeVisible();
+    await expect(page.getByText('bai-2.txt')).toHaveCount(0);
+
+    await page.getByRole('textbox', { name: 'Tên đề' }).fill('Đề từ tài liệu');
+    await page.getByRole('spinbutton', { name: 'Số câu mỗi lần thi' }).fill('4');
+    const sent = page.waitForRequest((request) => request.url().endsWith('/api/admin/ai/exam') && request.method() === 'POST');
+    await page.getByRole('button', { name: 'AI soạn đề' }).click();
+    expect((await sent).headers()['content-type']).toContain('multipart/form-data');
+    await expect(page.getByRole('button', { name: 'Tạo đề', exact: true })).toBeVisible({ timeout: 90_000 });
+  } finally {
+    setSetting('ai.enabled', enabled);
+  }
+});

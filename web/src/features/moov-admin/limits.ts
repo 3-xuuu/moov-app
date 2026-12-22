@@ -118,6 +118,8 @@ export const LIMITS: LimitItem[] = [
   { key: 'ai.studio_course_max_activities', group: 'ai', kind: 'int' },
   { key: 'ai.studio_job_keep_days', group: 'ai', kind: 'int', unit: 'days' },
   { key: 'ai.studio_source_max_chars', group: 'ai', kind: 'int' },
+  { key: 'ai.studio_source_max_files', group: 'ai', kind: 'int' },
+  { key: 'ai.studio_source_refunds_per_day', group: 'ai', kind: 'int' },
   { key: 'stage_ai.ip_per_minute', group: 'ai', kind: 'int', unit: 'perMinute' },
   { key: 'stage_ai.max_chars', group: 'ai', kind: 'int' },
   { key: 'stage_ai.per_day', group: 'ai', kind: 'int', unit: 'perDay' },

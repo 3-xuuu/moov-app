@@ -132,6 +132,9 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "Loại bài này chưa được AI hỗ trợ.",
     "SOURCE_URL_INVALID": "Link phải là địa chỉ https công khai, là trang web hoặc văn bản.",
     "SOURCE_EMPTY": "Không tìm thấy chữ trong nguồn. PDF scan thành ảnh thì không đọc được.",
+    "SOURCE_TOO_MANY_FILES": "Quá nhiều file. Bỏ bớt rồi thử lại.",
+    "SOURCE_READ_TIMEOUT": "Đọc tài liệu quá lâu. Hãy bớt file hoặc thử lại sau.",
+    "SOURCE_FILES_TOO_LARGE": "Tổng dung lượng các file vượt 30MB. Bỏ bớt file rồi thử lại.",
     "SOURCE_FETCH_FAILED": "Không tải được trang từ link này. Hãy kiểm tra link hoặc dán nội dung vào.",
     "FILE_EXTRACT_FAILED": "Không đọc được file lúc này. Hãy thử lại sau ít phút.",
     "JOB_NOT_FOUND": "Không tìm thấy công việc AI này.",
@@ -3835,7 +3838,9 @@
           "studio_course_jobs_per_day": "Số lần AI tạo cả khoá hay dịch khoá mỗi trung tâm mỗi ngày",
           "studio_course_max_activities": "Số bài tập tối đa AI sinh trong một lượt tạo khoá",
           "studio_job_keep_days": "Số ngày giữ lượt AI sinh bài của Studio",
-          "studio_source_max_chars": "Độ dài tối đa nguồn đưa cho AI sinh bài"
+          "studio_source_max_chars": "Độ dài tối đa nguồn đưa cho AI sinh bài",
+          "studio_source_refunds_per_day": "Số lần trả lại lượt khi nguồn hỏng, mỗi trung tâm mỗi ngày",
+          "studio_source_max_files": "Số file tài liệu tối đa mỗi lần AI lập dàn bài hay tạo đề"
         },
         "arena": {
           "answers_per_minute": "Số câu trả lời mỗi em mỗi phút",
@@ -6997,6 +7002,21 @@
       "next": "Trang sau",
       "pageOf": "Trang {page} / {pages}"
     },
+    "aiSources": {
+      "hint": "Chọn hoặc kéo thả tối đa {max} file: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tổng tối đa 30MB, có chữ (ảnh và bản scan thành ảnh có thể không đọc được).",
+      "choose": "Chọn file",
+      "more": "Thêm file",
+      "remove": "Bỏ",
+      "removeNamed": "Bỏ file {name}",
+      "size": "{mb} MB",
+      "summary": "{count}/{max} file · {mb}/30 MB",
+      "rejected": {
+        "duplicate": "Bỏ qua {names}: đã có trong danh sách (trùng tên, dung lượng và ngày sửa).",
+        "type": "Không nhận {names}: chỉ PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML, không quá 30MB.",
+        "count": "Chưa thêm {names}: tối đa {max} file.",
+        "total": "Chưa thêm {names}: tổng các file vượt 30MB."
+      }
+    },
     "aiExam": {
       "title": "Tạo đề thi bằng AI",
       "subtitle": "Chọn chương, nhập chủ đề hoặc tài liệu, đặt số câu và luật thi. AI soạn một ngân hàng câu theo độ khó; mỗi lần thi bốc ngẫu nhiên một phần. Kết quả là một đề nháp, bạn xem và sửa trước khi xuất bản.",
@@ -7019,7 +7039,6 @@
         "text": "Chữ dán",
         "url": "Link (https)",
         "file": "File tài liệu",
-        "fileInvalid": "File phải là PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML và không quá 30MB.",
         "language": "Ngôn ngữ câu hỏi",
         "languageAuto": "Theo nội dung nguồn"
       },

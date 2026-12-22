@@ -11,12 +11,13 @@ import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { SubjectPicker } from '../../SubjectPicker';
 import type { CourseSubject } from '@/shared/courseSubjects';
-import { courseTypesFor, defaultCourseTypesFor, FILE_ACCEPT, isSupportedFile, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
+import { courseTypesFor, DEFAULT_SOURCE_MAX_FILES, defaultCourseTypesFor, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
 import { cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, MAX_LESSONS, sizeTotals, useCourseJob, useStartOutline } from './aiCourse';
 import { CourseJobPanel } from './CourseJobPanel';
 import { CourseSizeField, INITIAL_SIZE, parseSizes, type SizeDraft } from './CourseSizeField';
 import { OutlineEditor } from './OutlineEditor';
 import { OutliningPanel } from './OutliningPanel';
+import { SourceFilesField } from './SourceFilesField';
 
 const SELECT =
   'block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none transition-colors focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60';
@@ -49,11 +50,9 @@ export function AiCourseScreen() {
   const start = useStartOutline();
   const jobId = params.get('job');
   const job = useCourseJob(jobId);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const [submitted, setSubmitted] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
   const [topic, setTopic] = useState('');
@@ -94,8 +93,8 @@ export function AiCourseScreen() {
   const totals = sizeTotals(sizes ?? []);
   const ageValue = age.trim() === '' ? null : /^\d{1,2}$/.test(age.trim()) && Number(age) >= 2 ? Number(age) : NaN;
   const tooLarge = totals.lessons > MAX_LESSONS || totals.activities > maxActivities;
-  const hasInput = file != null || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
-  const ready = sizes != null && !tooLarge && types.size > 0 && hasInput && !fileError && !Number.isNaN(ageValue);
+  const hasInput = files.length > 0 || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
+  const ready = sizes != null && !tooLarge && types.size > 0 && hasInput && !Number.isNaN(ageValue);
 
   // AI đang lập dàn bài thì không được rời trang (bước sinh bài do CourseJobPanel canh): hỏi lại, và rời thì dừng job.
   const leftEarly = useRef(false);
@@ -113,18 +112,6 @@ export function AiCourseScreen() {
         </Link>
       </div>
     );
-  }
-
-  function pickFile(next: File | null) {
-    setFileError(false);
-    // Xoá giá trị ô file: không thì chọn lại đúng file vừa bỏ sẽ không phát sự kiện change.
-    if (fileInput.current) fileInput.current.value = '';
-    if (next && !isSupportedFile(next)) {
-      setFileError(true);
-      setFile(null);
-      return;
-    }
-    setFile(next);
   }
 
   function toggleType(type: AiType, on: boolean) {
@@ -149,7 +136,7 @@ export function AiCourseScreen() {
       language,
       sourceText: text,
       sourceUrl: url,
-      file,
+      files,
       sizes,
       types: subjectTypes.filter((type) => types.has(type)),
     }).catch((error: unknown) => {
@@ -223,26 +210,8 @@ export function AiCourseScreen() {
               {t('source.title')}
             </h2>
             <p className="mt-1 text-sm text-muted">{t('source.hint')}</p>
-            <div className="mt-3 rounded-[var(--radius-card)] border border-dashed border-control bg-surface p-4">
-              <input ref={fileInput} type="file" accept={FILE_ACCEPT} className="sr-only" aria-label={tSrc('file')} onChange={(event) => pickFile(event.target.files?.[0] ?? null)} />
-              {file ? (
-                <p className="text-sm">
-                  <b className="font-semibold">{file.name}</b> <span className="text-muted">· {tSrc('size', { mb: (file.size / 1024 / 1024).toFixed(1) })}</span>
-                </p>
-              ) : (
-                <p className="text-sm text-muted">{tSrc('fileHint')}</p>
-              )}
-              <div className="mt-3 flex gap-2">
-                <Button onClick={() => fileInput.current?.click()} disabled={running}>
-                  {file ? tSrc('change') : tSrc('choose')}
-                </Button>
-                {file ? (
-                  <Button variant="ghost" onClick={() => pickFile(null)} disabled={running}>
-                    {tSrc('remove')}
-                  </Button>
-                ) : null}
-              </div>
-              {fileError ? <p className="mt-2 text-xs text-negative">{tSrc('fileInvalid')}</p> : null}
+            <div className="mt-3">
+              <SourceFilesField files={files} onChange={setFiles} max={status.data.sourceMaxFiles ?? DEFAULT_SOURCE_MAX_FILES} label={tSrc('file')} disabled={running} />
             </div>
             <TextField className="mt-4" label={tSrc('url')} hint={tSrc('urlHint')} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} disabled={running} />
             <label htmlFor="aic-text" className="mb-2 mt-4 block text-sm font-medium">

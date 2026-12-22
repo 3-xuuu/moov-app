@@ -13,8 +13,9 @@ import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { subjectOf } from '@/shared/courseSubjects';
 import { useCourseTree } from '../courseTree';
 import { bankSize, cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, useCourseJob, useStartExam, type ExamRulesInput } from './aiCourse';
-import { aiTypesFor, FILE_ACCEPT, isSupportedFile, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
+import { aiTypesFor, DEFAULT_SOURCE_MAX_FILES, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
 import { CourseJobPanel } from './CourseJobPanel';
+import { SourceFilesField } from './SourceFilesField';
 
 const SELECT =
   'block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none transition-colors focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60';
@@ -57,9 +58,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   const [instructions, setInstructions] = useState('');
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<File[]>([]);
   const [language, setLanguage] = useState<ContentLanguage>('auto');
   const [perAttempt, setPerAttempt] = useState('10');
   const [bankFactor, setBankFactor] = useState('2');
@@ -119,7 +118,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   const total = bankSize({ perAttempt: per, bankFactor: factor });
   const maxTotal = status.data.courseMaxActivities ?? DEFAULT_COURSE_MAX_ACTIVITIES;
   const attempts = maxAttempts.trim() === '' ? null : num(maxAttempts, 0);
-  const hasInput = file != null || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
+  const hasInput = files.length > 0 || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
 
   // Cùng luật với api (`StudioCourseService.requestExam`): chặn nút thay vì để api trả 400.
   let problem: string | null = null;
@@ -145,17 +144,6 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
     });
   }
 
-  function pickFile(next: File | null) {
-    setFileError(false);
-    if (fileInput.current) fileInput.current.value = '';
-    if (next && !isSupportedFile(next)) {
-      setFileError(true);
-      setFile(null);
-      return;
-    }
-    setFile(next);
-  }
-
   function submit() {
     if (problem) return;
     start.mutate(
@@ -167,7 +155,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
         instructions,
         sourceText: text,
         sourceUrl: url,
-        file,
+        files,
         language,
         perAttempt: per,
         bankFactor: factor,
@@ -252,11 +240,8 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
             </label>
             <textarea id="exam-text" rows={4} className={`${TEXTAREA} mt-1`} maxLength={status.data.sourceMaxChars} value={text} onChange={(e) => setText(e.target.value)} disabled={running} />
             <TextField className="mt-3" label={t('source.url')} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} disabled={running} />
-            <label htmlFor="exam-file" className="mt-3 block text-sm font-medium">
-              {t('source.file')}
-            </label>
-            <input id="exam-file" ref={fileInput} type="file" accept={FILE_ACCEPT} className="mt-1 block w-full text-sm" disabled={running} onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
-            {fileError ? <p className="mt-1 text-sm text-negative">{t('source.fileInvalid')}</p> : null}
+            <p className="mt-3 mb-1 text-sm font-medium">{t('source.file')}</p>
+            <SourceFilesField files={files} onChange={setFiles} max={status.data.sourceMaxFiles ?? DEFAULT_SOURCE_MAX_FILES} label={t('source.file')} disabled={running} />
             <label htmlFor="exam-language" className="mt-3 block text-sm font-medium">
               {t('source.language')}
             </label>

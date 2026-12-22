@@ -132,6 +132,9 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "The AI does not support this activity type yet.",
     "SOURCE_URL_INVALID": "The link must be a public https address to a web page or text.",
     "SOURCE_EMPTY": "No text found in the source. Scanned image PDFs cannot be read.",
+    "SOURCE_TOO_MANY_FILES": "Too many files. Remove some and try again.",
+    "SOURCE_READ_TIMEOUT": "Reading the documents took too long. Remove some files or try again later.",
+    "SOURCE_FILES_TOO_LARGE": "The files are over 30MB in total. Remove some and try again.",
     "SOURCE_FETCH_FAILED": "Could not load that page. Check the link or paste the text instead.",
     "FILE_EXTRACT_FAILED": "The file could not be read right now. Try again in a few minutes.",
     "JOB_NOT_FOUND": "This AI job was not found.",
@@ -3835,7 +3838,9 @@
           "studio_course_jobs_per_day": "AI whole-course or translation jobs per center per day",
           "studio_course_max_activities": "Max activities AI generates per course job",
           "studio_job_keep_days": "Days to keep Studio AI jobs",
-          "studio_source_max_chars": "Max source length given to AI generation"
+          "studio_source_max_chars": "Max source length given to AI generation",
+          "studio_source_refunds_per_day": "Failed sources refunded per center per day",
+          "studio_source_max_files": "Max source files per AI outline or exam"
         },
         "arena": {
           "answers_per_minute": "Answers per student per minute",
@@ -6997,6 +7002,21 @@
       "next": "Next page",
       "pageOf": "Page {page} of {pages}"
     },
+    "aiSources": {
+      "hint": "Choose or drop up to {max} files: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, 30MB in total, with text (images and image-only scans may not be readable).",
+      "choose": "Choose files",
+      "more": "Add files",
+      "remove": "Remove",
+      "removeNamed": "Remove {name}",
+      "size": "{mb} MB",
+      "summary": "{count}/{max} files · {mb}/30 MB",
+      "rejected": {
+        "duplicate": "{names} skipped: already in the list (same name, size and date).",
+        "type": "{names} not added: only PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML up to 30MB.",
+        "count": "{names} not added: at most {max} files.",
+        "total": "{names} not added: the files would exceed 30MB in total."
+      }
+    },
     "aiExam": {
       "title": "Create an exam with AI",
       "subtitle": "Pick a module, enter a topic or a document, set the number of questions and the exam rules. AI writes a question bank by difficulty; each attempt draws a random part of it. The result is a draft exam you review and edit before publishing.",
@@ -7019,7 +7039,6 @@
         "text": "Pasted text",
         "url": "Link (https)",
         "file": "Document file",
-        "fileInvalid": "The file must be PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML and at most 30MB.",
         "language": "Question language",
         "languageAuto": "Follow the source"
       },

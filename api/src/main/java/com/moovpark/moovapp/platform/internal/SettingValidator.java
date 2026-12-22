@@ -129,6 +129,9 @@ final class SettingValidator {
             case "ai.studio_jobs_per_day" -> integer(key, value, 1, 1_000);
             case "ai.studio_max_items" -> integer(key, value, 1, 20);
             case "ai.studio_source_max_chars" -> integer(key, value, 1_000, 100_000);
+            // Trần 8: Tomcat nhận mặc định tối đa 10 phần mỗi multipart (file cộng phần request).
+            case "ai.studio_source_max_files" -> integer(key, value, 1, 8);
+            case "ai.studio_source_refunds_per_day" -> integer(key, value, 0, 200);
             case "ai.studio_course_jobs_per_day" -> integer(key, value, 1, 100);
             case "ai.studio_course_max_activities" -> integer(key, value, 1, 200); // ai-service tối đa 200 bài tập mỗi dàn bài
             case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);

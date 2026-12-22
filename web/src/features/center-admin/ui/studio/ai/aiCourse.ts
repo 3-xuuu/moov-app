@@ -85,7 +85,7 @@ export type OutlineInput = {
   language: ContentLanguage;
   sourceText: string;
   sourceUrl: string;
-  file: File | null;
+  files: File[];
   /** Quy mô từng chương, theo thứ tự (số phần tử là số chương). */
   sizes: ModuleSize[];
   types: AiType[];
@@ -127,11 +127,11 @@ export function useStartOutline() {
         // Luôn gửi rõ các dạng đã chọn: bỏ trống thì api chỉ dùng năm dạng cũ.
         activityTypes: input.types,
       };
-      if (!input.file) return api.post<CourseJob>('/api/admin/ai/course/outline', body);
-      // Có file: multipart, phần `request` là JSON và phần `file` (như sinh bài).
+      if (!input.files.length) return api.post<CourseJob>('/api/admin/ai/course/outline', body);
+      // Có file: multipart, phần `request` là JSON và mỗi file một phần `file`.
       const form = new FormData();
       form.append('request', new Blob([JSON.stringify(body)], { type: 'application/json' }));
-      form.append('file', input.file);
+      for (const file of input.files) form.append('file', file);
       return api.postForm<CourseJob>('/api/admin/ai/course/outline', form);
     },
   });
@@ -172,7 +172,7 @@ export type ExamInput = {
   instructions: string;
   sourceText: string;
   sourceUrl: string;
-  file: File | null;
+  files: File[];
   language: ContentLanguage;
   perAttempt: number;
   bankFactor: number;
@@ -210,10 +210,10 @@ export function useStartExam() {
         minutes: input.minutes,
         rules: input.rules ?? undefined,
       };
-      if (!input.file) return api.post<CourseJob>('/api/admin/ai/exam', body);
+      if (!input.files.length) return api.post<CourseJob>('/api/admin/ai/exam', body);
       const form = new FormData();
       form.append('request', new Blob([JSON.stringify(body)], { type: 'application/json' }));
-      form.append('file', input.file);
+      for (const file of input.files) form.append('file', file);
       return api.postForm<CourseJob>('/api/admin/ai/exam', form);
     },
   });

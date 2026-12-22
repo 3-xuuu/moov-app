@@ -85,12 +85,14 @@ class StudioCourseController {
 
     private final CenterAccess access;
     private final StudioCourseService courses;
+    private final StudioJobService jobs;
     private final ObjectMapper json;
     private final Validator validator;
 
-    StudioCourseController(CenterAccess access, StudioCourseService courses, ObjectMapper json, Validator validator) {
+    StudioCourseController(CenterAccess access, StudioCourseService courses, StudioJobService jobs, ObjectMapper json, Validator validator) {
         this.access = access;
         this.courses = courses;
+        this.jobs = jobs;
         this.json = json;
         this.validator = validator;
     }
@@ -98,39 +100,24 @@ class StudioCourseController {
     @PostMapping(value = "/course/outline", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
     StudioCourseService.CourseJob outline(@Valid @RequestBody OutlineRequest request) {
-        return startOutline(access.require(CenterRole.TEACHER), request, null);
+        return startOutline(access.require(CenterRole.TEACHER), request, List.of());
     }
 
-    /** Có file: phần {@code request} là JSON như trên, phần {@code file} là file; đọc SAU {@code access.require} như {@link StudioController#generateWithPdf} (AGENTS.md, mục multipart). */
+    /**
+     * Có file: phần {@code request} là JSON như trên, các phần {@code file} (một hay nhiều) là tài liệu nguồn; đọc SAU {@code access.require} như {@link StudioController#generateWithPdf} (AGENTS.md, mục
+     * multipart).
+     */
     @PostMapping(value = "/course/outline", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
     StudioCourseService.CourseJob outlineWithFile(HttpServletRequest http) {
         CenterAccess.Context center = access.require(CenterRole.TEACHER);
-        MultipartFile part = UploadedFile.require(http, "request");
-        MultipartFile file = UploadedFile.require(http, "file");
-        if (file.getSize() > StudioSources.MAX_FILE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 30MB.");
-        }
-        OutlineRequest request;
-        try {
-            request = json.readValue(part.getBytes(), OutlineRequest.class);
-        } catch (IOException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không phải JSON hợp lệ.");
-        }
-        if (request == null || !validator.validate(request).isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không hợp lệ.");
-        }
-        try {
-            return startOutline(center, request, new StudioJobService.SourceFile(file.getBytes(), file.getOriginalFilename(), file.getContentType()));
-        } catch (IOException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
-        }
+        return startOutline(center, requestPart(http, OutlineRequest.class), jobs.uploads(UploadedFile.requireAll(http, "file")));
     }
 
     @PostMapping(value = "/exam", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
     StudioCourseService.CourseJob exam(@Valid @RequestBody ExamRequest request) {
-        return startExam(access.require(CenterRole.TEACHER), request, null);
+        return startExam(access.require(CenterRole.TEACHER), request, List.of());
     }
 
     /** Có file nguồn: như {@link #outlineWithFile}. */
@@ -138,25 +125,22 @@ class StudioCourseController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     StudioCourseService.CourseJob examWithFile(HttpServletRequest http) {
         CenterAccess.Context center = access.require(CenterRole.TEACHER);
+        return startExam(center, requestPart(http, ExamRequest.class), jobs.uploads(UploadedFile.requireAll(http, "file")));
+    }
+
+    /** Phần {@code request} (JSON) của multipart, kiểm như {@code @Valid @RequestBody}. */
+    private <T> T requestPart(HttpServletRequest http, Class<T> type) {
         MultipartFile part = UploadedFile.require(http, "request");
-        MultipartFile file = UploadedFile.require(http, "file");
-        if (file.getSize() > StudioSources.MAX_FILE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 30MB.");
-        }
-        ExamRequest request;
+        T request;
         try {
-            request = json.readValue(part.getBytes(), ExamRequest.class);
+            request = json.readValue(part.getBytes(), type);
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không phải JSON hợp lệ.");
         }
         if (request == null || !validator.validate(request).isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không hợp lệ.");
         }
-        try {
-            return startExam(center, request, new StudioJobService.SourceFile(file.getBytes(), file.getOriginalFilename(), file.getContentType()));
-        } catch (IOException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
-        }
+        return request;
     }
 
     @PostMapping("/course/{outlineJobId}/generate")
@@ -194,18 +178,18 @@ class StudioCourseController {
         return courses.apply(center.centerId(), center.staffId(), jobId);
     }
 
-    private StudioCourseService.CourseJob startExam(CenterAccess.Context center, ExamRequest r, StudioJobService.SourceFile file) {
+    private StudioCourseService.CourseJob startExam(CenterAccess.Context center, ExamRequest r, List<StudioJobService.SourceFile> files) {
         ExamRulesRequest q = r.rules();
         com.moovpark.moovapp.content.StudioDrafts.ExamRulesDraft rules = q == null ? null : new com.moovpark.moovapp.content.StudioDrafts.ExamRulesDraft(q.passScore(), q.maxAttempts(), q.waitHours(),
                 q.passMode(), q.passCount(), q.shuffleQuestions(), q.shuffleOptions(), q.showAnswers(), q.scoreCounts());
         return courses.requestExam(center.centerId(), center.staffId(), new StudioCourseService.ExamCommand(r.courseId(), r.moduleId(), r.title(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(),
-                r.level(), r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), file, r.perAttempt(), r.bankFactor(), r.easyPercent(), r.mediumPercent(), r.hardPercent(),
+                r.level(), r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), files, r.perAttempt(), r.bankFactor(), r.easyPercent(), r.mediumPercent(), r.hardPercent(),
                 r.activityTypes(), r.minutes(), rules));
     }
 
-    private StudioCourseService.CourseJob startOutline(CenterAccess.Context center, OutlineRequest r, StudioJobService.SourceFile file) {
+    private StudioCourseService.CourseJob startOutline(CenterAccess.Context center, OutlineRequest r, List<StudioJobService.SourceFile> files) {
         List<AiGateway.ModuleSize> sizes = r.moduleSizes() == null ? null : r.moduleSizes().stream().map(m -> new AiGateway.ModuleSize(m.lessons(), m.activitiesPerLesson())).toList();
         return courses.requestOutline(center.centerId(), center.staffId(), new StudioCourseService.OutlineCommand(r.subject(), r.level(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(),
-                r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), file, r.modules(), r.lessonsPerModule(), r.activitiesPerLesson(), sizes, r.activityTypes()));
+                r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), files, r.modules(), r.lessonsPerModule(), r.activitiesPerLesson(), sizes, r.activityTypes()));
     }
 }

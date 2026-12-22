@@ -17,7 +17,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -71,6 +73,8 @@ class StudioJobService {
     }
 
     private static final Duration DAY = Duration.ofDays(1);
+    /** Thời gian đọc file tối đa của một lượt (trần kỹ thuật, không phải con số nghiệp vụ); file đang đọc dở vẫn được đọc xong. */
+    private static final Duration SOURCE_READ_BUDGET = Duration.ofSeconds(60);
 
     /**
      * Yêu cầu sinh bài. Cần ít nhất một trong {@code topic}, {@code instructions}, {@code sourceText}, {@code sourceUrl}, {@code file}. Nếu có nhiều nguồn chữ
@@ -145,7 +149,8 @@ class StudioJobService {
         }
         limiter.check(RateLimiter.key("ai-studio:center", centerId.toString()), settings.getInt("ai.studio_jobs_per_day"), DAY);
         int maxChars = settings.getInt("ai.studio_source_max_chars");
-        String source = joinSources(command, maxChars);
+        String source = readSources(centerId, RateLimiter.key("ai-studio:center", centerId.toString()), command.file() == null ? List.of() : List.of(command.file()), command.sourceUrl(),
+                command.sourceText(), maxChars);
 
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("types", types);
@@ -193,12 +198,12 @@ class StudioJobService {
      * Cho giao diện: có hiện nút "Tạo bằng AI" không, và các trần để form không cho nhập quá. Cùng điều kiện với {@link #request} nên nút hiện thì
      * yêu cầu không bị 503 {@code AI_OFF}.
      */
-    record Status(boolean available, int maxItems, int sourceMaxChars, int courseMaxActivities) {
+    record Status(boolean available, int maxItems, int sourceMaxChars, int sourceMaxFiles, int courseMaxActivities) {
     }
 
     Status status() {
         return new Status(settings.getBoolean("ai.enabled") && gateway.canGenerate(), settings.getInt("ai.studio_max_items"), settings.getInt("ai.studio_source_max_chars"),
-                settings.getInt("ai.studio_course_max_activities"));
+                settings.getInt("ai.studio_source_max_files"), settings.getInt("ai.studio_course_max_activities"));
     }
 
     @Transactional(readOnly = true)
@@ -278,15 +283,68 @@ class StudioJobService {
         return List.copyOf(requested);
     }
 
-    /** Ghép nguồn chữ theo thứ tự file, link, chữ dán rồi cắt theo trần. Null nếu không có nguồn nào (chỉ chủ đề hay hướng dẫn). */
-    private String joinSources(Command command, int maxChars) {
-        return joinSources(command.file(), command.sourceUrl(), command.sourceText(), maxChars);
+    /**
+     * {@link #joinSources} SAU khi người gọi đã giữ một lượt trong ngày ({@code dailyKey}). Nguồn hỏng thì chưa có job nên trả lại lượt: nhiều file thì một file hỏng rất dễ gặp. Chỉ trả tới trần
+     * {@code ai.studio_source_refunds_per_day} mỗi trung tâm; quá trần thì lượt hỏng tính như thường, để không ai bắt máy đọc file mãi.
+     */
+    String readSources(UUID centerId, String dailyKey, List<SourceFile> files, String url, String text, int maxChars) {
+        try {
+            return joinSources(files, url, text, maxChars);
+        } catch (ApiException e) {
+            if (limiter.tryAcquire(RateLimiter.key("ai-studio-source:center", centerId.toString()), settings.getInt("ai.studio_source_refunds_per_day"), DAY)) {
+                limiter.release(dailyKey);
+            }
+            throw e;
+        }
     }
 
-    String joinSources(SourceFile file, String url, String text, int maxChars) {
+    /**
+     * Đọc các file tải lên của dàn bài và đề thi: tối đa {@code ai.studio_source_max_files} file, TỔNG tới 30MB (trần multipart của api và Caddy tính cả request). Kiểm trước khi nạp byte vào bộ nhớ.
+     *
+     * @throws ApiException 400 {@code SOURCE_TOO_MANY_FILES}, {@code SOURCE_FILES_TOO_LARGE}, {@code FILE_INVALID}
+     */
+    List<SourceFile> uploads(List<MultipartFile> files) {
+        int max = settings.getInt("ai.studio_source_max_files");
+        if (files.size() > max) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_TOO_MANY_FILES", "Mỗi lần tối đa " + max + " file.", Map.of("max", max));
+        }
+        if (files.stream().mapToLong(MultipartFile::getSize).sum() > StudioSources.MAX_FILE_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_FILES_TOO_LARGE", "Tổng dung lượng các file tối đa 30MB.");
+        }
+        List<SourceFile> out = new ArrayList<>(files.size());
+        for (MultipartFile file : files) {
+            try {
+                out.add(new SourceFile(file.getBytes(), file.getOriginalFilename(), file.getContentType()));
+            } catch (IOException e) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Chữ nguồn theo thứ tự các file, link, chữ dán, trong trần {@code maxChars} ({@link #fitAll}). Từ hai file trở lên mỗi file có một dòng tên để AI biết ranh giới tài liệu. Một file hỏng là từ chối
+     * cả lượt, lỗi kèm tên file ({@code details.file}). Null nếu không có nguồn nào (chỉ chủ đề hay hướng dẫn).
+     */
+    String joinSources(List<SourceFile> files, String url, String text, int maxChars) {
+        return joinSources(files, url, text, maxChars, SOURCE_READ_BUDGET);
+    }
+
+    /** Các file được đọc lần lượt ngay trong request của giáo viên (mỗi file tối đa 20 giây): hết {@code budget} thì không đọc thêm file nào (502 {@code SOURCE_READ_TIMEOUT}), để request không treo nhiều phút. */
+    String joinSources(List<SourceFile> files, String url, String text, int maxChars, Duration budget) {
         List<String> parts = new ArrayList<>();
-        if (file != null) {
-            parts.add(readFile(file, maxChars));
+        long started = System.nanoTime();
+        for (SourceFile file : files) {
+            if (!parts.isEmpty() && System.nanoTime() - started >= budget.toNanos()) {
+                throw new ApiException(HttpStatus.BAD_GATEWAY, "SOURCE_READ_TIMEOUT", displayName(file) + ": đọc tài liệu quá lâu, hãy bớt file hoặc thử lại sau.", Map.of("file", displayName(file)));
+            }
+            String body;
+            try {
+                body = readFile(file, maxChars);
+            } catch (ApiException e) {
+                throw new ApiException(e.status(), e.code(), displayName(file) + ": " + e.getMessage(), Map.of("file", displayName(file)));
+            }
+            parts.add(files.size() > 1 ? "--- " + displayName(file) + " ---\n" + body : body);
         }
         if (!isBlank(url)) {
             parts.add(sources.fromUrl(url, maxChars));
@@ -294,11 +352,30 @@ class StudioJobService {
         if (!isBlank(text)) {
             parts.add(text.strip());
         }
-        if (parts.isEmpty()) {
-            return null;
+        return parts.isEmpty() ? null : fitAll(parts, maxChars);
+    }
+
+    /** Chia trần công bằng: nguồn ngắn dùng ít thì phần dư dành cho nguồn dài, nên tài liệu đầu không nuốt hết chỗ của tài liệu sau. Tổng đã vừa trần thì giữ nguyên mọi chữ. */
+    static String fitAll(List<String> parts, int maxChars) {
+        int[] take = new int[parts.size()];
+        int left = Math.max(0, maxChars - 2 * (parts.size() - 1));
+        int remaining = parts.size();
+        for (int i : java.util.stream.IntStream.range(0, parts.size()).boxed().sorted(java.util.Comparator.comparingInt(n -> parts.get(n).length())).toList()) {
+            take[i] = Math.min(parts.get(i).length(), left / remaining--);
+            left -= take[i];
         }
-        String joined = String.join("\n\n", parts);
-        return joined.length() > maxChars ? joined.substring(0, maxChars) : joined;
+        String joined = java.util.stream.IntStream.range(0, parts.size()).mapToObj(i -> cut(parts.get(i), take[i])).collect(java.util.stream.Collectors.joining("\n\n"));
+        return cut(joined, maxChars);
+    }
+
+    /** Tên file do trình duyệt khai: bỏ đường dẫn và ký tự điều khiển, cắt ngắn. */
+    private static String displayName(SourceFile file) {
+        String name = file.name() == null ? "" : file.name().replaceAll("\\p{Cntrl}", " ");
+        name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1).strip();
+        if (name.isEmpty()) {
+            return "file";
+        }
+        return cut(name, 100);
     }
 
     /** Chữ của file giáo án, do ai-service đọc (không tốn token). Lỗi của file thành 400 như trước khi việc đọc chuyển sang ai-service; lỗi dịch vụ là 502. */
@@ -322,18 +399,30 @@ class StudioJobService {
         if (clean.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_EMPTY", "Không tìm thấy chữ trong nguồn (PDF scan thành ảnh không đọc được).");
         }
-        return clean.length() > maxChars ? clean.substring(0, maxChars) : clean;
+        return cut(clean, maxChars);
+    }
+
+    private static String spread(String text) {
+        if (text.length() <= 5000) {
+            return text;
+        }
+        StringBuilder out = new StringBuilder(5000);
+        for (int i = 0; i < 5; i++) {
+            int from = (int) ((long) (text.length() - 1000) * i / 4);
+            out.append(text, from, from + 1000);
+        }
+        return out.toString();
     }
 
     private static final String VI_LETTERS = "ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ";
 
     /**
      * Tiếng Việt khi chữ có từ 10% ký tự chữ cái là chữ Việt có dấu (tiếng Việt thường trên 25%, tiếng Anh gần 0, vài từ mượn như "café" chỉ vài %); ngược lại là en. Không có chữ cái nào để xét thì dùng
-     * {@code fallback}. Chỉ xét 5.000 ký tự đầu: đủ để phân biệt và rẻ.
+     * {@code fallback}. Chỉ xét 5.000 ký tự: đủ để phân biệt và rẻ. Chữ dài hơn thì lấy 5 đoạn rải đều, để khi nối nhiều tài liệu thì tài liệu đầu không quyết định một mình.
      */
     static String detectLanguage(String text, String fallback) {
         // NFC trước: chữ Việt tách dấu (NFD, hay gặp ở file từ macOS, một số PDF) có dấu là ký tự kết hợp, không phải chữ cái, nên không bao giờ khớp VI_LETTERS.
-        String sample = java.text.Normalizer.normalize(text.length() > 5000 ? text.substring(0, 5000) : text, java.text.Normalizer.Form.NFC);
+        String sample = java.text.Normalizer.normalize(spread(text), java.text.Normalizer.Form.NFC);
         int letters = 0;
         int vietnamese = 0;
         for (char c : sample.toLowerCase(java.util.Locale.ROOT).toCharArray()) {
@@ -350,6 +439,14 @@ class StudioJobService {
         return vietnamese * 10 >= letters ? "vi" : "en";
     }
 
+    /** Cắt còn tối đa {@code max} ký tự, không tách đôi một ký tự ngoài BMP (emoji, chữ toán). */
+    static String cut(String value, int max) {
+        if (value.length() <= max) {
+            return value;
+        }
+        return value.substring(0, max > 0 && Character.isHighSurrogate(value.charAt(max - 1)) ? max - 1 : max);
+    }
+
     static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
@@ -359,7 +456,7 @@ class StudioJobService {
             return null;
         }
         String t = value.strip();
-        return t.length() > max ? t.substring(0, max) : t;
+        return cut(t, max);
     }
 
     private JsonNode read(String text) {

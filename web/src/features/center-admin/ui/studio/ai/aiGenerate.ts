@@ -8,7 +8,7 @@ import { courseKey, type CourseTree } from '../courseTree';
  * AI sinh bài cho Studio (V6-04, api B19). Kiểu viết tay theo `StudioJobService`: schema.d.ts sinh lại cùng lúc api chạy (`npm run gen:api`),
  * khi đó thay các kiểu này bằng `components['schemas']`.
  */
-export type AiStatus = { available: boolean; maxItems: number; sourceMaxChars: number; courseMaxActivities?: number };
+export type AiStatus = { available: boolean; maxItems: number; sourceMaxChars: number; sourceMaxFiles?: number; courseMaxActivities?: number };
 export type AiDraft = { index: number; type: string; title: string; points: number | null; section: string | null; content: unknown };
 export type AiFailure = { index: number; type: string; errorCode: string };
 export type AiJob = {
@@ -68,6 +68,8 @@ export const DEFAULT_COURSE_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'MA
 export const FILE_EXTENSIONS = ['.pdf', '.docx', '.pptx', '.xlsx', '.txt', '.md', '.csv', '.html', '.htm'] as const;
 export const FILE_ACCEPT = FILE_EXTENSIONS.join(',');
 export const FILE_MAX_BYTES = 30 * 1024 * 1024;
+/** Khớp mặc định của setting `ai.studio_source_max_files` (dùng khi api chưa trả về). */
+export const DEFAULT_SOURCE_MAX_FILES = 5;
 
 export function isSupportedFile(file: File): boolean {
   const name = file.name.toLowerCase();
