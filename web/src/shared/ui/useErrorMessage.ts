@@ -6,8 +6,8 @@ export function useErrorMessage() {
   const t = useTranslations('errors');
   return (error: unknown): string => {
     if (!(error instanceof ApiError) || !t.has(error.code)) return t('generic');
-    // Lỗi của một file trong nhiều file tải lên: api kèm tên file để biết bỏ file nào.
-    const { file } = error.details;
-    return typeof file === 'string' ? `${file}: ${t(error.code)}` : t(error.code);
+    // Lỗi của một file trong nhiều file tải lên, hay một chương trong nhiều chương đã chọn: api kèm tên để biết bỏ cái nào.
+    const name = error.details.file ?? error.details.chapter;
+    return typeof name === 'string' ? `${name}: ${t(error.code)}` : t(error.code);
   };
 }

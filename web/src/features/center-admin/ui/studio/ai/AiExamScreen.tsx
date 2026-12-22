@@ -11,7 +11,7 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { subjectOf } from '@/shared/courseSubjects';
-import { useCourseTree } from '../courseTree';
+import { type CourseTree, useCourseTree } from '../courseTree';
 import { bankSize, cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, useCourseJob, useStartExam, type ExamRulesInput } from './aiCourse';
 import { aiTypesFor, DEFAULT_SOURCE_MAX_FILES, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
 import { CourseJobPanel } from './CourseJobPanel';
@@ -30,6 +30,19 @@ const num = (value: string, fallback: number) => {
   const n = Number.parseInt(value, 10);
   return Number.isFinite(n) ? n : fallback;
 };
+
+/** Loại bài không có chữ để ra câu hỏi (api cũng bỏ, `ExamChapterSource`). */
+const NO_TEXT_TYPES = ['APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR', 'CODE_GRID'];
+
+const hasMaterial = (module: NonNullable<CourseTree['modules']>[number]) =>
+  (module.lessons ?? []).some((lesson) => lesson.kind !== 'EXAM' && (lesson.activities ?? []).some((activity) => !NO_TEXT_TYPES.includes(activity.type ?? '')));
+
+function toggled(current: Set<string>, id: string) {
+  const next = new Set(current);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  return next;
+}
 
 /**
  * AI tạo trọn một đề thi (Nhóm 12, lát X): giáo viên chọn chương, nhập chủ đề hay nguồn, số câu mỗi lần thi, hệ số ngân hàng câu, tỉ lệ độ khó, giờ làm bài và luật thi.
@@ -53,6 +66,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   useShellCrumb(tree.data?.title);
 
   const [moduleId, setModuleId] = useState('');
+  const [chapters, setChapters] = useState<Set<string>>(new Set());
   const [title, setTitle] = useState('');
   const [topic, setTopic] = useState('');
   const [instructions, setInstructions] = useState('');
@@ -110,7 +124,10 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   }
 
   const modules = course.modules ?? [];
-  const chosenModule = moduleId || modules[0]?.id || '';
+  const askable = modules.filter(hasMaterial).map((module) => module.id ?? '');
+  const chosenChapters = askable.filter((id) => chapters.has(id));
+  // Chưa chọn nơi đặt đề thì đặt ở chương cuối trong các chương lấy nội dung (đề tổng hợp nằm sau bài đã học).
+  const chosenModule = moduleId || chosenChapters.at(-1) || modules[0]?.id || '';
   const examTypes = aiTypesFor('EXAM', subjectOf(course.subject)).filter((type) => !NOT_FOR_EXAMS.includes(type));
   const per = num(perAttempt, 0);
   const factor = num(bankFactor, 2);
@@ -118,7 +135,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   const total = bankSize({ perAttempt: per, bankFactor: factor });
   const maxTotal = status.data.courseMaxActivities ?? DEFAULT_COURSE_MAX_ACTIVITIES;
   const attempts = maxAttempts.trim() === '' ? null : num(maxAttempts, 0);
-  const hasInput = files.length > 0 || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
+  const hasInput = chosenChapters.length > 0 || files.length > 0 || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
 
   // Cùng luật với api (`StudioCourseService.requestExam`): chặn nút thay vì để api trả 400.
   let problem: string | null = null;
@@ -150,6 +167,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
       {
         courseId,
         moduleId: chosenModule,
+        moduleIds: chosenChapters,
         title,
         topic,
         instructions,
@@ -230,6 +248,37 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
           <section className="rounded-[var(--radius-card)] border border-control bg-surface p-4">
             <h2 className="text-base font-semibold">{t('source.title')}</h2>
             <p className="mt-1 text-sm text-muted">{t('source.hint')}</p>
+            <fieldset className="mt-3">
+              <legend className="text-sm font-medium">{t('source.chapters')}</legend>
+              <p className="mt-1 text-xs text-muted">{t('source.chaptersHint')}</p>
+              {askable.length > 1 ? (
+                <Button variant="ghost" className="mt-1" disabled={running} onClick={() => setChapters(new Set(chosenChapters.length === askable.length ? [] : askable))}>
+                  {chosenChapters.length === askable.length ? t('source.clearChapters') : t('source.allChapters')}
+                </Button>
+              ) : null}
+              <ul className="mt-2 flex flex-col gap-2">
+                {modules.map((module) => {
+                  const id = module.id ?? '';
+                  const empty = !askable.includes(id);
+                  return (
+                    <li key={id}>
+                      <label className="flex min-h-11 items-center gap-3 rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-sm has-enabled:cursor-pointer has-enabled:hover:bg-raised">
+                        <input
+                          type="checkbox"
+                          className="size-5 shrink-0 accent-[var(--color-accent)]"
+                          checked={chosenChapters.includes(id)}
+                          disabled={running || empty}
+                          onChange={() => setChapters((current) => toggled(current, id))}
+                        />
+                        <span className="min-w-0 flex-1 break-words">{module.title}</span>
+                        {empty ? <span className="text-xs text-muted">{t('source.emptyChapter')}</span> : null}
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+              {chosenChapters.length > per && per > 0 ? <p className="mt-1.5 text-xs text-muted">{t('source.fewQuestions')}</p> : null}
+            </fieldset>
             <TextField className="mt-3" label={t('source.topic')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
             <label htmlFor="exam-instructions" className="mt-3 block text-sm font-medium">
               {t('source.instructions')}

@@ -173,7 +173,10 @@ export type ExamRulesInput = {
 /** Yêu cầu AI tạo trọn một đề thi (api `POST /api/admin/ai/exam`, Nhóm 12 lát X). */
 export type ExamInput = {
   courseId: string;
+  /** Chương đặt đề. */
   moduleId: string;
+  /** Chương lấy nội dung để hỏi; rỗng là chỉ dùng chủ đề và nguồn đã nhập. */
+  moduleIds: string[];
   title: string;
   topic: string;
   instructions: string;
@@ -201,6 +204,7 @@ export function useStartExam() {
       const body = {
         courseId: input.courseId,
         moduleId: input.moduleId,
+        moduleIds: input.moduleIds.length ? input.moduleIds : undefined,
         title: input.title.trim(),
         topic: input.topic.trim() || undefined,
         instructions: input.instructions.trim() || undefined,

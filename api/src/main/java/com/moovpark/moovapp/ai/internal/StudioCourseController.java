@@ -80,7 +80,8 @@ class StudioCourseController {
                        @Pattern(regexp = "en|vi") String instructionLanguage, @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective,
                        @Size(max = 1000) String instructions, @Size(max = 100_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(100) int perAttempt, @Min(1) @Max(3) Integer bankFactor,
                        @Min(0) @Max(100) Integer easyPercent, @Min(0) @Max(100) Integer mediumPercent, @Min(0) @Max(100) Integer hardPercent, @Size(max = 12) List<@NotNull @Size(max = 16) String> activityTypes,
-                       @Min(1) @Max(300) int minutes, @Valid ExamRulesRequest rules) {
+                       @Min(1) @Max(300) int minutes, @Valid ExamRulesRequest rules,
+                       @Size(max = 500) List<@NotNull UUID> moduleIds) {
     }
 
     private final CenterAccess access;
@@ -184,7 +185,7 @@ class StudioCourseController {
                 q.passMode(), q.passCount(), q.shuffleQuestions(), q.shuffleOptions(), q.showAnswers(), q.scoreCounts());
         return courses.requestExam(center.centerId(), center.staffId(), new StudioCourseService.ExamCommand(r.courseId(), r.moduleId(), r.title(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(),
                 r.level(), r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), files, r.perAttempt(), r.bankFactor(), r.easyPercent(), r.mediumPercent(), r.hardPercent(),
-                r.activityTypes(), r.minutes(), rules));
+                r.activityTypes(), r.minutes(), rules, r.moduleIds()));
     }
 
     private StudioCourseService.CourseJob startOutline(CenterAccess.Context center, OutlineRequest r, List<StudioJobService.SourceFile> files) {

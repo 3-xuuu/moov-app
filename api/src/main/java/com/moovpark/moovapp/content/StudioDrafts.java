@@ -39,7 +39,7 @@ public class StudioDrafts {
     public record SourceLesson(String title, String kind, Integer timeLimitMinutes, List<SourceActivity> activities) {
     }
 
-    public record SourceModule(String title, List<SourceLesson> lessons) {
+    public record SourceModule(UUID id, String title, List<SourceLesson> lessons) {
     }
 
     /** Cả cây nháp của một khoá của trung tâm. {@code activityCount} là tổng số bài tập (để từ chối khoá quá lớn trước khi tạo job). */
@@ -217,7 +217,7 @@ public class StudioDrafts {
                 }).list()
                 .forEach(e -> lessonsOfModule.get(e.getKey()).add(e.getValue()));
         List<SourceModule> modules = new ArrayList<>();
-        moduleTitles.forEach((id, title) -> modules.add(new SourceModule(title, lessonsOfModule.get(id))));
+        moduleTitles.forEach((id, title) -> modules.add(new SourceModule(id, title, lessonsOfModule.get(id))));
         Head h = head.get();
         return Optional.of(new SourceCourse(h.title(), h.description(), h.world(), h.language(), h.subject(), h.levels(), modules, count[0]));
     }

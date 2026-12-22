@@ -199,6 +199,89 @@ class StudioExamIT {
         });
     }
 
+    @Test
+    void questionsAreSharedEvenlyOverTheChosenChaptersAndEachSeesOnlyItsOwnLesson() throws Exception {
+        UUID second = addModule(ownerA, "a", course, "Unit 2");
+        addMcq(module, "Which is a cat? https://cdn.example/cat.png", "Tabby");
+        addMcq(second, "Which planet is red?", "Mars");
+        Map<String, Object> request = examRequest();
+        request.remove("topic");
+        request.put("moduleIds", List.of(module, second));
+        request.put("moduleId", second.toString());
+        List<AiGateway.ActivityDraftInput> inputs = new java.util.ArrayList<>();
+        doAnswer(invocation -> {
+            inputs.add(invocation.getArgument(1));
+            return invocation.callRealMethod();
+        }).when(gateway).generateActivity(any(), any());
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+
+        assertThat(inputs).hasSize(10);
+        assertThat(inputs).filteredOn(i -> i.sourceText().contains("Tabby (correct answer)")).hasSize(5).allSatisfy(i -> assertThat(i.sourceText()).doesNotContain("Mars", "https://"));
+        assertThat(inputs).filteredOn(i -> i.sourceText().contains("Mars (correct answer)")).hasSize(5);
+        assertThat(inputs).allSatisfy(i -> assertThat(i.instructions()).contains("never copy a question"));
+        // Mỗi độ khó cũng chia cho cả hai chương.
+        assertThat(inputs).filteredOn(i -> "EASY".equals(i.difficulty()) && i.sourceText().contains("Tabby")).isNotEmpty();
+        assertThat(inputs).filteredOn(i -> "EASY".equals(i.difficulty()) && i.sourceText().contains("Mars")).isNotEmpty();
+        String lesson = body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated())).get("lessonId").asText();
+        assertThat(jdbc.queryForObject("SELECT module_id FROM lessons WHERE id = ?", UUID.class, UUID.fromString(lesson))).isEqualTo(second);
+    }
+
+    @Test
+    void everyChapterGetsEveryQuestionTypeAndItsNumericAnswers() throws Exception {
+        UUID second = addModule(ownerA, "a", course, "Unit 2");
+        addMcq(module, "Which is a cat?", "Tabby");
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/modules/" + second + "/lessons", Map.of("title", "Sums", "kind", "STANDARD")).andExpect(status().isCreated());
+        UUID lesson = jdbc.queryForObject("SELECT id FROM lessons WHERE module_id = ?", UUID.class, second);
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/lessons/" + lesson + "/activities", Map.of("type", "NUMERIC", "title", "Times", "content", json.readTree("""
+                {"prompt":[{"type":"TEXT","markdown":"What is 12 x 8?"}],"answer":96,"tolerance":0,"unit":"cm"}"""))).andExpect(status().isCreated());
+        Map<String, Object> request = examRequest();
+        request.put("moduleIds", List.of(module, second));
+        request.put("activityTypes", List.of("MCQ", "FILL_BLANK"));
+        request.put("perAttempt", 10);
+        List<AiGateway.ActivityDraftInput> inputs = new java.util.ArrayList<>();
+        doAnswer(invocation -> {
+            inputs.add(invocation.getArgument(1));
+            return invocation.callRealMethod();
+        }).when(gateway).generateActivity(any(), any());
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isAccepted());
+        processor.runOnce();
+
+        for (String type : List.of("MCQ", "FILL_BLANK")) {
+            assertThat(inputs).filteredOn(i -> type.equals(i.requestedType()) && i.sourceText().contains("Tabby")).hasSizeBetween(4, 6);
+            assertThat(inputs).filteredOn(i -> type.equals(i.requestedType()) && i.sourceText().contains("(correct answer: 96 cm)")).hasSizeBetween(4, 6);
+        }
+    }
+
+    @Test
+    void chaptersOfAnotherCourseOrCentreAreRefusedAndEmptyChaptersAloneAreNotASource() throws Exception {
+        UUID empty = addModule(ownerA, "a", course, "Unit 2");
+        UUID otherCourse = UUID.fromString(body(postAs(ownerB, "b", "/api/admin/courses", Map.of("title", "Của B")).andExpect(status().isCreated())).get("id").asText());
+        UUID foreign = addModule(ownerB, "b", otherCourse, "Chương của B");
+        Map<String, Object> request = examRequest();
+        request.remove("topic");
+        request.put("moduleIds", List.of(empty, foreign));
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("MODULE_NOT_FOUND"));
+        request.put("moduleIds", List.of(empty));
+        request.put("topic", "Animals");
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CHAPTER_NO_TEXT")).andExpect(jsonPath("$.details.chapter").value("Unit 2"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
+    }
+
+    /** Thêm một chương và trả id của nó (chương mới nằm cuối). */
+    private UUID addModule(Cookie by, String suffix, UUID target, String title) throws Exception {
+        JsonNode tree = body(postAs(by, suffix, "/api/admin/courses/" + target + "/modules", Map.of("title", title)).andExpect(status().isCreated()));
+        return UUID.fromString(tree.at("/modules/" + (tree.get("modules").size() - 1) + "/id").asText());
+    }
+
+    private void addMcq(UUID chapter, String question, String answer) throws Exception {
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/modules/" + chapter + "/lessons", Map.of("title", "Bài của chương", "kind", "STANDARD")).andExpect(status().isCreated());
+        UUID lesson = jdbc.queryForObject("SELECT id FROM lessons WHERE module_id = ?", UUID.class, chapter);
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/lessons/" + lesson + "/activities", Map.of("type", "MCQ", "title", "Quiz", "content", json.readTree("""
+                {"prompt":[{"type":"TEXT","markdown":"%s"}],"options":[{"id":"a","text":"%s","correct":true},{"id":"b","text":"Stone","correct":false}],"multiple":false}""".formatted(question, answer))))
+                .andExpect(status().isCreated());
+    }
+
     private static MockMultipartFile textFile(String name, String text) {
         return new MockMultipartFile("file", name, "text/plain", text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }

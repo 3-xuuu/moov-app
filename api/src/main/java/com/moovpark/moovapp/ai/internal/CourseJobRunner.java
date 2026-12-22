@@ -190,6 +190,9 @@ class CourseJobRunner {
 
     /** Trần chữ nguồn gửi kèm mỗi câu của bài kiểm tra cuối chương: phần nguồn của cả chương có thể rất dài. */
     static final int CHAPTER_SOURCE_MAX = 12_000;
+    /** Trần lớn nhất của {@code ai.studio_source_max_chars}: chữ chương cộng tài liệu không vượt mức ai-service đã nhận. */
+    private static final int SOURCE_CEILING = 100_000;
+    private static final String CHAPTER_NOTE = " The source includes lessons already taught in this course: write a NEW question that tests them, and never copy a question or its options from the source.";
 
     /** Nguồn của bài kiểm tra cuối chương = các phần nguồn của những bài học thường trong chương đó (cùng cách chia như lúc sinh bài), cắt theo trần. Null nếu không có nguồn. */
     static String chapterSource(String source, JsonNode lessonsInfo, int module, int regularTotal) {
@@ -272,11 +275,14 @@ class CourseJobRunner {
                     used.add(other.path("activity").path("title").asText());
                 }
             }
-            String teacher = difficultyNote(item.path("difficulty").asText()) + (text(p, "instructions") == null ? "" : " " + text(p, "instructions"));
+            // Câu gắn với một chương thì AI nhận chữ của chương đó, kèm đoạn tài liệu tải lên (nếu có).
+            String chapter = item.path("chapter").isInt() ? p.path("exam").path("chapters").path(item.path("chapter").asInt()).path("text").asText(null) : null;
+            String material = chapter == null ? part : part == null ? chapter : chapter + "\n\n" + StudioJobService.cut(part, SOURCE_CEILING - chapter.length() - 2);
+            String teacher = difficultyNote(item.path("difficulty").asText()) + (chapter == null ? "" : CHAPTER_NOTE) + (text(p, "instructions") == null ? "" : " " + text(p, "instructions"));
             String instructions = StudioJobProcessor.instructions(teacher, part != null && !part.equals(job.source()) ? index + 1 : 0, total, used);
             AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), "EXAM", text(p, "subject"), text(p, "level"),
                     p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
-                    text(p, "topic"), text(p, "objective"), part, instructions, null, null, item.path("difficulty").asText("medium").toUpperCase(java.util.Locale.ROOT), avoid(items, -1));
+                    text(p, "topic"), text(p, "objective"), material, instructions, null, null, item.path("difficulty").asText("medium").toUpperCase(java.util.Locale.ROOT), avoid(items, -1));
             String error = null;
             AiGateway.GeneratedActivity activity = null;
             String detail = null;

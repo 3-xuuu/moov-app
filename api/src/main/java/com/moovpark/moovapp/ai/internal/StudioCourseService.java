@@ -78,7 +78,7 @@ class StudioCourseService {
      */
     record ExamCommand(UUID courseId, UUID moduleId, String title, Integer learnerAge, String instructionLanguage, String contentLanguage, String level, String topic, String objective, String instructions,
                        String sourceText, String sourceUrl, List<StudioJobService.SourceFile> files, int perAttempt, Integer bankFactor, Integer easyPercent, Integer mediumPercent, Integer hardPercent,
-                       List<String> activityTypes, int minutes, StudioDrafts.ExamRulesDraft rules) {
+                       List<String> activityTypes, int minutes, StudioDrafts.ExamRulesDraft rules, List<UUID> moduleIds) {
     }
 
     /** Một bài tập của job cả khoá, KHÔNG kèm nội dung (xem ở khoá đã tạo): {@code module}, {@code lesson} là số thứ tự (từ 0) trong {@code structure}. */
@@ -472,8 +472,10 @@ class StudioCourseService {
         }
         int[] mix = mix(c.easyPercent(), c.mediumPercent(), c.hardPercent());
         List<String> types = examTypes(c.activityTypes(), course.subject());
-        if (StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl()) && c.files().isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file).");
+        ArrayNode chapters = chapters(course, c.moduleIds());
+        if (chapters.isEmpty() && StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl())
+                && c.files().isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn, nguồn (chữ, link, file) hoặc chọn chương đã có bài.");
         }
         if (c.rules() != null) {
             drafts.validateExamRules(c.rules());
@@ -515,13 +517,25 @@ class StudioCourseService {
         if (c.rules() != null) {
             exam.set("rules", json.valueToTree(c.rules()));
         }
+        // Chụp chữ của chương lúc nhận job: giáo viên sửa bài giữa chừng không làm các câu của một ngân hàng lệch nhau.
+        if (!chapters.isEmpty()) {
+            exam.set("chapters", chapters);
+        }
         ArrayNode items = json.createArrayNode();
         List<String> order = interleave(bankCounts);
         // Loại câu xoay vòng RIÊNG trong từng độ khó: xoay theo vị trí chung thì hai thứ có thể gắn chặt vào nhau (mỗi nhóm khó chỉ còn một loại câu).
         int[] perDifficulty = new int[DIFFICULTIES.size()];
+        // Câu chia theo chương: xoay như loại câu, nhưng lệch thêm một nấc sau mỗi chu kỳ chung (loại, chương), nếu không 2 loại và 2 chương thì chương 1 chỉ có loại 1.
+        int cycle = chapters.isEmpty() ? 1 : lcm(types.size(), chapters.size());
         for (int i = 0; i < order.size(); i++) {
             int d = DIFFICULTIES.indexOf(order.get(i));
-            items.addObject().put("index", i).put("module", 0).put("lesson", 0).put("type", types.get(perDifficulty[d]++ % types.size())).put("difficulty", order.get(i)).put("status", "PENDING");
+            int nth = perDifficulty[d]++;
+            ObjectNode item = items.addObject().put("index", i).put("module", 0).put("lesson", 0).put("type", types.get(nth % types.size())).put("difficulty", order.get(i)).put("status", "PENDING");
+            if (!chapters.isEmpty()) {
+                // Đếm tiếp qua các độ khó: chương nào cũng được số câu bằng nhau (lệch tối đa 1), cả chung lẫn trong từng độ khó.
+                int start = java.util.Arrays.stream(bankCounts, 0, d).map(count -> count + count / cycle).sum();
+                item.put("chapter", (start + nth + nth / cycle) % chapters.size());
+            }
         }
         UUID id;
         try {
@@ -531,6 +545,32 @@ class StudioCourseService {
             throw StudioJobService.inProgress();
         }
         return get(centerId, id);
+    }
+
+    private static int lcm(int a, int b) {
+        return a / java.math.BigInteger.valueOf(a).gcd(java.math.BigInteger.valueOf(b)).intValue() * b;
+    }
+
+    /** Các chương được chọn làm nguồn, theo thứ tự trong khoá, chụp chữ để hỏi. Id không thuộc khoá này là 404 (khoá đã lọc theo trung tâm); chương không có chữ là 400 kèm tên chương, không lặng lẽ bỏ. */
+    private ArrayNode chapters(StudioDrafts.SourceCourse course, List<UUID> moduleIds) {
+        ArrayNode chapters = json.createArrayNode();
+        if (moduleIds == null || moduleIds.isEmpty()) {
+            return chapters;
+        }
+        java.util.Set<UUID> wanted = new java.util.HashSet<>(moduleIds);
+        if (!course.modules().stream().map(StudioDrafts.SourceModule::id).collect(java.util.stream.Collectors.toSet()).containsAll(wanted)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "MODULE_NOT_FOUND", "Không tìm thấy chương.");
+        }
+        for (StudioDrafts.SourceModule module : course.modules()) {
+            if (wanted.contains(module.id())) {
+                String text = ExamChapterSource.of(module, CourseJobRunner.CHAPTER_SOURCE_MAX);
+                if (text.isEmpty()) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "CHAPTER_NO_TEXT", "Chương này không có chữ để ra câu hỏi. Bỏ chọn chương đó.", Map.of("chapter", module.title()));
+                }
+                chapters.addObject().put("title", module.title()).put("text", text);
+            }
+        }
+        return chapters;
     }
 
     static final List<String> DIFFICULTIES = List.of("easy", "medium", "hard");
