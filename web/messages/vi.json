@@ -2588,11 +2588,11 @@
         },
         "CAPSTONE_APPROVED": {
           "title": "Dự án được duyệt: {course}",
-          "body": "Giỏi lắm! Xem điểm và nhận xét trong khoá học."
+          "body": "Giỏi lắm! Bấm nút Khoá học để xem điểm và nhận xét."
         },
         "CAPSTONE_RETURNED": {
           "title": "Dự án cần sửa: {course}",
-          "body": "Đọc nhận xét của giáo viên, sửa rồi nộp lại."
+          "body": "Bấm nút Khoá học, đọc nhận xét, sửa rồi nộp lại."
         },
         "CERTIFICATE_ELIGIBLE": {
           "title": "Đủ điều kiện nhận chứng chỉ: {course}",

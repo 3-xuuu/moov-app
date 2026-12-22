@@ -2588,11 +2588,11 @@
         },
         "CAPSTONE_APPROVED": {
           "title": "Project approved: {course}",
-          "body": "Well done! See your score and feedback in the course."
+          "body": "Well done! Tap My course to see your score and feedback."
         },
         "CAPSTONE_RETURNED": {
           "title": "Changes needed: {course}",
-          "body": "Read your teacher's comment, fix it and submit again."
+          "body": "Tap My course, read the comment, fix it and submit again."
         },
         "CERTIFICATE_ELIGIBLE": {
           "title": "Certificate available: {course}",
