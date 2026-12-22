@@ -4860,6 +4860,16 @@
       "otherTypesHide": "Ẩn dạng khác"
     },
     "studio": {
+      "intro": {
+        "archived": "Khoá đang lưu trữ nên không sửa được trang giới thiệu. Khôi phục khoá trước.",
+        "title": "Trang giới thiệu khoá",
+        "hint": "Nội dung phụ huynh và học sinh đọc trước khi học, cùng phần riêng của trung tâm trên trang công khai.",
+        "open": "Soạn trang giới thiệu",
+        "back": "← Về khoá học",
+        "centerPart": "Phần của trung tâm trên trang công khai",
+        "ownerOnly": "Ảnh, liên hệ và cảm nhận do chủ trung tâm soạn.",
+        "publishFirst": "Xuất bản khoá trước thì mới có trang công khai để soạn phần này."
+      },
       "guide": {
         "count": "{n}/{max} ký tự",
         "title": "Bí kíp (bé xem trước khi làm bài)",
@@ -5133,7 +5143,7 @@
         }
       },
       "overview": {
-        "title": "Giới thiệu khoá (trang phụ huynh và trang giới thiệu trong app)",
+        "title": "Nội dung khoá",
         "hint": "Chủ đề, kết quả từng chặng, kỹ năng, điều kiện chứng chỉ và tính năng phụ huynh. Lưu là có hiệu lực ngay, không cần xuất bản lại. Số chặng, bài, dự án tự tính từ khoá.",
         "language": "Ngôn ngữ",
         "loading": "Đang tải…",

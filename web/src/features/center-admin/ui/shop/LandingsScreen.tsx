@@ -29,7 +29,7 @@ export function LandingsScreen() {
             {published.map((course) => (
               <li key={course.id} className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-raised p-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="min-w-0 font-semibold break-words">{course.title}</p>
-                <LinkButton href={`/admin/shop/landings/${course.id}`}>
+                <LinkButton href={`/admin/courses/${course.id}/intro?from=shop`}>
                   {t('edit')}
                 </LinkButton>
               </li>

@@ -4860,6 +4860,16 @@
       "otherTypesHide": "Hide other types"
     },
     "studio": {
+      "intro": {
+        "archived": "This course is archived, so its introduction page cannot be edited. Restore the course first.",
+        "title": "Course introduction page",
+        "hint": "What parents and students read before starting, plus your centre’s own part of the public page.",
+        "open": "Edit introduction page",
+        "back": "← Back to the course",
+        "centerPart": "Your centre’s part of the public page",
+        "ownerOnly": "Images, contacts and testimonials are written by the centre owner.",
+        "publishFirst": "Publish the course first; then there is a public page to add this to."
+      },
       "guide": {
         "count": "{n}/{max} characters",
         "title": "Cheat sheet (learners read it before the task)",
@@ -5133,7 +5143,7 @@
         }
       },
       "overview": {
-        "title": "Course introduction (parent page and in-app overview)",
+        "title": "Course content",
         "hint": "Stage themes and outcomes, skills, certificate steps and parent features. Saving takes effect immediately, no republish needed. Stage, lesson and project counts are computed from the course.",
         "language": "Language",
         "loading": "Loading…",

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
+import { LinkButton } from '@/shared/ui/LinkButton';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
@@ -19,7 +20,6 @@ import { ArchivedCourse } from './ArchivedCourse';
 import { CourseArchiveCard } from './CourseArchiveCard';
 import { CourseCustomWorld } from './CourseCustomWorld';
 import { CourseDetailsForm, type CourseDetails } from './CourseDetailsForm';
-import { CourseOverviewPanel } from './CourseOverviewPanel';
 import { LanguagesBar } from './LanguagesBar';
 import { useAiStatus } from './ai/aiGenerate';
 import { HintsAllButton } from './HintsAllButton';
@@ -315,7 +315,11 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
             <CourseDetailsForm key={`${tree.title}|${tree.description}|${tree.teachingLanguage}|${tree.subject}|${(tree.levels ?? []).join('|')}`} tree={tree} pending={editing} onSave={saveCourse} />
           </div>
 
-          <CourseOverviewPanel courseId={courseId} languages={tree.languages ?? [tree.teachingLanguage ?? 'vi']} />
+          <div className="rounded-[var(--radius-card)] border border-border p-4">
+            <p className="text-sm font-medium">{t('intro.title')}</p>
+            <p className="mt-1 mb-3 text-xs text-muted">{t('intro.hint')}</p>
+            <LinkButton href={`/admin/courses/${courseId}/intro`}>{t('intro.open')}</LinkButton>
+          </div>
 
           {session.role === 'OWNER' ? (
             <CourseArchiveCard courseId={courseId} title={tree.title ?? ''} published={tree.publishedAt != null} counts={{ modules: modules.length, lessons: lessonCount, activities: activityCount }} />

@@ -32,27 +32,42 @@ const overviewKey = (courseId: string, language: string) => ['admin', 'course-ov
 export function CourseOverviewPanel({ courseId, languages }: { courseId: string; languages: string[] }) {
   const t = useTranslations('centerAdmin.studio.overview');
   const tLang = useTranslations('centerAdmin.studio.languages');
-  const errorText = useErrorMessage();
   const [language, setLanguage] = useState(languages[0] ?? 'vi');
-  const view = useQuery({ queryKey: overviewKey(courseId, language), queryFn: () => api.get<View>(`/api/admin/courses/${courseId}/overview?language=${encodeURIComponent(language)}`) });
+  // Ngôn ngữ đã mở thì giữ form (chỉ ẩn): chuyển qua lại không được xoá chữ chưa lưu.
+  const [opened, setOpened] = useState([language]);
 
   return (
-    <details className="rounded-[var(--radius-card)] border border-border p-4">
-      <summary className="cursor-pointer text-sm font-medium">{t('title')}</summary>
+    <section aria-labelledby="course-overview-title" className="rounded-[var(--radius-card)] border border-border bg-surface p-4">
+      <h2 id="course-overview-title" className="text-lg font-semibold">{t('title')}</h2>
       <p className="mt-2 text-xs text-muted">{t('hint')}</p>
       {languages.length > 1 ? (
         <div role="radiogroup" aria-label={t('language')} className="mt-3 flex flex-wrap gap-2">
           {languages.map((code) => (
-            <Button key={code} role="radio" aria-checked={code === language} variant={code === language ? 'primary' : 'secondary'} onClick={() => setLanguage(code)}>
+            <Button key={code} role="radio" aria-checked={code === language} variant={code === language ? 'primary' : 'secondary'}
+              onClick={() => { setLanguage(code); setOpened((list) => (list.includes(code) ? list : [...list, code])); }}>
               {tLang(code as 'en' | 'vi')}
             </Button>
           ))}
         </div>
       ) : null}
-      {view.isError ? <div className="mt-3"><Notice tone="error">{errorText(view.error)}</Notice></div> : null}
-      {view.data ? <OverviewForm key={`${courseId}|${language}`} courseId={courseId} data={view.data} /> : view.isPending ? <p role="status" className="mt-3 text-sm text-muted">{t('loading')}</p> : null}
-    </details>
+      {opened.map((code) => (
+        <div key={`${courseId}|${code}`} hidden={code !== language}>
+          <LanguageForm courseId={courseId} language={code} />
+        </div>
+      ))}
+    </section>
   );
+}
+
+function LanguageForm({ courseId, language }: { courseId: string; language: string }) {
+  const t = useTranslations('centerAdmin.studio.overview');
+  const errorText = useErrorMessage();
+  // Không giữ cache: form chỉ nạp một lần, quay lại sau khi sửa cây khoá phải thấy chặng mới.
+  const view = useQuery({ queryKey: overviewKey(courseId, language), queryFn: () => api.get<View>(`/api/admin/courses/${courseId}/overview?language=${encodeURIComponent(language)}`), gcTime: 0 });
+  // Đã có dữ liệu thì một lần tải lại hỏng không được gỡ form đang gõ.
+  if (view.data) return <OverviewForm courseId={courseId} data={view.data} />;
+  if (view.isError) return <div className="mt-3"><Notice tone="error">{errorText(view.error)}</Notice></div>;
+  return <p role="status" className="mt-3 text-sm text-muted">{t('loading')}</p>;
 }
 
 function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
@@ -116,7 +131,8 @@ function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
         return (
           <fieldset key={key} className="min-w-0 rounded-[var(--radius-card)] border border-border p-3">
             <legend className="px-1 text-sm font-medium">{t(`lists.${key}.title`)}</legend>
-            <p className="mb-2 text-xs text-muted">{t(`lists.${key}.hint`, { max: LIMITS[key] })}</p>
+            <p className="mb-2 text-xs text-muted">{/* Câu ví dụ có chỗ giữ chỗ trong {}: phải đưa lại nguyên chữ, không thì định dạng câu lỗi. */}
+            {t(`lists.${key}.hint`, { max: LIMITS[key], passScore: '{passScore}' })}</p>
             {translated && items.length === 0 && baseCount(key) > 0 ? (
               <Button onClick={() => edit(() => setLists({ ...lists, [key]: data.baseLists[key].map(() => ({ title: '', body: '' })) }))}>{t('startTranslating', { n: baseCount(key) })}</Button>
             ) : null}

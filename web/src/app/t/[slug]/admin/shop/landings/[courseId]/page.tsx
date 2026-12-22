@@ -1,11 +1,7 @@
-import { RequireOwner } from '@/features/center-admin/ui/RequireOwner';
-import { LandingEditorScreen } from '@/features/center-admin/ui/shop/LandingEditorScreen';
+import { redirect } from 'next/navigation';
 
+/** Địa chỉ cũ: phần của trung tâm giờ nằm ở trang giới thiệu của khoá. */
 export default async function ShopLandingEditorPage({ params }: { params: Promise<{ courseId: string }> }) {
   const { courseId } = await params;
-  return (
-    <RequireOwner>
-      <LandingEditorScreen courseId={courseId} />
-    </RequireOwner>
-  );
+  redirect(`/admin/courses/${encodeURIComponent(courseId)}/intro?from=shop`);
 }

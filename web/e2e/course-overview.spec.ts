@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetRateLimits } from './devDb';
+import { solidPng } from './helpers';
 import { studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
@@ -12,7 +13,9 @@ test('Studio lưu giới thiệu khoá (gốc và bản dịch), chỉ trang gi�
   expect(addLang.ok(), await addLang.text()).toBeTruthy();
   const origin = new URL(page.url()).origin;
   await page.goto(`${origin}/admin/courses/${courseId}`);
-  await page.getByText('Giới thiệu khoá (trang phụ huynh').click();
+  await page.getByRole('link', { name: 'Soạn trang giới thiệu' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Trang giới thiệu khoá' })).toBeVisible();
+  await expect(page.getByText('ví dụ "Thi chứng chỉ từ {passScore} điểm"')).toBeVisible();
   await page.getByLabel('Chủ đề của chặng').first().fill('Màu sắc {lessonsTotal}');
   await page.getByRole('button', { name: 'Thêm phần tử' }).first().click();
   await page.getByLabel('Tiêu đề 1').first().fill('Khoá học vui');
@@ -22,6 +25,10 @@ test('Studio lưu giới thiệu khoá (gốc và bản dịch), chỉ trang gi�
   await page.getByLabel('Chủ đề của chặng').first().fill('Sai {nope}');
   await page.getByRole('button', { name: 'Lưu giới thiệu' }).click();
   await expect(page.getByRole('alert').filter({ hasText: /nope/ })).toBeVisible();
+  // Đổi ngôn ngữ rồi quay lại không mất chữ chưa lưu.
+  await page.getByRole('radio', { name: 'Tiếng Việt' }).click();
+  await page.getByRole('radio', { name: 'Tiếng Anh' }).click();
+  await expect(page.getByLabel('Chủ đề của chặng').first()).toHaveValue('Sai {nope}');
   // Chuyển sang bản dịch (en gốc → vi): phải cùng số phần tử
   const api = await page.request.get(`${origin}/api/admin/courses/${courseId}/overview?language=en`);
   const body = await api.json();
@@ -38,6 +45,17 @@ test('Studio lưu giới thiệu khoá (gốc và bản dịch), chỉ trang gi�
   expect(map.overview ?? null).toBeNull();
   expect(ov.overview.stages[0].theme).toBeTruthy();
   expect(ov.overview.badges[0].title).toBeTruthy();
+  // Phần của trung tâm nằm cùng trang; địa chỉ cũ trong Cửa hàng chuyển về đây.
+  await page.goto(`${origin}/admin/shop/landings/${courseId}`);
+  await expect(page).toHaveURL(new RegExp(`/admin/courses/${courseId}/intro\\?from=shop$`));
+  await expect(page.getByRole("link", { name: "← Các khoá" })).toHaveAttribute("href", "/admin/shop/landings");
+  const intro = page.getByLabel('Lời giới thiệu ngắn của trung tâm');
+  await intro.fill('Trung tâm dạy lập trình cho bé từ sáu tuổi.');
+  // Tải ảnh lên không được xoá chữ đang gõ.
+  await page.getByLabel('Ảnh đầu trang').setInputFiles({ name: 'anh.png', mimeType: 'image/png', buffer: solidPng(400, 300, [20, 60, 160]) });
+  await expect(page.getByRole('button', { name: 'Đổi ảnh' })).toBeVisible();
+  await expect(intro).toHaveValue('Trung tâm dạy lập trình cho bé từ sáu tuổi.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await student.goto(`${home}/courses/${courseId}/overview`);
   await expect(student.getByText(/Chủ đề: (Màu sắc|Bản Việt)/)).toBeVisible();
 });

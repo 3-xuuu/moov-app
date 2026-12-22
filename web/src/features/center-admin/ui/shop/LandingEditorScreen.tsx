@@ -3,7 +3,6 @@
 /* eslint-disable @next/next/no-img-element -- ảnh công khai của trung tâm trong bucket, không qua image optimizer (AGENTS.md) */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
@@ -11,7 +10,6 @@ import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useOrigin } from '@/shared/useOrigin';
-import { ShopFrame } from './ShopTabs';
 
 type Testimonial = { quote: string; author: string };
 type Content = { enabled: boolean; intro?: string | null; phone?: string | null; zaloUrl?: string | null; graderName?: string | null; graderBio?: string | null; testimonials: Testimonial[]; images: Record<string, string> };
@@ -24,30 +22,18 @@ const TEXTAREA = 'block w-full rounded-[var(--radius-control)] border border-con
 const key = (courseId: string) => ['admin', 'shop', 'landing', courseId] as const;
 
 /**
- * Soạn phần RIÊNG của trung tâm trên trang giới thiệu khoá (V124): lời giới thiệu, liên hệ, giáo viên chấm bài, cảm nhận, ảnh. Phần còn lại của trang
+ * Phần RIÊNG của trung tâm trên trang giới thiệu khoá (V124): lời giới thiệu, liên hệ, giáo viên chấm bài, cảm nhận, ảnh. Phần còn lại của trang
  * (tên, tuổi, chặng, bài, học phí) tự dựng từ khoá nên không có ở đây. Mục nào để trống thì trang công khai ẩn mục đó. Ảnh lưu ngay khi chọn; chữ lưu bằng nút Lưu.
  */
-export function LandingEditorScreen({ courseId }: { courseId: string }) {
-  const t = useTranslations('centerAdmin.shop.landings');
+export function LandingSection({ courseId }: { courseId: string }) {
   const errorText = useErrorMessage();
   const origin = useOrigin();
-  const view = useQuery({ queryKey: key(courseId), queryFn: () => api.get<View>(`/api/admin/shop/landings/${courseId}`), staleTime: 0 });
-  return (
-    <ShopFrame>
-      <div className="flex max-w-[760px] flex-col gap-5">
-        <Link href="/admin/shop/landings" className="text-sm font-medium text-accent-ink underline">
-          {t('back')}
-        </Link>
-        {view.isPending ? (
-          <p role="status" className="text-sm text-muted">…</p>
-        ) : view.isError ? (
-          <Notice tone="error">{errorText(view.error)}</Notice>
-        ) : (
-          <Editor key={view.dataUpdatedAt} courseId={courseId} view={view.data} origin={origin} />
-        )}
-      </div>
-    </ShopFrame>
-  );
+  // Không giữ cache: form chỉ nạp một lần lúc mở.
+  const view = useQuery({ queryKey: key(courseId), queryFn: () => api.get<View>(`/api/admin/shop/landings/${courseId}`), gcTime: 0 });
+  if (view.isPending) return <p role="status" className="text-sm text-muted">…</p>;
+  if (!view.data) return <Notice tone="error">{errorText(view.error)}</Notice>;
+  // Khoá theo khoá học, không theo lần tải: tải ảnh lên không được xoá chữ đang gõ.
+  return <Editor key={courseId} courseId={courseId} view={view.data} origin={origin} />;
 }
 
 function Editor({ courseId, view, origin }: { courseId: string; view: View; origin: string | null }) {
@@ -67,12 +53,19 @@ function Editor({ courseId, view, origin }: { courseId: string; view: View; orig
     mutationFn: () => api.put<View>(`/api/admin/shop/landings/${courseId}`, { enabled, intro, phone, zaloUrl: zalo, graderName, graderBio, testimonials }),
     onSuccess: (next) => {
       client.setQueryData(key(courseId), next);
+      const stored = next.content;
+      setEnabled(stored.enabled);
+      setIntro(stored.intro ?? '');
+      setPhone(stored.phone ?? '');
+      setZalo(stored.zaloUrl ?? '');
+      setGraderName(stored.graderName ?? '');
+      setGraderBio(stored.graderBio ?? '');
+      setTestimonials(stored.testimonials);
       setSaved(true);
     },
   });
   return (
     <>
-      <h2 className="text-xl font-semibold break-words">{view.courseTitle}</h2>
       {view.blocked ? <Notice tone="error">{t('blocked', { reason: view.blockedReason ?? '' })}</Notice> : null}
       <p className="text-sm text-muted">{t('autoNote')}</p>
 
