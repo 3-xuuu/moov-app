@@ -219,6 +219,9 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
 
 /** Làm đúng hết các câu của bài đầu (khoá của `studentWithCourse`) tới màn hoàn thành. */
 export async function finishLesson(student: Page, home: string, questions = 5) {
+  // Lần đầu vào bản đồ có hộp truyện mở đầu che nút: bỏ qua nó nếu hiện.
+  const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
+  await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
   await student.goto(`${home}/map`);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   for (let i = 1; i <= questions; i++) {
