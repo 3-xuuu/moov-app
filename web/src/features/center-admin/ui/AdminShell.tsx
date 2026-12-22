@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/shared/api/http';
+import type { components } from '@/shared/api/schema';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -95,14 +96,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
 function useWaiting(owner: boolean): Partial<Record<NavItem['label'], number>> {
   const projects = useQuery({
     queryKey: ['admin', 'capstones', 'waiting'],
-    queryFn: () => api.get<{ total?: number }>('/api/admin/reports/capstones', { size: 1 }),
+    queryFn: () => api.get<components['schemas']['PageResponseCapstoneQueueItem']>('/api/admin/reports/capstones', { size: 1 }),
     staleTime: 30_000,
     refetchInterval: 60_000,
     retry: false,
   });
   const requests = useQuery({
     queryKey: ['admin', 'certificates', 'requests', 'waiting'],
-    queryFn: () => api.get<{ total?: number }>('/api/admin/certificates/requests', { size: 1 }),
+    queryFn: () => api.get<components['schemas']['PageResponseCertificateRequestItem']>('/api/admin/certificates/requests', { size: 1 }),
     enabled: owner,
     staleTime: 30_000,
     refetchInterval: 60_000,

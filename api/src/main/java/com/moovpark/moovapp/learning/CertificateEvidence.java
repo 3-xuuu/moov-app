@@ -1,5 +1,8 @@
 package com.moovpark.moovapp.learning;
 
+import java.util.Map;
+import java.util.List;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -32,8 +35,14 @@ public interface CertificateEvidence {
     record LessonCount(int done, int total) {
     }
 
-    LessonCount lessons(UUID studentId, UUID centerId, UUID courseId);
+    /** Mỗi em một mục; số câu SELECT không tăng theo số em. */
+    Map<UUID, LessonCount> lessons(Collection<UUID> studentIds, UUID centerId, UUID courseId);
+
+    /** Kết quả đề chứng chỉ của nhiều em, mỗi em một mục; map rỗng nếu khoá chưa xuất bản hay không có đề. Số câu SELECT không tăng theo số em. */
+    Map<UUID, CertResult> certExams(Collection<UUID> studentIds, UUID centerId, UUID courseId);
 
     /** Rỗng nếu khoá chưa xuất bản hay không có đề chứng chỉ. */
-    Optional<CertResult> certExam(UUID studentId, UUID centerId, UUID courseId);
+    default Optional<CertResult> certExam(UUID studentId, UUID centerId, UUID courseId) {
+        return Optional.ofNullable(certExams(List.of(studentId), centerId, courseId).get(studentId));
+    }
 }

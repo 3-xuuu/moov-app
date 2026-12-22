@@ -135,20 +135,27 @@ class CertificateService {
     private Optional<Check> check(UUID studentId, UUID centerId, UUID courseId) {
         return evidence.certExam(studentId, centerId, courseId).map(exam -> {
             boolean capstoneRequired = published.capstone(centerId, courseId).isPresent();
-            Optional<Capstones.CapstoneSubmission> submission = capstones.find(studentId, centerId, courseId);
-            // Không có dự án chỉ được bỏ qua khi chủ khoá chọn rõ (V153): khoá quên đánh dấu dự án không được tự cấp bằng điểm thi.
             boolean examOnly = !capstoneRequired && published.certificateExamOnly(centerId, courseId);
-            String status = capstoneRequired ? submission.map(Capstones.CapstoneSubmission::status).orElse("NONE") : examOnly ? "NOT_REQUIRED" : "NOT_CONFIGURED";
-            boolean capstoneOk = capstoneRequired ? "APPROVED".equals(status) : examOnly;
-            return new Check(exam.passed() && capstoneOk, exam, status, submission.filter(s -> "APPROVED".equals(s.status())).map(Capstones.CapstoneSubmission::id).orElse(null));
+            return check(exam, capstoneRequired, examOnly, capstones.find(studentId, centerId, courseId).orElse(null));
         });
     }
 
+    /** Luật đủ điều kiện, MỘT chỗ cho cả kiểm từng em lẫn danh sách chờ duyệt. Không có dự án chỉ được bỏ qua khi chủ khoá chọn rõ (V153): khoá quên đánh dấu dự án không được tự cấp bằng điểm thi. */
+    private static Check check(CertificateEvidence.CertResult exam, boolean capstoneRequired, boolean examOnly, Capstones.CapstoneSubmission submission) {
+        String status = capstoneRequired ? (submission == null ? "NONE" : submission.status()) : examOnly ? "NOT_REQUIRED" : "NOT_CONFIGURED";
+        boolean capstoneOk = capstoneRequired ? "APPROVED".equals(status) : examOnly;
+        return new Check(exam.passed() && capstoneOk, exam, status, submission != null && "APPROVED".equals(submission.status()) ? submission.id() : null);
+    }
+
     String gradeOf(double percent) {
-        if (percent >= settings.getInt("certificate.excellent_from")) {
+        return grade(percent, settings.getInt("certificate.excellent_from"), settings.getInt("certificate.good_from"));
+    }
+
+    private static String grade(double percent, int excellentFrom, int goodFrom) {
+        if (percent >= excellentFrom) {
             return "EXCELLENT";
         }
-        return percent >= settings.getInt("certificate.good_from") ? "GOOD" : "PASS";
+        return percent >= goodFrom ? "GOOD" : "PASS";
     }
 
     /** Các khoá của em ở trung tâm này có đề chứng chỉ, kèm điều kiện và chứng chỉ đã cấp. Mỗi khoá vài câu SELECT cố định (khoá ít). */
@@ -201,17 +208,26 @@ class CertificateService {
         if (check(studentId, centerId, courseId).filter(Check::eligible).isEmpty()) {
             throw notEligible();
         }
-        jdbc.sql("""
+        int written = jdbc.sql("""
                         INSERT INTO certificate_requests (student_id, center_id, course_id, holder_name, show_project) VALUES (:student, :center, :course, :name, :show)
                         ON CONFLICT (student_id, center_id, course_id) DO UPDATE SET holder_name = EXCLUDED.holder_name, show_project = EXCLUDED.show_project,
                             requested_at = CASE WHEN certificate_requests.status = 'PENDING' THEN certificate_requests.requested_at ELSE now() END,
                             status = 'PENDING', decided_at = NULL, decided_by = NULL, reason = NULL,
-                            staff_notified_at = CASE WHEN certificate_requests.status = 'PENDING' THEN certificate_requests.staff_notified_at END""")
+                            staff_notified_at = CASE WHEN certificate_requests.status = 'PENDING' THEN certificate_requests.staff_notified_at END
+                        WHERE certificate_requests.status <> 'APPROVED'""")
                 .param("student", studentId).param("center", centerId).param("course", courseId).param("name", name).param("show", showProject).update();
+        // Chủ trung tâm duyệt xen giữa lúc exists() ở trên và câu này: không được kéo yêu cầu đã duyệt về lại hàng chờ.
+        if (written == 0) {
+            throw new ApiException(HttpStatus.CONFLICT, "CERTIFICATE_EXISTS", "Khoá này đã có chứng chỉ.");
+        }
         CertificateRequestView view = jdbc.sql("SELECT " + REQUEST_COLUMNS + " FROM certificate_requests WHERE student_id = :student AND center_id = :center AND course_id = :course")
                 .param("student", studentId).param("center", centerId).param("course", courseId).query(CertificateService::requestView).single();
         audit.record(AuditLog.ACTOR_STUDENT, studentId, centerId, "certificate.request", "certificate_request", view.id().toString(), Map.of("course", courseId.toString()));
         return view;
+    }
+
+    private record CourseFacts(String title, boolean capstoneRequired, boolean examOnly, Map<UUID, CertificateEvidence.CertResult> exams, Map<UUID, Capstones.CapstoneSubmission> capstones,
+                               Map<UUID, CertificateEvidence.LessonCount> lessons) {
     }
 
     /** Yêu cầu đang chờ của trung tâm, gửi trước đứng trước. */
@@ -221,19 +237,28 @@ class CertificateService {
         List<Pending> rows = jdbc.sql("SELECT " + PENDING_COLUMNS + " FROM certificate_requests WHERE center_id = :center AND status = 'PENDING' ORDER BY requested_at, id LIMIT :size OFFSET :offset")
                 .param("center", centerId).param("size", size).param("offset", (long) page * size).query(CertificateService::pending).list();
         Map<UUID, StudentCards.Card> names = cards.cards(centerId, rows.stream().map(Pending::studentId).distinct().toList());
+        // Đọc theo KHOÁ chứ không theo dòng: số câu SELECT không tăng theo số yêu cầu trong trang.
+        Map<UUID, CourseFacts> facts = new java.util.HashMap<>();
+        rows.stream().collect(java.util.stream.Collectors.groupingBy(Pending::courseId)).forEach((courseId, sameCourse) -> {
+            List<UUID> students = sameCourse.stream().map(Pending::studentId).toList();
+            boolean capstoneRequired = published.capstone(centerId, courseId).isPresent();
+            facts.put(courseId, new CourseFacts(title(centerId, courseId), capstoneRequired, !capstoneRequired && published.certificateExamOnly(centerId, courseId),
+                    evidence.certExams(students, centerId, courseId), capstones.findAll(students, centerId, courseId), evidence.lessons(students, centerId, courseId)));
+        });
+        int excellentFrom = settings.getInt("certificate.excellent_from");
+        int goodFrom = settings.getInt("certificate.good_from");
         List<CertificateRequestItem> items = rows.stream().map(row -> {
-            Optional<Check> check = check(row.studentId(), centerId, row.courseId());
-            Optional<Capstones.CapstoneSubmission> capstone = capstones.find(row.studentId(), centerId, row.courseId());
-            CertificateEvidence.LessonCount lessons = evidence.lessons(row.studentId(), centerId, row.courseId());
+            CourseFacts course = facts.get(row.courseId());
+            Capstones.CapstoneSubmission capstone = course.capstones().get(row.studentId());
+            Optional<Check> check = Optional.ofNullable(course.exams().get(row.studentId())).map(exam -> check(exam, course.capstoneRequired(), course.examOnly(), capstone));
+            CertificateEvidence.LessonCount lessons = course.lessons().getOrDefault(row.studentId(), new CertificateEvidence.LessonCount(0, 0));
             Double best = check.map(c -> c.exam().bestPercent()).orElse(null);
             Integer score = best == null ? null : (int) Math.round(best);
-            String course = published.outline(centerId, row.courseId()).map(PublishedCourses.Outline::title).orElse("");
             StudentCards.Card card = names.get(row.studentId());
             boolean approvedProject = check.map(Check::capstoneId).orElse(null) != null;
-            return new CertificateRequestItem(row.id(), course, row.holderName(), card == null ? null : card.nickname(), row.requestedAt(), check.map(Check::eligible).orElse(false), lessons.done(),
+            return new CertificateRequestItem(row.id(), course.title(), row.holderName(), card == null ? null : card.nickname(), row.requestedAt(), check.map(Check::eligible).orElse(false), lessons.done(),
                     lessons.total(), score, check.map(c -> c.exam().passScore()).orElse(0), check.map(Check::capstoneStatus).orElse("NONE"), check.map(Check::capstoneId).orElse(null),
-                    approvedProject ? capstone.map(Capstones.CapstoneSubmission::total).orElse(null) : null, approvedProject ? capstone.map(Capstones.CapstoneSubmission::gradedAt).orElse(null) : null,
-                    score == null ? null : gradeOf(score));
+                    approvedProject ? capstone.total() : null, approvedProject ? capstone.gradedAt() : null, score == null ? null : grade(score, excellentFrom, goodFrom));
         }).toList();
         return new PageResponse<>(items, page, size, total);
     }

@@ -189,28 +189,43 @@ class ExamStore {
 
     @Transactional(readOnly = true)
     Map<UUID, Stats> statsByLesson(UUID studentId, UUID centerId, java.util.Collection<UUID> lessonIds) {
-        Map<UUID, Stats> out = new HashMap<>();
         if (lessonIds.isEmpty()) {
-            return out;
+            return new HashMap<>();
         }
-        jdbc.sql("""
-                        SELECT lesson_id, count(*) AS submitted, max(submitted_at) AS last_at,
-                               max(CASE WHEN points_possible > 0 THEN points_earned * 100.0 / points_possible END) AS best,
-                               max((result ->> 'correctCount')::int) AS best_correct,
-                               (array_agg(CASE WHEN points_possible > 0 THEN points_earned * 100.0 / points_possible END ORDER BY submitted_at DESC))[1] AS last_percent,
-                               (array_agg((result ->> 'correctCount')::int ORDER BY submitted_at DESC))[1] AS last_correct
-                          FROM exam_attempts
-                         WHERE student_id = :student AND center_id = :center AND lesson_id IN (:lessons) AND status = 'SUBMITTED'
-                         GROUP BY lesson_id""")
-                .param("student", studentId).param("center", centerId).param("lessons", lessonIds)
-                .query((rs, i) -> {
-                    java.sql.Timestamp last = rs.getTimestamp("last_at");
-                    java.math.BigDecimal best = rs.getBigDecimal("best");
-                    java.math.BigDecimal lastPercent = rs.getBigDecimal("last_percent");
-                    out.put(rs.getObject("lesson_id", UUID.class), new Stats(rs.getInt("submitted"), last == null ? null : last.toInstant(), best == null ? null : best.doubleValue(),
-                            (Integer) rs.getObject("best_correct"), lastPercent == null ? null : lastPercent.doubleValue(), (Integer) rs.getObject("last_correct")));
-                    return null;
-                }).list();
+        return stats("lesson_id", jdbc.sql(statsSql("lesson_id", "student_id = :student AND center_id = :center AND lesson_id IN (:lessons)"))
+                .param("student", studentId).param("center", centerId).param("lessons", lessonIds));
+    }
+
+    /** Như {@link #statsByLesson} nhưng một đề, nhiều em (khoá của map là học sinh): một câu SELECT. */
+    @Transactional(readOnly = true)
+    Map<UUID, Stats> statsByStudent(java.util.Collection<UUID> studentIds, UUID centerId, UUID lessonId) {
+        if (studentIds.isEmpty()) {
+            return new HashMap<>();
+        }
+        return stats("student_id", jdbc.sql(statsSql("student_id", "student_id IN (:students) AND center_id = :center AND lesson_id = :lesson"))
+                .param("students", studentIds).param("center", centerId).param("lesson", lessonId));
+    }
+
+    /** {@code group} và {@code where} là chuỗi cố định của lớp này, không bao giờ từ request. */
+    private static String statsSql(String group, String where) {
+        return "SELECT " + group + ", count(*) AS submitted, max(submitted_at) AS last_at,"
+                + " max(CASE WHEN points_possible > 0 THEN points_earned * 100.0 / points_possible END) AS best,"
+                + " max((result ->> 'correctCount')::int) AS best_correct,"
+                + " (array_agg(CASE WHEN points_possible > 0 THEN points_earned * 100.0 / points_possible END ORDER BY submitted_at DESC))[1] AS last_percent,"
+                + " (array_agg((result ->> 'correctCount')::int ORDER BY submitted_at DESC))[1] AS last_correct"
+                + " FROM exam_attempts WHERE " + where + " AND status = 'SUBMITTED' GROUP BY " + group;
+    }
+
+    private Map<UUID, Stats> stats(String key, JdbcClient.StatementSpec query) {
+        Map<UUID, Stats> out = new HashMap<>();
+        query.query((rs, i) -> {
+            java.sql.Timestamp last = rs.getTimestamp("last_at");
+            java.math.BigDecimal best = rs.getBigDecimal("best");
+            java.math.BigDecimal lastPercent = rs.getBigDecimal("last_percent");
+            out.put(rs.getObject(key, UUID.class), new Stats(rs.getInt("submitted"), last == null ? null : last.toInstant(), best == null ? null : best.doubleValue(),
+                    (Integer) rs.getObject("best_correct"), lastPercent == null ? null : lastPercent.doubleValue(), (Integer) rs.getObject("last_correct")));
+            return null;
+        }).list();
         return out;
     }
 

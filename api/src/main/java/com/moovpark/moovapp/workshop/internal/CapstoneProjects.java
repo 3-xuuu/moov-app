@@ -70,6 +70,8 @@ class CapstoneProjects {
         if (published.projectChecks(centerId, courseId, ref.activityId(), project.answer()).stream().anyMatch(check -> !check.ok())) {
             throw new ApiException(HttpStatus.CONFLICT, "PROJECT_REQUIREMENTS", "Dự án còn thiếu yêu cầu của đề. Bổ sung, lưu lại rồi nộp.");
         }
+        // Trước khi chép: nộp bị từ chối (đã duyệt, chưa mở, quá hạn mức) không được để lại bản chép nào trong bucket.
+        capstones.checkSubmit(studentId, centerId, courseId, description);
         String copy = null;
         if (project.storageKey() != null) {
             copy = "centers/" + centerId + "/capstone/" + studentId + "/" + UUID.randomUUID() + ("BLOCK_JR".equals(ref.activityType()) ? ".json" : ".sb3");

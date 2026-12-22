@@ -349,7 +349,23 @@ class LearningService {
      * thi thử đều là bài học EXAM nên không tính.
      */
     int lessonsDone(UUID studentId, UUID centerId, PublishedCourses.Outline outline, boolean withCapstone) {
-        Set<UUID> done = doneActivities(studentId, centerId, outline.courseId());
+        return lessonsDone(doneActivities(studentId, centerId, outline.courseId()), outline, withCapstone);
+    }
+
+    /** Như trên cho nhiều em cùng một khoá: một câu SELECT, mỗi em có một mục (0 nếu chưa làm gì). */
+    Map<UUID, Integer> lessonsDone(java.util.Collection<UUID> studentIds, UUID centerId, PublishedCourses.Outline outline, boolean withCapstone) {
+        Map<UUID, Set<UUID>> done = new java.util.HashMap<>();
+        if (!studentIds.isEmpty()) {
+            jdbc.sql("SELECT student_id, activity_id FROM activity_progress WHERE student_id IN (:students) AND center_id = :center AND course_id = :course")
+                    .param("students", studentIds).param("center", centerId).param("course", outline.courseId())
+                    .query((rs, i) -> done.computeIfAbsent(rs.getObject("student_id", UUID.class), id -> new HashSet<>()).add(rs.getObject("activity_id", UUID.class))).list();
+        }
+        Map<UUID, Integer> out = new java.util.HashMap<>();
+        studentIds.forEach(id -> out.put(id, lessonsDone(done.getOrDefault(id, Set.of()), outline, withCapstone)));
+        return out;
+    }
+
+    private static int lessonsDone(Set<UUID> done, PublishedCourses.Outline outline, boolean withCapstone) {
         int count = 0;
         for (PublishedCourses.ModuleOutline module : outline.modules()) {
             for (PublishedCourses.LessonOutline lesson : module.lessons()) {

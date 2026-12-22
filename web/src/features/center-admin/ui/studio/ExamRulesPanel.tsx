@@ -267,7 +267,7 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
   );
 }
 
-type CertificateRule = { examOnly?: boolean; hasProject?: boolean };
+type CertificateRule = components['schemas']['CertificateRule'];
 
 /**
  * Điều kiện cấp chứng chỉ của KHOÁ (V153), đặt cạnh đề chứng chỉ: khoá có dự án tốt nghiệp thì luôn đòi thi đạt và dự án được duyệt; khoá không có thì phải tick "chỉ cần thi đạt" mới xuất bản

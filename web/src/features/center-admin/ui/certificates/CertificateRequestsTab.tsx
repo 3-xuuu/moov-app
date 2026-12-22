@@ -45,7 +45,7 @@ export function CertificateRequestsTab() {
         ) : (
           <ul className="flex flex-col gap-4">
             {(list.data?.items ?? []).map((item) => (
-              <RequestCard key={`${item.id}:${item.holderName}`} item={item} />
+              <RequestCard key={item.id} item={item} />
             ))}
           </ul>
         )}

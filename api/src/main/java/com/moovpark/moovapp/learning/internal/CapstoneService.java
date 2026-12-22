@@ -24,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -86,20 +87,16 @@ class CapstoneService implements Capstones {
     @Override
     @Transactional
     public CapstoneSubmission submit(UUID studentId, UUID centerId, UUID courseId, UUID lessonId, UUID activityId, String activityType, String description, int projectVersion, String fingerprint) {
-        String text = description == null ? "" : description.strip();
-        if (text.length() < MIN_DESCRIPTION || text.length() > MAX_DESCRIPTION) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "CAPSTONE_DESCRIPTION_INVALID", "Mô tả dự án từ " + MIN_DESCRIPTION + " đến " + MAX_DESCRIPTION + " ký tự.");
-        }
-        // Hạn mức tính SAU khi kiểm mô tả: mô tả sai không đốt lượt nộp trong giờ.
-        limiter.check(RateLimiter.key("capstone-submit:student", studentId.toString()), settings.getInt("capstone.submits_per_hour"), Duration.ofHours(1));
-        Instant now = Instant.now();
+        String text = description(description);
+        // Giờ của DB (đầu giao dịch), cùng giờ ghi vào submitted_at: hạn đúng bằng giờ nộp cộng số ngày làm việc.
+        Instant now = jdbc.sql("SELECT now()").query((rs, i) -> rs.getObject(1, OffsetDateTime.class).toInstant()).single();
         Instant due = WorkingDays.add(now, settings.getInt("capstone.working_days"), ZONE);
         // Dòng khoá FOR UPDATE: hai lần nộp song song của một em đi lần lượt.
         Optional<Row> existing = jdbc.sql("SELECT " + COLUMNS + " FROM capstone_submissions WHERE student_id = :student AND center_id = :center AND course_id = :course FOR UPDATE")
                 .param("student", studentId).param("center", centerId).param("course", courseId).query(this::row).optional();
         if (existing.isEmpty()) {
             if (lessonsNeeded(studentId, centerId, courseId) > 0) {
-                throw new ApiException(HttpStatus.CONFLICT, "CAPSTONE_LOCKED", "Học thêm vài bài nữa rồi mới nộp được dự án tốt nghiệp.");
+                throw locked();
             }
             int inserted = jdbc.sql("""
                             INSERT INTO capstone_submissions (student_id, center_id, course_id, lesson_id, activity_id, activity_type, description, project_version, due_at)
@@ -112,7 +109,7 @@ class CapstoneService implements Capstones {
                 throw new ApiException(HttpStatus.CONFLICT, "CAPSTONE_BUSY", "Dự án đang được nộp ở một cửa sổ khác. Thử lại sau giây lát.");
             }
         } else if ("APPROVED".equals(existing.get().status())) {
-            throw new ApiException(HttpStatus.CONFLICT, "CAPSTONE_APPROVED", "Dự án tốt nghiệp của bạn đã được duyệt.");
+            throw approvedAlready();
         } else if ("REVISION".equals(existing.get().status())) {
             jdbc.sql("""
                             UPDATE capstone_submissions SET status = 'SUBMITTED', revision = revision + 1, description = :description, project_version = :version, lesson_id = :lesson, activity_id = :activity,
@@ -191,6 +188,48 @@ class CapstoneService implements Capstones {
         return published.outline(centerId, courseId).map(PublishedCourses.Outline::title).orElse("");
     }
 
+    @Override
+    public void checkSubmit(UUID studentId, UUID centerId, UUID courseId, String description) {
+        description(description);
+        Optional<CapstoneSubmission> existing = find(studentId, centerId, courseId);
+        if (existing.filter(s -> "APPROVED".equals(s.status())).isPresent()) {
+            throw approvedAlready();
+        }
+        if (existing.isEmpty() && lessonsNeeded(studentId, centerId, courseId) > 0) {
+            throw locked();
+        }
+        // Hạn mức tính SAU các kiểm tra trên: lượt bị từ chối vì mô tả hay trạng thái không đốt lượt nộp trong giờ.
+        limiter.check(RateLimiter.key("capstone-submit:student", studentId.toString()), settings.getInt("capstone.submits_per_hour"), Duration.ofHours(1));
+    }
+
+    private static String description(String description) {
+        String text = description == null ? "" : description.strip();
+        if (text.length() < MIN_DESCRIPTION || text.length() > MAX_DESCRIPTION) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "CAPSTONE_DESCRIPTION_INVALID", "Mô tả dự án từ " + MIN_DESCRIPTION + " đến " + MAX_DESCRIPTION + " ký tự.");
+        }
+        return text;
+    }
+
+    private static ApiException approvedAlready() {
+        return new ApiException(HttpStatus.CONFLICT, "CAPSTONE_APPROVED", "Dự án tốt nghiệp của bạn đã được duyệt.");
+    }
+
+    private static ApiException locked() {
+        return new ApiException(HttpStatus.CONFLICT, "CAPSTONE_LOCKED", "Học thêm vài bài nữa rồi mới nộp được dự án tốt nghiệp.");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, CapstoneSubmission> findAll(Collection<UUID> studentIds, UUID centerId, UUID courseId) {
+        Map<UUID, CapstoneSubmission> out = new HashMap<>();
+        if (!studentIds.isEmpty()) {
+            jdbc.sql("SELECT " + COLUMNS + " FROM capstone_submissions WHERE center_id = :center AND course_id = :course AND student_id IN (:students)")
+                    .param("center", centerId).param("course", courseId).param("students", studentIds).query(this::row).list()
+                    .forEach(row -> out.put(row.studentId(), submission(row)));
+        }
+        return out;
+    }
+
     /** Hàng chờ của trung tâm: {@code status} PENDING (chờ chấm, hạn gần nhất trước), GRADED (đã chấm, mới nhất trước) hoặc ALL. Hai câu SELECT cố định và một câu thẻ học sinh. */
     @Transactional(readOnly = true)
     PageResponse<CapstoneQueueItem> list(UUID centerId, String status, int page, int size) {
@@ -234,8 +273,11 @@ class CapstoneService implements Capstones {
                 .param("status", approve ? "APPROVED" : "REVISION").param("staff", staffId).param("scores", write(clean)).param("comment", note).param("id", id).update();
         audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, approve ? "capstone.approve" : "capstone.revision", "capstone_submission", id.toString(),
                 Map.of("revision", row.revision(), "total", clean.values().stream().mapToInt(Integer::intValue).sum()));
-        notices.tell(row.studentId(), centerId, row.courseId(), title(centerId, row.courseId()), approve ? InAppNotifications.Kind.CAPSTONE_APPROVED : InAppNotifications.Kind.CAPSTONE_RETURNED,
-                "capstone:" + id + ":" + row.revision() + ":" + (approve ? "approved" : "returned"), true);
+        // Chỉ báo khi kết quả ĐỔI (chấm lại cùng kết quả thì thôi); duyệt, trả, rồi duyệt lại cùng một lần nộp vẫn phải báo lần cuối.
+        if (!(approve ? "APPROVED" : "REVISION").equals(row.status())) {
+            notices.tell(row.studentId(), centerId, row.courseId(), title(centerId, row.courseId()), approve ? InAppNotifications.Kind.CAPSTONE_APPROVED : InAppNotifications.Kind.CAPSTONE_RETURNED,
+                    "capstone:" + id + ":" + row.revision() + ":" + (approve ? "approved" : "returned") + ":" + System.currentTimeMillis(), true);
+        }
         if (approve) {
             events.publishEvent(new CourseResultChanged(row.studentId(), centerId, row.courseId()));
         }
@@ -247,6 +289,7 @@ class CapstoneService implements Capstones {
         Set<UUID> students = new HashSet<>();
         rows.forEach(row -> students.add(row.studentId()));
         Map<UUID, StudentCards.Card> nicknames = cards.cards(centerId, students);
+        int passTotal = settings.getInt("capstone.pass_total");
         Map<UUID, String> titles = new HashMap<>();
         // Số bài của em KHÁC trùng dấu vân tay (cùng trung tâm và khoá): MỘT câu SELECT cho cả trang, không theo từng dòng.
         Map<UUID, Integer> similar = new HashMap<>();
@@ -264,7 +307,7 @@ class CapstoneService implements Capstones {
             CapstoneSubmission s = submission(row);
             return new CapstoneQueueItem(row.id(), row.courseId(), course, row.lessonId(), row.activityId(), row.activityType(), row.studentId(), card == null ? null : card.nickname(), row.status(),
                     row.description(), row.projectVersion(), row.revision(), row.submittedAt(), row.dueAt(), "SUBMITTED".equals(row.status()) && now.isAfter(row.dueAt()), row.gradedAt(), s.scores(), s.total(),
-                    row.comment(), similar.getOrDefault(row.id(), 0), settings.getInt("capstone.pass_total"));
+                    row.comment(), similar.getOrDefault(row.id(), 0), passTotal);
         }).toList();
     }
 

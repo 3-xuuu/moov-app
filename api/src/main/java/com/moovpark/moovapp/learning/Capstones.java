@@ -39,6 +39,17 @@ public interface Capstones {
     /** Bài nộp là của em nào, ở bài dự án nào: {@code workshop} dùng để mở dự án cho giáo viên. Rỗng nếu không thuộc trung tâm này. */
     Optional<SubmittedProject> submittedProject(UUID centerId, UUID submissionId);
 
+    /**
+     * Mọi điều kiện nộp kiểm được trước khi tốn việc chép file: mô tả, chưa duyệt, đã mở khoá, còn hạn mức. Gọi NGOÀI giao dịch để lượt hạn mức được giữ cả khi bước sau hỏng; {@link #submit}
+     * không tự tính hạn mức nên nơi nộp phải gọi hàm này trước.
+     *
+     * @throws com.moovpark.moovapp.shared.error.ApiException 400 {@code CAPSTONE_DESCRIPTION_INVALID}, 409 {@code CAPSTONE_APPROVED} hay {@code CAPSTONE_LOCKED}, 429 {@code RATE_LIMITED}
+     */
+    void checkSubmit(UUID studentId, UUID centerId, UUID courseId, String description);
+
+    /** Bài nộp của nhiều em ở một khoá, một câu SELECT; em chưa nộp không có trong map. */
+    java.util.Map<UUID, CapstoneSubmission> findAll(java.util.Collection<UUID> studentIds, UUID centerId, UUID courseId);
+
     /** Số bài chờ chấm chưa báo cho trung tâm, theo trung tâm; gọi là đánh dấu đã báo (trong giao dịch của người gọi). */
     java.util.Map<UUID, Integer> claimUnannounced();
 

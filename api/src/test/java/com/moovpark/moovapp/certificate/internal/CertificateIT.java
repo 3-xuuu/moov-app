@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.shared.crypto.TokenCodec;
+import com.moovpark.moovapp.testsupport.QueryCounter;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -441,6 +442,34 @@ class CertificateIT {
         assertThat(mails("family-progress")).isEqualTo(3);
         // Thư không mang tên bé hay lý do.
         assertThat(jdbc.queryForList("SELECT payload::text FROM email_outbox WHERE template = 'family-progress'", String.class)).noneMatch(p -> p.contains("Minh An") || p.contains("Ghi đủ"));
+    }
+
+    @Test
+    void theWaitingListCostsTheSameNumberOfQueriesForAnyNumberOfRequests() throws Exception {
+        request(anna);
+        requests("a", ownerA).andExpect(status().isOk()); // nạp bộ nhớ đệm trước để hai lần đếm giống điều kiện
+        int one = QueryCounter.count(() -> requests("a", ownerA).andExpect(status().isOk()));
+        for (int n = 2; n <= 4; n++) {
+            StudentFixtures.Browser other = students.login("student" + n + "@example.com", null);
+            enroll(other, centerA);
+            request(other);
+        }
+        assertThat(QueryCounter.count(() -> requests("a", ownerA).andExpect(jsonPath("$.total").value(4)).andExpect(jsonPath("$.items.length()").value(4)))).isEqualTo(one);
+    }
+
+    @Test
+    void anApprovedRequestIsNeverPulledBackIntoTheQueue() throws Exception {
+        approveCapstone();
+        takeExam(true);
+        // Lượt duyệt commit xen giữa lúc kiểm "chưa có chứng chỉ" và lúc ghi yêu cầu: dựng lại bằng một dòng đã duyệt mà chưa thấy chứng chỉ.
+        request(anna);
+        jdbc.update("UPDATE certificate_requests SET status = 'APPROVED', decided_at = now()");
+        claim("Nguyễn Minh An", false).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_EXISTS"));
+        assertThat(jdbc.queryForObject("SELECT status FROM certificate_requests", String.class)).isEqualTo("APPROVED");
+    }
+
+    private void request(StudentFixtures.Browser student) {
+        jdbc.update("INSERT INTO certificate_requests (student_id, center_id, course_id, holder_name, show_project) VALUES (?, ?, ?, 'Bé Thử', false)", student.studentId(), centerA, course);
     }
 
     private List<String> kinds() {
