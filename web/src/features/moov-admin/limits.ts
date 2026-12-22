@@ -172,6 +172,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'certificate.excellent_from', group: 'learning', kind: 'int', unit: 'percent' },
   { key: 'certificate.good_from', group: 'learning', kind: 'int', unit: 'percent' },
   { key: 'certificate.issues_per_hour', group: 'learning', kind: 'int', unit: 'perHour' },
+  { key: 'certificate.pdfs_per_hour', group: 'learning', kind: 'int', unit: 'perHour' },
   { key: 'certificate.verifies_per_minute', group: 'learning', kind: 'int', unit: 'perMinute' },
   { key: 'chest.module_energy', group: 'learning', kind: 'int' },
   { key: 'chest.week_days', group: 'learning', kind: 'int', unit: 'days' },

@@ -13,6 +13,9 @@
     }
   },
   "errors": {
+    "CERTIFICATE_IMAGE_TOO_LARGE": "Image too large: 2 MB and 4096 px per side at most.",
+    "CERTIFICATE_IMAGE_INVALID": "Only PNG or JPG images, at least 40 px on each side.",
+    "NAME_NOT_CONFIRMED": "Please confirm this is your child's real full name.",
     "generic": "Something went wrong. Please try again in a few minutes.",
     "NETWORK": "Could not connect. Check your network and try again.",
     "RATE_LIMITED": "Too many attempts. Please try again in a few minutes.",
@@ -325,7 +328,7 @@
     "CERTIFICATE_REVOKED": "This certificate has been revoked.",
     "CERTIFICATE_NOT_FOUND": "Certificate not found.",
     "HOLDER_NAME_INVALID": "The name must be 2 to 80 characters, with no links or phone numbers.",
-    "REASON_REQUIRED": "Give a reason for revoking, 3 to 500 characters.",
+    "REASON_REQUIRED": "Give a reason, 3 to 500 characters.",
     "PARENT_EMAIL_INVALID": "The parent email is not valid.",
     "PARENT_LOCALE_INVALID": "The email language must be Vietnamese or English.",
     "PARENT_EMAIL_IN_USE": "This email is already used for several students. Please use another parent email.",
@@ -2731,6 +2734,8 @@
         "submit": "Pay {amount} and upgrade"
       },
       "certificates": {
+        "confirm": "I confirm this is my child's real full name",
+        "oneWord": "This is a single word. A certificate should carry the full name.",
         "title": "Certificates",
         "lead": "Once your child passes the certificate exam and the graduation project is approved, enter the recipient's name to get a PDF certificate with a code anyone can verify.",
         "grades": {
@@ -2748,8 +2753,8 @@
           "APPROVED": "Graduation project: approved."
         },
         "ready": "Your child qualifies for the certificate, grade {grade}.",
-        "nameLabel": "Name printed on the certificate",
-        "nameHint": "Full name, or first name with the initial of the family name. Can be changed only once after issue. No phone numbers or links.",
+        "nameLabel": "Child's real full name",
+        "nameHint": "As on the birth certificate. You can correct it only once after issue. No phone numbers or links.",
         "showProject": "Allow the graduation project to appear on the public verification page",
         "claim": "Get the certificate",
         "download": "Download PDF",
@@ -3925,6 +3930,7 @@
           "working_days": "Working days to review a capstone"
         },
         "certificate": {
+          "pdfs_per_hour": "Certificate PDF downloads and previews per hour",
           "excellent_from": "Score for Excellent",
           "good_from": "Score for Good",
           "issues_per_hour": "Certificate claims per hour",
@@ -7126,8 +7132,46 @@
       "similar": "Looks the same as {n} other student(s)"
     },
     "certificates": {
-      "title": "Issued certificates",
-      "subtitle": "Certificates parents received at this center. Revoke when issued by mistake: the verification page shows \"revoked\" and the PDF can no longer be downloaded. They are not reissued automatically.",
+      "template": {
+        "note": "Applies to certificates issued after saving; issued ones do not change. The QR code, number, child name, course name and date are always printed.",
+        "texts": "Wording",
+        "titleEn": "English title",
+        "titleVi": "Vietnamese title",
+        "statementEn": "English statement",
+        "statementVi": "Vietnamese statement",
+        "blankDefault": "Leave blank to use the default wording.",
+        "colors": "Colours",
+        "primaryColor": "Main colour (name, course, outer frame)",
+        "accentColor": "Accent colour (grade, inner frame)",
+        "defaultColor": "Use default colour",
+        "lightColor": "This colour is pale and hard to read in print.",
+        "show": "Show",
+        "showLogo": "Centre logo",
+        "noLogo": "No logo yet: upload one under Branding.",
+        "showScore": "Score",
+        "signer": "Signatory",
+        "signerName": "Signatory name",
+        "signerTitle": "Job title",
+        "signature": "Signature image",
+        "stamp": "Stamp",
+        "imageHint": "Uploading or removing applies at once, without Save design. A transparent PNG looks best, 2 MB at most.",
+        "uploaded": "Uploaded",
+        "missing": "None",
+        "remove": "Remove image",
+        "preview": "Preview PDF",
+        "save": "Save design",
+        "saved": "Design saved."
+      },
+      "renameSave": "Save new name",
+      "renameReason": "Reason",
+      "renameName": "New full name",
+      "rename": "Correct name",
+      "tabs": {
+        "issued": "Issued",
+        "template": "Certificate design"
+      },
+      "title": "Certificates",
+      "subtitle": "Certificates parents have received and how your centre prints them. Revoke one issued by mistake: the verification page shows \"revoked\" and the PDF can no longer be downloaded.",
       "empty": "No certificates yet.",
       "grades": {
         "PASS": "Pass",

@@ -51,6 +51,8 @@ class CertificateIT {
     private static final String APP = "{\"prompt\":[" + TEXT + "],\"design\":" + DESIGN + ",\"blocks\":[],\"rubric\":{\"requiredComponents\":[\"Button\"],\"requiredEvents\":[],\"minBlocks\":0},"
             + "\"imageMediaIds\":[],\"audioMediaIds\":[],\"explanation\":\"x\"}";
 
+    @Autowired
+    com.moovpark.moovapp.shared.crypto.PiiCipher pii;
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
@@ -184,7 +186,64 @@ class CertificateIT {
         mvc.perform(MockMvcRequestBuilders.patch("/api/student/parent/certificates/" + id).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(bea.cookies()).cookie(unlocked(bea))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"showProject\":true}")).andExpect(status().isNotFound());
         mvc.perform(post("/api/student/parent/certificates/" + course).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(bea.cookies()).cookie(unlocked(bea))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"holderName\":\"Bé Bea\",\"showProject\":false}")).andExpect(status().isNotFound());
+                .contentType(MediaType.APPLICATION_JSON).content("{\"holderName\":\"Bé Bea\",\"showProject\":false,\"nameConfirmed\":true}")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theParentSeesTheChildsRealNamePrefilledAndMustConfirmIt() throws Exception {
+        jdbc.update("UPDATE students SET display_name_enc = ? WHERE id = ?", pii.encrypt("students.display_name", "Trần Bảo An"), anna.studentId());
+        approveCapstone();
+        takeExam(true);
+        parentList().andExpect(jsonPath("$[0].suggestedName").value("Trần Bảo An"));
+        mvc.perform(post("/api/student/parent/certificates/" + course).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies()).cookie(unlocked(anna))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"holderName\":\"Trần Bảo An\",\"showProject\":false}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("NAME_NOT_CONFIRMED"));
+        claim("Trần Bảo An", false).andExpect(status().isCreated());
+        parentList().andExpect(jsonPath("$[0].suggestedName").doesNotExist());
+    }
+
+    @Test
+    void theOwnerCorrectsTheNameAndTheLogNeverHoldsIt() throws Exception {
+        approveCapstone();
+        takeExam(true);
+        UUID id = UUID.fromString(body(claim("Nguyễn Minh An", false).andExpect(status().isCreated())).get("id").asText());
+        rename("b", ownerB, id, "Kẻ Lạ Mặt", "thử sửa").andExpect(status().isNotFound());
+        rename("a", ownerA, id, "x@y.com", "sai").andExpect(status().isBadRequest());
+        rename("a", ownerA, id, "Nguyễn Minh Ân", "").andExpect(status().isBadRequest());
+        rename("a", ownerA, id, "Nguyễn Minh Ân", "phụ huynh báo sai dấu").andExpect(status().isOk()).andExpect(jsonPath("$.holderName").value("Nguyễn Minh Ân"));
+        // Không tính vào lượt tự sửa của phụ huynh.
+        parentList().andExpect(jsonPath("$[0].certificate.holderName").value("Nguyễn Minh Ân")).andExpect(jsonPath("$[0].certificate.nameEditable").value(true));
+        assertThat(jdbc.queryForObject("SELECT payload::text FROM audit_log WHERE action = 'certificate.rename'", String.class)).contains("phụ huynh báo sai dấu").doesNotContain("Nguyễn");
+        revoke("a", ownerA, id, "cấp nhầm").andExpect(status().isOk());
+        rename("a", ownerA, id, "Nguyễn Minh An", "đổi lại").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_REVOKED"));
+    }
+
+    @Test
+    void theTemplateIsCopiedWhenIssuedAndBelongsToOneCentre() throws Exception {
+        template("a", ownerA).andExpect(status().isOk()).andExpect(jsonPath("$.hasSignature").value(false)).andExpect(jsonPath("$.showLogo").value(false));
+        saveTemplate("a", ownerA, "BẰNG KHEN", "#AA0000").andExpect(status().isOk()).andExpect(jsonPath("$.titleVi").value("BẰNG KHEN")).andExpect(jsonPath("$.primaryColor").value("#aa0000"));
+        saveTemplate("a", ownerA, "x", "red").andExpect(status().isBadRequest());
+        upload("a", ownerA, "signature", png()).andExpect(status().isOk()).andExpect(jsonPath("$.hasSignature").value(true));
+        upload("a", ownerA, "stamp", "không phải ảnh".getBytes()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CERTIFICATE_IMAGE_INVALID"));
+        upload("a", ownerA, "other", png()).andExpect(status().isNotFound());
+        byte[] preview = mvc.perform(post("/api/admin/certificates/template/preview").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA)
+                .contentType(MediaType.APPLICATION_JSON).content(templateBody("Xem thử", "#003366"))).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        assertThat(new String(preview, 0, 4)).isEqualTo("%PDF");
+
+        // Trung tâm B không thấy mẫu của A, và chủ A không đụng được qua host của B.
+        template("b", ownerB).andExpect(status().isOk()).andExpect(jsonPath("$.titleVi").doesNotExist()).andExpect(jsonPath("$.hasSignature").value(false));
+        template("b", ownerA).andExpect(status().isForbidden());
+        saveTemplate("b", ownerA, "Chiếm", "#000000").andExpect(status().isForbidden());
+
+        approveCapstone();
+        takeExam(true);
+        UUID id = UUID.fromString(body(claim("Nguyễn Minh An", false).andExpect(status().isCreated())).get("id").asText());
+        saveTemplate("a", ownerA, "MẪU MỚI", "#00AA00").andExpect(status().isOk());
+        mvc.perform(MockMvcRequestBuilders.delete("/api/admin/certificates/template/images/signature").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hasSignature").value(false));
+        assertThat(jdbc.queryForObject("SELECT template ->> 'titleVi' FROM certificates WHERE id = ?", String.class, id)).isEqualTo("BẰNG KHEN");
+        assertThat(jdbc.queryForObject("SELECT template ->> 'signatureKey' FROM certificates WHERE id = ?", String.class, id)).startsWith("certificates/" + centerA + "/signature-");
+        mvc.perform(get("/api/student/parent/certificates/" + id + "/pdf").header("X-Forwarded-Host", host("a")).cookie(anna.cookies()).cookie(unlocked(anna))).andExpect(status().isOk());
     }
 
     // ── Trợ giúp ──────────────────────────────────────────────────────────────
@@ -215,12 +274,46 @@ class CertificateIT {
 
     private ResultActions claim(String name, boolean showProject) throws Exception {
         return mvc.perform(post("/api/student/parent/certificates/" + course).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies()).cookie(unlocked(anna))
-                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("holderName", name, "showProject", showProject))));
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("holderName", name, "showProject", showProject, "nameConfirmed", true))));
     }
 
     private ResultActions patch(UUID id, String body) throws Exception {
         return mvc.perform(MockMvcRequestBuilders.patch("/api/student/parent/certificates/" + id).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
                 .cookie(unlocked(anna)).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    private ResultActions rename(String suffix, Cookie owner, UUID id, String name, String reason) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.patch("/api/admin/certificates/" + id + "/name").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(owner)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("holderName", name, "reason", reason))));
+    }
+
+    private ResultActions template(String suffix, Cookie owner) throws Exception {
+        return mvc.perform(get("/api/admin/certificates/template").header("X-Forwarded-Host", host(suffix)).cookie(owner));
+    }
+
+    private String templateBody(String titleVi, String color) throws Exception {
+        return json.writeValueAsString(Map.of("titleVi", titleVi, "primaryColor", color, "showLogo", true, "showScore", false, "signerName", "Lê Thị Hoa", "signerTitle", "Giám đốc"));
+    }
+
+    private ResultActions saveTemplate(String suffix, Cookie owner, String titleVi, String color) throws Exception {
+        return mvc.perform(put("/api/admin/certificates/template").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(owner).contentType(MediaType.APPLICATION_JSON)
+                .content(templateBody(titleVi, color)));
+    }
+
+    private ResultActions upload(String suffix, Cookie owner, String slot, byte[] file) throws Exception {
+        return mvc.perform(MockMvcRequestBuilders.multipart(org.springframework.http.HttpMethod.PUT, "/api/admin/certificates/template/images/" + slot)
+                .file(new org.springframework.mock.web.MockMultipartFile("file", "a.png", "image/png", file)).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(owner));
+    }
+
+    private static byte[] png() throws Exception {
+        java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(200, 80, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var g = image.createGraphics();
+        g.setColor(java.awt.Color.BLUE);
+        g.fillOval(10, 10, 180, 60);
+        g.dispose();
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "png", out);
+        return out.toByteArray();
     }
 
     private ResultActions revoke(String suffix, Cookie owner, UUID id, String reason) throws Exception {

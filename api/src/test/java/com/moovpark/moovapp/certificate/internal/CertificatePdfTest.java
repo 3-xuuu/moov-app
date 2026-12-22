@@ -23,10 +23,32 @@ class CertificatePdfTest {
         byte[] odd = CertificatePdf.render(new CertificatePdf.Content("Trần Văn " + "Rất Dài ".repeat(12) + "😀 日本", "Khoá " + "học ".repeat(40), "Trung tâm 😀 " + "x".repeat(200), "GOOD", 100,
                 Instant.parse("2026-12-10T05:00:00Z"), "MP-ABCD-EFGH-JKMN"), URL);
         assertThat(odd.length).isGreaterThan(5_000);
+        // Mẫu đầy đủ: logo, chữ ký, con dấu, màu riêng, chữ dài.
+        CertificateTemplate template = new CertificateTemplate("CERTIFICATE OF EXCELLENCE FOR YOUNG PROGRAMMERS", "GIẤY CHỨNG NHẬN HOÀN THÀNH KHOÁ HỌC LẬP TRÌNH", "has proudly completed the course",
+                "đã hoàn thành xuất sắc khoá học", "#7a1f5c", "#1f7a6d", true, false, "Nguyễn Thị Minh Phương", "Giám đốc trung tâm", null, null, null);
+        CertificatePdf.Images images = new CertificatePdf.Images(dot(java.awt.Color.ORANGE, 200, 200), dot(java.awt.Color.BLUE, 300, 90), dot(new java.awt.Color(200, 0, 0, 120), 160, 160));
+        byte[] custom = CertificatePdf.render(new CertificatePdf.Content("Nguyễn Hoàng Phương Quỳnh Anh", "Lập trình Scratch cho bé: kể chuyện và làm trò chơi", "Trung tâm Anh ngữ và Lập trình Ong Vàng Đà Nẵng",
+                "EXCELLENT", 96, Instant.parse("2026-12-10T05:00:00Z"), "MP-ABCD-EFGH-JKMN"), URL, template, images);
+        assertThat(custom.length).isGreaterThan(5_000);
+        String sample = System.getenv("CERTIFICATE_TEMPLATE_SAMPLE_OUT");
+        if (sample != null) {
+            Files.write(Path.of(sample), custom);
+        }
         String out = System.getenv("CERTIFICATE_SAMPLE_OUT");
         if (out != null) {
             Files.write(Path.of(out), CertificatePdf.render(new CertificatePdf.Content("Nguyễn Thị Ngọc Ánh", "Sân khấu Khối: lập trình bằng khối", "Future Education", "EXCELLENT", 92,
                     Instant.parse("2026-12-10T05:00:00Z"), "MP-ABCD-EFGH-JKMN"), URL));
         }
+    }
+
+    private static byte[] dot(java.awt.Color color, int width, int height) throws Exception {
+        java.awt.image.BufferedImage image = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        var g = image.createGraphics();
+        g.setColor(color);
+        g.fillOval(4, 4, width - 8, height - 8);
+        g.dispose();
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "png", out);
+        return out.toByteArray();
     }
 }

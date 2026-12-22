@@ -13,6 +13,9 @@
     }
   },
   "errors": {
+    "CERTIFICATE_IMAGE_TOO_LARGE": "Ảnh quá lớn: tối đa 2 MB và 4096 px mỗi cạnh.",
+    "CERTIFICATE_IMAGE_INVALID": "Chỉ nhận ảnh PNG hoặc JPG, mỗi cạnh từ 40 px.",
+    "NAME_NOT_CONFIRMED": "Hãy xác nhận đây là họ và tên thật của bé.",
     "generic": "Có lỗi xảy ra. Hãy thử lại sau ít phút.",
     "NETWORK": "Không kết nối được. Kiểm tra mạng rồi thử lại.",
     "RATE_LIMITED": "Bạn thao tác quá nhiều lần. Hãy thử lại sau ít phút.",
@@ -325,7 +328,7 @@
     "CERTIFICATE_REVOKED": "Chứng chỉ này đã bị thu hồi.",
     "CERTIFICATE_NOT_FOUND": "Không tìm thấy chứng chỉ.",
     "HOLDER_NAME_INVALID": "Tên trên chứng chỉ từ 2 đến 80 ký tự, không chứa liên kết hay số điện thoại.",
-    "REASON_REQUIRED": "Ghi lý do thu hồi, từ 3 đến 500 ký tự.",
+    "REASON_REQUIRED": "Ghi lý do, từ 3 đến 500 ký tự.",
     "PARENT_EMAIL_INVALID": "Email của phụ huynh không hợp lệ.",
     "PARENT_LOCALE_INVALID": "Ngôn ngữ nhận thư chỉ là tiếng Việt hoặc tiếng Anh.",
     "PARENT_EMAIL_IN_USE": "Email này đã được dùng cho nhiều học sinh. Hãy dùng email khác của phụ huynh.",
@@ -2731,6 +2734,8 @@
         "submit": "Trả {amount} và nâng cấp"
       },
       "certificates": {
+        "confirm": "Tôi xác nhận đây là họ và tên thật của bé",
+        "oneWord": "Tên mới có một chữ. Chứng chỉ nên ghi đầy đủ họ và tên.",
         "title": "Chứng chỉ",
         "lead": "Khi bé thi chứng chỉ đạt và dự án tốt nghiệp được duyệt, bạn nhập tên người nhận để nhận chứng chỉ PDF, có mã để ai cũng tra được.",
         "grades": {
@@ -2748,8 +2753,8 @@
           "APPROVED": "Dự án tốt nghiệp: đã được duyệt."
         },
         "ready": "Bé đã đủ điều kiện nhận chứng chỉ, xếp loại {grade}.",
-        "nameLabel": "Tên in trên chứng chỉ",
-        "nameHint": "Họ tên đầy đủ, hoặc tên kèm chữ cái đầu của họ. Chỉ sửa được một lần sau khi cấp. Không nhập số điện thoại hay liên kết.",
+        "nameLabel": "Họ và tên thật của bé",
+        "nameHint": "Đúng như giấy khai sinh. Sau khi cấp chỉ tự sửa được một lần. Không nhập số điện thoại hay liên kết.",
         "showProject": "Cho phép hiện dự án tốt nghiệp ở trang xác thực công khai",
         "claim": "Nhận chứng chỉ",
         "download": "Tải PDF",
@@ -3925,6 +3930,7 @@
           "working_days": "Số ngày làm việc để duyệt dự án tốt nghiệp"
         },
         "certificate": {
+          "pdfs_per_hour": "Số lần tải hay xem thử PDF chứng chỉ mỗi giờ",
           "excellent_from": "Điểm từ mức Xuất sắc",
           "good_from": "Điểm từ mức Giỏi",
           "issues_per_hour": "Số lần phụ huynh nhận chứng chỉ mỗi giờ",
@@ -7126,8 +7132,46 @@
       "similar": "Nghi trùng với {n} bài của em khác"
     },
     "certificates": {
-      "title": "Chứng chỉ đã cấp",
-      "subtitle": "Chứng chỉ phụ huynh đã nhận ở trung tâm. Thu hồi khi cấp nhầm: trang xác thực hiện \"đã thu hồi\" và PDF không tải được nữa. Không cấp lại tự động.",
+      "template": {
+        "note": "Áp dụng cho chứng chỉ cấp sau khi lưu; chứng chỉ đã cấp giữ nguyên. Mã QR, mã số, tên bé, tên khoá và ngày cấp luôn được in.",
+        "texts": "Chữ trên chứng chỉ",
+        "titleEn": "Tiêu đề tiếng Anh",
+        "titleVi": "Tiêu đề tiếng Việt",
+        "statementEn": "Lời chứng nhận tiếng Anh",
+        "statementVi": "Lời chứng nhận tiếng Việt",
+        "blankDefault": "Để trống là dùng chữ mặc định.",
+        "colors": "Màu sắc",
+        "primaryColor": "Màu chính (tên, khoá, khung ngoài)",
+        "accentColor": "Màu nhấn (xếp loại, khung trong)",
+        "defaultColor": "Dùng màu mặc định",
+        "lightColor": "Màu này nhạt, in ra khó đọc.",
+        "show": "Hiển thị",
+        "showLogo": "Logo trung tâm",
+        "noLogo": "Chưa có logo: tải lên ở mục Thương hiệu.",
+        "showScore": "Điểm số",
+        "signer": "Người ký",
+        "signerName": "Họ tên người ký",
+        "signerTitle": "Chức danh",
+        "signature": "Ảnh chữ ký",
+        "stamp": "Con dấu",
+        "imageHint": "Tải lên hay gỡ là áp dụng ngay, không cần bấm Lưu mẫu. PNG nền trong là đẹp nhất, tối đa 2 MB.",
+        "uploaded": "Đã tải lên",
+        "missing": "Chưa có",
+        "remove": "Gỡ ảnh",
+        "preview": "Xem thử PDF",
+        "save": "Lưu mẫu",
+        "saved": "Đã lưu mẫu."
+      },
+      "renameSave": "Lưu tên mới",
+      "renameReason": "Lý do sửa",
+      "renameName": "Họ và tên mới",
+      "rename": "Sửa tên",
+      "tabs": {
+        "issued": "Đã cấp",
+        "template": "Mẫu chứng chỉ"
+      },
+      "title": "Chứng chỉ",
+      "subtitle": "Chứng chỉ phụ huynh đã nhận và mẫu in của trung tâm. Thu hồi khi cấp nhầm: trang xác thực hiện \"đã thu hồi\" và PDF không tải được nữa.",
       "empty": "Chưa có chứng chỉ nào.",
       "grades": {
         "PASS": "Đạt",

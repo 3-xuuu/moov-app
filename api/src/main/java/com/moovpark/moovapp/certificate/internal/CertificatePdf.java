@@ -11,8 +11,12 @@ import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
+import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 import org.springframework.core.io.ClassPathResource;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,6 +35,12 @@ final class CertificatePdf {
     record Content(String holderName, String courseTitle, String centerName, String grade, int score, Instant issuedAt, String publicCode) {
     }
 
+    /** Ảnh đã tải từ storage; null là không in ô đó. */
+    record Images(byte[] logo, byte[] signature, byte[] stamp) {
+        static final Images NONE = new Images(null, null, null);
+    }
+
+    private static final float MIN_SIZE = 8;
     private static final String FONT_REGULAR = "fonts/BeVietnamPro-Regular.ttf";
     private static final String FONT_BOLD = "fonts/BeVietnamPro-Bold.ttf";
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -45,6 +55,13 @@ final class CertificatePdf {
 
     /** @param verifyUrl địa chỉ đầy đủ của trang xác thực của chứng chỉ này (đưa vào QR) */
     static byte[] render(Content content, String verifyUrl) {
+        return render(content, verifyUrl, CertificateTemplate.DEFAULT, Images.NONE);
+    }
+
+    static byte[] render(Content content, String verifyUrl, CertificateTemplate template, Images images) {
+        float[] primary = rgb(template.primaryColor(), 0.07f, 0.13f, 0.30f);
+        float[] border = rgb(template.accentColor(), 0.98f, 0.60f, 0.10f);
+        float[] gradeColor = rgb(template.accentColor(), 0.85f, 0.45f, 0.05f);
         try (PDDocument document = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             PDRectangle size = new PDRectangle(PDRectangle.A4.getHeight(), PDRectangle.A4.getWidth());
             PDPage page = new PDPage(size);
@@ -55,40 +72,49 @@ final class CertificatePdf {
             float h = size.getHeight();
             try (PDPageContentStream cs = new PDPageContentStream(document, page)) {
                 // Khung đôi viền navy và cam.
-                cs.setStrokingColor(0.07f, 0.13f, 0.30f);
+                cs.setStrokingColor(primary[0], primary[1], primary[2]);
                 cs.setLineWidth(3f);
                 cs.addRect(24, 24, w - 48, h - 48);
                 cs.stroke();
-                cs.setStrokingColor(0.98f, 0.60f, 0.10f);
+                cs.setStrokingColor(border[0], border[1], border[2]);
                 cs.setLineWidth(1f);
                 cs.addRect(32, 32, w - 64, h - 64);
                 cs.stroke();
 
-                center(cs, bold, 30, w, h - 96, "CERTIFICATE OF ACHIEVEMENT", 0.07f, 0.13f, 0.30f);
-                center(cs, regular, 18, w, h - 124, "CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC", 0.35f, 0.35f, 0.35f);
+                if (images.logo() != null) {
+                    image(document, cs, images.logo(), 52, h - 116, 80, 64);
+                }
+                // Chừa hai bên cho logo: tiêu đề trung tâm tự đặt có thể dài.
+                title(cs, bold, 30, w, h - 96, orDefault(template.titleEn(), "CERTIFICATE OF ACHIEVEMENT"), primary);
+                title(cs, regular, 18, w, h - 124, orDefault(template.titleVi(), "CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC"), new float[]{0.35f, 0.35f, 0.35f});
                 center(cs, regular, 13, w, h - 168, "This is to certify that / Chứng nhận", 0.35f, 0.35f, 0.35f);
 
                 String name = clean(bold, content.holderName());
                 float nameSize = fitSize(bold, name, 40f, w - 160);
                 name = fit(bold, nameSize, name, w - 160);
-                center(cs, bold, nameSize, w, h - 220, name, 0.07f, 0.13f, 0.30f);
+                center(cs, bold, nameSize, w, h - 220, name, primary[0], primary[1], primary[2]);
                 cs.setStrokingColor(0.8f, 0.8f, 0.8f);
                 cs.setLineWidth(0.8f);
                 cs.moveTo(w / 2 - 190, h - 232);
                 cs.lineTo(w / 2 + 190, h - 232);
                 cs.stroke();
 
-                center(cs, regular, 13, w, h - 262, "has completed the course / đã hoàn thành khoá học", 0.35f, 0.35f, 0.35f);
+                statement(cs, regular, w, h - 262, orDefault(template.statementEn(), "has completed the course"), orDefault(template.statementVi(), "đã hoàn thành khoá học"));
                 String course = clean(bold, content.courseTitle());
                 float courseSize = fitSize(bold, course, 24f, w - 160);
                 course = fit(bold, courseSize, course, w - 160);
-                center(cs, bold, courseSize, w, h - 298, course, 0.07f, 0.13f, 0.30f);
+                center(cs, bold, courseSize, w, h - 298, course, primary[0], primary[1], primary[2]);
 
                 String[] grade = GRADES.getOrDefault(content.grade(), GRADES.get("PASS"));
-                center(cs, bold, 18, w, h - 340, grade[0] + " / " + grade[1] + "  ·  " + content.score() + "/100", 0.85f, 0.45f, 0.05f);
+                center(cs, bold, 18, w, h - 340, grade[0] + " / " + grade[1] + (template.showScore() ? "  ·  " + content.score() + "/100" : ""), gradeColor[0], gradeColor[1], gradeColor[2]);
+                boolean signed = signature(document, cs, regular, bold, template, images);
 
                 text(cs, regular, 11, 64, 96, "Ngày cấp / Issued: " + DATE.format(content.issuedAt().atZone(ZONE)), 0.25f);
-                text(cs, regular, 11, 64, 78, "Đơn vị cấp / Issued by: " + fit(regular, 11, content.centerName(), 360), 0.25f);
+                // Có khối người ký thì cả dòng (nhãn lẫn tên) phải dừng trước nó: thu nhỏ rồi mới cắt.
+                String issuer = "Đơn vị cấp / Issued by: " + content.centerName();
+                float issuerWidth = signed ? 340 : 500;
+                float issuerSize = Math.max(MIN_SIZE, fitSize(regular, issuer, 11, issuerWidth));
+                text(cs, regular, issuerSize, 64, 78, fit(regular, issuerSize, issuer, issuerWidth), 0.25f);
                 text(cs, bold, 11, 64, 56, "Mã / Code: " + content.publicCode(), 0.1f);
 
                 float qr = 96;
@@ -101,6 +127,77 @@ final class CertificatePdf {
         } catch (IOException e) {
             throw new IllegalStateException("Không dựng được chứng chỉ PDF", e);
         }
+    }
+
+    /** Ô người ký, giữa khối chữ bên trái và QR: ảnh chữ ký, vạch, tên, chức danh; con dấu đè lên. Trả false khi mẫu không có gì để in ở đó. */
+    private static boolean signature(PDDocument document, PDPageContentStream cs, PDType0Font regular, PDType0Font bold, CertificateTemplate template, Images images) throws IOException {
+        if (images.signature() == null && images.stamp() == null && template.signerName() == null && template.signerTitle() == null) {
+            return false;
+        }
+        float middle = 500;
+        if (images.signature() != null) {
+            image(document, cs, images.signature(), middle - 75, 92, 150, 50);
+        }
+        cs.setStrokingColor(0.8f, 0.8f, 0.8f);
+        cs.setLineWidth(0.8f);
+        cs.moveTo(middle - 85, 88);
+        cs.lineTo(middle + 85, 88);
+        cs.stroke();
+        if (template.signerName() != null) {
+            String name = fit(bold, 11, template.signerName(), 170);
+            text(cs, bold, 11, middle - width(bold, 11, name) / 2, 72, name, 0.1f);
+        }
+        if (template.signerTitle() != null) {
+            String title = fit(regular, 9, template.signerTitle(), 170);
+            text(cs, regular, 9, middle - width(regular, 9, title) / 2, 58, title, 0.3f);
+        }
+        if (images.stamp() != null) {
+            image(document, cs, images.stamp(), middle + 28, 70, 84, 84);
+        }
+        return true;
+    }
+
+    /** Vẽ ảnh vừa khít trong ô, giữ tỉ lệ, canh giữa; nền trong của PNG được giữ. */
+    private static void image(PDDocument document, PDPageContentStream cs, byte[] bytes, float x, float y, float boxWidth, float boxHeight) throws IOException {
+        BufferedImage source = ImageIO.read(new ByteArrayInputStream(bytes));
+        if (source == null) {
+            return;
+        }
+        float scale = Math.min(boxWidth / source.getWidth(), boxHeight / source.getHeight());
+        float width = source.getWidth() * scale;
+        float height = source.getHeight() * scale;
+        cs.drawImage(LosslessFactory.createFromImage(document, source), x + (boxWidth - width) / 2, y + (boxHeight - height) / 2, width, height);
+    }
+
+    /** Lời chứng nhận hai thứ tiếng: chung một dòng khi vừa, không thì hai dòng (đừng thu chữ tới mức không đọc được). */
+    private static void statement(PDPageContentStream cs, PDType0Font font, float pageWidth, float y, String english, String vietnamese) throws IOException {
+        float maxWidth = pageWidth - 160;
+        String joined = english + " / " + vietnamese;
+        boolean oneLine = width(font, 11, joined) <= maxWidth;
+        String[] lines = oneLine ? new String[]{joined} : new String[]{english, vietnamese};
+        for (int i = 0; i < lines.length; i++) {
+            float size = Math.max(MIN_SIZE, fitSize(font, lines[i], oneLine ? 13 : 12, maxWidth));
+            float lineY = oneLine ? y : y + 8 - i * 15;
+            center(cs, font, size, pageWidth, lineY, fit(font, size, lines[i], maxWidth), 0.35f, 0.35f, 0.35f);
+        }
+    }
+
+    private static void title(PDPageContentStream cs, PDType0Font font, float maxSize, float pageWidth, float y, String value, float[] color) throws IOException {
+        float maxWidth = pageWidth - 300;
+        float size = fitSize(font, value, maxSize, maxWidth);
+        center(cs, font, size, pageWidth, y, fit(font, size, value, maxWidth), color[0], color[1], color[2]);
+    }
+
+    private static String orDefault(String value, String fallback) {
+        return value == null ? fallback : value;
+    }
+
+    private static float[] rgb(String hex, float r, float g, float b) {
+        if (hex == null) {
+            return new float[]{r, g, b};
+        }
+        int value = Integer.parseInt(hex.substring(1), 16);
+        return new float[]{(value >> 16 & 0xff) / 255f, (value >> 8 & 0xff) / 255f, (value & 0xff) / 255f};
     }
 
     private static PDType0Font load(PDDocument document, String path) throws IOException {

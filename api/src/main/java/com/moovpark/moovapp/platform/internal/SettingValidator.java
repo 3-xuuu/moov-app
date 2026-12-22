@@ -221,6 +221,7 @@ final class SettingValidator {
             case "certificate.good_from", "certificate.excellent_from" -> integer(key, value, 1, 100);
             case "certificate.verifies_per_minute" -> integer(key, value, 1, 1_000);
             case "certificate.issues_per_hour" -> integer(key, value, 1, 1_000);
+            case "certificate.pdfs_per_hour" -> integer(key, value, 1, 10_000);
             case "parent.pulse_min_interval_hours" -> integer(key, value, 1, 168);
             case "parent.pulse_max_events" -> integer(key, value, 1, 30);
             case "parent.pulse_ai_enabled" -> bool(key, value);

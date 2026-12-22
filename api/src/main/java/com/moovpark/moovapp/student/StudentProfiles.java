@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.student;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /** Hồ sơ của học sinh ở từng trung tâm: việc đồng ý Điều khoản và Chính sách bảo mật (Câu 24–26). */
@@ -19,4 +20,9 @@ public interface StudentProfiles {
 
     /** Ngôn ngữ app của em (vi hoặc en), đặt lúc đăng nhập: ngôn ngữ mặc định khi học khoá nhiều ngôn ngữ mà em chưa chọn. Em không có thì {@code vi}. */
     String localeOf(UUID studentId);
+
+    /**
+     * Tên thật phụ huynh đặt cho hồ sơ con (giải mã từ {@code students.display_name_enc}). Dữ liệu của trẻ: CHỈ trả ra cho chính gia đình (chế độ phụ huynh), không cho giáo viên, AI hay nhật ký.
+     */
+    Optional<String> displayNameOf(UUID studentId);
 }

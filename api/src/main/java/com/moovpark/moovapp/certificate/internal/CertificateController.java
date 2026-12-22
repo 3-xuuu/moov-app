@@ -42,13 +42,16 @@ import java.util.regex.Pattern;
 @RestController
 class CertificateController {
 
-    record CertificateIssueRequest(@NotNull @Size(min = 1, max = 200) String holderName, boolean showProject) {
+    record CertificateIssueRequest(@NotNull @Size(min = 1, max = 200) String holderName, boolean showProject, boolean nameConfirmed) {
     }
 
     record CertificateEditRequest(@Size(max = 200) String holderName, Boolean showProject) {
     }
 
     record CertificateRevokeRequest(@NotNull @Size(min = 1, max = 600) String reason) {
+    }
+
+    record CertificateRenameRequest(@NotNull @Size(min = 1, max = 200) String holderName, @NotNull @Size(min = 1, max = 600) String reason) {
     }
 
     private static final Pattern CODE = Pattern.compile("MP-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}");
@@ -62,9 +65,11 @@ class CertificateController {
     private final RateLimiter limiter;
     private final PlatformSettings settings;
     private final AppUrls urls;
+    private final CertificateTemplateService templates;
 
     CertificateController(CertificateService service, ParentMode parentMode, CurrentTenant tenant, CenterLookup centers, CenterAccess access, ClientIp clientIp, RateLimiter limiter,
-                          PlatformSettings settings, AppUrls urls) {
+                          PlatformSettings settings, AppUrls urls, CertificateTemplateService templates) {
+        this.templates = templates;
         this.service = service;
         this.parentMode = parentMode;
         this.tenant = tenant;
@@ -89,7 +94,7 @@ class CertificateController {
     @PostMapping("/api/student/parent/certificates/{courseId}")
     ResponseEntity<CertificateService.CertificateView> issue(HttpServletRequest request, @PathVariable UUID courseId, @Valid @RequestBody CertificateIssueRequest body) {
         UUID student = parentMode.requireUnlocked(request);
-        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(service.issue(student, centerId(), courseId, body.holderName(), body.showProject()));
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(service.issue(student, centerId(), courseId, body.holderName(), body.showProject(), body.nameConfirmed()));
     }
 
     @PatchMapping("/api/student/parent/certificates/{id}")
@@ -101,8 +106,10 @@ class CertificateController {
     @GetMapping("/api/student/parent/certificates/{id}/pdf")
     ResponseEntity<byte[]> pdf(HttpServletRequest request, @PathVariable UUID id) {
         UUID student = parentMode.requireUnlocked(request);
-        CertificatePdf.Content content = service.pdfContent(id, student, centerId());
-        byte[] bytes = CertificatePdf.render(content, urls.platform("/verify/" + content.publicCode()));
+        limiter.check(RateLimiter.key("certificate-pdf:student", student.toString()), settings.getInt("certificate.pdfs_per_hour"), Duration.ofHours(1));
+        CertificateService.Printable printable = service.printable(id, student, centerId());
+        CertificatePdf.Content content = printable.content();
+        byte[] bytes = CertificatePdf.render(content, urls.platform("/verify/" + content.publicCode()), printable.template(), templates.images(printable.template()));
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("certificate-" + content.publicCode() + ".pdf").build().toString())
                 .header("X-Content-Type-Options", "nosniff").body(bytes);
@@ -124,6 +131,12 @@ class CertificateController {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
         Paging paging = Paging.of(page, size);
         return service.list(context.centerId(), paging.page(), paging.size());
+    }
+
+    @PatchMapping("/api/admin/certificates/{id}/name")
+    CertificateService.CertificateAdminItem rename(@PathVariable UUID id, @Valid @RequestBody CertificateRenameRequest body) {
+        CenterAccess.Context context = access.require(CenterRole.OWNER);
+        return service.rename(context.centerId(), context.staffId(), id, body.holderName(), body.reason());
     }
 
     @PostMapping("/api/admin/certificates/{id}/revoke")

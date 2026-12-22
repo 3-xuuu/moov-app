@@ -56,11 +56,15 @@ function Claim({ course }: { course: CourseView }) {
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
-  const [name, setName] = useState('');
+  // Điền sẵn tên hồ sơ của bé; phụ huynh sửa cho đúng tên thật rồi tự xác nhận.
+  const [name, setName] = useState(course.suggestedName ?? '');
+  const [confirmed, setConfirmed] = useState(false);
+  const clean = name.trim();
+  const ready = clean.length >= 2 && confirmed;
   // Hiện dự án của trẻ ở trang công khai cần phụ huynh đồng ý: mặc định TẮT (V103 cũng mặc định false), không tick sẵn.
   const [show, setShow] = useState(false);
   const issue = useMutation({
-    mutationFn: () => api.post<Certificate>(`/api/student/parent/certificates/${course.courseId}`, { holderName: name.trim(), showProject: show }),
+    mutationFn: () => api.post<Certificate>(`/api/student/parent/certificates/${course.courseId}`, { holderName: clean, showProject: show, nameConfirmed: confirmed }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: KEY }),
   });
   return (
@@ -68,19 +72,24 @@ function Claim({ course }: { course: CourseView }) {
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        if (name.trim().length >= 2) issue.mutate();
+        if (ready) issue.mutate();
       }}
     >
       <p className="text-[15px] font-semibold text-site-ink">{t('ready', { grade: t(`grades.${(course.grade ?? 'PASS') as 'PASS' | 'GOOD' | 'EXCELLENT'}`) })}</p>
       <label htmlFor={`${id}-name`} className="text-sm font-semibold text-site-ink">{t('nameLabel')}</label>
-      <input id={`${id}-name`} value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="off" className={KID_INPUT} />
+      <input id={`${id}-name`} value={name} onChange={(e) => { setName(e.target.value); setConfirmed(false); }} maxLength={80} autoComplete="off" className={KID_INPUT} />
       <p className="text-xs text-site-muted">{t('nameHint')}</p>
+      {clean.length >= 2 && !/\s/.test(clean) ? <p className="text-sm font-semibold text-site-ink">{t('oneWord')}</p> : null}
+      <label className="flex cursor-pointer items-start gap-3 text-[15px]">
+        <input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
+        <span>{t('confirm')}</span>
+      </label>
       <label className="flex cursor-pointer items-start gap-3 text-[15px]">
         <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
         <span>{t('showProject')}</span>
       </label>
       {issue.isError ? <Notice tone="error">{errorText(issue.error)}</Notice> : null}
-      <button type="submit" disabled={name.trim().length < 2 || issue.isPending} aria-busy={issue.isPending || undefined} className={`${BTN_ORANGE} h-12 text-base disabled:opacity-60`}>{t('claim')}</button>
+      <button type="submit" disabled={!ready || issue.isPending} aria-busy={issue.isPending || undefined} className={`${BTN_ORANGE} h-12 text-base disabled:opacity-60`}>{t('claim')}</button>
     </form>
   );
 }
