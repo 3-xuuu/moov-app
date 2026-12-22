@@ -8,11 +8,12 @@ import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { courseKey } from './courseTree';
 
 type Item = { title: string; body: string };
 type Stage = { id: string; title: string; theme: string | null; outcome: string | null };
 type Lists = { badges: Item[]; skills: Item[]; certificate: Item[]; parentTools: Item[] };
-type View = { language: string; baseLanguage: string; stages: Stage[]; lists: Lists; baseStages: Stage[]; baseLists: Lists; placeholders: string[] };
+type View = { language: string; baseLanguage: string; stages: Stage[]; lists: Lists; baseStages: Stage[]; baseLists: Lists; placeholders: string[]; description: string | null; baseDescription: string | null };
 
 /** Khớp `CourseOverviewService` (V139). */
 const LIMITS = { badges: 2, skills: 5, certificate: 4, parentTools: 4 } as const;
@@ -20,6 +21,7 @@ const TITLE_MAX = 120;
 const BODY_MAX = 300;
 const THEME_MAX = 120;
 const OUTCOME_MAX = 240;
+const DESCRIPTION_MAX = 2000;
 const LIST_KEYS = ['badges', 'skills', 'certificate', 'parentTools'] as const;
 type ListKey = (typeof LIST_KEYS)[number];
 
@@ -78,6 +80,8 @@ function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
   const [stages, setStages] = useState(data.stages);
   const [lists, setLists] = useState(data.lists);
   const [saved, setSaved] = useState(false);
+  // `loaded` là chữ lúc nạp vào ô (hay vừa lưu), không phải `data` mới nhất: so với `data` thì ô chưa sửa cũng bị coi là đã sửa khi nơi khác đổi mô tả, rồi đè lên chữ mới.
+  const [description, setDescription] = useState(() => ({ value: data.description ?? '', loaded: data.description ?? '' }));
   const [badPlaceholder, setBadPlaceholder] = useState<string | null>(null);
   const baseCount = (key: ListKey) => data.baseLists[key].length;
   // Bản dịch đã bắt đầu thì luôn đúng số phần tử của bản gốc (api đòi vậy), kể cả khi bản gốc vừa đổi lúc form đang mở; chữ đang gõ giữ nguyên.
@@ -85,9 +89,16 @@ function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
     !translated || lists[key].length === 0 ? lists[key] : Array.from({ length: baseCount(key) }, (_, i) => lists[key][i] ?? { title: '', body: '' });
   const current: Lists = { badges: fit('badges'), skills: fit('skills'), certificate: fit('certificate'), parentTools: fit('parentTools') };
   const save = useMutation({
-    mutationFn: () => api.put<View>(`/api/admin/courses/${courseId}/overview?language=${encodeURIComponent(data.language)}`, { stages: stages.map(({ id, theme, outcome }) => ({ id, theme, outcome })), ...current }),
-    onSuccess: (next) => {
+    mutationFn: (typed: typeof description) => api.put<View>(`/api/admin/courses/${courseId}/overview?language=${encodeURIComponent(data.language)}`, { stages: stages.map(({ id, theme, outcome }) => ({ id, theme, outcome })), ...current,
+      // Chỉ gửi mô tả khi đã sửa: form mở lâu không ghi đè mô tả vừa đổi ở Studio hay màn dịch.
+      description: typed.value === typed.loaded ? null : typed.value }),
+    onSuccess: (next, typed) => {
+      const stored = next.description ?? '';
+      // Gõ thêm trong lúc đang lưu thì giữ chữ đang gõ.
+      setDescription((now) => ({ loaded: stored, value: now.value === typed.value ? stored : now.value }));
       queryClient.setQueryData(overviewKey(courseId, data.language), next);
+      // Mô tả cũng nằm ở cây khoá và màn dịch: bản cache cũ mà bấm Lưu ở đó sẽ đè lại chữ cũ.
+      void queryClient.invalidateQueries({ queryKey: courseKey(courseId) });
       // Lưu bản gốc đổi chữ gợi ý và số phần tử của các bản dịch đang mở: tải lại chúng.
       if (!translated) void queryClient.invalidateQueries({ queryKey: ['admin', 'course-overview', courseId], predicate: (query) => query.queryKey[3] !== data.language });
       setSaved(true);
@@ -107,8 +118,10 @@ function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
       const texts = [...stages.flatMap((s) => [s.theme ?? '', s.outcome ?? '']), ...LIST_KEYS.flatMap((key) => current[key].flatMap((item) => [item.title, item.body]))];
       const unknown = texts.flatMap((text) => [...text.matchAll(/\{(\w+)}/g)].map((m) => m[1])).find((name) => !data.placeholders.includes(name));
       setBadPlaceholder(unknown ?? null);
-      if (!unknown) save.mutate();
+      if (!unknown) save.mutate(description);
     }}>
+      <TextArea label={t('description')} rows={5} maxLength={DESCRIPTION_MAX} value={description.value} hint={translated && data.baseDescription ? t('base', { text: data.baseDescription }) : t('descriptionHint')}
+        onChange={(value) => edit(() => setDescription((now) => ({ ...now, value })))} />
       <p className="text-xs text-muted">{t('placeholders', { list: data.placeholders.map((name) => `{${name}}`).join(' ') })}</p>
       {translated ? <p className="text-xs text-muted">{t('translationHint')}</p> : null}
 

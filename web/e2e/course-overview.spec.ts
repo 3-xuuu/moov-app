@@ -16,11 +16,22 @@ test('Studio lưu giới thiệu khoá (gốc và bản dịch), chỉ trang gi�
   await page.getByRole('link', { name: 'Soạn trang giới thiệu' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Trang giới thiệu khoá' })).toBeVisible();
   await expect(page.getByText('ví dụ "Thi chứng chỉ từ {passScore} điểm"')).toBeVisible();
+  await page.getByLabel('Mô tả khoá').fill('Khoá mở đầu cho bé');
   await page.getByLabel('Chủ đề của chặng').first().fill('Màu sắc {lessonsTotal}');
   await page.getByRole('button', { name: 'Thêm phần tử' }).first().click();
   await page.getByLabel('Tiêu đề 1').first().fill('Khoá học vui');
   await page.getByRole('button', { name: 'Lưu giới thiệu' }).click();
   await expect(page.getByText('Đã lưu giới thiệu khoá.')).toBeVisible();
+  // Mô tả bị đổi ở nơi khác khi form đang mở: Lưu mà không sửa ô thì không đè chữ mới.
+  const elsewhere = await page.request.put(`${origin}/api/admin/courses/${courseId}/overview?language=en`, { headers: { Origin: origin },
+    data: { ...(await (await page.request.get(`${origin}/api/admin/courses/${courseId}/overview?language=en`)).json()).lists, description: 'Sửa ở nơi khác' } });
+  expect(elsewhere.ok(), await elsewhere.text()).toBeTruthy();
+  for (let i = 0; i < 2; i++) {
+    const done = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().includes('/overview'));
+    await page.getByRole('button', { name: 'Lưu giới thiệu' }).click();
+    expect((await done).ok()).toBeTruthy();
+  }
+  await expect(page.getByLabel('Mô tả khoá')).toHaveValue('Sửa ở nơi khác');
   // Chỗ giữ chỗ lạ bị từ chối
   await page.getByLabel('Chủ đề của chặng').first().fill('Sai {nope}');
   await page.getByRole('button', { name: 'Lưu giới thiệu' }).click();
@@ -33,6 +44,7 @@ test('Studio lưu giới thiệu khoá (gốc và bản dịch), chỉ trang gi�
   const api = await page.request.get(`${origin}/api/admin/courses/${courseId}/overview?language=en`);
   const body = await api.json();
   expect(body.stages[0].theme).toBe('Màu sắc {lessonsTotal}');
+  expect(body.description).toBe('Sửa ở nơi khác');
   expect(body.lists.badges[0].title).toBe('Khoá học vui');
   const bad = await page.request.put(`${origin}/api/admin/courses/${courseId}/overview?language=vi`, { headers: { Origin: origin }, data: { stages: [], badges: [{ title: 'a', body: '' }, { title: 'b', body: '' }] } });
   expect(bad.status()).toBe(400);

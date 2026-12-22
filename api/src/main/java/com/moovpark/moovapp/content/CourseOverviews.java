@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -71,6 +72,15 @@ public class CourseOverviews {
         }
         return new IntroStats(lessons, projects.size(), List.copyOf(projects), cert == null ? null : required, cert == null ? null : cert.passScore(),
                 cert == null ? null : cert.maxAttempts(), cert == null ? null : cert.waitHours());
+    }
+
+    /** Mô tả khoá ở một ngôn ngữ thêm, đọc thẳng (không qua bản xuất bản); rỗng khi chưa dịch hay là ngôn ngữ gốc. */
+    public Optional<String> translatedDescription(UUID courseId, String lang) {
+        if (lang == null) {
+            return Optional.empty();
+        }
+        return jdbc.sql("SELECT description FROM course_texts WHERE course_id = :id AND lang = :lang AND btrim(description) <> ''")
+                .param("id", courseId).param("lang", lang).query(String.class).optional();
     }
 
     /** @param lang ngôn ngữ của chữ; thiếu bản dịch (hay khác số phần tử) thì dùng chữ gốc */

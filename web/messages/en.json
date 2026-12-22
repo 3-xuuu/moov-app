@@ -5151,6 +5151,8 @@
         }
       },
       "overview": {
+        "descriptionHint": "The paragraph at the top of the introduction page. The parent page changes at once; the student app changes at the next publish.",
+        "description": "Course description",
         "title": "Course content",
         "hint": "Stage themes and outcomes, skills, certificate steps and parent features. Saving takes effect immediately, no republish needed. Stage, lesson and project counts are computed from the course.",
         "language": "Language",

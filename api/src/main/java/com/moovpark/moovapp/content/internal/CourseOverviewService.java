@@ -22,7 +22,8 @@ import java.util.regex.Pattern;
 /**
  * Soạn phần giới thiệu khoá ở Studio (V139): chủ đề và "sau chặng này" của từng chặng, cùng bốn danh sách của khoá (nhãn, kỹ năng, điều kiện chứng chỉ, tính năng
  * phụ huynh). Ngôn ngữ gốc ghi vào {@code courses}/{@code course_modules}; ngôn ngữ thêm ghi vào {@code course_texts}/{@code module_texts} (thiếu hàng thì tạo với tên gốc).
- * Chữ này không nằm trong bản xuất bản nên không đánh dấu "có thay đổi chưa xuất bản": sửa có hiệu lực ngay (đọc ở {@code CourseOverviews}).
+ * Chữ này không nằm trong bản xuất bản nên không đánh dấu "có thay đổi chưa xuất bản": sửa có hiệu lực ngay (đọc ở {@code CourseOverviews}). Ngoại lệ: mô tả khoá cũng sửa được ở đây, nhưng app
+ * học sinh đọc nó từ bản xuất bản nên đổi mô tả thì đánh dấu khoá có thay đổi.
  */
 @Service
 class CourseOverviewService {
@@ -38,10 +39,12 @@ class CourseOverviewService {
     }
 
     /** @param baseStages, baseLists bản gốc để đối chiếu khi sửa bản dịch (cùng giá trị với stages/lists khi language là ngôn ngữ gốc) */
-    record View(String language, String baseLanguage, List<String> languages, List<Stage> stages, Lists lists, List<Stage> baseStages, Lists baseLists, List<String> placeholders) {
+    record View(String language, String baseLanguage, List<String> languages, List<Stage> stages, Lists lists, List<Stage> baseStages, Lists baseLists, List<String> placeholders, String description, String baseDescription) {
     }
 
     static final int TITLE_MAX = 120;
+    /** Cùng trần với ô Mô tả ở Studio và màn dịch. */
+    static final int DESCRIPTION_MAX = 2000;
     static final int BODY_MAX = 300;
     static final int THEME_MAX = 120;
     static final int OUTCOME_MAX = 240;
@@ -70,7 +73,7 @@ class CourseOverviewService {
     }
 
     @Transactional
-    View put(UUID centerId, UUID courseId, String language, List<Stage> stages, Lists lists) {
+    View put(UUID centerId, UUID courseId, String language, List<Stage> stages, Lists lists, String description) {
         tree.lockCourse(centerId, courseId);
         String[] langs = languages(centerId, courseId, language);
         boolean base = language.equals(langs[0]);
@@ -90,6 +93,7 @@ class CourseOverviewService {
             Lists baseLists = readLists(jdbc.sql("SELECT overview::text FROM courses WHERE id = :id").param("id", courseId).query(String.class).optional().orElse(null));
             sameShape(baseLists, clean);
         }
+        putDescription(courseId, language, base, description);
         String overviewJson = write(clean);
         if (base) {
             jdbc.sql("UPDATE courses SET overview = CAST(:overview AS jsonb) WHERE id = :id").param("overview", overviewJson).param("id", courseId).update();
@@ -116,6 +120,33 @@ class CourseOverviewService {
             }
         }
         return view(courseId, langs, language);
+    }
+
+    /** @param description null là không đổi (màn chỉ gửi khi đã sửa); trống là xoá */
+    private void putDescription(UUID courseId, String language, boolean base, String description) {
+        if (description == null) {
+            return;
+        }
+        String text = description.isBlank() ? null : description.strip();
+        if (text != null && text.length() > DESCRIPTION_MAX) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Mô tả tối đa " + DESCRIPTION_MAX + " ký tự.");
+        }
+        int changed;
+        if (base) {
+            changed = jdbc.sql("UPDATE courses SET description = CAST(:text AS text) WHERE id = :id AND description IS DISTINCT FROM CAST(:text AS text)")
+                    .param("text", text).param("id", courseId).update();
+        } else if (text == null) {
+            changed = jdbc.sql("UPDATE course_texts SET description = NULL, updated_at = now() WHERE course_id = :id AND lang = :lang AND description IS NOT NULL")
+                    .param("id", courseId).param("lang", language).update();
+        } else {
+            changed = jdbc.sql("""
+                            INSERT INTO course_texts (course_id, lang, title, description) SELECT id, :lang, title, :text FROM courses WHERE id = :id
+                            ON CONFLICT (course_id, lang) DO UPDATE SET description = EXCLUDED.description, updated_at = now()""")
+                    .param("lang", language).param("text", text).param("id", courseId).update();
+        }
+        if (changed > 0) {
+            tree.touch(courseId);
+        }
     }
 
     /** [ngôn ngữ gốc, ...ngôn ngữ thêm]; 404 nếu khoá không thuộc trung tâm, 400 nếu {@code language} không phải ngôn ngữ của khoá. */
@@ -156,7 +187,10 @@ class CourseOverviewService {
             lists = readLists(jdbc.sql("SELECT overview::text FROM course_texts WHERE course_id = :id AND lang = :lang").param("id", courseId).param("lang", language)
                     .query(String.class).optional().orElse(null));
         }
-        return new View(language, langs[0], List.of(langs), stages, lists, baseStages, baseLists, PLACEHOLDERS);
+        String baseDescription = jdbc.sql("SELECT description FROM courses WHERE id = :id").param("id", courseId).query(String.class).optional().orElse(null);
+        String description = base ? baseDescription
+                : jdbc.sql("SELECT description FROM course_texts WHERE course_id = :id AND lang = :lang").param("id", courseId).param("lang", language).query(String.class).optional().orElse(null);
+        return new View(language, langs[0], List.of(langs), stages, lists, baseStages, baseLists, PLACEHOLDERS, description, baseDescription);
     }
 
     private Lists readLists(String text) {

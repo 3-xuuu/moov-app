@@ -104,6 +104,35 @@ class CourseLandingIT {
         mvc.perform(get("/api/public/shop/centers/center-a/courses/" + course + "/landing").header("X-Forwarded-Host", "app.moovpark.com")).andExpect(status().isNotFound());
     }
 
+    private org.springframework.test.web.servlet.ResultActions overview(String language, Object description) throws Exception {
+        Map<String, Object> body = new java.util.HashMap<>();
+        body.put("description", description);
+        return mvc.perform(put("/api/admin/courses/" + course + "/overview").param("language", language).header("X-Forwarded-Host", HOST).header("Origin", StaffFixtures.ORIGIN).cookie(owner)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions publicPage(String lang) throws Exception {
+        return mvc.perform(get("/api/public/shop/centers/center-a/courses/" + course + "/landing").param("lang", lang).header("X-Forwarded-Host", "app.moovpark.com")).andExpect(status().isOk());
+    }
+
+    @Test
+    void theDescriptionIsEditedPerLanguageAndThePublicPageFollowsTheReaderLanguage() throws Exception {
+        jdbc.update("UPDATE courses SET teaching_language = 'vi', extra_languages = '{en}' WHERE id = ?", course);
+        jdbc.update("UPDATE course_versions SET snapshot = jsonb_set(snapshot, '{languages}', '[\"vi\",\"en\"]') WHERE course_id = ?", course);
+        overview("vi", "  Mô tả gốc  ").andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Mô tả gốc"));
+        // Chưa dịch thì trang tiếng Anh hiện mô tả gốc.
+        publicPage("en").andExpect(jsonPath("$.intro.language").value("en")).andExpect(jsonPath("$.description").value("Mô tả gốc"));
+        overview("en", "English description").andExpect(status().isOk())
+                .andExpect(jsonPath("$.description").value("English description")).andExpect(jsonPath("$.baseDescription").value("Mô tả gốc"));
+        publicPage("en").andExpect(jsonPath("$.description").value("English description"));
+        publicPage("vi").andExpect(jsonPath("$.description").value("Mô tả gốc"));
+        // Không gửi mô tả thì giữ nguyên; gửi trống là xoá bản dịch.
+        overview("en", null).andExpect(jsonPath("$.description").value("English description"));
+        overview("en", " ").andExpect(jsonPath("$.description").doesNotExist());
+        publicPage("en").andExpect(jsonPath("$.description").value("Mô tả gốc"));
+        overview("vi", "x".repeat(2001)).andExpect(status().isBadRequest());
+    }
+
     private org.springframework.test.web.servlet.ResultActions save(String body) throws Exception {
         return mvc.perform(put("/api/admin/shop/landings/" + course).header("X-Forwarded-Host", HOST).header("Origin", StaffFixtures.ORIGIN).cookie(owner)
                 .contentType(MediaType.APPLICATION_JSON).content(body));

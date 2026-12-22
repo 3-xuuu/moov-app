@@ -6457,6 +6457,7 @@ export interface components {
             skills?: components["schemas"]["ItemRequest"][];
             certificate?: components["schemas"]["ItemRequest"][];
             parentTools?: components["schemas"]["ItemRequest"][];
+            description?: string;
         };
         StageRequest: {
             /** Format: uuid */
@@ -6490,6 +6491,8 @@ export interface components {
             baseStages?: components["schemas"]["Stage"][];
             baseLists?: components["schemas"]["Lists"];
             placeholders?: string[];
+            description?: string;
+            baseDescription?: string;
         };
         OrderRequest: {
             ids: string[];

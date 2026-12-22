@@ -5151,6 +5151,8 @@
         }
       },
       "overview": {
+        "descriptionHint": "Đoạn chữ đầu trang giới thiệu. Trang phụ huynh đổi ngay; app học sinh đổi sau lần xuất bản tới.",
+        "description": "Mô tả khoá",
         "title": "Nội dung khoá",
         "hint": "Chủ đề, kết quả từng chặng, kỹ năng, điều kiện chứng chỉ và tính năng phụ huynh. Lưu là có hiệu lực ngay, không cần xuất bản lại. Số chặng, bài, dự án tự tính từ khoá.",
         "language": "Ngôn ngữ",

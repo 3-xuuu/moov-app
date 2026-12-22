@@ -138,10 +138,13 @@ class ShopPublicController {
         }
         CourseCatalog.PublicCourse c = landing.course();
         List<ShopPublicProduct> mine = publicProducts(center).stream().filter(p -> p.courseDetails().stream().anyMatch(d -> courseId.equals(d.id()))).toList();
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ShopCourseLanding(c.id(), c.title(), c.description(), c.world(), c.ageMin(), c.ageMax(),
+        ShopCourseIntro intro = intro(center.id(), courseId, lang);
+        // Trang đang xem ngôn ngữ thêm thì mô tả theo bản dịch; chưa dịch thì giữ mô tả gốc.
+        String description = intro == null ? c.description() : overviews.translatedDescription(courseId, intro.language()).orElse(c.description());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ShopCourseLanding(c.id(), c.title(), description, c.world(), c.ageMin(), c.ageMax(),
                 c.durationWeeks(), c.lessons(), landing.hasCertificate(), landing.hasCapstone(),
                 landing.chapters().stream().map(ch -> new ShopLandingChapter(ch.title(), ch.lessons())).toList(), mine, landingContent.content(center.id(), courseId),
-                intro(center.id(), courseId, lang)));
+                intro));
     }
 
     /** Phần giới thiệu là phụ: bản xuất bản đọc không được (dữ liệu cũ) thì landing vẫn trả, chỉ thiếu {@code intro} (trang phụ huynh ẩn trang chi tiết). */

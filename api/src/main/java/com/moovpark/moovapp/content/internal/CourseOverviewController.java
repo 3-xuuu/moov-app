@@ -26,7 +26,7 @@ class CourseOverviewController {
     record ItemRequest(String title, String body) {
     }
 
-    record PutRequest(List<@Valid StageRequest> stages, List<ItemRequest> badges, List<ItemRequest> skills, List<ItemRequest> certificate, List<ItemRequest> parentTools) {
+    record PutRequest(List<@Valid StageRequest> stages, List<ItemRequest> badges, List<ItemRequest> skills, List<ItemRequest> certificate, List<ItemRequest> parentTools, String description) {
     }
 
     private final CenterAccess access;
@@ -48,7 +48,7 @@ class CourseOverviewController {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         return overview.put(context.centerId(), courseId, language,
                 request.stages() == null ? List.of() : request.stages().stream().map(s -> new CourseOverviewService.Stage(s.id(), null, s.theme(), s.outcome())).toList(),
-                new CourseOverviewService.Lists(items(request.badges()), items(request.skills()), items(request.certificate()), items(request.parentTools())));
+                new CourseOverviewService.Lists(items(request.badges()), items(request.skills()), items(request.certificate()), items(request.parentTools())), request.description());
     }
 
     private static List<CourseOverviewService.Item> items(List<ItemRequest> list) {
