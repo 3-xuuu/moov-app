@@ -43,8 +43,17 @@ class MediaStore {
     }
 
     /** Nguồn của một dòng media khi đăng ký ({@code ref} là id ảnh ở nguồn, để nhập lại cùng ảnh thì trả ảnh cũ). */
-    record Origin(String source, String ref, String attributionJson, String renderSpecJson, String locale) {
+    /** @param voice giọng TTS (chỉ audio đọc to); @param replaces id audio TTS cũ của cùng chữ bị dòng mới thay (null: không thay) */
+    record Origin(String source, String ref, String attributionJson, String renderSpecJson, String locale, String voice, UUID replaces) {
         static final Origin UPLOAD = new Origin("UPLOAD", null, null);
+
+        static Origin speech(String ref, String voice, UUID replaces) {
+            return new Origin("TTS", ref, null, null, null, voice, replaces);
+        }
+
+        Origin(String source, String ref, String attributionJson, String renderSpecJson, String locale) {
+            this(source, ref, attributionJson, renderSpecJson, locale, null, null);
+        }
 
         Origin(String source, String ref, String attributionJson) {
             this(source, ref, attributionJson, null, null);
@@ -170,15 +179,21 @@ class MediaStore {
                 throw new ApiException(HttpStatus.CONFLICT, "QUOTA_EXCEEDED", "Thư viện media đã đầy. Xoá bớt file hoặc liên hệ Moov.");
             }
         }
+        if (origin.replaces() != null) {
+            // Đổi giọng: audio cũ chỉ mất trong CÙNG transaction với dòng mới (file mới đã nằm trong storage), nên em luôn có một bản để nghe. File cũ do MediaFileJanitor xoá sau một giờ:
+            // máy vừa nhận bài học còn giữ đường phát cũ thì tải lỗi và tự đọc bằng giọng của máy.
+            jdbc.sql("DELETE FROM media_assets WHERE id = :id AND center_id = :center AND source = 'TTS' RETURNING storage_key")
+                    .param("id", origin.replaces()).param("center", centerId).query(String.class).optional().ifPresent(this::expectDeletion);
+        }
         Asset asset = jdbc.sql("""
-                        INSERT INTO media_assets (id, center_id, kind, content_type, size_bytes, original_name, storage_key, created_by, source, source_ref, attribution, render_spec, locale)
-                        VALUES (:id, :center, :kind, :type, :size, :name, :key, :actor, :source, :ref, CAST(:attribution AS jsonb), CAST(:spec AS jsonb), :locale)
+                        INSERT INTO media_assets (id, center_id, kind, content_type, size_bytes, original_name, storage_key, created_by, source, source_ref, attribution, render_spec, locale, voice)
+                        VALUES (:id, :center, :kind, :type, :size, :name, :key, :actor, :source, :ref, CAST(:attribution AS jsonb), CAST(:spec AS jsonb), :locale, :voice)
                         RETURNING
                         """ + COLUMNS)
                 .param("id", assetId).param("center", centerId).param("kind", type.kind()).param("type", type.contentType())
                 .param("size", sizeBytes).param("name", originalName).param("key", storageKey).param("actor", staffId)
                 .param("source", origin.source()).param("ref", origin.ref()).param("attribution", origin.attributionJson())
-                .param("spec", origin.renderSpecJson()).param("locale", origin.locale())
+                .param("spec", origin.renderSpecJson()).param("locale", origin.locale()).param("voice", origin.voice())
                 .query(MediaStore::map).single();
         // File đã có chủ: bỏ dấu "file có thể mồ côi" trong CÙNG transaction với dòng media (V31).
         jdbc.sql("DELETE FROM media_file_intents WHERE storage_key = :key").param("key", storageKey).update();
@@ -417,6 +432,26 @@ class MediaStore {
                 .param("c", centerId).param("refs", refs)
                 // Sắp TTS trước, RECORDED sau: put sau ghi đè put trước, nên giọng thật thắng.
                 .query((rs, i) -> out.put(rs.getString("source_ref"), rs.getObject("id", UUID.class))).list();
+        return out;
+    }
+
+    /** Audio của một chữ: giọng thu thật ({@code recorded}) hay TTS với tên giọng {@code voice} (null: dựng trước V147). */
+    record SpeechInfo(UUID id, boolean recorded, String voice) {
+    }
+
+    /** Như {@link #speechIds}, kèm nguồn và tên giọng: để biết chữ nào chưa có audio hay còn giọng cũ. Một câu SELECT. */
+    @Transactional(readOnly = true)
+    Map<String, SpeechInfo> speechInfo(UUID centerId, Collection<String> refs) {
+        Map<String, SpeechInfo> out = new HashMap<>();
+        if (refs.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("""
+                        SELECT source_ref, id, source = 'RECORDED' AS recorded, voice FROM media_assets
+                         WHERE center_id = :c AND source IN ('TTS', 'RECORDED') AND source_ref IN (:refs)
+                         ORDER BY CASE source WHEN 'TTS' THEN 0 ELSE 1 END""")
+                .param("c", centerId).param("refs", refs)
+                .query((rs, i) -> out.put(rs.getString("source_ref"), new SpeechInfo(rs.getObject("id", UUID.class), rs.getBoolean("recorded"), rs.getString("voice")))).list();
         return out;
     }
 

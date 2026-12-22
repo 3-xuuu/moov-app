@@ -1,6 +1,7 @@
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { Fragment, useEffect, useId, useMemo, useRef } from 'react';
+import { resolveBlockTokens } from './blockTokens';
 import { AutoReadToggle } from './readAloud/AutoReadToggle';
 import { playQueue } from './readAloud/playback';
 import { canAutoplay, releaseAudio, speak, stop, type Speakable } from './readAloud/readAloud';
@@ -24,15 +25,15 @@ export function BlockView({ blocks, noAutoplay = false }: { blocks: Block[]; /**
   const t = useTranslations('student.learn');
   const baseId = useId();
   // Đọc to (K8): các khối chữ có `speak`, theo thứ tự hiện. `autoKey` đổi khi bộ khối tự đọc đổi (sang bài khác), nên mỗi bài đọc lại từ đầu đúng một lần.
-  const speakables = useMemo<Array<Speakable & { autoplay: boolean }>>(
-    () =>
-      blocks.flatMap((block, index) =>
-        (block.type === 'TEXT' || block.type === 'SAY' || block.type === 'STEP') && block.speak
-          ? [{ id: `${baseId}-${index}`, markdown: block.type === 'TEXT' ? block.markdown : block.text, lang: block.lang, audioUrl: block.audioUrl, autoplay: !noAutoplay && block.type !== 'STEP' && block.autoplay === true }]
-          : [],
-      ),
-    [blocks, baseId, noAutoplay],
-  );
+  const speakables = useMemo<Array<Speakable & { autoplay: boolean }>>(() => {
+    // Giọng của máy đọc tên khối em thấy trên màn, không đọc mã `{{block:...}}` (xem RichText).
+    const spoken = (markdown: string) => resolveBlockTokens(markdown, (opcode) => (t.has(`stage.opcode.${opcode}`) ? t(`stage.opcode.${opcode}`) : null));
+    return blocks.flatMap((block, index) =>
+      (block.type === 'TEXT' || block.type === 'SAY' || block.type === 'STEP') && block.speak
+        ? [{ id: `${baseId}-${index}`, markdown: block.type === 'TEXT' ? spoken(block.markdown) : block.text, lang: block.lang, audioUrl: block.audioUrl, autoplay: !noAutoplay && block.type !== 'STEP' && block.autoplay === true }]
+        : [],
+    );
+  }, [blocks, baseId, noAutoplay, t]);
   const autoKey = speakables.filter((item) => item.autoplay).map((item) => `${item.id}:${item.audioUrl ?? ''}:${item.markdown}`).join('|');
   const latest = useRef(speakables);
   useEffect(() => {

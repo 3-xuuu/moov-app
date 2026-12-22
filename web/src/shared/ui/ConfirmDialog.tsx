@@ -20,6 +20,7 @@ export function ConfirmDialog({
   confirmIcon,
   children,
   confirmLabel,
+  confirmVariant = 'solidDanger',
   cancelLabel,
   pending,
   confirmDisabled = false,
@@ -34,6 +35,8 @@ export function ConfirmDialog({
   confirmIcon?: ReactNode;
   children: ReactNode;
   confirmLabel: string;
+  /** Mặc định đỏ (thao tác phá huỷ); `credit` cho xác nhận trả credit. */
+  confirmVariant?: 'solidDanger' | 'credit' | 'primary';
   cancelLabel: string;
   pending: boolean;
   /** Chưa cho xác nhận (ví dụ chưa chọn lý do); nút vẫn hiện. */
@@ -90,7 +93,7 @@ export function ConfirmDialog({
         <Button autoFocus onClick={onCancel} disabled={pending}>
           {cancelLabel}
         </Button>
-        <Button variant="solidDanger" pending={pending} disabled={confirmDisabled} onClick={onConfirm}>
+        <Button variant={confirmVariant} pending={pending} disabled={confirmDisabled} onClick={onConfirm}>
           {confirmIcon}
           {confirmLabel}
         </Button>

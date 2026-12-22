@@ -140,6 +140,7 @@ public class PublishedCourses {
     private final ActivityDelivery delivery;
     private final ActivityTokens tokens;
     private final PlatformSettings settings;
+    private final com.moovpark.moovapp.content.internal.ReadAloudService readAloudCourses;
     // LRU theo lần dùng. Snapshot bất biến nên không bao giờ cần xoá vì "cũ"; chỉ cần chặn kích thước.
     private final Map<Key, Snapshot> cache = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -152,8 +153,9 @@ public class PublishedCourses {
     private final Map<Key, Object> loading = new java.util.concurrent.ConcurrentHashMap<>();
 
     PublishedCourses(JdbcClient jdbc, ObjectMapper json, ActivityCodec codec, ActivityScorer scorer, ActivityDelivery delivery, ActivityTokens tokens,
-                     PlatformSettings settings) {
+                     PlatformSettings settings, com.moovpark.moovapp.content.internal.ReadAloudService readAloudCourses) {
         this.settings = settings;
+        this.readAloudCourses = readAloudCourses;
         this.jdbc = jdbc;
         this.json = json;
         this.codec = codec;
@@ -222,9 +224,14 @@ public class PublishedCourses {
         return outlines;
     }
 
-    /** Đọc to của bản này (K8): null nếu khoá không đọc to (không thêm câu SELECT nào). Ngôn ngữ chữ đang phát là của {@code outline}; autoplay theo setting. */
-    private ActivityDelivery.ReadAloud readAloud(Snapshot snapshot) {
-        if (!snapshot.readAloud()) {
+    /**
+     * Đọc to của bản này: null nếu khoá không đọc to. Ngôn ngữ chữ đang phát là của {@code outline}.
+     *
+     * <p>Khoá có cờ trong snapshot (K8: Sân khấu Bé, có dẫn chuyện) đọc cả đề thi và tự đọc theo setting. Khoá khác chỉ đọc khi trung tâm bật Giọng đọc AI (V147, hỏi dòng khoá vì snapshot bất
+     * biến; khoá kho Moov theo trung tâm soạn khoá), chỉ khi em bấm loa, và KHÔNG ở đề thi ({@code exam}): đọc to đề làm lộ phần cần đọc hiểu.</p>
+     */
+    private ActivityDelivery.ReadAloud readAloud(Snapshot snapshot, boolean exam) {
+        if (!snapshot.readAloud() && (exam || !readAloudCourses.enabled(snapshot.outline().courseId()))) {
             return null;
         }
         // Bài chưa dịch sang ngôn ngữ em chọn phát chữ gốc: khối của bài đó phải mang ngôn ngữ gốc (giọng và audio đúng với chữ em thấy).
@@ -235,7 +242,7 @@ public class PublishedCourses {
             }
         });
         List<String> languages = snapshot.outline().languages();
-        return new ActivityDelivery.ReadAloud(snapshot.outline().language(), settings.getBoolean("read_aloud.autoplay_enabled"), languages.isEmpty() ? snapshot.outline().language() : languages.get(0), Set.copyOf(fallback));
+        return new ActivityDelivery.ReadAloud(snapshot.outline().language(), snapshot.readAloud() && settings.getBoolean("read_aloud.autoplay_enabled"), languages.isEmpty() ? snapshot.outline().language() : languages.get(0), Set.copyOf(fallback));
     }
 
     /** @return rỗng nếu bài học không có trong bản xuất bản mới nhất */
@@ -254,7 +261,7 @@ public class PublishedCourses {
                     requireNotExam(lesson.kind());
                     List<ActivityDelivery.Source> sources = lesson.activities().stream().map(a -> snapshot.get().activities().get(a.id()))
                             .map(a -> new ActivityDelivery.Source(snapshot.get().versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
-                    List<DeliveredActivity> delivered = delivery.deliver(snapshot.get().ownerCenterId(), sources, readAloud(snapshot.get())).stream()
+                    List<DeliveredActivity> delivered = delivery.deliver(snapshot.get().ownerCenterId(), sources, readAloud(snapshot.get(), false)).stream()
                             .map(d -> new DeliveredActivity(d.id(), d.type(), d.title(), d.points(), d.content(), hintAvailable(snapshot.get().activities().get(d.id())))).toList();
                     return Optional.of(new DeliveredLesson(lesson.id(), lesson.title(), lesson.kind(), delivered));
                 }
@@ -802,7 +809,7 @@ public class PublishedCourses {
         return examLesson(snapshot, lessonId).map(lesson -> {
             List<ActivityDelivery.Source> sources = lesson.activities().stream().filter(a -> only == null || only.contains(a.id())).map(a -> snapshot.activities().get(a.id()))
                     .map(a -> new ActivityDelivery.Source(snapshot.versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
-            List<ExamActivity> delivered = delivery.deliver(snapshot.ownerCenterId(), sources, readAloud(snapshot)).stream()
+            List<ExamActivity> delivered = delivery.deliver(snapshot.ownerCenterId(), sources, readAloud(snapshot, true)).stream()
                     .map(d -> new ExamActivity(d.id(), d.type(), d.title(), d.points(), snapshot.activities().get(d.id()).section(), d.content())).toList();
             return new DeliveredExam(lesson.title(), lesson.timeLimitMinutes(), lesson.examConfig() == null ? ExamConfig.NONE : lesson.examConfig(), delivered);
         });

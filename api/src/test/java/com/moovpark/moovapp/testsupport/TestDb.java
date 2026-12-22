@@ -21,6 +21,8 @@ public final class TestDb {
         jdbc.update("DELETE FROM center_domains");
         jdbc.update("DELETE FROM course_templates");
         jdbc.update("DELETE FROM ai_requests");
+        jdbc.update("DELETE FROM read_aloud_orders");
+        jdbc.update("DELETE FROM read_aloud_balances");
         jdbc.update("DELETE FROM ai_studio_jobs");
         jdbc.update("DELETE FROM ai_ip_blocks");
         jdbc.update("DELETE FROM speaking_scores");

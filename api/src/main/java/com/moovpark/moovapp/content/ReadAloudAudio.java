@@ -4,9 +4,10 @@ import com.moovpark.moovapp.content.internal.ReadAloudService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -25,6 +26,19 @@ public class ReadAloudAudio {
         }
     }
 
+    /**
+     * Khoá của trung tâm nhìn từ Giọng đọc AI, theo bản xuất bản mới nhất.
+     *
+     * @param narrated  khoá cho em nhỏ (Sân khấu Bé, có dẫn chuyện): đọc to và tự đọc kể cả khi chưa bật; @param enabled trung tâm đã bật Giọng đọc AI
+     * @param chosen    ngôn ngữ trung tâm chọn tạo giọng; @param languages ngôn ngữ của bản xuất bản, ngôn ngữ gốc đầu tiên; @param texts các chữ đọc được
+     */
+    public record Course(UUID versionId, boolean narrated, boolean enabled, List<String> chosen, List<String> languages, List<Text> texts) {
+    }
+
+    /** Audio đã có của một chữ: {@code recorded} giọng thu thật; {@code voice} giọng TTS (null: dựng trước V147). */
+    public record Voiced(boolean recorded, String voice) {
+    }
+
     private final ReadAloudService service;
 
     ReadAloudAudio(ReadAloudService service) {
@@ -36,39 +50,46 @@ public class ReadAloudAudio {
         return service.latestVersion(centerId, courseId);
     }
 
-    public boolean readAloud(UUID centerId, UUID versionId) {
-        return service.readAloud(centerId, versionId);
-    }
-
-    /** Các chữ cần đọc của bản xuất bản (rỗng nếu bản không đọc to hoặc không thuộc trung tâm). */
-    public List<Text> texts(UUID centerId, UUID versionId) {
-        return service.texts(centerId, versionId).stream().map(t -> new Text(t.language(), t.hash(), t.plain())).toList();
+    /** Rỗng nếu trung tâm không có khoá này hoặc khoá chưa xuất bản (khoá kho Moov không phải của trung tâm nên cũng rỗng). */
+    public Optional<Course> course(UUID centerId, UUID courseId) {
+        return service.course(centerId, courseId).map(c -> new Course(c.versionId(), c.narrated(), c.enabled(), c.chosen(), c.languages(), c.texts().stream().map(ReadAloudAudio::text).toList()));
     }
 
     /**
-     * Các chữ cần đọc của bản xuất bản, đọc snapshot MỘT lần; rỗng nếu bản không có hay không đọc to (khác với "đọc to nhưng không có chữ nào": danh sách rỗng).
+     * Bật, tắt Giọng đọc AI và chọn ngôn ngữ cho khoá của trung tâm. Có tác dụng ngay với bản đã xuất bản.
+     *
+     * @return false nếu trung tâm không có khoá này
+     * @throws com.moovpark.moovapp.shared.error.ApiException 409 {@code CENTER_NOT_EDITABLE}
      */
-    public Optional<List<Text>> textsIfReadAloud(UUID centerId, UUID versionId) {
-        return service.textsIfReadAloud(centerId, versionId).map(list -> list.stream().map(t -> new Text(t.language(), t.hash(), t.plain())).toList());
+    public boolean configure(UUID centerId, UUID courseId, boolean enabled, List<String> chosen) {
+        return service.configure(centerId, courseId, enabled, chosen);
     }
 
-    /** Trong {@code texts} (mọi ngôn ngữ), {@link Text#key()} của những chữ đã có audio: MỘT câu SELECT. */
-    public Set<String> voicedKeys(UUID centerId, Collection<Text> texts) {
-        return service.voicedKeys(centerId, texts.stream().map(t -> new ReadAloudService.Text(t.language(), t.hash(), t.plain())).toList());
+    /** Các chữ đọc được của bản xuất bản (rỗng nếu không thuộc trung tâm); bỏ bài thi trừ khoá cho em nhỏ. */
+    public List<Text> texts(UUID centerId, UUID versionId) {
+        return service.texts(centerId, versionId).stream().map(ReadAloudAudio::text).toList();
     }
 
-    /** Trong {@code hashes}, những chữ đã có audio ở ngôn ngữ {@code language}. */
-    public Set<String> voiced(UUID centerId, String language, Collection<String> hashes) {
-        return service.voiced(centerId, language, hashes);
+    private static Text text(ReadAloudService.Text t) {
+        return new Text(t.language(), t.hash(), t.plain());
+    }
+
+    /** Trong {@code texts} (mọi ngôn ngữ), những chữ đã có audio, theo {@link Text#key()}: MỘT câu SELECT. */
+    public Map<String, Voiced> voiced(UUID centerId, Collection<Text> texts) {
+        Map<String, Voiced> out = new HashMap<>();
+        service.voiced(centerId, texts.stream().map(t -> new ReadAloudService.Text(t.language(), t.hash(), t.plain())).toList())
+                .forEach((key, voiced) -> out.put(key, new Voiced(voiced.recorded(), voiced.voice())));
+        return out;
     }
 
     /**
-     * Lưu audio TTS của một chữ thành media của trung tâm (loại nhận từ nội dung, trần byte như mọi media; KHÔNG tính quota của trung tâm). Đã có thì không ghi thêm.
+     * Lưu audio TTS của một chữ thành media của trung tâm (loại nhận từ nội dung, trần byte như mọi media; KHÔNG tính quota của trung tâm). Đã có thì không ghi thêm;
+     * {@code renew} thì bản TTS cũ khác giọng {@code voice} được thay, và chỉ mất khi bản mới đã lưu xong.
      *
      * @return true nếu vừa tạo
      * @throws com.moovpark.moovapp.shared.error.ApiException 415 {@code MEDIA_UNSUPPORTED}, 413 {@code MEDIA_TOO_LARGE}, 409 {@code CENTER_NOT_EDITABLE}
      */
-    public boolean save(UUID centerId, UUID staffId, String language, String hash, byte[] bytes) {
-        return service.save(centerId, staffId, language, hash, bytes);
+    public boolean save(UUID centerId, UUID staffId, String language, String hash, byte[] bytes, String voice, boolean renew) {
+        return service.save(centerId, staffId, language, hash, bytes, voice, renew);
     }
 }

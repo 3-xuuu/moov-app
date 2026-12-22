@@ -123,9 +123,9 @@ class SettingValidatorTest {
             assertRejected(key, "1");
             assertRejected(key, "\"true\"");
         }
-        for (String[] rule : new String[][]{{"read_aloud.max_chars_per_text", "20", "1000"}, {"read_aloud.max_texts_per_course", "1", "2000"}, {"read_aloud.max_chars_per_course", "100", "200000"},
+        for (String[] rule : new String[][]{{"read_aloud.max_chars_per_text", "20", "1000"}, {"read_aloud.max_texts_per_course", "1", "10000"}, {"read_aloud.max_chars_per_course", "100", "500000"},
                 {"read_aloud.max_audio_bytes", "10000", "5242880"}, {"read_aloud.jobs_per_day", "1", "1000"}, {"read_aloud.speed_percent", "50", "150"}, {"read_aloud.reads_per_minute", "1", "100000"},
-                {"read_aloud.max_chars_per_job", "100", "400000"}, {"read_aloud.texts_per_run", "1", "100"}}) {
+                {"read_aloud.max_chars_per_job", "100", "1000000"}, {"read_aloud.chars_per_credit", "100", "1000000"}, {"read_aloud.texts_per_run", "1", "100"}}) {
             assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[1]))).doesNotThrowAnyException();
             assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[2]))).doesNotThrowAnyException();
             assertRejected(rule[0], String.valueOf(Long.parseLong(rule[2]) + 1));

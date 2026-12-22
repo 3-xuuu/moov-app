@@ -94,6 +94,8 @@ class ReadAloudIT {
         fixtures.addMember(centerB, b, "OWNER", "ACTIVE");
         ownerB = fixtures.login("owner-b@example.com");
         anna = new StudentFixtures(mvc, jdbc, outbox).login("student1@example.com", null);
+        // Từ V147 giọng chỉ được tạo theo đơn: các test ở đây cho trung tâm sẵn ký tự dư và bật khoá, nên xuất bản là tự tạo (0 credit). Luồng trả credit ở ReadAloudPaidIT.
+        jdbc.update("INSERT INTO read_aloud_balances (center_id, leftover_chars) VALUES (?, 1000000)", centerA);
         course = createCourse("Sân khấu Bé", TEXT, "BLOCK_JR");
         jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')", anna.studentId(), centerA, course);
         lesson = jdbc.queryForObject("SELECT id FROM lessons WHERE course_id = ?", UUID.class, course);
@@ -116,6 +118,9 @@ class ReadAloudIT {
                 ? "{\"prompt\":[" + prompt + "],\"rubric\":{\"minSprites\":1,\"minPages\":1,\"requiredOpcodes\":[\"onflag\"],\"minBlocks\":1}}"
                 : "{\"prompt\":[" + prompt + "],\"options\":[{\"id\":\"a\",\"text\":\"Đúng\",\"correct\":true},{\"id\":\"b\",\"text\":\"Sai\",\"correct\":false}],\"multiple\":false}";
         staff(post("/api/admin/courses/" + id + "/lessons/" + lessonId + "/activities"), ownerA, Map.of("type", type, "title", "Bài", "content", json.readTree(content))).andExpect(status().isCreated());
+        if ("BLOCK_JR".equals(type)) {
+            jdbc.update("UPDATE courses SET read_aloud_enabled = true, read_aloud_languages = ARRAY['en', 'vi'] WHERE id = ?", id);
+        }
         return id;
     }
 
@@ -126,6 +131,13 @@ class ReadAloudIT {
     /** Sửa tên khoá để có thay đổi chưa xuất bản (xuất bản lại được). */
     private void touch(UUID courseId, String title) throws Exception {
         staff(patch("/api/admin/courses/" + courseId), ownerA, Map.of("title", title)).andExpect(status().isOk());
+    }
+
+    /** Thêm một bài có chữ mới vào khoá chính rồi xuất bản: có chữ mới thì mới có job. */
+    private void publishWithNewText(String text) throws Exception {
+        staff(post("/api/admin/courses/" + course + "/lessons/" + lesson + "/activities"), ownerA, Map.of("type", "BLOCK_JR", "title", "Bài thêm", "content", json.readTree(
+                "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"" + text + "\"}],\"rubric\":{\"minSprites\":1,\"minPages\":1,\"requiredOpcodes\":[\"onflag\"],\"minBlocks\":1}}"))).andExpect(status().isCreated());
+        publish(course);
     }
 
     private JsonNode lessonOf(UUID courseId, UUID lessonId) throws Exception {
@@ -218,11 +230,10 @@ class ReadAloudIT {
         touch(course, "Sân khấu Bé 2");
         publish(course);
         runJobs();
-        staff(post("/api/admin/ai/read-aloud/courses/" + course), ownerA, null).andExpect(status().isAccepted());
-        runJobs();
+        staff(post("/api/admin/ai/read-aloud/courses/" + course), ownerA, null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("READ_ALOUD_NOTHING_TO_DO"));
         verify(gateway, times(1)).synthesizeSpeech(any(), anyString(), anyString(), any());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM media_assets WHERE source = 'TTS'", Long.class)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs WHERE kind = 'TTS' AND status = 'DONE'", Long.class)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs WHERE kind = 'TTS'", Long.class)).as("không có chữ mới thì không có job hay đơn mới").isEqualTo(1);
     }
 
     // ── Lỗi: xuất bản và em học không phụ thuộc audio ──────────────────────────
@@ -302,10 +313,10 @@ class ReadAloudIT {
         verify(gateway, never()).synthesizeSpeech(any(), anyString(), anyString(), any());
         JsonNode state = stateOf(course, ownerA, "a");
         assertThat(state.get("texts").asInt()).isEqualTo(1);
-        assertThat(state.get("skipped").asInt()).isEqualTo(1);
-        assertThat(state.get("job").asText()).isEqualTo("DONE");
+        assertThat(state.get("tooLong").asInt()).isEqualTo(1);
+        assertThat(state.get("job").asText()).isEqualTo("NONE");
 
-        jdbc.update("UPDATE platform_settings SET value = '400' WHERE key = 'read_aloud.max_chars_per_text'");
+        jdbc.update("UPDATE platform_settings SET value = '1000' WHERE key = 'read_aloud.max_chars_per_text'");
         UUID two = createCourse("Hai", "Em đếm đến mười nhé.", "MCQ");
         // MCQ không phải khoá đọc to: không job, không cờ.
         publish(two);
@@ -329,7 +340,7 @@ class ReadAloudIT {
         JsonNode state = stateOf(many, ownerA, "a");
         assertThat(state.get("texts").asInt()).isEqualTo(3);
         assertThat(state.get("voiced").asInt()).isEqualTo(2);
-        assertThat(state.get("skipped").asInt()).isEqualTo(1);
+        assertThat(state.get("overCap").asInt()).isEqualTo(1);
         UUID manyLesson = jdbc.queryForObject("SELECT id FROM lessons WHERE course_id = ?", UUID.class, many);
         jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')", anna.studentId(), centerA, many);
         JsonNode prompt = lessonOf(many, manyLesson).at("/activities/0/content/prompt");
@@ -364,8 +375,7 @@ class ReadAloudIT {
         jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'read_aloud.jobs_per_day'");
         publish(course);
         runJobs();
-        touch(course, "Sân khấu Bé 2");
-        publish(course);
+        publishWithNewText("Mèo nhảy ba lần.");
         // Lần xuất bản thứ hai vẫn thành công; job ghi FAILED/DAILY_LIMIT để Studio báo lý do, không gọi TTS.
         assertThat(jdbc.queryForMap("SELECT status, error_code FROM ai_studio_jobs WHERE kind = 'TTS' ORDER BY created_at DESC LIMIT 1")).containsEntry("status", "FAILED").containsEntry("error_code", "DAILY_LIMIT");
         assertThat(stateOf(course, ownerA, "a").get("errorCode").asText()).isEqualTo("DAILY_LIMIT");
@@ -448,12 +458,16 @@ class ReadAloudIT {
         staff(post("/api/admin/ai/read-aloud/courses/" + course), ownerA, null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("READ_ALOUD_IN_PROGRESS"));
         assertThat(slots()).isEqualTo(1);
         runJobs();
-        // Job xong: lượt thứ hai được dùng, lượt thứ ba bị chặn (hết 2/ngày) và rollback trọn gói (không để lại job nào).
-        staff(post("/api/admin/ai/read-aloud/courses/" + course), ownerA, null).andExpect(status().isAccepted());
+        // Job xong: lượt thứ hai được dùng, lượt thứ ba bị chặn (hết 2/ngày) và rollback trọn gói (không để lại job hay đơn nào, không trừ ký tự dư).
+        publishWithNewText("Mèo nhảy ba lần.");
         assertThat(slots()).isEqualTo(2);
         runJobs();
+        publishWithNewText("Mèo xoay một vòng.");
+        long leftover = jdbc.queryForObject("SELECT leftover_chars FROM read_aloud_balances WHERE center_id = ?", Long.class, centerA);
         staff(post("/api/admin/ai/read-aloud/courses/" + course), ownerA, null).andExpect(status().isTooManyRequests());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs WHERE kind = 'TTS' AND status IN ('PENDING', 'RUNNING')", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM read_aloud_orders", Long.class)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT leftover_chars FROM read_aloud_balances WHERE center_id = ?", Long.class, centerA)).isEqualTo(leftover);
     }
 
     private int slots() {
@@ -667,11 +681,11 @@ class ReadAloudIT {
 
     private void resetSettings() {
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key IN ('ai.enabled', 'read_aloud.enabled', 'read_aloud.autoplay_enabled')");
-        jdbc.update("UPDATE platform_settings SET value = '400' WHERE key = 'read_aloud.max_chars_per_text'");
-        jdbc.update("UPDATE platform_settings SET value = '300' WHERE key = 'read_aloud.max_texts_per_course'");
+        jdbc.update("UPDATE platform_settings SET value = '1000' WHERE key = 'read_aloud.max_chars_per_text'");
+        jdbc.update("UPDATE platform_settings SET value = '2000' WHERE key = 'read_aloud.max_texts_per_course'");
         jdbc.update("UPDATE platform_settings SET value = '2097152' WHERE key = 'read_aloud.max_audio_bytes'");
         jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'read_aloud.jobs_per_day'");
-        jdbc.update("UPDATE platform_settings SET value = '60000' WHERE key = 'read_aloud.max_chars_per_job'");
+        jdbc.update("UPDATE platform_settings SET value = '800000' WHERE key = 'read_aloud.max_chars_per_job'");
         jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'read_aloud.texts_per_run'");
         jdbc.update("UPDATE platform_settings SET value = '600' WHERE key = 'read_aloud.reads_per_minute'");
         jdbc.update("DELETE FROM ai_studio_jobs");

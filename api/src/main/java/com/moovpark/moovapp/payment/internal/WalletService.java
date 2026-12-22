@@ -75,6 +75,8 @@ class WalletService {
                 case AI_REVENUE -> {
                     continue;
                 }
+                // Giọng đọc AI: tên khoá nằm ngay trong dòng sổ, chỉ cần tra tên người xác nhận.
+                case AI_VOICE, AI_VOICE_REFUND -> { }
             }
             addIfPresent(actorIds, entry.actorStaffId());
         }
@@ -122,6 +124,7 @@ class WalletService {
             }
             case MANUAL_ADJUST -> actor = null;
             case AI_REVENUE -> actor = null;
+            case AI_VOICE, AI_VOICE_REFUND -> courseTitle = entry.note();
         }
         boolean byMoov = entry.type() == EntryType.MANUAL_ADJUST;
         return new LedgerRow(entry.id(), entry.type(), entry.delta(), entry.balanceAfter(), entry.createdAt(), batchId,

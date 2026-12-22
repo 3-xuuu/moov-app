@@ -15,7 +15,7 @@ import java.util.UUID;
 public interface CreditQuery {
 
     /** Loại dòng sổ, khớp {@code ck_credit_ledger_type}. */
-    enum EntryType { TOPUP, MANUAL_ADJUST, CODE_ISSUE, CODE_CANCEL_REFUND, AI_REVENUE }
+    enum EntryType { TOPUP, MANUAL_ADJUST, CODE_ISSUE, CODE_CANCEL_REFUND, AI_REVENUE, AI_VOICE, AI_VOICE_REFUND }
 
     /** @param blockedReason {@code MIN_TOPUP} (job mức nạp tối thiểu) hoặc lý do do người vận hành đặt, null nếu không khoá */
     record Issuing(int balance, boolean blocked, String blockedReason) {
@@ -47,8 +47,8 @@ public interface CreditQuery {
     }
 
     /**
-     * @param refType {@code code_batch}, {@code activation_code}, {@code topup_order} hoặc null (Moov cộng trừ tay)
-     * @param note    lý do Moov admin ghi khi cộng trừ tay; trung tâm thấy lý do này (chủ dự án chốt 15/11)
+     * @param refType {@code code_batch}, {@code activation_code}, {@code topup_order}, {@code read_aloud_order} hoặc null (Moov cộng trừ tay)
+     * @param note    lý do Moov admin ghi khi cộng trừ tay; trung tâm thấy lý do này (chủ dự án chốt 15/11). Dòng Giọng đọc AI: tên khoá lúc trả tiền
      */
     record Entry(long id, EntryType type, int delta, int balanceAfter, String refType, String refId, String note,
                  UUID actorStaffId, Instant createdAt) {

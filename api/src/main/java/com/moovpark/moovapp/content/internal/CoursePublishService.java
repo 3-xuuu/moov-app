@@ -126,7 +126,7 @@ class CoursePublishService {
                         "lessons", draft.modules().stream().mapToInt(m -> m.lessons().size()).sum(),
                         "activities", draft.modules().stream().flatMap(m -> m.lessons().stream()).mapToInt(l -> l.activities().size()).sum()));
         // Người nghe (ai: dựng audio đọc to) chỉ chạy SAU commit và tự bắt lỗi của mình: xuất bản không bao giờ chờ hay hỏng vì nó.
-        events.publishEvent(new CoursePublished(centerId, courseId, versionId, actorStaffId, readAloud));
+        events.publishEvent(new CoursePublished(centerId, courseId, versionId, actorStaffId));
         return new PublishResult(version, publishedAt);
     }
 

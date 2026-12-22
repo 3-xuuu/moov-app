@@ -32,14 +32,16 @@ class StudioJobProcessor {
     private final StudioJobStore store;
     private final CourseJobRunner courseJobs;
     private final ReadAloudRunner readAloudJobs;
+    private final ReadAloudJobs readAloudOrders;
     private final ObjectMapper json;
     private final AiGateway gateway;
     private final StudioDrafts drafts;
 
-    StudioJobProcessor(StudioJobStore store, CourseJobRunner courseJobs, ReadAloudRunner readAloudJobs, ObjectMapper json, AiGateway gateway, StudioDrafts drafts) {
+    StudioJobProcessor(StudioJobStore store, CourseJobRunner courseJobs, ReadAloudRunner readAloudJobs, ReadAloudJobs readAloudOrders, ObjectMapper json, AiGateway gateway, StudioDrafts drafts) {
         this.store = store;
         this.courseJobs = courseJobs;
         this.readAloudJobs = readAloudJobs;
+        this.readAloudOrders = readAloudOrders;
         this.json = json;
         this.gateway = gateway;
         this.drafts = drafts;
@@ -48,6 +50,8 @@ class StudioJobProcessor {
     /** @return true nếu đã nhận và xử lý một job (thành công hay không) */
     boolean runOnce() {
         store.failPoisonJobs();
+        // Trước khi nhận job: đơn giọng đọc nào có job đã kết thúc (kể cả bị dừng hay worker chết) đều được kết toán ở đây.
+        readAloudOrders.settle();
         Optional<StudioJobStore.Claimed> claimed = store.claim();
         if (claimed.isEmpty()) {
             return false;
@@ -67,6 +71,10 @@ class StudioJobProcessor {
             // Chỉ id job và LOẠI lỗi: thông báo lỗi có thể trích nội dung nguồn của trung tâm.
             log.warn("Job AI {} lỗi (lần {}): {}", job.id(), job.attempts(), e.getClass().getSimpleName());
             store.retryOrFail(job, "FAILED", e.getClass().getSimpleName(), false);
+        }
+        if ("TTS".equals(job.kind())) {
+            // Kết toán ngay, không đợi lượt sau: Studio thấy số credit hoàn và ký tự dư cùng lúc với kết quả.
+            readAloudOrders.settle();
         }
         return true;
     }

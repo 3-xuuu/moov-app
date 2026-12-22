@@ -43,4 +43,22 @@ public interface CreditLedger {
      * @return số dư sau khi cộng
      */
     int creditTopup(UUID centerId, UUID orderId, int credits);
+
+    /**
+     * Trừ credit cho một đơn Giọng đọc AI (dòng sổ {@code AI_VOICE}, khoá {@code ai-voice:<orderId>}).
+     *
+     * @param credits     &gt; 0 (đơn trả hết bằng ký tự dư thì không gọi)
+     * @param courseTitle tên khoá lúc trả tiền, ghi vào dòng sổ để màn Ví hiện được mà không phải hỏi module {@code ai}
+     * @return số dư sau khi trừ
+     * @throws com.moovpark.moovapp.shared.error.ApiException 409 {@code INSUFFICIENT_CREDIT}
+     */
+    int chargeReadAloud(UUID centerId, UUID orderId, int credits, String courseTitle, UUID actorStaffId);
+
+    /**
+     * Hoàn credit cho một đơn Giọng đọc AI hỏng cả lượt (dòng sổ {@code AI_VOICE_REFUND}, khoá {@code ai-voice-refund:<orderId>}, không có nhân sự). Khoá theo đơn nên chỉ hoàn một lần.
+     *
+     * @param credits &gt; 0
+     * @return số dư sau khi hoàn
+     */
+    int refundReadAloud(UUID centerId, UUID orderId, int credits, String courseTitle);
 }

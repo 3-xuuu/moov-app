@@ -21,6 +21,14 @@ class ReadAloudTextTest {
     }
 
     @Test
+    void fencedCodeIsNeverSpoken() {
+        assertThat(ReadAloudText.plain("Xem mã:\n```python\nprint(1)\nfor i in x:\n```\nrồi chạy thử.")).isEqualTo("Xem mã: rồi chạy thử.");
+        assertThat(ReadAloudText.plain("Gõ `print` nhé.")).as("mã ngắn trong câu vẫn đọc").isEqualTo("Gõ print nhé.");
+        assertThat(ReadAloudText.plain("```js\nlet a = 1;\n```")).isEmpty();
+        assertThat(ReadAloudText.plain("Đoạn mở\n```\nkhông đóng")).isEqualTo("Đoạn mở");
+    }
+
+    @Test
     void markdownBecomesPlainSpeakableText() {
         assertThat(ReadAloudText.plain("**Chào** các *bạn*! Xem [hình](https://x.y/z) nhé.")).isEqualTo("Chào các bạn! Xem hình nhé.");
         assertThat(ReadAloudText.plain("# Tiêu đề\n- Một\n- Hai\n1. Ba")).isEqualTo("Tiêu đề Một Hai Ba");

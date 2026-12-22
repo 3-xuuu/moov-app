@@ -144,13 +144,15 @@ final class SettingValidator {
             case "stage_ai.languages" -> languageList(value);
             case "read_aloud.enabled", "read_aloud.autoplay_enabled" -> bool(key, value);
             case "read_aloud.max_chars_per_text" -> integer(key, value, 20, 1_000);
-            case "read_aloud.max_texts_per_course" -> integer(key, value, 1, 2_000);
-            case "read_aloud.max_chars_per_course" -> integer(key, value, 100, 200_000);
+            case "read_aloud.max_texts_per_course" -> integer(key, value, 1, 10_000);
+            case "read_aloud.max_chars_per_course" -> integer(key, value, 100, 500_000);
             case "read_aloud.max_audio_bytes" -> integer(key, value, 10_000, 5_242_880);
             case "read_aloud.jobs_per_day" -> integer(key, value, 1, 1_000);
             case "read_aloud.speed_percent" -> integer(key, value, 50, 150);
             case "read_aloud.reads_per_minute" -> integer(key, value, 1, 100_000);
-            case "read_aloud.max_chars_per_job" -> integer(key, value, 100, 400_000);
+            case "read_aloud.max_chars_per_job" -> integer(key, value, 100, 1_000_000);
+            case "read_aloud.chars_per_credit" -> integer(key, value, 100, 1_000_000);
+            case "read_aloud.voices" -> voices(value);
             case "read_aloud.texts_per_run" -> integer(key, value, 1, 100);
             case "ai.pay_link_hours" -> integer(key, value, 1, 720);
             case "ai.orders_per_hour", "ai.checkouts_per_hour", "ai.public_requests_per_hour" -> integer(key, value, 1, 1_000);
@@ -285,6 +287,21 @@ final class SettingValidator {
         if (new HashSet<>(List.of(codes)).size() != codes.length) {
             throw invalid("stage_ai.languages có mã trùng.");
         }
+    }
+
+    /** Giọng đọc AI theo ngôn ngữ khoá ({@code {"vi": "vi-VN-Chirp3-HD-Despina"}}), tối đa 10. Tên giọng có tồn tại hay không chỉ dịch vụ TTS biết: sai thì đơn hỏng cả lượt và được hoàn credit. */
+    private static void voices(JsonNode value) {
+        if (value == null || !value.isObject() || value.size() > 10) {
+            throw invalid("read_aloud.voices phải là object ngôn ngữ và tên giọng, tối đa 10 ngôn ngữ.");
+        }
+        value.fields().forEachRemaining(entry -> {
+            if (!entry.getKey().matches("[a-z]{2,3}(-[A-Za-z]{2,4})?")) {
+                throw invalid("read_aloud.voices: mã ngôn ngữ không hợp lệ, ví dụ đúng: vi.");
+            }
+            if (!entry.getValue().isTextual() || !entry.getValue().asText().matches("[a-z]{2,3}-[A-Z]{2}-[A-Za-z0-9-]{2,60}")) {
+                throw invalid("read_aloud.voices." + entry.getKey() + " phải là tên giọng Google, ví dụ vi-VN-Chirp3-HD-Despina.");
+            }
+        });
     }
 
     private static void topupPackages(JsonNode value) {

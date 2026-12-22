@@ -9205,7 +9205,7 @@ export interface components {
             /** Format: int64 */
             id?: number;
             /** @enum {string} */
-            type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND" | "AI_REVENUE";
+            type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND" | "AI_REVENUE" | "AI_VOICE" | "AI_VOICE_REFUND";
             /** Format: int32 */
             delta?: number;
             /** Format: int32 */
@@ -17841,7 +17841,7 @@ export interface operations {
     ledger: {
         parameters: {
             query?: {
-                type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND" | "AI_REVENUE";
+                type?: "TOPUP" | "MANUAL_ADJUST" | "CODE_ISSUE" | "CODE_CANCEL_REFUND" | "AI_REVENUE" | "AI_VOICE" | "AI_VOICE_REFUND";
                 page?: number;
                 size?: number;
             };

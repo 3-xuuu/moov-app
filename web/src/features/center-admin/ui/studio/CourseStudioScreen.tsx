@@ -24,9 +24,9 @@ import { LanguagesBar } from './LanguagesBar';
 import { useAiStatus } from './ai/aiGenerate';
 import { HintsAllButton } from './HintsAllButton';
 import { InlineForm } from './InlineForm';
+import { CourseVoicePanel } from './CourseVoicePanel';
 import { courseStatus, useCourseEdit, useCourseTree, type CourseTree } from './courseTree';
 import { ModuleCard } from './ModuleCard';
-import { ReadAloudStatus } from './ReadAloudStatus';
 import { SortableItem, SortableList } from './SortableList';
 
 const TITLE_MAX = 200;
@@ -185,7 +185,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
           : t('summary', { modules: modules.length, lessons: lessonCount })}
       </p>
       <p className="mt-0.5 text-sm text-muted">{t('publishHint')}</p>
-      {tree.publishedAt ? <ReadAloudStatus courseId={courseId} publishedVersion={tree.publishedVersion ?? null} /> : null}
+      {tree.publishedAt ? <CourseVoicePanel courseId={courseId} publishedVersion={tree.publishedVersion ?? null} isOwner={session.role === 'OWNER'} /> : null}
       <LanguagesBar courseId={courseId} tree={tree} aiAvailable={ai.data?.available === true} />
 
       <div className="mt-4 flex flex-col gap-4">

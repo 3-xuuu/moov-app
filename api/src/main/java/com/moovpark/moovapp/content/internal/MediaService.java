@@ -254,20 +254,24 @@ class MediaService {
     /**
      * Ghi audio đọc to do TTS dựng (K8) vào thư viện của trung tâm chủ khoá, qua cùng đường {@link #persist} với mọi media: loại nhận từ NỘI DUNG (phải là audio: wav, mp3, m4a),
      * trần byte (nhỏ hơn trong {@code read_aloud.max_audio_bytes} và {@code media.max_audio_bytes}), dấu file mồ côi. KHÔNG tính vào quota của trung tâm (Moov trả tiền và giới hạn bằng các trần {@code read_aloud.*}; xem {@link MediaStore#register}). Nguồn {@code TTS}, ref theo chữ
-     * ({@link ReadAloudText#sourceRef}): đã có thì trả bản cũ ({@code created = false}), hai job chạy song song không tạo hai bản.
+     * ({@link ReadAloudText#sourceRef}): đã có thì trả bản cũ ({@code created = false}), hai job chạy song song không tạo hai bản. {@code renew}: bản cũ khác giọng {@code voice} thì được thay
+     * bằng bản mới (trung tâm trả tiền "Tạo lại toàn bộ bằng giọng mới"); giọng thu thật không bao giờ bị thay.
      *
      * <p>Bytes là thứ ai-service trả về: dữ liệu KHÔNG tin cậy, nên không tin Content-Type của nó.</p>
      *
      * @throws ApiException 400 {@code MEDIA_EMPTY}, 415 {@code MEDIA_UNSUPPORTED} (không phải audio), 413 {@code MEDIA_TOO_LARGE}, 409 {@code CENTER_NOT_EDITABLE}
      */
-    Imported storeSpeech(UUID centerId, UUID staffId, String language, String textHash, byte[] bytes) {
+    Imported storeSpeech(UUID centerId, UUID staffId, String language, String textHash, byte[] bytes, String voice, boolean renew) {
         String ref = ReadAloudText.sourceRef(language, textHash);
         if (bytes == null || bytes.length == 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_EMPTY", "File rỗng.");
         }
         MediaStore.Asset existing = store.findBySource(centerId, "TTS", ref).orElse(null);
         if (existing != null) {
-            return new Imported(view(existing), false);
+            MediaStore.SpeechInfo info = store.speechInfo(centerId, List.of(ref)).get(ref);
+            if (!renew || info == null || info.recorded() || java.util.Objects.equals(info.voice(), voice)) {
+                return new Imported(view(existing), false);
+            }
         }
         store.requireEditable(centerId);
         MediaSniffer.Detected type = MediaSniffer.detect(java.util.Arrays.copyOf(bytes, Math.min(bytes.length, MediaSniffer.HEAD_BYTES)), Math.min(bytes.length, MediaSniffer.HEAD_BYTES))
@@ -277,7 +281,8 @@ class MediaService {
         if (bytes.length > max) {
             throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE", "Audio đọc to tối đa " + max + " byte.");
         }
-        return persist(centerId, staffId, "read-aloud." + type.extension(), bytes.length, new ByteArrayInputStream(bytes), type, new MediaStore.Origin("TTS", ref, null));
+        return persist(centerId, staffId, "read-aloud." + type.extension(), bytes.length, new ByteArrayInputStream(bytes), type,
+                MediaStore.Origin.speech(ref, voice, existing == null ? null : existing.id()));
     }
 
     /** Kết quả của {@link #storeAi}: dòng media và có phải vừa tạo không. */

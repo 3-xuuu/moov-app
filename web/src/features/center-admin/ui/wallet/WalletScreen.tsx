@@ -341,6 +341,9 @@ function Detail({ row }: { row: LedgerRow }) {
     case 'TOPUP':
       // Mã gửi VNPAY là id đơn bỏ gạch: 8 ký tự đầu đủ để đối chiếu với sao kê của cổng.
       return <span className="num">{row.orderId ? t('order', { ref: topupRef(row.orderId) }) : '—'}</span>;
+    case 'AI_VOICE':
+    case 'AI_VOICE_REFUND':
+      return <>{row.courseTitle || '—'}</>;
     default:
       return <>{row.note ?? '—'}</>;
   }

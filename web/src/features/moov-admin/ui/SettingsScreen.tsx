@@ -52,6 +52,7 @@ export function SettingsScreen() {
 
   const codeCost = asObject(value('code.credit_cost'));
   const minTopup = asObject(value('min_topup'));
+  const voices = asObject(value('read_aloud.voices'));
   const quotaBytes = asInt(value('storage.quota_bytes'));
 
   return (
@@ -347,6 +348,29 @@ export function SettingsScreen() {
                   <TextField label={t('topupPrice.usdCents')} hint={t('topupPrice.usdCentsHint')} name="usdCentsPerCredit" type="number" inputMode="numeric" min={1} max={1_000_000} step={1} required defaultValue={asInt(value('topup.usd_cents_per_credit'))} className="num" />
                 </div>
                 <TopupPackagesField defaultValue={topupPackagesText(value('topup.packages'))} />
+              </SettingForm>
+            </SettingsRow>
+
+            <SettingsRow title={t('voice.title')} hint={t('voice.hint')}>
+              <SettingForm
+                updatedAt={updatedAt('read_aloud.chars_per_credit', 'read_aloud.voices')}
+                save={(form) => {
+                  // Giữ các ngôn ngữ khác có thể đã đặt thẳng trong cấu hình; ô trống là bỏ giọng của ngôn ngữ đó.
+                  const others = Object.entries(voices).filter(([lang]) => lang !== 'vi' && lang !== 'en');
+                  const named = (['vi', 'en'] as const).map((lang) => [lang, String(form.get(`voice-${lang}`) ?? '').trim()] as const).filter(([, name]) => name !== '');
+                  return [
+                    ['read_aloud.chars_per_credit', int(form, 'charsPerCredit')],
+                    ['read_aloud.voices', Object.fromEntries([...others, ...named])],
+                  ];
+                }}
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <TextField label={t('voice.chars')} hint={t('voice.charsHint')} name="charsPerCredit" type="number" inputMode="numeric" min={100} max={1_000_000} step={1} required defaultValue={asInt(value('read_aloud.chars_per_credit'))} className="num" />
+                </div>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                  <TextField label={t('voice.voiceVi')} hint={t('voice.voiceHint')} name="voice-vi" maxLength={70} spellCheck={false} autoComplete="off" defaultValue={String(voices.vi ?? '')} />
+                  <TextField label={t('voice.voiceEn')} name="voice-en" maxLength={70} spellCheck={false} autoComplete="off" defaultValue={String(voices.en ?? '')} />
+                </div>
               </SettingForm>
             </SettingsRow>
 

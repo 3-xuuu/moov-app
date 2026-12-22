@@ -73,6 +73,8 @@ export function canAutoplay(): boolean {
 export function plainText(markdown: string): string {
   return markdown
     .normalize('NFKC')
+    // Khối mã trong ba dấu ``` không đọc (như api); thiếu dấu đóng thì bỏ tới hết.
+    .replace(/```[\s\S]*?(?:```|$(?![\s\S]))/g, ' ')
     .replace(/\$\$[\s\S]*?\$\$/g, ' ')
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')

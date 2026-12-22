@@ -24,6 +24,8 @@ public final class ReadAloudText {
     /** Loại bài có đề dạng {@code blocks} thay cho {@code prompt}. */
     private static final Set<String> BLOCKS_TYPES = Set.of("CONTENT", "PASSAGE");
 
+    /** Khối mã trong ba dấu ``` (khoá lập trình): đọc mã thành tiếng không giúp gì cho em. Thiếu dấu đóng thì bỏ tới hết, như cách màn hình vẽ. */
+    private static final Pattern CODE_FENCE = Pattern.compile("```.*?(?:```|\\z)", Pattern.DOTALL);
     private static final Pattern MATH = Pattern.compile("\\$\\$.*?\\$\\$", Pattern.DOTALL);
     private static final Pattern IMAGE = Pattern.compile("!\\[([^\\]]*)]\\([^)]*\\)");
     private static final Pattern LINK = Pattern.compile("\\[([^\\]]*)]\\([^)]*\\)");
@@ -105,7 +107,7 @@ public final class ReadAloudText {
     }
 
     /**
-     * Chữ thuần để đọc: bỏ công thức {@code $$..$$} (không đọc được thành lời), giữ chữ của liên kết và chú thích ảnh, bỏ ký hiệu định dạng, chuẩn hoá NFKC và khoảng trắng.
+     * Chữ thuần để đọc: bỏ khối mã trong ba dấu ``` và công thức {@code $$..$$} (không đọc được thành lời), giữ chữ của liên kết và chú thích ảnh, bỏ ký hiệu định dạng, chuẩn hoá NFKC và khoảng trắng.
      *
      * @return rỗng nếu không còn chữ hay số nào để đọc
      */
@@ -114,6 +116,7 @@ public final class ReadAloudText {
             return "";
         }
         String text = Normalizer.normalize(markdown, Normalizer.Form.NFKC);
+        text = CODE_FENCE.matcher(text).replaceAll(" ");
         text = MATH.matcher(text).replaceAll(" ");
         text = IMAGE.matcher(text).replaceAll("$1");
         text = LINK.matcher(text).replaceAll("$1");
@@ -122,6 +125,13 @@ public final class ReadAloudText {
         text = FORMAT.matcher(text).replaceAll(" ");
         text = SPACES.matcher(text).replaceAll(" ").strip();
         return text.codePoints().anyMatch(Character::isLetterOrDigit) ? text : "";
+    }
+
+    /**
+     * Chữ có mã tên khối {@code {{block:opcode}}}: tên khối theo ngôn ngữ chỉ có ở danh mục của web, nên không dựng audio (TTS sẽ đọc nguyên mã) và không tính tiền; giọng của máy đọc với tên khối thật.
+     */
+    public static boolean deviceOnly(String markdown) {
+        return markdown != null && markdown.contains("{{block:");
     }
 
     /** SHA-256 (base64url, không đệm, 43 ký tự) của chữ thuần: khoá của audio, không phụ thuộc id bài hay bản xuất bản nên dùng lại được khi xuất bản lại. */

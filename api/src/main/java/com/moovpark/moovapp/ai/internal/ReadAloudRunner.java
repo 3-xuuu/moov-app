@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,10 +20,10 @@ import java.util.UUID;
  * nằm NGOÀI transaction DB, và việc làm tiếp được: audio của mỗi chữ là một dòng media ({@code ux_media_assets_source}), nên lần thử lại hay lần xuất bản lại chỉ gọi TTS cho các chữ CHƯA có
  * audio (không trả tiền hai lần), và hai worker song song không tạo hai bản.
  *
- * <p>Job dựng cho bản xuất bản MỚI NHẤT của khoá lúc chạy (không phải bản lúc xếp job): xuất bản liên tiếp không cần nhiều job, và job không dựng audio cho bản đã cũ. Giữa chừng có bản mới thì
- * làm thêm một lượt cho bản đó (tối đa {@value #MAX_PASSES} lượt).</p>
+ * <p>Job thuộc một ĐƠN đã trả tiền (V147, {@link ReadAloudOrders}): dựng đúng bản xuất bản, ngôn ngữ và giọng ghi trong {@code params}, không quá số ký tự của đơn. Bản xuất bản mới hơn trong lúc chạy
+ * là việc của một đơn khác ({@link ReadAloudJobs#settle}). {@code result.createdChars} là số ký tự đã thật sự có audio: kết toán đơn tính theo nó.</p>
  *
- * <p><b>Làm từng phần.</b> Worker chỉ có MỘT luồng nên một job TTS lớn (tới 300 chữ, 30 giây mỗi chữ) không được giữ nó cả chục phút: mỗi lần nhận job chỉ dựng tối đa
+ * <p><b>Làm từng phần.</b> Worker chỉ có MỘT luồng nên một job TTS lớn (tới 2000 chữ, 30 giây mỗi chữ) không được giữ nó hàng giờ: mỗi lần nhận job chỉ dựng tối đa
  * {@code read_aloud.texts_per_run} chữ rồi {@link StudioJobStore#requeue trả job về hàng đợi} (không tính là một lần thử); hàng đợi nhận theo lúc sẵn sàng nên các job khác chen vào giữa các phần.</p>
  *
  * <p><b>Lỗi và tiền.</b> Chữ lỗi KHÔNG xác định (AI quá tải, quá giờ) thì bỏ qua trong lần thử này và cả job thử lại (chờ 2, 4 phút, tối đa {@value StudioJobStore#MAX_ATTEMPTS} lần). Chữ lỗi XÁC
@@ -36,9 +35,8 @@ import java.util.UUID;
 class ReadAloudRunner {
 
     private static final Logger log = LoggerFactory.getLogger(ReadAloudRunner.class);
-    static final int MAX_PASSES = 3;
-    /** Lỗi thử lại không đổi được gì và dừng cả job (thiếu cấu hình, hết credit của Moov, trung tâm bị khoá, hết trần ký tự của job). */
-    private static final Set<String> STOP = Set.of("AI_OFF", "NOT_CONFIGURED", "NO_CREDIT", "CENTER_NOT_EDITABLE", "QUOTA_EXCEEDED", "CHAR_BUDGET");
+    /** Lỗi thử lại không đổi được gì và dừng cả job (thiếu cấu hình, tên giọng dịch vụ không có, hết credit của Moov, trung tâm bị khoá, hết trần ký tự của job). */
+    private static final Set<String> STOP = Set.of("AI_OFF", "NOT_CONFIGURED", "NO_CREDIT", "VOICE_NOT_FOUND", "CENTER_NOT_EDITABLE", "QUOTA_EXCEEDED", "CHAR_BUDGET");
     /** Lỗi của MỘT chữ mà thử lại cho kết quả y hệt (và tốn tiền): chữ đó bị bỏ, không thử lại. */
     static final Set<String> PERMANENT_TEXT = Set.of("MEDIA_TOO_LARGE", "MEDIA_UNSUPPORTED", "MEDIA_EMPTY", "BAD_RESPONSE", "TTS_FAILED");
 
@@ -58,12 +56,21 @@ class ReadAloudRunner {
         this.settings = settings;
     }
 
+    /** Số chữ liền nhau hỏng cùng một mã lỗi tạm thì dừng lần thử, như lúc AI tạo đề. */
+    private static final int MAX_SAME_FAILURES = 3;
+
     /**
      * Tiến độ của job, ghi vào {@code result} sau mỗi chữ: số đếm, ký tự đã gửi TTS và mã lỗi của từng chữ (khoá {@code ngôn ngữ:hash}, KHÔNG có chữ của khoá).
      * {@code permanent}: chữ hỏng xác định (không bao giờ thử lại); {@code transientFailures}: chữ lỗi tạm ở lần thử {@code attempt} này (lần thử sau thử lại).
+     * {@code pending}: chữ sắp gửi TTS, ghi TRƯỚC lời gọi: api chết giữa lúc audio đã lưu và lúc ghi tiến độ thì lần sau vẫn tính chữ đó vào đơn (không hoàn nhầm tiền của audio đã có).
+     * {@code streak}: số chữ liền nhau hỏng cùng mã lỗi tạm {@code lastCode}, tính qua cả các phần của một lần thử.
      */
     private static final class Progress {
+        String pending;
+        int streak;
+        String lastCode;
         int created;
+        long createdChars;
         long chars;
         final Map<String, String> permanent = new LinkedHashMap<>();
         final Map<String, String> transientFailures = new LinkedHashMap<>();
@@ -71,13 +78,27 @@ class ReadAloudRunner {
         static Progress read(JsonNode result, int attempt) {
             Progress progress = new Progress();
             progress.created = result.path("created").asInt(0);
+            progress.createdChars = result.path("createdChars").asLong(0);
             progress.chars = result.path("chars").asLong(0);
+            progress.pending = result.path("pending").asText(null);
             result.path("permanent").fields().forEachRemaining(entry -> progress.permanent.put(entry.getKey(), entry.getValue().asText()));
             // Lỗi tạm chỉ có nghĩa trong lần thử đang chạy (các phần của cùng một lần thử dùng chung); sang lần thử khác thì thử lại.
             if (result.path("attempt").asInt(-1) == attempt) {
                 result.path("transient").fields().forEachRemaining(entry -> progress.transientFailures.put(entry.getKey(), entry.getValue().asText()));
+                progress.streak = result.path("streak").asInt(0);
+                progress.lastCode = result.path("lastCode").asText(null);
             }
             return progress;
+        }
+
+        void failed(String code) {
+            streak = code.equals(lastCode) ? streak + 1 : 1;
+            lastCode = code;
+        }
+
+        void succeeded() {
+            streak = 0;
+            lastCode = null;
         }
 
         boolean skip(String key) {
@@ -87,7 +108,7 @@ class ReadAloudRunner {
         /** Số đếm và mã lỗi cho giáo viên và người vận hành: không có chữ của khoá. */
         ObjectNode toJson(com.fasterxml.jackson.databind.ObjectMapper json, int attempt) {
             ObjectNode out = json.createObjectNode();
-            out.put("created", created).put("failed", permanent.size() + transientFailures.size()).put("chars", chars).put("attempt", attempt);
+            out.put("created", created).put("createdChars", createdChars).put("failed", permanent.size() + transientFailures.size()).put("chars", chars).put("attempt", attempt);
             Map<String, Integer> errors = new LinkedHashMap<>();
             permanent.values().forEach(code -> errors.merge(code, 1, Integer::sum));
             transientFailures.values().forEach(code -> errors.merge(code, 1, Integer::sum));
@@ -97,6 +118,12 @@ class ReadAloudRunner {
             permanent.forEach(permanentNode::put);
             ObjectNode transientNode = out.putObject("transient");
             transientFailures.forEach(transientNode::put);
+            if (pending != null) {
+                out.put("pending", pending);
+            }
+            if (streak > 0) {
+                out.put("streak", streak).put("lastCode", lastCode);
+            }
             return out;
         }
 
@@ -109,69 +136,90 @@ class ReadAloudRunner {
 
     void run(StudioJobStore.Claimed job) {
         JsonNode params = store.parse(job.params());
-        UUID courseId = UUID.fromString(params.path("courseId").asText());
         if (!jobs.available()) {
             store.retryOrFail(job, "AI_OFF", "AI_OFF", true);
             return;
         }
+        if (!params.hasNonNull("orderId")) {
+            // Job xếp trước V147 (Moov trả tiền, dựng miễn phí): không còn dựng nữa.
+            store.retryOrFail(job, "CANCELLED", "NoOrder", true);
+            return;
+        }
+        Map<String, String> voices = new LinkedHashMap<>();
+        params.path("voices").fields().forEachRemaining(entry -> voices.put(entry.getKey(), entry.getValue().asText()));
+        boolean renew = params.path("renew").asBoolean(false);
+        long paid = params.path("chars").asLong();
         Progress progress = Progress.read(store.parse(job.result()), job.attempts());
         long budget = settings.getInt("read_aloud.max_chars_per_job");
         int perRun = Math.max(1, settings.getInt("read_aloud.texts_per_run"));
         int processed = 0;
         String stop = null;
         boolean more = false;
-        UUID lastVersion = null;
-        passes:
-        for (int pass = 0; pass < MAX_PASSES; pass++) {
-            Optional<UUID> latest = readAloud.latestVersion(job.centerId(), courseId);
-            if (latest.isEmpty() || latest.get().equals(lastVersion)) {
+        List<ReadAloudAudio.Text> texts = readAloud.texts(job.centerId(), UUID.fromString(params.path("versionId").asText()));
+        Map<String, ReadAloudAudio.Voiced> voiced = readAloud.voiced(job.centerId(), texts);
+        countInterrupted(progress, texts, voiced, voices);
+        // Chỉ các chữ chưa có audio (hay còn giọng cũ khi renew): lần thử lại làm tiếp chỗ dở, không trả tiền TTS hai lần.
+        for (ReadAloudAudio.Text text : jobs.plan(texts, voiced, voices, renew).todo()) {
+            if (progress.skip(text.key())) {
+                continue;
+            }
+            int length = text.plain().length();
+            if (progress.createdChars + length > paid) {
+                // Trần vừa được nới sau khi đơn chốt giá: phần thêm không thuộc đơn này.
+                continue;
+            }
+            if (progress.streak >= MAX_SAME_FAILURES) {
+                // Dịch vụ TTS đang hỏng: dừng lần thử này, không gọi nốt hàng nghìn chữ (mỗi lần chờ tới 30 giây, giữ worker và tiền của trung tâm). Nhánh "lỗi tạm" ở dưới hẹn thử lại.
                 break;
             }
-            lastVersion = latest.get();
-            ReadAloudJobs.Plan plan = jobs.plan(readAloud.texts(job.centerId(), lastVersion));
-            for (ReadAloudAudio.Text text : todo(job.centerId(), plan.eligible(), progress)) {
-                if (processed >= perRun) {
-                    more = true;
-                    break passes;
-                }
-                int length = text.plain().length();
-                if (progress.chars + length > budget) {
-                    stop = "CHAR_BUDGET";
-                    break passes;
-                }
-                processed++;
-                // Ký tự tính TRƯỚC lời gọi: TTS tính tiền cả khi kết quả bị từ chối ở bước lưu.
-                progress.chars += length;
-                String code;
-                try {
-                    // Lời gọi TTS không giữ transaction; kết quả ghi ngay (media), tiến độ gia hạn khoá sau mỗi chữ.
-                    AiGateway.SpeechAudio audio = gateway.synthesizeSpeech(UUID.randomUUID(), text.plain(), text.language(),
-                            new AiGateway.SpeechOptions(null, settings.getInt("read_aloud.speed_percent")));
-                    readAloud.save(job.centerId(), job.requestedBy(), text.language(), text.hash(), audio.bytes());
-                    progress.created++;
-                    code = null;
-                } catch (AiGatewayException e) {
-                    code = e.code();
-                } catch (ApiException e) {
-                    // Lưu bị từ chối (không phải audio, quá trần, trung tâm bị khoá): chữ này hỏng, không phải cả khoá.
-                    code = e.code();
-                } catch (RuntimeException e) {
-                    log.warn("Job đọc to {} lỗi ở một chữ: {}", job.id(), e.getClass().getSimpleName());
-                    code = "FAILED";
-                }
-                if (code != null) {
-                    if (PERMANENT_TEXT.contains(code)) {
-                        progress.permanent.put(text.key(), code);
-                    } else {
-                        progress.transientFailures.put(text.key(), code);
-                    }
-                    if (STOP.contains(code)) {
-                        stop = code;
-                        break passes;
-                    }
-                }
-                store.save(job, progress.toJson(json, job.attempts()));
+            if (processed >= perRun) {
+                more = true;
+                break;
             }
+            if (progress.chars + length > budget) {
+                stop = "CHAR_BUDGET";
+                break;
+            }
+            processed++;
+            // Ký tự tính TRƯỚC lời gọi: TTS tính tiền cả khi kết quả bị từ chối ở bước lưu.
+            progress.chars += length;
+            progress.pending = text.key();
+            store.save(job, progress.toJson(json, job.attempts()));
+            String voice = voices.get(text.language());
+            String code = null;
+            try {
+                // Lời gọi TTS không giữ transaction; kết quả ghi ngay (media), tiến độ gia hạn khoá sau mỗi chữ.
+                AiGateway.SpeechAudio audio = gateway.synthesizeSpeech(UUID.randomUUID(), text.plain(), text.language(),
+                        new AiGateway.SpeechOptions(voice, settings.getInt("read_aloud.speed_percent")));
+                if (readAloud.save(job.centerId(), job.requestedBy(), text.language(), text.hash(), audio.bytes(), voice, renew)) {
+                    progress.created++;
+                    progress.createdChars += length;
+                }
+            } catch (AiGatewayException e) {
+                code = e.code();
+            } catch (ApiException e) {
+                // Lưu bị từ chối (không phải audio, quá trần, trung tâm bị khoá): chữ này hỏng, không phải cả khoá.
+                code = e.code();
+            } catch (RuntimeException e) {
+                log.warn("Job đọc to {} lỗi ở một chữ: {}", job.id(), e.getClass().getSimpleName());
+                code = "FAILED";
+            }
+            progress.pending = null;
+            if (code == null) {
+                progress.succeeded();
+            } else {
+                if (PERMANENT_TEXT.contains(code)) {
+                    progress.permanent.put(text.key(), code);
+                } else {
+                    progress.transientFailures.put(text.key(), code);
+                    progress.failed(code);
+                }
+                if (STOP.contains(code)) {
+                    stop = code;
+                    break;
+                }
+            }
+            store.save(job, progress.toJson(json, job.attempts()));
         }
         ObjectNode result = progress.toJson(json, job.attempts());
         if (stop != null) {
@@ -192,9 +240,19 @@ class ReadAloudRunner {
         }
     }
 
-    /** Các chữ trong {@code eligible} CHƯA có audio và chưa bị bỏ (lỗi xác định, hay lỗi tạm ở lần thử này). Một câu SELECT cho mọi ngôn ngữ. */
-    private List<ReadAloudAudio.Text> todo(UUID centerId, List<ReadAloudAudio.Text> eligible, Progress progress) {
-        Set<String> have = readAloud.voicedKeys(centerId, eligible);
-        return eligible.stream().filter(text -> !have.contains(text.key()) && !progress.skip(text.key())).toList();
+    /** Chữ đang gửi TTS lúc lần chạy trước bị ngắt ({@code pending}): đã có audio đúng giọng của đơn thì tính là đã dựng. */
+    private static void countInterrupted(Progress progress, List<ReadAloudAudio.Text> texts, Map<String, ReadAloudAudio.Voiced> voiced, Map<String, String> voices) {
+        String key = progress.pending;
+        progress.pending = null;
+        if (key == null) {
+            return;
+        }
+        texts.stream().filter(text -> text.key().equals(key)).findFirst().ifPresent(text -> {
+            ReadAloudAudio.Voiced have = voiced.get(key);
+            if (have != null && !have.recorded() && have.voice() != null && have.voice().equals(voices.get(text.language()))) {
+                progress.created++;
+                progress.createdChars += text.plain().length();
+            }
+        });
     }
 }
