@@ -28,17 +28,17 @@ function minusDays(day: string, days: number): string {
   return new Date(utcDate(day).getTime() - days * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** from, to gửi lên api; bỏ from là tất cả. `rolling`: so với đúng từng ấy ngày ngay trước, dù khoảng tình cờ bắt đầu từ mùng 1. */
-export function rangeOf(preset: Preset, today: string, from: string | null, to: string | null): { from?: string; to?: string; rolling?: boolean } {
+/** from, to gửi lên api; bỏ from là tất cả. `compare`: kiểu kỳ để api chọn kỳ so sánh (DAYS: đúng từng ấy ngày ngay trước; YEAR: cùng kỳ năm trước). */
+export function rangeOf(preset: Preset, today: string, from: string | null, to: string | null): { from?: string; to?: string; compare?: 'DAYS' | 'YEAR' } {
   switch (preset) {
     case '7d':
-      return { from: minusDays(today, 6), rolling: true };
+      return { from: minusDays(today, 6), compare: 'DAYS' };
     case '30d':
-      return { from: minusDays(today, 29), rolling: true };
+      return { from: minusDays(today, 29), compare: 'DAYS' };
     case 'month':
       return { from: `${today.slice(0, 7)}-01` };
     case 'year':
-      return { from: `${today.slice(0, 4)}-01-01` };
+      return { from: `${today.slice(0, 4)}-01-01`, compare: 'YEAR' };
     case 'all':
       return {};
     case 'custom': {

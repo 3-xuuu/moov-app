@@ -44,7 +44,7 @@ export function RevenueScreen() {
   const canDay = dayAllowed(range, today);
   const group = GROUPS.find((g) => g === params.get('group') && (g !== 'DAY' || canDay));
   const report = useQuery({
-    queryKey: ['admin', 'shop', 'revenue', range.from, range.to, range.rolling, group],
+    queryKey: ['admin', 'shop', 'revenue', range.from, range.to, range.compare, group],
     queryFn: () => api.get<Summary>('/api/admin/shop/orders/revenue/summary', { ...range, group }),
     placeholderData: keepPreviousData,
   });

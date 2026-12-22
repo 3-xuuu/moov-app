@@ -310,17 +310,22 @@ class ShopIT {
 
     @Test
     void thePreviousPeriodMatchesMonthToDateAndYearToDate() {
-        assertThat(ShopRevenue.previous(LocalDate.parse("2026-12-01"), LocalDate.parse("2026-12-22"), false))
+        assertThat(ShopRevenue.previous(LocalDate.parse("2026-12-01"), LocalDate.parse("2026-12-22"), null))
                 .containsExactly(LocalDate.parse("2026-11-01"), LocalDate.parse("2026-11-22"));
-        assertThat(ShopRevenue.previous(LocalDate.parse("2026-03-01"), LocalDate.parse("2026-03-31"), false))
+        assertThat(ShopRevenue.previous(LocalDate.parse("2026-03-01"), LocalDate.parse("2026-03-31"), null))
                 .containsExactly(LocalDate.parse("2026-02-01"), LocalDate.parse("2026-02-28"));
-        assertThat(ShopRevenue.previous(LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-22"), false))
+        assertThat(ShopRevenue.previous(LocalDate.parse("2026-01-01"), LocalDate.parse("2026-12-22"), null))
                 .containsExactly(LocalDate.parse("2025-01-01"), LocalDate.parse("2025-12-22"));
-        assertThat(ShopRevenue.previous(LocalDate.parse("2026-12-16"), LocalDate.parse("2026-12-22"), false))
+        assertThat(ShopRevenue.previous(LocalDate.parse("2026-12-16"), LocalDate.parse("2026-12-22"), null))
                 .containsExactly(LocalDate.parse("2026-12-09"), LocalDate.parse("2026-12-15"));
         // "7 ngày gần nhất" tình cờ bắt đầu từ mùng 1 vẫn so với 7 ngày ngay trước.
-        assertThat(ShopRevenue.previous(LocalDate.parse("2026-12-01"), LocalDate.parse("2026-12-07"), true))
+        assertThat(ShopRevenue.previous(LocalDate.parse("2026-12-01"), LocalDate.parse("2026-12-07"), ShopRevenue.Compare.DAYS))
                 .containsExactly(LocalDate.parse("2026-11-24"), LocalDate.parse("2026-11-30"));
+            // Trong tháng 1, "năm nay" và "tháng này" là cùng một khoảng: năm nay so cùng kỳ năm trước, tháng này so tháng 12.
+        assertThat(ShopRevenue.previous(LocalDate.parse("2027-01-01"), LocalDate.parse("2027-01-15"), ShopRevenue.Compare.YEAR))
+                .containsExactly(LocalDate.parse("2026-01-01"), LocalDate.parse("2026-01-15"));
+        assertThat(ShopRevenue.previous(LocalDate.parse("2027-01-01"), LocalDate.parse("2027-01-15"), null))
+                .containsExactly(LocalDate.parse("2026-12-01"), LocalDate.parse("2026-12-15"));
     }
 
     @Test

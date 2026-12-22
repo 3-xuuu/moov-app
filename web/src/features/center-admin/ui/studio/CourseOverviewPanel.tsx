@@ -79,10 +79,17 @@ function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
   const [lists, setLists] = useState(data.lists);
   const [saved, setSaved] = useState(false);
   const [badPlaceholder, setBadPlaceholder] = useState<string | null>(null);
+  const baseCount = (key: ListKey) => data.baseLists[key].length;
+  // Bản dịch đã bắt đầu thì luôn đúng số phần tử của bản gốc (api đòi vậy), kể cả khi bản gốc vừa đổi lúc form đang mở; chữ đang gõ giữ nguyên.
+  const fit = (key: ListKey): Item[] =>
+    !translated || lists[key].length === 0 ? lists[key] : Array.from({ length: baseCount(key) }, (_, i) => lists[key][i] ?? { title: '', body: '' });
+  const current: Lists = { badges: fit('badges'), skills: fit('skills'), certificate: fit('certificate'), parentTools: fit('parentTools') };
   const save = useMutation({
-    mutationFn: () => api.put<View>(`/api/admin/courses/${courseId}/overview?language=${encodeURIComponent(data.language)}`, { stages: stages.map(({ id, theme, outcome }) => ({ id, theme, outcome })), ...lists }),
+    mutationFn: () => api.put<View>(`/api/admin/courses/${courseId}/overview?language=${encodeURIComponent(data.language)}`, { stages: stages.map(({ id, theme, outcome }) => ({ id, theme, outcome })), ...current }),
     onSuccess: (next) => {
       queryClient.setQueryData(overviewKey(courseId, data.language), next);
+      // Lưu bản gốc đổi chữ gợi ý và số phần tử của các bản dịch đang mở: tải lại chúng.
+      if (!translated) void queryClient.invalidateQueries({ queryKey: ['admin', 'course-overview', courseId], predicate: (query) => query.queryKey[3] !== data.language });
       setSaved(true);
     },
   });
@@ -91,14 +98,13 @@ function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
     setSaved(false);
     return apply();
   };
-  const setItem = (key: ListKey, index: number, patch: Partial<Item>) => edit(() => setLists({ ...lists, [key]: lists[key].map((item, i) => (i === index ? { ...item, ...patch } : item)) }));
-  const baseCount = (key: ListKey) => data.baseLists[key].length;
+  const setItem = (key: ListKey, index: number, patch: Partial<Item>) => edit(() => setLists({ ...lists, [key]: current[key].map((item, i) => (i === index ? { ...item, ...patch } : item)) }));
 
   return (
     <form className="mt-3 flex flex-col gap-4" onSubmit={(event) => {
       event.preventDefault();
       // Chữ lạ trong {} làm phần tử bị ẩn ở trang: báo rõ chỗ sai trước khi gửi (api cũng kiểm).
-      const texts = [...stages.flatMap((s) => [s.theme ?? '', s.outcome ?? '']), ...LIST_KEYS.flatMap((key) => lists[key].flatMap((item) => [item.title, item.body]))];
+      const texts = [...stages.flatMap((s) => [s.theme ?? '', s.outcome ?? '']), ...LIST_KEYS.flatMap((key) => current[key].flatMap((item) => [item.title, item.body]))];
       const unknown = texts.flatMap((text) => [...text.matchAll(/\{(\w+)}/g)].map((m) => m[1])).find((name) => !data.placeholders.includes(name));
       setBadPlaceholder(unknown ?? null);
       if (!unknown) save.mutate();
@@ -125,7 +131,7 @@ function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
       </fieldset>
 
       {LIST_KEYS.map((key) => {
-        const items = lists[key];
+        const items = current[key];
         // Bản dịch phải cùng số phần tử với bản gốc (hoặc để trống): thêm bớt chỉ ở ngôn ngữ gốc.
         const canResize = !translated;
         return (

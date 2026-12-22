@@ -84,11 +84,11 @@ class ShopRevenue {
      * @param from ngày đầu; null là tất cả (từ đơn trả tiền đầu tiên)
      * @param to ngày cuối, tính cả ngày đó; null là hôm nay
      * @param group null thì tự chọn theo độ dài khoảng
-     * @param rolling khoảng "n ngày gần nhất": kỳ trước là đúng n ngày ngay trước, không suy theo lịch
+     * @param compare kiểu kỳ màn đang xem (xem {@link #previous}); null thì suy từ khoảng ngày
      */
     // REPEATABLE_READ: đơn được trả giữa hai câu truy vấn không được làm tổng lệch với bảng bên dưới.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    ShopRevenueSummary summary(UUID centerId, LocalDate from, LocalDate to, Group group, boolean rolling) {
+    ShopRevenueSummary summary(UUID centerId, LocalDate from, LocalDate to, Group group, Compare compare) {
         LocalDate today = LocalDate.now(SHOP_ZONE);
         LocalDate last = to == null ? today : to;
         if (last.isAfter(today) || last.isBefore(EARLIEST) || (from != null && (from.isBefore(EARLIEST) || from.isAfter(last)))) {
@@ -104,7 +104,7 @@ class ShopRevenue {
         LocalDate previousTo = null;
         List<ShopRevenueTotal> previousTotals = List.of();
         if (from != null) {
-            LocalDate[] previous = previous(from, last, rolling);
+            LocalDate[] previous = previous(from, last, compare);
             previousFrom = previous[0];
             previousTo = previous[1];
             previousTotals = totals(centerId, previousFrom, previousTo);
@@ -118,16 +118,21 @@ class ShopRevenue {
         return days < 62 ? Group.DAY : days < 3 * 366 ? Group.MONTH : Group.YEAR;
     }
 
+    /** DAYS: "n ngày gần nhất". YEAR: "năm nay" (trong tháng 1, khoảng này trùng khít "tháng này" nên phải nói rõ). */
+    enum Compare {
+        DAYS, YEAR
+    }
+
     /**
-     * Kỳ liền trước để so sánh. Từ mùng 1 trong cùng tháng thì là cùng những ngày của tháng trước (đủ tháng thì cả tháng trước); từ 1/1 trong
-     * cùng năm thì là cùng kỳ năm trước; còn lại là số ngày bằng nhau ngay trước đó.
+     * Kỳ liền trước để so sánh. {@code DAYS} là số ngày bằng nhau ngay trước đó, {@code YEAR} là cùng kỳ năm trước. Không nói rõ thì: từ mùng 1 trong cùng tháng là cùng những ngày của
+     * tháng trước (đủ tháng thì cả tháng trước); từ 1/1 trong cùng năm là cùng kỳ năm trước; còn lại như {@code DAYS}.
      */
-    static LocalDate[] previous(LocalDate from, LocalDate to, boolean rolling) {
-        if (!rolling && from.getDayOfMonth() == 1 && from.getYear() == to.getYear() && from.getMonth() == to.getMonth()) {
+    static LocalDate[] previous(LocalDate from, LocalDate to, Compare compare) {
+        if (compare == null && from.getDayOfMonth() == 1 && from.getYear() == to.getYear() && from.getMonth() == to.getMonth()) {
             LocalDate end = to.getDayOfMonth() == to.lengthOfMonth() ? from.minusDays(1) : to.minusMonths(1);
             return new LocalDate[]{from.minusMonths(1), end};
         }
-        if (!rolling && from.getDayOfYear() == 1 && from.getYear() == to.getYear()) {
+        if (compare == Compare.YEAR || (compare == null && from.getDayOfYear() == 1 && from.getYear() == to.getYear())) {
             return new LocalDate[]{from.minusYears(1), to.minusYears(1)};
         }
         long days = ChronoUnit.DAYS.between(from, to) + 1;

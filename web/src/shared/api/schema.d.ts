@@ -19445,7 +19445,7 @@ export interface operations {
                 from?: string;
                 to?: string;
                 group?: "DAY" | "MONTH" | "YEAR";
-                rolling?: boolean;
+                compare?: "DAYS" | "YEAR";
             };
             header?: never;
             path?: never;

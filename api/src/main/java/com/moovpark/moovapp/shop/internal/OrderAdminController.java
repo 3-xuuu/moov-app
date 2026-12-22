@@ -38,9 +38,9 @@ class OrderAdminController {
     @GetMapping("/revenue/summary")
     ShopRevenue.ShopRevenueSummary revenue(@RequestParam(required = false) LocalDate from, @RequestParam(required = false) LocalDate to,
                                            @RequestParam(required = false) ShopRevenue.Group group,
-                                           @RequestParam(defaultValue = "false") boolean rolling) {
+                                           @RequestParam(required = false) ShopRevenue.Compare compare) {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
-        return revenue.summary(context.centerId(), from, to, group, rolling);
+        return revenue.summary(context.centerId(), from, to, group, compare);
     }
 
     /** @param status PENDING, PAID, EXPIRED hoặc CANCELLED (trạng thái hiển thị); bỏ trống là tất cả; @param q mã đơn hay một phần của nó */
