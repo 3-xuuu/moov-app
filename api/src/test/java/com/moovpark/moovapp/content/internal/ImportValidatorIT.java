@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content.internal;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -203,13 +204,24 @@ class ImportValidatorIT {
     }
 
     @Test
-    void activityTypesFollowTheSubjectOfTheCourse() throws Exception {
+    void theSubjectOnlySuggestsActivityTypes() throws Exception {
+        // Khoá lập trình mẫu có MATCH và NUMERIC, cả ở bài học lẫn đề thi; soạn tay thêm được nên nhập cũng phải được.
         ObjectNode draft = (ObjectNode) JSON.readTree(VALID);
+        JsonNode match = JSON.readTree("""
+                {"type":"MATCH","title":"Nối","points":10,"content":{"prompt":[{"type":"TEXT","markdown":"Nối khối với việc"}],
+                 "pairs":[{"id":"p1","left":"Cờ xanh","right":"Bắt đầu"},{"id":"p2","left":"Nút đỏ","right":"Dừng"}],"explanation":null}}""");
+        JsonNode numeric = JSON.readTree("""
+                {"type":"NUMERIC","title":"Số","points":10,"content":{"prompt":[{"type":"TEXT","markdown":"10 cộng 5?"}],"answer":15,"tolerance":0,"unit":null,"explanation":null}}""");
+        ((ArrayNode) draft.at("/modules/0/lessons/0/activities")).add(match).add(numeric);
+        ArrayNode exam = (ArrayNode) draft.at("/modules/0/lessons/1/activities");
+        exam.add(((ObjectNode) match.deepCopy()).put("tag", "cp1")).add(((ObjectNode) numeric.deepCopy()).put("tag", "cp1"));
+
+        CourseImports.Validation coding = validator.validate(centerA, draft, true);
+
+        assertThat(codes(coding)).isEmpty();
+        assertThat(coding.draft().subject()).isEqualTo("CODING");
         draft.put("subject", "MATH");
-
-        List<String> found = codes(validator.validate(centerA, draft, true));
-
-        assertThat(found).contains("modules[0].lessons[0].activities[1].type:ACTIVITY_TYPE_NOT_IN_SUBJECT");
+        assertThat(codes(validator.validate(centerA, draft, true))).isEmpty();
         draft.put("subject", "STEAM");
         assertThat(codes(validator.validate(centerA, draft, true))).contains("subject:SUBJECT_INVALID");
     }
