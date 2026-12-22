@@ -96,15 +96,15 @@ class SettingValidatorTest {
         assertRejected("learning.study_days_keep_days", "366");
         assertRejected("learning.study_days_keep_days", "3651");
         // Công tắc riêng của từng tính năng (V60) cùng luật với công tắc tổng: chỉ true hoặc false, không chuỗi hay số.
-        for (String key : List.of("ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled")) {
+        for (String key : List.of("ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.lookup_enabled")) {
             assertThatCode(() -> SettingValidator.validate(key, json("true"))).doesNotThrowAnyException();
             assertThatCode(() -> SettingValidator.validate(key, json("false"))).doesNotThrowAnyException();
             assertRejected(key, "1");
             assertRejected(key, "\"false\"");
             assertRejected(key, "null");
         }
-        for (String[] rule : new String[][]{{"ai.cooldown_seconds", "0", "3600"}, {"ai.daily_cap", "1", "10000"}, {"ai.cost_hint", "1", "1000"}, {"ai.cost_pronunciation", "0", "1000"}, {"ai.cost_code_debug", "1", "1000"}, {"ai.cost_buddy", "1", "1000"},
-                {"ai.hint_max_steps", "1", "3"}, {"ai.studio_course_jobs_per_day", "1", "100"}, {"quota.ai_pack_credits", "1", "1000"}, {"quota.storage_pack_credits", "1", "1000"}, {"quota.ai_pack_course_runs", "1", "10000"}, {"quota.ai_pack_lesson_runs", "1", "10000"}, {"quota.storage_pack_bytes", "1048576", "1099511627776"}, {"quota.storage_pack_months", "1", "60"}, {"quota.storage_reminder_first_days", "1", "90"}, {"quota.storage_reminder_last_days", "1", "90"}, {"quota.max_packs_per_purchase", "1", "100"}, {"ai.studio_source_max_files", "1", "8"}, {"ai.studio_source_refunds_per_day", "0", "200"}, {"ai.studio_course_max_activities", "1", "200"}, {"ai.blocked_log_per_hour", "1", "1000"}, {"ai.ip_max_per_minute", "1", "10000"}, {"ai.ip_block_minutes", "1", "10080"},
+        for (String[] rule : new String[][]{{"ai.cooldown_seconds", "0", "3600"}, {"ai.daily_cap", "1", "10000"}, {"ai.cost_hint", "1", "1000"}, {"ai.cost_pronunciation", "0", "1000"}, {"ai.cost_code_debug", "1", "1000"}, {"ai.cost_buddy", "1", "1000"}, {"ai.cost_lookup", "1", "1000"}, {"ai.lookup_free_daily", "0", "1000"}, {"ai.lookup_daily_cap", "1", "1000"},
+                {"ai.hint_max_steps", "1", "3"}, {"ai.studio_course_jobs_per_day", "1", "100"}, {"quota.ai_pack_credits", "1", "1000"}, {"quota.storage_pack_credits", "1", "1000"}, {"quota.ai_pack_course_runs", "1", "10000"}, {"quota.ai_pack_lesson_runs", "1", "10000"}, {"quota.storage_pack_bytes", "1048576", "1099511627776"}, {"quota.storage_pack_months", "1", "60"}, {"quota.storage_reminder_first_days", "1", "90"}, {"quota.storage_reminder_last_days", "1", "90"}, {"quota.max_packs_per_purchase", "1", "100"}, {"ai.studio_source_max_files", "1", "8"}, {"ai.studio_source_refunds_per_day", "0", "200"}, {"ai.studio_course_max_activities", "1", "500"}, {"ai.blocked_log_per_hour", "1", "1000"}, {"ai.ip_max_per_minute", "1", "10000"}, {"ai.ip_block_minutes", "1", "10080"},
                 {"ai.audio_max_bytes", "10000", "1048576"}, {"ai.audio_max_seconds", "1", "15"}, {"ai.log_keep_days", "7", "3650"}, {"ai.pending_timeout_minutes", "1", "1440"}}) {
             assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[1]))).doesNotThrowAnyException();
             assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[2]))).doesNotThrowAnyException();

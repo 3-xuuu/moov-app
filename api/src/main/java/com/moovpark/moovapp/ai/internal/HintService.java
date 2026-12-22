@@ -55,8 +55,8 @@ class HintService {
     private record Prepared(PublishedCourses.HintContext context, JsonNode answer, List<String> previous, String language) {
     }
 
-    /** Loại bài cho xin gợi ý trước khi nộp (ai-service nhận {@code student_answer} rỗng). */
-    static final java.util.Set<String> EARLY_TYPES = java.util.Set.of("MCQ", "FILL_BLANK", "NUMERIC");
+    /** Loại bài cho xin gợi ý trước khi nộp (ai-service nhận {@code student_answer} rỗng). Bài dự án không có ở đây: gợi ý nói chỗ còn thiếu nên cần dự án em đã nộp. */
+    static final java.util.Set<String> EARLY_TYPES = java.util.Set.of("MCQ", "FILL_BLANK", "NUMERIC", "MATCH", "ORDER", "PASSAGE", "DIALOGUE");
 
     /**
      * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 403 {@code ENROLLMENT_EXPIRED}, 404 {@code ACTIVITY_NOT_FOUND}, 409 {@code HINT_NOT_AVAILABLE} (bài không bật gợi ý hoặc
@@ -96,7 +96,7 @@ class HintService {
         if (!context.hintAvailable()) {
             throw new ApiException(HttpStatus.CONFLICT, "HINT_NOT_AVAILABLE", "Bài này không có gợi ý.");
         }
-        // Trắc nghiệm, điền chỗ trống, nhập số: xin gợi ý ngay từ đầu, chưa cần nộp. Các loại khác (cần bài làm để chỉ chỗ sai) vẫn đợi bài làm sai.
+        // Câu hỏi (mọi loại trong EARLY_TYPES): xin gợi ý ngay từ đầu, chưa cần nộp. Bài dự án vẫn đợi bài làm sai.
         boolean early = last == null && EARLY_TYPES.contains(context.type());
         if (!early && (last == null || last.fraction() >= 1.0)) {
             throw new ApiException(HttpStatus.CONFLICT, "HINT_NEEDS_WRONG_ATTEMPT", "Em hãy thử làm bài trước. Gợi ý chỉ có khi em làm chưa đúng.");

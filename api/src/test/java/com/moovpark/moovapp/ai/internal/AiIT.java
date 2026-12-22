@@ -233,6 +233,13 @@ class AiIT {
     }
 
     @Test
+    void anOrderingHintCanBeAskedBeforeAnyAttemptToo() throws Exception {
+        UUID order = activity(lesson, "ORDER", "{\"items\":[{\"id\":\"a\",\"text\":\"Mở vòi\"},{\"id\":\"b\",\"text\":\"Xoa xà phòng\"},{\"id\":\"c\",\"text\":\"Lau khô\"}]}", true);
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        hint(anna, "a", order, UUID.randomUUID(), 1).andExpect(status().isOk()).andExpect(jsonPath("$.step").value(1));
+    }
+
+    @Test
     void hintsAreRefusedForCorrectAnswersAndForActivitiesWithoutAutoHint() throws Exception {
         attempt(mcq, "{\"optionIds\":[\"a\"]}").andExpect(jsonPath("$.correct").value(true));
         hint(anna, "a", mcq, UUID.randomUUID(), 1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("HINT_NEEDS_WRONG_ATTEMPT"));

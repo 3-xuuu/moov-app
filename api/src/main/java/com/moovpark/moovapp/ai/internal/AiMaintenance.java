@@ -81,6 +81,10 @@ class AiMaintenance {
                     .param("days", settings.getInt("ai.studio_job_keep_days")).update();
             // Chữ nguồn của dàn bài chỉ giữ cho bước sinh bài (B19b): giáo viên không sinh bài trong một ngày thì xoá, không để tài liệu của trung tâm nằm lại tới khi job hết hạn.
             jdbc.sql("UPDATE ai_studio_jobs SET source_text = NULL WHERE kind = 'OUTLINE' AND source_text IS NOT NULL AND finished_at < now() - interval '1 day'").update();
+            // Tra từ: chữ em chọn và bản dịch chỉ giữ để gửi lại cùng mã khi mạng lỗi (V152).
+            jdbc.sql("""
+                            UPDATE ai_requests SET result = result - 'view'
+                             WHERE feature = 'LOOKUP' AND jsonb_exists(result, 'view') AND finished_at < now() - interval '10 minutes'""").update();
             return new int[]{stale.size(), deleted};
         });
         return result == null ? new int[]{0, 0} : result;

@@ -53,7 +53,7 @@ class AiStudentController {
     /** @param enabled hệ thống đang bật AI (công tắc tổng và cổng). @param hintEnabled gợi ý đang bật (đã tính cả {@code enabled}); app ẨN nút gợi ý khi false. @param pronunciationEnabled chấm phát âm đang bật (đã tính cả {@code enabled}); app chỉ cho nghe mẫu khi false. @param parentAllowed phụ huynh cho phép; @param balance AI Credit của em ở trung tâm này; @param audioMaxSeconds độ dài tối đa một lần đọc (setting {@code ai.audio_max_seconds}), app tự dừng thu âm trước mốc này @param cooldownSeconds thời gian chờ giữa hai lượt AI của một em (`ai.cooldown_seconds`): app đếm ngược ở nút xin gợi ý */
     record AiStatusView(boolean enabled, boolean hintEnabled, boolean pronunciationEnabled, boolean parentAllowed, int balance, int hintCost, int pronunciationCost, int hintMaxSteps, int audioMaxSeconds, boolean codeDebugEnabled, int codeDebugCost,
                          int cooldownSeconds, boolean buddyEnabled, int buddyCost, boolean buddyImageEnabled, int buddyImageUses, int buddyQuestionMaxChars, boolean buddyIncluded, Integer buddyUsesLeft,
-                         Integer buddyDailyCap) {
+                         Integer buddyDailyCap, boolean lookupEnabled, int lookupFreeDaily, int lookupFreeLeft, int lookupCost, int lookupDailyCap) {
     }
 
     /** @param requestId mã do app sinh mỗi lần bấm (gửi lại khi mạng lỗi thì không trừ credit lần hai); @param step bước gợi ý em xin (1 là bước đầu, kế tiếp là số bước đã nhận cộng 1) */
@@ -88,6 +88,21 @@ class AiStudentController {
     record AiBuddyView(UUID requestId, String answer, int balance, Integer usesLeft) {
     }
 
+    /**
+     * @param requestId mã do app sinh mỗi lần tra; @param text chữ em bôi đen; @param mode {@code word} (một từ) hay {@code text}; @param context câu chứa từ, chỉ dùng với {@code word}
+     * @param allowPaid em đã đồng ý dùng Kim cương khi hết lượt miễn phí; @param acceptedCost giá em thấy lúc đồng ý (giá thật cao hơn thì hỏi lại), null là không kiểm
+     */
+    record AiLookupBody(@NotNull UUID requestId, @NotBlank @Size(max = LookupService.MAX_TEXT) String text, @NotNull @jakarta.validation.constraints.Pattern(regexp = "word|text") String mode,
+                        @NotNull @jakarta.validation.constraints.Pattern(regexp = LookupService.TARGETS) String targetLanguage, @Size(max = LookupService.MAX_CONTEXT) String context, boolean allowPaid, @jakarta.validation.constraints.Min(0) Integer acceptedCost) {
+    }
+
+    /**
+     * @param kind {@code word} (có {@code word}), {@code text} (có {@code translation}) hay {@code same_language}; @param paid lượt này có trừ Kim cương
+     * @param freeLeft lượt miễn phí còn lại hôm nay; @param usedToday tổng lượt hôm nay; @param balance Kim cương còn lại
+     */
+    record AiLookupView(UUID requestId, String kind, String sourceLanguage, String text, AiGateway.LookupWord word, String translation, boolean paid, int freeLeft, int usedToday, int balance) {
+    }
+
     /** @param stepsLeft số bước gợi ý còn lại của bài; @param balance AI Credit còn lại */
     record AiHintView(UUID requestId, int step, String hint, int stepsLeft, int balance) {
     }
@@ -109,6 +124,7 @@ class AiStudentController {
     private final HintService hints;
     private final PronunciationService pronunciation;
     private final CodeDebugService codeDebug;
+    private final LookupService lookups;
     private final AiRequestLog log;
     private final ParentMode parentMode;
     private final ParentSettings parentSettings;
@@ -117,7 +133,7 @@ class AiStudentController {
     private final ClientIp clientIp;
 
     AiStudentController(StudentDevices devices, CurrentStudent currentStudent, CurrentTenant tenant, CenterLookup centers, AiPipeline pipeline, HintService hints,
-                        PronunciationService pronunciation, CodeDebugService codeDebug, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
+                        PronunciationService pronunciation, CodeDebugService codeDebug, LookupService lookups, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
                         AiWallets wallets, ClientIp clientIp) {
         this.devices = devices;
         this.currentStudent = currentStudent;
@@ -127,6 +143,7 @@ class AiStudentController {
         this.hints = hints;
         this.pronunciation = pronunciation;
         this.codeDebug = codeDebug;
+        this.lookups = lookups;
         this.log = log;
         this.parentMode = parentMode;
         this.parentSettings = parentSettings;
@@ -143,10 +160,20 @@ class AiStudentController {
         // Công tắc tổng đọc MỘT lần: các cờ từng tính năng luôn khớp nó (không có `enabled=true` mà `hintEnabled` lệch vì admin vừa đổi), và bớt hai câu SELECT.
         boolean master = pipeline.enabled();
         boolean buddyOn = master && pipeline.featureOn("BUDDY");
-        return new AiStatusView(master, master && pipeline.featureOn("HINT"), master && pipeline.featureOn("PRONUNCIATION"), parentSettings.rules(studentId).aiEnabled(), wallets.balance(studentId), settings.getInt("ai.cost_hint"),
+        boolean parentAllowed = parentSettings.rules(studentId).aiEnabled();
+        boolean lookupOn = master && parentAllowed && pipeline.featureOn(LookupService.FEATURE);
+        return new AiStatusView(master, master && pipeline.featureOn("HINT"), master && pipeline.featureOn("PRONUNCIATION"), parentAllowed, wallets.balance(studentId), settings.getInt("ai.cost_hint"),
                 settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"), settings.getInt("ai.audio_max_seconds"), master && pipeline.featureOn("CODE_DEBUG"), settings.getInt("ai.cost_code_debug"), settings.getInt("ai.cooldown_seconds"),
                 buddyOn, settings.getInt("ai.cost_buddy"), buddyOn && settings.getBoolean("ai.buddy_image_enabled"), settings.getInt("ai.buddy_image_uses"), settings.getInt("ai.buddy_question_max_chars"),
-                false, null, null);
+                false, null, null, lookupOn, settings.getInt("ai.lookup_free_daily"), lookupOn ? lookups.usage(studentId).freeLeft() : 0, settings.getInt("ai.cost_lookup"),
+                settings.getInt("ai.lookup_daily_cap"));
+    }
+
+    /** Tra từ hoặc dịch chữ em bôi đen ở trang học (V152). */
+    @PostMapping("/ai/lookup")
+    AiLookupView lookupText(HttpServletRequest request, @Valid @RequestBody AiLookupBody body) {
+        UUID studentId = devices.requireActive(request);
+        return lookups.lookup(studentId, centerId(), body, clientIp.of(request));
     }
 
     /** Gợi ý em đã nhận cho bài tập này, để màn học hiện lại sau khi làm lại bài. */

@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.IntSupplier;
 
 /**
  * Trình tự MỖI lượt dùng AI của học sinh (plan GĐ2 B18, spec 7.1):
@@ -35,6 +37,8 @@ import java.util.UUID;
  * </ol>
  * Lượt bị chặn ở bước 1 đến 5 hay hết credit (6) vẫn ghi nhật ký, 0 credit, và KHÔNG ăn hạn mức (trả lại các lượt đã giữ). Lỗi đầu vào của chính lượt ({@code prepare}
  * ném) cũng trả hạn mức và không ghi nhật ký: đó là request sai, không phải một lượt dùng AI.
+ *
+ * Tra từ (LOOKUP, V152) đi qua {@link #runMetered}: bỏ bước 4 và 5, giá và trần riêng tính trong transaction của bước 6.
  *
  * Từ 19/12, gợi ý, tìm lỗi mã và Buddy đều trừ Kim cương theo giá cấu hình và dùng trần ngày chung, kể cả khoá từng kèm AI Buddy.
  */
@@ -68,7 +72,7 @@ class AiPipeline {
     }
 
     /**
-     * @param feature HINT, PRONUNCIATION, CODE_DEBUG hoặc BUDDY; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc, câu hỏi Buddy), không có câu trả lời hay giọng nói của em
+     * @param feature HINT, PRONUNCIATION, CODE_DEBUG, BUDDY hoặc LOOKUP; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc, câu hỏi Buddy), không có câu trả lời hay giọng nói của em
      * @param cost credit mỗi lượt (0 là miễn phí); @param clientIp IP người dùng ({@code ClientIp.of}, đã gộp IPv6 về /64)
      * @param uses số lượt hạn mức lượt này tính (1; ảnh chụp của Buddy là {@code ai.buddy_image_uses})
      */
@@ -85,6 +89,10 @@ class AiPipeline {
 
     }
 
+    /** Lượt vừa ghi PENDING và Kim cương đã trừ. */
+    private record Claim(UUID id, int cost) {
+    }
+
     /** Một loại lượt AI. {@code prepare}: kiểm tra và đọc đầu vào sau bước 5, trước khi trừ credit. {@code finish}: trong transaction ghi DONE. */
     interface Job<P> {
 
@@ -96,6 +104,16 @@ class AiPipeline {
         /** Chạy trong transaction ghi DONE: ghi thêm kết quả nghiệp vụ (điểm luyện nói). Trả kết quả cuối lưu vào nhật ký. */
         default JsonNode finish(P prepared, JsonNode result) {
             return result;
+        }
+
+        /** Như {@link #finish(Object, JsonNode)}, kèm Kim cương đã trừ (lượt {@link #runMetered} chỉ biết giá lúc ghi lượt). */
+        default JsonNode finish(P prepared, JsonNode result, int cost) {
+            return finish(prepared, result);
+        }
+
+        /** Lượt xong nhưng không đáng tiền (tra chữ đã ở ngôn ngữ đích): trả lại Kim cương, vẫn tính là một lượt. */
+        default boolean worthless(JsonNode finished) {
+            return false;
         }
     }
 
@@ -145,6 +163,7 @@ class AiPipeline {
             case "PRONUNCIATION" -> "ai.pronunciation_enabled";
             case "CODE_DEBUG" -> "ai.code_debug_enabled";
             case "BUDDY" -> "ai.buddy_enabled";
+            case "LOOKUP" -> "ai.lookup_enabled";
             // K9: proxy cho Sân khấu Khối và Xưởng App ({@link StageAiService}): không đi qua run() (không trừ credit, không ghi ai_requests) nhưng cùng công tắc tổng và cổng.
             case "STAGE_SPEECH" -> "ai.stage_speech_enabled";
             case "STAGE_TRANSLATE" -> "ai.stage_translate_enabled";
@@ -187,29 +206,27 @@ class AiPipeline {
 
     /** Ngày hôm nay của trần AI chung mọi trung tâm ({@code ai.daily_cap_zone}); dùng chung với {@link StageAiService}. */
     static LocalDate globalToday(PlatformSettings settings) {
-        ZoneId zone = DEFAULT_CAP_ZONE;
+        return LocalDate.now(capZone(settings));
+    }
+
+    /** Lúc bắt đầu ngày hôm nay theo cùng múi giờ với {@link #globalToday}. */
+    static Instant dayStart(PlatformSettings settings) {
+        ZoneId zone = capZone(settings);
+        return LocalDate.now(zone).atStartOfDay(zone).toInstant();
+    }
+
+    private static ZoneId capZone(PlatformSettings settings) {
         try {
-            zone = ZoneId.of(settings.get("ai.daily_cap_zone").asText());
+            return ZoneId.of(settings.get("ai.daily_cap_zone").asText());
         } catch (RuntimeException e) {
             log.warn("ai.daily_cap_zone thiếu hay không hợp lệ: dùng {}", DEFAULT_CAP_ZONE);
+            return DEFAULT_CAP_ZONE;
         }
-        return LocalDate.now(zone);
     }
 
     /** @return kết quả đã lưu (kèm {@code finish}) */
     <P> JsonNode run(Ask ask, Job<P> job) {
-        // 1. Công tắc toàn hệ thống và công tắc của tính năng này.
-        if (!enabled(ask.feature())) {
-            throw blocked(ask, Block.AI_OFF);
-        }
-        // 2. Phụ huynh.
-        if (!parents.rules(ask.studentId()).aiEnabled()) {
-            throw blocked(ask, Block.PARENT_OFF);
-        }
-        // 3. IP bất thường.
-        if (!ipGuard.allow(ask.clientIp())) {
-            throw blocked(ask, Block.IP_BLOCKED);
-        }
+        gate(ask, false);
         // 4. Chờ giữa hai lượt. Hạn mức cố định theo cửa sổ: lượt đầu mở cửa sổ, lượt thứ hai trong cửa sổ bị chặn.
         List<String> held = new ArrayList<>();
         int cooldown = settings.getInt("ai.cooldown_seconds");
@@ -242,21 +259,53 @@ class AiPipeline {
             release(held);
             throw e;
         }
+        return execute(ask, job, prepared, held, ask::cost);
+    }
 
+    /**
+     * Lượt có hạn mức riêng (tra từ): như {@link #run} nhưng KHÔNG chờ {@code ai.cooldown_seconds} và KHÔNG tính vào {@code ai.daily_cap}.
+     *
+     * @param price chạy trong transaction ghi lượt, trước khi ghi: trả giá của lượt này, hoặc ném {@link ApiException} (hết trần, cần em đồng ý trả) và khi đó không có dòng nhật ký nào,
+     *              nên cùng {@code requestId} gửi lại được. {@code ask.cost()} không dùng tới
+     */
+    <P> JsonNode runMetered(Ask ask, IntSupplier price, Job<P> job) {
+        gate(ask, true);
+        return execute(ask, job, job.prepare(), List.of(), price);
+    }
+
+    /** Bước 1 đến 3: công tắc, phụ huynh, IP. {@code metered}: bộ đếm IP riêng của tra từ. */
+    private void gate(Ask ask, boolean metered) {
+        // 1. Công tắc toàn hệ thống và công tắc của tính năng này.
+        if (!enabled(ask.feature())) {
+            throw blocked(ask, Block.AI_OFF);
+        }
+        // 2. Phụ huynh.
+        if (!parents.rules(ask.studentId()).aiEnabled()) {
+            throw blocked(ask, Block.PARENT_OFF);
+        }
+        // 3. IP bất thường.
+        if (!(metered ? ipGuard.allowLookup(ask.clientIp()) : ipGuard.allow(ask.clientIp()))) {
+            throw blocked(ask, Block.IP_BLOCKED);
+        }
+    }
+
+    /** Bước 6 đến 8. {@code held}: các khoá hạn mức đã giữ, trả lại khi lượt không thành. */
+    private <P> JsonNode execute(Ask ask, Job<P> job, P prepared, List<String> held, IntSupplier price) {
         // 6. Ghi PENDING rồi trừ credit, cùng một transaction: không có lượt nào trừ tiền mà không có dòng nhật ký (hay ngược lại).
-        UUID id;
+        Claim claim;
         try {
-            id = tx.execute(status -> {
-                UUID claimed = store.claim(ask.studentId(), ask.centerId(), ask.requestId(), ask.feature(), ask.summary(), ask.activityId(), ask.cost()).orElse(null);
+            claim = tx.execute(status -> {
+                int cost = price.getAsInt();
+                UUID claimed = store.claim(ask.studentId(), ask.centerId(), ask.requestId(), ask.feature(), ask.summary(), ask.activityId(), cost).orElse(null);
                 if (claimed == null) {
                     throw pendingError();
                 }
-                if (ask.cost() > 0) {
+                if (cost > 0) {
                     // Khoá sổ theo id DÒNG ai_requests (sự kiện gốc), không theo requestId của client: ví chung có khoá chống lặp theo học sinh, mà cùng requestId có thể
                     // được gửi ở hai trung tâm.
-                    wallets.charge(ask.studentId(), ask.centerId(), ask.cost(), "ai-use:" + claimed, "AI_REQUEST", ask.requestId().toString());
+                    wallets.charge(ask.studentId(), ask.centerId(), cost, "ai-use:" + claimed, "AI_REQUEST", ask.requestId().toString());
                 }
-                return claimed;
+                return new Claim(claimed, cost);
             });
         } catch (ApiException e) {
             release(held);
@@ -269,6 +318,9 @@ class AiPipeline {
             throw e;
         }
 
+        UUID id = claim.id();
+        int charged = claim.cost();
+
         // 7. Gọi AI, ngoài transaction.
         JsonNode result;
         try {
@@ -280,10 +332,14 @@ class AiPipeline {
         // 8. Ghi DONE (và việc nghiệp vụ đi kèm) cùng một transaction.
         try {
             return tx.execute(status -> {
-                JsonNode finished = job.finish(prepared, result);
+                JsonNode finished = job.finish(prepared, result, charged);
                 if (!store.markDone(id, finished)) {
                     // Job dọn đã đánh dấu lượt này FAILED và hoàn credit (AI trả lời quá muộn): bỏ kết quả, rollback phần finish.
                     throw new ApiException(HttpStatus.CONFLICT, "AI_REQUEST_EXPIRED", "Lượt AI này đã hết hạn và Kim cương đã được hoàn. Em thử lại nhé.");
+                }
+                if (charged > 0 && job.worthless(finished)) {
+                    store.markRefunded(id);
+                    wallets.refund(ask.studentId(), ask.centerId(), charged, "ai-refund:" + id, "AI_REQUEST", ask.requestId().toString());
                 }
                 return finished;
             });

@@ -28,14 +28,26 @@ class AiIpGuard {
         this.pii = pii;
     }
 
+    /** Tra từ bắn theo từng lần bôi đen và không có giờ nghỉ: một lớp chung mạng dễ vượt hạn mức chung, nên bộ đếm riêng, rộng hơn chừng này lần. */
+    private static final int LOOKUP_FACTOR = 5;
+
+    /** Như {@link #allow} cho tra từ: vượt hạn mức chỉ bị từ chối tới hết phút đó, KHÔNG khoá IP (khoá là mất luôn gợi ý, Buddy và chấm phát âm của cả lớp). */
+    boolean allowLookup(String ip) {
+        String hash = pii.blindIndex("ai-ip", ip);
+        return !blocked(hash) && limiter.tryAcquire("ai-ip-lookup:" + hash, settings.getInt("ai.ip_max_per_minute") * LOOKUP_FACTOR, Duration.ofMinutes(1));
+    }
+
+    private boolean blocked(String hash) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM ai_ip_blocks WHERE ip_hash = :hash AND blocked_until > now())").param("hash", hash).query(Boolean.class).single();
+    }
+
     /** @return false nếu IP đang bị khoá hoặc lượt này làm nó vượt hạn mức (và nó bị khoá từ giờ) */
     boolean allow(String ip) {
         // HMAC có khoá của server (không phải SHA-256 trần): không gian IPv4 chỉ 2^32 nên SHA-256 không muối dò ngược được từ một bản sao DB.
         // Dùng chung cho cả khoá hạn mức lẫn cột ip_hash (64 ký tự hex).
         String hash = pii.blindIndex("ai-ip", ip);
         String key = "ai-ip:" + hash;
-        boolean blocked = jdbc.sql("SELECT EXISTS (SELECT 1 FROM ai_ip_blocks WHERE ip_hash = :hash AND blocked_until > now())").param("hash", hash).query(Boolean.class).single();
-        if (blocked) {
+        if (blocked(hash)) {
             return false;
         }
         if (limiter.tryAcquire(key, settings.getInt("ai.ip_max_per_minute"), Duration.ofMinutes(1))) {

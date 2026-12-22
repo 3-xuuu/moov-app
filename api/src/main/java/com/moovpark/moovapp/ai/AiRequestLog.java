@@ -15,7 +15,7 @@ import java.util.UUID;
 public interface AiRequestLog {
 
     /**
-     * @param feature HINT hoặc PRONUNCIATION; @param status DONE, FAILED, PENDING hay BLOCKED
+     * @param feature HINT, PRONUNCIATION, CODE_DEBUG, BUDDY hoặc LOOKUP; @param status DONE, FAILED, PENDING hay BLOCKED
      * @param blockReason chỉ khi BLOCKED; @param credits credit đã trừ; @param refunded đã hoàn lại (AI lỗi)
      */
     record AiLogEntry(UUID id, String feature, String summary, String status, String blockReason, int credits, boolean refunded, Instant createdAt) {

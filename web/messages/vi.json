@@ -2750,7 +2750,9 @@
         "feature": {
           "HINT": "Gợi ý",
           "PRONUNCIATION": "Luyện nói",
-          "CODE_DEBUG": "Tìm lỗi mã"
+          "CODE_DEBUG": "Tìm lỗi mã",
+          "LOOKUP": "Tra từ/dịch",
+          "BUDDY": "AI Buddy"
         },
         "blocked": "bị chặn",
         "refunded": "đã hoàn Kim cương",
@@ -3181,6 +3183,44 @@
         "confirm": "Gắn vào gia đình",
         "done": "Đã gắn. Hồ sơ này giờ nằm trong gia đình."
       }
+    },
+    "lookup": {
+      "title": "Tra từ",
+      "language": "Dịch sang",
+      "close": "Đóng",
+      "loading": "Đang tra…",
+      "tooLong": "Đoạn chọn dài quá (tối đa {max, number} ký tự). Em chọn ngắn hơn nhé.",
+      "sameLanguage": "Chữ này đã là {language}. Em chọn ngôn ngữ khác ở trên nhé.",
+      "freeUsed": "Em đã dùng hết {count} lượt miễn phí hôm nay.",
+      "payAndLook": "Tra tiếp ({cost} Kim cương)",
+      "noCredit": "Em không đủ Kim cương để tra tiếp.",
+      "expired": "Khoá học của em đã hết hạn nên chưa tra được.",
+      "dailyCap": "Hôm nay em đã tra đủ {count} lần. Mai tra tiếp nhé.",
+      "failed": "Chưa tra được. Em thử lại nhé.",
+      "retry": "Thử lại",
+      "listen": "Nghe",
+      "copy": "Sao chép",
+      "copied": "Đã sao chép",
+      "more": "Xem thêm",
+      "less": "Thu gọn",
+      "original": "Văn bản gốc · {language}",
+      "originalUnknown": "Văn bản gốc",
+      "translation": "Bản dịch {language}",
+      "pos": {
+        "noun": "Danh từ",
+        "verb": "Động từ",
+        "adjective": "Tính từ",
+        "adverb": "Trạng từ",
+        "pronoun": "Đại từ",
+        "preposition": "Giới từ",
+        "conjunction": "Liên từ",
+        "interjection": "Thán từ",
+        "determiner": "Từ hạn định",
+        "numeral": "Số từ",
+        "particle": "Trợ từ",
+        "classifier": "Lượng từ",
+        "phrase": "Cụm từ"
+      }
     }
   },
   "moovAdmin": {
@@ -3546,7 +3586,11 @@
         "audioSeconds": "Độ dài một lần đọc (giây)",
         "audioSecondsHint": "Tối đa 15 giây theo cổng AI.",
         "costCodeDebug": "Giá một lần AI tìm lỗi mã (Kim cương)",
-        "costBuddy": "Kim cương mỗi câu hỏi Buddy"
+        "costBuddy": "Kim cương mỗi câu hỏi Buddy",
+        "costLookup": "Giá một lượt tra từ khi hết lượt miễn phí (Kim cương)",
+        "lookupFree": "Lượt tra từ miễn phí mỗi em mỗi ngày",
+        "lookupCap": "Tối đa lượt tra từ mỗi em mỗi ngày",
+        "lookupCapHint": "Gồm cả lượt trả bằng Kim cương. Không tính vào trần lượt AI chung."
       },
       "aiRevenue": {
         "title": "Gói Kim cương",
@@ -3584,7 +3628,9 @@
         "stageSpeech": "Sân khấu Khối: đọc to",
         "stageSpeechHint": "Extension Đọc to của Sân khấu Khối và audio đọc bài (TTS). Miễn Kim cương cho học sinh.",
         "stageTranslate": "Sân khấu Khối: dịch câu",
-        "stageTranslateHint": "Extension Dịch của Sân khấu Khối và khối Dịch của Xưởng App. Miễn Kim cương cho học sinh."
+        "stageTranslateHint": "Extension Dịch của Sân khấu Khối và khối Dịch của Xưởng App. Miễn Kim cương cho học sinh.",
+        "lookup": "Tra từ khi bôi đen",
+        "lookupHint": "Học sinh bôi đen chữ trong bài học (không có ở bài thi) để xem nghĩa hoặc bản dịch. Chữ em chọn được gửi tới AI và bị xoá sau vài phút."
       },
       "workshopLink": {
         "title": "Xưởng App: link công khai",

@@ -103,11 +103,13 @@ final class SettingValidator {
             case "auth.login_window_minutes", "code.activation_failure_window_minutes" -> integer(key, value, 1, 1_440);
             case "code.activation_max_failures" -> integer(key, value, 1, 1_000);
             case "ai.packs" -> aiPacks(value);
-            case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.buddy_enabled", "ai.buddy_image_enabled", "ai.project_hint_enabled", "ai.stage_speech_enabled", "ai.stage_translate_enabled" -> bool(key, value);
+            case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.buddy_enabled", "ai.buddy_image_enabled", "ai.project_hint_enabled", "ai.stage_speech_enabled", "ai.stage_translate_enabled", "ai.lookup_enabled" -> bool(key, value);
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);
             case "ai.daily_cap" -> integer(key, value, 1, 10_000);
             case "ai.daily_cap_zone" -> zoneId(key, value);
-            case "ai.cost_hint", "ai.cost_code_debug", "ai.cost_buddy" -> integer(key, value, 1, 1_000);
+            case "ai.cost_hint", "ai.cost_code_debug", "ai.cost_buddy", "ai.cost_lookup" -> integer(key, value, 1, 1_000);
+            case "ai.lookup_free_daily" -> integer(key, value, 0, 1_000);
+            case "ai.lookup_daily_cap" -> integer(key, value, 1, 1_000);
             case "ai.cost_pronunciation" -> integer(key, value, 0, 1_000);
             // K4c, K12 (V113): AI Buddy. Trần ngày của gói kèm Buddy; câu hỏi của em; file tải lên (trần 10485760 byte = trần Caddy 11MB của đường /buddy/upload); ảnh chụp (trần 2,5MB dưới trần chung 3MB của Caddy).
             // Trần 300 theo hợp đồng ai-service (`BuddyRequest.question` tối đa 300 ký tự): lớn hơn thì AI từ chối cả lượt; câu hỏi nằm ở query string của đường tải file và ảnh nên cũng cần ngắn.
@@ -140,7 +142,7 @@ final class SettingValidator {
             case "quota.max_packs_per_purchase" -> integer(key, value, 1, 100);
             case "quota.storage_reminder_first_days", "quota.storage_reminder_last_days" -> integer(key, value, 1, 90);
             case "ai.studio_course_jobs_per_day" -> integer(key, value, 1, 100);
-            case "ai.studio_course_max_activities" -> integer(key, value, 1, 200); // ai-service tối đa 200 bài tập mỗi dàn bài
+            case "ai.studio_course_max_activities" -> integer(key, value, 1, 500); // ai-service tối đa 500 bài tập mỗi dàn bài (OUTLINE_MAX_ACTIVITIES)
             case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);
             // K8 (V111): đọc to cho khoá Scratch Jr. 1.000 ký tự mỗi đoạn là trần của endpoint TTS đề xuất; 5 MiB mỗi file thấp hơn trần đọc phản hồi của HttpAiGateway (6 MiB).
             // Nhóm 11 (K9): proxy đọc to và dịch cho Sân khấu Khối và Xưởng App. Trần chữ 500 vì extension `translate` của Scratch nhận câu ngắn, và AI tính tiền theo ký tự.

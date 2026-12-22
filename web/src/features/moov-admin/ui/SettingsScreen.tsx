@@ -182,6 +182,7 @@ export function SettingsScreen() {
                   'ai.buddy_image_enabled',
                   'ai.stage_speech_enabled',
                   'ai.stage_translate_enabled',
+                  'ai.lookup_enabled',
                 )}
                 // Chỉ gửi công tắc admin vừa đổi (so với giá trị đang lưu): lưu một công tắc không ghi đè công tắc tổng mà admin khác vừa tắt để cắt chi phí AI, và
                 // nhật ký không có thêm dòng "đổi" giữa hai giá trị giống nhau.
@@ -197,6 +198,7 @@ export function SettingsScreen() {
                       ['ai.buddy_image_enabled', form.get('buddyImage') === 'true'],
                       ['ai.stage_speech_enabled', form.get('stageSpeech') === 'true'],
                       ['ai.stage_translate_enabled', form.get('stageTranslate') === 'true'],
+                      ['ai.lookup_enabled', form.get('lookup') === 'true'],
                     ] satisfies Array<[string, boolean]>
                   ).filter(([key, next]) => next !== (value(key) === true))
                 }
@@ -213,6 +215,7 @@ export function SettingsScreen() {
                     'ai.buddy_image_enabled',
                     'ai.stage_speech_enabled',
                     'ai.stage_translate_enabled',
+                    'ai.lookup_enabled',
                   )}
                   className="grid gap-4 sm:grid-cols-2"
                 >
@@ -225,6 +228,7 @@ export function SettingsScreen() {
                   <SwitchSelect name="buddyImage" label={t('aiSwitches.buddyImage')} hint={t('aiSwitches.buddyImageHint')} defaultValue={value('ai.buddy_image_enabled') === true} />
                   <SwitchSelect name="stageSpeech" label={t('aiSwitches.stageSpeech')} hint={t('aiSwitches.stageSpeechHint')} defaultValue={value('ai.stage_speech_enabled') === true} />
                   <SwitchSelect name="stageTranslate" label={t('aiSwitches.stageTranslate')} hint={t('aiSwitches.stageTranslateHint')} defaultValue={value('ai.stage_translate_enabled') === true} />
+                  <SwitchSelect name="lookup" label={t('aiSwitches.lookup')} hint={t('aiSwitches.lookupHint')} defaultValue={value('ai.lookup_enabled') === true} />
                 </div>
               </SettingForm>
             </SettingsRow>
@@ -294,12 +298,15 @@ export function SettingsScreen() {
 
             <SettingsRow title={t('aiStudent.title')} hint={t('aiStudent.hint')}>
               <SettingForm
-                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.cost_code_debug', 'ai.cost_buddy', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
+                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.cost_code_debug', 'ai.cost_buddy', 'ai.cost_lookup', 'ai.lookup_free_daily', 'ai.lookup_daily_cap', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
                 save={(form) => [
                   ['ai.cost_hint', int(form, 'costHint')],
                   ['ai.cost_pronunciation', int(form, 'costPronunciation')],
                   ['ai.cost_code_debug', int(form, 'costCodeDebug')],
                   ['ai.cost_buddy', int(form, 'costBuddy')],
+                  ['ai.cost_lookup', int(form, 'costLookup')],
+                  ['ai.lookup_free_daily', int(form, 'lookupFree')],
+                  ['ai.lookup_daily_cap', int(form, 'lookupCap')],
                   ['ai.hint_max_steps', int(form, 'hintMaxSteps')],
                   ['ai.cooldown_seconds', int(form, 'cooldown')],
                   ['ai.daily_cap', int(form, 'dailyCap')],
@@ -311,6 +318,9 @@ export function SettingsScreen() {
                   <TextField label={t('aiStudent.costPronunciation')} name="costPronunciation" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_pronunciation'))} className="num" />
                   <TextField label={t('aiStudent.costCodeDebug')} name="costCodeDebug" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_code_debug'))} className="num" />
                   <TextField label={t('aiStudent.costBuddy')} name="costBuddy" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_buddy'))} className="num" />
+                  <TextField label={t('aiStudent.costLookup')} name="costLookup" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_lookup'))} className="num" />
+                  <TextField label={t('aiStudent.lookupFree')} name="lookupFree" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.lookup_free_daily'))} className="num" />
+                  <TextField label={t('aiStudent.lookupCap')} hint={t('aiStudent.lookupCapHint')} name="lookupCap" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.lookup_daily_cap'))} className="num" />
                   <TextField label={t('aiStudent.hintMaxSteps')} name="hintMaxSteps" type="number" inputMode="numeric" min={1} max={3} step={1} required defaultValue={asInt(value('ai.hint_max_steps'))} className="num" />
                   <TextField label={t('aiStudent.cooldown')} hint={t('aiStudent.cooldownHint')} name="cooldown" type="number" inputMode="numeric" min={0} max={3600} step={1} required defaultValue={asInt(value('ai.cooldown_seconds'))} className="num" />
                   <TextField label={t('aiStudent.dailyCap')} hint={t('aiStudent.dailyCapHint')} name="dailyCap" type="number" inputMode="numeric" min={1} max={10000} step={1} required defaultValue={asInt(value('ai.daily_cap'))} className="num" />

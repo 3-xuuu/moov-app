@@ -265,8 +265,8 @@ function Attempt({
         {result ? resultTitle(result, graded, t) : ''}
       </p>
 
-      {/* Gợi ý AI (U12): ở bài giáo viên bật gợi ý, ẩn khi AI chưa bật hay phụ huynh không cho dùng. Trắc nghiệm, điền chỗ trống, nhập số: hiện ngay từ đầu
-          (em xin gợi ý trước khi nộp, api nhận) và ẩn khi đã đúng; các loại khác chỉ hiện sau khi làm SAI (cần bài làm để chỉ chỗ sai). */}
+      {/* Gợi ý AI (U12): ở bài giáo viên bật gợi ý, ẩn khi AI chưa bật hay phụ huynh không cho dùng. Câu hỏi: hiện ngay từ đầu (em xin gợi ý trước khi nộp,
+          api nhận) và ẩn khi đã đúng; bài dự án chỉ hiện sau khi nộp chưa đạt (cần bài làm để chỉ chỗ còn thiếu). */}
       {hintAvailable && (EARLY_HINT_TYPES.has(activity.type) ? !(result && graded && result.correct) : !!result && graded && !result.correct) ? (
         fullHeight ? (
           <details className="fixed right-3 bottom-[calc(var(--action-bar,0px)+0.75rem)] z-30 w-[min(380px,calc(100vw-1.5rem))] rounded-2xl border border-control bg-white shadow-xl">
@@ -356,7 +356,7 @@ function ActionBar({ children, tone = 'bg-white border-site-lift', motion = '' }
 }
 
 /** Loại bài xin gợi ý AI được ngay từ đầu, chưa cần nộp (khớp `HintService.EARLY_TYPES` của api). */
-const EARLY_HINT_TYPES: ReadonlySet<string> = new Set(['MCQ', 'FILL_BLANK', 'NUMERIC']);
+const EARLY_HINT_TYPES: ReadonlySet<string> = new Set(['MCQ', 'FILL_BLANK', 'NUMERIC', 'MATCH', 'ORDER', 'PASSAGE', 'DIALOGUE']);
 
 const TONES = {
   right: { bar: 'bg-pill-positive-bg border-positive', title: 'text-pill-positive-ink', button: 'bg-positive text-white shadow-[0_5px_0_var(--site-edge-ink)]', mascot: '/site/mascot-celebrate.webp' },

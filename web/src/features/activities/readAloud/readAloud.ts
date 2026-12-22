@@ -85,7 +85,19 @@ export function plainText(markdown: string): string {
     .trim();
 }
 
-const SPEECH_LANG: Record<string, string> = { vi: 'vi-VN', en: 'en-US', fr: 'fr-FR', ja: 'ja-JP', ko: 'ko-KR' };
+const SPEECH_LANG: Record<string, string> = { vi: 'vi-VN', en: 'en-US', fr: 'fr-FR', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', th: 'th-TH', id: 'id-ID', ms: 'ms-MY', es: 'es-ES' };
+
+/** Máy có giọng đọc cho ngôn ngữ này không (`und` là không). Chrome nạp danh sách giọng trễ: nghe thêm `subscribeVoices`. */
+export function hasVoiceFor(lang: string): boolean {
+  const synth = typeof window === 'undefined' ? undefined : window.speechSynthesis;
+  return !!synth && synth.getVoices().some((voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === lang);
+}
+
+export function subscribeVoices(listener: () => void): () => void {
+  const synth = typeof window === 'undefined' ? undefined : window.speechSynthesis;
+  synth?.addEventListener?.('voiceschanged', listener);
+  return () => synth?.removeEventListener?.('voiceschanged', listener);
+}
 
 // ── Bộ phát ───────────────────────────────────────────────────────────────────────────────────
 let playingId: string | null = null;
@@ -105,6 +117,11 @@ export function stop() {
     playingId = null;
     notify();
   }
+}
+
+/** Dừng chỉ khi đoạn `id` đang đọc: không cắt lời đọc của người khác. */
+export function stopIf(id: string) {
+  if (playingId === id) stop();
 }
 
 // Giữ vài file đã tải để bấm lại không tải lại (audio ngắn, mỗi file tới 5 MiB: trần 8 file; bộ nhớ đệm của service worker lo phần lâu dài). Bỏ file cũ nhất khi đầy, không bỏ file đang phát.

@@ -8,8 +8,9 @@ test.beforeEach(() => resetRateLimits());
 
 async function wrongAnswer(student: Page, home: string, fresh = true) {
   if (fresh) {
+    // Nút trên bản đồ chuyển động liên tục nên click thường không bao giờ thấy nó đứng yên.
     await student.goto(`${home}/map`);
-    await student.getByRole('link', { name: 'Bắt đầu học' }).click();
+    await student.getByRole('link', { name: 'Bắt đầu học' }).dispatchEvent('click');
   }
   await student.getByRole('radio', { name: 'Green' }).check();
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
@@ -46,6 +47,35 @@ test('gợi ý AI: sai câu thì hiện gợi ý, xin từng bậc', async ({ pa
     await expect(again.getByText('Gợi ý 1', { exact: true })).toBeVisible();
     await expect(again.getByText('Gợi ý 2', { exact: true })).toBeVisible();
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  } finally {
+    setSetting('ai.enabled', enabled);
+  }
+});
+
+test('gợi ý AI ở bài sắp xếp: hiện ngay, xin được khi chưa nộp', async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const enabled = settingValue('ai.enabled');
+  setSetting('ai.enabled', 'true');
+  try {
+    const { center, student, home, courseId } = await studentWithCourse(page, browser, 1, false, true);
+    grantAiCredit(center.slug, 5);
+    const origin = new URL(page.url()).origin;
+    const tree = await (await page.request.get(`${origin}/api/admin/courses/${courseId}`)).json();
+    const added = await page.request.post(`${origin}/api/admin/courses/${courseId}/lessons/${tree.modules[0].lessons[0].id}/activities`, { headers: { Origin: origin },
+      data: { type: 'ORDER', title: 'Rửa tay', hintEnabled: true, content: { items: [{ id: 'a', text: 'Mở vòi' }, { id: 'b', text: 'Xoa xà phòng' }, { id: 'c', text: 'Lau khô' }] } } });
+    expect(added.ok(), await added.text()).toBeTruthy();
+    const published = await page.request.post(`${origin}/api/admin/courses/${courseId}/publish`, { headers: { Origin: origin }, data: {} });
+    expect(published.ok(), await published.text()).toBeTruthy();
+
+    await student.goto(`${home}/map`);
+    await student.getByRole('link', { name: 'Bắt đầu học' }).dispatchEvent('click');
+    await student.getByRole('radio', { name: 'Blue' }).check();
+    await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
+    await student.getByRole('button', { name: /Tiếp tục/ }).click();
+
+    const panel = student.getByRole('region', { name: 'Gợi ý từ Moov AI' });
+    await panel.getByRole('button', { name: /Xin gợi ý/ }).click();
+    await expect(panel.getByText('Gợi ý 1', { exact: true })).toBeVisible();
   } finally {
     setSetting('ai.enabled', enabled);
   }

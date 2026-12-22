@@ -10,7 +10,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "i18n": "node scripts/check-i18n.mjs",
-    "test:unit": "node --test scripts/read-aloud.test.mjs scripts/jr-device.test.mjs scripts/story-scenes.test.mjs scripts/lesson-review.test.mjs",
+    "test:unit": "node --test scripts/read-aloud.test.mjs scripts/jr-device.test.mjs scripts/story-scenes.test.mjs scripts/lesson-review.test.mjs scripts/lookup.test.mjs",
     "e2e": "playwright test",
     "gen:api": "openapi-typescript http://localhost:8080/v3/api-docs -o src/shared/api/schema.d.ts",
     "predev": "node scripts/copy-runner.mjs && node scripts/copy-stage.mjs && node scripts/copy-jr.mjs",
