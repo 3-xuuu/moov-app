@@ -151,6 +151,7 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
             ))}
           </select>
           <p className="mt-1 text-xs text-muted">{t(`roleHint.${role === '' ? 'NONE' : role}`)}</p>
+          {role === 'CERT' ? <CertificateRuleToggle courseId={courseId} /> : null}
         </div>
 
         <fieldset className="flex flex-col gap-3">
@@ -263,5 +264,35 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
         </div>
       </div>
     </section>
+  );
+}
+
+type CertificateRule = { examOnly?: boolean; hasProject?: boolean };
+
+/**
+ * Điều kiện cấp chứng chỉ của KHOÁ (V153), đặt cạnh đề chứng chỉ: khoá có dự án tốt nghiệp thì luôn đòi thi đạt và dự án được duyệt; khoá không có thì phải tick "chỉ cần thi đạt" mới xuất bản
+ * và cấp được. Lưu ngay (không theo nút Lưu luật thi): đây là thuộc tính của khoá, không phải của đề.
+ */
+function CertificateRuleToggle({ courseId }: { courseId: string }) {
+  const t = useTranslations('centerAdmin.exam.rules.certificate');
+  const errorText = useErrorMessage();
+  const queryClient = useQueryClient();
+  const key = ['admin', 'certificate-rule', courseId] as const;
+  const rule = useQuery({ queryKey: key, queryFn: () => api.get<CertificateRule>(`/api/admin/courses/${courseId}/certificate-rule`), staleTime: 0 });
+  const save = useMutation({
+    mutationFn: (examOnly: boolean) => api.put<CertificateRule>(`/api/admin/courses/${courseId}/certificate-rule`, { examOnly }),
+    onSuccess: (data) => queryClient.setQueryData(key, data),
+  });
+  if (rule.isPending || rule.isError) return null;
+  if (rule.data.hasProject) return <p className="mt-2 text-sm font-medium">{t('withProject')}</p>;
+  return (
+    <div className="mt-2">
+      <label className="flex min-h-10 items-center gap-2 text-sm font-medium">
+        <input type="checkbox" checked={rule.data.examOnly ?? false} disabled={save.isPending} onChange={(e) => save.mutate(e.target.checked)} className="size-5 accent-[var(--accent)]" />
+        {t('examOnly')}
+      </label>
+      <p className="ml-7 text-xs text-muted">{t(rule.data.examOnly ? 'examOnlyHint' : 'missing')}</p>
+      {save.isError ? <div className="mt-2"><Notice tone="error">{errorText(save.error)}</Notice></div> : null}
+    </div>
   );
 }

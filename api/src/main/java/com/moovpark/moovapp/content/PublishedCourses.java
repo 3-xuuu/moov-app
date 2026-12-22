@@ -755,6 +755,15 @@ public class PublishedCourses {
                         .map(a -> new CapstoneRef(courseId, lesson.id(), lesson.title(), a.id(), snapshot.activities().get(a.id()).type().name()))));
     }
 
+    /** Chủ khoá đã chọn cấp chứng chỉ chỉ bằng thi đạt (V153). Chỉ có nghĩa khi khoá không có dự án tốt nghiệp; khoá lạ hay chưa thêm vào trung tâm là false. */
+    public boolean certificateExamOnly(UUID centerId, UUID courseId) {
+        return jdbc.sql("""
+                        SELECT c.cert_exam_only FROM courses c
+                         WHERE c.id = :course
+                           AND (c.center_id = :center OR EXISTS (SELECT 1 FROM center_courses cc WHERE cc.center_id = :center AND cc.course_id = c.id))""")
+                .param("course", courseId).param("center", centerId).query(Boolean.class).optional().orElse(false);
+    }
+
     /** Loại bài làm được dự án tốt nghiệp: ba trình soạn dự án của học sinh. */
     public static final java.util.Set<String> CAPSTONE_TYPES = java.util.Set.of("BLOCK_STAGE", "BLOCK_JR", "APP_BUILDER");
 

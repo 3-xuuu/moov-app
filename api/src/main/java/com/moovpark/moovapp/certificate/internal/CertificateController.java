@@ -104,14 +104,15 @@ class CertificateController {
     }
 
     @GetMapping("/api/student/parent/certificates/{id}/pdf")
-    ResponseEntity<byte[]> pdf(HttpServletRequest request, @PathVariable UUID id) {
+    ResponseEntity<byte[]> pdf(HttpServletRequest request, @PathVariable UUID id, @RequestParam(required = false) String lang) {
         UUID student = parentMode.requireUnlocked(request);
         limiter.check(RateLimiter.key("certificate-pdf:student", student.toString()), settings.getInt("certificate.pdfs_per_hour"), Duration.ofHours(1));
         CertificateService.Printable printable = service.printable(id, student, centerId());
         CertificatePdf.Content content = printable.content();
-        byte[] bytes = CertificatePdf.render(content, urls.platform("/verify/" + content.publicCode()), printable.template(), templates.images(printable.template()));
+        CertificatePdf.Language language = CertificatePdf.Language.of(lang);
+        byte[] bytes = CertificatePdf.render(content, urls.platform("/verify/" + content.publicCode()), printable.template(), templates.images(printable.template()), language);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF).cacheControl(CacheControl.noStore())
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("certificate-" + content.publicCode() + ".pdf").build().toString())
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("certificate-" + content.publicCode() + "-" + language.suffix() + ".pdf").build().toString())
                 .header("X-Content-Type-Options", "nosniff").body(bytes);
     }
 

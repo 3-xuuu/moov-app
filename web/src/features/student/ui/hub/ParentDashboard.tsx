@@ -175,7 +175,7 @@ function MinutesChart({ minutes, days }: { minutes: { day?: string; minutes?: nu
       <div aria-hidden="true" className="mt-1.5 flex gap-1.5 sm:gap-3">
         {minutes.map((entry) => (
           <span key={entry.day} className="min-w-0 flex-1 truncate text-center text-[11px] text-site-muted sm:text-xs">
-            {entry.day ? (days === 7 ? format.dateTime(new Date(`${entry.day}T00:00:00`), { weekday: 'short' }) : new Date(`${entry.day}T00:00:00`).getDate()) : ''}
+            {entry.day ? (days === 7 ? format.dateTime(new Date(`${entry.day}T00:00:00Z`), { weekday: 'short', timeZone: 'UTC' }) : new Date(`${entry.day}T00:00:00Z`).getUTCDate()) : ''}
           </span>
         ))}
       </div>

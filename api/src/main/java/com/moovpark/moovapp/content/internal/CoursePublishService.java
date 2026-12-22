@@ -89,6 +89,7 @@ class CoursePublishService {
         checkExamConfigs(draft, examConfigs);
         java.util.Set<UUID> capstones = loadCapstones(draft);
         checkCertLast(draft, examConfigs, capstones);
+        checkCertProject(draft, examConfigs, capstones);
         checkCustomWorld(centerId, draft);
         if (!draft.hasUnpublishedChanges()) {
             throw new ApiException(HttpStatus.CONFLICT, "NOTHING_TO_PUBLISH", "Không có thay đổi nào chưa xuất bản.");
@@ -164,6 +165,19 @@ class CoursePublishService {
                 }
                 cert |= isCert(lesson, configs);
             }
+        }
+    }
+
+    /**
+     * Khoá có đề chứng chỉ phải nói rõ điều kiện cấp: có bài dự án tốt nghiệp, hoặc chủ khoá chọn "chỉ cần thi đạt" (V153). Chỉ kiểm lúc xuất bản: bản nháp (nhập, AI dựng) còn đánh dấu sau được.
+     *
+     * @throws ApiException 409 {@code CERT_PROJECT_MISSING}
+     */
+    private void checkCertProject(CourseTreeService.CourseTree draft, Map<UUID, ExamConfigService.Config> configs, java.util.Set<UUID> capstones) {
+        boolean cert = draft.modules().stream().flatMap(m -> m.lessons().stream()).anyMatch(l -> isCert(l, configs));
+        if (cert && capstones.isEmpty() && !jdbc.sql("SELECT cert_exam_only FROM courses WHERE id = :id").param("id", draft.id()).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.CONFLICT, "CERT_PROJECT_MISSING",
+                    "Khoá có đề chứng chỉ nhưng chưa có dự án tốt nghiệp: đánh dấu một bài dự án, hoặc chọn \"Chỉ cần thi đạt\" ở đề chứng chỉ.");
         }
     }
 

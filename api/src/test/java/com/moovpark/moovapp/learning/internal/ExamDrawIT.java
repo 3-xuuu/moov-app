@@ -72,6 +72,8 @@ class ExamDrawIT {
         anna = students.login("student1@example.com", null);
 
         course = UUID.fromString(body(staff(post(base("")), Map.of("title", "Sân khấu Khối")).andExpect(status().isCreated())).get("id").asText());
+        // Khoá kiểm luật thi, không có dự án tốt nghiệp: chọn rõ "chỉ cần thi đạt" để xuất bản được đề chứng chỉ (V153).
+        jdbc.update("UPDATE courses SET cert_exam_only = true WHERE id = ?", course);
         UUID module = UUID.fromString(body(staff(post(base("/modules")), Map.of("title", "Chặng 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
         staff(post(base("/modules/" + module + "/lessons")), Map.of("title", "Thi chứng chỉ", "kind", "EXAM")).andExpect(status().isCreated());
         exam = jdbc.queryForObject("SELECT id FROM lessons WHERE module_id = ? ORDER BY position DESC LIMIT 1", UUID.class, module);

@@ -119,7 +119,9 @@ function Issued({ cert }: { cert: Certificate }) {
       {revoked ? <Notice tone="error">{t('revoked')}</Notice> : (
         <>
           <div className="flex flex-wrap gap-2">
-            <a href={`/api/student/parent/certificates/${cert.id}/pdf`} className={`${BTN_NAVY} h-11 text-[15px] ${FOCUS}`} download>{t('download')}</a>
+            {(['vi', 'en'] as const).map((lang) => (
+              <a key={lang} href={`/api/student/parent/certificates/${cert.id}/pdf?lang=${lang}`} className={`${BTN_NAVY} h-11 text-[15px] ${FOCUS}`} download>{t(`download.${lang}`)}</a>
+            ))}
             {cert.nameEditable && !editing ? <button type="button" onClick={() => setEditing(true)} className={`h-11 rounded-xl border-2 border-site-lift bg-white px-4 font-display text-[15px] font-bold text-site-ink ${FOCUS}`}>{t('editName')}</button> : null}
           </div>
           {editing ? (

@@ -63,12 +63,12 @@ function Editor({ view }: { view: View }) {
     onSuccess: (data) => queryClient.setQueryData(KEY, data),
   });
   const preview = useMutation({
-    mutationFn: () => apiBytes(`${PATH}/preview`, { method: 'POST', json: form }),
-    onSuccess: ({ data }) => {
+    mutationFn: (lang: 'vi' | 'en') => apiBytes(`${PATH}/preview?lang=${lang}`, { method: 'POST', json: form }),
+    onSuccess: ({ data }, lang) => {
       const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
       const link = document.createElement('a');
       link.href = url;
-      link.download = 'certificate-preview.pdf';
+      link.download = `certificate-preview-${lang}.pdf`;
       link.click();
       URL.revokeObjectURL(url);
     },
@@ -124,7 +124,9 @@ function Editor({ view }: { view: View }) {
       {save.isSuccess ? <Notice tone="success">{t('saved')}</Notice> : null}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" variant="primary" pending={save.isPending}>{t('save')}</Button>
-        <Button pending={preview.isPending} onClick={() => preview.mutate()}>{t('preview')}</Button>
+        {(['vi', 'en'] as const).map((lang) => (
+          <Button key={lang} pending={preview.isPending && preview.variables === lang} disabled={preview.isPending} onClick={() => preview.mutate(lang)}>{t(`preview.${lang}`)}</Button>
+        ))}
       </div>
     </form>
   );

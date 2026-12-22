@@ -144,6 +144,11 @@ class CertificateIT {
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF)).andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(pdf, 0, 4, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF");
         assertThat(pdf.length).isGreaterThan(5_000);
+        // Hai bản riêng, cùng mã: tên file phân biệt ngôn ngữ; không nói gì thì là bản tiếng Việt.
+        for (String[] pair : new String[][]{{"?lang=en", "-en.pdf"}, {"?lang=vi", "-vi.pdf"}, {"", "-vi.pdf"}}) {
+            mvc.perform(get("/api/student/parent/certificates/" + id + "/pdf" + pair[0]).header("X-Forwarded-Host", host("a")).cookie(anna.cookies()).cookie(unlocked(anna))).andExpect(status().isOk())
+                    .andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.containsString(code + pair[1])));
+        }
 
         // Sửa tên một lần; lần hai bị khoá. Bật tắt hiện dự án thì sửa được mãi.
         patch(id, "{\"holderName\":\"Nguyễn Minh Anh\"}").andExpect(status().isOk()).andExpect(jsonPath("$.holderName").value("Nguyễn Minh Anh")).andExpect(jsonPath("$.nameEditable").value(false));
@@ -247,6 +252,51 @@ class CertificateIT {
     }
 
     // ── Trợ giúp ──────────────────────────────────────────────────────────────
+
+    /** Ca người test báo: đã được duyệt dự án ở khoá lập trình, khoá Toán (không có dự án) thì không được tự cấp khi chủ khoá chưa chọn "chỉ cần thi đạt". */
+    @Test
+    void aCourseWithoutAProjectIssuesNothingUntilItsOwnerChoosesExamOnly() throws Exception {
+        approveCapstone();
+        UUID coding = course;
+        course = UUID.fromString(body(staff(post(base("")), Map.of("title", "Toán")).andExpect(status().isCreated())).get("id").asText());
+        UUID math = course;
+        UUID module = UUID.fromString(body(staff(post(base("/modules")), Map.of("title", "Chặng 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
+        certLesson = lessonIn(module, "Thi chứng chỉ Toán", "EXAM");
+        q1 = activity(certLesson, "MCQ", MCQ);
+        q2 = activity(certLesson, "MCQ", MCQ);
+        examConfig(certLesson, "{\"sections\":[],\"scoreScale\":\"NONE\",\"role\":\"CERT\",\"rules\":{\"passScore\":70,\"maxAttempts\":5,\"waitHours\":0,\"minLessonsDone\":0,\"requiresMock\":false}}");
+
+        mvc.perform(get(base("/certificate-rule")).header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isNotFound());
+        mvc.perform(put(base("/certificate-rule")).header("X-Forwarded-Host", host("b")).header("Origin", ORIGIN).cookie(ownerB).contentType(MediaType.APPLICATION_JSON).content("{\"examOnly\":true}"))
+                .andExpect(status().isNotFound());
+
+        // Chưa chọn cách nhận chứng chỉ: không xuất bản được.
+        staff(post(base("/publish")), Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERT_PROJECT_MISSING"));
+        examOnly(true);
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')",
+                anna.studentId(), centerA, math);
+        takeExam(true);
+
+        // Khoá đã xuất bản từ trước, chưa ai chọn: thi đạt vẫn chưa được cấp, dự án của khoá lập trình không tính sang.
+        examOnly(false);
+        String toan = "$[?(@.courseId == '" + math + "')]";
+        parentList().andExpect(jsonPath(toan + ".eligible").value(false)).andExpect(jsonPath(toan + ".capstoneStatus").value("NOT_CONFIGURED"));
+        claim("Nguyễn Minh An", true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_NOT_ELIGIBLE"));
+
+        examOnly(true);
+        parentList().andExpect(jsonPath(toan + ".eligible").value(true)).andExpect(jsonPath(toan + ".capstoneStatus").value("NOT_REQUIRED"));
+        claim("Nguyễn Minh An", true).andExpect(status().isCreated()).andExpect(jsonPath("$.courseTitle").value("Toán"));
+
+        // Khoá lập trình có dự án nhưng chưa thi: vẫn chưa được cấp.
+        course = coding;
+        parentList().andExpect(jsonPath("$[?(@.courseId == '" + coding + "')].eligible").value(false));
+        claim("Nguyễn Minh An", true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERTIFICATE_NOT_ELIGIBLE"));
+    }
+
+    private void examOnly(boolean value) throws Exception {
+        staff(put(base("/certificate-rule")), Map.of("examOnly", value)).andExpect(status().isOk()).andExpect(jsonPath("$.examOnly").value(value));
+    }
 
     private void takeExam(boolean right) throws Exception {
         JsonNode state = body(mvc.perform(post("/api/student/courses/" + course + "/lessons/" + certLesson + "/exam/start").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN)

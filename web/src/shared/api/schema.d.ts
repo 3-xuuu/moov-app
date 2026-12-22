@@ -9434,6 +9434,7 @@ export interface components {
             greeting?: string;
             mascot?: string;
             hideMoovBadge?: boolean;
+            timezone?: string;
         };
         AppMeta: {
             name?: string;

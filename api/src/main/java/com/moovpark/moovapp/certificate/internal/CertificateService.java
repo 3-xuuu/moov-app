@@ -39,7 +39,7 @@ class CertificateService {
     private static final String ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    /** Một khoá của em có đề chứng chỉ, kèm tình trạng điều kiện và chứng chỉ đã cấp (nếu có). {@code capstoneStatus}: NOT_REQUIRED, NONE, SUBMITTED, REVISION, APPROVED. */
+    /** Một khoá của em có đề chứng chỉ, kèm tình trạng điều kiện và chứng chỉ đã cấp (nếu có). {@code capstoneStatus}: NOT_REQUIRED, NOT_CONFIGURED, NONE, SUBMITTED, REVISION, APPROVED. */
     record CertificateCourseView(UUID courseId, String courseTitle, boolean eligible, Double bestPercent, int passScore, int examAttempts, String capstoneStatus, String grade, CertificateView certificate, String suggestedName) {
     }
 
@@ -99,8 +99,10 @@ class CertificateService {
         return evidence.certExam(studentId, centerId, courseId).map(exam -> {
             boolean capstoneRequired = published.capstone(centerId, courseId).isPresent();
             Optional<Capstones.CapstoneSubmission> submission = capstones.find(studentId, centerId, courseId);
-            String status = !capstoneRequired ? "NOT_REQUIRED" : submission.map(Capstones.CapstoneSubmission::status).orElse("NONE");
-            boolean capstoneOk = !capstoneRequired || "APPROVED".equals(status);
+            // Không có dự án chỉ được bỏ qua khi chủ khoá chọn rõ (V153): khoá quên đánh dấu dự án không được tự cấp bằng điểm thi.
+            boolean examOnly = !capstoneRequired && published.certificateExamOnly(centerId, courseId);
+            String status = capstoneRequired ? submission.map(Capstones.CapstoneSubmission::status).orElse("NONE") : examOnly ? "NOT_REQUIRED" : "NOT_CONFIGURED";
+            boolean capstoneOk = capstoneRequired ? "APPROVED".equals(status) : examOnly;
             return new Check(exam.passed() && capstoneOk, exam, status, submission.filter(s -> "APPROVED".equals(s.status())).map(Capstones.CapstoneSubmission::id).orElse(null));
         });
     }

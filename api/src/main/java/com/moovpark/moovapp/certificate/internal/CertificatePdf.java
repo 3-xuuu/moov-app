@@ -23,10 +23,11 @@ import java.io.InputStream;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Chứng chỉ PDF (Nhóm 11, K6): A4 ngang, song ngữ Anh và Việt, font Be Vietnam Pro nhúng (có dấu), QR trỏ trang xác thực. Dựng theo mockup {@code docs/design/v6/41-thi-va-chung-chi.html}.
+ * Chứng chỉ PDF (Nhóm 11, K6): A4 ngang, mỗi chứng chỉ có HAI bản riêng, một thuần tiếng Việt và một thuần tiếng Anh (chủ dự án chốt 22/12), cùng mã xác thực; font Be Vietnam Pro nhúng (có dấu), QR trỏ trang xác thực. Dựng theo mockup {@code docs/design/v6/41-thi-va-chung-chi.html}.
  * Hàm thuần: không đọc DB. Chữ do người dùng nhập (tên người nhận, tên khoá, tên trung tâm) đi qua {@link #clean} trước khi vẽ hay đo: font PDF ném lỗi với ký tự không có glyph.
  */
 final class CertificatePdf {
@@ -44,21 +45,56 @@ final class CertificatePdf {
     private static final String FONT_REGULAR = "fonts/BeVietnamPro-Regular.ttf";
     private static final String FONT_BOLD = "fonts/BeVietnamPro-Bold.ttf";
     private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final Map<String, String[]> GRADES = Map.of(
-            "PASS", new String[]{"Pass", "Đạt"},
-            "GOOD", new String[]{"Merit", "Giỏi"},
-            "EXCELLENT", new String[]{"Distinction", "Xuất sắc"});
+
+    /** Chữ cố định của một bản. Tiêu đề và lời chứng nhận là mặc định, mẫu của trung tâm ghi đè được. */
+    enum Language {
+        VI("CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC", "Chứng nhận", "đã hoàn thành khoá học", "Ngày cấp: ", "Đơn vị cấp: ", "Mã: ", "Xác thực",
+                DateTimeFormatter.ofPattern("dd/MM/yyyy"), Map.of("PASS", "Đạt", "GOOD", "Giỏi", "EXCELLENT", "Xuất sắc")),
+        EN("CERTIFICATE OF ACHIEVEMENT", "This is to certify that", "has completed the course", "Issued: ", "Issued by: ", "Code: ", "Verify",
+                DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH), Map.of("PASS", "Pass", "GOOD", "Merit", "EXCELLENT", "Distinction"));
+
+        private final String title;
+        private final String certify;
+        private final String completed;
+        private final String issued;
+        private final String issuer;
+        private final String code;
+        private final String verify;
+        private final DateTimeFormatter date;
+        private final Map<String, String> grades;
+
+        Language(String title, String certify, String completed, String issued, String issuer, String code, String verify, DateTimeFormatter date, Map<String, String> grades) {
+            this.title = title;
+            this.certify = certify;
+            this.completed = completed;
+            this.issued = issued;
+            this.issuer = issuer;
+            this.code = code;
+            this.verify = verify;
+            this.date = date;
+            this.grades = grades;
+        }
+
+        /** {@code en} là bản tiếng Anh; còn lại (kể cả null) là bản tiếng Việt. */
+        static Language of(String value) {
+            return "en".equalsIgnoreCase(value) ? EN : VI;
+        }
+
+        String suffix() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
 
     private CertificatePdf() {
     }
 
     /** @param verifyUrl địa chỉ đầy đủ của trang xác thực của chứng chỉ này (đưa vào QR) */
-    static byte[] render(Content content, String verifyUrl) {
-        return render(content, verifyUrl, CertificateTemplate.DEFAULT, Images.NONE);
+    static byte[] render(Content content, String verifyUrl, Language language) {
+        return render(content, verifyUrl, CertificateTemplate.DEFAULT, Images.NONE, language);
     }
 
-    static byte[] render(Content content, String verifyUrl, CertificateTemplate template, Images images) {
+    static byte[] render(Content content, String verifyUrl, CertificateTemplate template, Images images, Language language) {
+        boolean english = language == Language.EN;
         float[] primary = rgb(template.primaryColor(), 0.07f, 0.13f, 0.30f);
         float[] border = rgb(template.accentColor(), 0.98f, 0.60f, 0.10f);
         float[] gradeColor = rgb(template.accentColor(), 0.85f, 0.45f, 0.05f);
@@ -85,9 +121,8 @@ final class CertificatePdf {
                     image(document, cs, images.logo(), 52, h - 116, 80, 64);
                 }
                 // Chừa hai bên cho logo: tiêu đề trung tâm tự đặt có thể dài.
-                title(cs, bold, 30, w, h - 96, orDefault(template.titleEn(), "CERTIFICATE OF ACHIEVEMENT"), primary);
-                title(cs, regular, 18, w, h - 124, orDefault(template.titleVi(), "CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC"), new float[]{0.35f, 0.35f, 0.35f});
-                center(cs, regular, 13, w, h - 168, "This is to certify that / Chứng nhận", 0.35f, 0.35f, 0.35f);
+                title(cs, bold, 30, w, h - 112, orDefault(english ? template.titleEn() : template.titleVi(), language.title), primary);
+                center(cs, regular, 13, w, h - 168, language.certify, 0.35f, 0.35f, 0.35f);
 
                 String name = clean(bold, content.holderName());
                 float nameSize = fitSize(bold, name, 40f, w - 160);
@@ -99,27 +134,29 @@ final class CertificatePdf {
                 cs.lineTo(w / 2 + 190, h - 232);
                 cs.stroke();
 
-                statement(cs, regular, w, h - 262, orDefault(template.statementEn(), "has completed the course"), orDefault(template.statementVi(), "đã hoàn thành khoá học"));
+                String statement = orDefault(english ? template.statementEn() : template.statementVi(), language.completed);
+                float statementSize = Math.max(MIN_SIZE, fitSize(regular, statement, 13, w - 160));
+                center(cs, regular, statementSize, w, h - 262, fit(regular, statementSize, statement, w - 160), 0.35f, 0.35f, 0.35f);
                 String course = clean(bold, content.courseTitle());
                 float courseSize = fitSize(bold, course, 24f, w - 160);
                 course = fit(bold, courseSize, course, w - 160);
                 center(cs, bold, courseSize, w, h - 298, course, primary[0], primary[1], primary[2]);
 
-                String[] grade = GRADES.getOrDefault(content.grade(), GRADES.get("PASS"));
-                center(cs, bold, 18, w, h - 340, grade[0] + " / " + grade[1] + (template.showScore() ? "  ·  " + content.score() + "/100" : ""), gradeColor[0], gradeColor[1], gradeColor[2]);
+                String grade = language.grades.getOrDefault(content.grade(), language.grades.get("PASS"));
+                center(cs, bold, 18, w, h - 340, grade + (template.showScore() ? "  ·  " + content.score() + "/100" : ""), gradeColor[0], gradeColor[1], gradeColor[2]);
                 boolean signed = signature(document, cs, regular, bold, template, images);
 
-                text(cs, regular, 11, 64, 96, "Ngày cấp / Issued: " + DATE.format(content.issuedAt().atZone(ZONE)), 0.25f);
+                text(cs, regular, 11, 64, 96, language.issued + language.date.format(content.issuedAt().atZone(ZONE)), 0.25f);
                 // Có khối người ký thì cả dòng (nhãn lẫn tên) phải dừng trước nó: thu nhỏ rồi mới cắt.
-                String issuer = "Đơn vị cấp / Issued by: " + content.centerName();
+                String issuer = language.issuer + content.centerName();
                 float issuerWidth = signed ? 340 : 500;
                 float issuerSize = Math.max(MIN_SIZE, fitSize(regular, issuer, 11, issuerWidth));
                 text(cs, regular, issuerSize, 64, 78, fit(regular, issuerSize, issuer, issuerWidth), 0.25f);
-                text(cs, bold, 11, 64, 56, "Mã / Code: " + content.publicCode(), 0.1f);
+                text(cs, bold, 11, 64, 56, language.code + content.publicCode(), 0.1f);
 
                 float qr = 96;
                 drawQr(cs, verifyUrl, w - 64 - qr, 60, qr);
-                String note = "Xác thực / Verify";
+                String note = language.verify;
                 text(cs, regular, 9, w - 64 - qr + (qr - width(regular, 9, note)) / 2, 46, note, 0.3f);
             }
             document.save(out);
@@ -167,19 +204,6 @@ final class CertificatePdf {
         float width = source.getWidth() * scale;
         float height = source.getHeight() * scale;
         cs.drawImage(LosslessFactory.createFromImage(document, source), x + (boxWidth - width) / 2, y + (boxHeight - height) / 2, width, height);
-    }
-
-    /** Lời chứng nhận hai thứ tiếng: chung một dòng khi vừa, không thì hai dòng (đừng thu chữ tới mức không đọc được). */
-    private static void statement(PDPageContentStream cs, PDType0Font font, float pageWidth, float y, String english, String vietnamese) throws IOException {
-        float maxWidth = pageWidth - 160;
-        String joined = english + " / " + vietnamese;
-        boolean oneLine = width(font, 11, joined) <= maxWidth;
-        String[] lines = oneLine ? new String[]{joined} : new String[]{english, vietnamese};
-        for (int i = 0; i < lines.length; i++) {
-            float size = Math.max(MIN_SIZE, fitSize(font, lines[i], oneLine ? 13 : 12, maxWidth));
-            float lineY = oneLine ? y : y + 8 - i * 15;
-            center(cs, font, size, pageWidth, lineY, fit(font, size, lines[i], maxWidth), 0.35f, 0.35f, 0.35f);
-        }
     }
 
     private static void title(PDPageContentStream cs, PDType0Font font, float maxSize, float pageWidth, float y, String value, float[] color) throws IOException {

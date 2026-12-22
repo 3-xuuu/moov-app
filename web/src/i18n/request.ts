@@ -1,6 +1,7 @@
 import { getRequestConfig } from 'next-intl/server';
 import { cookies, headers } from 'next/headers';
 import { getPublicCenter } from '@/shared/api/server';
+import { slugOfCustomHost } from '@/shared/customHost';
 import { SLUG } from '@/shared/slug';
 import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from './config';
 
@@ -48,10 +49,33 @@ async function resolveLocale(): Promise<Locale> {
   return preferred ?? defaultLocale;
 }
 
+/** Giờ hiện trên mọi màn khi không biết trung tâm (khu Moov, host lạ, api lỗi). */
+const DEFAULT_TIME_ZONE = 'Asia/Ho_Chi_Minh';
+
+/**
+ * Múi giờ của trung tâm theo host (subdomain hay tên miền riêng). Không đặt thì next-intl lấy múi giờ của MÁY CHỦ (UTC trong container): giờ nộp bài hiện lệch 7 tiếng.
+ */
+async function resolveTimeZone(): Promise<string> {
+  const host = await requestHost();
+  if (host === APP_DOMAIN) return DEFAULT_TIME_ZONE;
+  const suffix = `.${APP_DOMAIN}`;
+  try {
+    const slug = host.endsWith(suffix) ? host.slice(0, -suffix.length) : await slugOfCustomHost(host);
+    const zone = slug && SLUG.test(slug) ? (await getPublicCenter(slug))?.timezone : null;
+    if (!zone) return DEFAULT_TIME_ZONE;
+    // Tên múi giờ mà trình duyệt/Node không biết thì Intl ném lỗi: kiểm ở đây, không để hỏng cả trang.
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return zone;
+  } catch {
+    return DEFAULT_TIME_ZONE;
+  }
+}
+
 export default getRequestConfig(async () => {
   const locale = await resolveLocale();
   return {
     locale,
+    timeZone: await resolveTimeZone(),
     messages: (await import(`../../messages/${locale}.json`)).default,
   };
 });

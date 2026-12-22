@@ -184,6 +184,10 @@ Dự án tốt nghiệp:
 - Rubric tự động chỉ kiểm điều kiện tối thiểu. **Giáo viên của trung tâm bán khoá** chấm theo 4 tiêu chí: ý tưởng, kỹ thuật, sáng tạo, trình bày. Ba khoá của Moov do giáo viên Moov chấm. AI có thể gợi ý điểm cho người chấm nhưng không tự quyết.
 - Trả kết quả trong 3 ngày làm việc. Chưa đạt thì em sửa và nộp lại.
 - **Chứng chỉ chỉ cấp khi thi chứng chỉ đạt VÀ dự án tốt nghiệp được duyệt.**
+- **Đổi 22/12, đợt 2 (chủ dự án):**
+  - Khoá không có dự án chỉ cấp khi chủ khoá chọn rõ "chỉ cần thi đạt" (trước đó thiếu dự án là tự bỏ điều kiện: khoá quên đánh dấu vẫn cấp bằng điểm thi).
+  - Mỗi chứng chỉ có hai PDF riêng, một thuần tiếng Việt, một thuần tiếng Anh, cùng mã (trước đó một bản song ngữ).
+  - Đã chốt, làm ở các bước sau: dự án mở khi xong 80% bài thường; giữ bản dự án lúc nộp; duyệt từ 14/20; chủ trung tâm duyệt yêu cầu trước khi cấp; thông báo và email cho cả hai phía.
 
 Riêng Scratch Jr (5–8 tuổi):
 

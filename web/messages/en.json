@@ -362,7 +362,8 @@
     "ATTACH_NOT_POSSIBLE": "This account can't be attached. Check the email and both verification codes, then try again.",
     "ATTACH_SAME_EMAIL": "Enter the email of a different account, not the family email.",
     "AI_QUOTA_EXCEEDED": "Your center has used all of today's AI authoring uses. Try again tomorrow, or the center owner can buy more in Wallet & billing.",
-    "QUOTA_PRICE_CHANGED": "The pack price has just changed. Check the new price, then confirm."
+    "QUOTA_PRICE_CHANGED": "The pack price has just changed. Check the new price, then confirm.",
+    "CERT_PROJECT_MISSING": "This course has a certificate exam but no graduation project: mark a project lesson, or tick \"Passing the exam is enough\" on the certificate exam."
   },
   "platform": {
     "title": "Moov App",
@@ -2759,14 +2760,18 @@
           "NONE": "Graduation project: not submitted.",
           "SUBMITTED": "Graduation project: waiting for the teacher.",
           "REVISION": "Graduation project: the teacher asked for changes.",
-          "APPROVED": "Graduation project: approved."
+          "APPROVED": "Graduation project: approved.",
+          "NOT_CONFIGURED": "The centre has not set the certificate conditions for this course yet. Please contact the centre."
         },
         "ready": "Your child qualifies for the certificate, grade {grade}.",
         "nameLabel": "Child's real full name",
         "nameHint": "As on the birth certificate. You can correct it only once after issue. No phone numbers or links.",
         "showProject": "Allow the graduation project to appear on the public verification page",
         "claim": "Get the certificate",
-        "download": "Download PDF",
+        "download": {
+          "vi": "Download Vietnamese",
+          "en": "Download English"
+        },
         "editName": "Edit name",
         "editOnce": "The name can be changed only once.",
         "saveName": "Save name",
@@ -6162,7 +6167,13 @@
         },
         "drawAllCount": "Questions drawn per attempt",
         "drawAllInvalid": "Questions drawn must be 1 to 500.",
-        "drawAllTooMany": "The exam only has {n} questions: you cannot draw more."
+        "drawAllTooMany": "The exam only has {n} questions: you cannot draw more.",
+        "certificate": {
+          "withProject": "This course has a graduation project: students need a passed exam AND an approved project to get the certificate.",
+          "examOnly": "Passing the exam is enough for the certificate (course has no project)",
+          "examOnlyHint": "A passed exam makes a student eligible for this course's certificate.",
+          "missing": "No rule chosen yet: this course cannot issue certificates. Mark a graduation project lesson, or tick the box above."
+        }
       }
     },
     "aiGenerate": {
@@ -7222,7 +7233,10 @@
         "uploaded": "Uploaded",
         "missing": "None",
         "remove": "Remove image",
-        "preview": "Preview PDF",
+        "preview": {
+          "vi": "Preview Vietnamese",
+          "en": "Preview English"
+        },
         "save": "Save design",
         "saved": "Design saved."
       },

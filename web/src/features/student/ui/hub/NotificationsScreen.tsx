@@ -281,7 +281,7 @@ function HistoryList({ range }: { range: Range }) {
     );
   }
   const days = groupByDay(entries);
-  const label = (day: string) => (day === today ? t('today') : day === yesterday ? t('yesterday') : format.dateTime(new Date(`${day}T00:00:00`), { weekday: 'long', day: 'numeric', month: 'numeric' }));
+  const label = (day: string) => (day === today ? t('today') : day === yesterday ? t('yesterday') : format.dateTime(new Date(`${day}T00:00:00Z`), { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' }));
 
   return (
     <div className="mt-4">

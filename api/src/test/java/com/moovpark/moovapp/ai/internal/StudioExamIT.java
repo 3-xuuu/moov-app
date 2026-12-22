@@ -291,6 +291,9 @@ class StudioExamIT {
                 .andExpect(jsonPath("$.rules.maxAttempts").value(3)).andExpect(jsonPath("$.rules.waitHours").value(24));
         postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + again + "/apply", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERT_EXAM_EXISTS"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM lessons WHERE exam_role = 'CERT'", Long.class)).isEqualTo(1);
+        // Đề chứng chỉ do AI dựng cũng theo luật V153: chưa có dự án và chưa chọn "chỉ cần thi đạt" thì chưa xuất bản được.
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/publish", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERT_PROJECT_MISSING"));
+        jdbc.update("UPDATE courses SET cert_exam_only = true WHERE id = ?", course);
         postAs(ownerA, "a", "/api/admin/courses/" + course + "/publish", Map.of()).andExpect(status().isOk());
         postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CERT_EXAM_EXISTS"));
     }

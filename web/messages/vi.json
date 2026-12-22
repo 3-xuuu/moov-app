@@ -362,7 +362,8 @@
     "ATTACH_NOT_POSSIBLE": "Không gắn được tài khoản này. Hãy kiểm tra email và hai mã xác minh rồi thử lại.",
     "ATTACH_SAME_EMAIL": "Hãy nhập email của tài khoản khác, không phải email của gia đình.",
     "AI_QUOTA_EXCEEDED": "Trung tâm đã dùng hết lượt soạn bài bằng AI hôm nay. Chờ sang ngày mai, hoặc chủ trung tâm mua thêm lượt ở Ví & Thanh toán.",
-    "QUOTA_PRICE_CHANGED": "Giá gói vừa thay đổi. Xem lại giá mới rồi xác nhận."
+    "QUOTA_PRICE_CHANGED": "Giá gói vừa thay đổi. Xem lại giá mới rồi xác nhận.",
+    "CERT_PROJECT_MISSING": "Khoá có đề chứng chỉ nhưng chưa có dự án tốt nghiệp: đánh dấu một bài dự án, hoặc tick \"Chỉ cần thi đạt\" ở đề chứng chỉ."
   },
   "platform": {
     "title": "Moov App",
@@ -2759,14 +2760,18 @@
           "NONE": "Dự án tốt nghiệp: chưa nộp.",
           "SUBMITTED": "Dự án tốt nghiệp: đang chờ giáo viên chấm.",
           "REVISION": "Dự án tốt nghiệp: giáo viên nhờ bé sửa lại.",
-          "APPROVED": "Dự án tốt nghiệp: đã được duyệt."
+          "APPROVED": "Dự án tốt nghiệp: đã được duyệt.",
+          "NOT_CONFIGURED": "Trung tâm chưa chốt điều kiện cấp chứng chỉ cho khoá này. Liên hệ trung tâm giúp bé nhé."
         },
         "ready": "Bé đã đủ điều kiện nhận chứng chỉ, xếp loại {grade}.",
         "nameLabel": "Họ và tên thật của bé",
         "nameHint": "Đúng như giấy khai sinh. Sau khi cấp chỉ tự sửa được một lần. Không nhập số điện thoại hay liên kết.",
         "showProject": "Cho phép hiện dự án tốt nghiệp ở trang xác thực công khai",
         "claim": "Nhận chứng chỉ",
-        "download": "Tải PDF",
+        "download": {
+          "vi": "Tải bản tiếng Việt",
+          "en": "Tải bản tiếng Anh"
+        },
         "editName": "Sửa tên",
         "editOnce": "Tên chỉ sửa được một lần.",
         "saveName": "Lưu tên",
@@ -6162,7 +6167,13 @@
         },
         "drawAllCount": "Số câu bốc mỗi lần thi",
         "drawAllInvalid": "Số câu bốc từ 1 đến 500.",
-        "drawAllTooMany": "Đề chỉ có {n} câu: không bốc nhiều hơn."
+        "drawAllTooMany": "Đề chỉ có {n} câu: không bốc nhiều hơn.",
+        "certificate": {
+          "withProject": "Khoá này có dự án tốt nghiệp: học sinh cần thi đạt VÀ dự án được duyệt mới nhận chứng chỉ.",
+          "examOnly": "Chỉ cần thi đạt là được chứng chỉ (khoá không có dự án)",
+          "examOnlyHint": "Học sinh thi đạt là đủ điều kiện nhận chứng chỉ của khoá này.",
+          "missing": "Chưa chọn điều kiện cấp: khoá chưa cấp được chứng chỉ. Đánh dấu một bài dự án tốt nghiệp, hoặc tick ô trên."
+        }
       }
     },
     "aiGenerate": {
@@ -7222,7 +7233,10 @@
         "uploaded": "Đã tải lên",
         "missing": "Chưa có",
         "remove": "Gỡ ảnh",
-        "preview": "Xem thử PDF",
+        "preview": {
+          "vi": "Xem thử bản tiếng Việt",
+          "en": "Xem thử bản tiếng Anh"
+        },
         "save": "Lưu mẫu",
         "saved": "Đã lưu mẫu."
       },
