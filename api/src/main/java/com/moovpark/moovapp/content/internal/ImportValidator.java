@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
  * Kiểm bản nháp khoá do AI dựng sẵn ({@link CourseImports}) và đọc nó thành {@link CourseImports.Draft}, KHÔNG ghi gì (lát I2; {@code dryRun} của lát I5 chỉ gọi lớp này).
  *
  * <p>Khác các service của Studio (dừng ở lỗi đầu tiên), bộ kiểm này GOM MỌI lỗi theo {@code path} để dev AI sửa một lượt. Không có luật nào viết lại ở đây: mỗi luật gọi ĐÚNG bộ kiểm mà
- * thao tác tay hay lúc xuất bản dùng ({@link ActivityCodec}, {@link ExamConfigService#validate}, {@link CoursePublishService#checkExamConfigs}, {@link CourseSubjects}), nên bản nháp qua
+ * thao tác tay hay lúc xuất bản dùng ({@link ActivityCodec}, {@link ExamConfigService#validate}, {@link CoursePublishService#checkExamConfigs}), nên bản nháp qua
  * được đây thì qua được lúc dựng. Mỗi lỗi mang mã của Studio khi cùng một luật; lỗi riêng của định dạng bản nháp (trường lạ, thiếu trường, id media tạm) có mã riêng.</p>
  *
  * <p>Id media tạm {@code frame:<id>} trong {@code content} được thay bằng một UUID giả tất định TRƯỚC khi qua codec (codec đọc strict, không nhận chuỗi lạ ở trường UUID): lúc đó codec mới
@@ -151,7 +151,7 @@ class ImportValidator {
             }
             List<MediaDraft> media = media(root);
             Map<String, Map<String, String>> strings = strings(root);
-            List<ModuleImport> modules = modules(root, subject);
+            List<ModuleImport> modules = modules(root);
             if (activityTotal > settings.getInt("content.max_activities_per_course")) {
                 err("modules", "ACTIVITY_LIMIT", "Mỗi khoá tối đa " + settings.getInt("content.max_activities_per_course") + " bài tập (bản nháp có " + activityTotal + ").");
             }
@@ -234,7 +234,7 @@ class ImportValidator {
             return out;
         }
 
-        private List<ModuleImport> modules(JsonNode root, String subject) {
+        private List<ModuleImport> modules(JsonNode root) {
             List<ModuleImport> out = new ArrayList<>();
             JsonNode node = root.get("modules");
             if (node == null || node.isNull()) {
@@ -250,12 +250,12 @@ class ImportValidator {
                 err("modules", "MODULE_LIMIT", "Mỗi khoá tối đa " + max + " chương (bản nháp có " + node.size() + ").");
             }
             for (int i = 0; i < node.size(); i++) {
-                out.add(module(node.get(i), "modules[" + i + "]", subject));
+                out.add(module(node.get(i), "modules[" + i + "]"));
             }
             return out;
         }
 
-        private ModuleImport module(JsonNode m, String path, String subject) {
+        private ModuleImport module(JsonNode m, String path) {
             if (!m.isObject()) {
                 err(path, "WRONG_TYPE", "Chương phải là một đối tượng.");
                 return null;
@@ -272,7 +272,7 @@ class ImportValidator {
                     err(path + ".lessons", "LESSON_LIMIT", "Mỗi chương tối đa " + max + " bài học (có " + node.size() + ").");
                 }
                 for (int i = 0; i < node.size(); i++) {
-                    lessons.add(lesson(node.get(i), path + ".lessons[" + i + "]", subject));
+                    lessons.add(lesson(node.get(i), path + ".lessons[" + i + "]"));
                 }
             }
             return new ModuleImport(title, lessons);
@@ -280,7 +280,7 @@ class ImportValidator {
 
         // ── Bài học và đề thi ───────────────────────────────────────────────────
 
-        private LessonImport lesson(JsonNode l, String path, String subject) {
+        private LessonImport lesson(JsonNode l, String path) {
             if (!l.isObject()) {
                 err(path, "WRONG_TYPE", "Bài học phải là một đối tượng.");
                 return null;
@@ -333,7 +333,7 @@ class ImportValidator {
                 }
                 activityTotal += list.size();
                 for (int i = 0; i < list.size(); i++) {
-                    activities.add(activity(list.get(i), path + ".activities[" + i + "]", subject, kind == null ? null : exam, role));
+                    activities.add(activity(list.get(i), path + ".activities[" + i + "]", kind == null ? null : exam, role));
                 }
             }
             if (capstone) {
@@ -546,7 +546,7 @@ class ImportValidator {
         // ── Bài tập ─────────────────────────────────────────────────────────────
 
         /** @param exam null khi loại bài học chưa rõ (đã báo lỗi ở bài học): bỏ các luật phụ thuộc loại bài học, để không báo thêm lỗi giả. */
-        private ActivityImport activity(JsonNode a, String path, String subject, Boolean exam, String examRole) {
+        private ActivityImport activity(JsonNode a, String path, Boolean exam, String examRole) {
             if (!a.isObject()) {
                 err(path, "WRONG_TYPE", "Bài tập phải là một đối tượng.");
                 return null;
@@ -561,9 +561,7 @@ class ImportValidator {
                     err(path + ".type", "ACTIVITY_INVALID", "Loại bài không hợp lệ: " + typeName + ".");
                 }
             }
-            if (type != null && !CourseSubjects.typesFor(subject).contains(type.name())) {
-                err(path + ".type", "ACTIVITY_TYPE_NOT_IN_SUBJECT", "Loại bài " + type + " không thuộc môn " + CourseSubjects.of(subject) + ".");
-            }
+            // Môn chỉ GỢI Ý dạng bài (CourseSubjects), như soạn tay: khoá lập trình vẫn có MATCH, NUMERIC.
             String title = str(a, path, "title", true, 200);
             Integer points = integer(a, path, "points", 0, 1000);
             String section = str(a, path, "section", false, 60);
