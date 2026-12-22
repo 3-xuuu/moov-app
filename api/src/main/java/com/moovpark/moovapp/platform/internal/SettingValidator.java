@@ -140,7 +140,7 @@ final class SettingValidator {
             case "quota.max_packs_per_purchase" -> integer(key, value, 1, 100);
             case "quota.storage_reminder_first_days", "quota.storage_reminder_last_days" -> integer(key, value, 1, 90);
             case "ai.studio_course_jobs_per_day" -> integer(key, value, 1, 100);
-            case "ai.studio_course_max_activities" -> integer(key, value, 1, 200); // ai-service tối đa 200 bài tập mỗi dàn bài
+            case "ai.studio_course_max_activities" -> integer(key, value, 1, 500); // ai-service tối đa 500 bài tập mỗi dàn bài (OUTLINE_MAX_ACTIVITIES)
             case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);
             // K8 (V111): đọc to cho khoá Scratch Jr. 1.000 ký tự mỗi đoạn là trần của endpoint TTS đề xuất; 5 MiB mỗi file thấp hơn trần đọc phản hồi của HttpAiGateway (6 MiB).
             // Nhóm 11 (K9): proxy đọc to và dịch cho Sân khấu Khối và Xưởng App. Trần chữ 500 vì extension `translate` của Scratch nhận câu ngắn, và AI tính tiền theo ký tự.

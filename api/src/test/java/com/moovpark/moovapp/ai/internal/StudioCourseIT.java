@@ -221,6 +221,18 @@ class StudioCourseIT {
         verify(gateway, never()).generateOutline(any(), any());
     }
 
+    /** Cỡ khoá V151 nhắm tới: 3 chương x 20 bài học x 5 bài tập, cộng 3 bài kiểm tra cuối chương 20 câu. */
+    @Test
+    void aCourseOfThreeModulesOfTwentyLessonsFitsInOneRunWithItsChapterExams() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '450' WHERE key = 'ai.studio_course_max_activities'");
+        UUID outlineJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("Animals", 3, 20, 5)).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob).andExpect(jsonPath("$.status").value("DONE"))).get("outline");
+        UUID course = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline, "chapterExamQuestions", 20))
+                .andExpect(status().isAccepted())).get("id").asText());
+        assertThat(jdbc.queryForObject("SELECT jsonb_array_length(result->'items') FROM ai_studio_jobs WHERE id = ?", Integer.class, course)).isEqualTo(360);
+    }
+
     @Test
     void eachModuleCanHaveItsOwnNumberOfLessonsAndActivities() throws Exception {
         Map<String, Object> request = new LinkedHashMap<>();
