@@ -82,14 +82,17 @@ class FakeAiGateway implements AiGateway {
         if (input.text().contains("fake-fail")) {
             throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
         }
-        if ("en".equals(input.targetLanguage())) {
-            return new LookupResult("same_language", "en", input.text(), null, null);
+        // Mọi chữ coi là tiếng Anh: đích "en" thì dịch sang ngôn ngữ dự phòng như ai-service.
+        boolean same = "en".equals(input.targetLanguage());
+        String target = same ? input.fallbackLanguage() : input.targetLanguage();
+        if (target == null || "en".equals(target)) {
+            return new LookupResult("same_language", "en", input.text(), null, null, "en");
         }
         if ("word".equals(input.mode())) {
             return new LookupResult("word", "en", input.text(), new LookupWord(input.text(), "/ˈbjuː.tɪ.fəl/", "ipa", List.of(new LookupSense("adjective", List.of("xinh đẹp", "tuyệt đẹp"))),
-                    List.of(new LookupExample("She has a beautiful voice.", "Cô ấy có một giọng hát tuyệt đẹp."))), null);
+                    List.of(new LookupExample("She has a beautiful voice.", "Cô ấy có một giọng hát tuyệt đẹp."))), null, target);
         }
-        return new LookupResult("text", "en", input.text(), null, "[" + input.targetLanguage() + "] " + input.text());
+        return new LookupResult("text", "en", input.text(), null, "[" + target + "] " + input.text(), target);
     }
 
     @Override

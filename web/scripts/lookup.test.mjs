@@ -2,7 +2,7 @@
 // Chạy: npm run test:unit (Node 22, tự bỏ kiểu của file .ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classify, cleanSelection, contextAround, failureOf, place, ResultCache } from '../src/features/student/ui/lookup/model.ts';
+import { classify, cleanSelection, contextAround, failureOf, fallbackOf, place, ResultCache, TARGETS } from '../src/features/student/ui/lookup/model.ts';
 
 test('one word is looked up, several words are translated, in languages with and without spaces', () => {
   assert.deepEqual(classify('  beautiful, '), { text: 'beautiful', mode: 'word', tooLong: false });
@@ -78,4 +78,9 @@ test('only an unanswered request is resent with the same id; switches off close 
   assert.deepEqual(failureOf('AI_NOT_ALLOWED'), { kind: 'off' });
   assert.deepEqual(failureOf('AI_UNAVAILABLE'), { kind: 'off' });
   assert.deepEqual(failureOf('LOOKUP_NEEDS_PAYMENT'), { kind: 'pay' });
+});
+
+test('text already in the chosen language falls back to English for Vietnamese and to Vietnamese for the rest', () => {
+  assert.equal(fallbackOf('vi'), 'en');
+  for (const [code] of TARGETS.slice(1)) assert.equal(fallbackOf(code), 'vi');
 });

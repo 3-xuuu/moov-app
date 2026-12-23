@@ -3191,6 +3191,7 @@
       "loading": "Đang tra…",
       "tooLong": "Đoạn chọn dài quá (tối đa {max, number} ký tự). Em chọn ngắn hơn nhé.",
       "sameLanguage": "Chữ này đã là {language}. Em chọn ngôn ngữ khác ở trên nhé.",
+      "switched": "Chữ này là {from} nên Moov dịch sang {to}.",
       "freeUsed": "Em đã dùng hết {count} lượt miễn phí hôm nay.",
       "payAndLook": "Tra tiếp ({cost} Kim cương)",
       "noCredit": "Em không đủ Kim cương để tra tiếp.",
@@ -3199,6 +3200,7 @@
       "failed": "Chưa tra được. Em thử lại nhé.",
       "retry": "Thử lại",
       "listen": "Nghe",
+      "listenFailed": "Chưa nghe được",
       "copy": "Sao chép",
       "copied": "Đã sao chép",
       "more": "Xem thêm",
@@ -3590,7 +3592,9 @@
         "costLookup": "Giá một lượt tra từ khi hết lượt miễn phí (Kim cương)",
         "lookupFree": "Lượt tra từ miễn phí mỗi em mỗi ngày",
         "lookupCap": "Tối đa lượt tra từ mỗi em mỗi ngày",
-        "lookupCapHint": "Gồm cả lượt trả bằng Kim cương. Không tính vào trần lượt AI chung."
+        "lookupCapHint": "Gồm cả lượt trả bằng Kim cương. Không tính vào trần lượt AI chung.",
+        "lookupSpeechCap": "Tối đa lượt Nghe trong popup tra từ mỗi em mỗi ngày",
+        "lookupSpeechCapHint": "Miễn phí cho em. Quá trần thì đọc bằng giọng của máy."
       },
       "aiRevenue": {
         "title": "Gói Kim cương",

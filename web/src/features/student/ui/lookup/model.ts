@@ -1,8 +1,10 @@
 /**
  * Bôi đen để tra từ / dịch: phần thuần (không đụng DOM, chạy được bằng `node --test`, xem `scripts/lookup.test.mjs`).
- * Giới hạn khớp api (`LookupService`): chữ 2.000 ký tự, ngữ cảnh 500.
+ * Giới hạn khớp api (`LookupService`, `LookupSpeechService`): chữ 2.000 ký tự, ngữ cảnh 500, nghe 300.
  */
 export const MAX_TEXT = 2_000;
+/** Dài hơn thì nghe bằng giọng của máy: mỗi ký tự đọc ở server tính vào hạn mức Google của Moov. */
+export const MAX_SPEECH = 300;
 const MAX_WORD = 40;
 const CONTEXT_SIDE = 230;
 
@@ -21,6 +23,9 @@ export const TARGETS = [
 ] as const;
 export type Target = (typeof TARGETS)[number][0];
 export const isTarget = (value: unknown): value is Target => TARGETS.some(([code]) => code === value);
+
+/** Em bôi chữ vốn đã ở ngôn ngữ đích thì dịch sang ngôn ngữ này. */
+export const fallbackOf = (target: Target): Target => (target === 'vi' ? 'en' : 'vi');
 
 export type Mode = 'word' | 'text';
 

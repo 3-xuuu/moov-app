@@ -5,7 +5,7 @@ import { studentWithCourse } from './studentFlow';
 /** Bôi đen để tra từ / dịch (V152), chạy với AI giả của api: từ thì trả mẫu "beautiful", đoạn thì trả "[vi] ...", chữ có "fake-fail" thì lỗi. */
 test.use({ locale: 'vi-VN' });
 
-const KEYS = ['ai.enabled', 'ai.lookup_enabled', 'ai.lookup_free_daily', 'ai.lookup_daily_cap'];
+const KEYS = ['ai.enabled', 'ai.lookup_enabled', 'ai.lookup_free_daily', 'ai.lookup_daily_cap', 'ai.lookup_speech_daily_cap'];
 let before: Record<string, string> = {};
 test.beforeEach(() => {
   resetRateLimits();
@@ -19,7 +19,7 @@ test.afterEach(() => {
 
 const TEXT = ['She has a beautiful voice.', 'I like cats very much.', 'Birds can fly.', '12345', 'fake-fail'].join('\n\n');
 
-type Sent = { requestId: string; text: string; mode: string; targetLanguage: string; context?: string; allowPaid: boolean };
+type Sent = { requestId: string; text: string; mode: string; targetLanguage: string; fallbackLanguage: string; context?: string; allowPaid: boolean };
 
 async function openLesson(page: Page, browser: Browser, lesson: Record<string, unknown> = {}) {
   const made = await studentWithCourse(page, browser, 1);
@@ -99,8 +99,14 @@ test('một từ ra nghĩa, một câu ra bản dịch; sao chép, đổi ngôn 
 
   await popup.getByLabel('Dịch sang').selectOption('fr');
   await expect(popup.getByText('[fr] I like cats very much')).toBeVisible();
+  // Chữ vốn đã là tiếng Anh: dịch sang tiếng Việt và nói rõ, lựa chọn của em giữ nguyên.
   await popup.getByLabel('Dịch sang').selectOption('en');
-  await expect(popup.getByText('Chữ này đã là Tiếng Anh.', { exact: false })).toBeVisible();
+  await expect(popup.getByText('Chữ này là Tiếng Anh nên Moov dịch sang Tiếng Việt.')).toBeVisible();
+  await expect(popup.getByText('[vi] I like cats very much')).toBeVisible();
+  await expect(popup.getByText('Bản dịch Tiếng Việt')).toBeVisible();
+  await expect(popup.getByLabel('Dịch sang')).toHaveValue('en');
+  expect(sent.map((body) => body.fallbackLanguage)).toEqual(['en', 'en', 'vi', 'vi']);
+  if (process.env.SHOTS) await student.screenshot({ path: `${process.env.SHOTS}/lookup-fallback-${student.viewportSize()!.width}.png` });
   await popup.getByLabel('Dịch sang').selectOption('fr');
   await expect(popup.getByText('[fr] I like cats very much')).toBeVisible();
   expect(sent).toHaveLength(4);
@@ -308,4 +314,72 @@ test('xem lại bài: tra được trong khung chi tiết, Esc chỉ đóng popu
   await student.keyboard.press('Escape');
   await expect(popup).toBeHidden();
   await expect(student.getByText('She has a beautiful voice.')).toBeVisible();
+});
+
+/** Ghi lại những gì trang phát: `audio` là số giây của file, `voice` là chữ đọc bằng giọng của máy (`langs`: giọng máy đang có). */
+async function spyOnSound(page: Page, langs: string[]) {
+  await page.addInitScript((voices) => {
+    const heard: string[] = [];
+    Object.assign(window, { heard });
+    const play = HTMLMediaElement.prototype.play;
+    // Một bộ đếm cho mỗi thẻ: thẻ "mồi" được `play()` hai lần (khoảng lặng rồi audio thật), đếm theo lần `ended` chứ không theo lần gọi.
+    const watched = new WeakSet<HTMLMediaElement>();
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!watched.has(this)) {
+        watched.add(this);
+        this.addEventListener('ended', () => heard.push(`audio ${this.duration.toFixed(2)}`));
+      }
+      return play.call(this);
+    };
+    speechSynthesis.getVoices = () => voices.map((lang) => ({ lang }) as SpeechSynthesisVoice);
+    speechSynthesis.speak = (utterance) => {
+      heard.push(`voice ${utterance.lang} ${utterance.text}`);
+      setTimeout(() => utterance.onend?.(new Event('end') as SpeechSynthesisEvent), 50);
+    };
+  }, langs);
+}
+const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: string[] }).heard.filter((item) => item !== 'audio 0.00'));
+
+test('nút Nghe phát audio của server, bấm lại không gọi api; server lỗi thì giọng của máy, máy không có giọng thì báo', async ({ page, browser }) => {
+  setSetting('ai.lookup_speech_daily_cap', '2');
+  const { student, popup } = await openLesson(page, browser);
+  await spyOnSound(student, []);
+  const asked: unknown[] = [];
+  student.on('request', (request) => {
+    if (request.url().endsWith('/lookup/speak')) asked.push(request.postDataJSON());
+  });
+  await student.reload();
+  await expect(student.getByTitle('Kim cương', { exact: false })).toBeVisible();
+  const listen = popup.getByRole('button', { name: 'Nghe', exact: true });
+
+  // Máy không có giọng nào: nút vẫn hiện vì đọc bằng server.
+  await select(student, 'beautiful');
+  for (const times of [1, 2]) {
+    await listen.click();
+    await expect.poll(() => heard(student)).toEqual(Array(times).fill('audio 0.10'));
+    await expect(listen).toHaveAttribute('aria-pressed', 'false');
+  }
+  expect(asked).toEqual([{ text: 'beautiful', language: 'en' }]);
+
+  // Bấm nghe, dừng, nghe lại khi audio chưa về: chỉ một lượt.
+  await student.keyboard.press('Escape');
+  await student.route('**/lookup/speak', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
+  await select(student, 'voice');
+  for (let i = 0; i < 3; i++) await listen.click();
+  await expect.poll(() => heard(student)).toHaveLength(3);
+  expect(asked).toHaveLength(2);
+  await student.unroute('**/lookup/speak');
+
+  // Hết trần: máy không có giọng tiếng Anh thì báo, có thì đọc bằng giọng đó.
+  await student.keyboard.press('Escape');
+  await select(student, 'Birds can fly.');
+  await listen.click();
+  await expect(popup.getByText('Chưa nghe được')).toBeVisible();
+  await student.evaluate(() => (speechSynthesis.getVoices = () => [{ lang: 'en-US' } as SpeechSynthesisVoice]));
+  await listen.click();
+  await expect.poll(() => heard(student)).toContain('voice en-US Birds can fly.');
+  await expect(popup.getByText('Chưa nghe được')).toBeHidden();
 });

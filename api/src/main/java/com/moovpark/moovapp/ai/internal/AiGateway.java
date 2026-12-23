@@ -170,8 +170,9 @@ interface AiGateway {
      * Chữ em bôi đen ({@code POST /api/moov-app/lookup}, hợp đồng 22/12). CHỈ gửi chữ trong bài học, không dữ liệu của em.
      *
      * @param mode {@code word} hay {@code text}; @param targetLanguage một trong 10 mã của {@link LookupService#TARGETS}; @param context câu chứa từ (chỉ {@code word}), null nếu không có
+     * @param fallbackLanguage ngôn ngữ dịch sang khi chữ đã ở {@code targetLanguage}; null thì trả {@code same_language}
      */
-    record LookupInput(String text, String mode, String targetLanguage, String context) {
+    record LookupInput(String text, String mode, String targetLanguage, String context, String fallbackLanguage) {
     }
 
     /** @param partOfSpeech loại từ (tiếng Anh, viết thường) hoặc null; @param meanings nghĩa ở ngôn ngữ đích */
@@ -188,8 +189,9 @@ interface AiGateway {
     /**
      * @param kind {@code word} (có {@code word}), {@code text} (có {@code translation}) hay {@code same_language} (cả hai null)
      * @param sourceLanguage mã ISO 639-1, {@code und} khi không nhận ra; @param text chữ đã tra (ai-service có thể nới cho trọn từ)
+     * @param targetLanguage ngôn ngữ thật của kết quả: ngôn ngữ em chọn, hoặc {@link LookupInput#fallbackLanguage}
      */
-    record LookupResult(String kind, String sourceLanguage, String text, LookupWord word, String translation) {
+    record LookupResult(String kind, String sourceLanguage, String text, LookupWord word, String translation, String targetLanguage) {
     }
 
     /** @throws AiGatewayException AI lỗi, quá giờ (đọc 15 giây) hay trả sai định dạng */

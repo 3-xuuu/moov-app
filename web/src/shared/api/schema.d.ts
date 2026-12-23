@@ -740,6 +740,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/courses/{courseId}/certificate-rule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_13"];
+        put: operations["put_4"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/courses/{courseId}/activities/{activityId}": {
         parameters: {
             query?: never;
@@ -779,7 +795,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_13"];
+        get: operations["get_14"];
         put: operations["save_4"];
         post?: never;
         delete?: never;
@@ -811,7 +827,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_14"];
+        get: operations["get_15"];
         put: operations["update_6"];
         post?: never;
         delete?: never;
@@ -1181,7 +1197,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["issue"];
+        post: operations["request"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1758,6 +1774,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["lookupText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/ai/lookup/speak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["speakLookup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2461,7 +2493,7 @@ export interface paths {
         };
         get: operations["list_6"];
         put?: never;
-        post: operations["request"];
+        post: operations["request_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2884,6 +2916,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/certificates/requests/{id}/return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sendBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/certificates/requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ai/translate": {
         parameters: {
             query?: never;
@@ -3147,7 +3211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_15"];
+        get: operations["get_16"];
         put?: never;
         post?: never;
         delete: operations["delete_2"];
@@ -3227,7 +3291,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_16"];
+        get: operations["get_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3307,7 +3371,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_17"];
+        get: operations["get_18"];
         put?: never;
         post?: never;
         delete: operations["delete_3"];
@@ -3691,7 +3755,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_18"];
+        get: operations["get_19"];
         put?: never;
         post?: never;
         delete: operations["delete_4"];
@@ -3771,7 +3835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_19"];
+        get: operations["get_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3884,6 +3948,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["review_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/courses/{courseId}/capstone/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readiness"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4267,7 +4347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_20"];
+        get: operations["get_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4491,7 +4571,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_21"];
+        get: operations["get_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4507,7 +4587,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_22"];
+        get: operations["get_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4779,7 +4859,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_23"];
+        get: operations["get_24"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4875,7 +4955,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_24"];
+        get: operations["get_25"];
         put?: never;
         post?: never;
         delete: operations["archive_1"];
@@ -4923,7 +5003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_25"];
+        get: operations["get_26"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4955,7 +5035,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_26"];
+        get: operations["get_27"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5003,7 +5083,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_27"];
+        get: operations["get_28"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5163,7 +5243,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_28"];
+        get: operations["get_29"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5243,7 +5323,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_29"];
+        get: operations["get_30"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5316,6 +5396,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/reports/capstones/{id}/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["project"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/capstones/{id}/project-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["file_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/quotas": {
         parameters: {
             query?: never;
@@ -5339,7 +5451,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_30"];
+        get: operations["get_31"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5595,7 +5707,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_31"];
+        get: operations["get_32"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5700,6 +5812,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/certificates/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["requests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/app-publications": {
         parameters: {
             query?: never;
@@ -5739,7 +5867,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["project"];
+        get: operations["project_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5819,7 +5947,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_32"];
+        get: operations["get_33"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5835,7 +5963,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_33"];
+        get: operations["get_34"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6341,20 +6469,6 @@ export interface components {
             comment?: string;
             approve?: boolean;
         };
-        CapstoneReadiness: {
-            /** Format: int32 */
-            lessonsNeeded?: number;
-            saved?: boolean;
-            checks?: components["schemas"]["ProjectCheck"][];
-        };
-        CapstoneProject: {
-            activityType?: string;
-            snapshot?: boolean;
-            /** Format: int32 */
-            projectVersion?: number;
-            design?: components["schemas"]["JsonNode"];
-            blocks?: components["schemas"]["JsonNode"];
-        };
         CapstoneQueueItem: {
             /** Format: uuid */
             id?: string;
@@ -6785,6 +6899,13 @@ export interface components {
             /** Format: uuid */
             lessonId?: string;
         };
+        CertificateRuleRequest: {
+            examOnly: boolean;
+        };
+        CertificateRule: {
+            examOnly?: boolean;
+            hasProject?: boolean;
+        };
         ActivityRequest: {
             type: string;
             title: string;
@@ -7126,22 +7247,15 @@ export interface components {
             showProject?: boolean;
             nameConfirmed?: boolean;
         };
-        CertificateView: {
+        CertificateRequestView: {
             /** Format: uuid */
             id?: string;
-            publicCode?: string;
-            verifyUrl?: string;
+            status?: string;
             holderName?: string;
-            courseTitle?: string;
-            grade?: string;
-            /** Format: int32 */
-            score?: number;
             showProject?: boolean;
-            nameEditable?: boolean;
             /** Format: date-time */
-            issuedAt?: string;
-            /** Format: date-time */
-            revokedAt?: string;
+            requestedAt?: string;
+            reason?: string;
         };
         AiBuyRequest: {
             /** Format: int32 */
@@ -7604,6 +7718,7 @@ export interface components {
             mode: string;
             targetLanguage: string;
             context?: string;
+            fallbackLanguage?: string;
             allowPaid?: boolean;
             /** Format: int32 */
             acceptedCost?: number;
@@ -7616,6 +7731,7 @@ export interface components {
             text?: string;
             word?: components["schemas"]["LookupWord"];
             translation?: string;
+            targetLanguage?: string;
             paid?: boolean;
             /** Format: int32 */
             freeLeft?: number;
@@ -7638,6 +7754,10 @@ export interface components {
             phoneticSystem?: string;
             senses?: components["schemas"]["LookupSense"][];
             examples?: components["schemas"]["LookupExample"][];
+        };
+        AiLookupSpeechBody: {
+            text: string;
+            language: string;
         };
         AiPayLinkRequest: {
             /** Format: int32 */
@@ -8203,6 +8323,9 @@ export interface components {
             revokedAt?: string;
             revokedReason?: string;
         };
+        CertificateApproveRequest: {
+            holderName: string;
+        };
         TranslateRequest: {
             /** Format: uuid */
             courseId: string;
@@ -8399,6 +8522,23 @@ export interface components {
         CertificateEditRequest: {
             holderName?: string;
             showProject?: boolean;
+        };
+        CertificateView: {
+            /** Format: uuid */
+            id?: string;
+            publicCode?: string;
+            verifyUrl?: string;
+            holderName?: string;
+            courseTitle?: string;
+            grade?: string;
+            /** Format: int32 */
+            score?: number;
+            showProject?: boolean;
+            nameEditable?: boolean;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
         };
         ChangeStatusRequest: {
             status: string;
@@ -8818,58 +8958,6 @@ export interface components {
             best?: number;
             activeToday?: boolean;
         };
-        CertificateRule: {
-            examOnly?: boolean;
-            hasProject?: boolean;
-        };
-        CertificateApproveRequest: {
-            holderName: string;
-        };
-        CertificateRequestView: {
-            /** Format: uuid */
-            id?: string;
-            status?: string;
-            holderName?: string;
-            showProject?: boolean;
-            /** Format: date-time */
-            requestedAt?: string;
-            reason?: string;
-        };
-        CertificateRequestItem: {
-            /** Format: uuid */
-            id?: string;
-            courseTitle?: string;
-            holderName?: string;
-            nickname?: string;
-            /** Format: date-time */
-            requestedAt?: string;
-            eligible?: boolean;
-            /** Format: int32 */
-            lessonsDone?: number;
-            /** Format: int32 */
-            lessonsTotal?: number;
-            /** Format: int32 */
-            examScore?: number;
-            /** Format: int32 */
-            passScore?: number;
-            capstoneStatus?: string;
-            /** Format: uuid */
-            capstoneId?: string;
-            /** Format: int32 */
-            capstoneScore?: number;
-            /** Format: date-time */
-            capstoneApprovedAt?: string;
-            grade?: string;
-        };
-        PageResponseCertificateRequestItem: {
-            items?: components["schemas"]["CertificateRequestItem"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /** Format: int64 */
-            total?: number;
-        };
         CertificateCourseView: {
             /** Format: uuid */
             courseId?: string;
@@ -9277,6 +9365,12 @@ export interface components {
             activityId?: string;
             activityType?: string;
             submission?: components["schemas"]["CapstoneSubmission"];
+        };
+        CapstoneReadiness: {
+            /** Format: int32 */
+            lessonsNeeded?: number;
+            saved?: boolean;
+            checks?: components["schemas"]["ProjectCheck"][];
         };
         ProjectMeta: {
             /** Format: int32 */
@@ -10411,6 +10505,14 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
+        CapstoneProject: {
+            activityType?: string;
+            snapshot?: boolean;
+            /** Format: int32 */
+            projectVersion?: number;
+            design?: components["schemas"]["JsonNode"];
+            blocks?: components["schemas"]["JsonNode"];
+        };
         BankOption: {
             code?: string;
             name?: string;
@@ -10775,6 +10877,41 @@ export interface components {
         };
         PageResponseCertificateAdminItem: {
             items?: components["schemas"]["CertificateAdminItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        CertificateRequestItem: {
+            /** Format: uuid */
+            id?: string;
+            courseTitle?: string;
+            holderName?: string;
+            nickname?: string;
+            /** Format: date-time */
+            requestedAt?: string;
+            eligible?: boolean;
+            /** Format: int32 */
+            lessonsDone?: number;
+            /** Format: int32 */
+            lessonsTotal?: number;
+            /** Format: int32 */
+            examScore?: number;
+            /** Format: int32 */
+            passScore?: number;
+            capstoneStatus?: string;
+            /** Format: uuid */
+            capstoneId?: string;
+            /** Format: int32 */
+            capstoneScore?: number;
+            /** Format: date-time */
+            capstoneApprovedAt?: string;
+            grade?: string;
+        };
+        PageResponseCertificateRequestItem: {
+            items?: components["schemas"]["CertificateRequestItem"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -12661,6 +12798,54 @@ export interface operations {
             };
         };
     };
+    get_13: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateRule"];
+                };
+            };
+        };
+    };
+    put_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateRuleRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateRule"];
+                };
+            };
+        };
+    };
     getActivity: {
         parameters: {
             query?: never;
@@ -12786,7 +12971,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -12874,7 +13059,7 @@ export interface operations {
             };
         };
     };
-    get_14: {
+    get_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -13508,7 +13693,7 @@ export interface operations {
             };
         };
     };
-    issue: {
+    request: {
         parameters: {
             query?: never;
             header?: never;
@@ -13529,7 +13714,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CertificateView"];
+                    "*/*": components["schemas"]["CertificateRequestView"];
                 };
             };
         };
@@ -14549,6 +14734,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AiLookupView"];
+                };
+            };
+        };
+    };
+    speakLookup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiLookupSpeechBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
@@ -15736,7 +15945,7 @@ export interface operations {
             };
         };
     };
-    request: {
+    request_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -16449,7 +16658,9 @@ export interface operations {
     };
     preview: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -16467,6 +16678,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": string;
+                };
+            };
+        };
+    };
+    sendBack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateRevokeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approve_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateApproveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CertificateAdminItem"];
                 };
             };
         };
@@ -16885,7 +17146,7 @@ export interface operations {
             };
         };
     };
-    get_15: {
+    get_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -17099,7 +17360,7 @@ export interface operations {
             };
         };
     };
-    get_16: {
+    get_17: {
         parameters: {
             query?: never;
             header?: {
@@ -17209,7 +17470,7 @@ export interface operations {
             };
         };
     };
-    get_17: {
+    get_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -17542,7 +17803,9 @@ export interface operations {
     };
     pdf: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -17736,7 +17999,7 @@ export interface operations {
             };
         };
     };
-    get_18: {
+    get_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -17863,7 +18126,7 @@ export interface operations {
             };
         };
     };
-    get_19: {
+    get_20: {
         parameters: {
             query?: never;
             header?: never;
@@ -18031,6 +18294,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReviewView"];
+                };
+            };
+        };
+    };
+    readiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CapstoneReadiness"];
                 };
             };
         };
@@ -18543,7 +18828,7 @@ export interface operations {
             };
         };
     };
-    get_20: {
+    get_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -18850,7 +19135,7 @@ export interface operations {
             };
         };
     };
-    get_21: {
+    get_22: {
         parameters: {
             query: {
                 exp: number;
@@ -18875,7 +19160,7 @@ export interface operations {
             };
         };
     };
-    get_22: {
+    get_23: {
         parameters: {
             query?: never;
             header?: never;
@@ -19258,7 +19543,7 @@ export interface operations {
             };
         };
     };
-    get_23: {
+    get_24: {
         parameters: {
             query?: never;
             header?: never;
@@ -19392,7 +19677,7 @@ export interface operations {
             };
         };
     };
-    get_24: {
+    get_25: {
         parameters: {
             query?: never;
             header?: never;
@@ -19476,7 +19761,7 @@ export interface operations {
             };
         };
     };
-    get_25: {
+    get_26: {
         parameters: {
             query?: never;
             header?: never;
@@ -19520,7 +19805,7 @@ export interface operations {
             };
         };
     };
-    get_26: {
+    get_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -19582,7 +19867,7 @@ export interface operations {
             };
         };
     };
-    get_27: {
+    get_28: {
         parameters: {
             query?: never;
             header?: never;
@@ -19806,7 +20091,7 @@ export interface operations {
             };
         };
     };
-    get_28: {
+    get_29: {
         parameters: {
             query?: never;
             header?: never;
@@ -19925,7 +20210,7 @@ export interface operations {
             };
         };
     };
-    get_29: {
+    get_30: {
         parameters: {
             query?: never;
             header?: never;
@@ -20037,6 +20322,48 @@ export interface operations {
             };
         };
     };
+    project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CapstoneProject"];
+                };
+            };
+        };
+    };
+    file_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     view_1: {
         parameters: {
             query?: never;
@@ -20057,7 +20384,7 @@ export interface operations {
             };
         };
     };
-    get_30: {
+    get_31: {
         parameters: {
             query?: never;
             header?: never;
@@ -20427,7 +20754,7 @@ export interface operations {
             };
         };
     };
-    get_31: {
+    get_32: {
         parameters: {
             query?: never;
             header?: never;
@@ -20586,6 +20913,29 @@ export interface operations {
             };
         };
     };
+    requests: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseCertificateRequestItem"];
+                };
+            };
+        };
+    };
     list_29: {
         parameters: {
             query?: never;
@@ -20628,7 +20978,7 @@ export interface operations {
             };
         };
     };
-    project: {
+    project_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -20738,7 +21088,7 @@ export interface operations {
             };
         };
     };
-    get_32: {
+    get_33: {
         parameters: {
             query?: never;
             header?: never;
@@ -20760,7 +21110,7 @@ export interface operations {
             };
         };
     };
-    get_33: {
+    get_34: {
         parameters: {
             query?: never;
             header?: never;

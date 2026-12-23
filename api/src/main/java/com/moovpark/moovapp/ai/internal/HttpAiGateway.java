@@ -549,10 +549,15 @@ class HttpAiGateway implements AiGateway {
         if (input.context() != null) {
             body.put("context", input.context());
         }
+        if (input.fallbackLanguage() != null) {
+            body.put("fallback_language", input.fallbackLanguage());
+        }
         JsonNode response = post(lookupClient, LOOKUP_PATH, requestId, body);
         String kind = response.path("kind").asText("");
         String language = response.path("source_language").asText("");
         String source = language.matches("[a-z]{2,3}") ? language : "und";
+        // Chỉ nhận một trong hai ngôn ngữ đã gửi; bản ai-service cũ chưa trả trường này thì là ngôn ngữ em chọn.
+        String target = input.fallbackLanguage() != null && input.fallbackLanguage().equals(response.path("target_language").asText()) ? input.fallbackLanguage() : input.targetLanguage();
         String text = lookupText(response.path("text"), MAX_LOOKUP_TRANSLATION);
         if (text == null) {
             text = input.text().replace("\u0000", "");
@@ -563,17 +568,17 @@ class HttpAiGateway implements AiGateway {
                 if (word == null) {
                     throw new AiGatewayException("BAD_RESPONSE", "Kết quả tra từ thiếu từ hoặc nghĩa");
                 }
-                return new LookupResult(kind, source, text, word, null);
+                return new LookupResult(kind, source, text, word, null, target);
             }
             case "text" -> {
                 String translation = lookupText(response.path("translation"), MAX_LOOKUP_TRANSLATION);
                 if (translation == null) {
                     throw new AiGatewayException("BAD_RESPONSE", "Kết quả tra từ thiếu bản dịch");
                 }
-                return new LookupResult(kind, source, text, null, translation);
+                return new LookupResult(kind, source, text, null, translation, target);
             }
             case "same_language" -> {
-                return new LookupResult(kind, source, text, null, null);
+                return new LookupResult(kind, source, text, null, null, target);
             }
             default -> throw new AiGatewayException("BAD_RESPONSE", "Kết quả tra từ sai kind");
         }

@@ -32,12 +32,14 @@ import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -46,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 class LookupIT {
 
-    private static final Map<String, String> DEFAULTS = Map.of("ai.enabled", "false", "ai.lookup_enabled", "false", "ai.lookup_free_daily", "30", "ai.lookup_daily_cap", "100", "ai.cost_lookup", "1",
+    private static final Map<String, String> DEFAULTS = Map.of("ai.enabled", "false", "ai.lookup_enabled", "false", "ai.lookup_free_daily", "30", "ai.lookup_daily_cap", "100", "ai.lookup_speech_daily_cap", "100", "ai.cost_lookup", "1",
             "ai.cooldown_seconds", "5", "ai.daily_cap", "50", "ai.ip_max_per_minute", "120");
 
     @Autowired
@@ -236,13 +238,71 @@ class LookupIT {
     @Test
     void textAlreadyInTheTargetLanguageCostsNoDiamonds() throws Exception {
         set("ai.lookup_free_daily", "0");
-        doReturn(new AiGateway.LookupResult("same_language", "vi", "con mèo", null, null)).when(gateway).lookup(any(), any());
+        doReturn(new AiGateway.LookupResult("same_language", "vi", "con mèo", null, null, "vi")).when(gateway).lookup(any(), any());
         UUID request = UUID.randomUUID();
         for (int i = 0; i < 2; i++) {
             lookup("a", request, "con mèo", "text", true, 1).andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("same_language")).andExpect(jsonPath("$.paid").value(false))
                     .andExpect(jsonPath("$.usedToday").value(1)).andExpect(jsonPath("$.balance").value(5));
         }
         assertThat(count("feature = 'LOOKUP' AND status = 'DONE' AND refunded")).isEqualTo(1);
+    }
+
+    @Test
+    void textAlreadyInTheTargetLanguageIsTranslatedToTheFallbackAsOneOrdinaryLookup() throws Exception {
+        set("ai.lookup_free_daily", "0");
+        Map<String, Object> body = new HashMap<>(Map.of("requestId", UUID.randomUUID(), "text", "I like cats.", "mode", "text", "targetLanguage", "en", "fallbackLanguage", "vi", "allowPaid", true));
+        for (int i = 0; i < 2; i++) {
+            send("a", "/api/student/ai/lookup", body).andExpect(status().isOk()).andExpect(jsonPath("$.kind").value("text")).andExpect(jsonPath("$.translation").value("[vi] I like cats."))
+                    .andExpect(jsonPath("$.targetLanguage").value("vi")).andExpect(jsonPath("$.paid").value(true)).andExpect(jsonPath("$.usedToday").value(1)).andExpect(jsonPath("$.balance").value(4));
+        }
+        lookup("a", UUID.randomUUID(), "I like cats.", "text", true).andExpect(status().isOk()).andExpect(jsonPath("$.targetLanguage").value("vi"));
+        body.putAll(Map.of("requestId", UUID.randomUUID(), "fallbackLanguage", "xx"));
+        send("a", "/api/student/ai/lookup", body).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void listeningReturnsTheAudioForFreeAndLeavesNoTrace() throws Exception {
+        byte[] audio = speak("a", "beautiful", "en").andExpect(status().isOk()).andExpect(header().string("Content-Type", "audio/wav")).andExpect(header().string("Cache-Control", "no-store"))
+                .andReturn().getResponse().getContentAsByteArray();
+        assertThat(SpeechFiles.sniff(audio)).isEqualTo("audio/wav");
+        verify(gateway).synthesizeSpeech(any(), eq("beautiful"), eq("en"), eq(AiGateway.SpeechOptions.DEFAULT));
+        assertThat(count("true")).isZero();
+        aiStatus().andExpect(jsonPath("$.lookupFreeLeft").value(30)).andExpect(jsonPath("$.balance").value(5));
+    }
+
+    @Test
+    void listeningHasItsOwnDailyCapSharedByAllCentersAndFailuresDoNotCount() throws Exception {
+        set("ai.lookup_speech_daily_cap", "2");
+        for (String broken : List.of("please fail", "notaudio")) {
+            speak("a", broken, "en").andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("AI_FAILED"));
+        }
+        speak("a", "cat", "en").andExpect(status().isOk());
+        speak("b", "cat", "en").andExpect(status().isOk());
+        speak("a", "cat", "en").andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("LOOKUP_SPEECH_DAILY_CAP")).andExpect(jsonPath("$.details.dailyCap").value(2));
+        // Lượt bị từ chối không bị đếm, và lượt nghe không ăn vào lượt tra.
+        set("ai.lookup_speech_daily_cap", "3");
+        speak("a", "cat", "en").andExpect(status().isOk());
+        lookup("a", UUID.randomUUID(), "cat", "word", false).andExpect(status().isOk()).andExpect(jsonPath("$.usedToday").value(1));
+    }
+
+    @Test
+    void listeningObeysTheSameSwitchesAndRefusesWhatItCannotRead() throws Exception {
+        speak("a", "a".repeat(301), "en").andExpect(status().isBadRequest());
+        speak("a", "Hallo", "de").andExpect(status().isBadRequest());
+        speak("a", "?!", "en").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+
+        jdbc.update("INSERT INTO student_parent_settings (student_id, ai_enabled) VALUES (?, false) ON CONFLICT (student_id) DO UPDATE SET ai_enabled = false", anna.studentId());
+        speak("a", "cat", "en").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("AI_NOT_ALLOWED"));
+        jdbc.update("UPDATE student_parent_settings SET ai_enabled = true WHERE student_id = ?", anna.studentId());
+
+        jdbc.update("UPDATE enrollments SET access_end = now() - interval '1 hour' WHERE center_id = ?", centerA);
+        speak("a", "cat", "en").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ENROLLMENT_EXPIRED"));
+
+        set("ai.lookup_enabled", "false");
+        speak("b", "cat", "en").andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+        mvc.perform(post("/api/student/ai/lookup/speak").header("X-Forwarded-Host", host("a")).header("Origin", StaffFixtures.ORIGIN).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"text\":\"cat\",\"language\":\"en\"}")).andExpect(status().isUnauthorized());
+        verify(gateway, never()).synthesizeSpeech(any(), any(), any(), any());
     }
 
     @Test
@@ -267,7 +327,15 @@ class LookupIT {
     private ResultActions lookup(String suffix, UUID requestId, String text, String mode, boolean allowPaid, Integer acceptedCost) throws Exception {
         Map<String, Object> body = new HashMap<>(Map.of("requestId", requestId, "text", text, "mode", mode, "targetLanguage", "vi", "allowPaid", allowPaid));
         body.put("acceptedCost", acceptedCost);
-        return mvc.perform(post("/api/student/ai/lookup").header("X-Forwarded-Host", host(suffix)).header("Origin", StaffFixtures.ORIGIN).cookie(anna.cookies())
+        return send(suffix, "/api/student/ai/lookup", body);
+    }
+
+    private ResultActions speak(String suffix, String text, String language) throws Exception {
+        return send(suffix, "/api/student/ai/lookup/speak", Map.of("text", text, "language", language));
+    }
+
+    private ResultActions send(String suffix, String path, Map<String, Object> body) throws Exception {
+        return mvc.perform(post(path).header("X-Forwarded-Host", host(suffix)).header("Origin", StaffFixtures.ORIGIN).cookie(anna.cookies())
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
     }
 

@@ -5,14 +5,14 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { hasVoiceFor, speak, stopIf, subscribeVoices, usePlayingId } from '@/features/activities/readAloud/readAloud';
-import { ApiError, apiRequest } from '@/shared/api/http';
+import { ApiError, apiBytes, apiRequest } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useAiStatus } from '../ai/ai';
 import { AI_KEY } from '../hub/keys';
 import { StopIcon, Volume2Icon } from '../hub/icons';
 import { FOCUS } from '../hub/styles';
 import { CloseShape } from '../review/icons';
-import { classify, contextAround, failureOf, isTarget, MAX_TEXT, place, ResultCache, TARGETS, type Mode, type Target } from './model';
+import { classify, contextAround, failureOf, fallbackOf, isTarget, MAX_SPEECH, MAX_TEXT, place, ResultCache, TARGETS, type Mode, type Target } from './model';
 
 /** Kết quả một lần tra, tách khỏi trạng thái giao diện (đợt 2 sẽ có "Lưu vào sổ từ"). */
 export type LookupResult = components['schemas']['AiLookupView'];
@@ -113,7 +113,7 @@ async function send(what: Picked, lang: Target, key: string, accepted?: number):
   try {
     const result = await apiRequest<LookupResult>('/api/student/ai/lookup', {
       method: 'POST',
-      json: { requestId, text: what.text, mode: what.mode, targetLanguage: lang, context: what.context, allowPaid: accepted !== undefined, acceptedCost: accepted },
+      json: { requestId, text: what.text, mode: what.mode, targetLanguage: lang, fallbackLanguage: fallbackOf(lang), context: what.context, allowPaid: accepted !== undefined, acceptedCost: accepted },
       signal: controller.signal,
     });
     cache.set(key, result);
@@ -124,6 +124,18 @@ async function send(what: Picked, lang: Target, key: string, accepted?: number):
     if (failure.kind === 'retry' && failure.sameRequest) unanswered.set(key, requestId);
     else unanswered.delete(key);
     throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function loadSpeech(text: string, language: string): Promise<Blob> {
+  const controller = new AbortController();
+  // Không huỷ sớm: api vẫn tính lượt nghe (và Moov vẫn trả tiền cho Google) dù web đã bỏ đi.
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  try {
+    const { data, headers } = await apiBytes('/api/student/ai/lookup/speak', { method: 'POST', json: { text, language }, signal: controller.signal });
+    return new Blob([data], { type: headers.get('Content-Type') ?? 'audio/mpeg' });
   } finally {
     clearTimeout(timer);
   }
@@ -420,13 +432,14 @@ function Body({ outcome, target, onPay, onRetry }: { outcome: Outcome; target: T
         </div>
       );
     case 'done':
-      return <Result key={outcome.result.requestId} result={outcome.result} target={target} />;
+      return <Result key={outcome.result.requestId} result={outcome.result} chosen={target} />;
   }
 }
 
 type Pos = 'noun' | 'verb' | 'adjective' | 'adverb' | 'pronoun' | 'preposition' | 'conjunction' | 'interjection' | 'determiner' | 'numeral' | 'particle' | 'classifier' | 'phrase';
 
-function Result({ result, target }: { result: LookupResult; target: Target }) {
+/** `chosen`: ngôn ngữ em chọn; kết quả có thể ở ngôn ngữ khác (`fallbackOf`) khi chữ vốn đã ở ngôn ngữ em chọn. */
+function Result({ result, chosen }: { result: LookupResult; chosen: Target }) {
   const t = useTranslations('student.lookup');
   const locale = useLocale();
   const nameOf = (code: string) => {
@@ -438,9 +451,11 @@ function Result({ result, target }: { result: LookupResult; target: Target }) {
   };
   const source = result.sourceLanguage ?? 'und';
   const sourceLang = source === 'und' ? undefined : source;
+  const target = result.targetLanguage ?? chosen;
 
   if (result.kind === 'same_language') return <p>{t('sameLanguage', { language: nameOf(target) })}</p>;
 
+  const switched = target === chosen ? null : <p className="mb-1 text-[13px] text-site-muted">{t('switched', { from: nameOf(chosen), to: nameOf(target) })}</p>;
   const word = result.word;
   if (word) {
     const label = (pos?: string | null) => (pos ? t(`pos.${pos as Pos}`) : null);
@@ -448,6 +463,7 @@ function Result({ result, target }: { result: LookupResult; target: Target }) {
     const under = [word.phonetic, senses[0]?.label].filter(Boolean).join(' · ');
     return (
       <div>
+        {switched}
         <Heading>
           <span lang={sourceLang} className="font-display text-xl font-bold break-words">
             {word.headword}
@@ -482,6 +498,7 @@ function Result({ result, target }: { result: LookupResult; target: Target }) {
 
   return (
     <div>
+      {switched}
       <Heading>
         <span className="text-[13px] font-semibold text-site-muted">{sourceLang ? t('original', { language: nameOf(source) }) : t('originalUnknown')}</span>
         <Listen text={result.text ?? ''} lang={source} />
@@ -519,23 +536,33 @@ function Original({ text, lang }: { text: string; lang?: string }) {
   );
 }
 
-/** Nghe bằng giọng của máy; không có giọng cho ngôn ngữ đó thì không hiện nút. Dùng bộ phát chung nên đoạn đang đọc của bài dừng lại. */
+/** Nghe bằng giọng Google của server, lỗi thì giọng của máy. Đoạn dài hay ngôn ngữ server không đọc thì chỉ có giọng của máy: máy không có giọng đó thì không hiện nút. Dùng bộ phát chung nên đoạn đang đọc của bài dừng lại. */
 function Listen({ text, lang }: { text: string; lang: string }) {
   const t = useTranslations('student.lookup');
   const [voice, setVoice] = useState(() => hasVoiceFor(lang));
   useEffect(() => subscribeVoices(() => setVoice(hasVoiceFor(lang))), [lang]);
+  const [failed, setFailed] = useState(false);
   const playing = usePlayingId() === VOICE;
-  if (!voice || !text) return null;
+  const server = isTarget(lang) && text.length <= MAX_SPEECH;
+  if (!text || (!server && !voice)) return null;
+  const listen = () => {
+    setFailed(false);
+    const audio = server ? { key: `lookup|${lang}|${text}`, load: () => loadSpeech(text, lang) } : undefined;
+    void speak({ id: VOICE, markdown: text, lang, audio, onSilent: () => setFailed(true) });
+  };
   return (
-    <button
-      type="button"
-      aria-label={t('listen')}
-      aria-pressed={playing}
-      onClick={() => (playing ? stopIf(VOICE) : void speak({ id: VOICE, markdown: text, lang }))}
-      className={`grid size-11 shrink-0 touch-manipulation place-items-center rounded-full bg-site-cyan-soft text-site-cyan-ink hover:bg-site-lift ${FOCUS}`}
-    >
-      {playing ? <StopIcon size={20} /> : <Volume2Icon size={20} />}
-    </button>
+    <span className="flex shrink-0 items-center gap-2">
+      {failed ? <span className="text-[13px] text-site-muted">{t('listenFailed')}</span> : null}
+      <button
+        type="button"
+        aria-label={t('listen')}
+        aria-pressed={playing}
+        onClick={() => (playing ? stopIf(VOICE) : listen())}
+        className={`grid size-11 shrink-0 touch-manipulation place-items-center rounded-full bg-site-cyan-soft text-site-cyan-ink hover:bg-site-lift ${FOCUS}`}
+      >
+        {playing ? <StopIcon size={20} /> : <Volume2Icon size={20} />}
+      </button>
+    </span>
   );
 }
 

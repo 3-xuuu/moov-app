@@ -7,13 +7,23 @@ import { BlobCache, speechWatchdogMs } from './playback';
  * Đọc to cho em nhỏ (Nhóm 11, K8). MỘT bộ phát chung cho cả trang (mỗi lần chỉ một đoạn nói, bấm đoạn khác thì đoạn đang đọc dừng):
  * - có `audioUrl` (audio TTS dựng lúc xuất bản): tải bằng `fetch` rồi phát từ blob. KHÔNG đưa URL thẳng cho `<audio>`: Safari đòi Range cho thẻ audio, còn tải bằng fetch thì service worker
  *   (`sw.js`, đường `/api/public/read-aloud/`) giữ được file cho em học offline, và CSP cho `connect-src 'self'`.
+ * - có `audio` (đọc theo yêu cầu, nút Nghe của popup tra từ): như trên nhưng nơi gọi tự tải.
  * - chưa có audio (dựng lỗi, ngôn ngữ mới, mất mạng lần đầu) hay phát lỗi: `window.speechSynthesis` của máy.
  * Tự đọc khi mở bài (`autoplay`) chỉ khi em đã chạm vào trang (trình duyệt chặn âm thanh trước cử chỉ) và em chưa tắt. KHÔNG xét `prefers-reduced-motion`: đó là cài đặt về chuyển động, không phải về âm thanh
  * (em cần giảm chuyển động vẫn có thể cần nghe đề); âm thanh đã có cử chỉ của em và công tắc "Tự đọc" của em chặn.
  */
 const KEY = 'moov.readAloud';
 
-export type Speakable = { id: string; markdown: string; lang?: string; audioUrl?: string };
+export type Speakable = {
+  id: string;
+  markdown: string;
+  lang?: string;
+  audioUrl?: string;
+  /** Audio dựng lúc em bấm: `key` để bấm lại không tải lại. Tải lỗi thì dùng giọng của máy, nhưng chỉ khi máy có giọng của `lang` (giọng tiếng khác đọc ra là sai). */
+  audio?: { key: string; load: () => Promise<Blob> };
+  /** Không phát được bằng cách nào. */
+  onSilent?: () => void;
+};
 
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -135,19 +145,48 @@ export function releaseAudio() {
   blobs.clear(inUse);
 }
 
-async function blobUrl(audioUrl: string): Promise<string> {
-  const have = blobs.get(audioUrl);
-  if (have) return have;
+async function fetchAudio(audioUrl: string): Promise<Blob> {
   const response = await fetch(audioUrl, { credentials: 'same-origin' });
   if (!response.ok) throw new Error(`audio ${response.status}`);
-  const url = URL.createObjectURL(await response.blob());
-  blobs.set(audioUrl, url, inUse);
-  return url;
+  return response.blob();
 }
 
-function playAudio(src: string): Promise<void> {
+/** Lượt đang tải theo khoá: bấm dừng rồi bấm nghe lại ngay thì chờ chung, không tải (và không tính lượt) hai lần. */
+const loading = new Map<string, Promise<string>>();
+
+function blobUrl(key: string, load: () => Promise<Blob>): Promise<string> {
+  const have = blobs.get(key);
+  if (have) return Promise.resolve(have);
+  let pending = loading.get(key);
+  if (!pending) {
+    pending = load()
+      .then((blob) => {
+        const url = URL.createObjectURL(blob);
+        blobs.set(key, url, inUse);
+        return url;
+      })
+      .finally(() => loading.delete(key));
+    loading.set(key, pending);
+  }
+  return pending;
+}
+
+/** WAV 8 kHz, 8 bit, 1 ms lặng (blob, vì CSP không cho `data:` ở media). */
+const SILENT_WAV = 'UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+let silence: string | null = null;
+/**
+ * Thẻ audio đã phát (một khoảng lặng) ngay trong cử chỉ của em. Audio theo yêu cầu về sau vài giây, lúc đó Safari không cho thẻ MỚI phát nữa, còn thẻ đã phát trong cử chỉ thì đổi `src` rồi phát tiếp được.
+ */
+function primedAudio(): HTMLAudioElement {
+  silence ??= URL.createObjectURL(new Blob([Uint8Array.from(atob(SILENT_WAV), (c) => c.charCodeAt(0))], { type: 'audio/wav' }));
+  const audio = new Audio(silence);
+  audio.play().catch(() => {}); // bị chặn, hay bị cắt vì đổi `src`: lần phát thật tự báo lỗi
+  return audio;
+}
+
+function playAudio(src: string, audio = new Audio()): Promise<void> {
   return new Promise((resolve, reject) => {
-    const audio = new Audio(src);
+    audio.src = src;
     playingSrc = src;
     const done = () => {
       if (playingSrc === src) playingSrc = null;
@@ -219,14 +258,19 @@ export async function speak(item: Speakable): Promise<boolean> {
   playingId = item.id;
   notify();
   try {
-    if (item.audioUrl) {
+    const { audio, audioUrl } = item;
+    if (audio || audioUrl) {
       try {
-        const src = await blobUrl(item.audioUrl);
+        const player = audio && !blobs.get(audio.key) ? primedAudio() : undefined;
+        // Cùng lý do cho giọng của máy: server lỗi thì nó được gọi sau cử chỉ, iOS chỉ cho nếu đã gọi một lần trong cử chỉ.
+        if (player && hasVoiceFor(item.lang ?? '')) window.speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
+        const src = await (audio ? blobUrl(audio.key, audio.load) : blobUrl(audioUrl!, () => fetchAudio(audioUrl!)));
         if (!isMine()) return false;
-        await playAudio(src);
+        await playAudio(src, player);
         return isMine();
       } catch {
         if (!isMine()) return false;
+        if (audio && !hasVoiceFor(item.lang ?? '')) throw new Error('no voice');
         // rơi xuống giọng của máy
       }
     }
@@ -234,6 +278,7 @@ export async function speak(item: Speakable): Promise<boolean> {
     return isMine();
   } catch {
     // máy không có giọng đọc, hay trình duyệt chặn: em vẫn đọc được chữ trên màn hình
+    if (isMine()) item.onSilent?.();
     return isMine();
   } finally {
     if (isMine()) {

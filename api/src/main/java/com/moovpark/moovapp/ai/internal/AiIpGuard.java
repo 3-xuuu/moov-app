@@ -33,8 +33,17 @@ class AiIpGuard {
 
     /** Như {@link #allow} cho tra từ: vượt hạn mức chỉ bị từ chối tới hết phút đó, KHÔNG khoá IP (khoá là mất luôn gợi ý, Buddy và chấm phát âm của cả lớp). */
     boolean allowLookup(String ip) {
+        return allowWide("ai-ip-lookup:", ip);
+    }
+
+    /** Nút Nghe của popup tra từ: cùng luật, bộ đếm riêng (nghe nhiều không làm cả lớp hết lượt tra). */
+    boolean allowLookupSpeech(String ip) {
+        return allowWide("ai-ip-lookup-speech:", ip);
+    }
+
+    private boolean allowWide(String prefix, String ip) {
         String hash = pii.blindIndex("ai-ip", ip);
-        return !blocked(hash) && limiter.tryAcquire("ai-ip-lookup:" + hash, settings.getInt("ai.ip_max_per_minute") * LOOKUP_FACTOR, Duration.ofMinutes(1));
+        return !blocked(hash) && limiter.tryAcquire(prefix + hash, settings.getInt("ai.ip_max_per_minute") * LOOKUP_FACTOR, Duration.ofMinutes(1));
     }
 
     private boolean blocked(String hash) {

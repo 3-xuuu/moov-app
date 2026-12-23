@@ -71,7 +71,7 @@ class HttpAiGatewayTest {
                 {"kind":"word","source_language":"en","text":"beautiful","translation":null,"cached":false,"meta":{},"word":{"headword":"beautiful","phonetic":"/x/","phonetic_system":"klingon",
                  "senses":[{"part_of_speech":"adjective","meanings":["đẹp",""," xinh ","c","d","e"]},{"part_of_speech":"<b>","meanings":["f"]},{"part_of_speech":"noun","meanings":[]}],
                  "examples":[{"text":"A.","translation":"B."},{"text":"C.","translation":null}]}}""");
-        AiGateway.LookupResult word = gateway().lookup(UUID.randomUUID(), new AiGateway.LookupInput("beautiful", "word", "vi", "She has a beautiful voice."));
+        AiGateway.LookupResult word = gateway().lookup(UUID.randomUUID(), new AiGateway.LookupInput("beautiful", "word", "vi", "She has a beautiful voice.", null));
         assertThat(seenPath.get()).isEqualTo("/api/moov-app/lookup");
         assertThat(json.readTree(seenBody.get())).isEqualTo(json.readTree("{\"text\":\"beautiful\",\"mode\":\"word\",\"target_language\":\"vi\",\"context\":\"She has a beautiful voice.\"}"));
         assertThat(word.word()).isEqualTo(new AiGateway.LookupWord("beautiful", "/x/", null,
@@ -79,13 +79,27 @@ class HttpAiGatewayTest {
 
         // Từ không có trong từ điển: ai-service tự dịch. Ngắt đoạn giữ nguyên, mã ngôn ngữ lạ thành und.
         reply.set("{\"kind\":\"text\",\"source_language\":\"English!\",\"text\":\"a\",\"word\":null,\"translation\":\"Đoạn 1\\n\\nĐoạn 2\"}");
-        AiGateway.LookupResult text = gateway().lookup(UUID.randomUUID(), new AiGateway.LookupInput("a", "text", "vi", null));
-        assertThat(text).isEqualTo(new AiGateway.LookupResult("text", "und", "a", null, "Đoạn 1\n\nĐoạn 2"));
+        AiGateway.LookupResult text = gateway().lookup(UUID.randomUUID(), new AiGateway.LookupInput("a", "text", "vi", null, null));
+        assertThat(text).isEqualTo(new AiGateway.LookupResult("text", "und", "a", null, "Đoạn 1\n\nĐoạn 2", "vi"));
         assertThat(json.readTree(seenBody.get()).has("context")).isFalse();
 
         for (String bad : List.of("{}", "{\"kind\":\"word\",\"word\":null}", "{\"kind\":\"text\",\"translation\":\" \"}")) {
             reply.set(bad);
-            assertThatThrownBy(() -> gateway().lookup(UUID.randomUUID(), new AiGateway.LookupInput("a", "text", "vi", null))).isInstanceOf(AiGatewayException.class);
+            assertThatThrownBy(() -> gateway().lookup(UUID.randomUUID(), new AiGateway.LookupInput("a", "text", "vi", null, null))).isInstanceOf(AiGatewayException.class);
+        }
+    }
+
+    @Test
+    void theFallbackLanguageIsSentAndTheResultSaysWhichLanguageItIsIn() throws Exception {
+        AiGateway.LookupInput input = new AiGateway.LookupInput("bút chì", "text", "vi", null, "en");
+        reply.set("{\"kind\":\"text\",\"source_language\":\"vi\",\"text\":\"bút chì\",\"translation\":\"pencil\",\"target_language\":\"en\"}");
+        assertThat(gateway().lookup(UUID.randomUUID(), input)).isEqualTo(new AiGateway.LookupResult("text", "vi", "bút chì", null, "pencil", "en"));
+        assertThat(json.readTree(seenBody.get())).isEqualTo(json.readTree("{\"text\":\"bút chì\",\"mode\":\"text\",\"target_language\":\"vi\",\"fallback_language\":\"en\"}"));
+
+        // Mã không phải một trong hai ngôn ngữ đã gửi, hoặc bản ai-service cũ không có trường này: ngôn ngữ em chọn.
+        for (String extra : List.of("", ",\"target_language\":\"xx\"")) {
+            reply.set("{\"kind\":\"same_language\",\"source_language\":\"vi\",\"text\":\"bút chì\"" + extra + "}");
+            assertThat(gateway().lookup(UUID.randomUUID(), input).targetLanguage()).isEqualTo("vi");
         }
     }
 

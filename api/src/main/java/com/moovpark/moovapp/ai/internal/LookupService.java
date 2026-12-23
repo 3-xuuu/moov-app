@@ -75,7 +75,9 @@ class LookupService {
         }
         AiGateway.LookupResult result = json.convertValue(stored.path("view"), AiGateway.LookupResult.class);
         Usage usage = usage(studentId);
-        return new AiStudentController.AiLookupView(body.requestId(), result.kind(), result.sourceLanguage(), result.text(), result.word(), result.translation(), stored.path("paid").asBoolean(),
+        return new AiStudentController.AiLookupView(body.requestId(), result.kind(), result.sourceLanguage(), result.text(), result.word(), result.translation(),
+                // Lượt ghi trước khi có trường này (giữ 10 phút): kết quả luôn ở ngôn ngữ em chọn.
+                result.targetLanguage() == null ? body.targetLanguage() : result.targetLanguage(), stored.path("paid").asBoolean(),
                 usage.freeLeft(), usage.used(), wallets.balance(studentId));
     }
 
@@ -118,7 +120,7 @@ class LookupService {
             @Override
             public AiGateway.LookupInput prepare() {
                 String context = "word".equals(body.mode()) && body.context() != null && !body.context().isBlank() ? body.context() : null;
-                return new AiGateway.LookupInput(body.text(), body.mode(), body.targetLanguage(), context);
+                return new AiGateway.LookupInput(body.text(), body.mode(), body.targetLanguage(), context, body.fallbackLanguage());
             }
 
             @Override

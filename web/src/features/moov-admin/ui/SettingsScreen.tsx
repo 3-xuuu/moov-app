@@ -298,7 +298,7 @@ export function SettingsScreen() {
 
             <SettingsRow title={t('aiStudent.title')} hint={t('aiStudent.hint')}>
               <SettingForm
-                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.cost_code_debug', 'ai.cost_buddy', 'ai.cost_lookup', 'ai.lookup_free_daily', 'ai.lookup_daily_cap', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
+                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.cost_code_debug', 'ai.cost_buddy', 'ai.cost_lookup', 'ai.lookup_free_daily', 'ai.lookup_daily_cap', 'ai.lookup_speech_daily_cap', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
                 save={(form) => [
                   ['ai.cost_hint', int(form, 'costHint')],
                   ['ai.cost_pronunciation', int(form, 'costPronunciation')],
@@ -307,6 +307,7 @@ export function SettingsScreen() {
                   ['ai.cost_lookup', int(form, 'costLookup')],
                   ['ai.lookup_free_daily', int(form, 'lookupFree')],
                   ['ai.lookup_daily_cap', int(form, 'lookupCap')],
+                  ['ai.lookup_speech_daily_cap', int(form, 'lookupSpeechCap')],
                   ['ai.hint_max_steps', int(form, 'hintMaxSteps')],
                   ['ai.cooldown_seconds', int(form, 'cooldown')],
                   ['ai.daily_cap', int(form, 'dailyCap')],
@@ -321,6 +322,7 @@ export function SettingsScreen() {
                   <TextField label={t('aiStudent.costLookup')} name="costLookup" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_lookup'))} className="num" />
                   <TextField label={t('aiStudent.lookupFree')} name="lookupFree" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.lookup_free_daily'))} className="num" />
                   <TextField label={t('aiStudent.lookupCap')} hint={t('aiStudent.lookupCapHint')} name="lookupCap" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.lookup_daily_cap'))} className="num" />
+                  <TextField label={t('aiStudent.lookupSpeechCap')} hint={t('aiStudent.lookupSpeechCapHint')} name="lookupSpeechCap" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.lookup_speech_daily_cap'))} className="num" />
                   <TextField label={t('aiStudent.hintMaxSteps')} name="hintMaxSteps" type="number" inputMode="numeric" min={1} max={3} step={1} required defaultValue={asInt(value('ai.hint_max_steps'))} className="num" />
                   <TextField label={t('aiStudent.cooldown')} hint={t('aiStudent.cooldownHint')} name="cooldown" type="number" inputMode="numeric" min={0} max={3600} step={1} required defaultValue={asInt(value('ai.cooldown_seconds'))} className="num" />
                   <TextField label={t('aiStudent.dailyCap')} hint={t('aiStudent.dailyCapHint')} name="dailyCap" type="number" inputMode="numeric" min={1} max={10000} step={1} required defaultValue={asInt(value('ai.daily_cap'))} className="num" />

@@ -24,7 +24,10 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -93,14 +96,20 @@ class AiStudentController {
      * @param allowPaid em đã đồng ý dùng Kim cương khi hết lượt miễn phí; @param acceptedCost giá em thấy lúc đồng ý (giá thật cao hơn thì hỏi lại), null là không kiểm
      */
     record AiLookupBody(@NotNull UUID requestId, @NotBlank @Size(max = LookupService.MAX_TEXT) String text, @NotNull @jakarta.validation.constraints.Pattern(regexp = "word|text") String mode,
-                        @NotNull @jakarta.validation.constraints.Pattern(regexp = LookupService.TARGETS) String targetLanguage, @Size(max = LookupService.MAX_CONTEXT) String context, boolean allowPaid, @jakarta.validation.constraints.Min(0) Integer acceptedCost) {
+                        @NotNull @jakarta.validation.constraints.Pattern(regexp = LookupService.TARGETS) String targetLanguage, @Size(max = LookupService.MAX_CONTEXT) String context,
+                        @jakarta.validation.constraints.Pattern(regexp = LookupService.TARGETS) String fallbackLanguage, boolean allowPaid, @jakarta.validation.constraints.Min(0) Integer acceptedCost) {
+    }
+
+    /** @param language ngôn ngữ của {@code text} */
+    record AiLookupSpeechBody(@NotBlank @Size(max = LookupSpeechService.MAX_TEXT) String text, @NotNull @jakarta.validation.constraints.Pattern(regexp = LookupService.TARGETS) String language) {
     }
 
     /**
+     * @param targetLanguage ngôn ngữ của nghĩa và bản dịch: khác ngôn ngữ em chọn khi chữ vốn đã ở ngôn ngữ đó và em gửi {@code fallbackLanguage}
      * @param kind {@code word} (có {@code word}), {@code text} (có {@code translation}) hay {@code same_language}; @param paid lượt này có trừ Kim cương
      * @param freeLeft lượt miễn phí còn lại hôm nay; @param usedToday tổng lượt hôm nay; @param balance Kim cương còn lại
      */
-    record AiLookupView(UUID requestId, String kind, String sourceLanguage, String text, AiGateway.LookupWord word, String translation, boolean paid, int freeLeft, int usedToday, int balance) {
+    record AiLookupView(UUID requestId, String kind, String sourceLanguage, String text, AiGateway.LookupWord word, String translation, String targetLanguage, boolean paid, int freeLeft, int usedToday, int balance) {
     }
 
     /** @param stepsLeft số bước gợi ý còn lại của bài; @param balance AI Credit còn lại */
@@ -125,6 +134,7 @@ class AiStudentController {
     private final PronunciationService pronunciation;
     private final CodeDebugService codeDebug;
     private final LookupService lookups;
+    private final LookupSpeechService lookupSpeech;
     private final AiRequestLog log;
     private final ParentMode parentMode;
     private final ParentSettings parentSettings;
@@ -133,7 +143,7 @@ class AiStudentController {
     private final ClientIp clientIp;
 
     AiStudentController(StudentDevices devices, CurrentStudent currentStudent, CurrentTenant tenant, CenterLookup centers, AiPipeline pipeline, HintService hints,
-                        PronunciationService pronunciation, CodeDebugService codeDebug, LookupService lookups, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
+                        PronunciationService pronunciation, CodeDebugService codeDebug, LookupService lookups, LookupSpeechService lookupSpeech, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
                         AiWallets wallets, ClientIp clientIp) {
         this.devices = devices;
         this.currentStudent = currentStudent;
@@ -144,6 +154,7 @@ class AiStudentController {
         this.pronunciation = pronunciation;
         this.codeDebug = codeDebug;
         this.lookups = lookups;
+        this.lookupSpeech = lookupSpeech;
         this.log = log;
         this.parentMode = parentMode;
         this.parentSettings = parentSettings;
@@ -174,6 +185,14 @@ class AiStudentController {
     AiLookupView lookupText(HttpServletRequest request, @Valid @RequestBody AiLookupBody body) {
         UUID studentId = devices.requireActive(request);
         return lookups.lookup(studentId, centerId(), body, clientIp.of(request));
+    }
+
+    /** Nút Nghe của popup tra từ (V157). Trả BYTE audio, không lưu ở đâu. */
+    @PostMapping("/ai/lookup/speak")
+    ResponseEntity<byte[]> speakLookup(HttpServletRequest request, @Valid @RequestBody AiLookupSpeechBody body) {
+        UUID studentId = devices.requireActive(request);
+        LookupSpeechService.Speech speech = lookupSpeech.speak(studentId, centerId(), body.text(), body.language(), clientIp.of(request));
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(speech.contentType())).cacheControl(CacheControl.noStore()).header("X-Content-Type-Options", "nosniff").body(speech.bytes());
     }
 
     /** Gợi ý em đã nhận cho bài tập này, để màn học hiện lại sau khi làm lại bài. */

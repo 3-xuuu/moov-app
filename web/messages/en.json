@@ -3191,6 +3191,7 @@
       "loading": "Looking it up…",
       "tooLong": "That selection is too long ({max, number} characters at most). Try a shorter one.",
       "sameLanguage": "This is already {language}. Pick another language above.",
+      "switched": "This is already {from}, so Moov translated it to {to}.",
       "freeUsed": "You have used all {count} free lookups for today.",
       "payAndLook": "Look it up ({cost, plural, one {# Diamond} other {# Diamonds}})",
       "noCredit": "You do not have enough Diamonds to look this up.",
@@ -3199,6 +3200,7 @@
       "failed": "We could not look that up. Please try again.",
       "retry": "Try again",
       "listen": "Listen",
+      "listenFailed": "Could not play it",
       "copy": "Copy",
       "copied": "Copied",
       "more": "Show more",
@@ -3590,7 +3592,9 @@
         "costLookup": "Price of a lookup after the free ones (Diamonds)",
         "lookupFree": "Free lookups per student per day",
         "lookupCap": "Maximum lookups per student per day",
-        "lookupCapHint": "Includes lookups paid with Diamonds. Not counted in the shared AI limit."
+        "lookupCapHint": "Includes lookups paid with Diamonds. Not counted in the shared AI limit.",
+        "lookupSpeechCap": "Maximum listens in the lookup popup per student per day",
+        "lookupSpeechCapHint": "Free for students. Past the limit, the device voice is used."
       },
       "aiRevenue": {
         "title": "Diamond packs",
