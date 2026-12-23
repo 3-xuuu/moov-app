@@ -2,7 +2,7 @@
 // Chạy: npm run test:unit (Node 22, tự bỏ kiểu của file .ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { classify, cleanSelection, contextAround, failureOf, fallbackOf, place, ResultCache, TARGETS } from '../src/features/student/ui/lookup/model.ts';
+import { choicesFor, classify, cleanSelection, contextAround, failureOf, fallbackOf, place, ResultCache, TARGETS } from '../src/features/student/ui/lookup/model.ts';
 
 test('one word is looked up, several words are translated, in languages with and without spaces', () => {
   assert.deepEqual(classify('  beautiful, '), { text: 'beautiful', mode: 'word', tooLong: false });
@@ -83,4 +83,14 @@ test('only an unanswered request is resent with the same id; switches off close 
 test('text already in the chosen language falls back to English for Vietnamese and to Vietnamese for the rest', () => {
   assert.equal(fallbackOf('vi'), 'en');
   for (const [code] of TARGETS.slice(1)) assert.equal(fallbackOf(code), 'vi');
+});
+
+test('ô chọn ngôn ngữ: bỏ tiếng của chữ đang tra, trừ khi ô đang hiện chính tiếng đó', () => {
+  const codes = (source, shown) => choicesFor(source, shown).map(([code]) => code);
+  assert.equal(codes('en', 'vi').length, TARGETS.length - 1);
+  assert.ok(!codes('en', 'vi').includes('en'));
+  assert.ok(!codes('vi', 'en').includes('vi'));
+  assert.ok(codes('en', 'en').includes('en'));
+  // Chưa tra xong hoặc không nhận ra tiếng gốc thì còn đủ.
+  for (const unknown of [undefined, null, 'und']) assert.equal(codes(unknown, 'vi').length, TARGETS.length);
 });

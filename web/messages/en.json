@@ -3194,7 +3194,6 @@
       "loading": "Looking it up…",
       "tooLong": "That selection is too long ({max, number} characters at most). Try a shorter one.",
       "sameLanguage": "This is already {language}. Pick another language above.",
-      "switched": "This is already {from}, so Moov translated it to {to}.",
       "freeUsed": "You have used all {count} free lookups for today.",
       "payAndLook": "Look it up ({cost, plural, one {# Diamond} other {# Diamonds}})",
       "noCredit": "You do not have enough Diamonds to look this up.",

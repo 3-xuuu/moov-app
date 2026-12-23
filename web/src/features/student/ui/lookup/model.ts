@@ -27,6 +27,9 @@ export const isTarget = (value: unknown): value is Target => TARGETS.some(([code
 /** Em bôi chữ vốn đã ở ngôn ngữ đích thì dịch sang ngôn ngữ này. */
 export const fallbackOf = (target: Target): Target => (target === 'vi' ? 'en' : 'vi');
 
+/** Ngôn ngữ còn cho chọn: bỏ tiếng của chính chữ đang tra. `shown` (ngôn ngữ ô chọn đang hiện) luôn được giữ. */
+export const choicesFor = (source: string | null | undefined, shown: Target) => TARGETS.filter(([code]) => code !== source || code === shown);
+
 export type Mode = 'word' | 'text';
 
 /** Gộp khoảng trắng trong dòng, giữ ngắt đoạn, bỏ dấu ngắt câu thừa ở hai đầu. Dấu có nghĩa ở lại: "?" cuối câu, "-5", ngoặc. */

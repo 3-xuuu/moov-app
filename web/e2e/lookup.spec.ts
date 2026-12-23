@@ -97,19 +97,30 @@ test('một từ ra nghĩa, một câu ra bản dịch; sao chép, đổi ngôn 
   expect(sent[1]).toMatchObject({ mode: 'text' });
   expect(sent[1]!.context).toBeUndefined();
 
-  await popup.getByLabel('Dịch sang').selectOption('fr');
+  const language = popup.getByLabel('Dịch sang');
+  await language.selectOption('fr');
   await expect(popup.getByText('[fr] I like cats very much')).toBeVisible();
-  // Chữ vốn đã là tiếng Anh: dịch sang tiếng Việt và nói rõ, lựa chọn của em giữ nguyên.
-  await popup.getByLabel('Dịch sang').selectOption('en');
-  await expect(popup.getByText('Chữ này là Tiếng Anh nên Moov dịch sang Tiếng Việt.')).toBeVisible();
-  await expect(popup.getByText('[vi] I like cats very much')).toBeVisible();
-  await expect(popup.getByText('Bản dịch Tiếng Việt')).toBeVisible();
-  await expect(popup.getByLabel('Dịch sang')).toHaveValue('en');
-  expect(sent.map((body) => body.fallbackLanguage)).toEqual(['en', 'en', 'vi', 'vi']);
-  if (process.env.SHOTS) await student.screenshot({ path: `${process.env.SHOTS}/lookup-fallback-${student.viewportSize()!.width}.png` });
-  await popup.getByLabel('Dịch sang').selectOption('fr');
+  // Chữ đang tra là tiếng Anh: không mời dịch sang tiếng Anh.
+  await expect(language.locator('option')).toHaveCount(9);
+  await expect(language.locator('option[value="en"]')).toHaveCount(0);
+  if (process.env.SHOTS) await student.screenshot({ path: `${process.env.SHOTS}/lookup-languages-${student.viewportSize()!.width}.png` });
+
+  // Đang tra lại, hay tra hỏng, cũng không mời lại tiếng gốc.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await student.route('**/api/student/ai/lookup', async (route) => {
+    await held;
+    await route.abort();
+  });
+  await language.selectOption('ja');
+  await expect(popup.getByText('Đang tra…')).toBeVisible();
+  await expect(language.locator('option[value="en"]')).toHaveCount(0);
+  release();
+  await expect(popup.getByRole('button', { name: 'Thử lại' })).toBeVisible();
+  await expect(language.locator('option[value="en"]')).toHaveCount(0);
+  await student.unroute('**/api/student/ai/lookup');
+  await language.selectOption('fr');
   await expect(popup.getByText('[fr] I like cats very much')).toBeVisible();
-  expect(sent).toHaveLength(4);
 
   // Bấm ra ngoài thì đóng.
   await student.mouse.click(5, 300);
@@ -122,6 +133,19 @@ test('một từ ra nghĩa, một câu ra bản dịch; sao chép, đổi ngôn 
   await select(student, 'Birds can fly.', true);
   await expect(popup.getByLabel('Dịch sang')).toHaveValue('fr');
   await expect(popup.getByText('[fr] Birds can fly')).toBeVisible();
+
+  // Em đang để English rồi tra chữ tiếng Anh: dịch sang tiếng Việt, ô chọn nói đúng tiếng đó, lựa chọn đã lưu giữ nguyên.
+  await student.evaluate(() => localStorage.setItem('moov.lookupLang', 'en'));
+  await student.reload();
+  await expect(student.getByText('She has a beautiful voice.')).toBeVisible();
+  await expect(student.getByTitle('Kim cương', { exact: false })).toBeVisible();
+  await select(student, 'I like cats very much.', true);
+  await expect(popup.getByText('[vi] I like cats very much')).toBeVisible();
+  await expect(popup.getByText('Bản dịch Tiếng Việt')).toBeVisible();
+  await expect(language).toHaveValue('vi');
+  await expect(language.locator('option[value="en"]')).toHaveCount(0);
+  expect(sent.at(-1)).toMatchObject({ targetLanguage: 'en', fallbackLanguage: 'vi' });
+  expect(await student.evaluate(() => localStorage.getItem('moov.lookupLang'))).toBe('en');
 });
 
 test('không tra ở ô nhập, số, chữ quá dài; chọn nhanh chỉ hiện đoạn cuối; popup không tràn màn hình', async ({ page, browser }) => {

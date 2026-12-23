@@ -3194,7 +3194,6 @@
       "loading": "Đang tra…",
       "tooLong": "Đoạn chọn dài quá (tối đa {max, number} ký tự). Em chọn ngắn hơn nhé.",
       "sameLanguage": "Chữ này đã là {language}. Em chọn ngôn ngữ khác ở trên nhé.",
-      "switched": "Chữ này là {from} nên Moov dịch sang {to}.",
       "freeUsed": "Em đã dùng hết {count} lượt miễn phí hôm nay.",
       "payAndLook": "Tra tiếp ({cost} Kim cương)",
       "noCredit": "Em không đủ Kim cương để tra tiếp.",

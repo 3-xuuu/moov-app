@@ -12,7 +12,7 @@ import { AI_KEY } from '../hub/keys';
 import { StopIcon, Volume2Icon } from '../hub/icons';
 import { FOCUS } from '../hub/styles';
 import { CloseShape } from '../review/icons';
-import { classify, contextAround, failureOf, fallbackOf, isTarget, MAX_SPEECH, MAX_TEXT, place, ResultCache, TARGETS, type Mode, type Target } from './model';
+import { choicesFor, classify, contextAround, failureOf, fallbackOf, isTarget, MAX_SPEECH, MAX_TEXT, place, ResultCache, type Mode, type Target } from './model';
 
 /** Kết quả một lần tra, tách khỏi trạng thái giao diện (đợt 2 sẽ có "Lưu vào sổ từ"). */
 export type LookupResult = components['schemas']['AiLookupView'];
@@ -157,6 +157,8 @@ function Active() {
   const t = useTranslations('student.lookup');
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState<Picked | null>(null);
+  // Tiếng gốc của đoạn đang chọn: lúc đổi ngôn ngữ (đang tra lại, hỏi trả, lỗi) ô chọn vẫn không mời lại tiếng đó.
+  const [origin, setOrigin] = useState<{ of: Picked; source: LookupResult['sourceLanguage'] } | null>(null);
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'loading' });
   const [target, setTarget] = useState<Target>(savedTarget);
   const targetRef = useRef(target);
@@ -187,9 +189,13 @@ function Active() {
       const mine = turn.current;
       const lang = targetRef.current;
       const key = `${what.mode}|${lang}|${what.text}|${what.context ?? ''}`;
+      const show = (result: LookupResult) => {
+        setOrigin({ of: what, source: result.sourceLanguage });
+        setOutcome({ kind: 'done', result });
+      };
       const known = cache.get(key);
       if (known) {
-        setOutcome({ kind: 'done', result: known });
+        show(known);
         return;
       }
       setOutcome({ kind: 'loading' });
@@ -205,7 +211,7 @@ function Active() {
       }
       try {
         const result = await flight;
-        if (mine === turn.current) setOutcome({ kind: 'done', result });
+        if (mine === turn.current) show(result);
       } catch (error) {
         if (mine !== turn.current) return;
         const failure = failureOf(codeOf(error));
@@ -354,6 +360,10 @@ function Active() {
     langTimer.current = setTimeout(() => void look(picked), SETTLE_MS);
   };
 
+  const result = outcome.kind === 'done' ? outcome.result : null;
+  // Chữ vốn đã ở ngôn ngữ em chọn thì kết quả ở ngôn ngữ khác (`fallbackOf`): ô chọn hiện ngôn ngữ đang dịch sang.
+  const shown = isTarget(result?.targetLanguage) ? result.targetLanguage : target;
+
   return createPortal(
     <div
       ref={popup}
@@ -366,11 +376,11 @@ function Active() {
         <span className="font-display text-sm font-bold">{t('title')}</span>
         <select
           aria-label={t('language')}
-          value={target}
+          value={shown}
           onChange={(event) => changeTarget(event.target.value as Target)}
           className={`ml-auto h-11 min-w-0 rounded-xl border-2 border-site-lift bg-site-paper-2 px-2 text-base font-semibold ${FOCUS}`}
         >
-          {TARGETS.map(([code, name]) => (
+          {choicesFor(origin?.of === picked ? origin.source : undefined, shown).map(([code, name]) => (
             <option key={code} value={code} lang={code}>
               {name}
             </option>
@@ -381,7 +391,7 @@ function Active() {
         </button>
       </div>
       <div aria-live="polite" className="min-h-0 overflow-y-auto overscroll-contain px-4 py-3 text-[15px] leading-relaxed">
-        <Body outcome={outcome} target={target} onPay={(cost) => void look(picked, cost)} onRetry={(accepted) => void look(picked, accepted)} />
+        <Body outcome={outcome} target={shown} onPay={(cost) => void look(picked, cost)} onRetry={(accepted) => void look(picked, accepted)} />
       </div>
     </div>,
     picked.host,
@@ -432,14 +442,13 @@ function Body({ outcome, target, onPay, onRetry }: { outcome: Outcome; target: T
         </div>
       );
     case 'done':
-      return <Result key={outcome.result.requestId} result={outcome.result} chosen={target} />;
+      return <Result key={outcome.result.requestId} result={outcome.result} target={target} />;
   }
 }
 
 type Pos = 'noun' | 'verb' | 'adjective' | 'adverb' | 'pronoun' | 'preposition' | 'conjunction' | 'interjection' | 'determiner' | 'numeral' | 'particle' | 'classifier' | 'phrase';
 
-/** `chosen`: ngôn ngữ em chọn; kết quả có thể ở ngôn ngữ khác (`fallbackOf`) khi chữ vốn đã ở ngôn ngữ em chọn. */
-function Result({ result, chosen }: { result: LookupResult; chosen: Target }) {
+function Result({ result, target }: { result: LookupResult; target: Target }) {
   const t = useTranslations('student.lookup');
   const locale = useLocale();
   const nameOf = (code: string) => {
@@ -451,11 +460,9 @@ function Result({ result, chosen }: { result: LookupResult; chosen: Target }) {
   };
   const source = result.sourceLanguage ?? 'und';
   const sourceLang = source === 'und' ? undefined : source;
-  const target = result.targetLanguage ?? chosen;
 
   if (result.kind === 'same_language') return <p>{t('sameLanguage', { language: nameOf(target) })}</p>;
 
-  const switched = target === chosen ? null : <p className="mb-1 text-[13px] text-site-muted">{t('switched', { from: nameOf(chosen), to: nameOf(target) })}</p>;
   const word = result.word;
   if (word) {
     const label = (pos?: string | null) => (pos ? t(`pos.${pos as Pos}`) : null);
@@ -463,7 +470,6 @@ function Result({ result, chosen }: { result: LookupResult; chosen: Target }) {
     const under = [word.phonetic, senses[0]?.label].filter(Boolean).join(' · ');
     return (
       <div>
-        {switched}
         <Heading>
           <span lang={sourceLang} className="font-display text-xl font-bold break-words">
             {word.headword}
@@ -498,7 +504,6 @@ function Result({ result, chosen }: { result: LookupResult; chosen: Target }) {
 
   return (
     <div>
-      {switched}
       <Heading>
         <span className="text-[13px] font-semibold text-site-muted">{sourceLang ? t('original', { language: nameOf(source) }) : t('originalUnknown')}</span>
         <Listen text={result.text ?? ''} lang={source} />
