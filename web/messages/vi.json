@@ -7674,10 +7674,10 @@
     "directory": {
       "metaTitle": "Trung tâm đang học bằng Moov App",
       "metaDescription": "Danh bạ các trung tâm dùng Moov App: tìm theo tên, khu vực và môn học, rồi vào app của trung tâm để kích hoạt mã thẻ.",
-      "title": "Trung tâm đang học bằng Moov App",
+      "title": "Khám phá trung tâm",
       "lead": "Chọn trung tâm, xem môn học, rồi vào app của trung tâm để kích hoạt mã thẻ hoặc đăng nhập.",
       "searchLabel": "Tìm theo tên trung tâm",
-      "searchPlaceholder": "Ví dụ: Sao Biển",
+      "searchPlaceholder": "Tìm theo tên trung tâm",
       "regionLabel": "Khu vực",
       "regionAll": "Tất cả khu vực",
       "submit": "Tìm",
@@ -7687,7 +7687,6 @@
       "emptyFiltered": "Không có trung tâm nào khớp bộ lọc này.",
       "emptyAll": "Danh bạ đang được bổ sung. Trung tâm của bạn có mã thẻ thì hãy dùng địa chỉ app in trên thẻ.",
       "clear": "Xoá bộ lọc",
-      "open": "Xem trung tâm",
       "paginationLabel": "Trang kết quả",
       "prev": "Trang trước",
       "next": "Trang sau",
@@ -7701,7 +7700,6 @@
       "how3Title": "Em vào học ngay",
       "how3Body": "Cài app ra màn hình chính để học như một app trên điện thoại.",
       "appAddress": "Địa chỉ app",
-      "subjects": "Môn học",
       "profile": {
         "metaTitle": "{name} · Trung tâm trên Moov App",
         "metaDescription": "{name} ({region}) học bằng Moov App. {description}",
@@ -7728,7 +7726,16 @@
         "coursesWeeks": "{weeks} tuần",
         "coursesBuy": "Mua khoá này",
         "howTitle": "Bắt đầu thế nào?"
-      }
+      },
+      "view": "Xem",
+      "featured": "Lướt xem trung tâm",
+      "eyebrow": "Trung tâm",
+      "allCenters": "Tất cả trung tâm",
+      "inRegion": "Tại {region}",
+      "seeAll": "Xem tất cả",
+      "back": "Về trang khám phá",
+      "scrollPrev": "Cuộn về trước",
+      "scrollNext": "Cuộn tiếp"
     },
     "errorTitle": "Trang chưa tải được",
     "pages": {

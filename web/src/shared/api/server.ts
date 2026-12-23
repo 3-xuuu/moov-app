@@ -65,7 +65,7 @@ export type CenterShopProduct = {
   aiBuddyDailyCap?: number | null;
 };
 
-export type DirectoryQuery = { q?: string; region?: string; subject?: string; page?: number };
+export type DirectoryQuery = { q?: string; region?: string; subject?: string; page?: number; size?: number };
 
 /**
  * IP của người đang xem trang, để api giới hạn tần suất theo người dùng chứ không theo server của web. Sau Caddy của dự án
@@ -88,6 +88,7 @@ export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage
   if (query.region) params.set('region', query.region);
   if (query.subject) params.set('subject', query.subject);
   if (query.page) params.set('page', String(query.page));
+  if (query.size) params.set('size', String(query.size));
   const clientIp = clientIpOf(await headers());
   const res = await fetch(`${API_INTERNAL_URL}/api/public/directory?${params}`, {
     headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
@@ -102,6 +103,30 @@ export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage
       : [],
   );
   return { items, total: body.total ?? items.length, size: body.size || 24, regions: body.regions ?? [], subjects: body.subjects ?? [] };
+}
+
+const BROWSE_TTL_MS = 60_000;
+const browsePages = new Map<string, { at: number; page: Promise<DirectoryPage | null> }>();
+
+/**
+ * Các trang sau của danh bạ CHƯA LỌC cho trang khám phá `/parents`, null khi api lỗi (trang đầu đã đủ để dựng trang). Nhớ
+ * 60 giây chung cho mọi người xem (dữ liệu công khai, ai cũng như ai), nên mỗi lần mở trang vẫn chỉ tốn một lượt trong hạn
+ * mức `directory.searches_per_minute` của IP: một lớp học sau cùng một IP không bị 429. Nhớ cả lượt đang gọi dở để nhiều
+ * request cùng lúc chỉ gọi một lần; lượt lỗi thì quên ngay. Trung tâm vừa tắt danh bạ có thể còn hiện ở đây tới 60 giây.
+ */
+export function getBrowsePage(page: number, size: number): Promise<DirectoryPage | null> {
+  const key = `${page}:${size}`;
+  const known = browsePages.get(key);
+  if (known && Date.now() - known.at < BROWSE_TTL_MS) return known.page;
+  const entry: { at: number; page: Promise<DirectoryPage | null> } = {
+    at: Date.now(),
+    page: getDirectory({ page, size }).catch(() => {
+      if (browsePages.get(key) === entry) browsePages.delete(key);
+      return null;
+    }),
+  };
+  browsePages.set(key, entry);
+  return entry.page;
 }
 
 /**

@@ -7674,10 +7674,10 @@
     "directory": {
       "metaTitle": "Centers that teach with Moov App",
       "metaDescription": "A directory of centers using Moov App: search by name, area and subject, then open the center's app to activate your card code.",
-      "title": "Centers that teach with Moov App",
+      "title": "Discover centers",
       "lead": "Pick a center, check its subjects, then open the center's app to activate your card code or sign in.",
       "searchLabel": "Search by center name",
-      "searchPlaceholder": "For example: Sao Biển",
+      "searchPlaceholder": "Search by center name",
       "regionLabel": "Area",
       "regionAll": "All areas",
       "submit": "Search",
@@ -7687,7 +7687,6 @@
       "emptyFiltered": "No center matches these filters.",
       "emptyAll": "The directory is still filling up. If your center gave you a card code, use the app address printed on the card.",
       "clear": "Clear filters",
-      "open": "View center",
       "paginationLabel": "Result pages",
       "prev": "Previous page",
       "next": "Next page",
@@ -7701,7 +7700,6 @@
       "how3Title": "Start learning",
       "how3Body": "Install the app to the home screen to learn like a phone app.",
       "appAddress": "App address",
-      "subjects": "Subjects",
       "profile": {
         "metaTitle": "{name} · Center on Moov App",
         "metaDescription": "{name} ({region}) teaches with Moov App. {description}",
@@ -7728,7 +7726,16 @@
         "coursesWeeks": "{weeks} weeks",
         "coursesBuy": "Buy this course",
         "howTitle": "How to start"
-      }
+      },
+      "view": "View",
+      "featured": "Browse centers",
+      "eyebrow": "Center",
+      "allCenters": "All centers",
+      "inRegion": "In {region}",
+      "seeAll": "See all",
+      "back": "Back to discover",
+      "scrollPrev": "Scroll back",
+      "scrollNext": "Scroll forward"
     },
     "errorTitle": "This page could not be loaded",
     "pages": {

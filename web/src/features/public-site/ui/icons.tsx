@@ -37,6 +37,12 @@ export const ChevronIcon = ({ dir, ...p }: IconProps & { dir: 'left' | 'right' }
     <path d={dir === 'left' ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} />
   </Svg>
 );
+export const SearchIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="11" cy="11" r="8" />
+    <path d="m21 21-4.3-4.3" />
+  </Svg>
+);
 export const ScanIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M3 7V5a2 2 0 0 1 2-2h2" />

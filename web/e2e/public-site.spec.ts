@@ -33,7 +33,7 @@ test('trang chủ chỉ dành cho phụ huynh và học sinh; trung tâm vào b�
 
   await page.getByRole('main').getByRole('link', { name: 'Xem các trung tâm dùng Moov App' }).click();
   await expect(page).toHaveURL(/\/parents$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Trung tâm đang học bằng Moov App' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Khám phá trung tâm' })).toBeVisible();
 
   // Kênh liên hệ của Moov ở chân trang (site/contact.ts).
   const footer = page.getByRole('contentinfo');
@@ -47,7 +47,7 @@ test('trang chủ chỉ dành cho phụ huynh và học sinh; trung tâm vào b�
 });
 
 const SITE_PAGES = [
-  { from: '/', link: 'Tìm trung tâm', path: '/parents', h1: 'Trung tâm đang học bằng Moov App' },
+  { from: '/', link: 'Tìm trung tâm', path: '/parents', h1: 'Khám phá trung tâm' },
   { from: '/', link: 'Thế giới học', path: '/worlds', h1: 'Mỗi khoá học là một thế giới' },
   { from: '/', link: 'Bắt đầu học', path: '/start', h1: 'Bắt đầu học trong 3 bước' },
   { from: '/educators', link: 'Tính năng', path: '/educators/features', h1: 'Mọi thứ để mở app học' },
@@ -238,6 +238,11 @@ test('trang chủ và danh bạ có canonical, Open Graph và JSON-LD', async ({
 test('khu vực đang lọc không có trong gợi ý vẫn hiện ở ô chọn, không bị bỏ khi gửi lại form', async ({ page }) => {
   await page.goto(`/parents?region=${encodeURIComponent('Vũng Tàu')}`);
   await expect(page.getByLabel('Khu vực')).toHaveValue('Vũng Tàu');
+  // Môn cũng vậy: chip của môn đang lọc phải hiện là đang chọn, không phải "Tất cả môn".
+  await page.goto(`/parents?subject=${encodeURIComponent('Đàn tranh')}`);
+  const chips = page.getByRole('navigation', { name: 'Lọc theo môn học' });
+  await expect(chips.getByRole('link', { name: 'Đàn tranh' })).toHaveAttribute('aria-current', 'true');
+  await expect(chips.getByRole('link', { name: 'Tất cả môn' })).not.toHaveAttribute('aria-current', 'true');
 });
 
 test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào được app trung tâm; tắt thì ẩn', async ({ page, isMobile }) => {
@@ -257,6 +262,18 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   await page.getByLabel('Môn học').fill('Tiếng Anh, Cambridge');
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.getByText('Đã lưu.')).toBeVisible();
+
+  // Không lọc gì là trang khám phá chia mục kiểu App Store; tiêu đề mục mở danh sách đầy đủ. Dải cuộn ngang nằm trong khung
+  // của nó, trang không tràn ngang.
+  await page.goto('/parents');
+  const all = page.getByRole('link', { name: 'Tất cả trung tâm Xem tất cả' });
+  await expect(all).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Tiếng Anh Xem tất cả' })).toHaveAttribute('href', /subject=/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await all.click();
+  await expect(page).toHaveURL(/\/parents\?view=all$/);
+  await page.getByRole('link', { name: 'Về trang khám phá' }).click();
+  await expect(page).toHaveURL(/\/parents$/);
 
   // Phụ huynh: tìm theo tên, lọc khu vực và môn, bấm thẻ sang trang riêng, rồi vào app của trung tâm.
   // Lọc khu vực qua link: ô chọn chỉ gợi ý 40 khu nhiều trung tâm nhất (`DirectoryService.MAX_FACETS`), DB dev sau nhiều lần

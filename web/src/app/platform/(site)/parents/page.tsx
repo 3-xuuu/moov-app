@@ -4,45 +4,59 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
 import { ContactButtons } from '@/features/public-site/ui/ContactLinks';
-import { CenterCard } from '@/features/public-site/ui/CenterCard';
+import { CenterRow, CenterSection, FeaturedRail, SubjectChips } from '@/features/public-site/ui/CenterStore';
 import { JsonLd, pageMetadata, SITE_ORIGIN } from '@/features/public-site/seo';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
-import { BTN_ORANGE, BTN_OUTLINE, FOCUS, H2, LEAD } from '@/features/public-site/ui/styles';
-import { getDirectory, requestOrigin } from '@/shared/api/server';
+import { SearchIcon } from '@/features/public-site/ui/icons';
+import { BTN_ORANGE, BTN_OUTLINE, FOCUS, H2, LEAD, WRAP } from '@/features/public-site/ui/styles';
+import { getBrowsePage, getDirectory, requestOrigin } from '@/shared/api/server';
 import { centerUrl } from '@/shared/urls';
-import { worldForCenter } from '@/features/public-site/worlds';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('site.directory');
   return pageMetadata({ title: t('metaTitle'), description: t('metaDescription'), path: '/parents' });
 }
 
-type Search = { q?: string | string[]; region?: string | string[]; subject?: string | string[]; page?: string | string[] };
+type Search = { q?: string | string[]; region?: string | string[]; subject?: string | string[]; page?: string | string[]; view?: string | string[] };
 
 function one(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? '';
 }
 
-/** Link giữ các bộ lọc đang chọn; đổi bộ lọc thì về trang đầu. */
-function link(filters: { q: string; region: string; subject: string }, page = 0): string {
+/** Link giữ các bộ lọc đang chọn; đổi bộ lọc thì về trang đầu. `all`: danh sách đầy đủ (`view=all`) thay vì trang khám phá. */
+function link(filters: { q: string; region: string; subject: string }, page = 0, all = false): string {
   const params = new URLSearchParams();
   if (filters.q) params.set('q', filters.q);
   if (filters.region) params.set('region', filters.region);
   if (filters.subject) params.set('subject', filters.subject);
   if (page > 0) params.set('page', String(page + 1));
+  else if (all && !params.size) params.set('view', 'all');
   const query = params.toString();
   return query ? `/parents?${query}` : '/parents';
 }
 
-const CHIP = 'inline-flex h-11 items-center rounded-full border px-4 font-display text-sm font-bold whitespace-nowrap transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-navy';
+const PAGE_LINK = 'inline-flex h-11 items-center rounded-full border border-site-line-2 bg-white px-4 font-display text-sm font-bold whitespace-nowrap text-site-text-2 transition-colors duration-150 hover:border-site-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-navy';
+const FIELD = 'h-12 rounded-full border border-site-line bg-site-paper-2 font-body text-base font-normal text-site-text outline-none focus:border-site-navy focus:bg-white focus:shadow-[0_0_0_4px_rgba(47,111,224,0.14)]';
 const HOW = ['how1', 'how2', 'how3'] as const;
 const MAX_PAGE = 1000;
+/**
+ * Trang khám phá chia mục ở web từ danh sách chưa lọc: mỗi lượt gọi 48 trung tâm (trần `size` của api), tối đa 4 lượt, từ lượt
+ * thứ hai lấy ở `getBrowsePage` (nhớ 60 giây). Không gọi riêng cho từng mục: mười mục là mười lượt trong hạn mức
+ * `directory.searches_per_minute` của một IP cho mỗi lần mở trang.
+ */
+const BROWSE_SIZE = 48;
+const BROWSE_PAGES = 4;
+const FEATURED = 6;
+const SECTION_ITEMS = 12;
+const SUBJECT_SECTIONS = 6;
+const REGION_SECTIONS = 4;
 
 /**
- * app.moovpark.com/parents: danh bạ trung tâm cho phụ huynh và học sinh. Render ở server, bộ lọc nằm trên URL (form GET
- * và link), nên chạy được khi chưa có JavaScript và chia sẻ được link kết quả. Phụ huynh không có tài khoản ở trang này:
- * mỗi thẻ dẫn sang app của trung tâm (`<slug>.app.moovpark.com`), nơi kích hoạt mã và đăng nhập.
+ * app.moovpark.com/parents: danh bạ trung tâm cho phụ huynh và học sinh, bày kiểu App Store. Không lọc gì thì là trang khám
+ * phá (thẻ lớn, mục theo môn và khu vực); có từ khoá, khu vực, môn, `view=all` hay số trang thì là danh sách kết quả. Render
+ * ở server, bộ lọc nằm trên URL (form GET và link) nên chia sẻ được link kết quả. Phụ
+ * huynh không có tài khoản ở trang này: kích hoạt mã và đăng nhập nằm ở app của trung tâm (`<slug>.app.moovpark.com`).
  */
 export default async function DirectoryPage({ searchParams }: { searchParams: Promise<Search> }) {
   if (siteWithoutApi()) return <OfflineDirectory />;
@@ -50,16 +64,37 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   const filters = { q: one(raw.q), region: one(raw.region), subject: one(raw.subject) };
   // Giới hạn như api (DirectoryController.MAX_PAGE): số quá lớn trên URL không được làm api trả 400.
   const page = Math.min(MAX_PAGE, Math.max(0, (Number.parseInt(one(raw.page), 10) || 1) - 1));
-  const [t, directory, origin] = await Promise.all([getTranslations('site.directory'), getDirectory({ ...filters, page }), requestOrigin()]);
+  const filtered = Boolean(filters.q || filters.region || filters.subject);
+  const listing = filtered || one(raw.view) === 'all' || page > 0;
+  const [t, directory, origin] = await Promise.all([getTranslations('site.directory'), getDirectory({ ...filters, page, size: listing ? undefined : BROWSE_SIZE }), requestOrigin()]);
   const pages = Math.max(1, Math.ceil(directory.total / directory.size));
   // Trang vượt quá cuối (link cũ, danh bạ đã ngắn lại): về trang cuối thay vì báo "chưa có trung tâm".
-  if (page >= pages && page > 0) redirect(link(filters, pages - 1));
-  const filtered = Boolean(filters.q || filters.region || filters.subject);
+  if (page >= pages && page > 0) redirect(link(filters, pages - 1, true));
+  const more = listing ? [] : await Promise.all(Array.from({ length: Math.min(pages, BROWSE_PAGES) - 1 }, (_, i) => getBrowsePage(i + 1, BROWSE_SIZE)));
+  // Các trang sau có thể cũ hơn trang đầu tới 60 giây: danh bạ vừa đổi thì một trung tâm nằm ở cả hai trang, chỉ giữ lần đầu.
+  const seen = new Set<string>();
+  const centers = [...directory.items, ...more.flatMap((next) => next?.items ?? [])].filter((center) => !seen.has(center.slug) && seen.add(center.slug));
   // Khu vực đang lọc có thể không nằm trong danh sách gợi ý (hiếm, hoặc gõ khác hoa thường trên link chia sẻ): vẫn phải
   // hiện đúng ở ô chọn, nếu không gửi lại form sẽ lặng lẽ bỏ bộ lọc.
   const knownRegion = directory.regions.find((region) => region.toLowerCase() === filters.region.toLowerCase());
   const regionValue = knownRegion ?? filters.region;
   const regionOptions = filters.region && !knownRegion ? [...directory.regions, filters.region] : directory.regions;
+  // Môn đang lọc cũng vậy: thiếu chip của nó thì trang trông như không lọc môn nào.
+  const subjects = filters.subject && !directory.subjects.some((subject) => subject.toLowerCase() === filters.subject.toLowerCase()) ? [filters.subject, ...directory.subjects] : directory.subjects;
+  const hosts = Object.fromEntries(centers.slice(0, FEATURED).map((center) => [center.slug, new URL(`${center.origin || centerUrl(origin, center.slug, '')}/`).host]));
+  const labels = { view: t('view'), prev: t('scrollPrev'), next: t('scrollNext') };
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  // Thứ tự môn và khu vực theo api (nhiều trung tâm trước). Khu vực chỉ có một trung tâm thì không thành mục: lặp lại đúng
+  // một hàng đã có ở "Tất cả trung tâm", vẫn chọn được ở ô khu vực. Chưa lấy đủ danh bạ thì chưa biết khu vực đó có mấy trung
+  // tâm, nên một hàng cũng giữ mục (tiêu đề dẫn sang danh sách đầy đủ).
+  const regionMin = centers.length < directory.total ? 1 : 2;
+  const sections = listing
+    ? []
+    : [
+        { title: t('allCenters'), href: link(filters, 0, true), centers, min: 1 },
+        ...directory.subjects.slice(0, SUBJECT_SECTIONS).map((subject) => ({ title: subject, href: link({ ...filters, subject }), centers: centers.filter((center) => center.subjects.some((s) => same(s, subject))), min: 1 })),
+        ...directory.regions.slice(0, REGION_SECTIONS).map((region) => ({ title: t('inRegion', { region }), href: link({ ...filters, region }), centers: centers.filter((center) => same(center.region, region)), min: regionMin })),
+      ].filter((section) => section.centers.length >= section.min);
 
   return (
     <>
@@ -73,7 +108,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
           mainEntity: {
             '@type': 'ItemList',
             numberOfItems: directory.total,
-            itemListElement: directory.items.map((center, i) => ({
+            itemListElement: centers.map((center, i) => ({
               '@type': 'ListItem',
               position: page * directory.size + i + 1,
               item: { '@type': 'EducationalOrganization', name: center.name, url: `${center.origin || centerUrl(origin, center.slug, '')}/`, description: center.description },
@@ -83,73 +118,60 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
       />
       <SiteHeader area="family" current="parents" />
       <main>
-        <section className="border-b border-site-line bg-site-paper-2">
-          <div className="mx-auto grid max-w-[1440px] gap-8 px-4 pt-10 pb-8 sm:px-8 lg:grid-cols-[1fr_auto] lg:items-end lg:px-20 lg:pt-16">
-            <div>
-              <h1 className="max-w-[760px] font-display text-[34px] leading-[1.1] font-extrabold tracking-[-0.01em] md:text-5xl lg:text-[50px] lg:leading-[1.08]">{t('title')}</h1>
-              <p className="mt-3 max-w-[620px] text-[15px] leading-[1.55] text-site-muted md:mt-4 md:text-lg md:leading-[1.6]">{t('lead')}</p>
+        <div className={`${WRAP} pt-6 pb-10 lg:pt-10 lg:pb-14`}>
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+            <div className="min-w-0">
+              <h1 className="font-display text-[clamp(26px,8vw,34px)] leading-[1.15] font-extrabold tracking-[-0.01em] md:text-[44px]">{t('title')}</h1>
+              <p className="mt-1 max-w-[560px] text-[15px] leading-[1.55] text-site-muted">{t('lead')}</p>
             </div>
-            {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh, không qua image optimizer (AGENTS.md, mục Giao diện) */}
-            <img src="/site/mascot-wave.webp" alt="" width={436} height={640} className="site-float hidden w-[150px] lg:block" />
+            <form action="/parents" method="get" role="search" className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_200px_auto] lg:w-[620px] lg:shrink-0">
+              <label className="relative col-span-2 block sm:col-span-1">
+                <span className="sr-only">{t('searchLabel')}</span>
+                <SearchIcon size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-site-muted" />
+                <input type="search" name="q" defaultValue={filters.q} maxLength={80} placeholder={t('searchPlaceholder')} className={`${FIELD} w-full pr-4 pl-11 placeholder:text-site-muted`} />
+              </label>
+              <label className="min-w-0">
+                <span className="sr-only">{t('regionLabel')}</span>
+                <select name="region" defaultValue={regionValue} className={`${FIELD} w-full px-4`}>
+                  <option value="">{t('regionAll')}</option>
+                  {regionOptions.map((region) => (
+                    <option key={region} value={region}>
+                      {region}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {filters.subject ? <input type="hidden" name="subject" value={filters.subject} /> : null}
+              <button type="submit" className={`${BTN_ORANGE} h-12 rounded-full px-6 text-[15px] ${FOCUS}`}>
+                {t('submit')}
+              </button>
+            </form>
           </div>
-          <form action="/parents" method="get" role="search" className="mx-auto grid max-w-[1440px] gap-3 px-4 pb-10 sm:px-8 md:grid-cols-[1fr_260px_auto] md:items-end lg:px-20 lg:pb-14">
-            <label className="flex flex-col gap-2 font-display text-[13px] font-bold text-site-text-2">
-              {t('searchLabel')}
-              <input
-                type="search"
-                name="q"
-                defaultValue={filters.q}
-                maxLength={80}
-                placeholder={t('searchPlaceholder')}
-                className="h-14 rounded-[14px] border-2 border-site-line-2 bg-white px-4 font-body text-base font-normal text-site-text outline-none placeholder:text-site-muted focus:border-site-navy focus:shadow-[0_0_0_5px_rgba(47,111,224,0.14)]"
-              />
-            </label>
-            <label className="flex flex-col gap-2 font-display text-[13px] font-bold text-site-text-2">
-              {t('regionLabel')}
-              <select name="region" defaultValue={regionValue} className="h-14 rounded-[14px] border-2 border-site-line-2 bg-white px-3 font-body text-base font-normal text-site-text outline-none focus:border-site-navy focus:shadow-[0_0_0_5px_rgba(47,111,224,0.14)]">
-                <option value="">{t('regionAll')}</option>
-                {regionOptions.map((region) => (
-                  <option key={region} value={region}>
-                    {region}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {filters.subject ? <input type="hidden" name="subject" value={filters.subject} /> : null}
-            <button type="submit" className={`${BTN_ORANGE} h-14 px-8 text-base ${FOCUS}`}>
-              {t('submit')}
-            </button>
-          </form>
-        </section>
 
-        <section className="site-reveal mx-auto max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20 lg:py-14">
-          {directory.subjects.length > 0 ? (
-            <nav aria-label={t('subjectsLabel')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:flex-wrap sm:px-0">
-              <Link href={link({ ...filters, subject: '' })} aria-current={filters.subject ? undefined : 'true'} className={`${CHIP} ${filters.subject ? 'border-site-line-2 bg-white text-site-text-2 hover:border-site-navy' : 'border-site-night bg-site-night text-white'}`}>
-                {t('subjectAll')}
-              </Link>
-              {directory.subjects.map((subject) => {
-                const active = subject.toLowerCase() === filters.subject.toLowerCase();
-                return (
-                  <Link key={subject} href={link({ ...filters, subject })} aria-current={active ? 'true' : undefined} className={`${CHIP} gap-2 pl-2 ${active ? 'border-site-night bg-site-night text-white' : 'border-site-line-2 bg-white text-site-text-2 hover:border-site-navy'}`}>
-                    {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh nhỏ (AGENTS.md, mục Giao diện) */}
-                    <img src={`/site/${worldForCenter([subject], subject).planet}.webp`} alt="" width={190} height={190} className="size-7 object-contain" />
-                    {subject}
-                  </Link>
-                );
-              })}
-            </nav>
+          {subjects.length > 0 ? (
+            <div className="mt-5">
+              <SubjectChips
+                label={t('subjectsLabel')}
+                allLabel={t('subjectAll')}
+                allHref={link({ ...filters, subject: '' })}
+                chips={subjects.map((subject) => ({ name: subject, href: link({ ...filters, subject }), active: same(subject, filters.subject) }))}
+              />
+            </div>
           ) : null}
 
-          <h2 className="mt-8 font-display text-2xl leading-8 font-extrabold sm:text-[28px]">{t('count', { count: directory.total })}</h2>
+          {listing ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-2xl leading-8 font-extrabold">{t('count', { count: directory.total })}</h2>
+              {/* Không có kết quả thì nút xoá bộ lọc nằm trong khối báo trống bên dưới. */}
+              {directory.items.length > 0 ? (
+                <Link href="/parents" className={PAGE_LINK}>
+                  {filtered ? t('clear') : t('back')}
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
 
-          {directory.items.length > 0 ? (
-            <ul className="site-reveal mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {directory.items.map((center) => (
-                <CenterCard key={center.slug} center={center} href={`/parents/${center.slug}`} appHost={new URL(`${center.origin || centerUrl(origin, center.slug, '')}/`).host} labels={{ open: t('open'), subjects: t('subjects'), appAddress: t('appAddress') }} />
-              ))}
-            </ul>
-          ) : (
+          {directory.items.length === 0 ? (
             <div className="mt-6 flex flex-col items-start gap-6 rounded-3xl bg-site-paper-2 p-8 sm:flex-row sm:items-center">
               {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh (AGENTS.md, mục Giao diện) */}
               <img src="/site/mascot-wave.webp" alt="" width={436} height={640} className="site-float w-[88px] shrink-0" />
@@ -162,12 +184,29 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
                 ) : null}
               </div>
             </div>
+          ) : listing ? (
+            <ul className="mt-3 grid gap-x-6 sm:grid-cols-2 xl:grid-cols-3">
+              {directory.items.map((center) => (
+                <CenterRow key={center.slug} center={center} view={t('view')} detail />
+              ))}
+            </ul>
+          ) : (
+            <>
+              <div className="mt-2">
+                <FeaturedRail title={t('featured')} centers={centers.slice(0, FEATURED)} hosts={hosts} fallbackEyebrow={t('eyebrow')} appAddress={t('appAddress')} labels={labels} />
+              </div>
+              <div className="mt-10 flex flex-col gap-10">
+                {sections.map((section) => (
+                  <CenterSection key={section.href} title={section.title} href={section.href} seeAll={t('seeAll')} centers={section.centers.slice(0, SECTION_ITEMS)} labels={labels} />
+                ))}
+              </div>
+            </>
           )}
 
-          {pages > 1 ? (
+          {listing && pages > 1 ? (
             <nav aria-label={t('paginationLabel')} className="mt-10 flex items-center justify-between gap-4">
               {page > 0 ? (
-                <Link href={link(filters, page - 1)} rel="prev" className={`${CHIP} border-site-line-2 bg-white text-site-text-2 hover:border-site-navy`}>
+                <Link href={link(filters, page - 1, true)} rel="prev" className={PAGE_LINK}>
                   {t('prev')}
                 </Link>
               ) : (
@@ -175,7 +214,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
               )}
               <p className="num text-[15px] font-medium text-site-muted">{t('pageOf', { page: Math.min(page + 1, pages), pages })}</p>
               {page + 1 < pages ? (
-                <Link href={link(filters, page + 1)} rel="next" className={`${CHIP} border-site-line-2 bg-white text-site-text-2 hover:border-site-navy`}>
+                <Link href={link(filters, page + 1)} rel="next" className={PAGE_LINK}>
                   {t('next')}
                 </Link>
               ) : (
@@ -183,7 +222,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
               )}
             </nav>
           ) : null}
-        </section>
+        </div>
 
         <section className="bg-site-night bg-[radial-gradient(90%_120%_at_85%_0%,#1b3a8a_0%,#0b1f44_60%)] text-white">
           <div className="site-reveal mx-auto grid max-w-[1440px] gap-10 px-4 py-10 sm:px-8 md:py-[88px] lg:grid-cols-[5fr_7fr] lg:gap-16 lg:px-20">

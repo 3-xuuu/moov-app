@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
 import { JsonLd, pageMetadata, SITE_ORIGIN } from '@/features/public-site/seo';
-import { inkOn } from '@/features/public-site/ui/CenterCard';
+import { inkOn } from '@/features/public-site/ui/CenterStore';
 import { initials } from '@/shared/initials';
 import { ArrowRightIcon, GlobeLinkIcon, MapPinIcon } from '@/features/public-site/ui/icons';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
