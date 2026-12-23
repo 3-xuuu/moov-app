@@ -26,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -115,8 +116,8 @@ class StudioController {
         jobs.markSaved(access.require(CenterRole.TEACHER).centerId(), jobId);
     }
 
-    /** @param items số thứ tự các bài muốn sinh lại; bỏ trống là mọi bài lỗi */
-    record RetryRequest(@Size(max = 500) List<@NotNull Integer> items) {
+    /** @param items số thứ tự các bài muốn sinh lại; bỏ trống là mọi bài lỗi; @param types dạng mới theo số thứ tự bài (chỉ các bài đổi dạng, trong {@code retryTypes} của bài) */
+    record RetryRequest(@Size(max = 500) List<@NotNull Integer> items, @Size(max = 500) Map<Integer, @NotNull String> types) {
     }
 
     /** Sinh lại các bài lỗi của job sinh bài hay tạo khoá đã xong; theo dõi tiếp bằng đúng job đó. Xem {@link StudioJobService#retry}. */
@@ -124,7 +125,7 @@ class StudioController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     void retry(@PathVariable UUID jobId, @Valid @RequestBody RetryRequest request) {
         CenterAccess.Context center = access.require(CenterRole.TEACHER);
-        jobs.retry(center.centerId(), center.staffId(), jobId, request.items() == null ? java.util.Set.of() : new java.util.HashSet<>(request.items()));
+        jobs.retry(center.centerId(), center.staffId(), jobId, request.items() == null ? java.util.Set.of() : new java.util.HashSet<>(request.items()), request.types() == null ? Map.of() : request.types());
     }
 
     @GetMapping("/jobs/{jobId}")

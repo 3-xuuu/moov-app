@@ -11,6 +11,7 @@ import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { cancelAiJob, useApplyCourse, useCancelJob, useRetryJob, type CourseJob, type JobItem } from './aiCourse';
+import { RetryTypeSelect, TYPE_ERRORS, useRetryTypes } from './RetryType';
 import { clock, Spinner, useElapsed, useEtaSeconds } from './aiWait';
 
 const TONE = { PENDING: 'neutral', DONE: 'positive', KEPT: 'accent', FAILED: 'negative' } as const;
@@ -31,7 +32,8 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
   const kind = job.kind === 'TRANSLATE' ? 'TRANSLATE' : job.kind === 'EXAM' ? 'EXAM' : job.targetCourseId ? 'APPEND' : 'COURSE';
   const retry = useRetryJob(job.id);
   const canRetry = job.status === 'DONE' && !job.courseId;
-  const retryable = canRetry ? job.items.filter((item) => item.retryable).length : 0;
+  const retryTypes = useRetryTypes(job.id);
+  const retryable = canRetry ? job.items.filter((item) => item.retryable) : [];
   // Đề AI tạo mở thẳng ở màn soạn đề; các loại khác mở khoá (hay nơi `openHref` chỉ).
   const examHref = (courseId: string, lessonId: string | null | undefined) => (lessonId ? `/admin/courses/${courseId}/exams/${lessonId}` : `/admin/courses/${courseId}`);
   const running = job.status === 'PENDING' || job.status === 'RUNNING';
@@ -56,17 +58,20 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
 
   const modules = job.structure?.modules ?? [];
   const itemRow = (item: JobItem) => (
-    <li key={item.index} className="flex items-start justify-between gap-3 px-4 py-2.5">
-      <span className="min-w-0">
+    <li key={item.index} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 py-2.5">
+      <span className="min-w-0 flex-1 basis-48">
         <span className="block break-words text-sm">{item.title}</span>
         <span className="block text-xs text-muted">{tType.has(item.type) ? tType(item.type) : item.type}</span>
         {item.errorCode ? <span className="mt-0.5 block text-xs text-negative">{tJob.has(item.errorCode) ? tJob(item.errorCode) : tJob('FAILED')}</span> : null}
       </span>
-      <span className="flex flex-none items-center gap-2">
+      <span className="flex max-w-full flex-wrap items-center justify-end gap-2">
         {canRetry && item.retryable ? (
-          <Button variant="ghost" aria-label={t('retryItem', { title: item.title })} disabled={retry.isPending || apply.isPending} onClick={() => retry.mutate([item.index])}>
-            {t('retry')}
-          </Button>
+          <>
+            <RetryTypeSelect item={item} name={item.title} value={retryTypes.typeOf(item)} disabled={retry.isPending || apply.isPending} onChange={(type) => retryTypes.pick(item.index, type)} />
+            <Button variant="ghost" aria-label={t('retryItem', { title: item.title })} disabled={retry.isPending || apply.isPending} onClick={() => retry.mutate({ items: [item.index], types: retryTypes.changes([item]) })}>
+              {t('retry')}
+            </Button>
+          </>
         ) : null}
         {running && item.index === firstPending ? <Spinner size="sm" /> : null}
         <StatusPill tone={TONE[item.status]}>{t(item.status === 'DONE' ? `item.DONE.${kind}` : `item.${item.status}`)}</StatusPill>
@@ -100,7 +105,13 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
         </div>
       ) : null}
 
-      {failure ? <Notice tone="error">{tJob.has(failure) ? tJob(failure) : tJob('FAILED')}</Notice> : null}
+      {failure ? (
+        <Notice tone="error">
+          {tJob.has(failure) ? tJob(failure) : tJob('FAILED')}
+          {/* Mọi bài đều hỏng thì api không cho soạn lại từng bài: chỉ còn cách lập lại dàn bài với dạng khác. */}
+          {(kind === 'COURSE' || kind === 'APPEND') && TYPE_ERRORS.includes(failure) ? <span className="mt-1 block">{t('tryOtherType')}</span> : null}
+        </Notice>
+      ) : null}
       <SourceCutNotice cuts={job.sourceCut} />
 
       {job.status === 'DONE' ? (
@@ -109,10 +120,10 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
             {job.courseId ? t(`applied.${kind}`) : t(`done.${kind}`, { done: job.done, total: job.total })}
             {job.failed > 0 ? <span className="mt-1 block">{t(`someFailed.${kind}`, { n: job.failed })}</span> : null}
           </Notice>
-          {retryable > 0 ? (
+          {retryable.length > 0 ? (
             <div className="flex flex-wrap items-center gap-3">
-              <Button pending={retry.isPending} disabled={apply.isPending} onClick={() => retry.mutate(undefined)}>
-                {t('retryAll', { n: retryable })}
+              <Button pending={retry.isPending} disabled={apply.isPending} onClick={() => retry.mutate({ types: retryTypes.changes(retryable) })}>
+                {t('retryAll', { n: retryable.length })}
               </Button>
               <span className="text-xs text-muted">{t('retryHint')}</span>
             </div>

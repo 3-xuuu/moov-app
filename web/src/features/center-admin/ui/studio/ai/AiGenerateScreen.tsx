@@ -7,6 +7,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { GenerateWait } from './GenerateWait';
+import { RetryTypeSelect, TYPE_ERRORS, useRetryTypes } from './RetryType';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
@@ -70,6 +71,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const [editing, setEditing] = useState<number | null>(null);
   useShellCrumb(tree.data?.title);
   const retry = useRetryJob(jobId);
+  const retryTypes = useRetryTypes(jobId);
 
   // Khoá theo cả mã job: bấm Back về job cũ thì không dính tiêu đề đã sửa của job mới.
   const titleKey = (index: number) => `${jobId ?? ''}:${index}`;
@@ -179,6 +181,8 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   }
 
   const failure = job.data?.status === 'FAILED' ? (job.data.errorCode ?? 'FAILED') : null;
+  const jobErrorText = (code: string) => (t.has(`jobError.${code}`) ? t(`jobError.${code}`) : t('jobError.FAILED'));
+  const retryable = (job.data?.failed ?? []).filter((failed) => failed.retryable);
 
   return (
     <div>
@@ -388,7 +392,10 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
           ) : null}
           {failure ? (
             <div className="mt-3">
-              <Notice tone="error">{t.has(`jobError.${failure}`) ? t(`jobError.${failure}`) : t('jobError.FAILED')}</Notice>
+              <Notice tone="error">
+                {jobErrorText(failure)}
+                {TYPE_ERRORS.includes(failure) ? <span className="mt-1 block">{t('review.tryOtherType')}</span> : null}
+              </Notice>
             </div>
           ) : null}
 
@@ -397,10 +404,32 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
               {job.data && job.data.failed.length > 0 ? (
                 <div className="mt-3">
                   <Notice tone="warning">{t('review.someFailed', { n: job.data.failed.length })}</Notice>
-                  {job.data.failed.some((failed) => failed.retryable) ? (
+                  <ul aria-label={t('review.failedList')} className="mt-2 flex flex-col divide-y divide-control rounded-[var(--radius-card)] border border-control bg-surface">
+                    {job.data.failed.map((failed) => {
+                      const name = t('review.failedItem', { n: failed.index + 1, type: tType.has(failed.type) ? tType(failed.type) : failed.type });
+                      const busy = running || retry.isPending || save.isPending;
+                      return (
+                        <li key={failed.index} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 py-2.5">
+                          <span className="min-w-0 flex-1 basis-48">
+                            <span className="block text-sm font-medium">{name}</span>
+                            <span className="mt-0.5 block text-xs text-negative">{jobErrorText(failed.errorCode)}</span>
+                          </span>
+                          {failed.retryable ? (
+                            <span className="flex max-w-full flex-wrap items-center justify-end gap-2">
+                              <RetryTypeSelect item={failed} name={name} value={retryTypes.typeOf(failed)} disabled={busy} onChange={(type) => retryTypes.pick(failed.index, type)} />
+                              <Button variant="ghost" aria-label={t('review.retryItem', { name })} disabled={busy} onClick={() => retry.mutate({ items: [failed.index], types: retryTypes.changes([failed]) })}>
+                                {t('review.retry')}
+                              </Button>
+                            </span>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {retryable.length > 0 ? (
                     <div className="mt-2 flex flex-wrap items-center gap-3">
-                      <Button pending={retry.isPending} disabled={running || save.isPending} onClick={() => retry.mutate(undefined)}>
-                        {t('review.retryFailed', { n: job.data.failed.filter((failed) => failed.retryable).length })}
+                      <Button pending={retry.isPending} disabled={running || save.isPending} onClick={() => retry.mutate({ types: retryTypes.changes(retryable) })}>
+                        {t('review.retryFailed', { n: retryable.length })}
                       </Button>
                       <span className="text-xs text-muted">{t('review.retryHint')}</span>
                     </div>

@@ -20,7 +20,7 @@ export type Outline = { title: string; description: string | null; modules: Outl
 export type JobStructure = { title?: string; modules: { title: string; lessons: { title: string }[] }[] };
 
 /** `module`, `lesson` là số thứ tự (từ 0) trong `structure`; `title` là tên bài (chủ đề nếu chưa soạn xong). */
-export type JobItem = { index: number; module: number; lesson: number; type: string; title: string; status: 'PENDING' | 'DONE' | 'KEPT' | 'FAILED'; errorCode: string | null; retryable?: boolean };
+export type JobItem = { index: number; module: number; lesson: number; type: string; title: string; status: 'PENDING' | 'DONE' | 'KEPT' | 'FAILED'; errorCode: string | null; retryable?: boolean; retryTypes?: string[] };
 
 export type CourseJob = {
   id: string;
@@ -64,11 +64,11 @@ export const isTerminal = (job: CourseJob | undefined) => job?.status === 'DONE'
 
 const jobKey = (id: string | null) => ['admin', 'ai', 'course-job', id] as const;
 
-/** Sinh lại bài lỗi của job sinh bài hay tạo khoá đã xong (`items` bỏ trống là mọi bài lỗi); không tốn thêm lượt. Theo dõi tiếp bằng đúng job đó. */
+/** Sinh lại bài lỗi của job sinh bài hay tạo khoá đã xong (`items` bỏ trống là mọi bài lỗi; `types` là dạng mới của các bài đổi dạng); không tốn thêm lượt. Theo dõi tiếp bằng đúng job đó. */
 export function useRetryJob(jobId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (items?: number[]) => api.post<void>(`/api/admin/ai/jobs/${jobId}/retry`, { items }),
+    mutationFn: (input: { items?: number[]; types?: Record<number, string> }) => api.post<void>(`/api/admin/ai/jobs/${jobId}/retry`, input),
     // Thành công hay không đều tải lại: hết lượt hay đã có tab khác bấm thì trạng thái trên màn hình đã cũ.
     onSettled: () =>
       Promise.all([queryClient.invalidateQueries({ queryKey: jobKey(jobId) }), queryClient.invalidateQueries({ queryKey: ['admin', 'ai', 'job', jobId] })]),

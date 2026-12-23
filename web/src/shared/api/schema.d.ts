@@ -8479,6 +8479,9 @@ export interface components {
         };
         RetryRequest: {
             items?: number[];
+            types?: {
+                [key: string]: string;
+            };
         };
         Draft: {
             /** Format: int32 */
@@ -8496,6 +8499,7 @@ export interface components {
             type?: string;
             errorCode?: string;
             retryable?: boolean;
+            retryTypes?: string[];
         };
         Job: {
             /** Format: uuid */

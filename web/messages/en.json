@@ -6361,7 +6361,7 @@
         "chosen": "{n}/{total} selected",
         "selectAll": "Select all",
         "clearAll": "Clear selection",
-        "someFailed": "{n} activities could not be drafted. You can create them again later.",
+        "someFailed": "{n} activities could not be drafted.",
         "save": "Save {n} to lesson",
         "saveHint": "Edit the content after saving, in the lesson editor.",
         "edit": "Edit title",
@@ -6370,8 +6370,14 @@
         "regenerate": "Regenerate",
         "confirmRegenerate": "Regenerating discards your edited titles and selection and uses another of today's AI runs. Continue?",
         "retryFailed": "Rewrite {n} failed",
-        "retryHint": "No extra run is used. Each activity can only be rewritten a few times."
+        "retryHint": "If the AI keeps failing on a type, switch to another type and rewrite. No extra run is used; each activity can only be rewritten a few times.",
+        "retry": "Rewrite",
+        "retryItem": "Rewrite: {name}",
+        "failedList": "Activities the AI could not draft",
+        "failedItem": "Activity {n}: {type}",
+        "tryOtherType": "You can also pick another activity type in step 2 and generate again."
       },
+      "retryType": "Change type: {name}",
       "jobError": {
         "FAILED": "AI could not create the activities. Try again later, or add more source text.",
         "UPSTREAM_ERROR": "The AI service is having trouble. Try again in a few minutes.",
@@ -6575,9 +6581,10 @@
         "retry": "Rewrite",
         "retryItem": "Rewrite activity {title}",
         "retryAll": "Rewrite {n} failed",
-        "retryHint": "No extra run is used. Each activity can only be rewritten a few times.",
+        "retryHint": "If the AI keeps failing on a type, switch to another type and rewrite. No extra run is used; each activity can only be rewritten a few times.",
         "appending": "Adding to the course…",
-        "openAppended": "Open the course"
+        "openAppended": "Open the course",
+        "tryOtherType": "You can also create a new outline and pick other activity types."
       },
       "append": {
         "crumb": "Add with AI",

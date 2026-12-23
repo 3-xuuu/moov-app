@@ -6361,7 +6361,7 @@
         "chosen": "{n}/{total} đã chọn",
         "selectAll": "Chọn tất cả",
         "clearAll": "Bỏ chọn tất cả",
-        "someFailed": "{n} bài AI không soạn được. Bạn có thể tạo lại các bài đó sau.",
+        "someFailed": "{n} bài AI không soạn được.",
         "save": "Lưu {n} bài vào bài học",
         "saveHint": "Sửa nội dung sau khi lưu, ở trình soạn bài.",
         "edit": "Sửa tiêu đề",
@@ -6370,8 +6370,14 @@
         "regenerate": "Tạo lại",
         "confirmRegenerate": "Tạo lại sẽ bỏ các tiêu đề bạn đã sửa, các lựa chọn và tốn thêm một lượt trong hạn mức ngày. Tiếp tục?",
         "retryFailed": "Soạn lại {n} bài lỗi",
-        "retryHint": "Không tốn thêm lượt. Số lần soạn lại mỗi bài có giới hạn."
+        "retryHint": "Dạng bài nào AI soạn mãi không được thì đổi sang dạng khác rồi soạn lại. Không tốn thêm lượt; mỗi bài chỉ soạn lại được vài lần.",
+        "retry": "Soạn lại",
+        "retryItem": "Soạn lại: {name}",
+        "failedList": "Các bài AI không soạn được",
+        "failedItem": "Bài {n}: {type}",
+        "tryOtherType": "Bạn cũng có thể đổi dạng bài ở bước 2 rồi tạo lại."
       },
+      "retryType": "Đổi dạng bài: {name}",
       "jobError": {
         "FAILED": "AI không tạo được bài. Hãy thử lại sau, hoặc bổ sung nội dung nguồn.",
         "UPSTREAM_ERROR": "Dịch vụ AI đang gặp sự cố. Hãy thử lại sau ít phút.",
@@ -6575,9 +6581,10 @@
         "retry": "Soạn lại",
         "retryItem": "Soạn lại bài {title}",
         "retryAll": "Soạn lại {n} bài lỗi",
-        "retryHint": "Không tốn thêm lượt. Số lần soạn lại mỗi bài có giới hạn.",
+        "retryHint": "Dạng bài nào AI soạn mãi không được thì đổi sang dạng khác rồi soạn lại. Không tốn thêm lượt; mỗi bài chỉ soạn lại được vài lần.",
         "appending": "Đang thêm vào khoá…",
-        "openAppended": "Mở khoá"
+        "openAppended": "Mở khoá",
+        "tryOtherType": "Bạn cũng có thể lập dàn bài mới và chọn dạng bài khác."
       },
       "append": {
         "crumb": "Soạn thêm bằng AI",

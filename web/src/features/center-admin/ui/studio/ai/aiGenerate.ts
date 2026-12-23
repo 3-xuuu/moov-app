@@ -11,7 +11,8 @@ import { courseKey, type CourseTree } from '../courseTree';
  */
 export type AiStatus = { available: boolean; maxItems: number; sourceMaxChars: number; sourceMaxFiles?: number; courseMaxActivities?: number };
 export type AiDraft = { index: number; type: string; title: string; points: number | null; section: string | null; content: unknown };
-export type AiFailure = { index: number; type: string; errorCode: string; retryable?: boolean };
+/** `retryTypes`: các dạng đổi được khi soạn lại (rỗng khi không soạn lại được). */
+export type AiFailure = { index: number; type: string; errorCode: string; retryable?: boolean; retryTypes?: string[] };
 /** Một nguồn chỉ đọc được một phần (`params.sourceCut`); `name` null là chữ giáo viên dán. */
 export type SourceCut = Required<Omit<components['schemas']['SourceCut'], 'name'>> & { name: string | null };
 export type AiJob = {

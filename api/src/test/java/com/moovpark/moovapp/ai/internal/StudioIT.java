@@ -256,6 +256,28 @@ class StudioIT {
     }
 
     @Test
+    void aFailedDraftCanBeWrittenAgainAsAnotherTypeOfTheSameSubject() throws Exception {
+        jdbc.update("UPDATE courses SET subject = 'MATH' WHERE id = ?", course);
+        doCallRealMethod().doThrow(new AiGatewayException("ACTIVITY_GENERATION_INVALID", "hỏng")).doCallRealMethod().when(gateway).generateActivity(any(), any());
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ", "MATCH"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.failed[0].retryTypes").value(org.hamcrest.Matchers.contains("CONTENT", "FILL_BLANK", "FLASHCARD", "MATCH", "MCQ", "NUMERIC", "ORDER")));
+        String path = "/api/admin/ai/jobs/" + job + "/retry";
+        // Dạng ngoài môn, dạng chỉ có ở đề thi và mã lạ đều bị từ chối, và bài không bị đổi gì.
+        for (String wrong : List.of("PASSAGE", "WRITING", "SPEAKING", "X")) {
+            staff(post(path), ownerA, "a", Map.of("types", Map.of("1", wrong))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        }
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.failed[0].type").value("MATCH"));
+
+        // Số thứ tự của bài đã xong (0) bị bỏ qua: chỉ bài lỗi đổi dạng.
+        staff(post(path), ownerA, "a", Map.of("types", Map.of("0", "ORDER", "1", "NUMERIC"))).andExpect(status().isAccepted());
+        processor.runOnce();
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.failed.length()").value(0)).andExpect(jsonPath("$.drafts[0].type").value("MCQ"))
+                .andExpect(jsonPath("$.drafts[1].type").value("NUMERIC"));
+        verify(gateway, times(3)).generateActivity(any(), any());
+    }
+
+    @Test
     void aRetryOnlyCallsTheAiAgainForTheActivitiesThatAreNotDoneYet() throws Exception {
         // Bài thứ hai hỏng ở lần đầu: job vẫn DONE với một bản nháp và một bài báo lỗi; AI chỉ bị gọi đúng hai lần.
         doCallRealMethod().doThrow(new AiGatewayException("UPSTREAM_ERROR", "hỏng")).when(gateway).generateActivity(any(), any());

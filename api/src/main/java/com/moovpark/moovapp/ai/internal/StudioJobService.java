@@ -96,8 +96,22 @@ class StudioJobService {
     record Draft(int index, String type, String title, Integer points, String section, JsonNode content) {
     }
 
-    /** Một bài không tạo được (không có trong {@code drafts}). @param errorCode mã lỗi chung; @param retryable còn bấm "Soạn lại" được ({@link #retry}) */
-    record Failure(int index, String type, String errorCode, boolean retryable) {
+    /**
+     * Một bài không tạo được (không có trong {@code drafts}). @param errorCode mã lỗi chung; @param retryable còn bấm "Soạn lại" được ({@link #retry})
+     * @param retryTypes các dạng đổi được khi soạn lại ({@link #retryTypes}); rỗng khi không soạn lại được
+     */
+    record Failure(int index, String type, String errorCode, boolean retryable, List<String> retryTypes) {
+    }
+
+    /**
+     * Dạng bài giáo viên đổi được khi soạn lại một bài lỗi (nguồn không hợp với dạng cũ): AI sinh được, đúng môn của khoá, hợp loại bài học. Câu của bài kiểm tra cuối chương (job tạo khoá) phải chấm
+     * tự động được nên không có WRITING. Job GENERATE tạo trước khi có tính năng này không ghi {@code params.courseSubject}: không lọc theo môn (như môn GENERAL).
+     */
+    static List<String> retryTypes(JsonNode params, JsonNode item) {
+        boolean chapterExam = params.path("lessons").path(item.path("lesson").asInt(-1)).path("exam").asBoolean(false);
+        String lessonKind = chapterExam ? "EXAM" : params.path("lessonKind").asText("STANDARD");
+        Set<String> subject = CourseSubjects.typesFor(params.path("courseSubject").asText(null));
+        return TYPES.stream().filter(t -> allowedFor(t, lessonKind) && subject.contains(t) && !(chapterExam && EXAM_ONLY.contains(t))).sorted().toList();
     }
 
     /**
@@ -181,6 +195,7 @@ class StudioJobService {
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("types", types);
         params.put("lessonKind", lesson.kind());
+        params.put("courseSubject", lesson.subject());
         // Môn do giáo viên gõ (nếu có) thắng; không thì lấy theo môn của khoá (V82).
         params.put("subject", command.subject() != null && !command.subject().isBlank() ? trimToNull(command.subject(), 60) : CourseSubjects.aiLabel(lesson.subject()));
         params.put("level", lesson.level());
@@ -267,9 +282,10 @@ class StudioJobService {
      * các bài đó) nhưng mỗi bài tối đa {@link StudioJobStore#MAX_ITEM_RETRIES} lần. Dừng giữa chừng thì job về lại DONE ({@link StudioJobStore#RETRYING}).
      *
      * @param only số thứ tự các bài muốn sinh lại; rỗng là mọi bài lỗi
-     * @throws ApiException 503 {@code AI_OFF}; 404 {@code JOB_NOT_FOUND}; 409 {@code JOB_NOT_READY}, {@code RETRY_NOT_AVAILABLE} (đã áp dụng, hết lượt, hay nguồn đã xoá), {@code STUDIO_JOB_IN_PROGRESS}
+     * @param types dạng mới theo số thứ tự bài, cho bài AI không soạn nổi ở dạng cũ ({@link #retryTypes}); bài không có ở đây giữ dạng cũ. Đổi dạng KHÔNG đặt lại số lần soạn lại của bài
+     * @throws ApiException 400 {@code ACTIVITY_TYPE_NOT_SUPPORTED}; 503 {@code AI_OFF}; 404 {@code JOB_NOT_FOUND}; 409 {@code JOB_NOT_READY}, {@code RETRY_NOT_AVAILABLE} (đã áp dụng, hết lượt, hay nguồn đã xoá), {@code STUDIO_JOB_IN_PROGRESS}
      */
-    void retry(UUID centerId, UUID staffId, UUID jobId, Set<Integer> only) {
+    void retry(UUID centerId, UUID staffId, UUID jobId, Set<Integer> only, Map<Integer, String> types) {
         if (!status().available()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_OFF", "Tính năng AI đang tắt.");
         }
@@ -289,10 +305,20 @@ class StudioJobService {
                 JsonNode params = read(row.params());
                 com.fasterxml.jackson.databind.node.ObjectNode result = (com.fasterxml.jackson.databind.node.ObjectNode) read(row.result());
                 int picked = 0;
+                int retyped = 0;
                 int max = settings.getInt(StudioJobStore.ITEM_RETRIES_SETTING);
                 for (JsonNode node : result.path("items")) {
                     com.fasterxml.jackson.databind.node.ObjectNode item = (com.fasterxml.jackson.databind.node.ObjectNode) node;
                     if ((only.isEmpty() || only.contains(node.path("index").asInt())) && StudioJobStore.retryable(row.status(), params, result, row.hasSource(), node, max)) {
+                        String type = types.get(node.path("index").asInt());
+                        if (type != null && !type.equals(node.path("type").asText())) {
+                            List<String> allowed = retryTypes(params, node);
+                            if (!allowed.contains(type)) {
+                                throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "Không đổi được bài này sang dạng đã chọn. Hiện có: " + String.join(", ", allowed) + ".");
+                            }
+                            item.put("type", type);
+                            retyped++;
+                        }
                         item.put("status", "PENDING").remove(List.of("errorCode", "errorDetail"));
                         picked++;
                     } else if ("PENDING".equals(item.path("status").asText())) {
@@ -308,7 +334,7 @@ class StudioJobService {
                                 UPDATE ai_studio_jobs SET status = 'PENDING', next_attempt_at = now(), finished_at = NULL, error_code = NULL, last_error = NULL,
                                        result = jsonb_set(CAST(:result AS jsonb), '{attemptBase}', to_jsonb(attempts)) WHERE id = :id""")
                         .param("result", result.toString()).param("id", jobId).update();
-                audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_retry", "ai_studio_job", jobId.toString(), Map.of("activities", picked));
+                audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_retry", "ai_studio_job", jobId.toString(), Map.of("activities", picked, "retyped", retyped));
             });
         } catch (DuplicateKeyException e) {
             // Chỉ mục "mỗi trung tâm một job một lúc": đang có job khác chạy.
@@ -355,7 +381,8 @@ class StudioJobService {
                 done.add(new Draft(index, a.path("type").asText(), a.path("title").asText(), a.path("points").isInt() ? a.path("points").asInt() : null,
                         a.path("section").isTextual() ? a.path("section").asText() : null, a.path("content")));
             } else if ("FAILED".equals(status) || "DONE".equals(jobStatus)) {
-                failed.add(new Failure(index, item.path("type").asText(), StudioJobStore.shownError(item), StudioJobStore.retryable(jobStatus, params, result, rs.getBoolean("has_source"), item, maxRetries)));
+                boolean retryable = StudioJobStore.retryable(jobStatus, params, result, rs.getBoolean("has_source"), item, maxRetries);
+                failed.add(new Failure(index, item.path("type").asText(), StudioJobStore.shownError(item), retryable, retryable ? retryTypes(params, item) : List.of()));
             }
         }
         java.sql.Timestamp finished = rs.getTimestamp("finished_at");

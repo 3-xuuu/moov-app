@@ -534,6 +534,29 @@ class StudioCourseIT {
         postAs(ownerA, "a", path, Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RETRY_NOT_AVAILABLE"));
     }
 
+    @Test
+    void aFailedActivityOfACourseIsWrittenAgainAsAnotherTypeAndLandsInTheCourse() throws Exception {
+        UUID job = jobWithTwoFailures();
+        String path = "/api/admin/ai/jobs/" + job + "/retry";
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.items[0].retryTypes").value(org.hamcrest.Matchers.hasItems("ORDER", "FLASHCARD")))
+                .andExpect(jsonPath("$.items[0].retryTypes").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("WRITING")))).andExpect(jsonPath("$.items[2].retryTypes").isEmpty());
+        postAs(ownerA, "a", path, Map.of("items", List.of(0), "types", Map.of("0", "WRITING"))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+
+        // Đổi dạng không đặt lại số lần soạn lại: đổi qua đổi lại không gọi AI miễn phí mãi.
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.studio_item_retries'");
+        postAs(ownerA, "a", path, Map.of("items", List.of(0), "types", Map.of("0", "FLASHCARD"))).andExpect(status().isAccepted());
+        org.mockito.Mockito.doThrow(new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi")).doCallRealMethod().when(gateway).generateActivity(any(), any());
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.items[0].type").value("FLASHCARD")).andExpect(jsonPath("$.items[0].retryable").value(false));
+        postAs(ownerA, "a", path, Map.of("items", List.of(0), "types", Map.of("0", "ORDER"))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RETRY_NOT_AVAILABLE"));
+
+        postAs(ownerA, "a", path, Map.of("types", Map.of("1", "ORDER"))).andExpect(status().isAccepted());
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.items[1].type").value("ORDER")).andExpect(jsonPath("$.items[1].status").value("DONE"));
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(3)).andExpect(jsonPath("$.skipped").value(1));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activities WHERE type = 'ORDER'", Integer.class)).isPositive();
+    }
+
     // ── Dịch khoá ─────────────────────────────────────────────────────────────
 
     @Test
@@ -949,6 +972,7 @@ class StudioCourseIT {
         jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'ai.studio_jobs_per_day'");
         jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'ai.studio_course_jobs_per_day'");
         jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'ai.studio_course_max_activities'");
+        jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'ai.studio_item_retries'");
         jdbc.update("DELETE FROM ai_studio_jobs");
         jdbc.update("DELETE FROM rate_limits");
     }
