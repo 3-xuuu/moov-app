@@ -6189,10 +6189,10 @@
         "scales": {
           "NONE": "Raw score only",
           "IELTS_BAND": "IELTS (band 0 to 9)",
-          "TOEIC_SCALED": "TOEIC (scaled score, multiples of 5)"
+          "TOEIC_SCALED": "TOEIC (scaled score)"
         },
-        "tableHintIelts": "One line per row: raw score, band. The first row must start at 0. A raw score gets the band of the row with the highest raw score not above it. Writing needs no table: the teacher grades the band. A section with no table and no writing (for example Speaking) isn't scaled.",
-        "tableHintToeic": "One line per row: raw score, scaled score (0 to 495, multiples of 5). The first row must start at 0.",
+        "tableHintIelts": "One line per row: raw score, band. The first row must start at 0. A raw score gets the band of the row with the highest raw score not above it. Writing needs no table: the teacher grades the band. A section with no table and no writing (for example Speaking) isn't scaled. If the Writing section has exactly two tasks, the first is Task 1 and the second is Task 2 (counted double).",
+        "tableHintToeic": "One line per row: raw score, scaled score (0 to 495, multiples of 5). The first row must start at 0. Writing needs no table: the teacher grades it from 0 to 200.",
         "tableFor": "Conversion table for {name}",
         "tablePlaceholder": "0, 0\n10, 4.5\n20, 6.0",
         "tableLine": "Table of section \"{name}\": line {line} isn't in the form \"raw score, scaled score\".",
@@ -6638,8 +6638,8 @@
       },
       "scaleHint": {
         "NONE": "A whole number from 0 to 100.",
-        "IELTS_BAND": "From 0 to 9 in steps of 0.5 (for example 6.5).",
-        "TOEIC_SCALED": "From 0 to 495, multiples of 5."
+        "IELTS_BAND": "From 0 to 9 in steps of 0.5 (for example 6.5). With two tasks in a section, the second is Task 2 and counts double.",
+        "TOEIC_SCALED": "From 0 to 200, multiples of 10."
       },
       "scoreInvalid": "This score isn't valid for the scale.",
       "comment": "Comment for the student (optional)",

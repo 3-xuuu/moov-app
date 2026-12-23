@@ -23,8 +23,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Giáo viên chấm bài viết (WRITING) của đề thi (B25). Chỉ bài viết ĐÃ TRẢ LỜI trong lần thi đã nộp của trung tâm này; điểm theo thang của đề (IELTS band 0 đến 9 bước 0,5; TOEIC 0 đến 495
- * bội của 5; đề không có thang: 0 đến 100). Học sinh được xem trong danh sách bằng biệt danh (không tên thật, SĐT hay email). Chấm lại thì ghi đè; mọi lần chấm ghi nhật ký.
+ * Giáo viên chấm bài viết (WRITING) của đề thi (B25). Chỉ bài viết ĐÃ TRẢ LỜI trong lần thi đã nộp của trung tâm này; điểm theo thang của đề (IELTS band 0 đến 9 bước 0,5; TOEIC Writing 0 đến 200
+ * bội của 10; đề không có thang: 0 đến 100). Học sinh được xem trong danh sách bằng biệt danh (không tên thật, SĐT hay email). Chấm lại thì ghi đè; mọi lần chấm ghi nhật ký.
  * Điểm tổng của đề tính lúc đọc ({@link ExamScoring}), nên chấm xong là kết quả của học sinh đổi theo.
  */
 @Service
@@ -62,16 +62,16 @@ class ExamGradingService {
 
     private static final String FROM = """
             FROM exam_attempts a
-            CROSS JOIN LATERAL jsonb_array_elements(a.result -> 'activities') e
+            CROSS JOIN LATERAL jsonb_array_elements(a.result -> 'activities') WITH ORDINALITY AS t(e, pos)
             LEFT JOIN exam_writing_grades g ON g.attempt_id = a.id AND g.activity_id = CAST(e ->> 'id' AS uuid)
             WHERE a.center_id = :center AND a.status = 'SUBMITTED' AND e ->> 'type' = 'WRITING' AND (e ->> 'answered')::boolean
               AND (:status = 'ALL' OR (:status = 'PENDING' AND g.attempt_id IS NULL) OR (:status = 'GRADED' AND g.attempt_id IS NOT NULL))""";
 
-    /** Bài viết của các lần thi đã nộp, mới nhất trước. Hai câu SELECT cố định (đếm và một trang) và một câu thẻ học sinh, không theo số dòng. */
+    /** Bài viết của các lần thi đã nộp, mới nhất trước, trong một lần thi theo thứ tự giáo viên soạn (IELTS: Task 1 rồi Task 2). Hai câu SELECT cố định (đếm và một trang) và một câu thẻ học sinh, không theo số dòng. */
     @Transactional(readOnly = true)
     PageResponse<WritingItem> list(UUID centerId, String status, int page, int size) {
         long total = jdbc.sql("SELECT count(*) " + FROM).param("center", centerId).param("status", status).query(Long.class).single();
-        List<Row> rows = jdbc.sql(SELECT + FROM + " ORDER BY a.submitted_at DESC, a.id, e ->> 'id' LIMIT :size OFFSET :offset")
+        List<Row> rows = jdbc.sql(SELECT + FROM + " ORDER BY a.submitted_at DESC, a.id, t.pos LIMIT :size OFFSET :offset")
                 .param("center", centerId).param("status", status).param("size", size).param("offset", (long) page * size).query(this::row).list();
         List<WritingItem> items = items(centerId, rows);
         return new PageResponse<>(items, page, size, total);
@@ -126,7 +126,7 @@ class ExamGradingService {
     static boolean validScore(String scale, double score) {
         return switch (scale) {
             case "IELTS_BAND" -> score >= 0 && score <= 9 && score * 2 == Math.rint(score * 2);
-            case "TOEIC_SCALED" -> score >= 0 && score <= 495 && score % 5 == 0;
+            case "TOEIC_SCALED" -> score >= 0 && score <= ExamScoring.TOEIC_WRITING_MAX && score % ExamScoring.TOEIC_WRITING_STEP == 0;
             default -> score >= 0 && score <= 100 && score == Math.rint(score);
         };
     }

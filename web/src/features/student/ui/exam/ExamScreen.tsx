@@ -964,7 +964,7 @@ function ScaleCard({ scale }: { scale: ExamScale }) {
               <span className="num font-display text-[15px] font-bold text-site-text-2">{section.pending ? t('pendingSkill') : section.score}</span>
               {!section.pending && section.score !== null ? (
                 <div className="col-span-2">
-                  <ProgressBar done={section.score} total={max} label={section.name} trackClass="h-3 bg-site-lift" fillClass="bg-site-green" />
+                  <ProgressBar done={section.score} total={section.max ?? max} label={section.name} trackClass="h-3 bg-site-lift" fillClass="bg-site-green" />
                 </div>
               ) : null}
             </li>

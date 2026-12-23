@@ -6189,10 +6189,10 @@
         "scales": {
           "NONE": "Chỉ điểm thô",
           "IELTS_BAND": "IELTS (band 0 đến 9)",
-          "TOEIC_SCALED": "TOEIC (điểm thang, bội của 5)"
+          "TOEIC_SCALED": "TOEIC (điểm thang)"
         },
-        "tableHintIelts": "Mỗi dòng: điểm thô, band. Dòng đầu phải bắt đầu từ 0. Điểm thô nhận band của dòng có điểm thô lớn nhất không vượt nó. Phần Writing không cần bảng: giáo viên chấm band. Phần không có bảng và không có bài viết (ví dụ Speaking) không quy điểm.",
-        "tableHintToeic": "Mỗi dòng: điểm thô, điểm thang (0 đến 495, bội của 5). Dòng đầu phải bắt đầu từ 0.",
+        "tableHintIelts": "Mỗi dòng: điểm thô, band. Dòng đầu phải bắt đầu từ 0. Điểm thô nhận band của dòng có điểm thô lớn nhất không vượt nó. Phần Writing không cần bảng: giáo viên chấm band. Phần không có bảng và không có bài viết (ví dụ Speaking) không quy điểm. Phần Writing có đúng hai bài: bài đầu là Task 1, bài sau là Task 2 (tính hệ số 2).",
+        "tableHintToeic": "Mỗi dòng: điểm thô, điểm thang (0 đến 495, bội của 5). Dòng đầu phải bắt đầu từ 0. Phần Writing không cần bảng: giáo viên chấm từ 0 đến 200.",
         "tableFor": "Bảng quy đổi của phần {name}",
         "tablePlaceholder": "0, 0\n10, 4.5\n20, 6.0",
         "tableLine": "Bảng của phần \"{name}\": dòng {line} không đúng dạng \"điểm thô, điểm thang\".",
@@ -6638,8 +6638,8 @@
       },
       "scaleHint": {
         "NONE": "Số nguyên từ 0 đến 100.",
-        "IELTS_BAND": "Từ 0 đến 9, bước 0,5 (ví dụ 6,5).",
-        "TOEIC_SCALED": "Từ 0 đến 495, bội của 5."
+        "IELTS_BAND": "Từ 0 đến 9, bước 0,5 (ví dụ 6,5). Phần có hai bài viết: bài sau là Task 2, tính hệ số 2.",
+        "TOEIC_SCALED": "Từ 0 đến 200, bội của 10."
       },
       "scoreInvalid": "Điểm không hợp lệ cho thang này.",
       "comment": "Nhận xét cho học sinh (tuỳ chọn)",

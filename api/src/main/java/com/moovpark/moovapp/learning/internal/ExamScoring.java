@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.content.PublishedCourses;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -16,13 +17,18 @@ import java.util.UUID;
  *
  * <ul>
  *   <li>Phần có bảng quy đổi: điểm thô (tổng điểm bài tập chấm được của phần) nhận điểm thang của dòng có {@code min} lớn nhất không vượt điểm thô.</li>
- *   <li>Phần không có bảng nhưng có bài viết: điểm thang là trung bình điểm giáo viên chấm các bài viết của phần (bài viết bỏ trống tính 0); chưa chấm hết thì phần "chờ chấm".</li>
+ *   <li>Phần không có bảng nhưng có bài viết: điểm thang là trung bình điểm giáo viên chấm các bài viết của phần (bài viết bỏ trống tính 0); chưa chấm hết thì phần "chờ chấm".
+ *       IELTS: phần có đúng hai bài viết thì bài soạn sau là Task 2, tính hệ số 2. TOEIC Writing: thang 0 đến 200, điểm phần làm tròn tới bội của 10.</li>
  *   <li>Phần còn lại (ví dụ Speaking, chỉ có điểm phát âm) không quy ra điểm thang và không vào điểm tổng.</li>
  *   <li>Tổng IELTS: trung bình các phần có điểm thang, làm tròn tới 0,5 (0,25 làm tròn lên 0,5; 0,75 lên 1,0). Tổng TOEIC: cộng các phần.
  *       Còn phần chờ chấm thì chưa có điểm tổng ({@code pendingWriting}).</li>
  * </ul>
  */
 final class ExamScoring {
+
+    /** TOEIC Writing: ETS báo điểm 0 đến 200, bước 10 (Listening và Reading là 5 đến 495, đi qua bảng quy đổi). */
+    static final int TOEIC_WRITING_MAX = 200;
+    static final int TOEIC_WRITING_STEP = 10;
 
     private ExamScoring() {
     }
@@ -73,13 +79,20 @@ final class ExamScoring {
             if (table != null) {
                 score = lookup(table, raw);
             } else if (name != null) {
-                double total = 0;
-                int writings = 0;
+                // Thứ tự trong result là thứ tự giáo viên soạn (đảo câu chỉ áp lúc phát đề), nên bài thứ hai của một cặp IELTS là Task 2.
+                List<JsonNode> writings = new ArrayList<>();
                 for (JsonNode activity : result.path("activities")) {
-                    if (!"WRITING".equals(activity.path("type").asText()) || !name.equals(activity.path("section").asText(null))) {
-                        continue;
+                    if ("WRITING".equals(activity.path("type").asText()) && name.equals(activity.path("section").asText(null))) {
+                        writings.add(activity);
                     }
-                    writings++;
+                }
+                boolean ielts = "IELTS_BAND".equals(config.scoreScale());
+                double total = 0;
+                int weights = 0;
+                for (int i = 0; i < writings.size(); i++) {
+                    JsonNode activity = writings.get(i);
+                    int weight = ielts && writings.size() == 2 && i == 1 ? 2 : 1;
+                    weights += weight;
                     if (!activity.path("answered").asBoolean()) {
                         continue; // bỏ trống: 0 điểm, không cần chờ chấm
                     }
@@ -87,11 +100,17 @@ final class ExamScoring {
                     if (grade == null) {
                         sectionPending = true;
                     } else {
-                        total += grade;
+                        total += weight * grade;
                     }
                 }
-                if (writings > 0 && !sectionPending) {
-                    score = "IELTS_BAND".equals(config.scoreScale()) ? roundBand(total / writings) : total / writings;
+                if (!writings.isEmpty()) {
+                    if (!ielts) {
+                        node.put("max", TOEIC_WRITING_MAX);
+                    }
+                    if (!sectionPending) {
+                        double mean = total / weights;
+                        score = ielts ? roundBand(mean) : Math.floor(mean / TOEIC_WRITING_STEP + 0.5) * TOEIC_WRITING_STEP;
+                    }
                 }
             }
             if (sectionPending) {

@@ -29,7 +29,7 @@ function promptBlocks(prompt: unknown): Block[] {
 
 /**
  * Chấm bài viết của đề thi (B25, A12; chưa có frame Figma): các bài viết học sinh đã nộp trong đề thi, chờ chấm hay đã chấm. Giáo viên đọc đề bài cạnh bài làm, nhập điểm
- * theo thang của đề (IELTS band 0 đến 9 bước 0,5; TOEIC 0 đến 495 bội của 5; đề không có thang: 0 đến 100) và nhận xét. Học sinh chỉ thấy biệt danh. Chấm xong học sinh
+ * theo thang của đề (IELTS band 0 đến 9 bước 0,5; TOEIC Writing 0 đến 200 bội của 10; đề không có thang: 0 đến 100) và nhận xét. Học sinh chỉ thấy biệt danh. Chấm xong học sinh
  * thấy điểm và nhận xét, điểm tổng của đề tính lại. Chấm lại thì ghi đè.
  */
 export function ExamWritingsScreen() {
@@ -122,7 +122,7 @@ function WritingCard({ item }: { item: Item }) {
 
   function submit() {
     const value = Number(score.trim().replace(',', '.'));
-    const ok = score.trim() !== '' && Number.isFinite(value) && (scale === 'IELTS_BAND' ? value >= 0 && value <= 9 && value * 2 === Math.round(value * 2) : scale === 'TOEIC_SCALED' ? value >= 0 && value <= 495 && value % 5 === 0 : value >= 0 && value <= 100 && Number.isInteger(value));
+    const ok = score.trim() !== '' && Number.isFinite(value) && (scale === 'IELTS_BAND' ? value >= 0 && value <= 9 && value * 2 === Math.round(value * 2) : scale === 'TOEIC_SCALED' ? value >= 0 && value <= 200 && value % 10 === 0 : value >= 0 && value <= 100 && Number.isInteger(value));
     setInvalid(!ok);
     if (ok) save.mutate({ score: value, comment: comment.trim() });
   }

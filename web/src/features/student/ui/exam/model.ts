@@ -65,8 +65,8 @@ export function parseResult(value: unknown): ExamResult | null {
   };
 }
 
-/** Điểm thang của một phần (B25): `score` null khi phần không quy ra điểm thang (ví dụ Speaking) hoặc còn chờ chấm (`pending`). */
-export type ScaleSection = { name: string; raw: number; possible: number; score: number | null; pending: boolean };
+/** Điểm thang của một phần (B25): `score` null khi phần không quy ra điểm thang (ví dụ Speaking) hoặc còn chờ chấm (`pending`); `max` chỉ có ở phần giáo viên chấm mà thang khác mặc định (TOEIC Writing: 200). */
+export type ScaleSection = { name: string; raw: number; possible: number; score: number | null; pending: boolean; max: number | null };
 export type ExamScale = { kind: 'IELTS_BAND' | 'TOEIC_SCALED'; sections: ScaleSection[]; overall: number | null; pendingWriting: boolean };
 /** Điểm và nhận xét của giáo viên cho một bài viết. */
 export type WritingGrade = { activityId: string; score: number; comment: string | null };
@@ -80,6 +80,7 @@ export function parseScale(value: unknown): ExamScale | null {
     possible: num(section.possible),
     score: typeof section.score === 'number' ? section.score : null,
     pending: section.pending === true,
+    max: typeof section.max === 'number' ? section.max : null,
   }));
   return { kind: value.kind, sections, overall: typeof value.overall === 'number' ? value.overall : null, pendingWriting: value.pendingWriting === true };
 }
