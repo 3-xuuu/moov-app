@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '@/shared/api/http';
 import { COURSES_KEY } from '../../CoursesScreen';
 import type { CourseSubject } from '@/shared/courseSubjects';
-import { COURSE_AI_TYPES, useInstructionLanguage, type AiType, type ContentLanguage } from './aiGenerate';
+import { type SourceCut, COURSE_AI_TYPES, useInstructionLanguage, type AiType, type ContentLanguage } from './aiGenerate';
 
 /**
  * AI tạo cả khoá và dịch khoá (B19b, api `StudioCourseController`). Kiểu viết tay như `aiGenerate.ts`: schema.d.ts chưa sinh lại; khi sinh thì thay
@@ -47,6 +47,8 @@ export type CourseJob = {
   /** Chỉ OUTLINE và COURSE soạn tiếp vào khoá đã có: khoá đó, và chương nhận bài học (null là thêm chương mới). */
   targetCourseId?: string | null;
   targetModuleId?: string | null;
+  /** Nguồn AI chỉ đọc được một phần (OUTLINE, COURSE, EXAM). */
+  sourceCut?: SourceCut[];
 };
 export type AppliedCourse = { courseId: string; activities: number; skipped: number; titles: number; lessonId?: string | null };
 

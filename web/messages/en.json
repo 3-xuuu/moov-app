@@ -372,7 +372,8 @@
     "CERTIFICATE_REQUEST_CHANGED": "The parent just changed the name. Check it and approve again.",
     "COURSE_ARCHIVED": "This course is archived: restore it before editing.",
     "COURSE_ACTIVITY_LIMIT": "The course has no room for that many activities. Reduce the size.",
-    "RETRY_NOT_AVAILABLE": "These can no longer be rewritten: no retries left, already applied, or the source material was deleted."
+    "RETRY_NOT_AVAILABLE": "These can no longer be rewritten: no retries left, already applied, or the source material was deleted.",
+    "SOURCE_TOO_MANY_PAGES": "This scanned PDF has too many pages to read at once. Split the file into smaller parts."
   },
   "platform": {
     "title": "Moov App",
@@ -6576,7 +6577,8 @@
         "size": "Size of this part",
         "languageAuto": "The course's language",
         "languageHint": "Automatic: the course's teaching language."
-      }
+      },
+      "changeSource": "Change the source and outline again"
     },
     "aiTranslate": {
       "breadcrumb": "Breadcrumb",
@@ -7446,6 +7448,15 @@
         "type": "{names} not added: only PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML up to 30MB.",
         "count": "{names} not added: at most {max} files.",
         "total": "{names} not added: the files would exceed 30MB in total."
+      },
+      "cut": {
+        "title": "AI did not read the whole document",
+        "part": "{name}: only {percent}% was read ({used} of {total} characters).",
+        "pages": "{name}: {count, plural, one {# scanned page was} other {# scanned pages were}} not read.",
+        "pasted": "Pasted text",
+        "advice": "To have everything read, split the document or chapter into smaller parts and do one part at a time.",
+        "textFull": "The box is full at {max} characters: anything pasted beyond that is dropped.",
+        "partial": "{name}: the page is too large, its end was not downloaded."
       }
     },
     "aiExam": {

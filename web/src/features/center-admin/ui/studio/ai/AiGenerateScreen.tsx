@@ -15,6 +15,7 @@ import { findLesson, useCourseTree } from '../courseTree';
 import { subjectOf } from '@/shared/courseSubjects';
 import { cancelAiJob, useRetryJob } from './aiCourse';
 import { aiTypesFor, FILE_ACCEPT, type ContentLanguage, isSupportedFile, markJobSaved, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
+import { SourceCutNotice, TextFullHint } from './SourceCutNotice';
 
 // Mã khoá, bài học đọc từ URL đi thẳng vào đường dẫn api: chỉ nhận dạng uuid, để `?course=../x` không đổi được đích của lệnh gọi.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -242,6 +243,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
               {t('source.text')}
             </label>
             <textarea id="ai-text" rows={4} className={TEXTAREA} value={text} maxLength={status.data.sourceMaxChars} onChange={(e) => setText(e.target.value)} disabled={running} />
+            <TextFullHint value={text} max={status.data.sourceMaxChars} />
           </section>
 
           <section aria-labelledby="ai-request">
@@ -354,6 +356,11 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
         </div>
 
         <section aria-labelledby="ai-review" aria-live="polite">
+          {job.data?.lessonId === lessonId && job.data.sourceCut?.length ? (
+            <div className="mb-3">
+              <SourceCutNotice cuts={job.data.sourceCut} />
+            </div>
+          ) : null}
           <div className="flex items-center justify-between gap-3">
             <h2 id="ai-review" className="text-base font-semibold">
               {t('review.title')}

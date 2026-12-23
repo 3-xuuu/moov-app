@@ -1,3 +1,4 @@
+import type { components } from '@/shared/api/schema';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 import { ApiError, api } from '@/shared/api/http';
@@ -11,6 +12,8 @@ import { courseKey, type CourseTree } from '../courseTree';
 export type AiStatus = { available: boolean; maxItems: number; sourceMaxChars: number; sourceMaxFiles?: number; courseMaxActivities?: number };
 export type AiDraft = { index: number; type: string; title: string; points: number | null; section: string | null; content: unknown };
 export type AiFailure = { index: number; type: string; errorCode: string; retryable?: boolean };
+/** Một nguồn chỉ đọc được một phần (`params.sourceCut`); `name` null là chữ giáo viên dán. */
+export type SourceCut = Required<Omit<components['schemas']['SourceCut'], 'name'>> & { name: string | null };
 export type AiJob = {
   id: string;
   courseId: string;
@@ -22,6 +25,7 @@ export type AiJob = {
   errorCode: string | null;
   /** Giờ api nhận job (ISO); đồng hồ "đã chạy" tính từ đây. */
   createdAt?: string;
+  sourceCut?: SourceCut[];
 };
 
 /** Loại bài AI sinh được (api `StudioJobService.TYPES`, 15 trong 16 dạng: SPEAKING chờ máy chấm phát âm); khớp `activityType` trong messages. */

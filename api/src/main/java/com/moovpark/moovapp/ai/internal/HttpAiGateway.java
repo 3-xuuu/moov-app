@@ -451,7 +451,7 @@ class HttpAiGateway implements AiGateway {
 
     /** Đọc file là việc nhanh (không gọi AI) nhưng PDF nhiều trang cần vài giây: dùng cùng client với gợi ý (đọc 20 giây). */
     @Override
-    public String extractText(UUID requestId, byte[] file, String fileName, String contentType) {
+    public ExtractedText extractText(UUID requestId, byte[] file, String fileName, String contentType) {
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         HttpHeaders part = new HttpHeaders();
         part.setContentType(parseMediaType(contentType));
@@ -467,7 +467,12 @@ class HttpAiGateway implements AiGateway {
         if (!text.isTextual() || text.asText().isBlank()) {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi đọc file thiếu text");
         }
-        return text.asText().length() > MAX_EXTRACT_CHARS ? text.asText().substring(0, MAX_EXTRACT_CHARS) : text.asText();
+        String value = text.asText();
+        // ai-service cắt ở trần của nó rồi báo độ dài gốc; không báo thì coi như đủ.
+        int total = response.path("truncated").asBoolean(false) ? Math.max(value.length(), response.path("total_chars").asInt(0)) : value.length();
+        // PDF vừa chữ vừa scan: skipped_pages là trang scan quá trần mỗi lần, failed_pages là trang nhận chữ lỗi.
+        int skipped = response.path("ocr").path("skipped_pages").asInt(0) + response.path("ocr").path("failed_pages").asInt(0);
+        return new ExtractedText(value.length() > MAX_EXTRACT_CHARS ? value.substring(0, MAX_EXTRACT_CHARS) : value, total, skipped);
     }
 
     /**

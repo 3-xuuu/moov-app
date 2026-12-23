@@ -63,10 +63,17 @@ class StudioSources {
         this.resolver = resolver;
     }
 
+    /** Chữ của một trang. {@code partial}: trang lớn hơn {@code MAX_FETCH_BYTES} nên phần cuối không được tải. */
+    record Page(String text, boolean partial) {
+    }
+
+    record Body(byte[] bytes, boolean cut) {
+    }
+
     /**
      * @throws ApiException 400 {@code SOURCE_URL_INVALID} (không phải https công khai) hoặc {@code SOURCE_EMPTY}; 502 {@code SOURCE_FETCH_FAILED}
      */
-    String fromUrl(String url, int maxChars) {
+    Page fromUrl(String url) {
         URI uri = parse(url);
         for (int hop = 0; hop <= MAX_REDIRECTS; hop++) {
             checkPublic(uri);
@@ -94,9 +101,9 @@ class StudioSources {
                 if (!type.startsWith("text/html") && !type.startsWith("text/plain") && !type.startsWith("application/xhtml")) {
                     throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_URL_INVALID", "Link phải là trang web hoặc văn bản (PDF thì tải lên).");
                 }
-                byte[] body = readLimited(connection.getInputStream());
-                String text = new String(body, charset(type));
-                return requireText(clean(type.startsWith("text/plain") ? text : htmlToText(text)), maxChars);
+                Body body = readLimited(connection.getInputStream());
+                String text = new String(body.bytes(), charset(type));
+                return new Page(requireText(clean(type.startsWith("text/plain") ? text : htmlToText(text))), body.cut());
             } catch (IOException e) {
                 throw fetchFailed();
             } finally {
@@ -121,26 +128,28 @@ class StudioSources {
         return BLANK_LINES.matcher(t).replaceAll("\n\n").strip();
     }
 
-    private static String requireText(String text, int maxChars) {
+    private static String requireText(String text) {
         if (text.isBlank()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_EMPTY", "Không tìm thấy chữ trong nguồn (PDF scan thành ảnh không đọc được).");
         }
-        return text.length() > maxChars ? text.substring(0, maxChars) : text;
+        return text;
     }
 
-    private static byte[] readLimited(InputStream in) throws IOException {
+    static Body readLimited(InputStream in) throws IOException {
         try (in; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             int read;
+            boolean cut = false;
             while ((read = in.read(buffer)) != -1) {
                 if (out.size() + read > MAX_FETCH_BYTES) {
-                    // Trang quá 2MB: lấy phần đầu thay vì từ chối, chữ nguồn vốn đã bị cắt theo trần ký tự.
+                    // Trang quá 2MB: lấy phần đầu thay vì từ chối, và báo giáo viên là trang chưa được tải hết.
                     out.write(buffer, 0, MAX_FETCH_BYTES - out.size());
+                    cut = true;
                     break;
                 }
                 out.write(buffer, 0, read);
             }
-            return out.toByteArray();
+            return new Body(out.toByteArray(), cut);
         }
     }
 

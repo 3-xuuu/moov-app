@@ -45,7 +45,7 @@ class StudioSourcesTest {
             default -> new InetAddress[0];
         });
         for (String url : new String[]{"https://internal.example.com/", "https://mixed.example.com/", "https://nowhere.example.com/"}) {
-            assertThatThrownBy(() -> sources.fromUrl(url, 1000)).as(url).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("SOURCE_URL_INVALID"));
+            assertThatThrownBy(() -> sources.fromUrl(url)).as(url).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("SOURCE_URL_INVALID"));
         }
     }
 
@@ -55,6 +55,15 @@ class StudioSourcesTest {
         } catch (java.net.UnknownHostException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    @Test
+    void aPageTooBigToDownloadWholeSaysSo() throws Exception {
+        StudioSources.Body whole = StudioSources.readLimited(new java.io.ByteArrayInputStream(new byte[2 * 1024 * 1024]));
+        StudioSources.Body cut = StudioSources.readLimited(new java.io.ByteArrayInputStream(new byte[2 * 1024 * 1024 + 1]));
+        assertThat(whole.cut()).isFalse();
+        assertThat(cut.cut()).isTrue();
+        assertThat(cut.bytes()).hasSize(2 * 1024 * 1024);
     }
 
     @Test

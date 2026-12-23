@@ -152,7 +152,16 @@ class CourseJobRunner {
                     }
                 }
             }
-            String part = examLesson ? chapterSource(job.source(), lessonsInfo, lesson.path("module").asInt(), regularTotal)
+            // Câu thứ mấy của bài kiểm tra: mỗi câu đọc một đoạn khác nhau của từng bài học.
+            int turn = 0;
+            int turns = 0;
+            for (JsonNode other : items) {
+                if (examLesson && other.path("lesson").asInt() == lessonIndex) {
+                    turn += other.path("index").asInt() < item.path("index").asInt() ? 1 : 0;
+                    turns++;
+                }
+            }
+            String part = examLesson ? chapterSource(job.source(), lessonsInfo, lesson.path("module").asInt(), regularTotal, turn, turns)
                     : StudioJobProcessor.sourcePart(job.source(), lesson.path("source_range"), regularIndex, regularTotal);
             List<String> used = new ArrayList<>();
             for (JsonNode other : items) {
@@ -215,12 +224,15 @@ class CourseJobRunner {
     private static final int SOURCE_CEILING = 100_000;
     private static final String CHAPTER_NOTE = " The source includes lessons already taught in this course: write a NEW question that tests them, and never copy a question or its options from the source.";
 
-    /** Nguồn của bài kiểm tra cuối chương = các phần nguồn của những bài học thường trong chương đó (cùng cách chia như lúc sinh bài), cắt theo trần. Null nếu không có nguồn. */
-    static String chapterSource(String source, JsonNode lessonsInfo, int module, int regularTotal) {
+    /**
+     * Nguồn của bài kiểm tra cuối chương = các phần nguồn của những bài học thường trong chương đó (cùng cách chia như lúc sinh bài), trong trần {@link #CHAPTER_SOURCE_MAX} chia đều cho các bài.
+     * Bài dài hơn phần được chia thì câu thứ {@code turn} (từ 0, trong {@code turns} câu) đọc đoạn thứ {@code turn} của bài: cả đề đi từ đầu tới cuối bài thay vì chỉ hỏi đoạn đầu. Null nếu không có nguồn.
+     */
+    static String chapterSource(String source, JsonNode lessonsInfo, int module, int regularTotal, int turn, int turns) {
         if (source == null) {
             return null;
         }
-        StringBuilder text = new StringBuilder();
+        List<String> parts = new ArrayList<>();
         int regular = 0;
         for (JsonNode info : lessonsInfo) {
             if (info.path("exam").asBoolean(false)) {
@@ -228,14 +240,30 @@ class CourseJobRunner {
             }
             if (info.path("module").asInt(-1) == module) {
                 String segment = StudioJobProcessor.sourcePart(source, info.path("source_range"), regular, regularTotal);
-                if (segment != null) {
-                    text.append(segment).append("\n\n");
+                if (segment != null && !segment.isBlank()) {
+                    parts.add(segment.strip());
                 }
             }
             regular++;
         }
-        String joined = text.toString().strip();
-        return joined.isEmpty() ? null : joined.length() > CHAPTER_SOURCE_MAX ? joined.substring(0, CHAPTER_SOURCE_MAX) : joined;
+        // Bài không có source_range trong nguồn ngắn nhận CẢ nguồn: các phần giống hệt nhau chỉ gửi một lần, không thì mỗi bản chỉ còn một mẩu.
+        parts = new ArrayList<>(parts.stream().distinct().toList());
+        int[] take = StudioJobService.shares(parts, CHAPTER_SOURCE_MAX);
+        for (int i = 0; i < parts.size(); i++) {
+            String part = parts.get(i);
+            int raw = turns > 1 ? (int) ((long) (part.length() - take[i]) * turn / (turns - 1)) : 0;
+            // Lùi về đầu từ để AI không đọc nửa chữ, giữ nguyên điểm cuối nên không mất chữ nào; chữ không có khoảng trắng thì thôi sau 200 ký tự.
+            int from = raw;
+            while (from > Math.max(0, raw - 200) && !Character.isWhitespace(part.charAt(from - 1))) {
+                from--;
+            }
+            // Không bắt đầu giữa cặp surrogate (emoji, ký hiệu toán ngoài BMP).
+            if (from > 0 && Character.isLowSurrogate(part.charAt(from))) {
+                from--;
+            }
+            parts.set(i, StudioJobService.cut(part.substring(from), take[i] + raw - from));
+        }
+        return parts.isEmpty() ? null : String.join("\n\n", parts);
     }
 
     // ── Ngân hàng câu của một đề thi ──────────────────────────────────────────

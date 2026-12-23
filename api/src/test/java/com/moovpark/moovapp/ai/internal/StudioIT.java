@@ -355,6 +355,10 @@ class StudioIT {
         org.mockito.Mockito.doThrow(new AiGatewayException("UPSTREAM_ERROR", "x")).when(gateway).extractText(any(), any(), any(), any());
         mvc.perform(multipart("/api/admin/ai/generate").file(request).file(file).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
                 .andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("FILE_EXTRACT_FAILED"));
+        // PDF scan quá số trang mỗi lần đọc: "thử lại sau" không bao giờ được, phải bảo tách file.
+        org.mockito.Mockito.doThrow(new AiGatewayException("TOO_MANY_PAGES", "x")).when(gateway).extractText(any(), any(), any(), any());
+        mvc.perform(multipart("/api/admin/ai/generate").file(request).file(file).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_TOO_MANY_PAGES"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
         org.mockito.Mockito.reset(gateway);
     }
@@ -376,6 +380,22 @@ class StudioIT {
     AiMaintenance maintenance;
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    @Test
+    void aDocumentReadOnlyInPartIsReportedWithHowMuchOfEachSourceWasUsed() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '1000' WHERE key = 'ai.studio_source_max_chars'");
+        try {
+            MockMultipartFile request = new MockMultipartFile("request", "", MediaType.APPLICATION_JSON_VALUE, json.writeValueAsBytes(request(List.of("FLASHCARD"), "Sharks are fish.")));
+            MockMultipartFile file = new MockMultipartFile("file", "a".repeat(120) + ".txt", "text/plain", "x".repeat(1_500).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            UUID job = UUID.fromString(body(mvc.perform(multipart("/api/admin/ai/generate").file(request).file(file).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                    .andExpect(status().isAccepted())).get("id").asText());
+            // Chữ dán ngắn giữ nguyên, file dài nhận phần còn lại của trần: chỉ file bị báo.
+            staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.sourceCut.length()").value(1)).andExpect(jsonPath("$.sourceCut[0].name").value("a".repeat(96) + ".txt"))
+                    .andExpect(jsonPath("$.sourceCut[0].used").value(1_000 - 2 - 16)).andExpect(jsonPath("$.sourceCut[0].total").value(1_500)).andExpect(jsonPath("$.sourceCut[0].skippedPages").value(0));
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '100000' WHERE key = 'ai.studio_source_max_chars'");
+        }
+    }
 
     private Map<String, Object> request(List<String> types, String source) {
         Map<String, Object> body = new java.util.HashMap<>();

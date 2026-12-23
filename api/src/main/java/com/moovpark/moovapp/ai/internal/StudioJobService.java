@@ -100,9 +100,30 @@ class StudioJobService {
     record Failure(int index, String type, String errorCode, boolean retryable) {
     }
 
+    /**
+     * Một nguồn chỉ đọc được một phần: {@code used} trên {@code total} ký tự được gửi tới AI. @param name tên file hay link; null là chữ giáo viên dán
+     * @param skippedPages số trang scan không đọc được (không tính trong {@code total} vì chữ của chúng chưa từng đọc ra)
+     * @param partial trang web lớn quá, phần cuối không được tải (nên {@code total} chỉ là phần đã tải)
+     */
+    record SourceCut(String name, int used, int total, int skippedPages, boolean partial) {
+    }
+
+    /** Chữ nguồn đã ghép trong trần (null khi không có nguồn) và những nguồn bị cắt, để báo giáo viên. */
+    record Source(String text, List<SourceCut> cuts) {
+    }
+
+    /** {@code params.sourceCut} của một job. */
+    static List<SourceCut> cuts(JsonNode params) {
+        List<SourceCut> cuts = new ArrayList<>();
+        for (JsonNode c : params.path("sourceCut")) {
+            cuts.add(new SourceCut(c.path("name").isTextual() ? c.path("name").asText() : null, c.path("used").asInt(), c.path("total").asInt(), c.path("skippedPages").asInt(), c.path("partial").asBoolean()));
+        }
+        return cuts;
+    }
+
     /** @param status PENDING, RUNNING, DONE hay FAILED; @param errorCode chỉ khi FAILED (mọi bài đều hỏng); @param drafts chỉ có khi đã có bài xong */
     record Job(UUID id, UUID courseId, UUID lessonId, String status, int total, List<Draft> drafts, List<Failure> failed, String errorCode, Instant createdAt,
-               Instant finishedAt) {
+               Instant finishedAt, List<SourceCut> sourceCut) {
     }
 
     private final JdbcClient jdbc;
@@ -153,8 +174,9 @@ class StudioJobService {
         }
         CenterQuotas.AiRun run = quotas.reserveAiRun(centerId, AiRunKind.LESSON);
         int maxChars = settings.getInt("ai.studio_source_max_chars");
-        String source = readSources(run, command.file() == null ? List.of() : List.of(command.file()), command.sourceUrl(),
+        Source read = readSources(run, command.file() == null ? List.of() : List.of(command.file()), command.sourceUrl(),
                 command.sourceText(), maxChars);
+        String source = read.text();
 
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("types", types);
@@ -174,6 +196,9 @@ class StudioJobService {
         params.put("points", command.points());
         params.put("section", trimToNull(command.section(), 60));
         params.put("sourced", source != null);
+        if (!read.cuts().isEmpty()) {
+            params.put("sourceCut", read.cuts());
+        }
         ArrayNode items = json.createArrayNode();
         for (int i = 0; i < types.size(); i++) {
             items.add(json.createObjectNode().put("index", i).put("type", types.get(i)).put("status", "PENDING"));
@@ -337,7 +362,7 @@ class StudioJobService {
         // Bài chưa xong của job còn chạy không phải lỗi: chỉ hiện lỗi khi job đã kết thúc.
         boolean over = finished != null;
         return new Job(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class), rs.getObject("lesson_id", UUID.class), jobStatus,
-                items.size(), done, over ? failed : List.of(), rs.getString("error_code"), StudioJobStore.startedAt(result, rs.getTimestamp("created_at")), over ? finished.toInstant() : null);
+                items.size(), done, over ? failed : List.of(), rs.getString("error_code"), StudioJobStore.startedAt(result, rs.getTimestamp("created_at")), over ? finished.toInstant() : null, cuts(params));
     }
 
     /** Trung tâm có job AI soạn bài nào (mọi loại trừ TTS đọc to, K8: job tự chạy sau xuất bản, không chặn giáo viên) đang chờ hay chạy không: mỗi trung tâm một job một lúc. */
@@ -368,7 +393,7 @@ class StudioJobService {
      * {@link #joinSources} SAU khi người gọi đã giữ một lượt ({@code run}). Nguồn hỏng thì chưa có job nên trả lại lượt: nhiều file thì một file hỏng rất dễ gặp. Chỉ trả tới trần
      * {@code ai.studio_source_refunds_per_day} mỗi trung tâm; quá trần thì lượt hỏng tính như thường (lượt mua thêm bị trừ), để không ai bắt máy đọc file mãi.
      */
-    String readSources(CenterQuotas.AiRun run, List<SourceFile> files, String url, String text, int maxChars) {
+    Source readSources(CenterQuotas.AiRun run, List<SourceFile> files, String url, String text, int maxChars) {
         try {
             return joinSources(files, url, text, maxChars);
         } catch (ApiException e) {
@@ -407,39 +432,60 @@ class StudioJobService {
 
     /**
      * Chữ nguồn theo thứ tự các file, link, chữ dán, trong trần {@code maxChars} ({@link #fitAll}). Từ hai file trở lên mỗi file có một dòng tên để AI biết ranh giới tài liệu. Một file hỏng là từ chối
-     * cả lượt, lỗi kèm tên file ({@code details.file}). Null nếu không có nguồn nào (chỉ chủ đề hay hướng dẫn).
+     * cả lượt, lỗi kèm tên file ({@code details.file}). {@code text} null nếu không có nguồn nào (chỉ chủ đề hay hướng dẫn); nguồn nào chỉ đọc được một phần thì có trong {@code cuts}.
      */
-    String joinSources(List<SourceFile> files, String url, String text, int maxChars) {
+    Source joinSources(List<SourceFile> files, String url, String text, int maxChars) {
         return joinSources(files, url, text, maxChars, SOURCE_READ_BUDGET);
     }
 
     /** Các file được đọc lần lượt ngay trong request của giáo viên (mỗi file tối đa 20 giây): hết {@code budget} thì không đọc thêm file nào (502 {@code SOURCE_READ_TIMEOUT}), để request không treo nhiều phút. */
-    String joinSources(List<SourceFile> files, String url, String text, int maxChars, Duration budget) {
-        List<String> parts = new ArrayList<>();
+    Source joinSources(List<SourceFile> files, String url, String text, int maxChars, Duration budget) {
+        List<Part> parts = new ArrayList<>();
         long started = System.nanoTime();
         for (SourceFile file : files) {
             if (!parts.isEmpty() && System.nanoTime() - started >= budget.toNanos()) {
                 throw new ApiException(HttpStatus.BAD_GATEWAY, "SOURCE_READ_TIMEOUT", displayName(file) + ": đọc tài liệu quá lâu, hãy bớt file hoặc thử lại sau.", Map.of("file", displayName(file)));
             }
-            String body;
+            AiGateway.ExtractedText body;
             try {
-                body = readFile(file, maxChars);
+                body = readFile(file);
             } catch (ApiException e) {
                 throw new ApiException(e.status(), e.code(), displayName(file) + ": " + e.getMessage(), Map.of("file", displayName(file)));
             }
-            parts.add(files.size() > 1 ? "--- " + displayName(file) + " ---\n" + body : body);
+            String header = files.size() > 1 ? "--- " + displayName(file) + " ---\n" : "";
+            parts.add(new Part(displayName(file), header, body, false));
         }
         if (!isBlank(url)) {
-            parts.add(sources.fromUrl(url, maxChars));
+            // Đọc cả trang rồi mới cắt ở dưới, để biết bỏ mất bao nhiêu.
+            StudioSources.Page page = sources.fromUrl(url);
+            parts.add(new Part(cut(url.strip(), 200), "", AiGateway.ExtractedText.all(page.text()), page.partial()));
         }
         if (!isBlank(text)) {
-            parts.add(text.strip());
+            parts.add(new Part(null, "", AiGateway.ExtractedText.all(text.strip()), false));
         }
-        return parts.isEmpty() ? null : fitAll(parts, maxChars);
+        if (parts.isEmpty()) {
+            return new Source(null, List.of());
+        }
+        List<String> texts = parts.stream().map(part -> part.header() + part.body().text()).toList();
+        int[] take = shares(texts, maxChars);
+        List<SourceCut> cuts = new ArrayList<>();
+        for (int i = 0; i < parts.size(); i++) {
+            Part part = parts.get(i);
+            int used = Math.max(0, Math.min(take[i] - part.header().length(), part.body().text().length()));
+            int total = Math.max(part.body().totalChars(), part.body().text().length());
+            if (used < total || part.body().skippedPages() > 0 || part.partial()) {
+                cuts.add(new SourceCut(part.name(), used, total, part.body().skippedPages(), part.partial()));
+            }
+        }
+        return new Source(fitAll(texts, maxChars), cuts);
     }
 
-    /** Chia trần công bằng: nguồn ngắn dùng ít thì phần dư dành cho nguồn dài, nên tài liệu đầu không nuốt hết chỗ của tài liệu sau. Tổng đã vừa trần thì giữ nguyên mọi chữ. */
-    static String fitAll(List<String> parts, int maxChars) {
+    /** Một nguồn trước khi cắt. {@code name} null là chữ giáo viên dán. */
+    private record Part(String name, String header, AiGateway.ExtractedText body, boolean partial) {
+    }
+
+    /** Số ký tự mỗi phần được giữ: chia trần công bằng, phần ngắn dùng ít thì phần dư dành cho phần dài. */
+    static int[] shares(List<String> parts, int maxChars) {
         int[] take = new int[parts.size()];
         int left = Math.max(0, maxChars - 2 * (parts.size() - 1));
         int remaining = parts.size();
@@ -447,6 +493,12 @@ class StudioJobService {
             take[i] = Math.min(parts.get(i).length(), left / remaining--);
             left -= take[i];
         }
+        return take;
+    }
+
+    /** Chia trần công bằng ({@link #shares}), nên tài liệu đầu không nuốt hết chỗ của tài liệu sau. Tổng đã vừa trần thì giữ nguyên mọi chữ. */
+    static String fitAll(List<String> parts, int maxChars) {
+        int[] take = shares(parts, maxChars);
         String joined = java.util.stream.IntStream.range(0, parts.size()).mapToObj(i -> cut(parts.get(i), take[i])).collect(java.util.stream.Collectors.joining("\n\n"));
         return cut(joined, maxChars);
     }
@@ -458,15 +510,21 @@ class StudioJobService {
         if (name.isEmpty()) {
             return "file";
         }
-        return cut(name, 100);
+        if (name.length() <= 100) {
+            return name;
+        }
+        // Rút tên dài nhưng giữ đuôi file: ai-service nhận ra dòng tên tài liệu nhờ đuôi.
+        int dot = name.lastIndexOf('.');
+        String extension = dot > 0 && name.length() - dot <= 10 ? name.substring(dot) : "";
+        return cut(name, 100 - extension.length()) + extension;
     }
 
     /** Chữ của file giáo án, do ai-service đọc (không tốn token). Lỗi của file thành 400 như trước khi việc đọc chuyển sang ai-service; lỗi dịch vụ là 502. */
-    private String readFile(SourceFile file, int maxChars) {
+    private AiGateway.ExtractedText readFile(SourceFile file) {
         if (file.bytes().length == 0 || file.bytes().length > StudioSources.MAX_FILE_BYTES) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 30MB.");
         }
-        String text;
+        AiGateway.ExtractedText text;
         try {
             text = gateway.extractText(UUID.randomUUID(), file.bytes(), file.name(), file.contentType());
         } catch (AiGatewayException e) {
@@ -474,15 +532,17 @@ class StudioJobService {
                 case "FILE_TYPE_NOT_SUPPORTED" -> new ApiException(HttpStatus.BAD_REQUEST, "FILE_TYPE_UNSUPPORTED",
                         "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML (ảnh và Word, PowerPoint cũ thì lưu lại thành PDF hay DOCX).");
                 case "FILE_UNREADABLE", "FILE_TOO_LARGE", "INVALID_REQUEST" -> new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
+                case "TOO_MANY_PAGES" -> new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_TOO_MANY_PAGES", "PDF scan có quá nhiều trang. Hãy tách file thành các phần nhỏ hơn.");
                 case "FILE_NO_TEXT" -> new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_EMPTY", "Không tìm thấy chữ trong nguồn (PDF scan thành ảnh không đọc được).");
                 default -> new ApiException(HttpStatus.BAD_GATEWAY, "FILE_EXTRACT_FAILED", "Không đọc được file lúc này, thử lại sau.");
             };
         }
-        String clean = text.strip();
+        String clean = text.text().strip();
         if (clean.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_EMPTY", "Không tìm thấy chữ trong nguồn (PDF scan thành ảnh không đọc được).");
         }
-        return cut(clean, maxChars);
+        // Khoảng trắng bị strip không phải chữ bị mất: chỉ giữ độ dài gốc khi ai-service đã cắt.
+        return new AiGateway.ExtractedText(clean, text.totalChars() > text.text().length() ? text.totalChars() : clean.length(), text.skippedPages());
     }
 
     private static String spread(String text) {

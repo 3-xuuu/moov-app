@@ -866,6 +866,24 @@ class StudioCourseIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isEqualTo(1);
     }
 
+    @Test
+    void aSourceTooLongToReadWholeIsReportedOnTheOutlineAndOnTheCourseJob() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '1000' WHERE key = 'ai.studio_source_max_chars'");
+        try {
+            Map<String, Object> request = outlineRequest("Animals", 1, 1, 1);
+            request.put("sourceText", "Cats like milk. ".repeat(100));
+            UUID outlineJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isAccepted())).get("id").asText());
+            processor.runOnce();
+            getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob).andExpect(jsonPath("$.sourceCut[0].name").value(org.hamcrest.Matchers.nullValue()))
+                    .andExpect(jsonPath("$.sourceCut[0].used").value(1_000)).andExpect(jsonPath("$.sourceCut[0].total").value(1_599));
+            JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob)).get("outline");
+            UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline)).andExpect(status().isAccepted())).get("id").asText());
+            getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.sourceCut[0].total").value(1_599));
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '100000' WHERE key = 'ai.studio_source_max_chars'");
+        }
+    }
+
     private Map<String, Object> outlineRequest(String topic, int modules, int lessons, int activities) {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("topic", topic);

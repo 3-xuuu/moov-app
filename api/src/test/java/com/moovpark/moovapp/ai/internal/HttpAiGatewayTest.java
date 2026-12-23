@@ -107,14 +107,21 @@ class HttpAiGatewayTest {
     void aFileGoesToTheExtractEndpointAsMultipartAndOnlyItsTextComesBack() {
         reply.set("{\"text\":\"Cats like milk.\",\"file_kind\":\"text\",\"total_chars\":15,\"truncated\":false}");
         UUID request = UUID.randomUUID();
-        String text = gateway().extractText(request, "Cats like milk.".getBytes(StandardCharsets.UTF_8), "bai.txt", "text/plain");
-        assertThat(text).isEqualTo("Cats like milk.");
+        AiGateway.ExtractedText text = gateway().extractText(request, "Cats like milk.".getBytes(StandardCharsets.UTF_8), "bai.txt", "text/plain");
+        assertThat(text).isEqualTo(new AiGateway.ExtractedText("Cats like milk.", 15, 0));
         assertThat(seenPath.get()).isEqualTo("/api/moov-app/sources/extract");
         assertThat(seenHeaders.get().getFirst("Content-Type")).startsWith("multipart/form-data");
         assertThat(seenHeaders.get().getFirst("x-ai-service-key")).isEqualTo("secret-key");
         assertThat(seenHeaders.get().getFirst("X-Request-Id")).isEqualTo(request.toString());
         String sent = new String(seenBody.get(), StandardCharsets.UTF_8);
         assertThat(sent).contains("name=\"file\"").contains("filename=\"bai.txt\"").contains("Cats like milk.");
+    }
+
+    @Test
+    void whatTheExtractEndpointCouldNotReadIsCountedForTheTeacher() {
+        // Cắt ở trần của ai-service, và PDF vừa chữ vừa scan có 4 trang quá trần mỗi lần, 1 trang nhận chữ lỗi.
+        reply.set("{\"text\":\"Cats like milk.\",\"total_chars\":250000,\"truncated\":true,\"ocr\":{\"pages\":10,\"skipped_pages\":4,\"failed_pages\":1}}");
+        assertThat(gateway().extractText(UUID.randomUUID(), new byte[]{1}, "sach.pdf", "application/pdf")).isEqualTo(new AiGateway.ExtractedText("Cats like milk.", 250_000, 5));
     }
 
     @Test

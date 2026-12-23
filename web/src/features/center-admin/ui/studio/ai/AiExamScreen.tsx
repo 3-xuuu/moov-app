@@ -15,6 +15,7 @@ import { type CourseTree, useCourseTree } from '../courseTree';
 import { bankSize, cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, useCourseJob, useStartExam, type ExamRulesInput } from './aiCourse';
 import { aiTypesFor, DEFAULT_SOURCE_MAX_FILES, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
 import { CourseJobPanel } from './CourseJobPanel';
+import { TextFullHint } from './SourceCutNotice';
 import { SourceFilesField } from './SourceFilesField';
 
 const SELECT =
@@ -297,6 +298,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
               {t('source.text')}
             </label>
             <textarea id="exam-text" rows={4} className={`${TEXTAREA} mt-1`} maxLength={status.data.sourceMaxChars} value={text} onChange={(e) => setText(e.target.value)} disabled={running} />
+            <TextFullHint value={text} max={status.data.sourceMaxChars} />
             <TextField className="mt-3" label={t('source.url')} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} disabled={running} />
             <p className="mt-3 mb-1 text-sm font-medium">{t('source.file')}</p>
             <SourceFilesField files={files} onChange={setFiles} max={status.data.sourceMaxFiles ?? DEFAULT_SOURCE_MAX_FILES} label={t('source.file')} disabled={running} />

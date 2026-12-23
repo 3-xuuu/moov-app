@@ -243,10 +243,20 @@ interface AiGateway {
      * Ai-service nhận dạng loại file theo nội dung rồi mới theo {@code fileName} và {@code contentType}. File chỉ đi qua bộ nhớ, không bên nào lưu. Gọi trong request của
      * giáo viên (không phải job nền), nên đọc tối đa 20 giây.
      *
-     * @return chữ đã chuẩn hoá, KHÔNG rỗng, đã cắt theo trần của ai-service
+     * @return chữ đã chuẩn hoá, KHÔNG rỗng, đã cắt theo trần của ai-service, kèm phần không đọc được (xem {@link ExtractedText})
      * @throws AiGatewayException mã {@code FILE_TYPE_NOT_SUPPORTED}, {@code FILE_UNREADABLE}, {@code FILE_NO_TEXT}, {@code FILE_TOO_LARGE} (lỗi của file), còn lại là lỗi dịch vụ
      */
-    String extractText(UUID requestId, byte[] file, String fileName, String contentType);
+    ExtractedText extractText(UUID requestId, byte[] file, String fileName, String contentType);
+
+    /**
+     * @param totalChars độ dài chữ của cả file trước khi cắt; bằng độ dài {@code text} khi không cắt
+     * @param skippedPages số trang scan không đọc được: quá số trang mỗi lần của ai-service, hay lỗi nhận chữ
+     */
+    record ExtractedText(String text, int totalChars, int skippedPages) {
+        static ExtractedText all(String text) {
+            return new ExtractedText(text, text.length(), 0);
+        }
+    }
 
     /**
      * Dịch MỘT câu ngắn (extension {@code translate} của Sân khấu Khối, khối {@code Translator} của Xưởng App; K9). Dùng lại {@code POST /api/moov-app/texts/translate} (một ô chữ, ai-service tự nhận ra ngôn ngữ

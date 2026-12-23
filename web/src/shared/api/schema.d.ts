@@ -8397,6 +8397,17 @@ export interface components {
             targetCourseId?: string;
             /** Format: uuid */
             targetModuleId?: string;
+            sourceCut?: components["schemas"]["SourceCut"][];
+        };
+        SourceCut: {
+            name?: string;
+            /** Format: int32 */
+            used?: number;
+            /** Format: int32 */
+            total?: number;
+            /** Format: int32 */
+            skippedPages?: number;
+            partial?: boolean;
         };
         VoiceOrderRequest: {
             /** Format: uuid */
@@ -8442,6 +8453,7 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             finishedAt?: string;
+            sourceCut?: components["schemas"]["SourceCut"][];
         };
         GenerateRequest: {
             /** Format: uuid */

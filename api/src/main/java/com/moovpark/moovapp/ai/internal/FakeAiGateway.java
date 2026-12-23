@@ -225,7 +225,7 @@ class FakeAiGateway implements AiGateway {
 
     /** Chỉ đọc file chữ (TXT, MD, CSV): dev và test không cần bộ đọc PDF hay Office, bộ đọc thật nằm ở ai-service. Loại khác là {@code FILE_TYPE_NOT_SUPPORTED} như ai-service. */
     @Override
-    public String extractText(UUID requestId, byte[] file, String fileName, String contentType) {
+    public ExtractedText extractText(UUID requestId, byte[] file, String fileName, String contentType) {
         String name = fileName == null ? "" : fileName.toLowerCase(java.util.Locale.ROOT);
         boolean text = name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".csv") || (contentType != null && contentType.toLowerCase(java.util.Locale.ROOT).startsWith("text/"));
         if (!text) {
@@ -235,7 +235,7 @@ class FakeAiGateway implements AiGateway {
         if (content.isEmpty()) {
             throw new AiGatewayException("FILE_NO_TEXT", "Giả lập: file không có chữ");
         }
-        return content;
+        return ExtractedText.all(content);
     }
 
     /**

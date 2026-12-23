@@ -192,7 +192,7 @@ class StudioExamIT {
     @Test
     void readingStopsWhenTheTimeBudgetIsSpentAndTheFirstFileIsAlwaysRead() {
         var files = List.of(new StudioJobService.SourceFile("Dolphins".getBytes(), "a.txt", "text/plain"), new StudioJobService.SourceFile("Sharks".getBytes(), "b.txt", "text/plain"));
-        assertThat(jobs.joinSources(files.subList(0, 1), null, null, 1000, java.time.Duration.ZERO)).isEqualTo("Dolphins");
+        assertThat(jobs.joinSources(files.subList(0, 1), null, null, 1000, java.time.Duration.ZERO).text()).isEqualTo("Dolphins");
         assertThatThrownBy(() -> jobs.joinSources(files, null, null, 1000, java.time.Duration.ZERO)).isInstanceOfSatisfying(ApiException.class, e -> {
             assertThat(e.code()).isEqualTo("SOURCE_READ_TIMEOUT");
             assertThat(e.details()).containsEntry("file", "b.txt");

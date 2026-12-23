@@ -19,6 +19,7 @@ import { CourseJobPanel } from './CourseJobPanel';
 import { CourseSizeField, INITIAL_SIZE, oneModuleSize, parseSizes, type SizeDraft } from './CourseSizeField';
 import { OutlineEditor } from './OutlineEditor';
 import { OutliningPanel } from './OutliningPanel';
+import { SourceCutNotice, TextFullHint } from './SourceCutNotice';
 import { SourceFilesField } from './SourceFilesField';
 
 /** Khớp @Min/@Max của `lessonMinutes` ở api. */
@@ -240,6 +241,15 @@ export function AiCourseScreen({ courseId }: { courseId?: string }) {
           />
         ) : null}
 
+        {/* Trước "Tạo bài tập": đây là lúc còn đổi được nguồn mà chưa tốn lượt soạn cả khoá. */}
+        {phase === 'edit' && data?.sourceCut?.length ? (
+          <div className="mb-4 flex flex-col items-start gap-2">
+            <SourceCutNotice cuts={data.sourceCut} />
+            {/* Ô nguồn đang ẩn ở bước sửa dàn bài: phải có đường quay lại để đổi tài liệu. */}
+            <Button onClick={restart}>{t('changeSource')}</Button>
+          </div>
+        ) : null}
+
         {phase === 'edit' && data?.outline ? (
           <OutlineEditor
             key={data.id}
@@ -266,6 +276,7 @@ export function AiCourseScreen({ courseId }: { courseId?: string }) {
               {tSrc('text')}
             </label>
             <textarea id="aic-text" rows={5} className={TEXTAREA} value={text} maxLength={status.data.sourceMaxChars} onChange={(e) => setText(e.target.value)} disabled={running} />
+            <TextFullHint value={text} max={status.data.sourceMaxChars} />
           </section>
 
           <section aria-labelledby="aic-request">

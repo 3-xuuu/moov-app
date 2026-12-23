@@ -372,7 +372,8 @@
     "CERTIFICATE_REQUEST_CHANGED": "Phụ huynh vừa sửa tên. Xem lại rồi duyệt.",
     "COURSE_ARCHIVED": "Khoá đã lưu trữ: khôi phục khoá trước khi sửa.",
     "COURSE_ACTIVITY_LIMIT": "Khoá không còn đủ chỗ cho số bài tập này. Hãy giảm quy mô.",
-    "RETRY_NOT_AVAILABLE": "Không soạn lại được nữa: hết lượt soạn lại, đã áp dụng, hoặc tài liệu nguồn đã được xoá."
+    "RETRY_NOT_AVAILABLE": "Không soạn lại được nữa: hết lượt soạn lại, đã áp dụng, hoặc tài liệu nguồn đã được xoá.",
+    "SOURCE_TOO_MANY_PAGES": "PDF scan có quá nhiều trang để đọc một lần. Hãy tách file thành các phần nhỏ hơn."
   },
   "platform": {
     "title": "Moov App",
@@ -6576,7 +6577,8 @@
         "size": "Quy mô phần soạn thêm",
         "languageAuto": "Theo ngôn ngữ của khoá",
         "languageHint": "Tự động: theo ngôn ngữ dạy của khoá."
-      }
+      },
+      "changeSource": "Đổi nguồn, lập dàn bài lại"
     },
     "aiTranslate": {
       "breadcrumb": "Đường dẫn",
@@ -7446,6 +7448,15 @@
         "type": "Không nhận {names}: chỉ PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML, không quá 30MB.",
         "count": "Chưa thêm {names}: tối đa {max} file.",
         "total": "Chưa thêm {names}: tổng các file vượt 30MB."
+      },
+      "cut": {
+        "title": "AI không đọc hết tài liệu",
+        "part": "{name}: chỉ đọc {percent}% ({used} / {total} ký tự).",
+        "pages": "{name}: {count} trang scan chưa đọc được.",
+        "pasted": "Nội dung đã dán",
+        "advice": "Muốn AI đọc hết, hãy chia tài liệu hay chương thành các phần nhỏ hơn rồi làm từng phần.",
+        "textFull": "Ô đã đầy {max} ký tự: phần dán thêm bị bỏ.",
+        "partial": "{name}: trang quá lớn, phần cuối không được tải về."
       }
     },
     "aiExam": {

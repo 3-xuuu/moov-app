@@ -69,7 +69,7 @@ class OffAiGateway implements AiGateway {
     }
 
     @Override
-    public String extractText(UUID requestId, byte[] file, String fileName, String contentType) {
+    public ExtractedText extractText(UUID requestId, byte[] file, String fileName, String contentType) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }
 

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
+import { SourceCutNotice } from './SourceCutNotice';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -100,6 +101,7 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
       ) : null}
 
       {failure ? <Notice tone="error">{tJob.has(failure) ? tJob(failure) : tJob('FAILED')}</Notice> : null}
+      <SourceCutNotice cuts={job.sourceCut} />
 
       {job.status === 'DONE' ? (
         <>

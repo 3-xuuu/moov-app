@@ -99,7 +99,8 @@ class StudioCourseService {
      * @param targetCourseId chỉ OUTLINE và COURSE soạn tiếp vào khoá đã có: khoá đó; @param targetModuleId chương nhận bài học, null là thêm chương mới
      */
     record CourseJob(UUID id, String kind, String status, JsonNode outline, JsonNode structure, int total, int done, int failed, List<Item> items, UUID sourceCourseId, String targetLanguage,
-                     int titles, int titlesDone, UUID courseId, String errorCode, Instant createdAt, Instant finishedAt, UUID lessonId, UUID targetCourseId, UUID targetModuleId) {
+                     int titles, int titlesDone, UUID courseId, String errorCode, Instant createdAt, Instant finishedAt, UUID lessonId, UUID targetCourseId, UUID targetModuleId,
+                     List<StudioJobService.SourceCut> sourceCut) {
     }
 
     /**
@@ -203,7 +204,8 @@ class StudioCourseService {
         }
         // Dàn bài là MỘT lần gọi: tính chung hạn mức sinh bài; hạn mức riêng của cả khoá tính khi sinh bài tập (requestContent).
         CenterQuotas.AiRun run = quotas.reserveAiRun(centerId, AiRunKind.LESSON);
-        String source = jobs.readSources(run, c.files(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
+        StudioJobService.Source read = jobs.readSources(run, c.files(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
+        String source = read.text();
 
         Map<String, Object> params = new LinkedHashMap<>();
         // subject là môn của khoá (V82): khoá AI tạo mang môn này, và tên môn bằng chữ đi tới ai-service.
@@ -220,6 +222,9 @@ class StudioCourseService {
         params.put("objective", StudioJobService.trimToNull(c.objective(), 1000));
         params.put("courseTitle", title);
         params.put("instructions", notes);
+        if (!read.cuts().isEmpty()) {
+            params.put("sourceCut", read.cuts());
+        }
         params.put("moduleSizes", sizes);
         params.put("activityTypes", types);
         if (frame != null) {
@@ -390,6 +395,10 @@ class StudioCourseService {
         params.set("outline", outline);
         params.set("lessons", lessons);
         params.put("sourced", row.source() != null);
+        // Lời báo nguồn bị cắt đi theo sang job sinh bài: giáo viên mở lại job này vẫn thấy.
+        if (p.has("sourceCut")) {
+            params.set("sourceCut", p.path("sourceCut"));
+        }
         if (targetCourse != null) {
             params.set("target", target);
         }
@@ -604,7 +613,8 @@ class StudioCourseService {
         }
         int[] mix = mix(c.easyPercent(), c.mediumPercent(), c.hardPercent());
         List<String> types = examTypes(c.activityTypes(), course.subject());
-        ArrayNode chapters = chapters(course, moduleIds);
+        List<StudioJobService.SourceCut> cuts = new ArrayList<>();
+        ArrayNode chapters = chapters(course, moduleIds, cuts);
         if (chapters.isEmpty() && StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl())
                 && c.files().isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn, nguồn (chữ, link, file) hoặc chọn chương đã có bài.");
@@ -619,7 +629,8 @@ class StudioCourseService {
             throw StudioJobService.inProgress();
         }
         CenterQuotas.AiRun run = quotas.reserveAiRun(centerId, AiRunKind.COURSE);
-        String source = jobs.readSources(run, c.files(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
+        StudioJobService.Source read = jobs.readSources(run, c.files(), c.sourceUrl(), c.sourceText(), settings.getInt("ai.studio_source_max_chars"));
+        String source = read.text();
 
         ObjectNode params = json.createObjectNode();
         params.put("courseSubject", course.subject());
@@ -635,6 +646,10 @@ class StudioCourseService {
         params.put("topic", StudioJobService.trimToNull(c.topic(), 300));
         params.put("objective", StudioJobService.trimToNull(c.objective(), 1000));
         params.put("instructions", StudioJobService.trimToNull(c.instructions(), 1000));
+        cuts.addAll(read.cuts());
+        if (!cuts.isEmpty()) {
+            params.set("sourceCut", json.valueToTree(cuts));
+        }
         ObjectNode exam = params.putObject("exam");
         exam.put("certificate", c.certificate()).put("moduleId", moduleId.toString()).put("title", title).put("minutes", c.minutes()).put("perAttempt", c.perAttempt()).put("bankFactor", factor);
         // Số câu mỗi độ khó trong ngân hàng và trong một lần bốc (cùng tỉ lệ; phần dư dồn vào nhóm vừa).
@@ -683,8 +698,8 @@ class StudioCourseService {
         return a / java.math.BigInteger.valueOf(a).gcd(java.math.BigInteger.valueOf(b)).intValue() * b;
     }
 
-    /** Các chương được chọn làm nguồn, theo thứ tự trong khoá, chụp chữ để hỏi. Id không thuộc khoá này là 404 (khoá đã lọc theo trung tâm); chương không có chữ là 400 kèm tên chương, không lặng lẽ bỏ. */
-    private ArrayNode chapters(StudioDrafts.SourceCourse course, List<UUID> moduleIds) {
+    /** Các chương được chọn làm nguồn, theo thứ tự trong khoá, chụp chữ để hỏi. Id không thuộc khoá này là 404 (khoá đã lọc theo trung tâm); chương không có chữ là 400 kèm tên chương, không lặng lẽ bỏ; chương dài quá trần thì thêm vào {@code cuts}. */
+    private ArrayNode chapters(StudioDrafts.SourceCourse course, List<UUID> moduleIds, List<StudioJobService.SourceCut> cuts) {
         ArrayNode chapters = json.createArrayNode();
         if (moduleIds == null || moduleIds.isEmpty()) {
             return chapters;
@@ -698,6 +713,10 @@ class StudioCourseService {
                 String text = ExamChapterSource.of(module, CourseJobRunner.CHAPTER_SOURCE_MAX);
                 if (text.isEmpty()) {
                     throw new ApiException(HttpStatus.BAD_REQUEST, "CHAPTER_NO_TEXT", "Chương này không có chữ để ra câu hỏi. Bỏ chọn chương đó.", Map.of("chapter", module.title()));
+                }
+                int total = ExamChapterSource.of(module, Integer.MAX_VALUE).length();
+                if (total > text.length()) {
+                    cuts.add(new StudioJobService.SourceCut(module.title(), text.length(), total, 0, false));
                 }
                 chapters.addObject().put("title", module.title()).put("text", text);
             }
@@ -895,7 +914,7 @@ class StudioCourseService {
                 params.path("titles").size(), result.path("titles").size(),
                 applied == null ? null : UUID.fromString(applied), rs.getString("error_code"), StudioJobStore.startedAt(result, rs.getTimestamp("created_at")), over ? finished.toInstant() : null,
                 result.hasNonNull("appliedLesson") ? UUID.fromString(result.path("appliedLesson").asText()) : null,
-                target.hasNonNull("courseId") ? UUID.fromString(target.path("courseId").asText()) : null, target.hasNonNull("moduleId") ? UUID.fromString(target.path("moduleId").asText()) : null);
+                target.hasNonNull("courseId") ? UUID.fromString(target.path("courseId").asText()) : null, target.hasNonNull("moduleId") ? UUID.fromString(target.path("moduleId").asText()) : null, StudioJobService.cuts(params));
     }
 
     /** Cấu trúc để nhóm các bài theo chương và bài học: dàn bài kèm bài kiểm tra cuối chương (nếu có) ở cuối mỗi chương, khớp số thứ tự ô {@code slot} của các câu. */
