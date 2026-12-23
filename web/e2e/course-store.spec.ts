@@ -83,6 +83,57 @@ test('phụ huynh đi từ phân hệ tới khoá, thấy trung tâm dạy ở t
   await context.close();
 });
 
+test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi được nước ở trang khoá, nước đã chọn đi theo sang trang mua', async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const center = await ownerOfNewCenter(page);
+  grantCredits(center.slug, 5);
+  const origin = new URL(page.url()).origin;
+  const send = async (method: 'post' | 'put', path: string, data: unknown) => {
+    const res = await page.request[method](`${origin}/api/admin${path}`, { headers: { Origin: origin }, data });
+    expect(res.ok(), `${path}: ${res.status()} ${await res.text()}`).toBeTruthy();
+    return res.json();
+  };
+  const publish = async (title: string, countries: { all: boolean; countries: string[] }): Promise<string> => {
+    const course = await send('post', '/courses', { title, subject: 'SPORTS', countries });
+    let tree = await send('post', `/courses/${course.id}/modules`, { title: 'Unit 1' });
+    tree = await send('post', `/courses/${course.id}/modules/${tree.modules[0].id}/lessons`, { title: 'Warm up', kind: 'STANDARD' });
+    await send('post', `/courses/${course.id}/lessons/${tree.modules[0].lessons[0].id}/activities`, { type: 'CONTENT', title: 'Stretching', content: { blocks: [{ type: 'TEXT', markdown: 'Stretch.' }] } });
+    await send('post', `/courses/${course.id}/publish`, {});
+    return course.id;
+  };
+  await send('put', '/directory', { listed: true, description: 'Lớp thể thao cho bé.', subjects: ['Thể thao'] });
+  await send('put', '/payment-accounts/bank', { bankCode: 'VCB', accountNumber: '0123456789', accountName: 'TRUNG TAM E2E' });
+  const title = unique('Cau long');
+  const everywhere = await publish(title, { all: true, countries: [] });
+  const vietnam = await publish(unique('Boi loi'), { all: false, countries: ['VN'] });
+  const product = { durationMonths: 3, active: true, sortOrder: 0, aiBuddyIncluded: false };
+  await send('post', '/shop/products', { ...product, sku: 'ONE-3', kind: 'SINGLE', name: 'Gói lẻ', priceVnd: 299000, courseIds: [everywhere] });
+  await send('post', '/shop/products', { ...product, sku: 'COMBO-3', kind: 'COMBO', name: 'Gói đôi', priceVnd: 477000, courseIds: [everywhere, vietnam] });
+
+  const context = await browser.newContext({ locale: 'vi-VN' });
+  const parent = await context.newPage();
+  await expect(async () => {
+    await parent.goto(`http://app.localhost:3000/parents/${center.slug}?country=SG`);
+    await expect(parent.getByLabel('Nước của bạn')).toHaveValue('SG', { timeout: 2_000 });
+  }).toPass({ timeout: 90_000, intervals: [5_000] });
+  const buy = (country: string) => `http://${center.slug}.app.localhost:3000/buy?country=${country}`;
+  await expect(parent.locator(`a[href="${buy('SG')}"]`)).toHaveCount(1);
+  await parent.getByLabel('Nước của bạn').selectOption('JP');
+  await expect(parent.locator(`a[href="${buy('JP')}"]`)).toHaveCount(1);
+
+  // Ở trang khoá, Combo bị ẩn theo nước đang chọn: phải có ô đổi nước dù chính khoá bán mọi nơi.
+  await parent.locator('#khoa-hoc').getByRole('link').filter({ hasText: title }).first().click();
+  await expect(parent.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await expect(parent.getByLabel('Nước của bạn')).toHaveValue('JP');
+  await expect(parent.getByText(/^Bán ở:/)).toHaveCount(0);
+  await expect(parent.getByRole('main')).not.toContainText('477.000');
+  await parent.getByLabel('Nước của bạn').selectOption('VN');
+  await expect(parent.getByRole('main')).toContainText('477.000');
+  await expect(parent.getByRole('link', { name: /^Đăng ký/ }).first()).toHaveAttribute('href', buy('VN'));
+  expect(await parent.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await context.close();
+});
+
 test('phân hệ chưa có khoá ghi "sắp có", phân hệ lạ là trang không tìm thấy', async ({ page }) => {
   await page.goto('/parents/category/business?country=IS');
   await expect(page.getByRole('heading', { name: 'Phân hệ Kinh doanh sắp có khoá' })).toBeVisible();

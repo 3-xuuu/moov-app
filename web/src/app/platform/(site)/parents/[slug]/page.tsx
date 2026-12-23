@@ -148,7 +148,8 @@ export default async function CenterProfilePage({ params, searchParams }: { para
                   <span className="min-w-0 text-center whitespace-normal">{p('openApp')}</span>
                   <ArrowRightIcon size={18} stroke={2.4} className="shrink-0" />
                 </a>
-                <a href={`${appBase}/buy`} className={`${BTN_OUTLINE_LIGHT} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
+                {/* Cookie nước của trang Moov không sang host của trung tâm: gửi theo link như trang khoá. */}
+                <a href={`${appBase}/buy${restricted && country ? `?country=${country}` : ''}`} className={`${BTN_OUTLINE_LIGHT} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
                   <span className="min-w-0 text-center whitespace-normal">{p('buy')}</span>
                   <ArrowRightIcon size={18} stroke={2.4} className="shrink-0" />
                 </a>

@@ -34,7 +34,7 @@ const SECTION = `site-reveal ${WRAP} py-12 md:py-20`;
 /**
  * Trang giới thiệu khoá học cho phụ huynh. Chỉ dùng nội dung thật của Moov App (`data.ts`) và dữ liệu khoá. Phần riêng của trung tâm (`custom`) do Studio nhập, mục trống thì ẩn. Khung, màu, chữ và nút dùng lại của trang `/parents/<trung tâm>`. Điện thoại là bố cục gốc; thanh "Đăng ký" dính đáy chỉ ở điện thoại.
  */
-export async function CoursePage({ course, intro, world: worldSlug, products, appBase, zaloOnly, centerSlug, centerName, formCourses, custom, center, category, country, urlCountry, countries }: {
+export async function CoursePage({ course, intro, world: worldSlug, products, appBase, zaloOnly, centerSlug, centerName, formCourses, custom, center, category, country, restricted, urlCountry, countries }: {
   course: CourseRef;
   intro: CourseIntroData;
   world: string | null;
@@ -50,6 +50,8 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
   category: Category | null;
   /** Nước của khách; rỗng là chưa biết. */
   country: string;
+  /** Khoá hay một gói có khoá này chỉ bán ở vài nước: phải cho khách đổi nước, vì gói đã lọc theo nước đoán được. */
+  restricted: boolean;
   /** `?country=` của link chia sẻ, rỗng khi không có: không được nhớ ở cookie nên link quay lại phải mang theo. */
   urlCountry: string;
   /** Nước khoá được bán; null là mọi nước. */
@@ -70,7 +72,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
   const testimonials = custom?.testimonials ?? [];
   const prices = pricesFor(course, products);
   // Cookie nước của trang Moov không sang host của trung tâm: gửi theo link để trang mua chọn sẵn.
-  const buyHref = `${appBase}/buy${countries && country ? `?country=${country}` : ''}`;
+  const buyHref = `${appBase}/buy${restricted && country ? `?country=${country}` : ''}`;
   // Thời hạn gói thật của trung tâm (không viết cứng): mỗi trung tâm tự đặt gói.
   const durations = [...new Set(prices.single.map((p) => p.durationMonths))].sort((a, b) => a - b);
   // Giá hiện ở CTA: gói một khoá rẻ nhất; có nhiều gói thì ghi "Từ".
@@ -114,9 +116,9 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
           byline={
             <div className="mt-4 flex flex-col items-start gap-3">
               <Provider center={center} name={centerName} label={td('course.centerTitle')} linkLabel={td('course.centerLink')} locale={locale} />
-              {countries ? (
+              {restricted ? (
                 <div className="flex w-full max-w-[34rem] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-[15px] font-semibold text-site-text-2">{td('course.availableIn', { countries: countries.map((code) => countryName(code, locale)).join(', ') })}</p>
+                  {countries ? <p className="text-[15px] font-semibold text-site-text-2">{td('course.availableIn', { countries: countries.map((code) => countryName(code, locale)).join(', ') })}</p> : null}
                   <div className="w-full sm:w-[220px]">
                     <CountryPicker value={country} locale={locale} label={td('countryLabel')} placeholder={td('countryPlaceholder')} className="h-12 w-full cursor-pointer appearance-none truncate rounded-full border border-site-line bg-white pr-10 pl-4 text-base outline-none focus:border-site-navy" />
                   </div>

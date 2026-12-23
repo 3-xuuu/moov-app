@@ -80,6 +80,7 @@ export default async function CourseLandingPage({ params, searchParams }: { para
       center={found.center}
       category={category && isCategory(category) ? category : null}
       country={country}
+      restricted={Boolean(found.landing.countries) || found.landing.products.some((product) => product.countries)}
       urlCountry={/^[A-Za-z]{2}$/.test(param ?? '') ? param!.toUpperCase() : ''}
       countries={found.landing.countries ?? null}
     />
