@@ -122,6 +122,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'ai.public_requests_per_hour', group: 'ai', kind: 'int', unit: 'perHour' },
   { key: 'ai.studio_course_jobs_per_day', group: 'ai', kind: 'int', unit: 'perDay' },
   { key: 'ai.studio_course_max_activities', group: 'ai', kind: 'int' },
+  { key: 'ai.studio_item_retries', group: 'ai', kind: 'int' },
   { key: 'ai.studio_job_keep_days', group: 'ai', kind: 'int', unit: 'days' },
   { key: 'ai.studio_source_max_chars', group: 'ai', kind: 'int' },
   { key: 'ai.studio_source_max_files', group: 'ai', kind: 'int' },

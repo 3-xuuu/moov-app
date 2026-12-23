@@ -85,21 +85,51 @@ class CourseImportBuilder {
         tree.lockCourse(centerId, courseId);
         Function<String, UUID> frames = mediaRows == null ? null : frameResolver(draft.teachingLanguage(), mediaRows);
         for (CourseImports.ModuleImport module : draft.modules()) {
-            UUID moduleId = tree.insertModule(centerId, courseId, module.title());
-            for (CourseImports.LessonImport lesson : module.lessons()) {
-                try {
-                    lesson(centerId, courseId, moduleId, lesson, frames);
-                } catch (ApiException e) {
-                    // Lỗi của dịch vụ Studio chỉ nói "Bài thứ N" trong một bài học: thêm chương và bài học để biết lỗi nằm ở đâu trong khoá hàng trăm bài tập.
-                    throw new ApiException(e.status(), e.code(), "Chương \"" + module.title() + "\", bài học \"" + lesson.title() + "\": " + e.getMessage(), e.details());
-                }
-            }
+            lessons(centerId, courseId, tree.insertModule(centerId, courseId, module.title()), module, frames);
         }
         tree.touch(courseId);
         if (checkPublishRules) {
             publish.checkExamAndCapstoneRules(centerId, courseId);
         }
         return courseId;
+    }
+
+    private List<UUID> lessons(UUID centerId, UUID courseId, UUID moduleId, CourseImports.ModuleImport module, Function<String, UUID> frames) {
+        List<UUID> ids = new ArrayList<>();
+        for (CourseImports.LessonImport lesson : module.lessons()) {
+            try {
+                ids.add(lesson(centerId, courseId, moduleId, lesson, frames).lessonId());
+            } catch (ApiException e) {
+                // Lỗi của dịch vụ Studio chỉ nói "Bài thứ N" trong một bài học: thêm chương và bài học để biết lỗi nằm ở đâu trong khoá hàng trăm bài tập.
+                throw new ApiException(e.status(), e.code(), "Chương \"" + module.title() + "\", bài học \"" + lesson.title() + "\": " + e.getMessage(), e.details());
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * Thêm các chương vào khoá nháp đã có, hoặc (có {@code targetModule}) thêm bài học của chúng vào chương đó. Chương đích đã bị xoá thì thêm thành chương mới. Đề chứng chỉ vẫn nằm cuối khoá.
+     */
+    @Transactional
+    void append(UUID centerId, UUID courseId, UUID targetModule, List<CourseImports.ModuleImport> modules) {
+        tree.lockCourse(centerId, courseId);
+        boolean existing = targetModule != null && jdbc.sql("SELECT EXISTS (SELECT 1 FROM course_modules WHERE id = :id AND course_id = :course)")
+                .param("id", targetModule).param("course", courseId).query(Boolean.class).single();
+        for (CourseImports.ModuleImport module : modules) {
+            if (existing) {
+                List<UUID> added = lessons(centerId, courseId, targetModule, module, null);
+                // Bài kiểm tra cuối chương đang có vẫn ở cuối chương, trừ khi phần thêm mang bài kiểm tra riêng của nó (khi đó mỗi bài kiểm tra đứng sau đúng phần nó ôn).
+                if (module.lessons().stream().noneMatch(l -> "CHECKPOINT".equals(l.examRole()))) {
+                    tree.placeBeforeCheck(targetModule, added);
+                }
+                added.forEach(id -> tree.placeByCert(targetModule, id));
+            } else {
+                UUID added = tree.insertModule(centerId, courseId, module.title());
+                lessons(centerId, courseId, added, module, null);
+                tree.placeModuleByCert(courseId, added);
+            }
+        }
+        tree.touch(courseId);
     }
 
     /** Thêm MỘT bài học (cả đề) vào chương của khoá nháp đã có; cùng đường với {@link #build}. */

@@ -9,12 +9,14 @@ import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useShellCrumb } from '@/shared/ui/shellCrumb';
+import { subjectOf, type CourseSubject } from '@/shared/courseSubjects';
 import { SubjectPicker } from '../../SubjectPicker';
-import type { CourseSubject } from '@/shared/courseSubjects';
+import { useCourseTree } from '../courseTree';
 import { courseTypesFor, DEFAULT_SOURCE_MAX_FILES, defaultCourseTypesFor, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
 import { cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, MAX_LESSONS, sizeTotals, useCourseJob, useStartOutline } from './aiCourse';
 import { CourseJobPanel } from './CourseJobPanel';
-import { CourseSizeField, INITIAL_SIZE, parseSizes, type SizeDraft } from './CourseSizeField';
+import { CourseSizeField, INITIAL_SIZE, oneModuleSize, parseSizes, type SizeDraft } from './CourseSizeField';
 import { OutlineEditor } from './OutlineEditor';
 import { OutliningPanel } from './OutliningPanel';
 import { SourceFilesField } from './SourceFilesField';
@@ -38,8 +40,11 @@ type Phase = 'form' | 'outlining' | 'edit' | 'generating' | 'wrong';
  * 2. Giáo viên xem và sửa dàn bài (`OutlineEditor`) rồi bấm "Tạo bài tập" → job COURSE sinh từng bài tập.
  * 3. Tiến độ (`CourseJobPanel`), xong thì "Tạo khoá": khoá NHÁP mới, giáo viên sửa và xuất bản bằng Studio.
  * Form ở bước 1 luôn nằm trong trang (ẩn ở các bước sau) để lập dàn bài mới sau lỗi hay sau khi tạo xong không phải nhập lại.
+ *
+ * Có `courseId` là SOẠN TIẾP vào khoá đó (ví dụ khoá ba học kỳ soạn từng kỳ): cùng ba bước, nhưng chọn "thêm chương mới" hay "thêm bài vào một chương", môn và tên lấy theo khoá, và bước cuối
+ * thêm vào khoá thay vì tạo khoá mới.
  */
-export function AiCourseScreen() {
+export function AiCourseScreen({ courseId }: { courseId?: string }) {
   const t = useTranslations('centerAdmin.aiCourse');
   const tSrc = useTranslations('centerAdmin.aiGenerate.source');
   const tType = useTranslations('centerAdmin.activityType');
@@ -65,23 +70,32 @@ export function AiCourseScreen() {
   const [title, setTitle] = useState('');
   const [priorKnowledge, setPriorKnowledge] = useState('');
   const [minutes, setMinutes] = useState('');
-  const [subject, setSubject] = useState<CourseSubject>('GENERAL');
+  const [pickedSubject, setSubject] = useState<CourseSubject>('GENERAL');
   const [level, setLevel] = useState('');
   const [age, setAge] = useState('');
   const [language, setLanguage] = useState<ContentLanguage>('auto');
-  const [size, setSize] = useState<SizeDraft>(INITIAL_SIZE);
-  const [types, setTypes] = useState<Set<AiType>>(new Set(defaultCourseTypesFor('GENERAL')));
+  const [size, setSize] = useState<SizeDraft>(courseId ? { ...INITIAL_SIZE, modules: '1' } : INITIAL_SIZE);
+  // null: giáo viên chưa chọn, dùng các dạng mặc định của môn (soạn tiếp thì môn chỉ biết sau khi khoá tải xong).
+  const [pickedTypes, setTypes] = useState<Set<AiType> | null>(null);
+  const tree = useCourseTree(courseId ?? '', courseId != null);
+  useShellCrumb(tree.data?.title);
+  const [moduleId, setModuleId] = useState('');
+  const modules = tree.data?.modules ?? [];
+  // Chương đã chọn bị xoá giữa chừng thì về "thêm chương mới".
+  const targetModule = modules.find((module) => module.id === moduleId);
+  const subject = courseId ? subjectOf(tree.data?.subject) : pickedSubject;
+  const types = pickedTypes ?? new Set(defaultCourseTypesFor(subject));
   const subjectTypes = courseTypesFor(subject);
 
   // Đổi môn thì chọn lại các dạng theo môn (dạng của môn cũ không còn hợp lệ ở api).
   function pickSubject(next: CourseSubject) {
     setSubject(next);
-    setTypes(new Set(defaultCourseTypesFor(next)));
+    setTypes(null);
   }
 
   const data = job.data;
   // Job không phải của màn này (job dịch khoá) hay `?job=` hỏng (404): coi như chưa có job và báo một câu, form vẫn dùng được.
-  const wrong = jobId != null && ((job.isError && !data) || (data != null && data.kind === 'TRANSLATE'));
+  const wrong = jobId != null && ((job.isError && !data) || (data != null && (data.kind === 'TRANSLATE' || data.kind === 'EXAM' || (data.targetCourseId ?? undefined) !== courseId)));
   let phase: Phase;
   if (wrong) phase = 'wrong';
   else if (jobId == null) phase = 'form';
@@ -96,13 +110,13 @@ export function AiCourseScreen() {
   const outlineFailure = phase === 'form' && data?.kind === 'OUTLINE' && data.status === 'FAILED' ? (data.errorCode ?? 'FAILED') : null;
 
   const maxActivities = status.data?.courseMaxActivities ?? DEFAULT_COURSE_MAX_ACTIVITIES;
-  const sizes = parseSizes(size);
+  const sizes = parseSizes(targetModule ? oneModuleSize(size) : size);
   const totals = sizeTotals(sizes ?? []);
   const ageValue = age.trim() === '' ? null : /^\d{1,2}$/.test(age.trim()) && Number(age) >= 2 ? Number(age) : NaN;
   const minutesValue = minutes.trim() === '' ? null : /^\d{1,3}$/.test(minutes.trim()) && Number(minutes) >= MIN_LESSON_MINUTES && Number(minutes) <= MAX_LESSON_MINUTES ? Number(minutes) : NaN;
   const tooLarge = totals.lessons > MAX_LESSONS || totals.activities > maxActivities;
   const hasInput = files.length > 0 || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
-  const ready = sizes != null && !tooLarge && types.size > 0 && hasInput && !Number.isNaN(ageValue) && !Number.isNaN(minutesValue);
+  const ready = sizes != null && !tooLarge && types.size > 0 && hasInput && !Number.isNaN(ageValue) && !Number.isNaN(minutesValue) && (courseId == null || tree.data != null);
 
   // AI đang lập dàn bài thì không được rời trang (bước sinh bài do CourseJobPanel canh): hỏi lại, và rời thì dừng job.
   const leftEarly = useRef(false);
@@ -123,8 +137,8 @@ export function AiCourseScreen() {
   }
 
   function toggleType(type: AiType, on: boolean) {
-    setTypes((current) => {
-      const next = new Set(current);
+    setTypes(() => {
+      const next = new Set(types);
       if (on) next.add(type);
       else next.delete(type);
       return next;
@@ -150,6 +164,8 @@ export function AiCourseScreen() {
       files,
       sizes,
       types: subjectTypes.filter((type) => types.has(type)),
+      courseId,
+      moduleId: targetModule?.id,
     }).catch((error: unknown) => {
       setSubmitted(false);
       throw error;
@@ -176,15 +192,28 @@ export function AiCourseScreen() {
           {t('coursesCrumb')}
         </Link>
         <span aria-hidden="true">›</span>
-        <b className="font-semibold text-ink">{t('crumb')}</b>
+        {courseId ? (
+          <>
+            <Link href={`/admin/courses/${courseId}`} className="underline-offset-2 hover:underline">
+              {tree.data?.title}
+            </Link>
+            <span aria-hidden="true">›</span>
+          </>
+        ) : null}
+        <b className="font-semibold text-ink">{t(courseId ? 'append.crumb' : 'crumb')}</b>
       </nav>
-      <h1 className="mt-3 text-2xl font-semibold">{t('title')}</h1>
-      <p className="mt-1 max-w-[62ch] text-sm text-muted">{t('subtitle')}</p>
+      <h1 className="mt-3 text-2xl font-semibold">{t(courseId ? 'append.title' : 'title')}</h1>
+      <p className="mt-1 max-w-[62ch] text-sm text-muted">{t(courseId ? 'append.subtitle' : 'subtitle')}</p>
+      {courseId && tree.isError ? (
+        <div className="mt-3">
+          <Notice tone="error">{errorText(tree.error)}</Notice>
+        </div>
+      ) : null}
 
       <ol className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
         {(['source', 'outline', 'generate'] as const).map((name, index) => (
           <li key={name} aria-current={index === step ? 'step' : undefined} className={index === step ? 'font-semibold text-ink' : 'text-muted'}>
-            {t(`steps.${name}`)}
+            {t(courseId && name === 'generate' ? 'append.stepGenerate' : `steps.${name}`)}
           </li>
         ))}
       </ol>
@@ -211,7 +240,15 @@ export function AiCourseScreen() {
           />
         ) : null}
 
-        {phase === 'edit' && data?.outline ? <OutlineEditor key={data.id} jobId={data.id} outline={data.outline} maxActivities={maxActivities} /> : null}
+        {phase === 'edit' && data?.outline ? (
+          <OutlineEditor
+            key={data.id}
+            jobId={data.id}
+            outline={data.outline}
+            maxActivities={maxActivities}
+            copy={courseId ? { hideTitle: true, lockModuleTitle: data.targetModuleId != null, hint: t(data.targetModuleId ? 'append.hintLessons' : 'append.hintChapters'), once: t('append.once') } : undefined}
+          />
+        ) : null}
 
         {phase === 'generating' && data ? <CourseJobPanel job={data} onRestart={restart} restartLabel={t('newOutline')} /> : null}
 
@@ -235,12 +272,31 @@ export function AiCourseScreen() {
             <h2 id="aic-request" className="text-base font-semibold">
               {t('request.title')}
             </h2>
-            <TextField className="mt-3" label={t('request.courseTitle')} hint={t('request.courseTitleHint')} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} disabled={running} />
-            <TextField className="mt-4" label={t('request.topic')} hint={t('request.topicHint')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
-            <TextField className="mt-4" label={t('request.objective')} maxLength={1000} value={objective} onChange={(e) => setObjective(e.target.value)} disabled={running} />
-            <div className="mt-4">
-              <SubjectPicker value={subject} onChange={pickSubject} disabled={running} />
-            </div>
+            {courseId ? (
+              <>
+                <label htmlFor="aic-target" className="mb-2 mt-3 block text-sm font-medium">
+                  {t('append.target')}
+                </label>
+                <select id="aic-target" className={SELECT} value={targetModule?.id ?? ''} disabled={running} onChange={(e) => setModuleId(e.target.value)}>
+                  <option value="">{t('append.newChapters')}</option>
+                  {modules.map((module) => (
+                    <option key={module.id} value={module.id}>
+                      {t('append.intoChapter', { title: module.title ?? '' })}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1.5 text-xs text-muted">{t('append.targetHint')}</p>
+              </>
+            ) : (
+              <TextField className="mt-3" label={t('request.courseTitle')} hint={t('request.courseTitleHint')} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} disabled={running} />
+            )}
+            <TextField className="mt-4" label={t(courseId ? 'append.topic' : 'request.topic')} hint={t('request.topicHint')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
+            <TextField className="mt-4" label={t(courseId ? 'append.objective' : 'request.objective')} maxLength={1000} value={objective} onChange={(e) => setObjective(e.target.value)} disabled={running} />
+            {courseId ? null : (
+              <div className="mt-4">
+                <SubjectPicker value={subject} onChange={pickSubject} disabled={running} />
+              </div>
+            )}
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <TextField label={t('request.level')} maxLength={20} value={level} onChange={(e) => setLevel(e.target.value)} disabled={running} />
               <TextField
@@ -277,14 +333,14 @@ export function AiCourseScreen() {
                 {t('request.language')}
               </label>
               <select id="aic-language" className={SELECT} value={language} disabled={running} onChange={(e) => setLanguage(e.target.value as ContentLanguage)}>
-                <option value="auto">{t('request.languages.auto')}</option>
+                <option value="auto">{t(courseId ? 'append.languageAuto' : 'request.languages.auto')}</option>
                 <option value="en">{t('request.languages.en')}</option>
                 <option value="vi">{t('request.languages.vi')}</option>
               </select>
-              <p className="mt-1.5 text-xs text-muted">{t('request.languageHint')}</p>
+              <p className="mt-1.5 text-xs text-muted">{t(courseId ? 'append.languageHint' : 'request.languageHint')}</p>
             </div>
 
-            <CourseSizeField value={size} onChange={setSize} maxActivities={maxActivities} disabled={running} />
+            <CourseSizeField value={size} onChange={setSize} maxActivities={maxActivities} disabled={running} oneModule={targetModule != null} legend={courseId ? t('append.size') : undefined} />
 
             <fieldset className="mt-4">
               <legend className="mb-2 text-sm font-medium">{t('request.types')}</legend>

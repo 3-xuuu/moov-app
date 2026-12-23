@@ -27,6 +27,51 @@ class StudioJobStore {
     /** Lỗi thử lại không đổi được gì. */
     static final Set<String> PERMANENT = Set.of("ACTIVITY_TYPE_NOT_SUPPORTED", "INVALID_REQUEST", "NOT_CONFIGURED", "AI_OFF", "NO_CREDIT", "COURSE_OUTLINE_TOO_LARGE", "SOURCE_UNSUITABLE", "SOURCE_NO_CONTENT");
 
+    /** Số lần giáo viên sinh lại được MỘT bài lỗi: không tốn lượt nên phải có trần (mỗi lần là một lời gọi AI do Moov trả); 0 là tắt. */
+    static final String ITEM_RETRIES_SETTING = "ai.studio_item_retries";
+    /**
+     * Trong {@code result}: {@code attempts} lúc bấm soạn lại. {@code attempts} KHÔNG về 0 vì nó là khoá của lần nhận ({@link #save}): về 0 thì worker cũ còn đang chờ AI ghi đè được lượt mới.
+     * Số lần thử của lượt đang chạy là {@code attempts} trừ mốc này.
+     */
+    static final String ATTEMPT_BASE = "attemptBase";
+    /**
+     * Có trong {@code result} khi job đã xong được chạy lại cho các bài lỗi (giá trị là giờ bấm). Lượt đó hỏng hay bị dừng thì job về lại DONE với các bài đã xong, không thành FAILED:
+     * các bài đó đã trả tiền và giáo viên đã thấy.
+     */
+    static final String RETRYING = "retrying";
+    /** Trạng thái cuối của một job bị bỏ dở; dùng chung cho mọi câu UPDATE kết thúc job. */
+    static final String ABANDONED_SET = """
+            status = CASE WHEN jsonb_exists(result, 'retrying') THEN 'DONE' ELSE 'FAILED' END,
+            source_text = CASE WHEN jsonb_exists(result, 'retrying') THEN source_text END,
+            result = result - 'retrying', locked_until = NULL, finished_at = now()""";
+
+    /**
+     * Bài {@code item} của job đã xong còn sinh lại được không: chưa xong, còn lượt, job chưa áp dụng, và chữ nguồn (nếu job có) chưa bị {@code AiMaintenance} xoá. Job tạo trước khi có tính năng này
+     * không ghi {@code params.sourced} nên không biết đã mất nguồn hay chưa: không sinh lại.
+     */
+    static boolean retryable(String status, JsonNode params, JsonNode result, boolean hasSource, JsonNode item, int maxRetries) {
+        return "DONE".equals(status) && !result.hasNonNull("applied") && params.path("sourced").isBoolean() && (hasSource || !params.path("sourced").asBoolean())
+                && !"DONE".equals(item.path("status").asText()) && item.path("retries").asInt(0) < maxRetries;
+    }
+
+    /** Mã lỗi hiển thị của một bài trong job đã xong; bài còn PENDING là lượt sinh lại bị dừng trước khi tới nó. */
+    static String shownError(JsonNode item) {
+        return "PENDING".equals(item.path("status").asText()) ? "RETRY_STOPPED" : item.path("errorCode").asText("FAILED");
+    }
+
+    /** Giờ bắt đầu lượt đang chạy: giờ bấm sinh lại, không thì giờ tạo job (đồng hồ "đã chạy" của web tính từ đây). */
+    static java.time.Instant startedAt(JsonNode result, java.sql.Timestamp created) {
+        return result.path(RETRYING).isTextual() ? java.time.Instant.parse(result.path(RETRYING).asText()) : created.toInstant();
+    }
+
+    /**
+     * Tính MỘT lần soạn lại, ghi xuống TRƯỚC khi gọi AI: dừng rồi bấm lại không được gọi AI miễn phí mãi, còn bài chưa tới lượt thì không mất lượt.
+     */
+    void countRetry(Claimed job, ObjectNode result, ObjectNode item) {
+        item.put("retries", item.path("retries").asInt(0) + 1);
+        save(job, result);
+    }
+
     record Claimed(UUID id, String kind, UUID centerId, UUID requestedBy, String params, String source, String result, int attempts) {
     }
 
@@ -74,14 +119,19 @@ class StudioJobStore {
 
     /** Lần thứ n lỗi thì chờ 2^n phút rồi thử lại; quá {@link #MAX_ATTEMPTS} lần (hoặc lỗi không thử lại được) thì FAILED. Giữ nguyên tiến độ từng bài. */
     void retryOrFail(Claimed job, String errorCode, String detail, boolean permanent) {
-        boolean giveUp = permanent || job.attempts() >= MAX_ATTEMPTS;
-        jdbc.sql("""
-                        UPDATE ai_studio_jobs
-                           SET status = :status, locked_until = NULL, last_error = :detail, error_code = :code, next_attempt_at = now() + make_interval(mins => :wait),
-                               source_text = CASE WHEN :giveUp THEN NULL ELSE source_text END, finished_at = CASE WHEN :giveUp THEN now() END
-                         WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts""")
-                .param("status", giveUp ? "FAILED" : "PENDING").param("detail", detail.length() > 500 ? detail.substring(0, 500) : detail).param("code", giveUp ? errorCode : null)
-                .param("wait", 1 << job.attempts()).param("giveUp", giveUp).param("id", job.id()).param("attempts", job.attempts()).update();
+        String shortDetail = detail.length() > 500 ? detail.substring(0, 500) : detail;
+        int tries = job.attempts() - (job.result() == null ? 0 : parse(job.result()).path(ATTEMPT_BASE).asInt(0));
+        if (!permanent && tries < MAX_ATTEMPTS) {
+            jdbc.sql("""
+                            UPDATE ai_studio_jobs
+                               SET status = 'PENDING', locked_until = NULL, last_error = :detail, error_code = NULL, next_attempt_at = now() + make_interval(mins => :wait)
+                             WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts""")
+                    .param("detail", shortDetail).param("wait", 1 << tries).param("id", job.id()).param("attempts", job.attempts()).update();
+            return;
+        }
+        jdbc.sql("UPDATE ai_studio_jobs SET last_error = :detail, error_code = CASE WHEN jsonb_exists(result, 'retrying') THEN NULL ELSE :code END, " + ABANDONED_SET
+                        + " WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts")
+                .param("detail", shortDetail).param("code", errorCode).param("id", job.id()).param("attempts", job.attempts()).update();
     }
 
     /**
@@ -105,8 +155,9 @@ class StudioJobStore {
     void failPoisonJobs() {
         jdbc.sql("""
                         UPDATE ai_studio_jobs
-                           SET status = 'FAILED', error_code = 'FAILED', last_error = 'WorkerStopped', source_text = NULL, locked_until = NULL, finished_at = now()
-                         WHERE status = 'RUNNING' AND locked_until < now() AND attempts >= :max""")
+                           SET error_code = CASE WHEN jsonb_exists(result, 'retrying') THEN NULL ELSE 'FAILED' END, last_error = 'WorkerStopped', """ + ABANDONED_SET + """
+
+                         WHERE status = 'RUNNING' AND locked_until < now() AND attempts - coalesce((result->>'attemptBase')::int, 0) >= :max""")
                 .param("max", MAX_ATTEMPTS).update();
     }
 

@@ -9,7 +9,7 @@ import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
-import { cancelAiJob, useApplyCourse, useCancelJob, type CourseJob, type JobItem } from './aiCourse';
+import { cancelAiJob, useApplyCourse, useCancelJob, useRetryJob, type CourseJob, type JobItem } from './aiCourse';
 import { clock, Spinner, useElapsed, useEtaSeconds } from './aiWait';
 
 const TONE = { PENDING: 'neutral', DONE: 'positive', KEPT: 'accent', FAILED: 'negative' } as const;
@@ -27,7 +27,10 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
   const errorText = useErrorMessage();
   const router = useRouter();
   const apply = useApplyCourse(job.id);
-  const kind = job.kind === 'TRANSLATE' ? 'TRANSLATE' : job.kind === 'EXAM' ? 'EXAM' : 'COURSE';
+  const kind = job.kind === 'TRANSLATE' ? 'TRANSLATE' : job.kind === 'EXAM' ? 'EXAM' : job.targetCourseId ? 'APPEND' : 'COURSE';
+  const retry = useRetryJob(job.id);
+  const canRetry = job.status === 'DONE' && !job.courseId;
+  const retryable = canRetry ? job.items.filter((item) => item.retryable).length : 0;
   // Đề AI tạo mở thẳng ở màn soạn đề; các loại khác mở khoá (hay nơi `openHref` chỉ).
   const examHref = (courseId: string, lessonId: string | null | undefined) => (lessonId ? `/admin/courses/${courseId}/exams/${lessonId}` : `/admin/courses/${courseId}`);
   const running = job.status === 'PENDING' || job.status === 'RUNNING';
@@ -59,6 +62,11 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
         {item.errorCode ? <span className="mt-0.5 block text-xs text-negative">{tJob.has(item.errorCode) ? tJob(item.errorCode) : tJob('FAILED')}</span> : null}
       </span>
       <span className="flex flex-none items-center gap-2">
+        {canRetry && item.retryable ? (
+          <Button variant="ghost" aria-label={t('retryItem', { title: item.title })} disabled={retry.isPending || apply.isPending} onClick={() => retry.mutate([item.index])}>
+            {t('retry')}
+          </Button>
+        ) : null}
         {running && item.index === firstPending ? <Spinner size="sm" /> : null}
         <StatusPill tone={TONE[item.status]}>{t(item.status === 'DONE' ? `item.DONE.${kind}` : `item.${item.status}`)}</StatusPill>
       </span>
@@ -99,6 +107,15 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
             {job.courseId ? t(`applied.${kind}`) : t(`done.${kind}`, { done: job.done, total: job.total })}
             {job.failed > 0 ? <span className="mt-1 block">{t(`someFailed.${kind}`, { n: job.failed })}</span> : null}
           </Notice>
+          {retryable > 0 ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button pending={retry.isPending} disabled={apply.isPending} onClick={() => retry.mutate(undefined)}>
+                {t('retryAll', { n: retryable })}
+              </Button>
+              <span className="text-xs text-muted">{t('retryHint')}</span>
+            </div>
+          ) : null}
+          {retry.isError ? <Notice tone="error">{errorText(retry.error)}</Notice> : null}
           {kind === 'TRANSLATE' && kept > 0 ? <Notice tone="info">{t('kept', { n: kept })}</Notice> : null}
           {kind === 'TRANSLATE' && job.titles > 0 ? (
             <Notice tone={job.titlesDone < job.titles ? 'warning' : 'info'}>
@@ -143,12 +160,12 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
       <div className="flex flex-wrap items-center gap-3">
         {job.status === 'DONE' && job.courseId ? (
           <Link href={openHref ?? (kind === 'EXAM' ? examHref(job.courseId, job.lessonId) : `/admin/courses/${job.courseId}`)} className={`inline-flex h-10 items-center justify-center rounded-[var(--radius-control)] px-4 text-sm font-medium ${SECONDARY_BUTTON}`}>
-            {t('open')}
+            {t(kind === 'APPEND' ? 'openAppended' : 'open')}
           </Link>
         ) : null}
         {job.status === 'DONE' && !job.courseId ? (
-          <Button variant="primary" pending={apply.isPending} onClick={() => void create().catch(() => undefined)}>
-            {apply.isPending ? t('applying') : t(`apply.${kind}`)}
+          <Button variant="primary" pending={apply.isPending} disabled={retry.isPending} onClick={() => void create().catch(() => undefined)}>
+            {apply.isPending ? t(kind === 'APPEND' ? 'appending' : 'applying') : t(`apply.${kind}`)}
           </Button>
         ) : null}
         {(failure || job.status === 'DONE') && onRestart && !job.courseId ? (

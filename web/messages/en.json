@@ -162,7 +162,7 @@
     "FILE_INVALID": "The file could not be read (damaged, password-protected or over 30MB).",
     "FILE_TYPE_UNSUPPORTED": "This file type cannot be read. Use PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML. For images and old Word or PowerPoint, save again as PDF or DOCX.",
     "CHAPTER_NO_TEXT": "This chapter has no text to ask about (only images, video...). Untick it.",
-    "OUTLINE_NOTES_TOO_LONG": "The extra instructions, course name and prior knowledge exceed 2000 characters together. Please shorten them.",
+    "OUTLINE_NOTES_TOO_LONG": "The extra instructions, course name and prior knowledge exceed {max} characters together. Please shorten them.",
     "OUTLINE_TOO_LARGE": "The outline is too large. One run covers at most 60 lessons and the current activity limit. Reduce it and try again.",
     "OUTLINE_INVALID": "The outline is not valid: each chapter needs at least one lesson, no title or topic can be empty, and it needs at least one activity.",
     "OUTLINE_USED": "This outline was already used to create activities. Create a new outline.",
@@ -369,7 +369,10 @@
     "GRADE_BELOW_PASS": "The score is too low to approve. Return it with a comment instead.",
     "CERTIFICATE_REQUEST_NOT_FOUND": "Certificate request not found.",
     "CERTIFICATE_REQUEST_DECIDED": "This request has already been handled.",
-    "CERTIFICATE_REQUEST_CHANGED": "The parent just changed the name. Check it and approve again."
+    "CERTIFICATE_REQUEST_CHANGED": "The parent just changed the name. Check it and approve again.",
+    "COURSE_ARCHIVED": "This course is archived: restore it before editing.",
+    "COURSE_ACTIVITY_LIMIT": "The course has no room for that many activities. Reduce the size.",
+    "RETRY_NOT_AVAILABLE": "These can no longer be rewritten: no retries left, already applied, or the source material was deleted."
   },
   "platform": {
     "title": "Moov App",
@@ -3991,6 +3994,7 @@
           "public_requests_per_hour": "Diamond pay-page views per IP per hour",
           "studio_course_jobs_per_day": "AI whole-course or translation jobs per center per day",
           "studio_course_max_activities": "Max activities AI generates per course job",
+          "studio_item_retries": "Times one failed AI activity can be rewritten",
           "studio_job_keep_days": "Days to keep Studio AI jobs",
           "studio_source_max_chars": "Max source length given to AI generation",
           "studio_source_refunds_per_day": "Failed sources refunded per center per day",
@@ -5296,7 +5300,8 @@
         "save": "Save introduction",
         "saved": "Course introduction saved.",
         "badPlaceholder": "Placeholder {name} is not valid. Use only the placeholders listed above."
-      }
+      },
+      "aiAppend": "Add with AI"
     },
     "media": {
       "title": "Media library",
@@ -6344,7 +6349,9 @@
         "editDone": "Done",
         "titleLabel": "Activity title",
         "regenerate": "Regenerate",
-        "confirmRegenerate": "Regenerating discards your edited titles and selection and uses another of today's AI runs. Continue?"
+        "confirmRegenerate": "Regenerating discards your edited titles and selection and uses another of today's AI runs. Continue?",
+        "retryFailed": "Rewrite {n} failed",
+        "retryHint": "No extra run is used. Each activity can only be rewritten a few times."
       },
       "jobError": {
         "FAILED": "AI could not create the activities. Try again later, or add more source text.",
@@ -6358,7 +6365,8 @@
         "COURSE_OUTLINE_TOO_LARGE": "The requested outline is too large. Reduce the chapters, lessons or activities and try again.",
         "SOURCE_UNSUITABLE": "This source is not suitable for activities (violent or inappropriate for learners). Use a different source.",
         "SOURCE_NO_CONTENT": "The source has too little content for the AI to write activities. Paste more text or use another source.",
-        "CANCELLED": "Stopped. The result of this run is not kept; you can start again."
+        "CANCELLED": "Stopped. The result of this run is not kept; you can start again.",
+        "RETRY_STOPPED": "Stopped before this activity was rewritten."
       },
       "coursesCrumb": "Courses & Studio",
       "backToCourses": "Back to courses"
@@ -6495,30 +6503,35 @@
         "running": {
           "COURSE": "The AI is writing activities: {done}/{total}",
           "TRANSLATE": "The AI is translating: {done}/{total} activities",
-          "EXAM": "AI is writing the question bank: {done}/{total}"
+          "EXAM": "AI is writing the question bank: {done}/{total}",
+          "APPEND": "The AI is writing activities: {done}/{total}"
         },
         "done": {
           "COURSE": "The AI wrote {done}/{total} activities. The course is not created until you press \"Create course\".",
           "TRANSLATE": "The AI processed {done}/{total} activities. The translation is not added until you press \"Apply translation\".",
-          "EXAM": "AI wrote {done}/{total} questions. The exam is not created until you press \"Create exam\"."
+          "EXAM": "AI wrote {done}/{total} questions. The exam is not created until you press \"Create exam\".",
+          "APPEND": "The AI wrote {done}/{total} activities. The course does not change until you press \"Add to course\"."
         },
         "someFailed": {
-          "COURSE": "The AI could not write {n} activities. The course is still created, without them; add them again in Studio.",
+          "COURSE": "The AI could not write {n} activities, so they are left out of the course.",
           "TRANSLATE": "{n} activities the AI could not translate. They have no translation yet (students see the original text): translate them by hand on the translation screen.",
-          "EXAM": "{n} questions could not be written or repeated another one. The exam is still created with the rest; the draw rules shrink to the questions each group has."
+          "EXAM": "{n} questions could not be written or repeated another one. The exam is still created with the rest; the draw rules shrink to the questions each group has.",
+          "APPEND": "The AI could not write {n} activities, so they are left out of the course."
         },
         "kept": "{n} activities are of a type the AI cannot translate yet (Robot coding, text coding): no translation yet, students see the original text.",
         "applied": {
           "COURSE": "The draft course has been created.",
           "TRANSLATE": "The translation has been added to the course.",
-          "EXAM": "The draft exam has been created."
+          "EXAM": "The draft exam has been created.",
+          "APPEND": "Added to the course."
         },
         "item": {
           "PENDING": "Waiting",
           "DONE": {
             "COURSE": "Written",
             "TRANSLATE": "Translated",
-            "EXAM": "Written"
+            "EXAM": "Written",
+            "APPEND": "Written"
           },
           "KEPT": "Kept as is",
           "FAILED": "Failed"
@@ -6526,18 +6539,44 @@
         "apply": {
           "COURSE": "Create course",
           "TRANSLATE": "Apply translation",
-          "EXAM": "Create exam"
+          "EXAM": "Create exam",
+          "APPEND": "Add to course"
         },
         "applying": "Creating the course…",
         "open": "Open the created course",
         "applyHint": {
           "COURSE": "The new course is a draft: edit and publish it in Studio.",
           "TRANSLATE": "The translation is added to this course; you edit it on the translation screen, then publish.",
-          "EXAM": "The new exam is a draft in the module you chose: review it, adjust the rules, then publish."
+          "EXAM": "The new exam is a draft in the module you chose: review it, adjust the rules, then publish.",
+          "APPEND": "The new content is in the draft: review it, then publish in Studio."
         },
         "stop": "Stop",
         "titles": "Course, chapter and lesson titles: the AI translated {done}/{total}.",
-        "titlesMissing": "Titles the AI could not translate stay empty (students see the original): enter them by hand on the translation screen."
+        "titlesMissing": "Titles the AI could not translate stay empty (students see the original): enter them by hand on the translation screen.",
+        "retry": "Rewrite",
+        "retryItem": "Rewrite activity {title}",
+        "retryAll": "Rewrite {n} failed",
+        "retryHint": "No extra run is used. Each activity can only be rewritten a few times.",
+        "appending": "Adding to the course…",
+        "openAppended": "Open the course"
+      },
+      "append": {
+        "crumb": "Add with AI",
+        "title": "Add to this course with AI",
+        "subtitle": "Build part by part: add new chapters (for example term 2) or add lessons to a chapter. The AI knows what the course already has so it does not repeat it, and existing content stays untouched.",
+        "target": "Add to",
+        "newChapters": "New chapters at the end of the course",
+        "intoChapter": "Lessons in: {title}",
+        "targetHint": "Subject and language follow the course.",
+        "stepGenerate": "3. Write activities and add to the course",
+        "hintChapters": "Edit the new chapters before the AI writes the activities. They are added at the end of the course.",
+        "hintLessons": "Edit the new lessons before the AI writes the activities. They are added to the chosen chapter (its name stays).",
+        "once": "Each outline can generate activities once. The course does not change until you press \"Add to course\" in the next step.",
+        "topic": "Topic of this part",
+        "objective": "Goal of this part (optional)",
+        "size": "Size of this part",
+        "languageAuto": "The course's language",
+        "languageHint": "Automatic: the course's teaching language."
       }
     },
     "aiTranslate": {

@@ -65,7 +65,7 @@ class CourseJobRunner {
         List<String> types = new ArrayList<>();
         p.path("activityTypes").forEach(t -> types.add(t.asText()));
         AiGateway.OutlineInput input = new AiGateway.OutlineInput(text(p, "subject"), text(p, "level"), p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null,
-                p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"), text(p, "topic"), text(p, "objective"), job.source(), text(p, "instructions"),
+                p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"), text(p, "topic"), text(p, "objective"), job.source(), outlineInstructions(p),
                 sizes(p), types);
         AiGateway.GeneratedOutline generated;
         try {
@@ -82,6 +82,10 @@ class CourseJobRunner {
             if (text(p, "courseTitle") != null) {
                 raw.put("title", text(p, "courseTitle"));
             }
+            // Soạn thêm vào một chương có sẵn: các bài học đi vào chương đó nên dàn bài mang đúng tên của nó.
+            if (p.path("target").path("moduleTitle").isTextual() && raw.path("modules").path(0) instanceof ObjectNode module) {
+                module.put("title", p.path("target").path("moduleTitle").asText());
+            }
             outline = CourseOutlines.normalize(json, raw, Set.copyOf(types), input.activities());
         } catch (CourseOutlines.Invalid e) {
             // Dàn bài AI sai luật (thiếu bài, loại lạ): thử lại có thể ra bản khác, không phải lỗi vĩnh viễn.
@@ -90,6 +94,13 @@ class CourseJobRunner {
         }
         result.set("outline", outline);
         store.finish(job, result, "DONE", null, true);
+    }
+
+    /** Soạn tiếp vào khoá đã có: danh sách chương, bài học đã có đứng trước lời dặn, chỉ ở bước lập dàn bài (từng bài tập đã có chủ đề riêng nên không cần). */
+    private static String outlineInstructions(JsonNode p) {
+        String existing = text(p, "existing");
+        String notes = text(p, "instructions");
+        return existing == null ? notes : notes == null ? existing : existing + "\n" + notes;
     }
 
     /** Quy mô từng chương của job dàn bài; job tạo trước khi có quy mô từng chương chỉ có ba số đều. */
@@ -116,10 +127,15 @@ class CourseJobRunner {
         boolean permanent = true;
         String lastCode = "FAILED";
         ArrayNode items = (ArrayNode) result.path("items");
+        boolean retrying = result.has(StudioJobStore.RETRYING);
         for (JsonNode node : items) {
             ObjectNode item = (ObjectNode) node;
             if ("DONE".equals(item.path("status").asText())) {
                 done++;
+                continue;
+            }
+            if (retrying && "FAILED".equals(item.path("status").asText())) {
+                // Lượt sinh lại chỉ làm các bài giáo viên chọn (đang PENDING).
                 continue;
             }
             int lessonIndex = item.path("lesson").asInt();
@@ -149,6 +165,9 @@ class CourseJobRunner {
             AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), examLesson ? "EXAM" : "STANDARD", text(p, "subject"), text(p, "level"),
                     p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
                     item.path("topic").asText(), text(lesson, "objective"), part, instructions, null, null, examLesson ? "MEDIUM" : null, examLesson ? avoid(items, lessonIndex) : null);
+            if (retrying) {
+                store.countRetry(job, result, item);
+            }
             String error = null;
             AiGateway.GeneratedActivity activity = null;
             String detail = null;
@@ -182,7 +201,9 @@ class CourseJobRunner {
             store.save(job, result);
         }
         if (done > 0) {
-            store.finish(job, result, "DONE", null, false);
+            result.remove(StudioJobStore.RETRYING);
+            // Còn bài lỗi thì giữ chữ nguồn cho lần sinh lại; AiMaintenance hay lúc áp dụng sẽ xoá.
+            store.finish(job, result, "DONE", null, done < items.size());
         } else {
             store.retryOrFail(job, lastCode, lastCode, permanent);
         }

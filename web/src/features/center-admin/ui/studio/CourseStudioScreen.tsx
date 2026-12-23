@@ -165,6 +165,11 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
             run={run}
           />
         ) : null}
+        {ai.data?.available ? (
+          <Link href={`/admin/courses/${courseId}/ai`} className={`inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${SECONDARY_BUTTON}`}>
+            {t('aiAppend')}
+          </Link>
+        ) : null}
         {ai.data?.available && modules.length > 0 ? (
           <Link href={`/admin/courses/${courseId}/ai-exam`} className={`inline-flex h-10 items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-accent ${SECONDARY_BUTTON}`}>
             {t('aiExam')}

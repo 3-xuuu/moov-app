@@ -54,8 +54,19 @@ public class CourseBuilder {
      */
     @Transactional
     public UUID build(UUID centerId, UUID staffId, StudioDrafts.CourseDraft draft) {
+        return importer.build(centerId, staffId, new CourseImports.Draft(null, draft.title(), draft.description(), draft.teachingLanguage(), draft.subject(), draft.levels(), draft.world(),
+                imports(draft.modules()), List.of(), java.util.Map.of()), null, false);
+    }
+
+    /** Thêm chương (hay bài học vào chương {@code moduleId}) vào khoá nháp đã có; xem {@link StudioDrafts#appendModules}. */
+    @Transactional
+    public void append(UUID centerId, UUID courseId, UUID moduleId, List<StudioDrafts.ModuleDraft> modules) {
+        importer.append(centerId, courseId, moduleId, imports(modules));
+    }
+
+    private static List<CourseImports.ModuleImport> imports(List<StudioDrafts.ModuleDraft> drafts) {
         List<CourseImports.ModuleImport> modules = new ArrayList<>();
-        for (StudioDrafts.ModuleDraft module : draft.modules()) {
+        for (StudioDrafts.ModuleDraft module : drafts) {
             List<CourseImports.LessonImport> lessons = new ArrayList<>();
             for (StudioDrafts.LessonDraft lesson : module.lessons()) {
                 List<CourseImports.ActivityImport> items = new ArrayList<>();
@@ -65,7 +76,6 @@ public class CourseBuilder {
             }
             modules.add(new CourseImports.ModuleImport(module.title(), lessons));
         }
-        return importer.build(centerId, staffId, new CourseImports.Draft(null, draft.title(), draft.description(), draft.teachingLanguage(), draft.subject(), draft.levels(), draft.world(),
-                modules, List.of(), java.util.Map.of()), null, false);
+        return modules;
     }
 }

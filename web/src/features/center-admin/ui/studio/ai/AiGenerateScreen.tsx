@@ -13,8 +13,8 @@ import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { findLesson, useCourseTree } from '../courseTree';
 import { subjectOf } from '@/shared/courseSubjects';
-import { cancelAiJob } from './aiCourse';
-import { aiTypesFor, FILE_ACCEPT, type ContentLanguage, isSupportedFile, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
+import { cancelAiJob, useRetryJob } from './aiCourse';
+import { aiTypesFor, FILE_ACCEPT, type ContentLanguage, isSupportedFile, markJobSaved, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
 
 // Mã khoá, bài học đọc từ URL đi thẳng vào đường dẫn api: chỉ nhận dạng uuid, để `?course=../x` không đổi được đích của lệnh gọi.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -68,6 +68,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const [titles, setTitles] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState<number | null>(null);
   useShellCrumb(tree.data?.title);
+  const retry = useRetryJob(jobId);
 
   // Khoá theo cả mã job: bấm Back về job cũ thì không dính tiêu đề đã sửa của job mới.
   const titleKey = (index: number) => `${jobId ?? ''}:${index}`;
@@ -170,6 +171,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
 
   async function saveChosen(picked: AiDraft[]) {
     await save.mutateAsync(picked);
+    if (jobId) await markJobSaved(jobId);
     // Bỏ `?job=` khỏi lịch sử trước khi đi: bấm Back mà còn job thì bản nháp đã lưu hiện lại và lưu lần nữa sẽ nhân đôi bài.
     router.replace(pathname, { scroll: false });
     router.push(back);
@@ -388,6 +390,19 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
               {job.data && job.data.failed.length > 0 ? (
                 <div className="mt-3">
                   <Notice tone="warning">{t('review.someFailed', { n: job.data.failed.length })}</Notice>
+                  {job.data.failed.some((failed) => failed.retryable) ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <Button pending={retry.isPending} disabled={running || save.isPending} onClick={() => retry.mutate(undefined)}>
+                        {t('review.retryFailed', { n: job.data.failed.filter((failed) => failed.retryable).length })}
+                      </Button>
+                      <span className="text-xs text-muted">{t('review.retryHint')}</span>
+                    </div>
+                  ) : null}
+                  {retry.isError ? (
+                    <div className="mt-2">
+                      <Notice tone="error">{errorText(retry.error)}</Notice>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
               <ul className="mt-3 flex flex-col divide-y divide-control rounded-[var(--radius-card)] border border-control bg-surface">
@@ -449,7 +464,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                 </div>
               ) : null}
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                <Button variant="primary" pending={save.isPending} disabled={chosen.length === 0} onClick={() => void saveChosen(chosen).catch(() => undefined)}>
+                <Button variant="primary" pending={save.isPending} disabled={chosen.length === 0 || retry.isPending} onClick={() => void saveChosen(chosen).catch(() => undefined)}>
                   {t('review.save', { n: chosen.length })}
                 </Button>
                 <Button

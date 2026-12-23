@@ -2996,6 +2996,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/ai/jobs/{jobId}/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["saved"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ai/jobs/{jobId}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ai/jobs/{jobId}/cancel": {
         parameters: {
             query?: never;
@@ -8361,6 +8393,10 @@ export interface components {
             finishedAt?: string;
             /** Format: uuid */
             lessonId?: string;
+            /** Format: uuid */
+            targetCourseId?: string;
+            /** Format: uuid */
+            targetModuleId?: string;
         };
         VoiceOrderRequest: {
             /** Format: uuid */
@@ -8368,6 +8404,9 @@ export interface components {
             /** Format: int32 */
             credits: number;
             renew?: boolean;
+        };
+        RetryRequest: {
+            items?: number[];
         };
         Draft: {
             /** Format: int32 */
@@ -8384,6 +8423,7 @@ export interface components {
             index?: number;
             type?: string;
             errorCode?: string;
+            retryable?: boolean;
         };
         Job: {
             /** Format: uuid */
@@ -8501,6 +8541,10 @@ export interface components {
             priorKnowledge?: string;
             /** Format: int32 */
             lessonMinutes?: number;
+            /** Format: uuid */
+            courseId?: string;
+            /** Format: uuid */
+            moduleId?: string;
         };
         FromTemplateRequest: {
             /** Format: uuid */
@@ -16823,6 +16867,50 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["VoiceStatus"];
                 };
+            };
+        };
+    };
+    saved: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                jobId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

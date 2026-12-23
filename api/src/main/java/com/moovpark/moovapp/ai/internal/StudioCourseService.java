@@ -49,10 +49,12 @@ class StudioCourseService {
      * @param modules, lessonsPerModule, activitiesPerLesson quy mô đều cho mọi chương (cả ba, khi không có {@code moduleSizes})
      * @param moduleSizes quy mô từng chương theo thứ tự; có thì dùng thay ba trường trên ({@code modules}, nếu có, phải bằng số mục)
      * @param activityTypes null hay rỗng là năm dạng cũ (MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD)
+     * @param courseId có thì soạn TIẾP vào khoá này (môn, tên khoá lấy từ khoá; ngôn ngữ và cấp độ cũng vậy khi bỏ trống), null là tạo khoá mới
+     * @param moduleId chỉ cùng {@code courseId}: thêm bài học vào chương này (khi đó đúng một chương trong quy mô), null là thêm chương mới
      */
     record OutlineCommand(String subject, String level, Integer learnerAge, String instructionLanguage, String contentLanguage, String topic, String objective, String instructions,
                           String sourceText, String sourceUrl, List<StudioJobService.SourceFile> files, Integer modules, Integer lessonsPerModule, Integer activitiesPerLesson,
-                          List<AiGateway.ModuleSize> moduleSizes, List<String> activityTypes, String title, String priorKnowledge, Integer lessonMinutes) {
+                          List<AiGateway.ModuleSize> moduleSizes, List<String> activityTypes, String title, String priorKnowledge, Integer lessonMinutes, UUID courseId, UUID moduleId) {
 
         /** Quy mô từng chương, đã gộp hai cách gửi. */
         List<AiGateway.ModuleSize> sizes() {
@@ -81,8 +83,8 @@ class StudioCourseService {
                        List<String> activityTypes, int minutes, StudioDrafts.ExamRulesDraft rules, List<UUID> moduleIds, boolean certificate) {
     }
 
-    /** Một bài tập của job cả khoá, KHÔNG kèm nội dung (xem ở khoá đã tạo): {@code module}, {@code lesson} là số thứ tự (từ 0) trong {@code structure}. */
-    record Item(int index, int module, int lesson, String type, String title, String status, String errorCode) {
+    /** Một bài tập của job cả khoá, KHÔNG kèm nội dung (xem ở khoá đã tạo): {@code module}, {@code lesson} là số thứ tự (từ 0) trong {@code structure}; {@code retryable}: bài lỗi còn sinh lại được ({@link StudioJobService#retry}). */
+    record Item(int index, int module, int lesson, String type, String title, String status, String errorCode, boolean retryable) {
     }
 
     /**
@@ -94,9 +96,10 @@ class StudioCourseService {
      * @param titles, titlesDone chỉ job dịch: số ô tên (tên khoá, mô tả, chương, bài học) cần dịch và số ô AI đã dịch
      * @param errorCode chỉ khi FAILED
      * @param lessonId chỉ job EXAM đã áp dụng: bài học đề vừa tạo (cùng {@code courseId} là khoá đích)
+     * @param targetCourseId chỉ OUTLINE và COURSE soạn tiếp vào khoá đã có: khoá đó; @param targetModuleId chương nhận bài học, null là thêm chương mới
      */
     record CourseJob(UUID id, String kind, String status, JsonNode outline, JsonNode structure, int total, int done, int failed, List<Item> items, UUID sourceCourseId, String targetLanguage,
-                     int titles, int titlesDone, UUID courseId, String errorCode, Instant createdAt, Instant finishedAt, UUID lessonId) {
+                     int titles, int titlesDone, UUID courseId, String errorCode, Instant createdAt, Instant finishedAt, UUID lessonId, UUID targetCourseId, UUID targetModuleId) {
     }
 
     /**
@@ -174,16 +177,26 @@ class StudioCourseService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "OUTLINE_TOO_LARGE", "Một lần tạo khoá tối đa " + CourseOutlines.MAX_LESSONS + " bài học và " + max + " bài tập (đang yêu cầu " + lessons
                     + " bài học, " + activities + " bài tập).");
         }
-        String courseSubject = CourseSubjects.of(c.subject());
+        StudioDrafts.CourseFrame frame = c.courseId() == null ? null : drafts.frame(centerId, c.courseId());
+        if (frame == null && c.moduleId() != null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Chọn chương thì phải chọn khoá.");
+        }
+        StudioDrafts.FrameModule module = frame == null ? null : requireRoom(frame, c.moduleId(), sizes.stream().map(AiGateway.ModuleSize::lessons).toList(), activities);
+        String courseSubject = CourseSubjects.of(frame == null ? c.subject() : frame.subject());
         List<String> types = types(c.activityTypes(), courseSubject);
         if (StudioJobService.isBlank(c.topic()) && StudioJobService.isBlank(c.instructions()) && StudioJobService.isBlank(c.sourceText()) && StudioJobService.isBlank(c.sourceUrl()) && c.files().isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file).");
         }
-        String title = StudioJobService.trimToNull(c.title(), 200);
-        String notes = outlineNotes(title, StudioJobService.trimToNull(c.priorKnowledge(), 500), c.lessonMinutes(), StudioJobService.trimToNull(c.instructions(), MAX_NOTES),
-                "en".equals(StudioJobService.isBlank(c.instructionLanguage()) ? c.contentLanguage() : c.instructionLanguage()));
-        if (notes != null && notes.length() > MAX_NOTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "OUTLINE_NOTES_TOO_LONG", "Yêu cầu thêm cùng tên khoá và điều học sinh đã biết tối đa " + MAX_NOTES + " ký tự.");
+        String title = frame == null ? StudioJobService.trimToNull(c.title(), 200) : frame.title();
+        // Soạn thêm: "tự động" là theo ngôn ngữ dạy của khoá, không theo nguồn.
+        String chosen = "en".equals(c.contentLanguage()) || "vi".equals(c.contentLanguage()) ? c.contentLanguage() : frame == null ? null : frame.teachingLanguage();
+        boolean english = "en".equals(!StudioJobService.isBlank(c.instructionLanguage()) ? c.instructionLanguage() : chosen);
+        String notes = outlineNotes(title, StudioJobService.trimToNull(c.priorKnowledge(), 500), c.lessonMinutes(), StudioJobService.trimToNull(c.instructions(), MAX_NOTES), english);
+        // Soạn tiếp thì danh sách bài đã có nằm chung ô instructions của ai-service: chừa cho nó ít nhất EXISTING_MIN ký tự, lời dặn ngắn thì nó được tới EXISTING_CHARS.
+        String whole = frame == null ? null : existing(frame, module, english, EXISTING_CHARS);
+        int maxNotes = whole == null ? MAX_NOTES : MAX_NOTES - Math.min(whole.length(), EXISTING_MIN) - 1;
+        if (notes != null && notes.length() > maxNotes) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "OUTLINE_NOTES_TOO_LONG", "Yêu cầu thêm cùng tên khoá và điều học sinh đã biết tối đa " + maxNotes + " ký tự.", Map.of("max", maxNotes));
         }
         if (jobs.active(centerId)) {
             throw StudioJobService.inProgress();
@@ -196,9 +209,10 @@ class StudioCourseService {
         // subject là môn của khoá (V82): khoá AI tạo mang môn này, và tên môn bằng chữ đi tới ai-service.
         params.put("courseSubject", courseSubject);
         params.put("subject", CourseSubjects.aiLabel(courseSubject));
-        params.put("level", StudioJobService.trimToNull(c.level(), 20));
+        String level = StudioJobService.trimToNull(c.level(), 20);
+        params.put("level", level != null || frame == null || frame.levels().isEmpty() ? level : frame.levels().get(0));
         params.put("learnerAge", c.learnerAge());
-        String content = "en".equals(c.contentLanguage()) || "vi".equals(c.contentLanguage()) ? c.contentLanguage()
+        String content = chosen != null ? chosen
                 : StudioJobService.detectLanguage(source != null ? source : String.join(" ", nonNull(title), nonNull(c.topic()), nonNull(c.instructions())), "en");
         params.put("contentLanguage", content);
         params.put("instructionLanguage", StudioJobService.isBlank(c.instructionLanguage()) ? content : c.instructionLanguage());
@@ -208,9 +222,92 @@ class StudioCourseService {
         params.put("instructions", notes);
         params.put("moduleSizes", sizes);
         params.put("activityTypes", types);
-        UUID id = insert(run, staffId, "OUTLINE", null, params, source, json.createObjectNode(), "ai.studio_outline",
+        if (frame != null) {
+            params.put("existing", existing(frame, module, english, Math.min(EXISTING_CHARS, MAX_NOTES - (notes == null ? 0 : notes.length() + 1))));
+            Map<String, Object> target = new LinkedHashMap<>();
+            target.put("courseId", c.courseId());
+            target.put("moduleId", module == null ? null : module.id());
+            target.put("moduleTitle", module == null ? null : module.title());
+            params.put("target", target);
+        }
+        UUID id = insert(run, staffId, "OUTLINE", c.courseId(), params, source, json.createObjectNode(), "ai.studio_outline",
                 Map.of("modules", sizes.size(), "lessons", lessons, "activities", activities, "sourceChars", source == null ? 0 : source.length()));
         return get(centerId, id);
+    }
+
+    /** Độ dài nhiều nhất của danh sách chương đã có khi soạn tiếp vào một khoá, và phần luôn chừa cho nó trong {@link #MAX_NOTES} dù lời dặn dài. */
+    static final int EXISTING_CHARS = 800;
+    static final int EXISTING_MIN = 400;
+
+    /**
+     * Chương và bài học đã có, để AI soạn phần TIẾP THEO mà không dạy lại, dài không quá {@code max}. Thêm vào một chương thì chương đó đứng đầu và giữ đủ tên bài (dài quá thì cắt đều từng tên, không dưới 16 ký tự để còn đọc được, vẫn không
+     * vừa thì bỏ các bài ĐẦU), vì đó là chỗ dễ viết trùng nhất; các chương khác lấy phần còn lại, giữ các chương CUỐI (gần phần sắp soạn nhất). Null nếu khoá chưa có chương nào.
+     */
+    static String existing(StudioDrafts.CourseFrame frame, StudioDrafts.FrameModule target, boolean english, int max) {
+        if (frame.modules().isEmpty()) {
+            return null;
+        }
+        String head = target == null ? (english ? "This continues an existing course. Write only the NEXT chapters, do not repeat these: " : "Đây là phần tiếp theo của khoá đã có. Chỉ soạn chương MỚI, không lặp lại: ")
+                : english ? "Add more lessons to the chapter \"" + StudioJobService.cut(target.title(), 100) + "\", do not repeat what the course has: "
+                : "Soạn thêm bài học cho chương \"" + StudioJobService.cut(target.title(), 100) + "\", không lặp lại những gì khoá đã có: ";
+        int room = max - head.length();
+        String first = "";
+        if (target != null) {
+            first = describe(target.title(), target.lessons());
+            if (first.length() > room && !target.lessons().isEmpty()) {
+                int each = Math.max(16, (room - StudioJobService.cut(target.title(), 100).length() - 3) / target.lessons().size() - 2);
+                List<String> names = target.lessons().stream().map(l -> StudioJobService.cut(l, each)).toList();
+                List<String> shown = names;
+                for (int skipped = 1; skipped < names.size() && describe(StudioJobService.cut(target.title(), 100), shown).length() > room; skipped++) {
+                    shown = java.util.stream.Stream.concat(java.util.stream.Stream.of("…"), names.subList(skipped, names.size()).stream()).toList();
+                }
+                first = describe(StudioJobService.cut(target.title(), 100), shown);
+            }
+            first = StudioJobService.cut(first, room);
+        }
+        String rest = frame.modules().stream().filter(m -> target == null || !m.id().equals(target.id())).map(m -> describe(m.title(), m.lessons())).collect(java.util.stream.Collectors.joining(" | "));
+        String separator = first.isEmpty() || rest.isEmpty() ? "" : " | ";
+        int left = room - first.length() - separator.length();
+        if (rest.length() > left) {
+            int from = rest.length() - left + 1;
+            // Không cắt đôi một ký tự ngoài BMP (emoji trong tên bài).
+            rest = left < 20 ? "" : "…" + rest.substring(Character.isLowSurrogate(rest.charAt(from)) ? from + 1 : from);
+        }
+        return head + first + (rest.isEmpty() ? "" : separator + rest);
+    }
+
+    private static String describe(String title, List<String> lessons) {
+        return lessons.isEmpty() ? title : title + " (" + String.join("; ", lessons) + ")";
+    }
+
+    /**
+     * Khoá đích còn chỗ cho phần sắp soạn không: từ chối TRƯỚC khi tốn tiền AI, cùng các trần mà {@link #apply} sẽ gặp.
+     *
+     * @param lessons số bài học của từng chương sắp soạn
+     * @return chương đích, null nếu thêm chương mới
+     * @throws ApiException 404 {@code MODULE_NOT_FOUND}; 400 {@code INVALID_REQUEST}; 409 {@code MODULE_LIMIT}, {@code LESSON_LIMIT}, {@code COURSE_ACTIVITY_LIMIT}
+     */
+    private StudioDrafts.FrameModule requireRoom(StudioDrafts.CourseFrame frame, UUID moduleId, List<Integer> lessons, int activities) {
+        StudioDrafts.FrameModule module = null;
+        if (moduleId != null) {
+            module = frame.modules().stream().filter(m -> m.id().equals(moduleId)).findFirst()
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "MODULE_NOT_FOUND", "Không tìm thấy chương."));
+            if (lessons.size() != 1) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Thêm vào một chương có sẵn thì chỉ soạn một chương.");
+            }
+        } else if (frame.modules().size() + lessons.size() > settings.getInt("content.max_modules_per_course")) {
+            throw new ApiException(HttpStatus.CONFLICT, "MODULE_LIMIT", "Mỗi khoá tối đa " + settings.getInt("content.max_modules_per_course") + " chương.");
+        }
+        int before = module == null ? 0 : module.lessons().size();
+        int maxLessons = settings.getInt("content.max_lessons_per_module");
+        if (lessons.stream().anyMatch(n -> before + n > maxLessons)) {
+            throw new ApiException(HttpStatus.CONFLICT, "LESSON_LIMIT", "Mỗi chương tối đa " + maxLessons + " bài học.");
+        }
+        int maxActivities = settings.getInt("content.max_activities_per_course");
+        if (frame.activityCount() + activities > maxActivities) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_ACTIVITY_LIMIT", "Mỗi khoá tối đa " + maxActivities + " bài tập (khoá đang có " + frame.activityCount() + ").");
+        }
+        return module;
     }
 
     /**
@@ -245,6 +342,25 @@ class StudioCourseService {
         if (jobs.active(centerId)) {
             throw StudioJobService.inProgress();
         }
+        JsonNode target = p.path("target");
+        UUID targetCourse = target.isObject() ? UUID.fromString(target.path("courseId").asText()) : null;
+        // Tên bài học đang có ở chương đích: bài kiểm tra cuối chương mới không được trùng tên bài cũ.
+        List<String> taken = List.of();
+        if (targetCourse != null) {
+            // Kiểm lại với dàn bài đã sửa (kèm bài kiểm tra cuối chương) và khoá lúc này: giáo viên có thể đã thêm chương, lưu trữ khoá hay xoá chương đích.
+            int perModule = chapterExamQuestions == null ? 0 : 1;
+            List<Integer> lessonCounts = new ArrayList<>();
+            int planned = 0;
+            for (JsonNode module : outline.path("modules")) {
+                lessonCounts.add(module.path("lessons").size() + perModule);
+                planned += perModule * (chapterExamQuestions == null ? 0 : chapterExamQuestions);
+                for (JsonNode lesson : module.path("lessons")) {
+                    planned += lesson.path("plan").size();
+                }
+            }
+            StudioDrafts.FrameModule into = requireRoom(drafts.frame(centerId, targetCourse), target.hasNonNull("moduleId") ? UUID.fromString(target.path("moduleId").asText()) : null, lessonCounts, planned);
+            taken = into == null ? taken : into.lessons();
+        }
         CenterQuotas.AiRun run = quotas.reserveAiRun(centerId, AiRunKind.COURSE);
 
         String courseSubject = p.path("courseSubject").asText(CourseSubjects.GENERAL);
@@ -273,12 +389,16 @@ class StudioCourseService {
         }
         params.set("outline", outline);
         params.set("lessons", lessons);
+        params.put("sourced", row.source() != null);
+        if (targetCourse != null) {
+            params.set("target", target);
+        }
         if (chapter != null) {
             ObjectNode info = params.putObject("chapterExam");
             info.put("questions", chapter.questions()).put("minutes", chapter.minutes());
             ArrayNode titles = info.putArray("titles");
             for (JsonNode m : outline.path("modules")) {
-                titles.add(chapterExamTitle(m.path("title").asText(), chapter.vi()));
+                titles.add(chapterExamTitle(m.path("title").asText(), chapter.vi(), taken));
             }
         }
         int total = plan.total();
@@ -291,7 +411,7 @@ class StudioCourseService {
                 if (marked == 0) {
                     throw new ApiException(HttpStatus.CONFLICT, "OUTLINE_USED", "Dàn bài này đã dùng để tạo khoá. Hãy lập dàn bài mới.");
                 }
-                return insertRow(run, staffId, "COURSE", null, params, row.source(), json.createObjectNode().set("items", items), "ai.studio_course_generate",
+                return insertRow(run, staffId, "COURSE", targetCourse, params, row.source(), json.createObjectNode().set("items", items), "ai.studio_course_generate",
                         Map.of("outlineJobId", outlineJobId.toString(), "activities", total));
             });
         } catch (DuplicateKeyException e) {
@@ -308,9 +428,13 @@ class StudioCourseService {
     private record ChapterExam(int questions, List<String> types, int minutes, boolean vi) {
     }
 
-    private static String chapterExamTitle(String module, boolean vi) {
-        String title = (vi ? "Kiểm tra cuối chương: " : "Chapter check: ") + module;
-        return title.length() > 200 ? title.substring(0, 200) : title;
+    private static String chapterExamTitle(String module, boolean vi, List<String> taken) {
+        String title = StudioJobService.cut((vi ? "Kiểm tra cuối chương: " : "Chapter check: ") + module, 200);
+        String unique = title;
+        for (int n = 2; taken.contains(unique); n++) {
+            unique = StudioJobService.cut(title, 190) + " (" + n + ")";
+        }
+        return unique;
     }
 
     /** Loại câu của bài kiểm tra cuối chương: dạng dàn bài đã chọn mà đề thi chấm tự động được; không còn dạng nào thì dùng mọi dạng của môn. */
@@ -435,6 +559,7 @@ class StudioCourseService {
         fromTemplate.put("id", templateId.toString()).put("world", template.world());
         template.levels().forEach(l -> fromTemplate.withArray("levels").add(l));
         params.set("templatePlans", leftovers);
+        params.put("sourced", false);
         UUID id;
         try {
             id = tx.execute(status -> insertRow(run, staffId, "COURSE", null, params, null, json.createObjectNode().set("items", plan.items()), "ai.studio_course_from_template",
@@ -730,7 +855,7 @@ class StudioCourseService {
     @Transactional(readOnly = true)
     CourseJob get(UUID centerId, UUID jobId) {
         return jdbc.sql("""
-                        SELECT id, kind, status, course_id, params::text AS params, result::text AS result, error_code, created_at, finished_at
+                        SELECT id, kind, status, course_id, params::text AS params, result::text AS result, source_text IS NOT NULL AS has_source, error_code, created_at, finished_at
                           FROM ai_studio_jobs WHERE id = :id AND center_id = :center AND kind IN ('OUTLINE', 'COURSE', 'TRANSLATE', 'EXAM')""")
                 .param("id", jobId).param("center", centerId).query(this::map).optional().orElseThrow(StudioCourseService::notFound);
     }
@@ -741,11 +866,15 @@ class StudioCourseService {
         JsonNode result = read(rs.getString("result"));
         java.sql.Timestamp finished = rs.getTimestamp("finished_at");
         boolean over = finished != null;
+        String jobStatus = rs.getString("status");
+        boolean course = "COURSE".equals(kind);
         List<Item> items = new ArrayList<>();
         int done = 0;
         int failed = 0;
+        int maxRetries = settings.getInt(StudioJobStore.ITEM_RETRIES_SETTING);
         for (JsonNode item : result.path("items")) {
-            String status = item.path("status").asText();
+            // Bài còn PENDING trong job tạo khoá ĐÃ XONG: lượt sinh lại bị dừng trước khi tới nó, với giáo viên nó vẫn là bài lỗi.
+            String status = course && "DONE".equals(jobStatus) && "PENDING".equals(item.path("status").asText()) ? "FAILED" : item.path("status").asText();
             if ("DONE".equals(status) || "KEPT".equals(status)) {
                 done++;
             } else if ("FAILED".equals(status)) {
@@ -755,16 +884,18 @@ class StudioCourseService {
             String title = shown.path("title").isTextual() ? shown.path("title").asText() : item.path("topic").asText("");
             // Bài chưa xong của job còn chạy không phải lỗi: chỉ hiện lỗi khi job đã kết thúc.
             items.add(new Item(item.path("index").asInt(), item.path("module").asInt(), item.path(item.has("slot") ? "slot" : "lesson").asInt(), item.path("type").asText(), title, status,
-                    over && "FAILED".equals(status) ? item.path("errorCode").asText("FAILED") : null));
+                    over && "FAILED".equals(status) ? StudioJobStore.shownError(item) : null, course && StudioJobStore.retryable(jobStatus, params, result, rs.getBoolean("has_source"), item, maxRetries)));
         }
         JsonNode structure = "COURSE".equals(kind) ? withChapterExams(params) : "TRANSLATE".equals(kind) ? params.path("tree") : null;
         JsonNode outline = "OUTLINE".equals(kind) && result.has("outline") ? result.path("outline") : null;
         String applied = result.path("applied").asText(null);
-        return new CourseJob(rs.getObject("id", UUID.class), kind, rs.getString("status"), outline, structure, items.size(), done, over ? failed : 0, items,
+        JsonNode target = params.path("target");
+        return new CourseJob(rs.getObject("id", UUID.class), kind, jobStatus, outline, structure, items.size(), done, over ? failed : 0, items,
                 "TRANSLATE".equals(kind) ? rs.getObject("course_id", UUID.class) : null, "TRANSLATE".equals(kind) ? params.path("targetLanguage").asText() : null,
                 params.path("titles").size(), result.path("titles").size(),
-                applied == null ? null : UUID.fromString(applied), rs.getString("error_code"), rs.getTimestamp("created_at").toInstant(), over ? finished.toInstant() : null,
-                result.hasNonNull("appliedLesson") ? UUID.fromString(result.path("appliedLesson").asText()) : null);
+                applied == null ? null : UUID.fromString(applied), rs.getString("error_code"), StudioJobStore.startedAt(result, rs.getTimestamp("created_at")), over ? finished.toInstant() : null,
+                result.hasNonNull("appliedLesson") ? UUID.fromString(result.path("appliedLesson").asText()) : null,
+                target.hasNonNull("courseId") ? UUID.fromString(target.path("courseId").asText()) : null, target.hasNonNull("moduleId") ? UUID.fromString(target.path("moduleId").asText()) : null);
     }
 
     /** Cấu trúc để nhóm các bài theo chương và bài học: dàn bài kèm bài kiểm tra cuối chương (nếu có) ở cuối mỗi chương, khớp số thứ tự ô {@code slot} của các câu. */
@@ -819,11 +950,16 @@ class StudioCourseService {
             if ("TRANSLATE".equals(row.kind())) {
                 // Dịch là THÊM ngôn ngữ vào chính khoá (V83), không tạo khoá mới: ghi bản dịch vào khoá nguồn.
                 courseId = applyTranslation(centerId, staffId, jobId, p, r, counts);
+            } else if (p.path("target").hasNonNull("courseId")) {
+                courseId = UUID.fromString(p.path("target").path("courseId").asText());
+                drafts.appendModules(centerId, courseId, p.path("target").hasNonNull("moduleId") ? UUID.fromString(p.path("target").path("moduleId").asText()) : null,
+                        fromCourseJob(p, r, counts).modules());
             } else {
                 courseId = drafts.createCourse(centerId, staffId, fromCourseJob(p, r, counts));
             }
             r.put("applied", courseId.toString()).put("appliedActivities", counts[0]).put("appliedSkipped", counts[1]).put("appliedTitles", counts[2]);
-            jdbc.sql("UPDATE ai_studio_jobs SET result = CAST(:result AS jsonb) WHERE id = :id").param("result", r.toString()).param("id", jobId).update();
+            // Áp dụng rồi thì không sinh lại nữa: chữ nguồn (giữ cho các bài lỗi) hết việc.
+            jdbc.sql("UPDATE ai_studio_jobs SET result = CAST(:result AS jsonb), source_text = NULL WHERE id = :id").param("result", r.toString()).param("id", jobId).update();
             audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_course_apply", "ai_studio_job", jobId.toString(),
                     Map.of("kind", row.kind(), "courseId", courseId.toString(), "activities", counts[0], "skipped", counts[1], "titles", counts[2]));
             return new Applied(courseId, counts[0], counts[1], counts[2]);

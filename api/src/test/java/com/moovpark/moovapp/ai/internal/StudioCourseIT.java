@@ -314,6 +314,226 @@ class StudioCourseIT {
                 .andExpect(jsonPath("$.activities").value(job.get("total").asInt() - 1));
     }
 
+    // ── Soạn tiếp vào khoá đã có ──────────────────────────────────────────────
+
+    /** Dàn bài soạn tiếp vào {@code course}, sinh bài rồi trả id job COURSE đã xong (chưa áp dụng). */
+    private UUID appended(Map<String, Object> request) throws Exception {
+        UUID outlineJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob).andExpect(jsonPath("$.status").value("DONE"))).get("outline");
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline)).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        return job;
+    }
+
+    @Test
+    void theNextChaptersAreGeneratedIntoTheSameCourseAndTheAiKnowsWhatItAlreadyHas() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English 3 terms", List.of(activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false)));
+        Map<String, Object> request = outlineRequest("Term 2", 2, 1, 2);
+        request.put("courseId", course);
+        request.put("title", "Tên này bị bỏ qua");
+        UUID job = appended(request);
+
+        verify(gateway).generateOutline(any(), org.mockito.ArgumentMatchers.argThat(input -> input.instructions().contains("Unit 1 (Lesson 1)") && input.instructions().contains("English 3 terms")));
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.targetCourseId").value(course.toString()))
+                .andExpect(jsonPath("$.targetModuleId").doesNotExist());
+        for (int i = 0; i < 2; i++) {
+            // Bấm hai lần không thêm hai lần.
+            postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.courseId").value(course.toString()))
+                    .andExpect(jsonPath("$.activities").value(4));
+        }
+        getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(jsonPath("$.title").value("English 3 terms")).andExpect(jsonPath("$.modules.length()").value(3))
+                .andExpect(jsonPath("$.modules[0].title").value("Unit 1")).andExpect(jsonPath("$.modules[0].lessons[0].activities.length()").value(1))
+                .andExpect(jsonPath("$.modules[1].title").value("Chương 1")).andExpect(jsonPath("$.modules[2].title").value("Chương 2"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM courses", Long.class)).isEqualTo(1);
+    }
+
+    @Test
+    void lessonsAreAddedToAChosenChapterAndADeletedChapterDoesNotLoseThem() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English", List.of());
+        UUID module = jdbc.queryForObject("SELECT id FROM course_modules WHERE course_id = ?", UUID.class, course);
+        Map<String, Object> request = outlineRequest("More", 1, 2, 1);
+        request.put("courseId", course);
+        request.put("moduleId", module);
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + appended(request) + "/apply", null).andExpect(status().isCreated());
+        getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(jsonPath("$.modules.length()").value(1)).andExpect(jsonPath("$.modules[0].title").value("Unit 1"))
+                .andExpect(jsonPath("$.modules[0].lessons.length()").value(3)).andExpect(jsonPath("$.modules[0].lessons[2].title").value("Bài 1.2"));
+
+        UUID second = appended(request);
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/admin/courses/" + course + "/modules/" + module), ownerA, "a", null).andExpect(status().isOk());
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + second + "/apply", null).andExpect(status().isCreated());
+        getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(jsonPath("$.modules.length()").value(1)).andExpect(jsonPath("$.modules[0].title").value("Unit 1"))
+                .andExpect(jsonPath("$.modules[0].lessons.length()").value(2));
+    }
+
+    @Test
+    void addedLessonsKeepTheChapterCheckLastAndASecondCheckGetsItsOwnName() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English", List.of());
+        UUID module = jdbc.queryForObject("SELECT id FROM course_modules WHERE course_id = ?", UUID.class, course);
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/modules/" + module + "/lessons", Map.of("title", "Chapter check: Unit 1", "kind", "EXAM", "timeLimitMinutes", 10))
+                .andExpect(status().isCreated());
+        jdbc.update("UPDATE lessons SET exam_role = 'CHECKPOINT' WHERE title = 'Chapter check: Unit 1'");
+        Map<String, Object> request = outlineRequest("More", 1, 2, 1);
+        request.put("courseId", course);
+        request.put("moduleId", module);
+        String titles = "SELECT title FROM lessons WHERE module_id = ? ORDER BY position";
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + appended(request) + "/apply", null).andExpect(status().isCreated());
+        assertThat(jdbc.queryForList(titles, String.class, module)).containsExactly("Lesson 1", "Bài 1.1", "Bài 1.2", "Chapter check: Unit 1");
+
+        // Phần thêm có bài kiểm tra riêng: nó đứng sau đúng phần nó ôn và không trùng tên bài kiểm tra cũ.
+        UUID outlineJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob)).get("outline");
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline, "chapterExamQuestions", 1))
+                .andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated());
+        assertThat(jdbc.queryForList(titles, String.class, module)).containsExactly("Lesson 1", "Bài 1.1", "Bài 1.2", "Chapter check: Unit 1", "Bài 1.1", "Bài 1.2", "Chapter check: Unit 1 (2)");
+    }
+
+    @Test
+    void newChaptersGoBeforeAChapterThatOnlyHoldsTheCertificateExam() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English", List.of());
+        UUID last = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/courses/" + course + "/modules", Map.of("title", "Thi cuối khoá"))).at("/modules/1/id").asText());
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/modules/" + last + "/lessons", Map.of("title", "Đề", "kind", "EXAM", "timeLimitMinutes", 30)).andExpect(status().isCreated());
+        jdbc.update("UPDATE lessons SET exam_role = 'CERT' WHERE module_id = ?", last);
+        Map<String, Object> request = outlineRequest("Next", 2, 1, 1);
+        request.put("courseId", course);
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + appended(request) + "/apply", null).andExpect(status().isCreated());
+        assertThat(jdbc.queryForList("SELECT title FROM course_modules WHERE course_id = ? ORDER BY position", String.class, course)).containsExactly("Unit 1", "Chương 1", "Chương 2", "Thi cuối khoá");
+    }
+
+    @Test
+    void appendingIsRefusedBeforePayingForOtherCentersCoursesUnknownChaptersAndFullCourses() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English", List.of());
+        UUID module = jdbc.queryForObject("SELECT id FROM course_modules WHERE course_id = ?", UUID.class, course);
+        Map<String, Object> request = outlineRequest("Next", 2, 1, 1);
+        request.put("courseId", course);
+        postAs(ownerB, "b", "/api/admin/ai/course/outline", request).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
+        // Vào một chương có sẵn thì quy mô phải đúng một chương; chương lạ là 404.
+        request.put("moduleId", module);
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        request.put("moduleId", UUID.randomUUID());
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("MODULE_NOT_FOUND"));
+        request.remove("moduleId");
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'content.max_modules_per_course'");
+        try {
+            postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MODULE_LIMIT"));
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '50' WHERE key = 'content.max_modules_per_course'");
+        }
+        jdbc.update("UPDATE courses SET archived_at = now() WHERE id = ?", course);
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ARCHIVED"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
+        verify(gateway, never()).generateOutline(any(), any());
+    }
+
+    @Test
+    void aLongNoteStillFitsWhenTheListOfWhatTheCourseHasIsShort() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English", List.of());
+        Map<String, Object> request = outlineRequest("Next", 1, 1, 1);
+        request.put("courseId", course);
+        request.put("instructions", "a".repeat(1990));
+        JsonNode refused = body(postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_NOTES_TOO_LONG")));
+        assertThat(refused.at("/details/max").asInt()).isBetween(1600, 1999);
+        request.put("instructions", "a".repeat(1500));
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isAccepted());
+        processor.runOnce();
+        verify(gateway).generateOutline(any(), org.mockito.ArgumentMatchers.argThat(input -> input.instructions().length() <= 2000 && input.instructions().contains("Unit 1 (Lesson 1)")
+                && input.instructions().contains("a".repeat(1500))));
+    }
+
+    // ── Sinh lại bài lỗi ──────────────────────────────────────────────────────
+
+    /** Job tạo khoá 4 bài đã xong, bài 0 và 1 lỗi (cổng AI hỏng ở hai lời gọi đầu), có chữ nguồn. */
+    private UUID jobWithTwoFailures() throws Exception {
+        Map<String, Object> request = outlineRequest("Animals", 1, 2, 2);
+        request.put("sourceText", "Cats like milk.");
+        UUID outlineJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob)).get("outline");
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline)).andExpect(status().isAccepted())).get("id").asText());
+        AiGatewayException down = new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
+        org.mockito.Mockito.doThrow(down).doThrow(down).doCallRealMethod().when(gateway).generateActivity(any(), any());
+        processor.runOnce();
+        org.mockito.Mockito.clearInvocations(gateway);
+        return job;
+    }
+
+    private String source(UUID job) {
+        return jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs WHERE id = ?", String.class, job);
+    }
+
+    @Test
+    void failedActivitiesAreWrittenAgainOneByOneOrAllWithoutTouchingTheOthersOrTheQuota() throws Exception {
+        UUID job = jobWithTwoFailures();
+        String path = "/api/admin/ai/jobs/" + job + "/retry";
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.failed").value(2)).andExpect(jsonPath("$.items[0].retryable").value(true))
+                .andExpect(jsonPath("$.items[2].retryable").value(false));
+        assertThat(source(job)).as("còn bài lỗi thì giữ nguồn").contains("Cats like milk");
+        jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'ai.studio_course_jobs_per_day'");
+        postAs(ownerB, "b", path, Map.of()).andExpect(status().isNotFound());
+
+        postAs(ownerA, "a", path, Map.of("items", List.of(1))).andExpect(status().isAccepted());
+        postAs(ownerA, "a", path, Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("JOB_NOT_READY"));
+        processor.runOnce();
+        verify(gateway, org.mockito.Mockito.times(1)).generateActivity(any(), org.mockito.ArgumentMatchers.argThat(input -> input.sourceText().contains("Cats like milk")));
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.failed").value(1))
+                .andExpect(jsonPath("$.items[0].status").value("FAILED")).andExpect(jsonPath("$.items[1].status").value("DONE"));
+
+        postAs(ownerA, "a", path, Map.of()).andExpect(status().isAccepted());
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.failed").value(0)).andExpect(jsonPath("$.done").value(4));
+        assertThat(source(job)).as("hết bài lỗi thì xoá nguồn").isNull();
+        postAs(ownerA, "a", path, Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RETRY_NOT_AVAILABLE"));
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(4)).andExpect(jsonPath("$.skipped").value(0));
+    }
+
+    @Test
+    void stoppingARetryKeepsTheActivitiesAlreadyWritten() throws Exception {
+        UUID job = jobWithTwoFailures();
+        postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/retry", Map.of()).andExpect(status().isAccepted());
+        postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/cancel", null).andExpect(status().isNoContent());
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(2)).andExpect(jsonPath("$.failed").value(2))
+                .andExpect(jsonPath("$.items[0].status").value("FAILED")).andExpect(jsonPath("$.items[0].errorCode").value("RETRY_STOPPED")).andExpect(jsonPath("$.items[0].retryable").value(true));
+        // Dừng trước khi AI được gọi thì không mất lượt soạn lại.
+        for (int i = 0; i < 3; i++) {
+            postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/retry", Map.of()).andExpect(status().isAccepted());
+            postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/cancel", null).andExpect(status().isNoContent());
+        }
+        // Bài còn dở của lượt bị dừng không chạy ké lượt sau: chỉ bài được chọn mới gọi AI.
+        postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/retry", Map.of("items", List.of(1))).andExpect(status().isAccepted());
+        processor.runOnce();
+        verify(gateway, org.mockito.Mockito.times(1)).generateActivity(any(), any());
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.done").value(3)).andExpect(jsonPath("$.items[0].status").value("FAILED"));
+        // Worker chết giữa lượt sinh lại, quá số lần: cũng về DONE, không thành FAILED.
+        postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/retry", Map.of()).andExpect(status().isAccepted());
+        jdbc.update("UPDATE ai_studio_jobs SET status = 'RUNNING', attempts = (result->>'attemptBase')::int + 3, locked_until = now() - interval '1 minute' WHERE id = ?", job);
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(3));
+    }
+
+    @Test
+    void aFailedActivityCanBeRetriedThreeTimesAndNeverAfterTheCourseExistsOrItsSourceIsGone() throws Exception {
+        UUID job = jobWithTwoFailures();
+        String path = "/api/admin/ai/jobs/" + job + "/retry";
+        org.mockito.Mockito.doThrow(new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi")).when(gateway).generateActivity(any(), any());
+        for (int i = 0; i < 3; i++) {
+            postAs(ownerA, "a", path, Map.of("items", List.of(0))).andExpect(status().isAccepted());
+            processor.runOnce();
+        }
+        postAs(ownerA, "a", path, Map.of("items", List.of(0))).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RETRY_NOT_AVAILABLE"));
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.items[0].retryable").value(false)).andExpect(jsonPath("$.items[1].retryable").value(true));
+
+        String kept = source(job);
+        jdbc.update("UPDATE ai_studio_jobs SET source_text = NULL WHERE id = ?", job);
+        postAs(ownerA, "a", path, Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RETRY_NOT_AVAILABLE"));
+        jdbc.update("UPDATE ai_studio_jobs SET source_text = ? WHERE id = ?", kept, job);
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.skipped").value(2));
+        assertThat(source(job)).isNull();
+        postAs(ownerA, "a", path, Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RETRY_NOT_AVAILABLE"));
+    }
+
     // ── Dịch khoá ─────────────────────────────────────────────────────────────
 
     @Test

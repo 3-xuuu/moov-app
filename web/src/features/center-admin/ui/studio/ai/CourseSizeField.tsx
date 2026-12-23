@@ -38,6 +38,9 @@ export function parseSizes(draft: SizeDraft): ModuleSize[] | null {
   return sizes.length > 0 ? sizes : null;
 }
 
+/** Quy mô khi chỉ soạn cho một chương: hai ô số của chế độ đều, số chương là 1. */
+export const oneModuleSize = (draft: SizeDraft): SizeDraft => ({ ...draft, mode: 'even', modules: '1' });
+
 const NUMBER =
   'block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base tabular-nums outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent-track aria-invalid:border-negative';
 
@@ -45,11 +48,26 @@ const NUMBER =
  * "Quy mô khoá" của AI tạo cả khoá: đều cho mọi chương (ba ô như trước), hoặc tuỳ từng chương (mỗi chương một dòng: số bài học, số bài tập mỗi bài học). Chuyển sang "tuỳ từng chương"
  * lần đầu thì các dòng lấy theo ba số đều đang nhập; chuyển qua lại giữ nguyên các dòng đã sửa.
  */
-export function CourseSizeField({ value, onChange, maxActivities, disabled }: { value: SizeDraft; onChange: (next: SizeDraft) => void; maxActivities: number; disabled?: boolean }) {
+export function CourseSizeField({
+  value,
+  onChange,
+  maxActivities,
+  disabled,
+  oneModule = false,
+  legend,
+}: {
+  value: SizeDraft;
+  onChange: (next: SizeDraft) => void;
+  maxActivities: number;
+  disabled?: boolean;
+  /** Thêm bài học vào MỘT chương có sẵn: chỉ còn số bài học và số bài tập (người gọi phân tích `value` với số chương là 1). */
+  oneModule?: boolean;
+  legend?: string;
+}) {
   const t = useTranslations('centerAdmin.aiCourse.request');
   const tEditor = useTranslations('centerAdmin.aiCourse.editor');
   const id = useId();
-  const sizes = parseSizes(value);
+  const sizes = parseSizes(oneModule ? oneModuleSize(value) : value);
   const totals = sizeTotals(sizes ?? []);
   const tooLarge = totals.lessons > MAX_LESSONS || totals.activities > maxActivities;
 
@@ -75,8 +93,8 @@ export function CourseSizeField({ value, onChange, maxActivities, disabled }: { 
 
   return (
     <fieldset className="mt-4 min-w-0" disabled={disabled}>
-      <legend className="mb-2 text-sm font-medium">{t('size')}</legend>
-      <div className="inline-flex flex-wrap gap-0.5 rounded-[9px] bg-raised p-[3px]">
+      <legend className="mb-2 text-sm font-medium">{legend ?? t('size')}</legend>
+      <div className={oneModule ? 'hidden' : 'inline-flex flex-wrap gap-0.5 rounded-[9px] bg-raised p-[3px]'}>
         {(['even', 'each'] as const).map((mode) => (
           <label
             key={mode}
@@ -90,9 +108,9 @@ export function CourseSizeField({ value, onChange, maxActivities, disabled }: { 
         ))}
       </div>
 
-      {value.mode === 'even' ? (
-        <div className="mt-3 grid gap-4 sm:grid-cols-3">
-          <TextField label={t('modules')} type="number" inputMode="numeric" min={1} max={MAX_PER_LEVEL} value={value.modules} onChange={(e) => onChange({ ...value, modules: e.target.value })} error={whole(value.modules) == null ? t('range', { max: MAX_PER_LEVEL }) : undefined} />
+      {value.mode === 'even' || oneModule ? (
+        <div className={`mt-3 grid gap-4 ${oneModule ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
+          <TextField className={oneModule ? 'hidden' : undefined} label={t('modules')} type="number" inputMode="numeric" min={1} max={MAX_PER_LEVEL} value={value.modules} onChange={(e) => onChange({ ...value, modules: e.target.value })} error={whole(value.modules) == null ? t('range', { max: MAX_PER_LEVEL }) : undefined} />
           <TextField label={t('lessonsPer')} type="number" inputMode="numeric" min={1} max={MAX_PER_LEVEL} value={value.lessonsPer} onChange={(e) => onChange({ ...value, lessonsPer: e.target.value })} error={whole(value.lessonsPer) == null ? t('range', { max: MAX_PER_LEVEL }) : undefined} />
           <TextField label={t('activitiesPer')} type="number" inputMode="numeric" min={1} max={MAX_PER_LEVEL} value={value.activitiesPer} onChange={(e) => onChange({ ...value, activitiesPer: e.target.value })} error={whole(value.activitiesPer) == null ? t('range', { max: MAX_PER_LEVEL }) : undefined} />
         </div>

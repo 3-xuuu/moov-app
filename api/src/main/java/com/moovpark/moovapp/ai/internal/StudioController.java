@@ -108,6 +108,25 @@ class StudioController {
         jobs.cancel(access.require(CenterRole.TEACHER).centerId(), jobId);
     }
 
+    /** Web báo đã lưu bản nháp của job sinh bài vào bài học; xem {@link StudioJobService#markSaved}. */
+    @PostMapping("/jobs/{jobId}/saved")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void saved(@PathVariable UUID jobId) {
+        jobs.markSaved(access.require(CenterRole.TEACHER).centerId(), jobId);
+    }
+
+    /** @param items số thứ tự các bài muốn sinh lại; bỏ trống là mọi bài lỗi */
+    record RetryRequest(@Size(max = 500) List<@NotNull Integer> items) {
+    }
+
+    /** Sinh lại các bài lỗi của job sinh bài hay tạo khoá đã xong; theo dõi tiếp bằng đúng job đó. Xem {@link StudioJobService#retry}. */
+    @PostMapping("/jobs/{jobId}/retry")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void retry(@PathVariable UUID jobId, @Valid @RequestBody RetryRequest request) {
+        CenterAccess.Context center = access.require(CenterRole.TEACHER);
+        jobs.retry(center.centerId(), center.staffId(), jobId, request.items() == null ? java.util.Set.of() : new java.util.HashSet<>(request.items()));
+    }
+
     @GetMapping("/jobs/{jobId}")
     StudioJobService.Job get(@PathVariable UUID jobId) {
         return jobs.get(access.require(CenterRole.TEACHER).centerId(), jobId);

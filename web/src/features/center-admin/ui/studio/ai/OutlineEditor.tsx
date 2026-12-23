@@ -61,7 +61,7 @@ function Field({ label, invalid, small, ...input }: { label: string; invalid?: b
  *
  * Phần gửi đi nằm ở {@link OutlineForm} (dùng chung với bộ soạn khung mẫu khoá học của Moov admin, C2); ở đây chỉ nối nó với job sinh bài.
  */
-export function OutlineEditor({ jobId, outline, maxActivities }: { jobId: string; outline: Outline; maxActivities: number }) {
+export function OutlineEditor({ jobId, outline, maxActivities, copy }: { jobId: string; outline: Outline; maxActivities: number; copy?: OutlineCopy }) {
   const router = useRouter();
   const pathname = usePathname();
   const start = useStartContent(jobId);
@@ -73,6 +73,7 @@ export function OutlineEditor({ jobId, outline, maxActivities }: { jobId: string
   const examValid = !examOn || (Number.isInteger(questions) && questions >= 1 && questions <= 20);
   return (
     <OutlineForm
+      copy={copy}
       extra={
         <div className="flex flex-col gap-2 border-t border-control pt-3">
           <label className="flex items-start gap-2 text-sm font-medium">
@@ -121,7 +122,7 @@ export function OutlineEditor({ jobId, outline, maxActivities }: { jobId: string
  *
  * @param once dòng nhắc dưới nút; null để bỏ
  */
-export type OutlineCopy = { titleLabel?: string; title?: string; hint?: string; actionTitle?: string; submit?: string; pending?: string; once?: string | null };
+export type OutlineCopy = { hideTitle?: boolean; lockModuleTitle?: boolean; titleLabel?: string; title?: string; hint?: string; actionTitle?: string; submit?: string; pending?: string; once?: string | null };
 
 /**
  * Bộ sửa khung chương, bài học, gợi ý bài tập, không biết gì về nơi gửi: `submit` do người dùng component nối (sinh bài bằng AI, lưu mẫu khoá học).
@@ -183,7 +184,7 @@ export function OutlineForm({
           <h2 className="text-base font-semibold">{copy.title ?? t('title')}</h2>
           <p className="mt-1 text-sm text-muted">{copy.hint ?? t('hint')}</p>
         </div>
-        <div>
+        <div className={copy.hideTitle ? 'hidden' : undefined}>
           <label htmlFor="outline-title" className="mb-2 block text-sm font-medium">
             {copy.titleLabel ?? t('courseTitle')}
           </label>
@@ -200,6 +201,7 @@ export function OutlineForm({
               module={module}
               index={index}
               onlyModule={draft.modules.length === 1}
+              lockTitle={copy.lockModuleTitle}
               types={types}
               canAdd={!full}
               edit={edit}
@@ -245,11 +247,13 @@ function ModuleCard({
   module,
   index,
   onlyModule,
+  lockTitle,
   types,
   canAdd,
   edit,
   tType,
 }: {
+  lockTitle?: boolean;
   module: DraftModule;
   index: number;
   onlyModule: boolean;
@@ -264,7 +268,7 @@ function ModuleCard({
     <li className="rounded-[var(--radius-card)] border border-control bg-surface">
       <div className="flex items-center gap-2 px-4 pt-3">
         <div className="min-w-0 flex-1">
-          <Field label={t('moduleTitle', { n })} placeholder={t('moduleTitle', { n })} maxLength={TITLE_MAX} value={module.title} invalid={module.title.trim() === ''} onChange={(e) => edit((d) => setModuleTitle(d, module.k, e.target.value))} />
+          <Field label={t('moduleTitle', { n })} placeholder={t('moduleTitle', { n })} maxLength={TITLE_MAX} value={module.title} readOnly={lockTitle} invalid={module.title.trim() === ''} onChange={(e) => edit((d) => setModuleTitle(d, module.k, e.target.value))} />
         </div>
         <button
           type="button"

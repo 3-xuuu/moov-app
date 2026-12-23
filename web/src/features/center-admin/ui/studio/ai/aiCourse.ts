@@ -20,7 +20,7 @@ export type Outline = { title: string; description: string | null; modules: Outl
 export type JobStructure = { title?: string; modules: { title: string; lessons: { title: string }[] }[] };
 
 /** `module`, `lesson` là số thứ tự (từ 0) trong `structure`; `title` là tên bài (chủ đề nếu chưa soạn xong). */
-export type JobItem = { index: number; module: number; lesson: number; type: string; title: string; status: 'PENDING' | 'DONE' | 'KEPT' | 'FAILED'; errorCode: string | null };
+export type JobItem = { index: number; module: number; lesson: number; type: string; title: string; status: 'PENDING' | 'DONE' | 'KEPT' | 'FAILED'; errorCode: string | null; retryable?: boolean };
 
 export type CourseJob = {
   id: string;
@@ -44,6 +44,9 @@ export type CourseJob = {
   createdAt?: string;
   /** Chỉ job EXAM đã áp dụng: bài học đề vừa tạo (`courseId` là khoá đích). */
   lessonId?: string | null;
+  /** Chỉ OUTLINE và COURSE soạn tiếp vào khoá đã có: khoá đó, và chương nhận bài học (null là thêm chương mới). */
+  targetCourseId?: string | null;
+  targetModuleId?: string | null;
 };
 export type AppliedCourse = { courseId: string; activities: number; skipped: number; titles: number; lessonId?: string | null };
 
@@ -58,6 +61,17 @@ export const OBJECTIVE_MAX = 1000;
 export const isTerminal = (job: CourseJob | undefined) => job?.status === 'DONE' || job?.status === 'FAILED';
 
 const jobKey = (id: string | null) => ['admin', 'ai', 'course-job', id] as const;
+
+/** Sinh lại bài lỗi của job sinh bài hay tạo khoá đã xong (`items` bỏ trống là mọi bài lỗi); không tốn thêm lượt. Theo dõi tiếp bằng đúng job đó. */
+export function useRetryJob(jobId: string | null) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (items?: number[]) => api.post<void>(`/api/admin/ai/jobs/${jobId}/retry`, { items }),
+    // Thành công hay không đều tải lại: hết lượt hay đã có tab khác bấm thì trạng thái trên màn hình đã cũ.
+    onSettled: () =>
+      Promise.all([queryClient.invalidateQueries({ queryKey: jobKey(jobId) }), queryClient.invalidateQueries({ queryKey: ['admin', 'ai', 'job', jobId] })]),
+  });
+}
 
 /** Theo dõi một job cả khoá: hỏi lại mỗi 3 giây tới khi xong hay hỏng; 4xx (job đã bị dọn, `?job=` sai) thì dừng ngay. */
 export function useCourseJob(id: string | null) {
@@ -93,6 +107,9 @@ export type OutlineInput = {
   /** Quy mô từng chương, theo thứ tự (số phần tử là số chương). */
   sizes: ModuleSize[];
   types: AiType[];
+  /** Soạn tiếp vào khoá này (và, nếu có, vào chương `moduleId` của nó) thay vì tạo khoá mới. */
+  courseId?: string;
+  moduleId?: string;
 };
 
 /** Quy mô một chương: số bài học và số bài tập mỗi bài học (mỗi cái 1 đến `MAX_PER_LEVEL`). */
@@ -133,6 +150,8 @@ export function useStartOutline() {
         ...scaleBody(input.sizes),
         // Luôn gửi rõ các dạng đã chọn: bỏ trống thì api chỉ dùng năm dạng cũ.
         activityTypes: input.types,
+        courseId: input.courseId,
+        moduleId: input.moduleId || undefined,
       };
       if (!input.files.length) return api.post<CourseJob>('/api/admin/ai/course/outline', body);
       // Có file: multipart, phần `request` là JSON và mỗi file một phần `file`.

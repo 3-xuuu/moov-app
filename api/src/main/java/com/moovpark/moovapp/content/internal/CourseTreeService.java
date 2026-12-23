@@ -482,6 +482,42 @@ class CourseTreeService {
                 });
     }
 
+    /**
+     * Các bài vừa thêm vào cuối một chương có sẵn đứng TRƯỚC bài kiểm tra cuối chương đang có (đề CHECKPOINT không còn bài học thường nào đứng sau). Chương không có thì không đổi.
+     *
+     * @param added id các bài vừa thêm, đúng thứ tự
+     */
+    void placeBeforeCheck(UUID moduleId, List<UUID> added) {
+        jdbc.sql("""
+                        SELECT min(c.position) FROM lessons c
+                         WHERE c.module_id = :module AND c.exam_role = 'CHECKPOINT' AND c.id NOT IN (:added)
+                           AND NOT EXISTS (SELECT 1 FROM lessons r WHERE r.module_id = c.module_id AND r.id NOT IN (:added) AND r.kind <> 'EXAM' AND NOT r.capstone AND r.position > c.position)""")
+                .param("module", moduleId).param("added", added).query(Integer.class).optional().ifPresent(anchor -> {
+                    jdbc.sql("UPDATE lessons SET position = position + :n WHERE module_id = :module AND position >= :anchor AND id NOT IN (:added)")
+                            .param("n", added.size()).param("module", moduleId).param("anchor", anchor).param("added", added).update();
+                    for (int i = 0; i < added.size(); i++) {
+                        jdbc.sql("UPDATE lessons SET position = :position WHERE id = :id").param("position", anchor + i).param("id", added.get(i)).update();
+                    }
+                });
+    }
+
+    /**
+     * Như {@link #placeByCert} cho chương vừa thêm ở cuối khoá: chen TRƯỚC chương chứa đề chứng chỉ khi chương đó chỉ có đề chứng chỉ và dự án tốt nghiệp. Chương đó còn bài học thường thì để
+     * chương mới ở cuối (không đảo thứ tự bài dạy); lần xuất bản sau báo {@code CERT_NOT_LAST} kèm tên bài để giáo viên dời đề.
+     */
+    void placeModuleByCert(UUID courseId, UUID added) {
+        jdbc.sql("""
+                        SELECT m.position FROM course_modules m
+                         WHERE m.course_id = :course AND m.id <> :added AND EXISTS (SELECT 1 FROM lessons l WHERE l.module_id = m.id AND l.exam_role = 'CERT')
+                           AND NOT EXISTS (SELECT 1 FROM lessons l WHERE l.module_id = m.id AND l.exam_role IS DISTINCT FROM 'CERT' AND NOT l.capstone)
+                         ORDER BY m.position LIMIT 1""")
+                .param("course", courseId).param("added", added).query(Integer.class).optional().ifPresent(anchor -> {
+                    jdbc.sql("UPDATE course_modules SET position = position + 1 WHERE course_id = :course AND position >= :anchor AND id <> :added")
+                            .param("course", courseId).param("anchor", anchor).param("added", added).update();
+                    jdbc.sql("UPDATE course_modules SET position = :anchor WHERE id = :added").param("anchor", anchor).param("added", added).update();
+                });
+    }
+
     /** Như {@link #insertModule} cho bài học: không đọc lại cây, không {@code touch}, người gọi đã khoá khoá học. @return id bài học mới */
     UUID insertLesson(UUID centerId, UUID courseId, UUID moduleId, String title, String kind, Integer timeLimitMinutes) {
         requireModule(courseId, moduleId);

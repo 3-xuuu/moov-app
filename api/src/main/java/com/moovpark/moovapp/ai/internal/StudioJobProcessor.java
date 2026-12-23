@@ -86,11 +86,19 @@ class StudioJobProcessor {
         int done = 0;
         boolean permanent = true;
         String lastCode = "FAILED";
+        boolean retrying = result.has(StudioJobStore.RETRYING);
         for (JsonNode node : result.path("items")) {
             ObjectNode item = (ObjectNode) node;
             if ("DONE".equals(item.path("status").asText())) {
                 done++;
                 continue;
+            }
+            if (retrying && "FAILED".equals(item.path("status").asText())) {
+                // Lượt sinh lại chỉ làm các bài giáo viên chọn (đang PENDING).
+                continue;
+            }
+            if (retrying) {
+                store.countRetry(job, result, item);
             }
             AiGateway.GeneratedActivity activity = null;
             String error = null;
@@ -128,7 +136,9 @@ class StudioJobProcessor {
             store.save(job, result);
         }
         if (done > 0) {
-            store.finish(job, result, "DONE", null, false);
+            result.remove(StudioJobStore.RETRYING);
+            // Còn bài lỗi thì giữ chữ nguồn cho lần sinh lại; AiMaintenance xoá sau một ngày.
+            store.finish(job, result, "DONE", null, done < result.path("items").size());
         } else {
             store.retryOrFail(job, lastCode, lastCode, permanent);
         }

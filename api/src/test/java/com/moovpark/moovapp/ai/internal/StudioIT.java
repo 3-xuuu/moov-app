@@ -234,6 +234,28 @@ class StudioIT {
     }
 
     @Test
+    void aFailedDraftIsWrittenAgainUntilTheTeacherSavesTheDrafts() throws Exception {
+        doCallRealMethod().doThrow(new AiGatewayException("UPSTREAM_ERROR", "hỏng")).doThrow(new AiGatewayException("UPSTREAM_ERROR", "hỏng")).when(gateway).generateActivity(any(), any());
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ", "MATCH"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.failed[0].retryable").value(true));
+        int attempts = jdbc.queryForObject("SELECT attempts FROM ai_studio_jobs", Integer.class);
+        staff(post("/api/admin/ai/jobs/" + job + "/retry"), ownerA, "a", Map.of()).andExpect(status().isAccepted());
+        processor.runOnce();
+        assertThat(jdbc.queryForObject("SELECT attempts FROM ai_studio_jobs", Integer.class)).as("attempts là khoá của lần nhận: không được lặp lại").isGreaterThan(attempts);
+        // Chỉ bài lỗi được gọi lại; bài đã soạn giữ nguyên.
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.drafts.length()").value(1))
+                .andExpect(jsonPath("$.failed.length()").value(1));
+        verify(gateway, times(3)).generateActivity(any(), any());
+
+        staff(post("/api/admin/ai/jobs/" + job + "/saved"), ownerB, "b", null).andExpect(status().isNotFound());
+        staff(post("/api/admin/ai/jobs/" + job + "/saved"), ownerA, "a", null).andExpect(status().isNoContent());
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.failed[0].retryable").value(false));
+        staff(post("/api/admin/ai/jobs/" + job + "/retry"), ownerA, "a", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RETRY_NOT_AVAILABLE"));
+        assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs", String.class)).isNull();
+    }
+
+    @Test
     void aRetryOnlyCallsTheAiAgainForTheActivitiesThatAreNotDoneYet() throws Exception {
         // Bài thứ hai hỏng ở lần đầu: job vẫn DONE với một bản nháp và một bài báo lỗi; AI chỉ bị gọi đúng hai lần.
         doCallRealMethod().doThrow(new AiGatewayException("UPSTREAM_ERROR", "hỏng")).when(gateway).generateActivity(any(), any());

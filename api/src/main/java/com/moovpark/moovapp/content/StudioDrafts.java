@@ -249,6 +249,60 @@ public class StudioDrafts {
         CourseBuilder.checkExamRules(rules);
     }
 
+    /** Khung của một khoá (chỉ tên, không nội dung bài) để AI soạn TIẾP vào chính khoá đó. */
+    public record CourseFrame(String title, String subject, String teachingLanguage, List<String> levels, List<FrameModule> modules, int activityCount) {
+    }
+
+    /** @param lessons tên các bài học theo thứ tự */
+    public record FrameModule(UUID id, String title, List<String> lessons) {
+    }
+
+    /**
+     * Khung của khoá CỦA CHÍNH trung tâm (khoá kho Moov hay khoá đã gỡ là không tồn tại).
+     *
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND}; 409 {@code COURSE_ARCHIVED}
+     */
+    @Transactional(readOnly = true)
+    public CourseFrame frame(UUID centerId, UUID courseId) {
+        record Head(String title, String subject, String language, String level, boolean archived) {
+        }
+        Head head = jdbc.sql("""
+                        SELECT title, subject, teaching_language, levels[1] AS level, archived_at IS NOT NULL AS archived FROM courses
+                         WHERE id = :id AND center_id = :center AND removed_at IS NULL""")
+                .param("id", courseId).param("center", centerId)
+                .query((rs, i) -> new Head(rs.getString("title"), rs.getString("subject"), rs.getString("teaching_language"), rs.getString("level"), rs.getBoolean("archived"))).optional()
+                .orElseThrow(() -> new ApiException(org.springframework.http.HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
+        if (head.archived()) {
+            throw new ApiException(org.springframework.http.HttpStatus.CONFLICT, "COURSE_ARCHIVED", "Khoá đã lưu trữ: khôi phục khoá trước khi sửa.");
+        }
+        Map<UUID, FrameModule> modules = new LinkedHashMap<>();
+        jdbc.sql("""
+                        SELECT m.id, m.title, l.title AS lesson FROM course_modules m LEFT JOIN lessons l ON l.module_id = m.id
+                         WHERE m.course_id = :course ORDER BY m.position, l.position""")
+                .param("course", courseId)
+                .query(rs -> {
+                    UUID id = rs.getObject("id", UUID.class);
+                    String title = rs.getString("title");
+                    FrameModule module = modules.computeIfAbsent(id, k -> new FrameModule(k, title, new ArrayList<>()));
+                    if (rs.getString("lesson") != null) {
+                        module.lessons().add(rs.getString("lesson"));
+                    }
+                });
+        int activities = jdbc.sql("SELECT count(*) FROM activities WHERE course_id = :course").param("course", courseId).query(Integer.class).single();
+        return new CourseFrame(head.title(), head.subject(), head.language(), head.level() == null ? List.of() : List.of(head.level()), List.copyOf(modules.values()), activities);
+    }
+
+    /**
+     * Thêm các chương AI soạn vào khoá nháp đã có, MỘT transaction, qua đúng các dịch vụ Studio như {@link #createCourse}.
+     *
+     * @param moduleId có thì các bài học đi vào chương này (chương đã bị xoá giữa chừng thì thành chương mới: bài đã tốn tiền AI không bị mất); null là thêm chương mới
+     * @throws ApiException 404 {@code COURSE_NOT_FOUND}; 409 {@code COURSE_ARCHIVED}, {@code MODULE_LIMIT}, {@code LESSON_LIMIT}, {@code ACTIVITY_LIMIT}
+     */
+    @Transactional
+    public void appendModules(UUID centerId, UUID courseId, UUID moduleId, List<ModuleDraft> modules) {
+        builder.append(centerId, courseId, moduleId, modules);
+    }
+
     /** Khoá đã có đề chứng chỉ chưa (mỗi khoá một đề). Người gọi đã kiểm khoá thuộc trung tâm. */
     @Transactional(readOnly = true)
     public boolean hasCertExam(UUID centerId, UUID courseId) {

@@ -162,7 +162,7 @@
     "FILE_INVALID": "Không đọc được file (hỏng, có mật khẩu hoặc quá 30MB).",
     "FILE_TYPE_UNSUPPORTED": "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML. Ảnh, Word và PowerPoint cũ thì lưu lại thành PDF hay DOCX.",
     "CHAPTER_NO_TEXT": "Chương này không có chữ để ra câu hỏi (chỉ có ảnh, video...). Bỏ chọn chương đó.",
-    "OUTLINE_NOTES_TOO_LONG": "Yêu cầu thêm cùng tên khoá và điều học sinh đã biết dài quá 2000 ký tự. Hãy viết ngắn lại.",
+    "OUTLINE_NOTES_TOO_LONG": "Yêu cầu thêm cùng tên khoá và điều học sinh đã biết dài quá {max} ký tự. Hãy viết ngắn lại.",
     "OUTLINE_TOO_LARGE": "Dàn bài quá lớn. Một lần tạo khoá tối đa 60 bài học và số bài tập theo giới hạn hiện hành. Hãy giảm bớt rồi thử lại.",
     "OUTLINE_INVALID": "Dàn bài chưa hợp lệ: mỗi chương cần ít nhất một bài học, mọi tên và chủ đề không được để trống, và cần ít nhất một bài tập.",
     "OUTLINE_USED": "Dàn bài này đã dùng để tạo bài tập. Hãy lập dàn bài mới.",
@@ -369,7 +369,10 @@
     "GRADE_BELOW_PASS": "Điểm chưa đủ để duyệt. Hãy trả về sửa kèm nhận xét.",
     "CERTIFICATE_REQUEST_NOT_FOUND": "Không tìm thấy yêu cầu cấp chứng chỉ.",
     "CERTIFICATE_REQUEST_DECIDED": "Yêu cầu này đã được xử lý.",
-    "CERTIFICATE_REQUEST_CHANGED": "Phụ huynh vừa sửa tên. Xem lại rồi duyệt."
+    "CERTIFICATE_REQUEST_CHANGED": "Phụ huynh vừa sửa tên. Xem lại rồi duyệt.",
+    "COURSE_ARCHIVED": "Khoá đã lưu trữ: khôi phục khoá trước khi sửa.",
+    "COURSE_ACTIVITY_LIMIT": "Khoá không còn đủ chỗ cho số bài tập này. Hãy giảm quy mô.",
+    "RETRY_NOT_AVAILABLE": "Không soạn lại được nữa: hết lượt soạn lại, đã áp dụng, hoặc tài liệu nguồn đã được xoá."
   },
   "platform": {
     "title": "Moov App",
@@ -3991,6 +3994,7 @@
           "public_requests_per_hour": "Số lần xem trang trả tiền Kim cương mỗi IP mỗi giờ",
           "studio_course_jobs_per_day": "Số lần AI tạo cả khoá hay dịch khoá mỗi trung tâm mỗi ngày",
           "studio_course_max_activities": "Số bài tập tối đa AI sinh trong một lượt tạo khoá",
+          "studio_item_retries": "Số lần soạn lại một bài AI không soạn được",
           "studio_job_keep_days": "Số ngày giữ lượt AI sinh bài của Studio",
           "studio_source_max_chars": "Độ dài tối đa nguồn đưa cho AI sinh bài",
           "studio_source_refunds_per_day": "Số lần trả lại lượt khi nguồn hỏng, mỗi trung tâm mỗi ngày",
@@ -5296,7 +5300,8 @@
         "save": "Lưu giới thiệu",
         "saved": "Đã lưu giới thiệu khoá.",
         "badPlaceholder": "Chỗ giữ chỗ {name} không hợp lệ. Chỉ dùng các chỗ giữ chỗ liệt kê ở trên."
-      }
+      },
+      "aiAppend": "Soạn thêm bằng AI"
     },
     "media": {
       "title": "Thư viện media",
@@ -6344,7 +6349,9 @@
         "editDone": "Xong",
         "titleLabel": "Tiêu đề bài tập",
         "regenerate": "Tạo lại",
-        "confirmRegenerate": "Tạo lại sẽ bỏ các tiêu đề bạn đã sửa, các lựa chọn và tốn thêm một lượt trong hạn mức ngày. Tiếp tục?"
+        "confirmRegenerate": "Tạo lại sẽ bỏ các tiêu đề bạn đã sửa, các lựa chọn và tốn thêm một lượt trong hạn mức ngày. Tiếp tục?",
+        "retryFailed": "Soạn lại {n} bài lỗi",
+        "retryHint": "Không tốn thêm lượt. Số lần soạn lại mỗi bài có giới hạn."
       },
       "jobError": {
         "FAILED": "AI không tạo được bài. Hãy thử lại sau, hoặc bổ sung nội dung nguồn.",
@@ -6358,7 +6365,8 @@
         "COURSE_OUTLINE_TOO_LARGE": "Dàn bài yêu cầu quá lớn. Hãy giảm số chương, bài học hay bài tập rồi thử lại.",
         "SOURCE_UNSUITABLE": "Nguồn này không phù hợp để soạn bài (nội dung bạo lực hoặc không phù hợp với học sinh). Hãy dùng nguồn khác.",
         "SOURCE_NO_CONTENT": "Nguồn không có đủ nội dung để AI soạn bài. Hãy dán thêm chữ hoặc dùng nguồn khác.",
-        "CANCELLED": "Đã dừng. Kết quả của lượt này không được giữ; bạn có thể bắt đầu lại."
+        "CANCELLED": "Đã dừng. Kết quả của lượt này không được giữ; bạn có thể bắt đầu lại.",
+        "RETRY_STOPPED": "Đã dừng trước khi soạn lại bài này."
       },
       "coursesCrumb": "Khoá học & Studio",
       "backToCourses": "Về danh sách khoá học"
@@ -6495,30 +6503,35 @@
         "running": {
           "COURSE": "AI đang soạn bài tập: {done}/{total}",
           "TRANSLATE": "AI đang dịch: {done}/{total} bài",
-          "EXAM": "AI đang soạn ngân hàng câu: {done}/{total}"
+          "EXAM": "AI đang soạn ngân hàng câu: {done}/{total}",
+          "APPEND": "AI đang soạn bài tập: {done}/{total}"
         },
         "done": {
           "COURSE": "AI đã soạn {done}/{total} bài tập. Khoá chưa được tạo cho tới khi bạn bấm \"Tạo khoá\".",
           "TRANSLATE": "AI đã xử lý {done}/{total} bài. Bản dịch chưa được thêm cho tới khi bạn bấm \"Áp dụng bản dịch\".",
-          "EXAM": "AI đã soạn {done}/{total} câu. Đề chưa được tạo cho tới khi bạn bấm \"Tạo đề\"."
+          "EXAM": "AI đã soạn {done}/{total} câu. Đề chưa được tạo cho tới khi bạn bấm \"Tạo đề\".",
+          "APPEND": "AI đã soạn {done}/{total} bài tập. Khoá chưa thay đổi cho tới khi bạn bấm \"Thêm vào khoá\"."
         },
         "someFailed": {
-          "COURSE": "{n} bài AI không soạn được. Khoá vẫn được tạo, nhưng không có các bài đó; bạn thêm lại ở Studio.",
+          "COURSE": "{n} bài AI không soạn được nên không vào khoá.",
           "TRANSLATE": "{n} bài AI không dịch được. Các bài đó chưa có bản dịch (học sinh thấy chữ gốc): bạn dịch tay ở màn bản dịch.",
-          "EXAM": "{n} câu AI không soạn được hoặc trùng câu khác. Đề vẫn được tạo với các câu còn lại; luật bốc tự co theo số câu mỗi nhóm có."
+          "EXAM": "{n} câu AI không soạn được hoặc trùng câu khác. Đề vẫn được tạo với các câu còn lại; luật bốc tự co theo số câu mỗi nhóm có.",
+          "APPEND": "{n} bài AI không soạn được nên không vào khoá."
         },
         "kept": "{n} bài thuộc loại AI chưa dịch được (lập trình Robot, lập trình bằng chữ): chưa có bản dịch, học sinh thấy chữ gốc.",
         "applied": {
           "COURSE": "Khoá nháp đã được tạo.",
           "TRANSLATE": "Bản dịch đã được thêm vào khoá.",
-          "EXAM": "Đề thi nháp đã được tạo."
+          "EXAM": "Đề thi nháp đã được tạo.",
+          "APPEND": "Đã thêm vào khoá."
         },
         "item": {
           "PENDING": "Đang chờ",
           "DONE": {
             "COURSE": "Đã soạn",
             "TRANSLATE": "Đã dịch",
-            "EXAM": "Đã soạn"
+            "EXAM": "Đã soạn",
+            "APPEND": "Đã soạn"
           },
           "KEPT": "Giữ nguyên",
           "FAILED": "Lỗi"
@@ -6526,18 +6539,44 @@
         "apply": {
           "COURSE": "Tạo khoá",
           "TRANSLATE": "Áp dụng bản dịch",
-          "EXAM": "Tạo đề"
+          "EXAM": "Tạo đề",
+          "APPEND": "Thêm vào khoá"
         },
         "applying": "Đang tạo khoá…",
         "open": "Mở khoá đã tạo",
         "applyHint": {
           "COURSE": "Khoá mới là bản nháp: bạn sửa và xuất bản ở Studio.",
           "TRANSLATE": "Bản dịch được thêm vào khoá này; bạn sửa ở màn bản dịch rồi xuất bản.",
-          "EXAM": "Đề mới là bản nháp trong chương bạn chọn: bạn xem, sửa luật rồi xuất bản."
+          "EXAM": "Đề mới là bản nháp trong chương bạn chọn: bạn xem, sửa luật rồi xuất bản.",
+          "APPEND": "Nội dung mới nằm ở bản nháp: bạn xem lại rồi xuất bản ở Studio."
         },
         "stop": "Dừng lại",
         "titles": "Tên khoá, chương, bài học: AI đã dịch {done}/{total}.",
-        "titlesMissing": "Tên nào AI chưa dịch được thì để trống (học sinh thấy chữ gốc): bạn nhập tay ở màn bản dịch."
+        "titlesMissing": "Tên nào AI chưa dịch được thì để trống (học sinh thấy chữ gốc): bạn nhập tay ở màn bản dịch.",
+        "retry": "Soạn lại",
+        "retryItem": "Soạn lại bài {title}",
+        "retryAll": "Soạn lại {n} bài lỗi",
+        "retryHint": "Không tốn thêm lượt. Số lần soạn lại mỗi bài có giới hạn.",
+        "appending": "Đang thêm vào khoá…",
+        "openAppended": "Mở khoá"
+      },
+      "append": {
+        "crumb": "Soạn thêm bằng AI",
+        "title": "Soạn thêm vào khoá bằng AI",
+        "subtitle": "Soạn từng phần: thêm chương mới (ví dụ học kỳ 2) hoặc thêm bài học vào một chương. AI biết khoá đã có gì để không dạy lại, và nội dung cũ giữ nguyên.",
+        "target": "Thêm vào đâu",
+        "newChapters": "Thêm chương mới vào cuối khoá",
+        "intoChapter": "Thêm bài học vào: {title}",
+        "targetHint": "Môn và ngôn ngữ lấy theo khoá.",
+        "stepGenerate": "3. Soạn bài tập và thêm vào khoá",
+        "hintChapters": "Sửa các chương mới trước khi AI soạn bài tập. Chúng được thêm vào cuối khoá.",
+        "hintLessons": "Sửa các bài học mới trước khi AI soạn bài tập. Chúng được thêm vào chương đã chọn (tên chương giữ nguyên).",
+        "once": "Mỗi dàn bài chỉ tạo bài tập được một lần. Khoá chưa thay đổi cho tới khi bạn bấm \"Thêm vào khoá\" ở bước sau.",
+        "topic": "Chủ đề của phần soạn thêm",
+        "objective": "Mục tiêu của phần soạn thêm (tuỳ chọn)",
+        "size": "Quy mô phần soạn thêm",
+        "languageAuto": "Theo ngôn ngữ của khoá",
+        "languageHint": "Tự động: theo ngôn ngữ dạy của khoá."
       }
     },
     "aiTranslate": {

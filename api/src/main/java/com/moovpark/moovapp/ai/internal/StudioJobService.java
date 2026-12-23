@@ -96,8 +96,8 @@ class StudioJobService {
     record Draft(int index, String type, String title, Integer points, String section, JsonNode content) {
     }
 
-    /** @param failed các bài không tạo được (không có trong {@code drafts}), mã lỗi chung */
-    record Failure(int index, String type, String errorCode) {
+    /** Một bài không tạo được (không có trong {@code drafts}). @param errorCode mã lỗi chung; @param retryable còn bấm "Soạn lại" được ({@link #retry}) */
+    record Failure(int index, String type, String errorCode, boolean retryable) {
     }
 
     /** @param status PENDING, RUNNING, DONE hay FAILED; @param errorCode chỉ khi FAILED (mọi bài đều hỏng); @param drafts chỉ có khi đã có bài xong */
@@ -173,6 +173,7 @@ class StudioJobService {
         params.put("instructions", trimToNull(command.instructions(), 2000));
         params.put("points", command.points());
         params.put("section", trimToNull(command.section(), 60));
+        params.put("sourced", source != null);
         ArrayNode items = json.createArrayNode();
         for (int i = 0; i < types.size(); i++) {
             items.add(json.createObjectNode().put("index", i).put("type", types.get(i)).put("status", "PENDING"));
@@ -227,8 +228,78 @@ class StudioJobService {
     void cancel(UUID centerId, UUID jobId) {
         int updated = jdbc.sql("""
                         UPDATE ai_studio_jobs
-                           SET status = 'FAILED', error_code = 'CANCELLED', last_error = NULL, source_text = NULL, locked_until = NULL, finished_at = now()
+                           SET error_code = CASE WHEN jsonb_exists(result, 'retrying') THEN NULL ELSE 'CANCELLED' END, last_error = NULL, """ + StudioJobStore.ABANDONED_SET + """
+
                          WHERE id = :id AND center_id = :center AND status IN ('PENDING', 'RUNNING')""")
+                .param("id", jobId).param("center", centerId).update();
+        if (updated == 0 && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM ai_studio_jobs WHERE id = :id AND center_id = :center)").param("id", jobId).param("center", centerId).query(Boolean.class).single()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "Không tìm thấy công việc AI.");
+        }
+    }
+
+    /**
+     * Sinh lại các bài LỖI của một job sinh bài hay tạo khoá đã xong, giữ nguyên các bài đã soạn: job quay lại hàng đợi, worker chỉ gọi AI cho các bài được chọn. Không tốn lượt (giáo viên chưa nhận được
+     * các bài đó) nhưng mỗi bài tối đa {@link StudioJobStore#MAX_ITEM_RETRIES} lần. Dừng giữa chừng thì job về lại DONE ({@link StudioJobStore#RETRYING}).
+     *
+     * @param only số thứ tự các bài muốn sinh lại; rỗng là mọi bài lỗi
+     * @throws ApiException 503 {@code AI_OFF}; 404 {@code JOB_NOT_FOUND}; 409 {@code JOB_NOT_READY}, {@code RETRY_NOT_AVAILABLE} (đã áp dụng, hết lượt, hay nguồn đã xoá), {@code STUDIO_JOB_IN_PROGRESS}
+     */
+    void retry(UUID centerId, UUID staffId, UUID jobId, Set<Integer> only) {
+        if (!status().available()) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "AI_OFF", "Tính năng AI đang tắt.");
+        }
+        record Row(String status, String params, String result, boolean hasSource) {
+        }
+        try {
+            tx.executeWithoutResult(tr -> {
+                Row row = jdbc.sql("""
+                                SELECT status, params::text AS params, result::text AS result, source_text IS NOT NULL AS has_source FROM ai_studio_jobs
+                                 WHERE id = :id AND center_id = :center AND kind IN ('GENERATE', 'COURSE') FOR UPDATE""")
+                        .param("id", jobId).param("center", centerId)
+                        .query((rs, i) -> new Row(rs.getString("status"), rs.getString("params"), rs.getString("result"), rs.getBoolean("has_source"))).optional()
+                        .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "Không tìm thấy công việc AI."));
+                if (!"DONE".equals(row.status())) {
+                    throw new ApiException(HttpStatus.CONFLICT, "JOB_NOT_READY", "Công việc AI chưa xong.");
+                }
+                JsonNode params = read(row.params());
+                com.fasterxml.jackson.databind.node.ObjectNode result = (com.fasterxml.jackson.databind.node.ObjectNode) read(row.result());
+                int picked = 0;
+                int max = settings.getInt(StudioJobStore.ITEM_RETRIES_SETTING);
+                for (JsonNode node : result.path("items")) {
+                    com.fasterxml.jackson.databind.node.ObjectNode item = (com.fasterxml.jackson.databind.node.ObjectNode) node;
+                    if ((only.isEmpty() || only.contains(node.path("index").asInt())) && StudioJobStore.retryable(row.status(), params, result, row.hasSource(), node, max)) {
+                        item.put("status", "PENDING").remove(List.of("errorCode", "errorDetail"));
+                        picked++;
+                    } else if ("PENDING".equals(item.path("status").asText())) {
+                        // Bài còn dở của lượt soạn lại bị dừng: worker làm MỌI bài PENDING, nên bài không được chọn lần này (hay hết lượt) phải thôi là PENDING.
+                        item.put("status", "FAILED").put("errorCode", "RETRY_STOPPED");
+                    }
+                }
+                if (picked == 0) {
+                    throw new ApiException(HttpStatus.CONFLICT, "RETRY_NOT_AVAILABLE", "Không soạn lại được các bài này nữa: hết lượt soạn lại, đã áp dụng, hoặc tài liệu nguồn đã được xoá.");
+                }
+                result.put(StudioJobStore.RETRYING, Instant.now().toString());
+                jdbc.sql("""
+                                UPDATE ai_studio_jobs SET status = 'PENDING', next_attempt_at = now(), finished_at = NULL, error_code = NULL, last_error = NULL,
+                                       result = jsonb_set(CAST(:result AS jsonb), '{attemptBase}', to_jsonb(attempts)) WHERE id = :id""")
+                        .param("result", result.toString()).param("id", jobId).update();
+                audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_retry", "ai_studio_job", jobId.toString(), Map.of("activities", picked));
+            });
+        } catch (DuplicateKeyException e) {
+            // Chỉ mục "mỗi trung tâm một job một lúc": đang có job khác chạy.
+            throw inProgress();
+        }
+    }
+
+    /**
+     * Web báo đã lưu bản nháp của job sinh bài vào bài học: từ đó không soạn lại bài lỗi của job này nữa, vì soạn xong sẽ hiện lại cả các bản nháp đã lưu và lưu lần nữa là nhân đôi bài.
+     * Gọi lặp hay job không phải loại sinh bài đã xong thì không đổi gì. Job của trung tâm khác là 404.
+     */
+    @Transactional
+    void markSaved(UUID centerId, UUID jobId) {
+        int updated = jdbc.sql("""
+                        UPDATE ai_studio_jobs SET result = jsonb_set(result, '{applied}', to_jsonb(coalesce(lesson_id::text, ''))), source_text = NULL
+                         WHERE id = :id AND center_id = :center AND kind = 'GENERATE' AND status = 'DONE'""")
                 .param("id", jobId).param("center", centerId).update();
         if (updated == 0 && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM ai_studio_jobs WHERE id = :id AND center_id = :center)").param("id", jobId).param("center", centerId).query(Boolean.class).single()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "Không tìm thấy công việc AI.");
@@ -241,12 +312,16 @@ class StudioJobService {
         return jdbc.sql(SELECT + " WHERE center_id = :center AND kind = 'GENERATE' ORDER BY created_at DESC LIMIT 20").param("center", centerId).query(this::map).list();
     }
 
-    private static final String SELECT = "SELECT id, course_id, lesson_id, status, error_code, result::text AS result, created_at, finished_at FROM ai_studio_jobs";
+    private static final String SELECT = "SELECT id, course_id, lesson_id, status, error_code, params::text AS params, source_text IS NOT NULL AS has_source, result::text AS result, created_at, finished_at FROM ai_studio_jobs";
 
     private Job map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
-        JsonNode items = read(rs.getString("result")).path("items");
+        JsonNode result = read(rs.getString("result"));
+        JsonNode params = read(rs.getString("params"));
+        JsonNode items = result.path("items");
+        String jobStatus = rs.getString("status");
         List<Draft> done = new ArrayList<>();
         List<Failure> failed = new ArrayList<>();
+        int maxRetries = settings.getInt(StudioJobStore.ITEM_RETRIES_SETTING);
         for (JsonNode item : items) {
             int index = item.path("index").asInt();
             String status = item.path("status").asText();
@@ -254,15 +329,15 @@ class StudioJobService {
                 JsonNode a = item.path("activity");
                 done.add(new Draft(index, a.path("type").asText(), a.path("title").asText(), a.path("points").isInt() ? a.path("points").asInt() : null,
                         a.path("section").isTextual() ? a.path("section").asText() : null, a.path("content")));
-            } else if ("FAILED".equals(status)) {
-                failed.add(new Failure(index, item.path("type").asText(), item.path("errorCode").asText("FAILED")));
+            } else if ("FAILED".equals(status) || "DONE".equals(jobStatus)) {
+                failed.add(new Failure(index, item.path("type").asText(), StudioJobStore.shownError(item), StudioJobStore.retryable(jobStatus, params, result, rs.getBoolean("has_source"), item, maxRetries)));
             }
         }
         java.sql.Timestamp finished = rs.getTimestamp("finished_at");
         // Bài chưa xong của job còn chạy không phải lỗi: chỉ hiện lỗi khi job đã kết thúc.
         boolean over = finished != null;
-        return new Job(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class), rs.getObject("lesson_id", UUID.class), rs.getString("status"),
-                items.size(), done, over ? failed : List.of(), rs.getString("error_code"), rs.getTimestamp("created_at").toInstant(), over ? finished.toInstant() : null);
+        return new Job(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class), rs.getObject("lesson_id", UUID.class), jobStatus,
+                items.size(), done, over ? failed : List.of(), rs.getString("error_code"), StudioJobStore.startedAt(result, rs.getTimestamp("created_at")), over ? finished.toInstant() : null);
     }
 
     /** Trung tâm có job AI soạn bài nào (mọi loại trừ TTS đọc to, K8: job tự chạy sau xuất bản, không chặn giáo viên) đang chờ hay chạy không: mỗi trung tâm một job một lúc. */

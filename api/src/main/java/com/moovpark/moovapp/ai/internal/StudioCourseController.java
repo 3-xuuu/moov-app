@@ -42,13 +42,15 @@ class StudioCourseController {
      * Quy mô: hoặc đều cho mọi chương ({@code modules}, {@code lessonsPerModule}, {@code activitiesPerLesson}, mỗi cái 1 đến 30), hoặc từng chương ({@code moduleSizes}, một mục mỗi chương
      * theo thứ tự, khi đó ba trường kia bỏ trống). Tổng chịu trần của lượt soạn.
      *
-     * @param activityTypes bỏ trống là năm dạng cũ (MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD); @param contentLanguage auto (mặc định: theo chữ nguồn), en hoặc vi
+     * @param activityTypes bỏ trống là năm dạng cũ (MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD); @param contentLanguage auto (mặc định: theo chữ nguồn; soạn tiếp thì theo khoá), en hoặc vi
+     * @param courseId soạn TIẾP vào khoá nháp này thay vì tạo khoá mới; @param moduleId thêm bài học vào chương này của khoá (khi đó quy mô đúng một chương)
      */
     record OutlineRequest(@Pattern(regexp = CourseSubjects.PATTERN, message = "Môn không hợp lệ.") String subject, @Size(max = 20) String level, @Min(2) @Max(99) Integer learnerAge, @Pattern(regexp = "en|vi") String instructionLanguage,
                           @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions,
                           @Size(max = 100_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(30) Integer modules, @Min(1) @Max(30) Integer lessonsPerModule,
                           @Min(1) @Max(30) Integer activitiesPerLesson, @Valid @Size(min = 1, max = 30) List<@NotNull ModuleSizeRequest> moduleSizes,
-                          @Size(max = 12) List<@NotNull @Size(max = 16) String> activityTypes, @Size(max = 200) String title, @Size(max = 500) String priorKnowledge, @Min(5) @Max(180) Integer lessonMinutes) {
+                          @Size(max = 12) List<@NotNull @Size(max = 16) String> activityTypes, @Size(max = 200) String title, @Size(max = 500) String priorKnowledge, @Min(5) @Max(180) Integer lessonMinutes,
+                          UUID courseId, UUID moduleId) {
     }
 
     /** Quy mô một chương: số bài học, số bài tập mỗi bài học (mỗi cái 1 đến 30). */
@@ -192,6 +194,6 @@ class StudioCourseController {
         List<AiGateway.ModuleSize> sizes = r.moduleSizes() == null ? null : r.moduleSizes().stream().map(m -> new AiGateway.ModuleSize(m.lessons(), m.activitiesPerLesson())).toList();
         return courses.requestOutline(center.centerId(), center.staffId(), new StudioCourseService.OutlineCommand(r.subject(), r.level(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(),
                 r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), files, r.modules(), r.lessonsPerModule(), r.activitiesPerLesson(), sizes, r.activityTypes(),
-                r.title(), r.priorKnowledge(), r.lessonMinutes()));
+                r.title(), r.priorKnowledge(), r.lessonMinutes(), r.courseId(), r.moduleId()));
     }
 }

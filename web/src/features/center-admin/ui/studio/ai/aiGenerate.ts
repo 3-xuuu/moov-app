@@ -10,7 +10,7 @@ import { courseKey, type CourseTree } from '../courseTree';
  */
 export type AiStatus = { available: boolean; maxItems: number; sourceMaxChars: number; sourceMaxFiles?: number; courseMaxActivities?: number };
 export type AiDraft = { index: number; type: string; title: string; points: number | null; section: string | null; content: unknown };
-export type AiFailure = { index: number; type: string; errorCode: string };
+export type AiFailure = { index: number; type: string; errorCode: string; retryable?: boolean };
 export type AiJob = {
   id: string;
   courseId: string;
@@ -157,6 +157,11 @@ export function useAiJob(id: string | null) {
       return 3000;
     },
   });
+}
+
+/** Báo api job này đã lưu vào bài học, để không soạn lại bài lỗi rồi lưu lần nữa (nhân đôi bài). Hỏng thì thôi: bản nháp đã lưu xong. */
+export function markJobSaved(jobId: string): Promise<void> {
+  return api.post<void>(`/api/admin/ai/jobs/${jobId}/saved`).catch(() => undefined);
 }
 
 /** Lưu các bản nháp đã chọn vào bài học một lần; trả cả cây mới nên ghi đè cache của khoá. */
