@@ -235,7 +235,6 @@ test('Moov admin gỡ một trung tâm khỏi danh bạ công khai, rồi cho hi
   await ownerPage.goto(`http://${center.slug}.app.localhost:3000/admin/directory`);
   await ownerPage.getByLabel('Hiện trung tâm trên danh bạ').check();
   await ownerPage.getByLabel('Giới thiệu ngắn').fill('Toán tư duy cho học sinh tiểu học.');
-  await ownerPage.getByLabel('Khu vực').fill(`Khu ${center.slug}`);
   await ownerPage.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(ownerPage.getByText('Đã lưu.')).toBeVisible();
 

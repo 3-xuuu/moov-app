@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
@@ -8,9 +8,10 @@ import { CenterRow, CenterSection, FeaturedRail, SubjectChips } from '@/features
 import { JsonLd, pageMetadata, SITE_ORIGIN } from '@/features/public-site/seo';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
-import { SearchIcon } from '@/features/public-site/ui/icons';
+import { ChevronIcon, SearchIcon } from '@/features/public-site/ui/icons';
 import { BTN_ORANGE, BTN_OUTLINE, FOCUS, H2, LEAD, WRAP } from '@/features/public-site/ui/styles';
 import { getBrowsePage, getDirectory, requestOrigin } from '@/shared/api/server';
+import { countryName } from '@/shared/countries';
 import { centerUrl } from '@/shared/urls';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,17 +19,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({ title: t('metaTitle'), description: t('metaDescription'), path: '/parents' });
 }
 
-type Search = { q?: string | string[]; region?: string | string[]; subject?: string | string[]; page?: string | string[]; view?: string | string[] };
+type Search = { q?: string | string[]; country?: string | string[]; subject?: string | string[]; page?: string | string[]; view?: string | string[] };
 
 function one(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value)?.trim() ?? '';
 }
 
 /** Link giữ các bộ lọc đang chọn; đổi bộ lọc thì về trang đầu. `all`: danh sách đầy đủ (`view=all`) thay vì trang khám phá. */
-function link(filters: { q: string; region: string; subject: string }, page = 0, all = false): string {
+function link(filters: { q: string; country: string; subject: string }, page = 0, all = false): string {
   const params = new URLSearchParams();
   if (filters.q) params.set('q', filters.q);
-  if (filters.region) params.set('region', filters.region);
+  if (filters.country) params.set('country', filters.country);
   if (filters.subject) params.set('subject', filters.subject);
   if (page > 0) params.set('page', String(page + 1));
   else if (all && !params.size) params.set('view', 'all');
@@ -50,23 +51,26 @@ const BROWSE_PAGES = 4;
 const FEATURED = 6;
 const SECTION_ITEMS = 12;
 const SUBJECT_SECTIONS = 6;
-const REGION_SECTIONS = 4;
+const COUNTRY_SECTIONS = 4;
+const COUNTRY_CODE = /^[A-Z]{2}$/;
 
 /**
  * app.moovpark.com/parents: danh bạ trung tâm cho phụ huynh và học sinh, bày kiểu App Store. Không lọc gì thì là trang khám
- * phá (thẻ lớn, mục theo môn và khu vực); có từ khoá, khu vực, môn, `view=all` hay số trang thì là danh sách kết quả. Render
+ * phá (thẻ lớn, mục theo môn và quốc gia); có từ khoá, quốc gia, môn, `view=all` hay số trang thì là danh sách kết quả. Render
  * ở server, bộ lọc nằm trên URL (form GET và link) nên chia sẻ được link kết quả. Phụ
  * huynh không có tài khoản ở trang này: kích hoạt mã và đăng nhập nằm ở app của trung tâm (`<slug>.app.moovpark.com`).
  */
 export default async function DirectoryPage({ searchParams }: { searchParams: Promise<Search> }) {
   if (siteWithoutApi()) return <OfflineDirectory />;
   const raw = await searchParams;
-  const filters = { q: one(raw.q), region: one(raw.region), subject: one(raw.subject) };
+  const country = one(raw.country).toUpperCase();
+  // Không phải mã nước (gõ tay trên URL) thì coi như không lọc.
+  const filters = { q: one(raw.q), country: COUNTRY_CODE.test(country) ? country : '', subject: one(raw.subject) };
   // Giới hạn như api (DirectoryController.MAX_PAGE): số quá lớn trên URL không được làm api trả 400.
   const page = Math.min(MAX_PAGE, Math.max(0, (Number.parseInt(one(raw.page), 10) || 1) - 1));
-  const filtered = Boolean(filters.q || filters.region || filters.subject);
+  const filtered = Boolean(filters.q || filters.country || filters.subject);
   const listing = filtered || one(raw.view) === 'all' || page > 0;
-  const [t, directory, origin] = await Promise.all([getTranslations('site.directory'), getDirectory({ ...filters, page, size: listing ? undefined : BROWSE_SIZE }), requestOrigin()]);
+  const [t, locale, directory, origin] = await Promise.all([getTranslations('site.directory'), getLocale(), getDirectory({ ...filters, page, size: listing ? undefined : BROWSE_SIZE }), requestOrigin()]);
   const pages = Math.max(1, Math.ceil(directory.total / directory.size));
   // Trang vượt quá cuối (link cũ, danh bạ đã ngắn lại): về trang cuối thay vì báo "chưa có trung tâm".
   if (page >= pages && page > 0) redirect(link(filters, pages - 1, true));
@@ -74,26 +78,24 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   // Các trang sau có thể cũ hơn trang đầu tới 60 giây: danh bạ vừa đổi thì một trung tâm nằm ở cả hai trang, chỉ giữ lần đầu.
   const seen = new Set<string>();
   const centers = [...directory.items, ...more.flatMap((next) => next?.items ?? [])].filter((center) => !seen.has(center.slug) && seen.add(center.slug));
-  // Khu vực đang lọc có thể không nằm trong danh sách gợi ý (hiếm, hoặc gõ khác hoa thường trên link chia sẻ): vẫn phải
-  // hiện đúng ở ô chọn, nếu không gửi lại form sẽ lặng lẽ bỏ bộ lọc.
-  const knownRegion = directory.regions.find((region) => region.toLowerCase() === filters.region.toLowerCase());
-  const regionValue = knownRegion ?? filters.region;
-  const regionOptions = filters.region && !knownRegion ? [...directory.regions, filters.region] : directory.regions;
+  // Quốc gia đang lọc có thể chưa có trung tâm nào (link cũ): vẫn phải hiện ở ô chọn, nếu không gửi lại form sẽ lặng lẽ bỏ bộ lọc.
+  const countries = filters.country && !directory.countries.includes(filters.country) ? [...directory.countries, filters.country] : directory.countries;
   // Môn đang lọc cũng vậy: thiếu chip của nó thì trang trông như không lọc môn nào.
   const subjects = filters.subject && !directory.subjects.some((subject) => subject.toLowerCase() === filters.subject.toLowerCase()) ? [filters.subject, ...directory.subjects] : directory.subjects;
   const hosts = Object.fromEntries(centers.slice(0, FEATURED).map((center) => [center.slug, new URL(`${center.origin || centerUrl(origin, center.slug, '')}/`).host]));
   const labels = { view: t('view'), prev: t('scrollPrev'), next: t('scrollNext') };
   const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-  // Thứ tự môn và khu vực theo api (nhiều trung tâm trước). Khu vực chỉ có một trung tâm thì không thành mục: lặp lại đúng
-  // một hàng đã có ở "Tất cả trung tâm", vẫn chọn được ở ô khu vực. Chưa lấy đủ danh bạ thì chưa biết khu vực đó có mấy trung
-  // tâm, nên một hàng cũng giữ mục (tiêu đề dẫn sang danh sách đầy đủ).
-  const regionMin = centers.length < directory.total ? 1 : 2;
+  // Thứ tự môn và quốc gia theo api (nhiều trung tâm trước). Cả danh bạ ở một nước thì không có mục theo nước (trùng "Tất cả
+  // trung tâm"). Nước chỉ có một trung tâm cũng không thành mục, vẫn chọn được ở ô quốc gia; chưa lấy đủ danh bạ thì chưa biết
+  // nước đó có mấy trung tâm, nên một hàng cũng giữ mục (tiêu đề dẫn sang danh sách đầy đủ).
+  const countryMin = centers.length < directory.total ? 1 : 2;
+  const countrySections = directory.countries.length > 1 ? directory.countries.slice(0, COUNTRY_SECTIONS) : [];
   const sections = listing
     ? []
     : [
         { title: t('allCenters'), href: link(filters, 0, true), centers, min: 1 },
         ...directory.subjects.slice(0, SUBJECT_SECTIONS).map((subject) => ({ title: subject, href: link({ ...filters, subject }), centers: centers.filter((center) => center.subjects.some((s) => same(s, subject))), min: 1 })),
-        ...directory.regions.slice(0, REGION_SECTIONS).map((region) => ({ title: t('inRegion', { region }), href: link({ ...filters, region }), centers: centers.filter((center) => same(center.region, region)), min: regionMin })),
+        ...countrySections.map((code) => ({ title: t('inCountry', { country: countryName(code, locale) }), href: link({ ...filters, country: code }), centers: centers.filter((center) => center.country === code), min: countryMin })),
       ].filter((section) => section.centers.length >= section.min);
 
   return (
@@ -130,16 +132,17 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
                 <SearchIcon size={18} className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-site-muted" />
                 <input type="search" name="q" defaultValue={filters.q} maxLength={80} placeholder={t('searchPlaceholder')} className={`${FIELD} w-full pr-4 pl-11 placeholder:text-site-muted`} />
               </label>
-              <label className="min-w-0">
-                <span className="sr-only">{t('regionLabel')}</span>
-                <select name="region" defaultValue={regionValue} className={`${FIELD} w-full px-4`}>
-                  <option value="">{t('regionAll')}</option>
-                  {regionOptions.map((region) => (
-                    <option key={region} value={region}>
-                      {region}
+              <label className="relative min-w-0">
+                <span className="sr-only">{t('countryLabel')}</span>
+                <select name="country" defaultValue={filters.country} className={`${FIELD} w-full cursor-pointer appearance-none truncate pr-10 pl-4`}>
+                  <option value="">{t('countryAll')}</option>
+                  {countries.map((code) => (
+                    <option key={code} value={code}>
+                      {countryName(code, locale)}
                     </option>
                   ))}
                 </select>
+                <ChevronIcon dir="right" size={18} stroke={2.4} className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 rotate-90 text-site-muted" />
               </label>
               {filters.subject ? <input type="hidden" name="subject" value={filters.subject} /> : null}
               <button type="submit" className={`${BTN_ORANGE} h-12 rounded-full px-6 text-[15px] ${FOCUS}`}>

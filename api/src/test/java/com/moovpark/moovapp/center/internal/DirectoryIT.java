@@ -39,8 +39,8 @@ class DirectoryIT {
     private static final String PLATFORM = "app.moovpark.com";
     private static final String HOST_A = "center-a.app.moovpark.com";
     private static final String HOST_B = "center-b.app.moovpark.com";
-    private static final String LISTED_A = "{\"listed\":true,\"description\":\"Tiếng Anh cho bé\",\"region\":\"Quận 7, TP.HCM\",\"subjects\":[\"Tiếng Anh\",\"Cambridge\"]}";
-    private static final String LISTED_B = "{\"listed\":true,\"description\":\"Toán tư duy\",\"region\":\"Hà Nội\",\"subjects\":[\"Toán\"]}";
+    private static final String LISTED_A = "{\"listed\":true,\"description\":\"Tiếng Anh cho bé\",\"subjects\":[\"Tiếng Anh\",\"Cambridge\"]}";
+    private static final String LISTED_B = "{\"listed\":true,\"description\":\"Toán tư duy\",\"subjects\":[\"Toán\"]}";
 
     @Autowired
     MockMvc mvc;
@@ -65,6 +65,7 @@ class DirectoryIT {
         fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         centerB = fixtures.createCenter("center-b");
+        jdbc.update("UPDATE centers SET billing_country = 'SG' WHERE id = ?", centerB);
         ownerA = member(centerA, "owner-a@example.com", "OWNER");
         ownerB = member(centerB, "owner-b@example.com", "OWNER");
         teacherA = member(centerA, "teacher-a@example.com", "TEACHER");
@@ -84,7 +85,7 @@ class DirectoryIT {
     @Test
     void noCenterIsListedUntilItsOwnerTurnsItOn() throws Exception {
         search("").andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0)).andExpect(jsonPath("$.items").isEmpty())
-                .andExpect(jsonPath("$.regions").isEmpty()).andExpect(jsonPath("$.subjects").isEmpty());
+                .andExpect(jsonPath("$.countries").isEmpty()).andExpect(jsonPath("$.subjects").isEmpty());
         mvc.perform(get("/api/admin/directory").header("X-Forwarded-Host", HOST_A).cookie(ownerA))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.listed").value(false))
                 .andExpect(jsonPath("$.description").doesNotExist()).andExpect(jsonPath("$.subjects").isEmpty());
@@ -100,11 +101,11 @@ class DirectoryIT {
         assertThat(page.get("total").asInt()).isEqualTo(1);
         JsonNode entry = page.get("items").get(0);
         assertThat(entry.fieldNames()).toIterable()
-                .containsExactlyInAnyOrder("slug", "origin", "name", "logoUrl", "primaryColor", "description", "region", "subjects");
+                .containsExactlyInAnyOrder("slug", "origin", "name", "logoUrl", "primaryColor", "description", "country", "subjects");
         assertThat(entry.get("slug").asText()).isEqualTo("center-a");
         assertThat(entry.get("name").asText()).isEqualTo("Center center-a");
         assertThat(entry.get("primaryColor").asText()).isEqualTo("#ff8800");
-        assertThat(entry.get("region").asText()).isEqualTo("Quận 7, TP.HCM");
+        assertThat(entry.get("country").asText()).isEqualTo("VN");
         assertThat(texts(entry.get("subjects"))).containsExactly("Tiếng Anh", "Cambridge");
         assertThat(page.toString()).doesNotContain("77");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'center.directory_update' AND center_id = ?", Integer.class, centerA)).isEqualTo(1);
@@ -130,7 +131,7 @@ class DirectoryIT {
         jdbc.update("UPDATE centers SET status = 'SUSPENDED' WHERE id = ?", centerA);
         directory.evictFacets();
         search("").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].slug").value("center-b"))
-                .andExpect(jsonPath("$.regions.length()").value(1)).andExpect(jsonPath("$.subjects.length()").value(1));
+                .andExpect(jsonPath("$.countries.length()").value(1)).andExpect(jsonPath("$.subjects.length()").value(1));
         jdbc.update("UPDATE centers SET status = 'CLOSED' WHERE id = ?", centerB);
         search("").andExpect(jsonPath("$.total").value(0));
 
@@ -139,7 +140,7 @@ class DirectoryIT {
         Cookie moovOwner = member(moov, "moov-owner@example.com", "OWNER");
         update(moovOwner, "moov.app.moovpark.com", LISTED_B).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("DIRECTORY_NOT_AVAILABLE"));
-        jdbc.update("UPDATE centers SET directory_listed = true, directory_description = 'x', directory_region = 'y' WHERE id = ?", moov);
+        jdbc.update("UPDATE centers SET directory_listed = true, directory_description = 'x' WHERE id = ?", moov);
         search("").andExpect(jsonPath("$.total").value(0));
     }
 
@@ -152,7 +153,7 @@ class DirectoryIT {
 
         JsonNode entry = body(one("center-a").andExpect(status().isOk()));
         assertThat(entry.fieldNames()).toIterable()
-                .containsExactlyInAnyOrder("slug", "origin", "name", "logoUrl", "primaryColor", "description", "region", "subjects");
+                .containsExactlyInAnyOrder("slug", "origin", "name", "logoUrl", "primaryColor", "description", "country", "subjects");
         assertThat(entry.get("slug").asText()).isEqualTo("center-a");
         assertThat(texts(entry.get("subjects"))).containsExactly("Tiếng Anh", "Cambridge");
         assertThat(entry.toString()).doesNotContain("77");
@@ -165,7 +166,7 @@ class DirectoryIT {
         one("center-a").andExpect(status().isNotFound());
         jdbc.update("UPDATE centers SET status = 'ACTIVE' WHERE id = ?", centerA);
         one("center-a").andExpect(status().isOk());
-        jdbc.update("UPDATE centers SET directory_listed = true, directory_description = 'x', directory_region = 'y' WHERE kind = 'MOOV'");
+        jdbc.update("UPDATE centers SET directory_listed = true, directory_description = 'x' WHERE kind = 'MOOV'");
         one("moov").andExpect(status().isNotFound());
         one("Center-A").andExpect(status().isNotFound());
         one("a").andExpect(status().isNotFound());
@@ -184,18 +185,18 @@ class DirectoryIT {
     // ── Tìm và lọc ────────────────────────────────────────────────────────────
 
     @Test
-    void searchByNameRegionAndSubjectIgnoresCaseAndTreatsWildcardsAsText() throws Exception {
+    void searchByNameCountryAndSubjectIgnoresCaseAndTreatsWildcardsAsText() throws Exception {
         update(ownerA, HOST_A, LISTED_A).andExpect(status().isOk());
         update(ownerB, HOST_B, LISTED_B).andExpect(status().isOk());
 
         search("?q=CENTER-A").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].slug").value("center-a"));
-        search("?region=hà nội").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].slug").value("center-b"));
+        search("?country=sg").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].slug").value("center-b"));
         search("?subject=cambridge").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].slug").value("center-a"));
-        search("?subject=cambridge&region=hà nội").andExpect(jsonPath("$.total").value(0));
+        search("?subject=cambridge&country=SG").andExpect(jsonPath("$.total").value(0));
         search("?q=%25").andExpect(jsonPath("$.total").value(0));
         search("?q=_enter").andExpect(jsonPath("$.total").value(0));
         // Bộ lọc luôn liệt kê mọi giá trị đang có, không co lại theo kết quả đang lọc.
-        search("?q=center-a").andExpect(jsonPath("$.regions.length()").value(2)).andExpect(jsonPath("$.subjects.length()").value(3));
+        search("?q=center-a").andExpect(jsonPath("$.countries.length()").value(2)).andExpect(jsonPath("$.subjects.length()").value(3));
     }
 
     @Test
@@ -222,15 +223,15 @@ class DirectoryIT {
 
     @Test
     void controlCharactersAndDecomposedAccentsAreNormalized() throws Exception {
-        // "Hà Nội" gõ dạng tổ hợp (NFD, như macOS) phải là cùng một khu vực với dạng dựng sẵn (NFC).
-        String decomposed = "Ha\u0300 No\u0323\u0302i";
-        update(ownerA, HOST_A, "{\"listed\":true,\"description\":\"Dòng 1\\u0000\\nDòng 2\",\"region\":\"" + decomposed + "\",\"subjects\":[\"Toán\\u0000\"]}")
+        // "Toán" gõ dạng tổ hợp (NFD, như macOS) phải là cùng một môn với dạng dựng sẵn (NFC).
+        String decomposed = "Toa\u0301n";
+        update(ownerA, HOST_A, "{\"listed\":true,\"description\":\"Dòng 1\\u0000\\nDòng 2\",\"subjects\":[\"" + decomposed + "\\u0000\"]}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.description").value("Dòng 1 Dòng 2"))
-                .andExpect(jsonPath("$.region").value("Hà Nội")).andExpect(jsonPath("$.subjects[0]").value("Toán"));
+                .andExpect(jsonPath("$.subjects[0]").value("Toán"));
         update(ownerB, HOST_B, LISTED_B).andExpect(status().isOk());
 
-        search("").andExpect(jsonPath("$.regions.length()").value(1)).andExpect(jsonPath("$.regions[0]").value("Hà Nội"));
-        mvc.perform(get("/api/public/directory").param("region", decomposed).header("X-Forwarded-Host", PLATFORM))
+        search("").andExpect(jsonPath("$.subjects.length()").value(1)).andExpect(jsonPath("$.subjects[0]").value("Toán"));
+        mvc.perform(get("/api/public/directory").param("subject", decomposed).header("X-Forwarded-Host", PLATFORM))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(2));
         mvc.perform(get("/api/public/directory").param("q", "\u0000").header("X-Forwarded-Host", PLATFORM))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(2));
@@ -253,19 +254,34 @@ class DirectoryIT {
     // ── Kiểm tra dữ liệu ──────────────────────────────────────────────────────
 
     @Test
-    void turningItOnNeedsADescriptionAndARegion() throws Exception {
-        for (String body : List.of("{\"listed\":true}", "{\"listed\":true,\"description\":\"  \",\"region\":\"Hà Nội\"}",
-                "{\"listed\":true,\"description\":\"Có giới thiệu\"}")) {
+    void turningItOnNeedsADescription() throws Exception {
+        for (String body : List.of("{\"listed\":true}", "{\"listed\":true,\"description\":\"  \"}")) {
             update(ownerA, HOST_A, body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("DIRECTORY_INCOMPLETE"));
         }
         search("").andExpect(jsonPath("$.total").value(0));
     }
 
     @Test
+    void theCountryIsTheCentersOwnAndCannotBeSetHere() throws Exception {
+        // Tab mở từ trước bản này còn gửi "region"; "country" gửi lên cũng bị bỏ qua: quốc gia chỉ đổi ở mục Thương hiệu.
+        update(ownerA, HOST_A, "{\"listed\":true,\"description\":\"Có giới thiệu\",\"region\":\"HCMC\",\"country\":\"SG\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.country").value("VN")).andExpect(jsonPath("$.region").doesNotExist());
+        search("?country=VN").andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.items[0].country").value("VN"));
+        search("?country=SG").andExpect(jsonPath("$.total").value(0));
+        // Cột cũ không được để trống khi trung tâm đã lên danh bạ: bản trước V159 lỗi khi gặp null (lùi bản). Chữ đã gõ thì giữ.
+        assertThat(jdbc.queryForObject("SELECT directory_region FROM centers WHERE id = ?", String.class, centerA)).isEqualTo("VN");
+        jdbc.update("UPDATE centers SET directory_region = 'TP. HCM' WHERE id = ?", centerA);
+        update(ownerA, HOST_A, LISTED_A).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT directory_region FROM centers WHERE id = ?", String.class, centerA)).isEqualTo("TP. HCM");
+        // Không phải mã nước: không có kết quả, không lỗi (trang công khai).
+        search("?country=HCMC").andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+    }
+
+    @Test
     void htmlOverlongTextAndTooManySubjectsAreRefused() throws Exception {
         for (String body : List.of("{}", "{\"listed\":false,\"description\":\"<script>alert(1)</script>\"}",
-                "{\"listed\":false,\"region\":\"<b>HN</b>\"}", "{\"listed\":false,\"subjects\":[\"<i>Toán</i>\"]}",
-                "{\"listed\":false,\"description\":\"" + "x".repeat(501) + "\"}", "{\"listed\":false,\"region\":\"" + "x".repeat(81) + "\"}",
+                "{\"listed\":false,\"subjects\":[\"<i>Toán</i>\"]}",
+                "{\"listed\":false,\"description\":\"" + "x".repeat(501) + "\"}",
                 "{\"listed\":false,\"subjects\":[\"" + "x".repeat(41) + "\"]}")) {
             update(ownerA, HOST_A, body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         }
@@ -306,15 +322,15 @@ class DirectoryIT {
     @Test
     void filtersAreCachedBrieflyAndRefreshedWhenACenterChangesItsListing() throws Exception {
         update(ownerA, HOST_A, LISTED_A).andExpect(status().isOk());
-        search("").andExpect(jsonPath("$.regions.length()").value(1));
+        search("").andExpect(jsonPath("$.countries.length()").value(1));
 
         // Thay đổi không qua service (đổi trạng thái): danh sách đúng ngay, bộ lọc còn giữ tới khi cache hết hạn.
         jdbc.update("UPDATE centers SET status = 'SUSPENDED' WHERE id = ?", centerA);
-        search("").andExpect(jsonPath("$.total").value(0)).andExpect(jsonPath("$.regions.length()").value(1));
+        search("").andExpect(jsonPath("$.total").value(0)).andExpect(jsonPath("$.countries.length()").value(1));
 
         // Chủ trung tâm lưu danh bạ thì bộ lọc tính lại ngay.
         update(ownerB, HOST_B, LISTED_B).andExpect(status().isOk());
-        search("").andExpect(jsonPath("$.regions.length()").value(1)).andExpect(jsonPath("$.regions[0]").value("Hà Nội"));
+        search("").andExpect(jsonPath("$.countries.length()").value(1)).andExpect(jsonPath("$.countries[0]").value("SG"));
     }
 
     // ── Moov admin gỡ khỏi danh bạ ────────────────────────────────────────────
@@ -328,7 +344,7 @@ class DirectoryIT {
         block(admin.cookie(), centerA, "{\"blocked\":true,\"reason\":\"Nội dung quảng cáo sai\"}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.listed").value(true)).andExpect(jsonPath("$.blocked").value(true));
 
-        search("").andExpect(jsonPath("$.total").value(0)).andExpect(jsonPath("$.regions").isEmpty());
+        search("").andExpect(jsonPath("$.total").value(0)).andExpect(jsonPath("$.countries").isEmpty());
         // Chủ trung tâm thấy mình bị gỡ, và tự bật lại không có tác dụng.
         mvc.perform(get("/api/admin/directory").header("X-Forwarded-Host", HOST_A).cookie(ownerA))
                 .andExpect(jsonPath("$.listed").value(true)).andExpect(jsonPath("$.blocked").value(true));

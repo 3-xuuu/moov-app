@@ -1,7 +1,9 @@
+import { useLocale } from 'next-intl';
 import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { initials } from '@/shared/initials';
 import { safeColor, type DirectoryEntry } from '@/shared/api/server';
+import { countryName } from '@/shared/countries';
 import { worldForCenter, worldMapImg } from '../worlds';
 import { ChevronIcon } from './icons';
 import { Rail } from './Rail';
@@ -41,11 +43,12 @@ function CenterIcon({ center, className }: { center: DirectoryEntry; className: 
 }
 
 /**
- * Một hàng trong danh sách: biểu tượng, tên, khu vực và môn, nút "Xem". Tên dài thì xuống dòng, không cắt (hai cơ sở của một
- * trung tâm chỉ khác nhau ở cuối tên). Khu vực đứng trước môn vì dòng phụ bị cắt ở cuối. `detail` thêm hai dòng giới thiệu
+ * Một hàng trong danh sách: biểu tượng, tên, quốc gia và môn, nút "Xem". Tên dài thì xuống dòng, không cắt (hai cơ sở của một
+ * trung tâm chỉ khác nhau ở cuối tên). Quốc gia đứng trước môn vì dòng phụ bị cắt ở cuối. `detail` thêm hai dòng giới thiệu
  * (kết quả tìm); `divider` là class đường kẻ dưới hàng.
  */
 export function CenterRow({ center, view, detail = false, divider = 'border-b' }: { center: DirectoryEntry; view: string; detail?: boolean; divider?: string }) {
+  const locale = useLocale();
   return (
     <li className="min-w-0 snap-start">
       <a href={`/parents/${center.slug}`} className={`group flex h-full min-h-20 items-center gap-3 rounded-xl ${FOCUS_RING}`}>
@@ -53,7 +56,7 @@ export function CenterRow({ center, view, detail = false, divider = 'border-b' }
         <div className={`flex min-w-0 flex-1 items-center gap-3 self-stretch border-site-line py-3 ${divider}`}>
           <div className="min-w-0 flex-1">
             <h3 className="font-display text-base leading-[1.35] font-bold break-words text-site-text group-hover:text-site-navy">{center.name}</h3>
-            <p className="truncate text-[13px] leading-[1.45] text-site-muted">{[center.region, center.subjects.join(', ')].filter(Boolean).join(' · ')}</p>
+            <p className="truncate text-[13px] leading-[1.45] text-site-muted">{[countryName(center.country, locale), center.subjects.join(', ')].filter(Boolean).join(' · ')}</p>
             {detail && center.description ? <p className="mt-0.5 line-clamp-2 text-[13px] leading-[1.45] text-site-text-2">{center.description}</p> : null}
           </div>
           <span className="grid h-8 min-w-[68px] shrink-0 place-items-center rounded-full bg-site-line px-4 font-display text-sm font-extrabold text-site-navy transition-colors duration-150 group-hover:bg-site-navy group-hover:text-white">{view}</span>
@@ -113,6 +116,7 @@ export function CenterSection({ title, href, seeAll, centers, labels }: { title:
  * trung tâm. `hosts` là địa chỉ app của từng trung tâm, khoá theo slug.
  */
 export function FeaturedRail({ title, centers, hosts, fallbackEyebrow, appAddress, labels }: { title: string; centers: DirectoryEntry[]; hosts: Record<string, string>; fallbackEyebrow: string; appAddress: string; labels: StoreLabels }) {
+  const locale = useLocale();
   return (
     <section>
       {/* Hơn hai thẻ thì có nút cuộn, chỉ hiện sau khi đo ở máy khách: chừa sẵn chiều cao của nút để trang không nhảy xuống. */}
@@ -135,7 +139,7 @@ export function FeaturedRail({ title, centers, hosts, fallbackEyebrow, appAddres
                   <div className="absolute inset-x-0 bottom-0 flex items-center gap-3 bg-linear-to-t from-[color-mix(in_srgb,var(--center)_40%,black)] from-30% to-transparent px-4 pt-14 pb-4">
                     <CenterIcon center={center} className="size-12 rounded-xl" />
                     <div className="min-w-0 flex-1 text-white">
-                      <p className="truncate font-display text-[15px] leading-[1.35] font-bold">{center.region}</p>
+                      <p className="truncate font-display text-[15px] leading-[1.35] font-bold">{countryName(center.country, locale)}</p>
                       <p className="hidden truncate text-[13px] leading-[1.45] text-white/85 md:block">
                         <span className="sr-only">{appAddress}: </span>
                         {hosts[center.slug]}

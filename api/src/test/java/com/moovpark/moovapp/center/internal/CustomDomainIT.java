@@ -428,7 +428,7 @@ class CustomDomainIT {
         verified(ownerA, HOST_A, "hocvien.bee.vn");
         for (Object[] listing : new Object[][]{{ownerA, HOST_A}, {ownerB, HOST_B}}) {
             mvc.perform(put("/api/admin/directory").header("X-Forwarded-Host", (String) listing[1]).header("Origin", ORIGIN).cookie((Cookie) listing[0]).contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"listed\":true,\"description\":\"Tiếng Anh cho bé\",\"region\":\"Quận 7, TP.HCM\",\"subjects\":[\"Tiếng Anh\"]}")).andExpect(status().isOk());
+                    .content("{\"listed\":true,\"description\":\"Tiếng Anh cho bé\",\"subjects\":[\"Tiếng Anh\"]}")).andExpect(status().isOk());
         }
 
         JsonNode page = body(mvc.perform(get("/api/public/directory")).andExpect(status().isOk()));

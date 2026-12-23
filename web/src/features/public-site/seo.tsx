@@ -7,7 +7,7 @@ const OG_IMAGE = { url: '/site/og.jpg', width: 1200, height: 630 };
 
 /**
  * Metadata chung của một trang công khai: canonical, Open Graph và thẻ Twitter. `path` là đường dẫn KHÔNG kèm bộ lọc
- * (`/parents?region=...` có canonical là `/parents`, để các biến thể của bộ lọc không bị coi là trang trùng).
+ * (`/parents?country=...` có canonical là `/parents`, để các biến thể của bộ lọc không bị coi là trang trùng).
  * `metadataBase` đặt ở layout của khu (site), nên các đường dẫn ở đây là tương đối.
  */
 export function pageMetadata(opts: { title: string; description: string; path: string }): Metadata {

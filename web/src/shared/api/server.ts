@@ -35,9 +35,10 @@ export function safeColor(color: string | undefined): string | undefined {
 }
 
 /** Một thẻ trung tâm trên danh bạ, đã điền mặc định cho trường api khai là tuỳ chọn (schema sinh ra không đánh dấu bắt buộc). */
+/** `country`: mã ISO của quốc gia trung tâm, dịch ra tên bằng `countryName`. */
 /** `origin`: origin của app học sinh của trung tâm (không có / cuối): tên miền riêng đã xác minh (C5) nếu có, không thì subdomain; rỗng khi api cũ chưa trả. */
-export type DirectoryEntry = { slug: string; origin: string; name: string; logoUrl?: string; primaryColor?: string; description: string; region: string; subjects: string[] };
-export type DirectoryPage = { items: DirectoryEntry[]; total: number; size: number; regions: string[]; subjects: string[] };
+export type DirectoryEntry = { slug: string; origin: string; name: string; logoUrl?: string; primaryColor?: string; description: string; country: string; subjects: string[] };
+export type DirectoryPage = { items: DirectoryEntry[]; total: number; size: number; countries: string[]; subjects: string[] };
 export type PublicCourseDetail = {
   id: string;
   title: string;
@@ -65,7 +66,7 @@ export type CenterShopProduct = {
   aiBuddyDailyCap?: number | null;
 };
 
-export type DirectoryQuery = { q?: string; region?: string; subject?: string; page?: number; size?: number };
+export type DirectoryQuery = { q?: string; country?: string; subject?: string; page?: number; size?: number };
 
 /**
  * IP của người đang xem trang, để api giới hạn tần suất theo người dùng chứ không theo server của web. Sau Caddy của dự án
@@ -85,7 +86,7 @@ export function clientIpOf(h: Headers): string | null {
 export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage> {
   const params = new URLSearchParams();
   if (query.q) params.set('q', query.q);
-  if (query.region) params.set('region', query.region);
+  if (query.country) params.set('country', query.country);
   if (query.subject) params.set('subject', query.subject);
   if (query.page) params.set('page', String(query.page));
   if (query.size) params.set('size', String(query.size));
@@ -99,10 +100,10 @@ export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage
   const body = (await res.json()) as components['schemas']['DirectoryPage'];
   const items = (body.items ?? []).flatMap((item) =>
     item.slug && item.name
-      ? [{ slug: item.slug, origin: item.origin ?? '', name: item.name, logoUrl: item.logoUrl, primaryColor: item.primaryColor, description: item.description ?? '', region: item.region ?? '', subjects: item.subjects ?? [] }]
+      ? [{ slug: item.slug, origin: item.origin ?? '', name: item.name, logoUrl: item.logoUrl, primaryColor: item.primaryColor, description: item.description ?? '', country: item.country ?? '', subjects: item.subjects ?? [] }]
       : [],
   );
-  return { items, total: body.total ?? items.length, size: body.size || 24, regions: body.regions ?? [], subjects: body.subjects ?? [] };
+  return { items, total: body.total ?? items.length, size: body.size || 24, countries: body.countries ?? [], subjects: body.subjects ?? [] };
 }
 
 const BROWSE_TTL_MS = 60_000;
@@ -144,7 +145,7 @@ export const getDirectoryEntry = cache(async (slug: string): Promise<DirectoryEn
   if (!res.ok) throw new Error(`/api/public/directory/<slug> trả ${res.status}`);
   const body = (await res.json()) as Partial<DirectoryEntry>;
   if (!body.slug || !body.name) return null;
-  return { slug: body.slug, origin: body.origin ?? '', name: body.name, logoUrl: body.logoUrl, primaryColor: body.primaryColor, description: body.description ?? '', region: body.region ?? '', subjects: body.subjects ?? [] };
+  return { slug: body.slug, origin: body.origin ?? '', name: body.name, logoUrl: body.logoUrl, primaryColor: body.primaryColor, description: body.description ?? '', country: body.country ?? '', subjects: body.subjects ?? [] };
 });
 
 /**

@@ -1,10 +1,12 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { countryName } from '@/shared/countries';
 import { platformUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
 import { Button } from '@/shared/ui/Button';
@@ -14,10 +16,10 @@ import { SettingsRow } from '@/shared/ui/SettingsRow';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAdminSession } from './AdminContext';
+import { DIRECTORY_KEY } from './directoryKey';
 
 type Settings = components['schemas']['DirectorySettings'];
 
-const DIRECTORY_KEY = ['admin', 'directory'] as const;
 // Cùng giới hạn với api (DirectoryController): kiểm tra trước để người dùng thấy lỗi ngay tại ô.
 const MAX_DESCRIPTION = 500;
 const MAX_SUBJECT_LENGTH = 40;
@@ -65,21 +67,21 @@ function DirectoryForm({ saved }: { saved: Settings }) {
   const session = useAdminSession();
   const origin = useOrigin();
   const descriptionId = useId();
+  const country = countryName(saved.country ?? '', useLocale());
   const [listed, setListed] = useState(saved.listed ?? false);
   const [description, setDescription] = useState(saved.description ?? '');
-  const [region, setRegion] = useState(saved.region ?? '');
   const [subjectsText, setSubjectsText] = useState((saved.subjects ?? []).join(', '));
 
   // Số môn tối đa là setting của Moov (directory.max_subjects), api gửi kèm cấu hình.
   const maxSubjects = saved.maxSubjects ?? 6;
   const subjects = parseSubjects(subjectsText);
-  const angle = HAS_ANGLE.test(description) || HAS_ANGLE.test(region) || HAS_ANGLE.test(subjectsText);
+  const angle = HAS_ANGLE.test(description) || HAS_ANGLE.test(subjectsText);
   const subjectsInvalid = subjects.length > maxSubjects || subjects.some((subject) => subject.length > MAX_SUBJECT_LENGTH);
-  const incomplete = listed && (description.trim() === '' || region.trim() === '');
+  const incomplete = listed && description.trim() === '';
   const invalid = angle || subjectsInvalid || incomplete;
 
   const save = useMutation({
-    mutationFn: () => api.put<Settings>('/api/admin/directory', { listed, description: description.trim() || null, region: region.trim() || null, subjects }),
+    mutationFn: () => api.put<Settings>('/api/admin/directory', { listed, description: description.trim() || null, subjects }),
     onSuccess: (data) => queryClient.setQueryData(DIRECTORY_KEY, data),
   });
 
@@ -119,7 +121,19 @@ function DirectoryForm({ saved }: { saved: Settings }) {
               {t('descriptionHint', { left: MAX_DESCRIPTION - description.length })}
             </p>
           </div>
-          <TextField label={t('region')} name="region" value={region} onChange={(e) => setRegion(e.target.value)} maxLength={80} hint={t('regionHint')} />
+          <div>
+            <p className="mb-1 text-sm font-medium">{t('country')}</p>
+            <p className="text-base">{country}</p>
+            <p className="mt-1.5 text-xs text-muted">
+              {t.rich('countryHint', {
+                link: (chunks) => (
+                  <Link href="/admin/branding" className="font-medium text-accent-ink underline underline-offset-4">
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          </div>
           <TextField
             label={t('subjects')}
             name="subjects"
@@ -148,7 +162,7 @@ function DirectoryForm({ saved }: { saved: Settings }) {
             <CenterAvatar name={session.name} logoUrl={session.logoUrl} size={48} />
             <div className="min-w-0">
               <p className="text-base font-semibold break-words">{session.name}</p>
-              <p className="text-sm text-muted">{region.trim() || t('previewRegion')}</p>
+              <p className="text-sm text-muted">{country}</p>
             </div>
           </div>
           <p className="text-sm break-words text-ink">{description.trim() || t('previewDescription')}</p>

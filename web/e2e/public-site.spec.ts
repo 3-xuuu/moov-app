@@ -235,9 +235,14 @@ test('trang chủ và danh bạ có canonical, Open Graph và JSON-LD', async ({
   expect(await page.locator('script[type="application/ld+json"]').innerText()).toContain('"@type":"ItemList"');
 });
 
-test('khu vực đang lọc không có trong gợi ý vẫn hiện ở ô chọn, không bị bỏ khi gửi lại form', async ({ page }) => {
-  await page.goto(`/parents?region=${encodeURIComponent('Vũng Tàu')}`);
-  await expect(page.getByLabel('Khu vực')).toHaveValue('Vũng Tàu');
+test('quốc gia đang lọc chưa có trung tâm nào vẫn hiện ở ô chọn, không bị bỏ khi gửi lại form', async ({ page }) => {
+  await page.goto('/parents?country=is');
+  const country = page.getByLabel('Quốc gia');
+  await expect(country).toHaveValue('IS');
+  await expect(country.locator('option:checked')).toHaveText('Iceland');
+  // Không phải mã nước thì coi như không lọc: trang khám phá, không báo lỗi.
+  await page.goto('/parents?country=HCMC');
+  await expect(country).toHaveValue('');
   // Môn cũng vậy: chip của môn đang lọc phải hiện là đang chọn, không phải "Tất cả môn".
   await page.goto(`/parents?subject=${encodeURIComponent('Đàn tranh')}`);
   const chips = page.getByRole('navigation', { name: 'Lọc theo môn học' });
@@ -258,10 +263,19 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   // Bật mà chưa điền thì chưa lưu được.
   await expect(page.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
   await page.getByLabel('Giới thiệu ngắn').fill('Tiếng Anh cho bé từ 5 đến 12 tuổi.');
-  await page.getByLabel('Khu vực').fill(`Khu ${center.slug}`);
+  // Quốc gia lấy từ lúc đăng ký, không gõ ở đây.
+  await expect(page.getByText('Việt Nam').first()).toBeVisible();
+  await expect(page.getByLabel('Khu vực')).toHaveCount(0);
   await page.getByLabel('Môn học').fill('Tiếng Anh, Cambridge');
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.getByText('Đã lưu.')).toBeVisible();
+  // Đổi quốc gia ở Thương hiệu rồi quay lại: màn Danh bạ hiện nước mới ngay, không giữ bản đã nhớ.
+  await page.getByRole('main').getByRole('link', { name: 'Thương hiệu' }).click();
+  await page.getByLabel('Quốc gia thanh toán').selectOption('SG');
+  await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
+  await expect(page.getByText('Đã lưu thay đổi.')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText('Singapore').first()).toBeVisible();
 
   // Không lọc gì là trang khám phá chia mục kiểu App Store; tiêu đề mục mở danh sách đầy đủ. Dải cuộn ngang nằm trong khung
   // của nó, trang không tràn ngang.
@@ -275,17 +289,18 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   await page.getByRole('link', { name: 'Về trang khám phá' }).click();
   await expect(page).toHaveURL(/\/parents$/);
 
-  // Phụ huynh: tìm theo tên, lọc khu vực và môn, bấm thẻ sang trang riêng, rồi vào app của trung tâm.
-  // Lọc khu vực qua link: ô chọn chỉ gợi ý 40 khu nhiều trung tâm nhất (`DirectoryService.MAX_FACETS`), DB dev sau nhiều lần
-  // chạy e2e có hơn 40 khu nên khu của trung tâm mới không có trong gợi ý. Khu đang lọc thì trang luôn thêm vào ô chọn.
-  await page.goto(`/parents?region=${encodeURIComponent(`Khu ${center.slug}`)}`);
-  await expect(page.getByLabel('Khu vực')).toHaveValue(`Khu ${center.slug}`);
+  // Phụ huynh: tìm theo tên, lọc quốc gia và môn, bấm thẻ sang trang riêng, rồi vào app của trung tâm.
+  // Lọc quốc gia qua link: danh sách nước của api nhớ 60 giây, nước vừa đổi có thể chưa có. Nước đang lọc thì trang luôn thêm vào.
+  await page.goto('/parents?country=SG');
+  await expect(page.getByLabel('Quốc gia').locator('option:checked')).toHaveText('Singapore');
   await page.getByLabel('Tìm theo tên trung tâm').fill(center.name);
   await page.getByRole('button', { name: 'Tìm' }).click();
+  await expect(page).toHaveURL(/country=SG/);
   await expect(page.getByRole('heading', { name: '1 trung tâm' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Lọc theo môn học' }).getByRole('link', { name: 'Cambridge', exact: true }).click();
   const card = page.getByRole('link', { name: new RegExp(center.name) });
   await expect(card).toContainText('Tiếng Anh cho bé từ 5 đến 12 tuổi.');
+  await expect(card).toContainText('Singapore');
   await expect(card).toHaveAttribute('href', `/parents/${center.slug}`);
   await card.click();
   await expect(page).toHaveURL(new RegExp(`/parents/${center.slug}$`));

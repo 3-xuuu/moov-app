@@ -6636,13 +6636,12 @@ export interface components {
         UpdateDirectoryRequest: {
             listed: boolean;
             description?: string;
-            region?: string;
             subjects?: string[];
         };
         DirectorySettings: {
             listed?: boolean;
             description?: string;
-            region?: string;
+            country?: string;
             subjects?: string[];
             blocked?: boolean;
             /** Format: int32 */
@@ -9871,7 +9870,7 @@ export interface components {
             logoUrl?: string;
             primaryColor?: string;
             description?: string;
-            region?: string;
+            country?: string;
             subjects?: string[];
         };
         DirectoryPage: {
@@ -9882,7 +9881,7 @@ export interface components {
             page?: number;
             /** Format: int32 */
             size?: number;
-            regions?: string[];
+            countries?: string[];
             subjects?: string[];
         };
         CertificateVerifyView: {
@@ -19286,7 +19285,7 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
-                region?: string;
+                country?: string;
                 subject?: string;
                 page?: number;
                 size?: number;

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
@@ -14,6 +14,7 @@ import { BTN_ORANGE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, LEAD } from '@/f
 import { COURSE_CENTER_SLUG, courseByKeyOrId } from '@/features/public-site/courses/data';
 import { worldForCenter } from '@/features/public-site/worlds';
 import { getCenterShopProducts, getDirectoryEntry, requestOrigin, safeColor } from '@/shared/api/server';
+import { countryName } from '@/shared/countries';
 import { centerUrl } from '@/shared/urls';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh và logo từ bucket công khai, không qua image optimizer (AGENTS.md) */
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const t = await getTranslations('site.directory.profile');
   return pageMetadata({
     title: t('metaTitle', { name: center.name }),
-    description: t('metaDescription', { name: center.name, region: center.region, description: center.description }).slice(0, 300),
+    description: t('metaDescription', { name: center.name, country: countryName(center.country, await getLocale()), description: center.description }).slice(0, 300),
     path: `/parents/${center.slug}`,
   });
 }
@@ -48,7 +49,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
  */
 export default async function CenterProfilePage({ params }: { params: Promise<Params> }) {
   const { slug } = await params;
-  const [center, t, origin] = await Promise.all([load(slug), getTranslations('site.directory'), requestOrigin()]);
+  const [center, t, locale, origin] = await Promise.all([load(slug), getTranslations('site.directory'), getLocale(), requestOrigin()]);
   if (!center) notFound();
 
   const p = await getTranslations('site.directory.profile');
@@ -78,7 +79,7 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
           name: center.name,
           description: center.description,
           url: `${SITE_ORIGIN}/parents/${center.slug}`,
-          areaServed: center.region,
+          areaServed: { '@type': 'Country', name: countryName(center.country, locale) },
           ...(center.subjects.length > 0 ? { knowsAbout: center.subjects } : {}),
           ...(center.logoUrl ? { logo: center.logoUrl } : {}),
         }}
@@ -109,8 +110,8 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
                 <h1 className="font-display text-[32px] leading-[1.1] font-extrabold tracking-[-0.01em] break-words md:text-[44px]">{center.name}</h1>
                 <p className="mt-2 flex items-center gap-1.5 text-base font-semibold text-site-text-2">
                   <MapPinIcon size={18} className="shrink-0 text-site-orange" />
-                  <span className="sr-only">{p('region')}: </span>
-                  {center.region}
+                  <span className="sr-only">{p('country')}: </span>
+                  {countryName(center.country, locale)}
                 </p>
               </div>
             </div>

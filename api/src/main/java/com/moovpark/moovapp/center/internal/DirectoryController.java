@@ -63,7 +63,6 @@ class DirectoryController {
     record UpdateDirectoryRequest(
             @NotNull Boolean listed,
             @Size(max = 500) @Pattern(regexp = PLAIN_TEXT, message = "Không dùng HTML.") String description,
-            @Size(max = 80) @Pattern(regexp = PLAIN_TEXT, message = "Không dùng HTML.") String region,
             // Số môn tối đa là setting directory.max_subjects, kiểm tra ở DirectoryService; 20 là trần của setting đó.
             @Size(max = 20) List<@NotNull @Size(max = 40) @Pattern(regexp = PLAIN_TEXT, message = "Không dùng HTML.") String> subjects) {
     }
@@ -74,13 +73,13 @@ class DirectoryController {
      */
     @GetMapping("/api/public/directory")
     DirectoryService.DirectoryPage search(@RequestParam(required = false) String q,
-                                 @RequestParam(required = false) String region,
+                                 @RequestParam(required = false) String country,
                                  @RequestParam(required = false) String subject,
                                  @RequestParam(defaultValue = "0") int page,
                                  @RequestParam(defaultValue = "24") int size,
                                  HttpServletRequest request) {
         limiter.check(RateLimiter.key("directory:ip", clientIp.of(request)), settings.getInt(SETTING_SEARCHES_PER_MINUTE), Duration.ofMinutes(1));
-        return directory.search(cut(q), cut(region), cut(subject), Math.clamp(page, 0, MAX_PAGE), Math.clamp(size, 1, MAX_PAGE_SIZE));
+        return directory.search(cut(q), cut(country), cut(subject), Math.clamp(page, 0, MAX_PAGE), Math.clamp(size, 1, MAX_PAGE_SIZE));
     }
 
     /**
@@ -113,7 +112,7 @@ class DirectoryController {
     @PutMapping("/api/admin/directory")
     DirectoryService.DirectorySettings update(@Valid @RequestBody UpdateDirectoryRequest request) {
         CenterAccess.Context center = access.require(CenterRole.OWNER);
-        return directory.update(center, request.listed(), request.description(), request.region(), request.subjects());
+        return directory.update(center, request.listed(), request.description(), request.subjects());
     }
 
     /** Moov admin gỡ hoặc bỏ gỡ; quyền MOOV_ADMIN do SecurityConfig kiểm tra theo đường dẫn {@code /api/moov-admin/**}. */

@@ -19,6 +19,7 @@ import { SaveIcon, UploadIcon } from '@/shared/ui/icons';
 import { useOrigin } from '@/shared/useOrigin';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
 import { CustomDomainCard } from './CustomDomainCard';
+import { DIRECTORY_KEY } from './directoryKey';
 import { LeaderboardSetting } from './LeaderboardSetting';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -119,6 +120,8 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
       }),
     onSuccess: (data) => {
       queryClient.setQueryData(BRANDING_KEY, data);
+      // Màn Danh bạ hiện quốc gia của trung tâm, đổi ở đây.
+      void queryClient.invalidateQueries({ queryKey: DIRECTORY_KEY });
       // Tên và màu trong sidebar đến từ layout (server): tải lại để thấy ngay.
       router.refresh();
     },
