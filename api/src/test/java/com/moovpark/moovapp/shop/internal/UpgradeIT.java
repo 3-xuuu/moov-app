@@ -194,6 +194,7 @@ class UpgradeIT {
         order.put("provider", "BANK_QR");
         order.put("acceptTerms", true);
         order.put("requestId", UUID.randomUUID());
+        order.put("country", "VN"); // khoá mới chỉ bán ở nước của trung tâm (V160)
         UUID id = UUID.fromString(body(mvc.perform(post("/api/public/shop/orders").header("X-Forwarded-Host", HOST).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(order))).andExpect(status().isCreated())).get("id").asText());
         markPaid(id).andExpect(status().isOk());

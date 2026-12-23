@@ -64,6 +64,8 @@ export type CenterShopProduct = {
   courseDetails?: PublicCourseDetail[];
   aiBuddyIncluded?: boolean;
   aiBuddyDailyCap?: number | null;
+  /** Nước mua được gói; null hay vắng là mọi nước. */
+  countries?: string[] | null;
 };
 
 export type DirectoryQuery = { q?: string; country?: string; subject?: string; page?: number; size?: number };
@@ -80,7 +82,7 @@ export function clientIpOf(h: Headers): string | null {
 }
 
 /**
- * Danh bạ trung tâm công khai (trang /parents). Gửi lại `X-Client-IP` Caddy đặt cho web (infra/Caddyfile): api giới hạn
+ * Danh bạ trung tâm công khai (trang trung tâm và sitemap). Gửi lại `X-Client-IP` Caddy đặt cho web (infra/Caddyfile): api giới hạn
  * tần suất theo IP, mà mọi lượt gọi ở đây đều xuất phát từ server của web.
  */
 export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage> {
@@ -104,30 +106,6 @@ export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage
       : [],
   );
   return { items, total: body.total ?? items.length, size: body.size || 24, countries: body.countries ?? [], subjects: body.subjects ?? [] };
-}
-
-const BROWSE_TTL_MS = 60_000;
-const browsePages = new Map<string, { at: number; page: Promise<DirectoryPage | null> }>();
-
-/**
- * Các trang sau của danh bạ CHƯA LỌC cho trang khám phá `/parents`, null khi api lỗi (trang đầu đã đủ để dựng trang). Nhớ
- * 60 giây chung cho mọi người xem (dữ liệu công khai, ai cũng như ai), nên mỗi lần mở trang vẫn chỉ tốn một lượt trong hạn
- * mức `directory.searches_per_minute` của IP: một lớp học sau cùng một IP không bị 429. Nhớ cả lượt đang gọi dở để nhiều
- * request cùng lúc chỉ gọi một lần; lượt lỗi thì quên ngay. Trung tâm vừa tắt danh bạ có thể còn hiện ở đây tới 60 giây.
- */
-export function getBrowsePage(page: number, size: number): Promise<DirectoryPage | null> {
-  const key = `${page}:${size}`;
-  const known = browsePages.get(key);
-  if (known && Date.now() - known.at < BROWSE_TTL_MS) return known.page;
-  const entry: { at: number; page: Promise<DirectoryPage | null> } = {
-    at: Date.now(),
-    page: getDirectory({ page, size }).catch(() => {
-      if (browsePages.get(key) === entry) browsePages.delete(key);
-      return null;
-    }),
-  };
-  browsePages.set(key, entry);
-  return entry.page;
 }
 
 /**
@@ -168,6 +146,77 @@ export const getCenterShopProducts = cache(async (slug: string): Promise<CenterS
   }
 });
 
+/** Một thẻ khoá của trang tìm khoá (api `GET /api/public/shop/catalog`). Không có tên trung tâm: chỉ hiện ở trang khoá. */
+export type StoreCourse = {
+  centerSlug: string;
+  courseId: string;
+  title: string;
+  description: string;
+  category: string | null;
+  world: string | null;
+  ageMin: number | null;
+  ageMax: number | null;
+  lessons: number;
+  imageUrl: string | null;
+  priceVnd: number;
+  priceUsdCents: number | null;
+};
+/** `counts`: số khoá của từng phân hệ ở nước đang xem, không theo từ khoá hay phân hệ đang lọc. */
+export type Catalog = { items: StoreCourse[]; total: number; size: number; counts: Record<string, number> };
+export type CatalogQuery = { category?: string; country?: string; q?: string; page?: number; size?: number };
+
+export async function getCatalog(query: CatalogQuery): Promise<Catalog> {
+  const params = new URLSearchParams();
+  if (query.category) params.set('category', query.category);
+  if (query.country) params.set('country', query.country);
+  if (query.q) params.set('q', query.q);
+  if (query.page) params.set('page', String(query.page));
+  if (query.size) params.set('size', String(query.size));
+  const clientIp = clientIpOf(await headers());
+  const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/catalog?${params}`, {
+    headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!res.ok) throw new Error(`/api/public/shop/catalog trả ${res.status}`);
+  const body = (await res.json()) as components['schemas']['ShopStorePage'];
+  const items = (body.items ?? []).flatMap((item) =>
+    item.centerSlug && item.courseId && item.title
+      ? [{
+          centerSlug: item.centerSlug,
+          courseId: item.courseId,
+          title: item.title,
+          description: item.description ?? '',
+          category: item.category ?? null,
+          world: item.world ?? null,
+          ageMin: item.ageMin ?? null,
+          ageMax: item.ageMax ?? null,
+          lessons: item.lessons ?? 0,
+          imageUrl: item.imageUrl ?? null,
+          priceVnd: item.priceVnd ?? 0,
+          priceUsdCents: item.priceUsdCents ?? null,
+        }]
+      : [],
+  );
+  const counts = Object.fromEntries((body.categories ?? []).map((c) => [c.category ?? '', c.count ?? 0]));
+  return { items, total: body.total ?? items.length, size: body.size || 20, counts };
+}
+
+export type CatalogLink = { centerSlug: string; courseId: string; category: string | null };
+
+/** Mọi trang khoá đang bán, ở mọi nước: cho sitemap. */
+export async function getCatalogLinks(): Promise<CatalogLink[]> {
+  const clientIp = clientIpOf(await headers());
+  const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/catalog/links`, {
+    headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!res.ok) throw new Error(`/api/public/shop/catalog/links trả ${res.status}`);
+  const body = (await res.json()) as components['schemas']['ShopStoreLink'][];
+  return body.flatMap((link) => (link.centerSlug && link.courseId ? [{ centerSlug: link.centerSlug, courseId: link.courseId, category: link.category ?? null }] : []));
+}
+
 export type CourseLanding = {
   id: string;
   title: string;
@@ -182,6 +231,10 @@ export type CourseLanding = {
   chapters: { title: string; lessons: string[] }[];
   products: CenterShopProduct[];
   custom?: LandingCustom;
+  /** Nước khoá được hiện và bán; null là mọi nước. */
+  countries?: string[] | null;
+  /** Slug phân hệ; null với khoá môn tổng hợp. */
+  category?: string | null;
   /** Giới thiệu khoá dùng chung với trang trong app (V139); null khi khoá chưa xuất bản. */
   intro?: LandingIntro | null;
 };

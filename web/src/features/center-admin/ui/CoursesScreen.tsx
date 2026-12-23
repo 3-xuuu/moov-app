@@ -7,10 +7,12 @@ import { useEffect, useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
+import { CountryAvailability, availabilityIncomplete, type Availability } from '@/shared/ui/CountryAvailability';
 import { useAdminSession } from './AdminContext';
 import { useAiStatus } from './studio/ai/aiGenerate';
 import { SubjectPicker } from './SubjectPicker';
 import type { CourseSubject } from '@/shared/courseSubjects';
+import { fold } from '@/shared/fold';
 import { PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
@@ -53,11 +55,6 @@ function matches(filter: Filter, course: Course): boolean {
   }
 }
 
-/** So tên không phân biệt hoa thường và dấu tiếng Việt ("đại dương" khớp "Dai Duong"). */
-function fold(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
-}
-
 /**
  * Khoá học và Studio (Figma V6-01): lưới thẻ khoá (riêng và từ Kho Moov) với thế giới, trạng thái xuất bản, số chặng, bài, bài tập
  * và số học sinh; lọc theo tab và tìm theo tên. Khác Figma: chưa có "Tạo bằng AI" (GĐ2) và dòng "ai sửa lúc nào" (api chưa ghi
@@ -80,7 +77,12 @@ export function CoursesScreen() {
   const [search, setSearch] = useState('');
   const searchId = useId();
   const ai = useAiStatus();
-  const isOwner = useAdminSession().role === 'OWNER';
+  const session = useAdminSession();
+  const isOwner = session.role === 'OWNER';
+  // Nước bán của khoá mới: sẵn nước của trung tâm (trung tâm MOOV: mọi nước), giáo viên đổi trước khi tạo.
+  const defaultCountries: Availability =
+    session.isMoov || !session.country ? { all: true, countries: [] } : { all: false, countries: [session.country] };
+  const [countries, setCountries] = useState<Availability>(defaultCountries);
 
   const courses = useInfiniteQuery({
     // Khoá con của COURSES_KEY: tạo khoá, thêm khoá từ kho làm mới cả hai bản (form chọn khoá dùng khoá con `select`).
@@ -130,6 +132,7 @@ export function CoursesScreen() {
       setNotice(t('created', { title: course.title ?? '' }));
       // Dựng lại form để xoá ô đã nhập.
       setCreated((n) => n + 1);
+      setCountries(defaultCountries);
       setCreating(false);
       void queryClient.invalidateQueries({ queryKey: COURSES_KEY });
     },
@@ -138,7 +141,7 @@ export function CoursesScreen() {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setNotice(null);
-    create.mutate({ title: String(new FormData(event.currentTarget).get('title')).trim(), subject, teachingLanguage: language });
+    create.mutate({ title: String(new FormData(event.currentTarget).get('title')).trim(), subject, teachingLanguage: language, countries });
   }
 
   return (
@@ -195,8 +198,11 @@ export function CoursesScreen() {
               ))}
             </div>
           </fieldset>
+          <div className="mt-4">
+            <CountryAvailability value={countries} onChange={setCountries} />
+          </div>
           <div className="mt-4 flex justify-end">
-            <Button type="submit" variant="primary" pending={create.isPending}>
+            <Button type="submit" variant="primary" pending={create.isPending} disabled={availabilityIncomplete(countries)}>
               {t('add')}
             </Button>
           </div>

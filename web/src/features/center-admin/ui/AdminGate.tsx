@@ -32,7 +32,7 @@ export function AdminGate({ center, children }: { center: { slug: string; name?:
   if (me.isSuccess && me.data.role) {
     return (
       <AdminContext
-        value={{ ...center, name: center.name ?? me.data.centerName ?? center.slug, role: me.data.role, isMoov: me.data.centerKind === 'MOOV' }}
+        value={{ ...center, name: center.name ?? me.data.centerName ?? center.slug, role: me.data.role, isMoov: me.data.centerKind === 'MOOV', country: me.data.centerCountry ?? null }}
       >
         <AdminShell>{children}</AdminShell>
       </AdminContext>

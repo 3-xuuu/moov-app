@@ -1,6 +1,6 @@
 /**
  * Quốc gia thanh toán của trung tâm (C1): mã ISO 3166-1 alpha-2, tên theo ngôn ngữ đang xem bằng `Intl.DisplayNames`. Nước quyết định cổng và
- * tiền: Việt Nam thanh toán VNPAY bằng VND, nước khác PayPal bằng USD (api `BillingCountries`, `TopupService`). Danh sách trùng
+ * tiền: Việt Nam thanh toán VNPAY bằng VND, nước khác PayPal bằng USD (api `IsoCountries`, `TopupService`). Danh sách trùng
  * `Locale.getISOCountries()` của JDK: api từ chối mã không có trong đó.
  */
 export const COUNTRY_CODES: readonly string[] = [

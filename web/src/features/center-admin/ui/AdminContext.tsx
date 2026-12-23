@@ -13,6 +13,8 @@ export type AdminSession = {
   role: CenterRole;
   /** Trung tâm MOOV soạn kho giáo trình: không có app học sinh, không thêm khoá kho, có nút "Đưa vào kho". */
   isMoov: boolean;
+  /** Nước thanh toán của trung tâm: nước bán mặc định của khoá mới. */
+  country: string | null;
 };
 
 export const AdminContext = createContext<AdminSession | null>(null);

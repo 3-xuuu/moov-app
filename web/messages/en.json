@@ -10,6 +10,16 @@
       "search": "Search countries",
       "placeholder": "Choose a country",
       "noMatch": "No country matches."
+    },
+    "availability": {
+      "legend": "Shown and sold in",
+      "hint": "The course is listed and can be bought only in these countries. Students who already have it keep learning.",
+      "all": "All countries",
+      "selected": "Selected countries only",
+      "search": "Search countries",
+      "noMatch": "No country matches.",
+      "needOne": "Choose at least one country.",
+      "remove": "Remove {name}"
     }
   },
   "errors": {
@@ -373,7 +383,10 @@
     "COURSE_ARCHIVED": "This course is archived: restore it before editing.",
     "COURSE_ACTIVITY_LIMIT": "The course has no room for that many activities. Reduce the size.",
     "RETRY_NOT_AVAILABLE": "These can no longer be rewritten: no retries left, already applied, or the source material was deleted.",
-    "SOURCE_TOO_MANY_PAGES": "This scanned PDF has too many pages to read at once. Split the file into smaller parts."
+    "SOURCE_TOO_MANY_PAGES": "This scanned PDF has too many pages to read at once. Split the file into smaller parts.",
+    "COUNTRY_REQUIRED": "Choose your country to buy this plan.",
+    "PRODUCT_NOT_IN_COUNTRY": "This plan is not sold in the country you chose.",
+    "INVALID_COUNTRIES": "Choose at least one valid country."
   },
   "platform": {
     "title": "Moov App",
@@ -4511,7 +4524,7 @@
       "locale_en": "English",
       "localeHint": "Students who have not picked a language see the app in this one.",
       "country": "Billing country",
-      "countryHint": "Vietnam pays by VNPAY in VND (25,000đ per credit); other countries pay by PayPal in USD (1 USD per credit). It cannot be changed while a top-up is waiting for payment. When your center is in the directory, parents see this country.",
+      "countryHint": "Vietnam pays by VNPAY in VND (25,000đ per credit); other countries pay by PayPal in USD (1 USD per credit). It cannot be changed while a top-up is waiting for payment. When your center is in the directory, parents see this country. Changing it does not change where existing courses are sold.",
       "useDefault": "Use default",
       "style": {
         "title": "Colors and type"
@@ -5301,7 +5314,14 @@
         "saved": "Course introduction saved.",
         "badPlaceholder": "Placeholder {name} is not valid. Use only the placeholders listed above."
       },
-      "aiAppend": "Add with AI"
+      "aiAppend": "Add with AI",
+      "countries": {
+        "title": "Where is the course shown and sold?",
+        "line": "Shown and sold in: {countries}",
+        "change": "Change countries",
+        "save": "Save",
+        "cancel": "Cancel"
+      }
     },
     "media": {
       "title": "Media library",
@@ -5822,16 +5842,16 @@
     },
     "directory": {
       "title": "Center directory",
-      "subtitle": "Let parents find your center on the Moov App site. Off by default; you can turn it off again at any time.",
+      "subtitle": "Let parents find the courses you sell on the Moov App course search. Off by default; you can turn it off again at any time.",
       "section": "Public listing",
-      "sectionHint": "When on, anyone can see your center's name, logo, description, country and subjects without signing in. Balance, students and teachers are never shown.",
+      "sectionHint": "When on, published courses on sale appear in the course search, and anyone can see your center's name, logo, description, country and subjects without signing in. Balance, students and teachers are never shown.",
       "listed": "Show the center in the directory",
       "listedOn": "Publicly visible",
       "listedOff": "Hidden",
       "description": "Short description",
       "descriptionHint": "Up to 500 characters, plain text, no HTML. {left} left.",
       "country": "Country",
-      "countryHint": "Parents filter the directory by country. It is your center's billing country, which you change in <link>Branding</link>.",
+      "countryHint": "It is your center's billing country, which you change in <link>Branding</link>. Where a course is sold is chosen on each course.",
       "subjects": "Subjects",
       "subjectsHint": "Up to {max} subjects, separated by commas. For example: English, Math.",
       "needed": "A description is needed before turning the listing on.",
@@ -6734,12 +6754,18 @@
       "MATH": "Math",
       "SCIENCE": "Science",
       "CODING": "Coding",
+      "BUSINESS": "Business",
+      "SKILLS": "Skills",
+      "SPORTS": "Sports",
       "GENERAL": "General",
       "hint": {
         "LANGUAGE": "Suggests flashcards, multiple choice, dialogues, passages, speaking and writing.",
         "MATH": "Suggests multiple choice, numeric answers, matching and ordering.",
         "SCIENCE": "Suggests multiple choice, numeric answers, passages and flashcards.",
         "CODING": "Suggests Robot coding, Python and JavaScript, App Workshop.",
+        "BUSINESS": "Suggests multiple choice, numeric answers, reading, dialogue and writing.",
+        "SKILLS": "Suggests multiple choice, dialogue, reading, speaking and writing.",
+        "SPORTS": "Suggests multiple choice, matching, ordering and flashcards.",
         "GENERAL": "Shows every activity type."
       }
     },
@@ -7092,7 +7118,12 @@
         },
         "saved": "Product saved.",
         "buddyTag": "Includes AI Buddy",
-        "duration": "{months} months"
+        "duration": "{months} months",
+        "countries": "Sold in: {countries}",
+        "noCountry": "The courses in this package share no country, so it cannot be sold.",
+        "changeCountries": "Change countries",
+        "courseCountries": "Change countries of {title}",
+        "noCategory": "{titles} has no category yet, so it only appears in the full list. Choose a subject in Studio."
       },
       "landings": {
         "fixFields": "Not saved: fix the fields marked with an error.",
@@ -7550,7 +7581,7 @@
       "navLabel": "Main",
       "openMenu": "Open menu",
       "closeMenu": "Close menu",
-      "findCenter": "Find a center",
+      "findCenter": "Find a course",
       "worlds": "Learning worlds",
       "start": "Get started",
       "enterCode": "Enter card code",
@@ -7592,7 +7623,7 @@
       "pcLimited": "Please try again in a minute.",
       "pcError": "Couldn't connect, please try again.",
       "pcNoCode": "No card code yet?",
-      "pcNoCodeLink": "See centers using Moov App",
+      "pcNoCodeLink": "See courses on Moov App",
       "stripLabel": "Highlights",
       "strip1Title": "8 learning worlds",
       "strip1Body": "Each course has its own world",
@@ -7671,38 +7702,71 @@
       "faq8A": "Emails are encrypted. Answers are never sent to the student’s device. Leaderboards show nicknames only."
     },
     "directory": {
-      "metaTitle": "Centers that teach with Moov App",
-      "metaDescription": "A directory of centers using Moov App: search by name, country and subject, then open the center's app to activate your card code.",
-      "title": "Discover centers",
-      "lead": "Pick a center, check its subjects, then open the center's app to activate your card code or sign in.",
-      "searchLabel": "Search by center name",
-      "searchPlaceholder": "Search by center name",
-      "countryLabel": "Country",
-      "countryAll": "All countries",
+      "metaTitle": "Courses for kids on Moov App",
+      "metaDescription": "Find courses by category: Languages, STEM, Coding, Business, Skills, Gym & Sports. See the price and which center teaches each one.",
+      "title": "Discover courses",
+      "lead": "Pick a category, look at the courses, then see which center teaches them.",
+      "searchLabel": "Search courses",
+      "searchPlaceholder": "Search by course or center",
+      "countryLabel": "Your country",
+      "countryPlaceholder": "Choose a country",
       "submit": "Search",
-      "subjectsLabel": "Filter by subject",
-      "subjectAll": "All subjects",
-      "count": "{count, plural, =0 {No centers yet} one {# center} other {# centers}}",
-      "emptyFiltered": "No center matches these filters.",
-      "emptyAll": "The directory is still filling up. If your center gave you a card code, use the app address printed on the card.",
-      "clear": "Clear filters",
+      "categoriesLabel": "Categories",
+      "categories": {
+        "languages": "Languages",
+        "stem": "STEM",
+        "coding": "Coding",
+        "business": "Business",
+        "skills": "Skills",
+        "sports": "Gym & Sports"
+      },
+      "tileCount": "{count, plural, =0 {Coming soon} one {# course} other {# courses}}",
+      "courseEyebrow": "Course",
+      "count": "{count, plural, =0 {No courses} one {# course} other {# courses}}",
+      "emptyFiltered": "No course matches this search.",
+      "emptyAll": "No course is on sale in the country you chose yet.",
+      "unknownCountry": "Choose your country to see every course on sale there.",
+      "soonTitle": "{category} courses are coming soon",
+      "soonBody": "No course is on sale here yet. Try another category.",
+      "clear": "Clear search",
+      "allCourses": "All courses",
+      "featured": "Courses to look at",
+      "view": "View",
+      "age": "Ages {min}–{max}",
+      "ageFrom": "Age {min}+",
+      "lessons": "{count} lessons",
+      "seeAll": "See all",
+      "back": "Back to discover",
       "paginationLabel": "Result pages",
       "prev": "Previous page",
       "next": "Next page",
       "pageOf": "Page {page} of {pages}",
-      "howTitle": "Found your center?",
+      "scrollPrev": "Scroll back",
+      "scrollNext": "Scroll forward",
+      "howTitle": "Found a course?",
       "howLead": "Each center has its own app at its own address. Parents do not need an account on this page.",
-      "how1Title": "Pick a center",
-      "how1Body": "Open the center's page, then press “Open the center's app”.",
+      "how1Title": "Pick a course",
+      "how1Body": "Open the course page to see what it covers, who teaches it and the price.",
       "how2Title": "Enter the card code or scan the QR",
       "how2Body": "The center sends the code by email or prints it on a card.",
       "how3Title": "Start learning",
       "how3Body": "Install the app to the home screen to learn like a phone app.",
       "appAddress": "App address",
+      "categoryMetaTitle": "{category} courses for kids | Moov App",
+      "categoryMetaDescription": "{category} courses on sale on Moov App: price, learning path and which center teaches each one.",
+      "course": {
+        "centerTitle": "Taught by",
+        "centerLink": "See the center page",
+        "unavailableTitle": "This course is not available in {country}",
+        "unavailableBody": "The center does not sell this course in the country you chose. If that is the wrong country, change it below.",
+        "browse": "See other courses",
+        "availableIn": "Sold in: {countries}",
+        "centerNone": "This center has no course on sale in {country} yet."
+      },
       "profile": {
         "metaTitle": "{name} · Center on Moov App",
         "metaDescription": "{name} ({country}) teaches with Moov App. {description}",
-        "back": "All centers",
+        "back": "Discover courses",
         "country": "Country",
         "subjectsTitle": "Subjects",
         "about": "About",
@@ -7725,16 +7789,7 @@
         "coursesWeeks": "{weeks} weeks",
         "coursesBuy": "Buy this course",
         "howTitle": "How to start"
-      },
-      "view": "View",
-      "featured": "Browse centers",
-      "eyebrow": "Center",
-      "allCenters": "All centers",
-      "inCountry": "In {country}",
-      "seeAll": "See all",
-      "back": "Back to discover",
-      "scrollPrev": "Scroll back",
-      "scrollNext": "Scroll forward"
+      }
     },
     "errorTitle": "This page could not be loaded",
     "pages": {
@@ -7877,7 +7932,7 @@
       "featTopupTitle": "Top up with VNPAY",
       "featTopupBody": "Pay online; credit lands in your wallet right away.",
       "featDirectoryTitle": "Parent directory",
-      "featDirectoryBody": "Turn it on to appear on Find a center."
+      "featDirectoryBody": "Turn it on so your courses on sale appear on Find a course."
     },
     "start": {
       "title": "Start learning in 3 steps",
@@ -7912,7 +7967,7 @@
       "ctaTitle": "Got a code? Let’s go",
       "ctaLead": "Enter it on the home page and Moov takes you to your center’s app.",
       "ctaPrimary": "Enter card code",
-      "ctaSecondary": "Find a center"
+      "ctaSecondary": "Find a course"
     },
     "worlds": {
       "journeyTitle": "How a stage works",
@@ -8236,8 +8291,8 @@
       "codeTitle": "Start with the QR on your card",
       "codeBody": "Open your phone camera and scan the QR on your center’s card. It opens the center’s app with the code filled in.",
       "codeCta": "See how to get started",
-      "directoryTitle": "The center directory is coming soon",
-      "directoryBody": "Moov is inviting centers to the directory. Meanwhile, use the QR or app address printed on your center’s card, or message Moov if you need help.",
+      "directoryTitle": "The course catalogue is coming soon",
+      "directoryBody": "Moov is inviting centers to list their courses. Meanwhile, use the QR or app address printed on your center’s card, or message Moov if you need help.",
       "heroLead": "Scan the QR on your center’s card and start learning right away in your course’s world."
     },
     "verify": {
@@ -8560,6 +8615,13 @@
       "title2": "Your trial code is ready",
       "for": "{name} · {months}-month trial",
       "note": "The trial code was emailed to the parent. To keep learning after the trial, buy the course on the shop page."
+    },
+    "country": {
+      "label": "Which country are you in?",
+      "hint": "Some plans are only sold in certain countries.",
+      "placeholder": "Choose a country",
+      "none": "The center does not sell any plan in the country you chose.",
+      "choose": "Choose your country to see the plans."
     }
   },
   "sharePlay": {

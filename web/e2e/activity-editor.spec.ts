@@ -119,5 +119,7 @@ test('giáo viên thêm, sửa bài tập ở trình soạn 3 cột (tự lưu) 
 
   // ── Xuất bản được vì bài học đã có bài tập ──
   await page.getByRole('button', { name: 'Xuất bản' }).click();
+  // Lần xuất bản đầu hỏi nước hiện và bán.
+  await page.getByRole('dialog').getByRole('button', { name: 'Xuất bản' }).click();
   await expect(page.getByText('Đã xuất bản bản 1.', { exact: true })).toBeVisible();
 });

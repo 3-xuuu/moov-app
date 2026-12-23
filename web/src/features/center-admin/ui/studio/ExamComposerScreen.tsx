@@ -15,6 +15,7 @@ import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from '@/shared/ui/icons';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ActivityRow } from './ActivityRow';
+import { PublishCourseButton } from './CourseCountries';
 import { ExamConfigPanel, examConfigKey } from './ExamConfigPanel';
 import { ExamRulesPanel } from './ExamRulesPanel';
 import { LessonActions } from './LessonActions';
@@ -192,9 +193,7 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
             onDeleted={() => router.push(`/admin/courses/${courseId}`)}
           />
         </div>
-        <Button variant="primary" pending={publishing} disabled={busy || status === 'published'} onClick={startPublish}>
-          {t('publish')}
-        </Button>
+        <PublishCourseButton courseId={courseId} published={tree.publishedAt != null} label={t('publish')} pending={publishing} disabled={busy || status === 'published'} onPublish={startPublish} />
       </div>
 
       <div className="mt-4 flex flex-col gap-4">

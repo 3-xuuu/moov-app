@@ -703,6 +703,7 @@ class CenterGatewayIT {
         request.put("provider", provider);
         request.put("acceptTerms", true);
         request.put("requestId", requestId);
+        request.put("country", "VN"); // khoá mới chỉ bán ở nước của trung tâm (V160)
         return mvc.perform(post("/api/public/shop/orders").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN)
                 .header("X-Client-IP", "198.51.100." + (Math.abs(requestId.hashCode()) % 200 + 1))
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request)));

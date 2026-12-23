@@ -5,13 +5,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
 import { JsonLd, pageMetadata, SITE_ORIGIN } from '@/features/public-site/seo';
-import { inkOn } from '@/features/public-site/ui/CenterStore';
+import { DEFAULT_CENTER_COLOR, inkOn } from '@/features/public-site/ui/CenterIcon';
+import { CountryPicker } from '@/features/public-site/ui/CountryPicker';
 import { initials } from '@/shared/initials';
 import { ArrowRightIcon, GlobeLinkIcon, MapPinIcon } from '@/features/public-site/ui/icons';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
 import { BTN_ORANGE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, LEAD } from '@/features/public-site/ui/styles';
-import { COURSE_CENTER_SLUG, courseByKeyOrId } from '@/features/public-site/courses/data';
+import { COURSE_CENTER_SLUG, courseByKeyOrId, courseHref } from '@/features/public-site/courses/data';
+import { viewerCountry } from '@/features/public-site/viewerCountry';
 import { worldForCenter } from '@/features/public-site/worlds';
 import { getCenterShopProducts, getDirectoryEntry, requestOrigin, safeColor } from '@/shared/api/server';
 import { countryName } from '@/shared/countries';
@@ -19,7 +21,6 @@ import { centerUrl } from '@/shared/urls';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh và logo từ bucket công khai, không qua image optimizer (AGENTS.md) */
 
-const DEFAULT_COLOR = '#074694';
 const HOW = ['how1', 'how2', 'how3'] as const;
 
 type Params = { slug: string };
@@ -47,22 +48,27 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
  * danh bạ đã công khai (`DirectoryEntry`); nút "Vào app" dẫn sang `<slug>.app.moovpark.com`, nơi kích hoạt mã và đăng
  * nhập. Slug sai, trung tâm chưa bật, bị gỡ hay không hoạt động: cùng một 404.
  */
-export default async function CenterProfilePage({ params }: { params: Promise<Params> }) {
-  const { slug } = await params;
+export default async function CenterProfilePage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<{ country?: string | string[] }> }) {
+  const [{ slug }, search] = await Promise.all([params, searchParams]);
   const [center, t, locale, origin] = await Promise.all([load(slug), getTranslations('site.directory'), getLocale(), requestOrigin()]);
   if (!center) notFound();
 
   const p = await getTranslations('site.directory.profile');
-  const products = await getCenterShopProducts(center.slug);
+  const param = Array.isArray(search.country) ? search.country[0] : search.country;
+  const urlCountry = /^[A-Za-z]{2}$/.test(param ?? '') ? param!.toUpperCase() : '';
+  const [products, country] = await Promise.all([getCenterShopProducts(center.slug), viewerCountry(param)]);
+  // Chỉ khoá mua được ở nước của khách; có gói giới hạn nước thì hiện ô đổi nước.
+  const restricted = products.some((product) => product.countries);
+  const sellable = products.filter((product) => !product.countries || !country || product.countries.includes(country));
   // Mỗi khoá đang bán có một trang giới thiệu (Future Education dùng bản viết tay, trung tâm khác dùng trang tự dựng từ dữ liệu khoá).
   const seen = new Set<string>();
-  const courseLinks = products.flatMap((product) => product.courseDetails ?? []).flatMap((detail) => {
+  const courseLinks = sellable.flatMap((product) => product.courseDetails ?? []).flatMap((detail) => {
     if (seen.has(detail.id)) return [];
     seen.add(detail.id);
     const own = center.slug === COURSE_CENTER_SLUG ? courseByKeyOrId(detail.id) : null;
-    return [{ href: `/parents/${center.slug}/courses/${own?.key ?? detail.id}`, title: detail.title, pitch: '', planet: own?.planet ?? 'planet-robot' }];
+    return [{ href: courseHref(center.slug, detail.id, urlCountry), title: detail.title, pitch: '', planet: own?.planet ?? 'planet-robot' }];
   });
-  const color = safeColor(center.primaryColor) ?? DEFAULT_COLOR;
+  const color = safeColor(center.primaryColor) ?? DEFAULT_CENTER_COLOR;
   const world = worldForCenter(center.subjects, center.slug);
   // Tên miền riêng đã xác minh của trung tâm (C5) nếu có, không thì subdomain.
   const appBase = center.origin || centerUrl(origin, center.slug, '');
@@ -158,6 +164,15 @@ export default async function CenterProfilePage({ params }: { params: Promise<Pa
             </div>
           </div>
         </section>
+
+        {restricted ? (
+          <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 pt-10 sm:flex-row sm:items-center sm:gap-4 sm:px-8 lg:px-20">
+            <div className="w-full sm:w-[240px]">
+              <CountryPicker value={country} locale={locale} label={t('countryLabel')} placeholder={t('countryPlaceholder')} className="h-12 w-full cursor-pointer appearance-none truncate rounded-full border border-site-line bg-white pr-10 pl-4 text-base outline-none focus:border-site-navy" />
+            </div>
+            {courseLinks.length === 0 && country ? <p className="text-base font-semibold text-site-text-2">{t('course.centerNone', { country: countryName(country, locale) })}</p> : null}
+          </div>
+        ) : null}
 
         {courseLinks.length > 0 ? (
           <section id="khoa-hoc" className="site-reveal mx-auto max-w-[1440px] px-4 pt-14 sm:px-8 lg:px-20">

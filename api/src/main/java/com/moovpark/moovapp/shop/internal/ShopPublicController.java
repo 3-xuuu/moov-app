@@ -2,6 +2,7 @@ package com.moovpark.moovapp.shop.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.content.CourseCatalog;
+import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.content.CourseOverviews;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -74,18 +75,23 @@ class ShopPublicController {
                             int modules, int lessons, int activities) {
     }
 
-    /** Sản phẩm phụ huynh thấy: không có SKU nội bộ, thứ tự bán, trạng thái. */
+    /**
+     * Sản phẩm phụ huynh thấy: không có SKU nội bộ, thứ tự bán, trạng thái.
+     *
+     * @param countries nước mua được gói (V160); null là mọi nước
+     */
     record ShopPublicProduct(UUID id, String kind, String name, String description, int durationMonths, long priceVnd, Long listPriceVnd,
                          Integer priceUsdCents, List<String> courses, boolean aiBuddyIncluded, Integer aiBuddyDailyCap,
-                         List<ShopPublicCourse> courseDetails) {
+                         List<ShopPublicCourse> courseDetails, List<String> countries) {
     }
 
     record ShopTrialRequest(@NotNull UUID productId, @NotBlank @Size(max = 254) String email, @Size(max = 60) String childName, @Size(max = 5) String locale,
-                            boolean acceptTerms, @NotNull UUID requestId) {
+                            boolean acceptTerms, @NotNull UUID requestId, @Size(max = 2) String country) {
     }
 
     record ShopCreateOrderRequest(@NotNull UUID productId, @NotBlank @Size(max = 254) String email, @Size(max = 60) String childName,
-                              @Size(max = 5) String locale, @NotBlank @Size(max = 12) String provider, boolean acceptTerms, @NotNull UUID requestId) {
+                              @Size(max = 5) String locale, @NotBlank @Size(max = 12) String provider, boolean acceptTerms, @NotNull UUID requestId,
+                              @Size(max = 2) String country) {
     }
 
     @GetMapping("/products")
@@ -109,10 +115,16 @@ class ShopPublicController {
     record ShopLandingChapter(String title, List<String> lessons) {
     }
 
-    /** Trang giới thiệu một khoá cho phụ huynh: phần tự dựng từ khoá (chặng, bài, tuổi) cộng các gói đang bán có khoá này. */
+    /**
+     * Trang giới thiệu một khoá cho phụ huynh: phần tự dựng từ khoá (chặng, bài, tuổi) cộng các gói đang bán có khoá này.
+     *
+     * @param countries nước khoá được hiện và bán (V160); null là mọi nước
+     * @param category  slug phân hệ của khoá; null với khoá môn tổng hợp
+     */
     record ShopCourseLanding(UUID id, String title, String description, String world, Integer ageMin, Integer ageMax, Integer durationWeeks,
                              int lessons, boolean hasCertificate, boolean hasCapstone, List<ShopLandingChapter> chapters, List<ShopPublicProduct> products,
-                             LandingService.ShopLandingContent custom, ShopCourseIntro intro) {
+                             LandingService.ShopLandingContent custom, ShopCourseIntro intro, List<String> countries,
+                             String category) {
     }
 
     record ShopIntroLesson(UUID id, String title, String kind, String examRole, boolean capstone) {
@@ -144,7 +156,13 @@ class ShopPublicController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ShopCourseLanding(c.id(), c.title(), description, c.world(), c.ageMin(), c.ageMax(),
                 c.durationWeeks(), c.lessons(), landing.hasCertificate(), landing.hasCapstone(),
                 landing.chapters().stream().map(ch -> new ShopLandingChapter(ch.title(), ch.lessons())).toList(), mine, landingContent.content(center.id(), courseId),
-                intro));
+                intro, catalog.saleCountries(List.of(courseId)).get(courseId), category(center.id(), courseId)));
+    }
+
+    private String category(UUID centerId, UUID courseId) {
+        CourseCatalog.CenterCourse key = new CourseCatalog.CenterCourse(centerId, courseId);
+        CourseCatalog.StoreCourse course = catalog.storeCourses(List.of(key)).get(key);
+        return course == null ? null : CourseSubjects.categoryOf(course.subject());
     }
 
     /** Phần giới thiệu là phụ: bản xuất bản đọc không được (dữ liệu cũ) thì landing vẫn trả, chỉ thiếu {@code intro} (trang phụ huynh ẩn trang chi tiết). */
@@ -177,7 +195,7 @@ class ShopPublicController {
                     return d == null
                             ? new ShopPublicCourse(c.id(), c.title(), null, null, null, null, null, 0, 0, 0)
                             : new ShopPublicCourse(d.id(), d.title(), d.description(), d.world(), d.ageMin(), d.ageMax(), d.durationWeeks(), d.modules(), d.lessons(), d.activities());
-                }).toList())).toList();
+                }).toList(), p.countries())).toList();
     }
 
     /** Cách thanh toán đang dùng được ở trung tâm này; rỗng thì trang mua báo cửa hàng chưa mở. */
@@ -192,7 +210,7 @@ class ShopPublicController {
         limit(http);
         OrderService.ShopOrderCreated created = orders.create(tenant.requireCenterSlug(),
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), request.provider(),
-                        request.acceptTerms(), request.requestId()),
+                        request.acceptTerms(), request.requestId(), request.country()),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }
@@ -202,7 +220,8 @@ class ShopPublicController {
     ResponseEntity<OrderService.ShopOrderCreated> trial(HttpServletRequest http, @Valid @RequestBody ShopTrialRequest request) {
         limit(http);
         OrderService.ShopOrderCreated created = orders.createTrial(tenant.requireCenterSlug(),
-                new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), "FREE", request.acceptTerms(), request.requestId()),
+                new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), "FREE", request.acceptTerms(), request.requestId(),
+                        request.country()),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }

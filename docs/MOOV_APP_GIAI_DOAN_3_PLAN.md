@@ -168,7 +168,7 @@ Chủ dự án chốt:
 5. **Mức offline:** câu trả lời chưa gửi nằm trong hàng đợi bền (IndexedDB), máy giữ bài đang mở và bài kế tiếp. Đăng xuất thì xoá hết. Ảnh và audio vẫn đi qua URL ký.
 
 **Ngoài project:** các mục sau có trong spec nhưng không giai đoạn nào nhận, nên không làm:
-- Spec §4: các nhóm Business, Skills, Gym & Sports.
+- Spec §4: dạng bài riêng của các nhóm Business, Skills, Gym & Sports (kịch bản rẽ nhánh, AI đóng vai, bấm giờ tập luyện). Ba nhóm này đã là phân hệ của trang tìm khoá từ 23/12 (V160, plan GĐ1 mục "Web công khai") và dùng các dạng bài đang có.
 - `reward_point_wallet`.
 - Academic Auditor Copilot.
 
@@ -612,7 +612,7 @@ Chủ dự án xem app thật và Figma v3 rồi yêu cầu (30/11). Nhóm này 
 *Api*
 - Đăng ký (`center/internal/CenterController.java`):
   - Bỏ `slug` và `locale` khỏi body.
-  - `billingCountry` bắt buộc, kiểm bằng `BillingCountries`.
+  - `billingCountry` bắt buộc, kiểm bằng `shared.IsoCountries` (tên cũ: `BillingCountries`).
   - Không còn 409 `SLUG_TAKEN`.
   - Phản hồi vẫn là `{slug, adminUrl}`. Email đã có tài khoản vẫn trả như đăng ký thành công.
 - `CenterSlugs` (mới, `center.internal`): sinh slug từ tên trung tâm, cách làm như `suggestSlug` ở `web/src/shared/slug.ts`.

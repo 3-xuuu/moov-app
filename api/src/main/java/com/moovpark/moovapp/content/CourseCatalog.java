@@ -289,6 +289,63 @@ public class CourseCatalog {
         return out;
     }
 
+    public record CenterCourse(UUID centerId, UUID courseId) {
+    }
+
+    /** @param published đã từng xuất bản (chỉ khoá đã xuất bản được bày ở trang tìm khoá) */
+    public record StoreCourse(CenterCourse key, boolean published, String title, String description, String world, Integer ageMin, Integer ageMax,
+                              int lessons, String subject) {
+    }
+
+    /**
+     * Trong các cặp (trung tâm, khoá), những khoá trung tâm đó còn dùng được (cùng luật {@link #findUsable}), kèm thông tin bày ở trang tìm
+     * khoá. MỘT câu SELECT cho mọi trung tâm; cặp không dùng được thì vắng.
+     */
+    @Transactional(readOnly = true)
+    public Map<CenterCourse, StoreCourse> storeCourses(Collection<CenterCourse> pairs) {
+        Map<CenterCourse, StoreCourse> out = new HashMap<>();
+        if (pairs.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("""
+                        SELECT p.center_id, c.id, c.title, COALESCE(c.description, '') AS description, c.world, c.age_min, c.age_max, c.subject,
+                               c.published_at IS NOT NULL AS published,
+                               COALESCE((SELECT sum(jsonb_array_length(COALESCE(m -> 'lessons', '[]'::jsonb)))
+                                           FROM jsonb_array_elements(COALESCE(v.snapshot -> 'modules', '[]'::jsonb)) m), 0) AS lessons
+                          FROM unnest(CAST(:centers AS uuid[]), CAST(:courses AS uuid[])) AS p(center_id, course_id)
+                          JOIN courses c ON c.id = p.course_id AND c.removed_at IS NULL AND c.archived_at IS NULL
+                          LEFT JOIN LATERAL (
+                              SELECT snapshot FROM course_versions cv WHERE cv.course_id = c.id ORDER BY cv.version DESC LIMIT 1
+                          ) v ON true
+                         WHERE c.center_id = p.center_id
+                            OR EXISTS (SELECT 1 FROM center_courses cc
+                                        WHERE cc.center_id = p.center_id AND cc.course_id = c.id AND cc.removed_at IS NULL)""")
+                .param("centers", pairs.stream().map(pair -> pair.centerId().toString()).toArray(String[]::new))
+                .param("courses", pairs.stream().map(pair -> pair.courseId().toString()).toArray(String[]::new))
+                .query((rs, i) -> {
+                    CenterCourse key = new CenterCourse(rs.getObject("center_id", UUID.class), rs.getObject("id", UUID.class));
+                    return out.put(key, new StoreCourse(key, rs.getBoolean("published"), rs.getString("title"), rs.getString("description"),
+                            rs.getString("world"), (Integer) rs.getObject("age_min"), (Integer) rs.getObject("age_max"), rs.getInt("lessons"),
+                            rs.getString("subject")));
+                })
+                .list();
+        return out;
+    }
+
+    /** Nước bán (V160) của những khoá CÓ giới hạn, một câu SELECT. Khoá bán ở mọi nước (hay không tồn tại) thì vắng. */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<String>> saleCountries(Collection<UUID> courseIds) {
+        Map<UUID, List<String>> out = new HashMap<>();
+        if (courseIds.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("SELECT id, sale_countries FROM courses WHERE id IN (:ids) AND sale_countries IS NOT NULL")
+                .param("ids", courseIds)
+                .query((rs, i) -> out.put(rs.getObject("id", UUID.class), List.of((String[]) rs.getArray("sale_countries").getArray())))
+                .list();
+        return out;
+    }
+
     /** Một chặng của trang giới thiệu: tên và tên các bài học thường (không có bài thi, dự án tốt nghiệp). */
     public record LandingChapter(String title, List<String> lessons) {
     }

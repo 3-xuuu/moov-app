@@ -14,6 +14,7 @@ import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { courseStatus, examHref, findLesson, sectionNames, useCourseEdit, useCourseTree, type CourseTree } from '../courseTree';
 import { CapstoneToggle } from '../CapstoneToggle';
+import { PublishCourseButton } from '../CourseCountries';
 import { LessonActions } from '../LessonActions';
 import { useAiStatus } from '../ai/aiGenerate';
 import { HintsAllButton } from '../HintsAllButton';
@@ -200,9 +201,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
         >
           {savedText}
         </span>
-        <Button variant="primary" pending={publishing} disabled={busy || status === 'published'} onClick={startPublish}>
-          {tStudio('publish')}
-        </Button>
+        <PublishCourseButton courseId={courseId} published={course.publishedAt != null} label={tStudio('publish')} pending={publishing} disabled={busy || status === 'published'} onPublish={startPublish} />
       </div>
       <div className="mt-1">
         <LessonActions

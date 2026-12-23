@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -38,8 +39,7 @@ import java.util.concurrent.atomic.AtomicReference;
 @Service
 class DirectoryService {
 
-    /** Chỉ trung tâm thuê đang hoạt động, đã tự bật và không bị Moov admin gỡ. Trung tâm MOOV, SUSPENDED, CLOSED không bao giờ lộ. */
-    private static final String VISIBLE = "kind = 'CENTER' AND status = 'ACTIVE' AND directory_listed AND NOT directory_blocked";
+    private static final String VISIBLE = CenterLookup.LISTED_IN_DIRECTORY;
 
     static final String SETTING_MAX_SUBJECTS = "directory.max_subjects";
     /** Bộ lọc (quốc gia, môn) giống nhau cho mọi người xem và đổi chậm: tính lại tối đa một lần mỗi khoảng này. */

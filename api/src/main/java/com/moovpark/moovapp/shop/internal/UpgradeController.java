@@ -69,7 +69,7 @@ class UpgradeController {
         UUID studentId = parentMode.requireUnlocked(http);
         OrderService.ShopOrderCreated created = orders.createUpgrade(tenant.requireCenterSlug(), studentId,
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), request.provider(), request.acceptTerms(),
-                        request.requestId()),
+                        request.requestId(), null),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }

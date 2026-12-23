@@ -16,3 +16,11 @@ export const COURSES: readonly CourseKey[] = [
 ];
 
 export const courseByKeyOrId = (value: string) => COURSES.find((course) => course.key === value || course.courseId === value) ?? null;
+
+/** Địa chỉ trang khoá: ba khoá Future Education có tên ngắn, khoá khác dùng id. */
+export function courseHref(centerSlug: string, courseId: string, urlCountry = ''): string {
+  const key = centerSlug === COURSE_CENTER_SLUG ? courseByKeyOrId(courseId)?.key : undefined;
+  const path = `/parents/${centerSlug}/courses/${key ?? courseId}`;
+  // Nước trên link chia sẻ không được nhớ ở cookie, nên phải đi theo link.
+  return urlCountry ? `${path}?country=${urlCountry}` : path;
+}

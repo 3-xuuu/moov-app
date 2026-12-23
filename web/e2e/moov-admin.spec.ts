@@ -246,8 +246,8 @@ test('Moov admin gỡ một trung tâm khỏi danh bạ công khai, rồi cho hi
   await panel.getByRole('button', { name: 'Gỡ khỏi danh bạ' }).click();
   await expect(panel.getByText('Đã gỡ khỏi danh bạ.', { exact: false })).toBeVisible();
 
-  await page.goto(`/parents?q=${encodeURIComponent(center.name)}`);
-  await expect(page.getByText('Không có trung tâm nào khớp bộ lọc này.')).toBeVisible();
+  await page.goto(`/parents/${center.slug}`);
+  await expect(page.getByText('This page could not be found')).toBeVisible();
   // Chủ trung tâm thấy lý do thẻ không hiện.
   await ownerPage.reload();
   await expect(ownerPage.getByText('Moov đã gỡ trung tâm khỏi danh bạ.', { exact: false })).toBeVisible();
@@ -256,6 +256,6 @@ test('Moov admin gỡ một trung tâm khỏi danh bạ công khai, rồi cho hi
   await panel.getByLabel('Ghi chú danh bạ').fill('Đã sửa nội dung');
   await panel.getByRole('button', { name: 'Cho hiện lại' }).click();
   await expect(panel.getByText('Trung tâm đang hiện trên danh bạ cho phụ huynh.')).toBeVisible();
-  await page.goto(`/parents?q=${encodeURIComponent(center.name)}`);
-  await expect(page.getByRole('heading', { name: '1 trung tâm' })).toBeVisible();
+  await page.goto(`/parents/${center.slug}`);
+  await expect(page.getByRole('heading', { level: 1, name: center.name })).toBeVisible();
 });

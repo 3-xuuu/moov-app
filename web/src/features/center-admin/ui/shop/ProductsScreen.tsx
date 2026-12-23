@@ -1,8 +1,10 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useId, useState } from 'react';
-import { Button } from '@/shared/ui/Button';
+import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
+import { availabilityText } from '@/shared/ui/CountryAvailability';
 import { FormDialog } from '@/shared/ui/FormDialog';
 import { PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
@@ -11,6 +13,7 @@ import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useSaveProduct, useSellableCourses, useShopProducts, type ShopProduct, type ShopProductInput } from './queries';
 import { ShopFrame } from './ShopTabs';
+import { CourseCountriesDialog } from '../studio/CourseCountries';
 
 const MONTHS = [1, 3, 6, 9, 12] as const;
 const SELECT = 'block h-10 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base focus-visible:outline-3 focus-visible:outline-offset-2';
@@ -24,11 +27,18 @@ export function ProductsScreen() {
   const format = useFormatter();
   const errorText = useErrorMessage();
   const products = useShopProducts();
+  const tAvailability = useTranslations('common.availability');
+  const locale = useLocale();
+  const courses = useSellableCourses();
+  // Khoá đang đổi nước bán (gói một khoá đổi ngay ở đây; Combo đổi ở từng khoá trong Studio).
+  const [countriesOf, setCountriesOf] = useState<string | null>(null);
   const [editing, setEditing] = useState<ShopProduct | 'new' | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const money = (vnd: number) => format.number(vnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
   const rows = products.data ?? [];
+  // Chỉ khoá của chính trung tâm đổi được nước: khoá kho Moov bán ở mọi nước và không mở được ở Studio.
+  const own = new Set((courses.data?.items ?? []).map((c) => c.id));
 
   return (
     <ShopFrame>
@@ -58,17 +68,47 @@ export function ProductsScreen() {
                     <StatusPill tone={p.active ? 'positive' : 'neutral'}>{p.active ? t('active') : t('hidden')}</StatusPill>
                   </div>
                   <p className="mt-1 text-sm text-muted">{(p.courses ?? []).map((c) => c.title).join(', ')} · {t('duration', { months: p.durationMonths ?? 0 })}</p>
+                  {p.countries && p.countries.length === 0 ? (
+                    <p className="mt-1 text-sm font-medium text-negative">{t('noCountry')}</p>
+                  ) : (
+                    <p className="mt-1 text-sm text-muted">
+                      {t('countries', { countries: availabilityText({ all: !p.countries, countries: p.countries ?? [] }, locale, tAvailability('all')) })}
+                    </p>
+                  )}
+                  <NoCategoryNote courseIds={(p.courses ?? []).map((c) => c.id!)} courses={courses.data?.items ?? []} />
                 </div>
                 <div className="num text-right">
                   <div className="text-base font-semibold">{p.kind === 'TRIAL' ? t('kind.TRIAL') : money(p.priceVnd ?? 0)}</div>
                   {(p.listPriceVnd ?? 0) > (p.priceVnd ?? 0) ? <s className="text-xs text-muted">{money(p.listPriceVnd ?? 0)}</s> : null}
                 </div>
-                <Button onClick={() => { setNotice(null); setEditing(p); }}>{t('edit')}</Button>
+                <div className="flex flex-wrap justify-end gap-2">
+                  {(p.courses ?? []).length === 1 ? (
+                    own.has(p.courses![0].id) ? <Button onClick={() => { setNotice(null); setCountriesOf(p.courses![0].id!); }}>{t('changeCountries')}</Button> : null
+                  ) : (
+                    (p.courses ?? []).filter((c) => own.has(c.id)).map((c) => (
+                      <Link key={c.id} href={`/admin/courses/${c.id}`} className={`inline-flex min-h-10 items-center rounded-[var(--radius-control)] px-3 text-sm font-medium ${SECONDARY_BUTTON}`}>
+                        {t('courseCountries', { title: c.title ?? '' })}
+                      </Link>
+                    ))
+                  )}
+                  <Button onClick={() => { setNotice(null); setEditing(p); }}>{t('edit')}</Button>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </div>
+      {countriesOf ? (
+        <CourseCountriesDialog
+          courseId={countriesOf}
+          submitLabel={t('form.save')}
+          onSaved={() => {
+            setCountriesOf(null);
+            setNotice(t('saved'));
+          }}
+          onCancel={() => setCountriesOf(null)}
+        />
+      ) : null}
       {editing ? (
         <ProductDialog
           product={editing === 'new' ? null : editing}
@@ -81,6 +121,13 @@ export function ProductsScreen() {
       ) : null}
     </ShopFrame>
   );
+}
+
+/** Khoá môn "Tổng hợp" không thuộc phân hệ nào của trang tìm khoá: nhắc người bán chọn môn. */
+function NoCategoryNote({ courseIds, courses }: { courseIds: string[]; courses: { id?: string; title?: string; subject?: string }[] }) {
+  const t = useTranslations('centerAdmin.shop.products');
+  const titles = courses.filter((c) => courseIds.includes(c.id!) && c.subject === 'GENERAL').map((c) => c.title);
+  return titles.length === 0 ? null : <p className="mt-1 text-sm font-medium text-ink">{t('noCategory', { titles: titles.join(', ') })}</p>;
 }
 
 function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | null; onClose: () => void; onSaved: () => void }) {
@@ -172,6 +219,7 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
               ))}
             </div>
           )}
+          <NoCategoryNote courseIds={picked} courses={options} />
         </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>

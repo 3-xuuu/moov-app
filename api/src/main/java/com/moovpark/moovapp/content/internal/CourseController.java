@@ -38,10 +38,15 @@ class CourseController {
         this.courses = courses;
     }
 
-    /** @param subject môn (V82); bỏ trống là GENERAL, form web luôn bắt chọn @param teachingLanguage {@code en} hoặc {@code vi}; bỏ trống là {@code en} */
+    /**
+     * @param subject          môn (V82); bỏ trống là GENERAL, form web luôn bắt chọn
+     * @param teachingLanguage {@code en} hoặc {@code vi}; bỏ trống là {@code en}
+     * @param countries        nước hiện và bán (V160); bỏ trống là nước của trung tâm
+     */
     record CreateCourseRequest(@NotBlank @Size(max = 200) String title,
                                @Pattern(regexp = CourseSubjects.PATTERN, message = "Môn không hợp lệ.") String subject,
-                               @Pattern(regexp = "en|vi", message = "Ngôn ngữ dạy không hợp lệ.") String teachingLanguage) {
+                               @Pattern(regexp = "en|vi", message = "Ngôn ngữ dạy không hợp lệ.") String teachingLanguage,
+                               @Valid CourseSaleCountries countries) {
 
         CreateCourseRequest {
             title = title == null ? null : title.trim();
@@ -61,7 +66,8 @@ class CourseController {
     @ResponseStatus(HttpStatus.CREATED)
     CourseService.CourseView create(@Valid @RequestBody CreateCourseRequest request) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return courses.create(context.centerId(), request.title(), context.staffId(), request.subject(), request.teachingLanguage());
+        return courses.create(context.centerId(), request.title(), context.staffId(), request.subject(), request.teachingLanguage(),
+                request.countries());
     }
 
     /** Lưu trữ khoá (V85): chỉ chủ trung tâm, vì khoá thôi được phát mã. Lặp lại không sao. */

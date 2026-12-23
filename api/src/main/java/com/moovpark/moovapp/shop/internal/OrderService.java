@@ -74,7 +74,8 @@ class OrderService implements CourseOrderSettlement {
     private static final Duration DAY = Duration.ofDays(1);
     private static final com.fasterxml.jackson.databind.ObjectReader COURSE_IDS = new ObjectMapper().readerForListOf(UUID.class);
 
-    record NewOrder(UUID productId, String email, String childName, String locale, String provider, boolean acceptTerms, UUID requestId) {
+    /** @param country nước người mua chọn (ISO alpha-2); chỉ cần khi gói giới hạn nước, đơn nâng cấp không xét */
+    record NewOrder(UUID productId, String email, String childName, String locale, String provider, boolean acceptTerms, UUID requestId, String country) {
     }
 
     /**
@@ -208,6 +209,7 @@ class OrderService implements CourseOrderSettlement {
         if (!"TRIAL".equals(product.kind())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "NOT_A_TRIAL", "Sản phẩm này không phải học thử.");
         }
+        requireCountry(product, request.country());
         requireCanIssue(center, product);
         UUID id = UUID.randomUUID();
         String token = token(id);
@@ -282,6 +284,10 @@ class OrderService implements CourseOrderSettlement {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
         if ("TRIAL".equals(product.kind())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "PRODUCT_IS_TRIAL", "Sản phẩm học thử không mua được: hãy đăng ký học thử.");
+        }
+        // Nâng cấp là của học sinh đã mua ở đây: không xét nước lại.
+        if (upgradeStudent == null) {
+            requireCountry(product, request.country());
         }
         requireCanIssue(center, product);
         String provider = request.provider();
@@ -536,6 +542,22 @@ class OrderService implements CourseOrderSettlement {
     }
 
     /** Trung tâm phải tạo được mã khi tiền về: ACTIVE, không bị khoá tạo mã, đủ credit nếu mã này phải trừ credit. */
+    /**
+     * Gói chỉ bán ở vài nước (V160) thì người mua phải ở một trong số đó. Nước do người mua khai: đây là phạm vi bán của trung tâm, không
+     * phải hàng rào chống người cố tình khai sai.
+     */
+    private static void requireCountry(ProductService.ShopProductView product, String country) {
+        if (product.countries() == null) {
+            return;
+        }
+        if (country == null || country.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "COUNTRY_REQUIRED", "Hãy chọn nước của bạn.");
+        }
+        if (!product.countries().contains(country.trim().toUpperCase(java.util.Locale.ROOT))) {
+            throw new ApiException(HttpStatus.CONFLICT, "PRODUCT_NOT_IN_COUNTRY", "Gói này chưa bán ở nước của bạn.");
+        }
+    }
+
     private void requireCanIssue(CenterLookup.CenterRef center, ProductService.ShopProductView product) {
         if (!center.active()) {
             throw unavailable();

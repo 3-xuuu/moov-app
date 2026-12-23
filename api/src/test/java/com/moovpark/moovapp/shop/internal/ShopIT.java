@@ -615,6 +615,7 @@ class ShopIT {
         request.put("provider", provider);
         request.put("acceptTerms", terms);
         request.put("requestId", requestId);
+        request.put("country", "VN"); // khoá mới chỉ bán ở nước của trung tâm (V160)
         return post("/api/public/shop/orders").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request));
     }

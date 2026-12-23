@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,10 +26,28 @@ public class CenterLookup {
         }
     }
 
+    /**
+     * Điều kiện "đang lên danh bạ": trung tâm thuê đang hoạt động, đã tự bật và không bị Moov admin gỡ. Trung tâm MOOV, SUSPENDED, CLOSED
+     * không bao giờ lộ. MỘT chỗ cho danh bạ, trang trung tâm và trang tìm khoá.
+     */
+    public static final String LISTED_IN_DIRECTORY = "kind = 'CENTER' AND status = 'ACTIVE' AND directory_listed AND NOT directory_blocked";
+
+    /** @param name tên app đã chốt (tên app, hoặc tên trung tâm nếu chưa đặt), như trên thẻ danh bạ */
+    public record ListedCenter(UUID id, String slug, String name) {
+    }
+
     private final JdbcClient jdbc;
 
     CenterLookup(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    /** Mọi trung tâm đang lên danh bạ ({@link #LISTED_IN_DIRECTORY}), một câu SELECT. */
+    @Transactional(readOnly = true)
+    public List<ListedCenter> listedCenters() {
+        return jdbc.sql("SELECT id, slug, COALESCE(app_name, name) AS display_name FROM centers WHERE " + LISTED_IN_DIRECTORY)
+                .query((rs, i) -> new ListedCenter(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("display_name")))
+                .list();
     }
 
     /** Trung tâm loại CENTER. Trung tâm MOOV là kho giáo trình, không có app học sinh nên không trả về. */

@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -34,9 +35,13 @@ class ProductService {
     record ShopCourseRef(UUID id, String title) {
     }
 
-    /** @param courses các khoá theo thứ tự; khoá đầu là khoá chính */
+    /**
+     * @param courses   các khoá theo thứ tự; khoá đầu là khoá chính
+     * @param countries nước mua được gói: phần chung của các khoá (V160); null là mọi nước, rỗng là không nước nào (không bán được)
+     */
     record ShopProductView(UUID id, String sku, String kind, String name, String description, int durationMonths, long priceVnd, Long listPriceVnd,
-                       Integer priceUsdCents, boolean active, int sortOrder, List<ShopCourseRef> courses, boolean aiBuddyIncluded, Integer aiBuddyDailyCap) {
+                       Integer priceUsdCents, boolean active, int sortOrder, List<ShopCourseRef> courses, boolean aiBuddyIncluded, Integer aiBuddyDailyCap,
+                       List<String> countries) {
     }
 
     record ProductInput(String sku, String kind, String name, String description, int durationMonths, long priceVnd, Long listPriceVnd,
@@ -64,12 +69,48 @@ class ProductService {
         this.audit = audit;
     }
 
-    /** Sản phẩm phụ huynh có thể mua ngay: đang bán và mọi khoá của nó còn dùng được (không lưu trữ, không bị gỡ). */
+    /** Gói đang bán như trang tìm khoá cần: trung tâm, khoá, giá và nước mua được ({@code null} là mọi nước). */
+    record StoreProduct(UUID centerId, List<UUID> courseIds, long priceVnd, Integer priceUsdCents, int sortOrder, List<String> countries) {
+    }
+
+    /**
+     * Gói lẻ và Combo đang bán của nhiều trung tâm, cho trang tìm khoá: hai câu SELECT cho mọi trung tâm, không tra từng trung tâm. Chưa
+     * lọc khoá trung tâm còn dùng được: người gọi hỏi {@code CourseCatalog} một lần cho cả danh sách.
+     */
+    @Transactional(readOnly = true)
+    public List<StoreProduct> activeForStore(Collection<UUID> centerIds) {
+        if (centerIds.isEmpty()) {
+            return List.of();
+        }
+        record Head(UUID centerId, long priceVnd, Integer priceUsdCents, int sortOrder) {
+        }
+        Map<UUID, Head> heads = new LinkedHashMap<>();
+        Map<UUID, List<UUID>> items = new LinkedHashMap<>();
+        jdbc.sql("""
+                        SELECT p.id, p.center_id, p.price_vnd, p.price_usd_cents, p.sort_order, i.course_id
+                          FROM course_products p JOIN course_product_items i ON i.product_id = p.id
+                         WHERE p.active AND p.kind <> 'TRIAL' AND p.center_id IN (:centers)
+                         ORDER BY p.id, i.position""")
+                .param("centers", centerIds)
+                .query((rs, i) -> {
+                    UUID id = rs.getObject("id", UUID.class);
+                    heads.put(id, new Head(rs.getObject("center_id", UUID.class), rs.getLong("price_vnd"), (Integer) rs.getObject("price_usd_cents"),
+                            rs.getInt("sort_order")));
+                    return items.computeIfAbsent(id, k -> new ArrayList<>()).add(rs.getObject("course_id", UUID.class));
+                })
+                .list();
+        Map<UUID, List<String>> restricted = catalog.saleCountries(items.values().stream().flatMap(List::stream).distinct().toList());
+        return heads.entrySet().stream().map(e -> new StoreProduct(e.getValue().centerId(), items.get(e.getKey()), e.getValue().priceVnd(),
+                e.getValue().priceUsdCents(), e.getValue().sortOrder(), SaleCountries.common(items.get(e.getKey()), restricted))).toList();
+    }
+
+    /** Sản phẩm phụ huynh có thể mua ngay: đang bán, mọi khoá của nó còn dùng được (không lưu trữ, không bị gỡ) và còn ít nhất một nước bán. */
     @Transactional(readOnly = true)
     List<ShopProductView> listBuyable(UUID centerId) {
         List<ShopProductView> all = list(centerId, true);
         Set<UUID> usable = catalog.usableAmong(centerId, all.stream().flatMap(p -> p.courses().stream()).map(ShopCourseRef::id).collect(java.util.stream.Collectors.toSet()));
-        return all.stream().filter(p -> p.courses().stream().allMatch(c -> usable.contains(c.id()))).toList();
+        return all.stream().filter(p -> p.courses().stream().allMatch(c -> usable.contains(c.id())))
+                .filter(p -> p.countries() == null || !p.countries().isEmpty()).toList();
     }
 
     @Transactional(readOnly = true)
@@ -225,7 +266,7 @@ class ProductService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
     }
 
-    /** Hai câu SELECT cố định cho cả danh sách (khoá của các sản phẩm, tên các khoá). */
+    /** Ba câu SELECT cố định cho cả danh sách (khoá của các sản phẩm, tên và nước bán của các khoá). */
     private List<ShopProductView> views(UUID centerId, List<Row> rows) {
         if (rows.isEmpty()) {
             return List.of();
@@ -235,10 +276,13 @@ class ProductService {
                 .param("ids", rows.stream().map(Row::id).toList())
                 .query((rs, i) -> items.computeIfAbsent(rs.getObject("product_id", UUID.class), k -> new ArrayList<>()).add(rs.getObject("course_id", UUID.class)))
                 .list();
-        Map<UUID, String> titles = catalog.titles(items.values().stream().flatMap(List::stream).distinct().toList());
+        List<UUID> courseIds = items.values().stream().flatMap(List::stream).distinct().toList();
+        Map<UUID, String> titles = catalog.titles(courseIds);
+        Map<UUID, List<String>> restricted = catalog.saleCountries(courseIds);
         return rows.stream().map(r -> new ShopProductView(r.id(), r.sku(), r.kind(), r.name(), r.description(), r.durationMonths(), r.priceVnd(),
                 r.listPriceVnd(), r.priceUsdCents(), r.active(), r.sortOrder(),
-                items.getOrDefault(r.id(), List.of()).stream().map(c -> new ShopCourseRef(c, titles.get(c))).toList(), false, null)).toList();
+                items.getOrDefault(r.id(), List.of()).stream().map(c -> new ShopCourseRef(c, titles.get(c))).toList(), false, null,
+                SaleCountries.common(items.getOrDefault(r.id(), List.of()), restricted))).toList();
     }
 
     private static Row mapRow(java.sql.ResultSet rs, int i) throws java.sql.SQLException {

@@ -10,6 +10,16 @@
       "search": "Tìm quốc gia",
       "placeholder": "Chọn quốc gia",
       "noMatch": "Không có quốc gia nào khớp."
+    },
+    "availability": {
+      "legend": "Hiện và bán ở",
+      "hint": "Khoá chỉ hiện trên trang tìm khoá và chỉ mua được ở các nước này. Học sinh đã có khoá vẫn học bình thường.",
+      "all": "Mọi quốc gia",
+      "selected": "Chỉ các nước đã chọn",
+      "search": "Tìm nước",
+      "noMatch": "Không có nước nào khớp.",
+      "needOne": "Chọn ít nhất một nước.",
+      "remove": "Bỏ {name}"
     }
   },
   "errors": {
@@ -373,7 +383,10 @@
     "COURSE_ARCHIVED": "Khoá đã lưu trữ: khôi phục khoá trước khi sửa.",
     "COURSE_ACTIVITY_LIMIT": "Khoá không còn đủ chỗ cho số bài tập này. Hãy giảm quy mô.",
     "RETRY_NOT_AVAILABLE": "Không soạn lại được nữa: hết lượt soạn lại, đã áp dụng, hoặc tài liệu nguồn đã được xoá.",
-    "SOURCE_TOO_MANY_PAGES": "PDF scan có quá nhiều trang để đọc một lần. Hãy tách file thành các phần nhỏ hơn."
+    "SOURCE_TOO_MANY_PAGES": "PDF scan có quá nhiều trang để đọc một lần. Hãy tách file thành các phần nhỏ hơn.",
+    "COUNTRY_REQUIRED": "Chọn nước của bạn để mua gói này.",
+    "PRODUCT_NOT_IN_COUNTRY": "Gói này chưa bán ở nước bạn chọn.",
+    "INVALID_COUNTRIES": "Chọn ít nhất một quốc gia hợp lệ."
   },
   "platform": {
     "title": "Moov App",
@@ -4511,7 +4524,7 @@
       "locale_en": "English",
       "localeHint": "Học sinh chưa tự chọn thì thấy app bằng ngôn ngữ này.",
       "country": "Quốc gia thanh toán",
-      "countryHint": "Việt Nam thanh toán VNPAY bằng VND (25.000đ cho 1 credit); nước khác thanh toán PayPal bằng USD (1 USD cho 1 credit). Chưa đổi được khi còn đơn nạp chờ thanh toán. Khi bật danh bạ, phụ huynh thấy quốc gia này.",
+      "countryHint": "Việt Nam thanh toán VNPAY bằng VND (25.000đ cho 1 credit); nước khác thanh toán PayPal bằng USD (1 USD cho 1 credit). Chưa đổi được khi còn đơn nạp chờ thanh toán. Khi bật danh bạ, phụ huynh thấy quốc gia này. Đổi nước này không tự đổi nơi bán của khoá đã có.",
       "useDefault": "Dùng mặc định",
       "style": {
         "title": "Màu và kiểu chữ"
@@ -5301,7 +5314,14 @@
         "saved": "Đã lưu giới thiệu khoá.",
         "badPlaceholder": "Chỗ giữ chỗ {name} không hợp lệ. Chỉ dùng các chỗ giữ chỗ liệt kê ở trên."
       },
-      "aiAppend": "Soạn thêm bằng AI"
+      "aiAppend": "Soạn thêm bằng AI",
+      "countries": {
+        "title": "Khoá hiện và bán ở đâu?",
+        "line": "Hiện và bán ở: {countries}",
+        "change": "Đổi nước",
+        "save": "Lưu",
+        "cancel": "Huỷ"
+      }
     },
     "media": {
       "title": "Thư viện media",
@@ -5822,16 +5842,16 @@
     },
     "directory": {
       "title": "Danh bạ trung tâm",
-      "subtitle": "Cho phụ huynh tìm thấy trung tâm của bạn trên trang Moov App. Mặc định tắt; bạn tắt lại được bất cứ lúc nào.",
+      "subtitle": "Cho phụ huynh tìm thấy các khoá bạn đang bán trên trang tìm khoá của Moov App. Mặc định tắt; bạn tắt lại được bất cứ lúc nào.",
       "section": "Hiển thị công khai",
-      "sectionHint": "Khi bật, ai cũng xem được tên, logo, giới thiệu, quốc gia và môn học của trung tâm mà không cần đăng nhập. Số dư, học sinh và giáo viên không bao giờ hiển thị.",
+      "sectionHint": "Khi bật, khoá đã xuất bản và đang bán hiện ở trang tìm khoá; ai cũng xem được tên, logo, giới thiệu, quốc gia và môn học của trung tâm mà không cần đăng nhập. Số dư, học sinh và giáo viên không bao giờ hiển thị.",
       "listed": "Hiện trung tâm trên danh bạ",
       "listedOn": "Đang hiển thị công khai",
       "listedOff": "Đang ẩn",
       "description": "Giới thiệu ngắn",
       "descriptionHint": "Tối đa 500 ký tự, chữ thường, không dùng HTML. Còn {left} ký tự.",
       "country": "Quốc gia",
-      "countryHint": "Phụ huynh lọc danh bạ theo quốc gia. Lấy từ quốc gia thanh toán của trung tâm, đổi ở mục <link>Thương hiệu</link>.",
+      "countryHint": "Lấy từ quốc gia thanh toán của trung tâm, đổi ở mục <link>Thương hiệu</link>. Khoá bán ở nước nào thì chọn ở từng khoá.",
       "subjects": "Môn học",
       "subjectsHint": "Tối đa {max} môn, cách nhau bằng dấu phẩy. Ví dụ: Tiếng Anh, Toán.",
       "needed": "Cần giới thiệu trước khi bật hiển thị.",
@@ -6734,12 +6754,18 @@
       "MATH": "Toán",
       "SCIENCE": "Khoa học",
       "CODING": "Lập trình",
+      "BUSINESS": "Kinh doanh",
+      "SKILLS": "Kỹ năng",
+      "SPORTS": "Thể chất",
       "GENERAL": "Tổng hợp",
       "hint": {
         "LANGUAGE": "Gợi ý thẻ từ, trắc nghiệm, hội thoại, bài đọc, luyện nói và viết.",
         "MATH": "Gợi ý trắc nghiệm, điền đáp số, nối cặp và sắp xếp.",
         "SCIENCE": "Gợi ý trắc nghiệm, điền đáp số, bài đọc và thẻ ghi nhớ.",
         "CODING": "Gợi ý lập trình Robot, Python và JavaScript, Xưởng App.",
+        "BUSINESS": "Gợi ý trắc nghiệm, điền đáp số, bài đọc, hội thoại và bài viết.",
+        "SKILLS": "Gợi ý trắc nghiệm, hội thoại, bài đọc, luyện nói và viết.",
+        "SPORTS": "Gợi ý trắc nghiệm, nối cặp, sắp xếp và thẻ ghi nhớ.",
         "GENERAL": "Hiện mọi dạng bài tập."
       }
     },
@@ -7092,7 +7118,12 @@
         },
         "saved": "Đã lưu sản phẩm.",
         "duration": "{months} tháng",
-        "buddyTag": "Kèm AI Buddy"
+        "buddyTag": "Kèm AI Buddy",
+        "countries": "Bán ở: {countries}",
+        "noCountry": "Các khoá trong gói không có nước chung nên chưa bán được.",
+        "changeCountries": "Đổi nước",
+        "courseCountries": "Đổi nước ở khoá {title}",
+        "noCategory": "Khoá {titles} chưa có phân hệ: chỉ hiện ở danh sách chung. Chọn môn trong Studio."
       },
       "landings": {
         "fixFields": "Chưa lưu: sửa các ô được báo lỗi.",
@@ -7550,7 +7581,7 @@
       "navLabel": "Mục chính",
       "openMenu": "Mở menu",
       "closeMenu": "Đóng menu",
-      "findCenter": "Tìm trung tâm",
+      "findCenter": "Tìm khoá học",
       "worlds": "Thế giới học",
       "start": "Bắt đầu học",
       "enterCode": "Nhập mã thẻ",
@@ -7592,7 +7623,7 @@
       "pcLimited": "Em thử lại sau một phút nhé.",
       "pcError": "Chưa kết nối được, em thử lại nhé.",
       "pcNoCode": "Chưa có mã thẻ?",
-      "pcNoCodeLink": "Xem các trung tâm dùng Moov App",
+      "pcNoCodeLink": "Xem các khoá học trên Moov App",
       "stripLabel": "Điểm chính",
       "strip1Title": "8 thế giới học",
       "strip1Body": "Mỗi khoá một thế giới riêng",
@@ -7671,38 +7702,71 @@
       "faq8A": "Email được mã hoá. Đáp án không gửi xuống máy học sinh. Bảng xếp hạng chỉ hiện biệt danh."
     },
     "directory": {
-      "metaTitle": "Trung tâm đang học bằng Moov App",
-      "metaDescription": "Danh bạ các trung tâm dùng Moov App: tìm theo tên, quốc gia và môn học, rồi vào app của trung tâm để kích hoạt mã thẻ.",
-      "title": "Khám phá trung tâm",
-      "lead": "Chọn trung tâm, xem môn học, rồi vào app của trung tâm để kích hoạt mã thẻ hoặc đăng nhập.",
-      "searchLabel": "Tìm theo tên trung tâm",
-      "searchPlaceholder": "Tìm theo tên trung tâm",
-      "countryLabel": "Quốc gia",
-      "countryAll": "Tất cả quốc gia",
+      "metaTitle": "Khoá học cho bé trên Moov App",
+      "metaDescription": "Tìm khoá học theo phân hệ: Ngoại ngữ, STEM, Lập trình, Kinh doanh, Kỹ năng, Gym & Thể thao. Xem học phí và trung tâm nào dạy.",
+      "title": "Khám phá khoá học",
+      "lead": "Chọn phân hệ, xem khoá học, rồi xem trung tâm nào dạy.",
+      "searchLabel": "Tìm khoá học",
+      "searchPlaceholder": "Tìm khoá học hoặc trung tâm",
+      "countryLabel": "Nước của bạn",
+      "countryPlaceholder": "Chọn nước",
       "submit": "Tìm",
-      "subjectsLabel": "Lọc theo môn học",
-      "subjectAll": "Tất cả môn",
-      "count": "{count, plural, =0 {Chưa có trung tâm nào} other {# trung tâm}}",
-      "emptyFiltered": "Không có trung tâm nào khớp bộ lọc này.",
-      "emptyAll": "Danh bạ đang được bổ sung. Trung tâm của bạn có mã thẻ thì hãy dùng địa chỉ app in trên thẻ.",
-      "clear": "Xoá bộ lọc",
+      "categoriesLabel": "Phân hệ",
+      "categories": {
+        "languages": "Ngoại ngữ",
+        "stem": "STEM",
+        "coding": "Lập trình",
+        "business": "Kinh doanh",
+        "skills": "Kỹ năng",
+        "sports": "Gym & Thể thao"
+      },
+      "tileCount": "{count, plural, =0 {Sắp có} other {# khoá}}",
+      "courseEyebrow": "Khoá học",
+      "count": "{count, plural, =0 {Không có khoá nào} other {# khoá học}}",
+      "emptyFiltered": "Không có khoá nào khớp từ khoá này.",
+      "emptyAll": "Chưa có khoá nào bán ở nước bạn chọn.",
+      "unknownCountry": "Chọn nước của bạn để thấy hết khoá đang bán ở đó.",
+      "soonTitle": "Phân hệ {category} sắp có khoá",
+      "soonBody": "Chưa có khoá nào đang bán ở đây. Bạn xem phân hệ khác nhé.",
+      "clear": "Xoá tìm kiếm",
+      "allCourses": "Tất cả khoá học",
+      "featured": "Khoá nên xem",
+      "view": "Xem",
+      "age": "{min}–{max} tuổi",
+      "ageFrom": "Từ {min} tuổi",
+      "lessons": "{count} bài học",
+      "seeAll": "Xem tất cả",
+      "back": "Về trang khám phá",
       "paginationLabel": "Trang kết quả",
       "prev": "Trang trước",
       "next": "Trang sau",
       "pageOf": "Trang {page} / {pages}",
-      "howTitle": "Đã chọn được trung tâm?",
+      "scrollPrev": "Cuộn về trước",
+      "scrollNext": "Cuộn tiếp",
+      "howTitle": "Đã chọn được khoá?",
       "howLead": "Mỗi trung tâm có app riêng ở địa chỉ riêng. Phụ huynh không cần tạo tài khoản trên trang này.",
-      "how1Title": "Chọn trung tâm",
-      "how1Body": "Mở trang trung tâm, rồi bấm “Vào app của trung tâm”.",
+      "how1Title": "Chọn khoá học",
+      "how1Body": "Mở trang khoá để xem học gì, trung tâm nào dạy và học phí.",
       "how2Title": "Nhập mã thẻ hoặc quét QR",
       "how2Body": "Mã do trung tâm gửi qua email hoặc in trên thẻ.",
       "how3Title": "Em vào học ngay",
       "how3Body": "Cài app ra màn hình chính để học như một app trên điện thoại.",
       "appAddress": "Địa chỉ app",
+      "categoryMetaTitle": "Khoá {category} cho bé | Moov App",
+      "categoryMetaDescription": "Các khoá {category} đang bán trên Moov App: xem học phí, lộ trình và trung tâm nào dạy.",
+      "course": {
+        "centerTitle": "Trung tâm dạy",
+        "centerLink": "Xem trang trung tâm",
+        "unavailableTitle": "Khoá này chưa có ở {country}",
+        "unavailableBody": "Trung tâm chưa bán khoá này ở nước bạn chọn. Nếu chọn nhầm nước, đổi ở ô bên dưới.",
+        "browse": "Xem khoá khác",
+        "availableIn": "Bán ở: {countries}",
+        "centerNone": "Trung tâm chưa có khoá bán ở {country}."
+      },
       "profile": {
         "metaTitle": "{name} · Trung tâm trên Moov App",
         "metaDescription": "{name} ({country}) học bằng Moov App. {description}",
-        "back": "Tất cả trung tâm",
+        "back": "Khám phá khoá học",
         "country": "Quốc gia",
         "subjectsTitle": "Môn học",
         "about": "Giới thiệu",
@@ -7725,16 +7789,7 @@
         "coursesWeeks": "{weeks} tuần",
         "coursesBuy": "Mua khoá này",
         "howTitle": "Bắt đầu thế nào?"
-      },
-      "view": "Xem",
-      "featured": "Lướt xem trung tâm",
-      "eyebrow": "Trung tâm",
-      "allCenters": "Tất cả trung tâm",
-      "inCountry": "Tại {country}",
-      "seeAll": "Xem tất cả",
-      "back": "Về trang khám phá",
-      "scrollPrev": "Cuộn về trước",
-      "scrollNext": "Cuộn tiếp"
+      }
     },
     "errorTitle": "Trang chưa tải được",
     "pages": {
@@ -7877,7 +7932,7 @@
       "featTopupTitle": "Nạp credit qua VNPAY",
       "featTopupBody": "Thanh toán online, credit cộng vào ví ngay.",
       "featDirectoryTitle": "Danh bạ cho phụ huynh",
-      "featDirectoryBody": "Trung tâm tự bật để hiện ở trang Tìm trung tâm."
+      "featDirectoryBody": "Trung tâm tự bật để khoá đang bán hiện ở trang Tìm khoá học."
     },
     "start": {
       "title": "Bắt đầu học trong 3 bước",
@@ -7912,7 +7967,7 @@
       "ctaTitle": "Có mã rồi? Vào học thôi",
       "ctaLead": "Nhập mã ở trang chủ, Moov đưa em sang đúng app của trung tâm.",
       "ctaPrimary": "Nhập mã thẻ",
-      "ctaSecondary": "Tìm trung tâm"
+      "ctaSecondary": "Tìm khoá học"
     },
     "worlds": {
       "journeyTitle": "Một chặng học diễn ra thế nào",
@@ -8236,8 +8291,8 @@
       "codeTitle": "Vào học bằng QR trên thẻ",
       "codeBody": "Mở camera điện thoại và quét QR trên thẻ của trung tâm. QR mở thẳng app của trung tâm, mã đã điền sẵn.",
       "codeCta": "Xem hướng dẫn bắt đầu",
-      "directoryTitle": "Danh bạ trung tâm sắp mở",
-      "directoryBody": "Moov đang mời các trung tâm lên danh bạ. Trong lúc chờ, hãy dùng QR hoặc địa chỉ app in trên thẻ của trung tâm, hoặc nhắn Moov nếu cần hỗ trợ.",
+      "directoryTitle": "Danh mục khoá học sắp mở",
+      "directoryBody": "Moov đang mời các trung tâm đưa khoá học lên đây. Trong lúc chờ, hãy dùng QR hoặc địa chỉ app in trên thẻ của trung tâm, hoặc nhắn Moov nếu cần hỗ trợ.",
       "heroLead": "Quét QR trên thẻ của trung tâm, em vào học ngay trong thế giới của khoá học."
     },
     "verify": {
@@ -8560,6 +8615,13 @@
       "title2": "Mã học thử đã sẵn sàng",
       "for": "{name} · học thử {months} tháng",
       "note": "Mã học thử gửi vào email của phụ huynh. Học thử xong, muốn học tiếp thì mua khoá ở trang mua."
+    },
+    "country": {
+      "label": "Bạn ở nước nào",
+      "hint": "Một số gói chỉ bán ở một số nước.",
+      "placeholder": "Chọn nước",
+      "none": "Trung tâm chưa bán gói nào ở nước bạn chọn.",
+      "choose": "Chọn nước của bạn để thấy các gói."
     }
   },
   "sharePlay": {

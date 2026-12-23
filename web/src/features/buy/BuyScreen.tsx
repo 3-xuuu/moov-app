@@ -3,8 +3,9 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useId, useMemo, useState, type FormEvent } from 'react';
+import { useId, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { api, ApiError } from '@/shared/api/http';
+import { COUNTRY_CODES, countryName, guessCountry } from '@/shared/countries';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { isUsdProvider, PROVIDER_ORDER, saveOrder, type CreatedOrder, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
@@ -12,6 +13,14 @@ import { isUsdProvider, PROVIDER_ORDER, saveOrder, type CreatedOrder, type Order
 const FOCUS = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy';
 const BTN = `inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-site-orange px-7 py-2 text-lg font-bold text-site-night shadow-[0_5px_0_var(--site-orange-edge)] active:translate-y-px active:shadow-[0_3px_0_var(--site-orange-edge)] disabled:opacity-60 ${FOCUS}`;
 const LOCALES = ['vi', 'en'] as const;
+const noopSubscribe = () => () => undefined;
+
+/** Nước đoán cho ô chọn: `?country=` từ trang khoá (cookie của trang Moov không sang host của trung tâm), rồi múi giờ và ngôn ngữ máy. */
+function guessedCountry(): string {
+  const fromUrl = new URLSearchParams(window.location.search).get('country')?.toUpperCase();
+  if (fromUrl && COUNTRY_CODES.includes(fromUrl)) return fromUrl;
+  return guessCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.languages);
+}
 
 /**
  * Trang mua khoá của trung tâm (Figma V6-01, V6-02): phụ huynh chọn gói, điền email, chọn cách trả tiền rồi sang trang đơn. Không cần đăng nhập. Mỗi lần
@@ -40,8 +49,14 @@ export function BuyScreen() {
   const [agreed, setAgreed] = useState(false);
   const [touched, setTouched] = useState(false);
 
-  const trials = useMemo(() => (products.data ?? []).filter((p) => p.kind === 'TRIAL'), [products.data]);
-  const list = useMemo(() => (products.data ?? []).filter((p) => p.kind !== 'TRIAL'), [products.data]);
+  // Nước chỉ hỏi khi có gói giới hạn nước; chưa biết thì ẩn gói giới hạn (api cũng từ chối đơn thiếu nước).
+  const guessed = useSyncExternalStore(noopSubscribe, guessedCountry, () => '');
+  const [pickedCountry, setPickedCountry] = useState<string | null>(null);
+  const country = pickedCountry ?? guessed;
+  const restricted = (products.data ?? []).some((p) => p.countries);
+  const sellable = useMemo(() => (products.data ?? []).filter((p) => !p.countries || p.countries.includes(country)), [products.data, country]);
+  const trials = useMemo(() => sellable.filter((p) => p.kind === 'TRIAL'), [sellable]);
+  const list = useMemo(() => sellable.filter((p) => p.kind !== 'TRIAL'), [sellable]);
   const product = list.find((p) => p.id === selected) ?? list[0] ?? null;
   // Cách trả tiền dùng được cho gói đang chọn: PayPal cần giá USD của gói. Chưa chọn thì lấy cách đầu tiên còn dùng được.
   const available = useMemo(
@@ -64,6 +79,7 @@ export function BuyScreen() {
         provider: chosen!,
         acceptTerms: agreed,
         requestId,
+        country: restricted && country ? country : undefined,
       };
       const created = await api.post<CreatedOrder>('/api/public/shop/orders', request);
       return { created, request };
@@ -89,12 +105,26 @@ export function BuyScreen() {
       </div>
     );
   }
+  // Gói học thử tính cả ở nước khác: không cần cách trả tiền, chỉ cần chọn đúng nước.
+  const anyTrial = (products.data ?? []).some((p) => p.kind === 'TRIAL');
+  const countryField = restricted ? <CountryField value={country} onChange={(code) => { setPickedCountry(code); renewRequest(); }} /> : null;
+  // Gói có đó nhưng không gói nào bán ở nước đang chọn: giữ ô chọn nước để đổi được.
+  if (restricted && sellable.length === 0 && ((methods.data ?? []).length > 0 || anyTrial)) {
+    return (
+      <div className="flex max-w-[560px] flex-col gap-5">
+        <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">{t('title')}</h1>
+        {countryField}
+        <p className="text-site-text-2">{t(country ? 'country.none' : 'country.choose')}</p>
+      </div>
+    );
+  }
   // Chưa có cách trả tiền nào và cũng không có học thử: cửa hàng đóng. Có học thử thì vẫn mở phần học thử (không cần thanh toán).
   if ((methods.data ?? []).length === 0 && trials.length === 0) {
     return (
-      <div className="max-w-[560px]">
+      <div className="flex max-w-[560px] flex-col gap-3">
         <h1 className="font-display text-3xl font-bold">{t('closedTitle')}</h1>
-        <p className="mt-3 text-site-text-2">{t('closed')}</p>
+        <p className="text-site-text-2">{t('closed')}</p>
+        {anyTrial ? countryField : null}
       </div>
     );
   }
@@ -102,7 +132,8 @@ export function BuyScreen() {
     return (
       <div className="flex flex-col gap-8">
         <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">{t('title')}</h1>
-        <TrialSection trials={trials} />
+        {countryField}
+        <TrialSection trials={trials} country={restricted ? country : ''} />
       </div>
     );
   }
@@ -128,6 +159,8 @@ export function BuyScreen() {
           <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">{t('title')}</h1>
           <p className="mt-3 max-w-[560px] text-lg text-site-text-2">{t('lead')}</p>
         </div>
+
+        {countryField}
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-display text-xl font-bold">{t('product.chooseTitle')}</legend>
@@ -216,7 +249,7 @@ export function BuyScreen() {
         <p className="text-sm text-site-muted">{t('form.fine', { months: product.durationMonths ?? 0 })}</p>
       </aside>
     </form>
-    {trials.length > 0 ? <TrialSection trials={trials} /> : null}
+    {trials.length > 0 ? <TrialSection trials={trials} country={restricted ? country : ''} /> : null}
     </div>
   );
 }
@@ -225,7 +258,7 @@ export function BuyScreen() {
  * Học thử miễn phí (K4b): phụ huynh chỉ nhập email, không thanh toán; mã học thử gửi ngay vào email và hiện ở trang đơn. Mỗi email một lần cho mỗi sản phẩm học thử.
  * Gửi lặp cùng `requestId` (bấm đúp, mạng lỗi) trả đúng đơn đó.
  */
-function TrialSection({ trials }: { trials: PublicProduct[] }) {
+function TrialSection({ trials, country }: { trials: PublicProduct[]; country: string }) {
   const t = useTranslations('buy.trial');
   const errorText = useErrorMessage();
   const router = useRouter();
@@ -241,7 +274,7 @@ function TrialSection({ trials }: { trials: PublicProduct[] }) {
 
   const start = useMutation({
     mutationFn: async (productId: string) => {
-      const request: OrderRequest = { productId, email: email.trim(), childName: child.trim() || undefined, locale: LOCALES.includes(locale as 'vi' | 'en') ? locale : 'vi', provider: 'FREE', acceptTerms: agreed, requestId };
+      const request: OrderRequest = { productId, email: email.trim(), childName: child.trim() || undefined, locale: LOCALES.includes(locale as 'vi' | 'en') ? locale : 'vi', provider: 'FREE', acceptTerms: agreed, requestId, country: country || undefined };
       const created = await api.post<CreatedOrder>('/api/public/shop/trials', request);
       return { created, request };
     },
@@ -296,6 +329,29 @@ function TrialSection({ trials }: { trials: PublicProduct[] }) {
         </div>
       ))}
     </section>
+  );
+}
+
+/** "Bạn ở nước nào": chỉ có khi trung tâm có gói giới hạn nước. */
+function CountryField({ value, onChange }: { value: string; onChange: (code: string) => void }) {
+  const t = useTranslations('buy.country');
+  const locale = useLocale();
+  const options = COUNTRY_CODES.map((code) => ({ code, name: countryName(code, locale) })).sort((a, b) => a.name.localeCompare(b.name, locale));
+  return (
+    <div className="max-w-[360px]">
+      <Field label={t('label')} hint={t('hint')}>
+        <select value={value} onChange={(e) => onChange(e.target.value)} className={INPUT}>
+          <option value="" disabled>
+            {t('placeholder')}
+          </option>
+          {options.map((o) => (
+            <option key={o.code} value={o.code}>
+              {o.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+    </div>
   );
 }
 

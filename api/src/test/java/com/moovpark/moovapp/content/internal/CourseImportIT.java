@@ -152,6 +152,7 @@ class CourseImportIT {
         assertThat(jdbc.queryForObject("SELECT published_at IS NULL FROM courses WHERE id = ?", Boolean.class, courseId)).as("luôn là bản nháp").isTrue();
         assertThat(jdbc.queryForObject("SELECT center_id FROM courses WHERE id = ?", UUID.class, courseId)).isEqualTo(centerA);
         assertThat(jdbc.queryForObject("SELECT created_by FROM courses WHERE id = ?", UUID.class, courseId)).isEqualTo(staffA);
+        assertThat(jdbc.queryForObject("SELECT sale_countries::text FROM courses WHERE id = ?", String.class, courseId)).as("nước mặc định").isEqualTo("{VN}");
 
         // Gọi lại cùng draftId (kể cả khi thân đã khác): đúng khoá cũ, không tạo thêm.
         ObjectNode changed = (ObjectNode) JSON.readTree(ImportValidatorIT.VALID);

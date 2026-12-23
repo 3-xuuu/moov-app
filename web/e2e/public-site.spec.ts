@@ -31,9 +31,9 @@ test('trang chủ chỉ dành cho phụ huynh và học sinh; trung tâm vào b�
   await page.getByText('Một tài khoản học được trên mấy máy?').click();
   await expect(page.getByText(/^Tối đa 2 thiết bị, mỗi lúc một máy học\./)).toBeVisible();
 
-  await page.getByRole('main').getByRole('link', { name: 'Xem các trung tâm dùng Moov App' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'Xem các khoá học trên Moov App' }).click();
   await expect(page).toHaveURL(/\/parents$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Khám phá trung tâm' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Khám phá khoá học' })).toBeVisible();
 
   // Kênh liên hệ của Moov ở chân trang (site/contact.ts).
   const footer = page.getByRole('contentinfo');
@@ -47,7 +47,7 @@ test('trang chủ chỉ dành cho phụ huynh và học sinh; trung tâm vào b�
 });
 
 const SITE_PAGES = [
-  { from: '/', link: 'Tìm trung tâm', path: '/parents', h1: 'Khám phá trung tâm' },
+  { from: '/', link: 'Tìm khoá học', path: '/parents', h1: 'Khám phá khoá học' },
   { from: '/', link: 'Thế giới học', path: '/worlds', h1: 'Mỗi khoá học là một thế giới' },
   { from: '/', link: 'Bắt đầu học', path: '/start', h1: 'Bắt đầu học trong 3 bước' },
   { from: '/educators', link: 'Tính năng', path: '/educators/features', h1: 'Mọi thứ để mở app học' },
@@ -235,27 +235,12 @@ test('trang chủ và danh bạ có canonical, Open Graph và JSON-LD', async ({
   expect(await page.locator('script[type="application/ld+json"]').innerText()).toContain('"@type":"ItemList"');
 });
 
-test('quốc gia đang lọc chưa có trung tâm nào vẫn hiện ở ô chọn, không bị bỏ khi gửi lại form', async ({ page }) => {
-  await page.goto('/parents?country=is');
-  const country = page.getByLabel('Quốc gia');
-  await expect(country).toHaveValue('IS');
-  await expect(country.locator('option:checked')).toHaveText('Iceland');
-  // Không phải mã nước thì coi như không lọc: trang khám phá, không báo lỗi.
-  await page.goto('/parents?country=HCMC');
-  await expect(country).toHaveValue('');
-  // Môn cũng vậy: chip của môn đang lọc phải hiện là đang chọn, không phải "Tất cả môn".
-  await page.goto(`/parents?subject=${encodeURIComponent('Đàn tranh')}`);
-  const chips = page.getByRole('navigation', { name: 'Lọc theo môn học' });
-  await expect(chips.getByRole('link', { name: 'Đàn tranh' })).toHaveAttribute('aria-current', 'true');
-  await expect(chips.getByRole('link', { name: 'Tất cả môn' })).not.toHaveAttribute('aria-current', 'true');
-});
-
-test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào được app trung tâm; tắt thì ẩn', async ({ page, isMobile }) => {
+test('chủ trung tâm bật danh bạ thì có trang trung tâm, phụ huynh vào được app; tắt thì ẩn', async ({ page, isMobile }) => {
   const center = await ownerOfNewCenter(page);
 
   // Mặc định ẩn.
-  await page.goto(`/parents?q=${encodeURIComponent(center.name)}`);
-  await expect(page.getByText('Không có trung tâm nào khớp bộ lọc này.')).toBeVisible();
+  await page.goto(`/parents/${center.slug}`);
+  await expect(page.getByText('This page could not be found')).toBeVisible();
 
   await page.goto(adminUrl(center.slug));
   await openNav(page, isMobile, 'Danh bạ');
@@ -277,33 +262,7 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   await page.goBack();
   await expect(page.getByText('Singapore').first()).toBeVisible();
 
-  // Không lọc gì là trang khám phá chia mục kiểu App Store; tiêu đề mục mở danh sách đầy đủ. Dải cuộn ngang nằm trong khung
-  // của nó, trang không tràn ngang.
-  await page.goto('/parents');
-  const all = page.getByRole('link', { name: 'Tất cả trung tâm Xem tất cả' });
-  await expect(all).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Tiếng Anh Xem tất cả' })).toHaveAttribute('href', /subject=/);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-  await all.click();
-  await expect(page).toHaveURL(/\/parents\?view=all$/);
-  await page.getByRole('link', { name: 'Về trang khám phá' }).click();
-  await expect(page).toHaveURL(/\/parents$/);
-
-  // Phụ huynh: tìm theo tên, lọc quốc gia và môn, bấm thẻ sang trang riêng, rồi vào app của trung tâm.
-  // Lọc quốc gia qua link: danh sách nước của api nhớ 60 giây, nước vừa đổi có thể chưa có. Nước đang lọc thì trang luôn thêm vào.
-  await page.goto('/parents?country=SG');
-  await expect(page.getByLabel('Quốc gia').locator('option:checked')).toHaveText('Singapore');
-  await page.getByLabel('Tìm theo tên trung tâm').fill(center.name);
-  await page.getByRole('button', { name: 'Tìm' }).click();
-  await expect(page).toHaveURL(/country=SG/);
-  await expect(page.getByRole('heading', { name: '1 trung tâm' })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Lọc theo môn học' }).getByRole('link', { name: 'Cambridge', exact: true }).click();
-  const card = page.getByRole('link', { name: new RegExp(center.name) });
-  await expect(card).toContainText('Tiếng Anh cho bé từ 5 đến 12 tuổi.');
-  await expect(card).toContainText('Singapore');
-  await expect(card).toHaveAttribute('href', `/parents/${center.slug}`);
-  await card.click();
-  await expect(page).toHaveURL(new RegExp(`/parents/${center.slug}$`));
+  await page.goto(`/parents/${center.slug}`);
   await expect(page.getByRole('heading', { level: 1, name: center.name })).toBeVisible();
   await expect(page.getByText('Tiếng Anh cho bé từ 5 đến 12 tuổi.')).toBeVisible();
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`/parents/${center.slug}$`));
@@ -312,14 +271,12 @@ test('chủ trung tâm bật danh bạ thì phụ huynh tìm thấy và vào đ�
   await openApp.click();
   await expect(page).toHaveURL(`http://${center.slug}.app.localhost:3000/`);
 
-  // Tắt: nội dung còn giữ, thẻ biến mất khỏi danh bạ.
+  // Tắt: nội dung còn giữ, trang trung tâm biến mất.
   await page.goto(adminUrl(center.slug, '/directory'));
   await page.getByLabel('Hiện trung tâm trên danh bạ').uncheck();
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.getByText('Đã lưu.')).toBeVisible();
-  await page.goto(`/parents?q=${encodeURIComponent(center.name)}`);
-  await expect(page.getByText('Không có trung tâm nào khớp bộ lọc này.')).toBeVisible();
-  // Trang riêng cũng biến mất: cùng trang không tìm thấy (200 kèm noindex, như /worlds/abc) với slug không có.
+  // Cùng trang không tìm thấy (200 kèm noindex, như /worlds/abc) với slug không có.
   await page.goto(`/parents/${center.slug}`);
   await expect(page.getByText('This page could not be found')).toBeVisible();
 });

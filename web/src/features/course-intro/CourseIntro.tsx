@@ -39,17 +39,19 @@ function Check({ className = '' }: { className?: string }) {
  * "Giới thiệu khoá – bản làm mới": hero, lộ trình chọn chặng, dải dự án, kỹ năng, chứng chỉ, phụ huynh, CTA. Chỉ trình bày: số liệu tính ở server
  * (`CourseOverviews`), tiến độ và đích "Học tiếp" do trang truyền vào.
  */
-export function CourseIntro({ mode, data, world, locale, back, languageBlock, learner, cta }: {
+export function CourseIntro({ mode, data, world, locale, back, byline, languageBlock, learner, cta }: {
   mode: IntroMode;
   data: CourseIntroData;
   world: WorldInfo;
   locale: string;
   back: { href: string; label: string };
+  /** Ngay dưới tên khoá, như dòng nhà phát triển của App Store (trang công khai: trung tâm dạy và nước bán). */
+  byline?: ReactNode;
   /** Khối "Học bằng"; bỏ trống thì không hiện. */
   languageBlock?: ReactNode;
   /** Chỉ mode learner: tiến độ và nút đi tiếp. `stageIndex` là chặng mở sẵn trong lộ trình. */
   learner?: { done: number; total: number; stageIndex: number; stageTitle: string | null; action: IntroAction; /** Nút ở CTA cuối trang; bỏ trống thì không có (lần đầu vào khoá chỉ có một nút, ở hero). */ bottomAction?: IntroAction };
-  /** Chỉ mode public: giá (cửa hàng của trung tâm) và nút đăng ký. */
+  /** Chỉ mode public: giá (cửa hàng của trung tâm) và nút đăng ký. Bỏ trống (khoá không bán ở nước của khách) thì không có khối kêu gọi. */
   cta?: { price: IntroPrice | null; action: IntroAction };
 }) {
   const t = useTranslations('courseIntro');
@@ -98,6 +100,7 @@ export function CourseIntro({ mode, data, world, locale, back, languageBlock, le
               </ul>
             ) : null}
             <h1 id={`${panelId}-title`} className="mt-4 font-display text-4xl font-extrabold leading-[1.1] break-words sm:text-5xl lg:text-[56px]">{data.title}</h1>
+            {byline}
             {data.description ? <p className="mt-4 max-w-[34rem] whitespace-pre-line break-words text-lg leading-relaxed text-site-text-2">{data.description}</p> : null}
             {stats.length ? (
               <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:max-w-[40rem]">
@@ -283,31 +286,33 @@ export function CourseIntro({ mode, data, world, locale, back, languageBlock, le
       ) : null}
 
       {/* 7. CTA */}
-      <section className={`bg-white ${PX} py-10 lg:py-14`} aria-labelledby={`${panelId}-cta`}>
-        <div className={`mx-auto flex ${MAXW} flex-col gap-6 rounded-[32px] bg-site-night p-6 text-white sm:p-10 lg:flex-row lg:items-center lg:justify-between`}>
-          <div className="max-w-xl">
-            <h2 id={`${panelId}-cta`} className="font-display text-3xl font-extrabold leading-tight">{tt('cta.title')}</h2>
-            <p className="mt-2 text-site-sky-text">{tt('cta.lead')}</p>
+      {mode === 'public' && !cta ? null : (
+        <section className={`bg-white ${PX} py-10 lg:py-14`} aria-labelledby={`${panelId}-cta`}>
+          <div className={`mx-auto flex ${MAXW} flex-col gap-6 rounded-[32px] bg-site-night p-6 text-white sm:p-10 lg:flex-row lg:items-center lg:justify-between`}>
+            <div className="max-w-xl">
+              <h2 id={`${panelId}-cta`} className="font-display text-3xl font-extrabold leading-tight">{tt('cta.title')}</h2>
+              <p className="mt-2 text-site-sky-text">{tt('cta.lead')}</p>
+            </div>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              {mode === 'public' ? (
+                <div>
+                  {price ? (
+                    <>
+                      {price.listPriceVnd && price.listPriceVnd > price.priceVnd ? <s className="block text-sm text-site-sky-text">{money(price.listPriceVnd, locale)}</s> : null}
+                      <p className="font-display text-4xl font-extrabold text-site-orange">{price.several ? tt('cta.from', { price: money(price.priceVnd, locale) }) : money(price.priceVnd, locale)}</p>
+                      <p className="text-sm text-site-sky-text">{tt('cta.duration', { n: price.durationMonths })}</p>
+                    </>
+                  ) : (
+                    <p className="font-display text-lg font-extrabold">{tt('cta.contact')}</p>
+                  )}
+                </div>
+              ) : null}
+              {mode === 'public' && cta ? <ActionButton action={cta.action} className={`${BTN_ORANGE} ${FOCUS_LIGHT}`} /> : null}
+              {mode === 'learner' && learner?.bottomAction ? <ActionButton action={learner.bottomAction} className={`${BTN_ORANGE} ${FOCUS_LIGHT}`} /> : null}
+            </div>
           </div>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            {mode === 'public' ? (
-              <div>
-                {price ? (
-                  <>
-                    {price.listPriceVnd && price.listPriceVnd > price.priceVnd ? <s className="block text-sm text-site-sky-text">{money(price.listPriceVnd, locale)}</s> : null}
-                    <p className="font-display text-4xl font-extrabold text-site-orange">{price.several ? tt('cta.from', { price: money(price.priceVnd, locale) }) : money(price.priceVnd, locale)}</p>
-                    <p className="text-sm text-site-sky-text">{tt('cta.duration', { n: price.durationMonths })}</p>
-                  </>
-                ) : (
-                  <p className="font-display text-lg font-extrabold">{tt('cta.contact')}</p>
-                )}
-              </div>
-            ) : null}
-            {mode === 'public' && cta ? <ActionButton action={cta.action} className={`${BTN_ORANGE} ${FOCUS_LIGHT}`} /> : null}
-            {mode === 'learner' && learner?.bottomAction ? <ActionButton action={learner.bottomAction} className={`${BTN_ORANGE} ${FOCUS_LIGHT}`} /> : null}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

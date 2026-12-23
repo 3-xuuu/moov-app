@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { COUNTRY_CODES, countryName } from '@/shared/countries';
+import { fold } from '@/shared/fold';
 
 const noopSubscribe = () => () => {};
 
@@ -17,16 +18,6 @@ type Props = {
   disabled?: boolean;
   className?: string;
 };
-
-/** Bỏ dấu, chữ thường: "nhat" tìm ra "Nhật Bản", "dai han" ra "Hàn Quốc"... */
-function fold(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[đĐ]/g, 'd')
-    .toLowerCase()
-    .trim();
-}
 
 /**
  * Chọn quốc gia (C1): tên nước theo ngôn ngữ đang xem (`Intl.DisplayNames`), có ô tìm. Dùng `<select>` gốc cho danh sách (bàn phím, đọc

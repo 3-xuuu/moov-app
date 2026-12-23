@@ -2,6 +2,7 @@ package com.moovpark.moovapp.center.internal;
 
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.shared.IsoCountries;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
@@ -71,7 +72,7 @@ class CenterController {
         String centerName = CenterNamePolicy.require(request.centerName());
         String ownerFullName = CenterNamePolicy.requirePerson(request.ownerFullName());
         // Mã quốc gia thật (không chỉ đúng dạng AA): "ZZ" sẽ bị đẩy sang PayPal như một nước bịa.
-        if (!BillingCountries.valid(request.billingCountry())) {
+        if (!IsoCountries.valid(request.billingCountry())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_COUNTRY", "Mã quốc gia không hợp lệ.");
         }
         // Mỗi lượt tạo một trung tâm và gửi một email: giới hạn chặt để không bị dùng làm máy gửi thư rác.

@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content.internal;
 
+import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.center.CenterStatusGuard;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.content.CourseSubjects;
@@ -27,18 +28,21 @@ class CourseService {
      * @param hasUnpublishedChanges khoá riêng có sửa sau lần xuất bản gần nhất, hoặc chưa từng xuất bản; luôn false với khoá kho
      * @param modules               số chặng, bài và bài tập (cây nháp của khoá riêng, bản xuất bản của khoá kho); null khi không xin {@code details}
      * @param archivedAt            lúc trung tâm lưu trữ khoá (V85); null với khoá đang dùng và khoá kho
+     * @param subject               môn (V82): quyết định phân hệ trên trang tìm khoá
      */
     record CourseView(UUID id, String title, String source, Instant createdAt, String world, Instant publishedAt,
-                      Boolean hasUnpublishedChanges, Long modules, Long lessons, Long activities, Instant archivedAt) {
+                      Boolean hasUnpublishedChanges, Long modules, Long lessons, Long activities, Instant archivedAt, String subject) {
     }
 
     private final JdbcClient jdbc;
     private final CenterStatusGuard centerStatus;
     private final AuditLog audit;
+    private final CenterLookup centers;
 
-    CourseService(JdbcClient jdbc, CenterStatusGuard centerStatus, AuditLog audit) {
+    CourseService(JdbcClient jdbc, CenterStatusGuard centerStatus, AuditLog audit, CenterLookup centers) {
         this.jdbc = jdbc;
         this.centerStatus = centerStatus;
+        this.centers = centers;
         this.audit = audit;
     }
 
@@ -62,14 +66,14 @@ class CourseService {
         // Số chặng, bài, bài tập chỉ tính khi xin `details` (màn Khoá học): khoá kho phải đọc JSON của bản xuất bản, không làm ở
         // form chọn khoá. CASE chỉ chạy nhánh được chọn nên không tốn gì khi tắt.
         List<CourseView> items = jdbc.sql("""
-                        SELECT c.id, c.title, 'OWN' AS source, c.created_at, c.world, c.published_at, c.archived_at,
+                        SELECT c.id, c.title, 'OWN' AS source, c.created_at, c.world, c.published_at, c.archived_at, c.subject,
                                (c.published_at IS NULL OR c.updated_at > c.published_at) AS unpublished,
                                CASE WHEN :details THEN (SELECT count(*) FROM course_modules m WHERE m.course_id = c.id) END AS modules,
                                CASE WHEN :details THEN (SELECT count(*) FROM lessons l WHERE l.course_id = c.id) END AS lessons,
                                CASE WHEN :details THEN (SELECT count(*) FROM activities a WHERE a.course_id = c.id) END AS activities
                           FROM courses c WHERE c.center_id = :center AND c.removed_at IS NULL AND (c.archived_at IS NOT NULL) = :archived
                         UNION ALL
-                        SELECT c.id, c.title, 'LIBRARY', cc.added_at, v.world, v.published_at, NULL::timestamptz, false,
+                        SELECT c.id, c.title, 'LIBRARY', cc.added_at, v.world, v.published_at, NULL::timestamptz, c.subject, false,
                                CASE WHEN :details AND jsonb_typeof(v.snapshot->'modules') = 'array' THEN jsonb_array_length(v.snapshot->'modules') END,
                                CASE WHEN :details THEN jsonb_array_length(jsonb_path_query_array(v.snapshot, '$.modules[*].lessons[*]')) END,
                                CASE WHEN :details THEN jsonb_array_length(jsonb_path_query_array(v.snapshot, '$.modules[*].lessons[*].activities[*]')) END
@@ -84,7 +88,7 @@ class CourseService {
                         rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getString("world"),
                         instant(rs.getObject("published_at", OffsetDateTime.class)), rs.getBoolean("unpublished"),
                         count(rs, "modules"), count(rs, "lessons"), count(rs, "activities"),
-                        instant(rs.getObject("archived_at", OffsetDateTime.class))))
+                        instant(rs.getObject("archived_at", OffsetDateTime.class)), rs.getString("subject")))
                 .list();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }
@@ -131,20 +135,35 @@ class CourseService {
     /**
      * @param subject môn (V82), null là GENERAL; môn có thế giới mặc định thì khoá nhận luôn thế giới đó (nếu đang hiện)
      * @param teachingLanguage {@code en} hoặc {@code vi}; null là mặc định của DB
+     * @param countries        nước hiện và bán (V160); null là mặc định: nước thanh toán của trung tâm, riêng kho MOOV là mọi nước
      */
     @Transactional
-    CourseView create(UUID centerId, String title, UUID actorStaffId, String subject, String teachingLanguage) {
+    CourseView create(UUID centerId, String title, UUID actorStaffId, String subject, String teachingLanguage, CourseSaleCountries countries) {
         centerStatus.lockEditable(centerId);
+        String[] sale = countries != null ? countries.column() : defaultCountries(centerId);
         String chosen = CourseSubjects.of(subject);
         return jdbc.sql("""
-                        INSERT INTO courses (center_id, title, created_by, subject, teaching_language, world)
+                        INSERT INTO courses (center_id, title, created_by, subject, teaching_language, world, sale_countries)
                         VALUES (:center, :title, :actor, :subject, COALESCE(:language, 'en'),
-                                (SELECT slug FROM worlds WHERE slug = :world AND active))
-                        RETURNING id, title, created_at""")
+                                (SELECT slug FROM worlds WHERE slug = :world AND active), CAST(:countries AS text[]))
+                        RETURNING id, title, created_at, subject""")
                 .param("center", centerId).param("title", title).param("actor", actorStaffId).param("subject", chosen).param("language", teachingLanguage)
-                .param("world", CourseSubjects.defaultWorld(chosen))
+                .param("world", CourseSubjects.defaultWorld(chosen)).param("countries", sale)
                 .query(CourseService::map)
                 .single();
+    }
+
+    /** Như trên, nước theo mặc định (khoá dựng từ mẫu, từ AI hay nhập vào). */
+    @Transactional
+    CourseView create(UUID centerId, String title, UUID actorStaffId, String subject, String teachingLanguage) {
+        return create(centerId, title, actorStaffId, subject, teachingLanguage, null);
+    }
+
+    private String[] defaultCountries(UUID centerId) {
+        if (centers.isMoov(centerId)) {
+            return null;
+        }
+        return centers.billingCountry(centerId).map(country -> new String[]{country}).orElse(null);
     }
 
     // ── Lưu trữ và xoá (V85) ──────────────────────────────────────────────────
@@ -224,6 +243,6 @@ class CourseService {
     /** Chỉ dùng cho khoá VỪA TẠO (RETURNING của `create`): nháp, chưa xuất bản, chưa có chặng nào. */
     private static CourseView map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         return new CourseView(rs.getObject("id", UUID.class), rs.getString("title"), CourseCatalog.SOURCE_OWN,
-                rs.getObject("created_at", OffsetDateTime.class).toInstant(), null, null, true, null, null, null, null);
+                rs.getObject("created_at", OffsetDateTime.class).toInstant(), null, null, true, null, null, null, null, rs.getString("subject"));
     }
 }

@@ -3,6 +3,7 @@ package com.moovpark.moovapp.center.internal;
 import com.moovpark.moovapp.center.BillingCountryGuard;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.shared.IsoCountries;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.text.FreeTextPolicy;
 import com.moovpark.moovapp.storage.FileStorage;
@@ -118,7 +119,7 @@ class BrandingService {
             if (!country.equals(before.billingCountry())) {
                 // Nước thanh toán quyết định cổng (VN = VNPAY, còn lại = PayPal): chỉ nhận mã ISO 3166 thật, và không đổi giữa lúc còn đơn nạp
                 // chờ thanh toán (đơn cũ giữ cổng cũ, đơn mới sang cổng khác làm sai đối soát).
-                if (!BillingCountries.valid(country)) {
+                if (!IsoCountries.valid(country)) {
                     throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_COUNTRY", "Mã quốc gia không hợp lệ.");
                 }
                 if (countryGuards.orderedStream().anyMatch(g -> g.hasPendingPayments(center.centerId()))) {

@@ -18,6 +18,7 @@ import { WORLDS } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
 import { ArchivedCourse } from './ArchivedCourse';
 import { CourseArchiveCard } from './CourseArchiveCard';
+import { CourseCountriesLine, PublishCourseButton } from './CourseCountries';
 import { CourseCustomWorld } from './CourseCustomWorld';
 import { CourseDetailsForm, type CourseDetails } from './CourseDetailsForm';
 import { LanguagesBar } from './LanguagesBar';
@@ -47,6 +48,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [addingModule, setAddingModule] = useState(false);
+  // Lần xuất bản đầu hỏi nơi hiện và bán (như cửa hàng ứng dụng); các lần sau đổi ở dòng "Hiện và bán ở".
 
   const course = useCourseTree(courseId);
   const ai = useAiStatus();
@@ -180,9 +182,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
             {t('translateWithAi')}
           </Link>
         ) : null}
-        <Button variant="primary" pending={publishing} disabled={busy || status === 'published'} onClick={startPublish}>
-          {t('publish')}
-        </Button>
+        <PublishCourseButton courseId={courseId} published={tree.publishedAt != null} label={t('publish')} pending={publishing} disabled={busy || status === 'published'} onPublish={startPublish} />
       </div>
       <p className="mt-1 text-sm text-muted">
         {publishedOn
@@ -190,6 +190,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
           : t('summary', { modules: modules.length, lessons: lessonCount })}
       </p>
       <p className="mt-0.5 text-sm text-muted">{t('publishHint')}</p>
+      <CourseCountriesLine courseId={courseId} />
       {tree.publishedAt ? <CourseVoicePanel courseId={courseId} publishedVersion={tree.publishedVersion ?? null} isOwner={session.role === 'OWNER'} /> : null}
       <LanguagesBar courseId={courseId} tree={tree} aiAvailable={ai.data?.available === true} />
 

@@ -53,8 +53,11 @@ test('soạn khoá: thêm module và bài, đổi thứ tự, xuất bản, sử
   await expect(page.getByRole('heading', { name: 'Cambridge Starters', level: 1 })).toBeVisible();
   await expect(page.getByText('Chưa xuất bản', { exact: true })).toBeVisible();
 
-  // Xuất bản khoá rỗng bị từ chối bằng câu dễ hiểu.
+  // Xuất bản khoá rỗng bị từ chối bằng câu dễ hiểu. Lần xuất bản đầu hỏi nước hiện và bán trước, mặc định là nước của trung tâm.
   await page.getByRole('button', { name: 'Xuất bản' }).click();
+  const countries = page.getByRole('dialog');
+  await expect(countries.getByRole('radio', { name: 'Chỉ các nước đã chọn' })).toBeChecked();
+  await countries.getByRole('button', { name: 'Xuất bản' }).click();
   await expect(page.getByText('Khoá chưa có module nào để xuất bản.', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Thêm module' }).click();
@@ -95,14 +98,16 @@ test('soạn khoá: thêm module và bài, đổi thứ tự, xuất bản, sử
   await moveDown(page, 'Kéo để đổi thứ tự: Unit 1');
   await expect(page.locator('section h3')).toHaveText([/Unit 2$/, /Unit 1$/]);
 
-  // Bài học chưa có bài tập thì chưa xuất bản được.
+  // Bài học chưa có bài tập thì chưa xuất bản được. Trang vừa tải lại nên khoá chưa xuất bản lần nào vẫn hỏi nước.
   await page.getByRole('button', { name: 'Xuất bản' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Xuất bản' }).click();
   await expect(page.getByText('Có bài học chưa có bài tập', { exact: false })).toBeVisible();
   await addActivityToEveryLesson(page);
   await page.reload();
 
-  // Xuất bản.
+  // Xuất bản. Trang vừa tải lại mà khoá chưa xuất bản lần nào nên vẫn hỏi nước.
   await page.getByRole('button', { name: 'Xuất bản' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Xuất bản' }).click();
   await expect(page.getByText('Đã xuất bản bản 1.', { exact: true })).toBeVisible();
   await expect(page.getByText('Đã xuất bản bản 1', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Xuất bản' })).toBeDisabled();

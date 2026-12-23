@@ -2,7 +2,7 @@
  * Môn của khoá học (api V82, `content.CourseSubjects`): môn nào gợi ý dạng bài nào. Studio hiện các dạng của môn trước (giáo viên vẫn mở được "Dạng khác"), AI chỉ sinh dạng
  * của môn. Bản sao của `CourseSubjects.java`: đổi một bên thì đổi cả hai.
  */
-export const COURSE_SUBJECTS = ['LANGUAGE', 'MATH', 'SCIENCE', 'CODING', 'GENERAL'] as const;
+export const COURSE_SUBJECTS = ['LANGUAGE', 'MATH', 'SCIENCE', 'CODING', 'BUSINESS', 'SKILLS', 'SPORTS', 'GENERAL'] as const;
 export type CourseSubject = (typeof COURSE_SUBJECTS)[number];
 
 export function isCourseSubject(value: unknown): value is CourseSubject {
@@ -21,6 +21,9 @@ const SUBJECT_TYPES: Record<CourseSubject, readonly string[]> = {
   MATH: ['MCQ', 'NUMERIC', 'FILL_BLANK', 'MATCH', 'ORDER', 'CONTENT', 'FLASHCARD'],
   SCIENCE: ['MCQ', 'NUMERIC', 'FILL_BLANK', 'MATCH', 'ORDER', 'PASSAGE', 'FLASHCARD', 'CONTENT'],
   CODING: ['CODE_GRID', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR', 'MCQ', 'ORDER', 'FILL_BLANK', 'CONTENT'],
+  BUSINESS: ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'PASSAGE', 'DIALOGUE', 'WRITING', 'FLASHCARD', 'CONTENT'],
+  SKILLS: ['MCQ', 'MATCH', 'ORDER', 'PASSAGE', 'DIALOGUE', 'WRITING', 'SPEAKING', 'FLASHCARD', 'CONTENT'],
+  SPORTS: ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT'],
   GENERAL: EVERY_TYPE,
 };
 

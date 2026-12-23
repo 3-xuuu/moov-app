@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.center.internal;
 
 import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.web.PageResponse;
@@ -42,16 +43,21 @@ class CenterTeamController {
     private final StaffMembers members;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
+    private final CenterLookup centers;
 
-    CenterTeamController(CenterAccess access, StaffMembers members, RateLimiter limiter, PlatformSettings settings) {
+    CenterTeamController(CenterAccess access, StaffMembers members, RateLimiter limiter, PlatformSettings settings, CenterLookup centers) {
+        this.centers = centers;
         this.settings = settings;
         this.access = access;
         this.members = members;
         this.limiter = limiter;
     }
 
-    /** @param centerKind {@code CENTER} hoặc {@code MOOV}: giao diện ẩn "Kho Moov" và hiện "Đưa vào kho" cho trung tâm MOOV */
-    record AdminMe(String centerSlug, String centerName, CenterRole role, String centerKind) {
+    /**
+     * @param centerKind    {@code CENTER} hoặc {@code MOOV}: giao diện ẩn "Kho Moov" và hiện "Đưa vào kho" cho trung tâm MOOV
+     * @param centerCountry nước thanh toán của trung tâm: nước bán mặc định của khoá mới (V160)
+     */
+    record AdminMe(String centerSlug, String centerName, CenterRole role, String centerKind, String centerCountry) {
     }
 
     record InviteTeacherRequest(
@@ -68,7 +74,7 @@ class CenterTeamController {
     @GetMapping("/me")
     AdminMe me() {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return new AdminMe(context.slug(), context.name(), context.role(), context.kind());
+        return new AdminMe(context.slug(), context.name(), context.role(), context.kind(), centers.billingCountry(context.centerId()).orElse(null));
     }
 
     @GetMapping("/members")

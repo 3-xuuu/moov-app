@@ -156,6 +156,7 @@ class TrialIT {
         order.put("provider", "BANK_QR");
         order.put("acceptTerms", true);
         order.put("requestId", UUID.randomUUID());
+        order.put("country", "VN");
         mvc.perform(post("/api/public/shop/orders").header("X-Forwarded-Host", HOST).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(order)))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PRODUCT_IS_TRIAL"));
 
@@ -191,6 +192,7 @@ class TrialIT {
         body.put("locale", "vi");
         body.put("acceptTerms", terms);
         body.put("requestId", requestId);
+        body.put("country", "VN"); // khoá mới chỉ bán ở nước của trung tâm (V160)
         return mvc.perform(post("/api/public/shop/trials").header("X-Forwarded-Host", HOST).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
     }
 
