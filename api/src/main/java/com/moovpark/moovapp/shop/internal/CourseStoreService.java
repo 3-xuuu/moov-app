@@ -3,6 +3,7 @@ package com.moovpark.moovapp.shop.internal;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.content.CourseSubjects;
+import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.web.Paging;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -40,12 +41,14 @@ class CourseStoreService {
     private static final int DESCRIPTION_MAX = 200;
 
     /**
+     * @param centerOrigin origin của app trung tâm (tên miền riêng đã xác minh nếu có), cho nút "Mua ngay": trang mua phải mở ở đúng host mà cổng thanh
+     *                     toán đưa khách về, vì token xem đơn nằm ở localStorage của host đó
      * @param category     slug phân hệ; null khi môn là GENERAL
      * @param imageUrl     ảnh đầu trang giới thiệu nếu trung tâm đã tải; không có thì web dùng ảnh thế giới {@code world}
      * @param priceVnd     giá thấp nhất trong các gói mua được ở nước đang xem
      * @param priceUsdCents giá USD của chính gói đó; null khi gói chỉ bán VND
      */
-    record ShopStoreCourse(String centerSlug, UUID courseId, String title, String description, String category, String world, Integer ageMin,
+    record ShopStoreCourse(String centerSlug, String centerOrigin, UUID courseId, String title, String description, String category, String world, Integer ageMin,
                            Integer ageMax, int lessons, String imageUrl, long priceVnd, Integer priceUsdCents) {
     }
 
@@ -67,7 +70,7 @@ class CourseStoreService {
         }
     }
 
-    private record Entry(String centerSlug, UUID courseId, String title, String description, String category, String world, Integer ageMin,
+    private record Entry(String centerSlug, String centerOrigin, UUID courseId, String title, String description, String category, String world, Integer ageMin,
                          Integer ageMax, int lessons, String imageUrl, String searchText, int sortOrder, List<Offer> offers) {
     }
 
@@ -82,13 +85,15 @@ class CourseStoreService {
     private final CenterLookup centers;
     private final CourseCatalog catalog;
     private final ProductService products;
+    private final AppUrls urls;
     private final JdbcClient jdbc;
     private final AtomicReference<Snapshot> snapshot = new AtomicReference<>();
 
-    CourseStoreService(CenterLookup centers, CourseCatalog catalog, ProductService products, JdbcClient jdbc) {
+    CourseStoreService(CenterLookup centers, CourseCatalog catalog, ProductService products, AppUrls urls, JdbcClient jdbc) {
         this.centers = centers;
         this.catalog = catalog;
         this.products = products;
+        this.urls = urls;
         this.jdbc = jdbc;
     }
 
@@ -129,7 +134,7 @@ class CourseStoreService {
     }
 
     private static ShopStoreCourse card(Entry e, Offer offer) {
-        return new ShopStoreCourse(e.centerSlug(), e.courseId(), e.title(), e.description(), e.category(), e.world(), e.ageMin(), e.ageMax(),
+        return new ShopStoreCourse(e.centerSlug(), e.centerOrigin(), e.courseId(), e.title(), e.description(), e.category(), e.world(), e.ageMin(), e.ageMax(),
                 e.lessons(), e.imageUrl(), offer.priceVnd(), offer.priceUsdCents());
     }
 
@@ -177,7 +182,7 @@ class CourseStoreService {
                     Landing landing = landings.getOrDefault(course.key(), Landing.DEFAULT);
                     String description = shorten(course.description().isBlank() ? landing.intro() : course.description());
                     String searchText = fold(Stream.of(course.title(), description, center.name()).collect(Collectors.joining(" ")));
-                    return new Entry(center.slug(), course.key().courseId(), course.title(), description, CourseSubjects.categoryOf(course.subject()),
+                    return new Entry(center.slug(), urls.studentOrigin(center.slug(), center.customHost()), course.key().courseId(), course.title(), description, CourseSubjects.categoryOf(course.subject()),
                             course.world(), course.ageMin(), course.ageMax(), course.lessons(), landing.imageUrl(), searchText,
                             order.get(course.key()), offers.get(course.key()));
                 })

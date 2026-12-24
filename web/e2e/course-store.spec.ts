@@ -51,6 +51,14 @@ test('phụ huynh đi từ phân hệ tới khoá, thấy trung tâm dạy ở t
   // Link chia sẻ có nước thì link khoá mang theo (nước đó không được nhớ ở cookie).
   await parent.goto(`http://app.localhost:3000${found}&country=VN`);
   await expect(parent.getByRole('link', { name: new RegExp(title) })).toHaveAttribute('href', /\?country=VN$/);
+  // "Mua ngay" ở thẻ: sang thẳng trang mua của trung tâm, mang theo khoá vừa bấm và nước đang xem.
+  const buyNow = parent.getByRole('link', { name: 'Mua ngay' });
+  const buyVn = new RegExp(`^http://${center.slug}\\.app\\.localhost:3000/buy\\?course=[0-9a-f-]{36}&country=VN$`);
+  await expect(buyNow).toHaveAttribute('href', buyVn);
+  await expect(buyNow).toHaveAccessibleDescription(title);
+  await buyNow.click();
+  await expect(parent).toHaveURL(buyVn);
+  await expect(parent.getByRole('radio', { name: /Gói thể thao/ })).toBeChecked();
   await parent.goto(`http://app.localhost:3000${found}`);
   // Danh sách chỉ có khoá: tên trung tâm không hiện ở đây.
   await expect(parent.getByRole('main')).not.toContainText(center.name);
@@ -61,7 +69,7 @@ test('phụ huynh đi từ phân hệ tới khoá, thấy trung tâm dạy ở t
   const coursePath = new URL(parent.url()).pathname;
   await expect(parent.getByRole('link', { name: /Trung tâm dạy/ })).toHaveAttribute('href', `/parents/${center.slug}`);
   await expect(parent.getByText('Bán ở: Việt Nam')).toBeVisible();
-  await expect(parent.getByRole('link', { name: /^Đăng ký/ }).first()).toHaveAttribute('href', `http://${center.slug}.app.localhost:3000/buy?country=VN`);
+  await expect(parent.getByRole('link', { name: /^Đăng ký/ }).first()).toHaveAttribute('href', new RegExp(`^http://${center.slug}\\.app\\.localhost:3000/buy\\?course=[0-9a-f-]{36}&product=[0-9a-f-]{36}&country=VN$`));
   expect(await parent.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
   // Đổi sang nước không bán: báo chưa có, không còn giá, nút mua hay form tư vấn.
@@ -107,7 +115,7 @@ test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi đ
   const everywhere = await publish(title, { all: true, countries: [] });
   const vietnam = await publish(unique('Boi loi'), { all: false, countries: ['VN'] });
   const product = { durationMonths: 3, active: true, sortOrder: 0, aiBuddyIncluded: false };
-  await send('post', '/shop/products', { ...product, sku: 'ONE-3', kind: 'SINGLE', name: 'Gói lẻ', priceVnd: 299000, courseIds: [everywhere] });
+  const single = await send('post', '/shop/products', { ...product, sortOrder: 1, sku: 'ONE-3', kind: 'SINGLE', name: 'Gói lẻ', priceVnd: 299000, courseIds: [everywhere] });
   await send('post', '/shop/products', { ...product, sku: 'COMBO-3', kind: 'COMBO', name: 'Gói đôi', priceVnd: 477000, courseIds: [everywhere, vietnam] });
 
   const context = await browser.newContext({ locale: 'vi-VN' });
@@ -129,8 +137,24 @@ test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi đ
   await expect(parent.getByRole('main')).not.toContainText('477.000');
   await parent.getByLabel('Nước của bạn').selectOption('VN');
   await expect(parent.getByRole('main')).toContainText('477.000');
-  await expect(parent.getByRole('link', { name: /^Đăng ký/ }).first()).toHaveAttribute('href', buy('VN'));
+  await expect(parent.getByRole('link', { name: /^Đăng ký/ }).first()).toHaveAttribute('href', buy('VN').replace('?', `?course=${everywhere}&product=${single.id}&`));
   expect(await parent.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+  // Trang mua chọn sẵn gói rẻ nhất có khoá vừa bấm, dù Combo đứng đầu danh sách; khoá chỉ có trong Combo thì chọn Combo; không có `course` thì gói đầu.
+  await parent.goto(`${buy('VN')}&course=${everywhere}`);
+  await expect(parent.getByRole('radio', { name: /Gói lẻ/ })).toBeChecked();
+  await parent.goto(`${buy('VN')}&course=${vietnam}`);
+  await expect(parent.getByRole('radio', { name: /Gói đôi/ })).toBeChecked();
+  await parent.goto(buy('VN'));
+  await expect(parent.getByRole('radio', { name: /Gói đôi/ })).toBeChecked();
+  // Khoá vừa bấm không bán ở nước đang chọn: không chọn hộ gói của khoá khác, không có nút trả tiền tới khi phụ huynh tự chọn.
+  await parent.goto(`${buy('SG')}&course=${vietnam}`);
+  await expect(parent.getByText('Khoá bạn vừa chọn hiện không bán ở đây.')).toBeVisible();
+  await expect(parent.getByRole('radio', { name: /Gói lẻ/ })).not.toBeChecked();
+  await expect(parent.getByRole('button', { name: /^(Trả tiền|Chuyển khoản)/ })).toHaveCount(0);
+  await parent.getByRole('radio', { name: /Gói lẻ/ }).check();
+  await expect(parent.getByRole('complementary')).toContainText('299.000');
+  await expect(parent.getByText('Khoá bạn vừa chọn hiện không bán ở đây.')).toHaveCount(0);
   await context.close();
 });
 

@@ -32,8 +32,9 @@ public class CenterLookup {
      */
     public static final String LISTED_IN_DIRECTORY = "kind = 'CENTER' AND status = 'ACTIVE' AND directory_listed AND NOT directory_blocked";
 
-    /** @param name tên app đã chốt (tên app, hoặc tên trung tâm nếu chưa đặt), như trên thẻ danh bạ */
-    public record ListedCenter(UUID id, String slug, String name) {
+    /** @param name tên app đã chốt (tên app, hoặc tên trung tâm nếu chưa đặt), như trên thẻ danh bạ
+     * @param customHost tên miền riêng ĐÃ xác minh, null nếu không có */
+    public record ListedCenter(UUID id, String slug, String name, String customHost) {
     }
 
     private final JdbcClient jdbc;
@@ -45,8 +46,11 @@ public class CenterLookup {
     /** Mọi trung tâm đang lên danh bạ ({@link #LISTED_IN_DIRECTORY}), một câu SELECT. */
     @Transactional(readOnly = true)
     public List<ListedCenter> listedCenters() {
-        return jdbc.sql("SELECT id, slug, COALESCE(app_name, name) AS display_name FROM centers WHERE " + LISTED_IN_DIRECTORY)
-                .query((rs, i) -> new ListedCenter(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("display_name")))
+        return jdbc.sql("""
+                        SELECT id, slug, COALESCE(app_name, name) AS display_name,
+                               (SELECT d.host FROM center_domains d WHERE d.center_id = centers.id AND d.status = 'VERIFIED') AS custom_host
+                          FROM centers WHERE\s""" + LISTED_IN_DIRECTORY)
+                .query((rs, i) -> new ListedCenter(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("display_name"), rs.getString("custom_host")))
                 .list();
     }
 

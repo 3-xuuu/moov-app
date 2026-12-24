@@ -12,7 +12,7 @@ import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
 import { WRAP } from '@/features/public-site/ui/styles';
 import { viewerCountry } from '@/features/public-site/viewerCountry';
-import { getCatalog } from '@/shared/api/server';
+import { getCatalog, requestOrigin } from '@/shared/api/server';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('site.directory');
@@ -54,7 +54,8 @@ export default async function CourseStorePage({ searchParams }: { searchParams: 
   const page = Math.min(MAX_PAGE, Math.max(0, (Number.parseInt(one(raw.page), 10) || 1) - 1));
   const listing = Boolean(filters.q) || one(raw.view) === 'all' || page > 0;
   const country = await viewerCountry(filters.country);
-  const [t, catalog] = await Promise.all([getTranslations('site.directory'), getCatalog({ q: filters.q, country, page, size: listing ? undefined : BROWSE_SIZE })]);
+  const [t, origin, catalog] = await Promise.all([getTranslations('site.directory'), requestOrigin(), getCatalog({ q: filters.q, country, page, size: listing ? undefined : BROWSE_SIZE })]);
+  const links = { origin, country, urlCountry: filters.country };
   const pages = Math.max(1, Math.ceil(catalog.total / catalog.size));
   // Trang vượt quá cuối (link cũ, danh mục đã ngắn lại): về trang cuối.
   if (page >= pages && page > 0) redirect(link(filters, pages - 1, true));
@@ -108,7 +109,7 @@ export default async function CourseStorePage({ searchParams }: { searchParams: 
                 ) : null}
               </div>
               {catalog.items.length > 0 ? (
-                <CourseGrid courses={catalog.items} urlCountry={filters.country} />
+                <CourseGrid courses={catalog.items} links={links} />
               ) : (
                 <StoreEmpty body={filters.q ? t('emptyFiltered') : t('emptyAll')} action={{ href: '/parents', label: filters.q ? t('clear') : t('back') }} />
               )}
@@ -124,12 +125,12 @@ export default async function CourseStorePage({ searchParams }: { searchParams: 
               ) : (
                 <>
                   <div className="mt-6">
-                    <FeaturedCourses title={t('featured')} courses={catalog.items.slice(0, FEATURED)} labels={labels} urlCountry={filters.country} />
+                    <FeaturedCourses title={t('featured')} courses={catalog.items.slice(0, FEATURED)} labels={labels} links={links} />
                   </div>
                   {showSections ? (
                     <div className="mt-10 flex flex-col gap-10">
                       {sections.map((section) => (
-                        <CourseSection key={section.category} title={t(`categories.${section.category}`)} href={categoryHref(section.category)} seeAll={t('seeAll')} courses={section.courses} labels={labels} urlCountry={filters.country} />
+                        <CourseSection key={section.category} title={t(`categories.${section.category}`)} href={categoryHref(section.category)} seeAll={t('seeAll')} courses={section.courses} labels={labels} links={links} />
                       ))}
                     </div>
                   ) : null}

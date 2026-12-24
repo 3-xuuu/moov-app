@@ -13,6 +13,7 @@ import { BTN_ORANGE, BTN_OUTLINE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, WRA
 import { CourseIntro } from '@/features/course-intro/CourseIntro';
 import type { CourseIntroData } from '@/features/course-intro/types';
 import { worldOfCourse } from '@/shared/worlds';
+import { buyHref } from './data';
 import { InquiryForm } from './InquiryForm';
 
 const money = (vnd: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(vnd);
@@ -71,13 +72,12 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
   const zalo = custom?.zaloUrl || (course.key !== course.courseId ? CONTACT.zalo : null);
   const testimonials = custom?.testimonials ?? [];
   const prices = pricesFor(course, products);
-  // Cookie nước của trang Moov không sang host của trung tâm: gửi theo link để trang mua chọn sẵn.
-  const buyHref = `${appBase}/buy${restricted && country ? `?country=${country}` : ''}`;
   // Thời hạn gói thật của trung tâm (không viết cứng): mỗi trung tâm tự đặt gói.
   const durations = [...new Set(prices.single.map((p) => p.durationMonths))].sort((a, b) => a - b);
   // Giá hiện ở CTA: gói một khoá rẻ nhất; có nhiều gói thì ghi "Từ".
   const cheapest = [...prices.single].sort((a, b) => a.priceVnd - b.priceVnd)[0];
   const lowest = cheapest;
+  const buy = buyHref(appBase, { course: course.courseId, product: cheapest?.id, country: restricted ? country : '' });
   const ageLabel = intro.ageMin && intro.ageMax ? `${intro.ageMin} đến ${intro.ageMax} tuổi` : intro.ageMin ? `từ ${intro.ageMin} tuổi` : '';
   const pageUrl = `${SITE_ORIGIN}/parents/${centerSlug}/courses/${course.key}`;
   const faq = [
@@ -144,7 +144,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
               </>
             ) : undefined
           }
-          cta={unavailable ? undefined : { price: cheapest ? { priceVnd: cheapest.priceVnd, listPriceVnd: cheapest.listPriceVnd, durationMonths: cheapest.durationMonths, several: prices.single.length > 1 } : null, action: { label: t('public.register'), href: buyHref } }}
+          cta={unavailable ? undefined : { price: cheapest ? { priceVnd: cheapest.priceVnd, listPriceVnd: cheapest.listPriceVnd, durationMonths: cheapest.durationMonths, several: prices.single.length > 1 } : null, action: { label: t('public.register'), href: buy } }}
         />
 
         {/* 9. Cảm nhận: chỉ hiện khi trung tâm đã nhập lời thật của phụ huynh (không khung trống, không đánh giá giả). */}
@@ -246,7 +246,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
                       Nhắn Zalo
                     </a>
                   ) : null}
-                  <a href={buyHref} className={`${BTN_ORANGE} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
+                  <a href={buy} className={`${BTN_ORANGE} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
                     Đăng ký ngay
                     <ArrowRightIcon size={18} stroke={2.4} />
                   </a>
@@ -280,7 +280,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
         <>
           <div aria-hidden="true" className="h-[76px] md:hidden" />
           <div className="fixed inset-x-0 bottom-0 z-40 flex gap-2 bg-white p-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-6px_18px_rgba(11,31,68,0.12)] md:hidden">
-            <a href={buyHref} className={`${BTN_ORANGE} h-12 flex-1 px-4 text-[15px] ${FOCUS}`}>
+            <a href={buy} className={`${BTN_ORANGE} h-12 flex-1 px-4 text-[15px] ${FOCUS}`}>
               Đăng ký
             </a>
             <a href="#tu-van" className={`${BTN_OUTLINE} h-12 flex-1 px-4 text-[15px] ${FOCUS}`}>

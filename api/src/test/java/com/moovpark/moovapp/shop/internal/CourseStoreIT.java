@@ -229,6 +229,19 @@ class CourseStoreIT {
     }
 
     @Test
+    void theBuyLinkOpensOnTheVerifiedDomainWhereTheGatewayReturns() throws Exception {
+        sell("a", ownerA, "one", 500_000, course("a", ownerA, "Một", "CODING"));
+        store.evict();
+        assertThat(catalog("?country=VN").at("/items/0/centerOrigin").asText()).endsWith("://center-a.app.moovpark.com");
+        jdbc.update("INSERT INTO center_domains (center_id, host, verify_token) VALUES (?, 'hoc.bee.vn', 't')", centerA);
+        store.evict();
+        assertThat(catalog("?country=VN").at("/items/0/centerOrigin").asText()).endsWith("://center-a.app.moovpark.com");
+        jdbc.update("UPDATE center_domains SET status = 'VERIFIED', verified_at = now() WHERE center_id = ?", centerA);
+        store.evict();
+        assertThat(catalog("?country=VN").at("/items/0/centerOrigin").asText()).endsWith("://hoc.bee.vn");
+    }
+
+    @Test
     void theCatalogUsesTheSameNumberOfQueriesForMoreCourses() throws Exception {
         sell("a", ownerA, "one", 500_000, course("a", ownerA, "Một", "CODING"));
         store.evict();
