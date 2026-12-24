@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.content.JrInspector;
 import com.moovpark.moovapp.content.Sb3Inspector;
+import com.moovpark.moovapp.content.WritingGuide;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -207,10 +208,11 @@ public sealed interface ActivityContent {
 
     /**
      * Bài viết trong đề thi: học sinh gõ một đoạn văn trả lời đề, server lưu lại cho giáo viên xem, KHÔNG chấm (plan mục 2,
-     * điểm 4). {@code maxWords} chỉ là gợi ý hiển thị cho học sinh, server chỉ giới hạn số ký tự của bài nộp.
+     * điểm 4). {@code maxWords} chỉ là gợi ý hiển thị cho học sinh, server chỉ giới hạn số ký tự của bài nộp. {@code aiGuide} cài sẵn cho AI chấm nháp, không phát cho học sinh.
      */
     record Writing(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
-                   @Min(1) @Max(2000) Integer maxWords) implements ActivityContent {
+                   @Min(1) @Max(2000) Integer maxWords,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) @Valid WritingGuide aiGuide) implements ActivityContent {
         @Override
         public List<MediaRef> mediaRefs() {
             return refsOf(prompt).toList();

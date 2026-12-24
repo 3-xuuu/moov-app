@@ -461,7 +461,7 @@ class CourseJobRunner {
             try {
                 // Bài dự án (K9b): CHỈ đề bài và lời giải thích rời khỏi server; dự án mẫu, rubric, id, media ở lại.
                 translated = gateway.translateActivity(UUID.randomUUID(), target, type, source.path("title").asText(),
-                        project ? ProjectTexts.projection(source.path("content")) : source.path("content"));
+                        project ? ProjectTexts.projection(source.path("content")) : withoutAiGuide(source.path("content")));
             } catch (AiGatewayException e) {
                 error = e.code();
                 detail = e.detail();
@@ -548,5 +548,15 @@ class CourseJobRunner {
 
     private static String text(JsonNode node, String field) {
         return node.path(field).isTextual() ? node.path(field).asText() : null;
+    }
+
+    /** Cài đặt AI chấm bài viết là của giáo viên, không phải chữ để dịch: không gửi ra ngoài. Bản gốc vẫn giữ. */
+    private static JsonNode withoutAiGuide(JsonNode content) {
+        if (!content.has("aiGuide")) {
+            return content;
+        }
+        ObjectNode copy = content.deepCopy();
+        copy.remove("aiGuide");
+        return copy;
     }
 }

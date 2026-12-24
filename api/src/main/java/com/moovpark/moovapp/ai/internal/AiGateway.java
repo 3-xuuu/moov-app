@@ -305,7 +305,7 @@ interface AiGateway {
      *
      * @param contentPoints ý đề bắt buộc (tối đa 6); @param visualFacts giáo viên tả tranh, null nếu đề không có hình; @param feedbackLanguage {@code vi} hoặc {@code en}
      */
-    record WritingInput(String rubric, String taskType, String promptText, List<String> contentPoints, String visualFacts, String answerText, String feedbackLanguage) {
+    record WritingInput(String rubric, String taskType, String promptText, List<String> contentPoints, String visualFacts, String answerText, String feedbackLanguage, String siblingAnswer) {
     }
 
     /** @param score null khi tiêu chí không đo được */

@@ -46,6 +46,7 @@ class ExamIeltsIT {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder encoder;
     @Autowired EmailOutbox outbox;
+    @Autowired com.moovpark.moovapp.learning.ExamWritings examWritings;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -257,6 +258,50 @@ class ExamIeltsIT {
             draft("a", ownerA, attempt, null).andExpect(jsonPath("$.draft.rubric").value("CAMBRIDGE_A2_KEY")).andExpect(jsonPath("$.draft.grade.criteria[0].code").value("CONTENT"));
             draft("b", ownerB, attempt, null).andExpect(jsonPath("$.draft").doesNotExist());
             assertThat(jdbc.queryForObject("SELECT count(*) FROM exam_writing_grades", Long.class)).isZero();
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key IN ('ai.enabled', 'ai.writing_grade_enabled')");
+        }
+    }
+
+    @Test
+    void theStoredAiGuideReachesTheTeacherButNeverTheStudentAndMoversSentencesSeeEachOther() throws Exception {
+        String guide = ",\"aiGuide\":{\"rubric\":\"CAMBRIDGE_A1_MOVERS\",\"taskType\":\"MOVERS_WRITE_SENTENCE\",\"visualFacts\":\"SECRET-FACTS a dog\",\"contentPoints\":[\" SECRET-POINT \",\"\"]}}";
+        UUID first = activity("WRITING", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Sentence five.\"}]" + guide, "Writing", null);
+        UUID second = activity("WRITING", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Sentence six.\"}]" + guide, "Writing", null);
+        // Câu thuộc tranh KHÁC: không được ghép với hai câu trên.
+        UUID otherPicture = activity("WRITING", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Another picture.\"}]" + guide.replace("a dog", "a cat"), "Writing", null);
+        // Đề có hình mà thiếu mô tả tranh, hay dạng đề lạ: không lưu được.
+        for (String bad : List.of("{\"rubric\":\"CAMBRIDGE_A1_MOVERS\",\"taskType\":\"MOVERS_WRITE_SENTENCE\"}", "{\"rubric\":\"IELTS_ACADEMIC\",\"taskType\":\"IELTS_TASK_1\"}")) {
+            staff(post(base("/lessons/" + lesson + "/activities")), Map.of("type", "WRITING", "title", "Sai", "content",
+                    json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"x\"}],\"aiGuide\":" + bad + "}"))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_INVALID"));
+        }
+        configure();
+        String started = start().andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        UUID attempt = UUID.fromString(json.readTree(started).get("attemptId").asText());
+        String reading = mvc.perform(next(attempt)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String writingSection = mvc.perform(next(attempt)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(writingSection).contains("Sentence five.");
+        assertThat(started + reading + writingSection).doesNotContain("aiGuide").doesNotContain("SECRET-");
+        save(attempt, first, "{\"text\":\"The dog runs.\"}").andExpect(status().isNoContent());
+        save(attempt, second, "{\"text\":\"The dog sits.\"}").andExpect(status().isNoContent());
+        save(attempt, otherPicture, "{\"text\":\"The cat sleeps.\"}").andExpect(status().isNoContent());
+        assertThat(mvc.perform(submit(attempt)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).doesNotContain("SECRET-");
+
+        mvc.perform(MockMvcRequestBuilders.get("/api/admin/ai/exam-writings/" + attempt + "/" + first + "/draft").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.guide.taskType").value("MOVERS_WRITE_SENTENCE")).andExpect(jsonPath("$.guide.contentPoints[0]").value("SECRET-POINT"))
+                .andExpect(jsonPath("$.guide.contentPoints[1]").doesNotExist());
+        mvc.perform(MockMvcRequestBuilders.get("/api/admin/ai/exam-writings/" + attempt + "/" + first + "/draft").header("X-Forwarded-Host", host("b")).cookie(ownerB))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.guide").doesNotExist());
+        assertThat(examWritings.find(centerA, attempt, first).orElseThrow().siblingText()).isEqualTo("The dog sits.");
+        assertThat(examWritings.find(centerA, attempt, second).orElseThrow().siblingText()).isEqualTo("The dog runs.");
+        assertThat(examWritings.find(centerA, attempt, otherPicture).orElseThrow().siblingText()).isNull();
+        try {
+            jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key IN ('ai.enabled', 'ai.writing_grade_enabled')");
+            // Mở lại bản nháp phải thấy đúng ý và mô tả tranh đã dùng để chấm, kể cả khi khác cài đặt soạn sẵn.
+            String url = "/api/admin/ai/exam-writings/" + attempt + "/" + first + "/draft";
+            staff(post(url), Map.of("rubric", "CAMBRIDGE_A1_MOVERS", "taskType", "MOVERS_WRITE_SENTENCE", "contentPoints", List.of("edited point"), "visualFacts", "edited facts")).andExpect(status().isOk());
+            mvc.perform(MockMvcRequestBuilders.get(url).header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(jsonPath("$.draft.contentPoints[0]").value("edited point"))
+                    .andExpect(jsonPath("$.draft.visualFacts").value("edited facts"));
         } finally {
             jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key IN ('ai.enabled', 'ai.writing_grade_enabled')");
         }

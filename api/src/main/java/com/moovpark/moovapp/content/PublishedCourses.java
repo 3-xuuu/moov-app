@@ -899,6 +899,12 @@ public class PublishedCourses {
         return examLesson(snapshot(versionId, courseId, null), lessonId).map(l -> l.examConfig() == null ? ExamConfig.NONE : l.examConfig()).orElse(ExamConfig.NONE);
     }
 
+    /** Cài đặt AI chấm nháp của một bài viết, theo đúng bản {@code versionId} em đã thi (đọc bản gốc, không theo ngôn ngữ em chọn). Rỗng nếu giáo viên chưa cài. */
+    public Optional<WritingGuide> writingGuide(UUID versionId, UUID courseId, UUID activityId) {
+        PublishedActivity activity = snapshot(versionId, courseId, null).activities().get(activityId);
+        return activity != null && activity.content() instanceof ActivityContent.Writing writing ? Optional.ofNullable(writing.aiGuide()) : Optional.empty();
+    }
+
     /** Id mọi bài tập của đề theo thứ tự đề, trong bản {@code versionId}: nguồn để bốc câu cho một lần thi (K5b). */
     public List<UUID> examActivityIds(UUID versionId, UUID courseId, UUID lessonId) {
         return examLesson(snapshot(versionId, courseId, null), lessonId).map(l -> l.activities().stream().map(ActivityOutline::id).toList()).orElse(List.of());

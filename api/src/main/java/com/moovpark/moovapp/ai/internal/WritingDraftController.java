@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.ai.internal;
 
 import com.moovpark.moovapp.center.CenterAccess;
+import com.moovpark.moovapp.content.WritingGuide;
 import com.moovpark.moovapp.staff.CenterRole;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -28,8 +29,8 @@ class WritingDraftController {
     record WritingDraftStatus(boolean enabled) {
     }
 
-    /** @param draft bản nháp đã lưu, null nếu chưa chấm */
-    record WritingDraftView(WritingDraftService.WritingDraft draft) {
+    /** @param draft bản nháp đã lưu, null nếu chưa chấm; @param guide cài đặt soạn sẵn của bài, null nếu không có */
+    record WritingDraftView(WritingDraftService.WritingDraft draft, WritingGuide guide) {
     }
 
     private final CenterAccess access;
@@ -49,7 +50,7 @@ class WritingDraftController {
     @GetMapping("/{attemptId}/{activityId}/draft")
     WritingDraftView view(@PathVariable UUID attemptId, @PathVariable UUID activityId) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        return new WritingDraftView(drafts.find(context.centerId(), attemptId, activityId).orElse(null));
+        return new WritingDraftView(drafts.find(context.centerId(), attemptId, activityId).orElse(null), drafts.guide(context.centerId(), attemptId, activityId).orElse(null));
     }
 
     @PostMapping("/{attemptId}/{activityId}/draft")
@@ -57,6 +58,6 @@ class WritingDraftController {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         WritingDraftService.WritingDraft draft = drafts.create(context.centerId(), context.staffId(), attemptId, activityId,
                 new WritingDraftService.Command(request.rubric(), request.taskType(), request.contentPoints(), request.visualFacts(), request.feedbackLanguage()));
-        return new WritingDraftView(draft);
+        return new WritingDraftView(draft, drafts.guide(context.centerId(), attemptId, activityId).orElse(null));
     }
 }

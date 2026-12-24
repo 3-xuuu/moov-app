@@ -7,6 +7,9 @@ CREATE TABLE ai_writing_drafts (
     rubric      varchar(40) NOT NULL,
     task_type   varchar(40) NOT NULL,
     result      jsonb       NOT NULL,
+    -- Ý bắt buộc và mô tả tranh đã dùng cho đúng bản nháp này, để giáo viên chấm lại không lặng lẽ dùng chữ khác.
+    content_points jsonb NOT NULL,
+    visual_facts text,
     created_by  uuid        NOT NULL,
     created_at  timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT pk_ai_writing_drafts PRIMARY KEY (attempt_id, activity_id),

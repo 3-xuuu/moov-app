@@ -5606,7 +5606,12 @@
         "notGraded": "Bài viết không chấm tự động và không có điểm. Bài của học sinh được lưu để giáo viên đọc ở màn Học sinh.",
         "maxWords": "Số từ tối đa",
         "maxWordsHint": "Chỉ để nhắc học sinh, không chặn. Để trống nếu không giới hạn.",
-        "maxWordsInvalid": "Số từ tối đa phải là số nguyên từ 1 đến 2.000."
+        "maxWordsInvalid": "Số từ tối đa phải là số nguyên từ 1 đến 2.000.",
+        "aiTask": "AI chấm nháp (không bắt buộc)",
+        "aiNone": "Không cài sẵn",
+        "aiHint": "Chỉ giáo viên thấy điểm AI. Cài sẵn để lúc chấm khỏi phải gõ lại. Có hiệu lực với lần thi sau khi xuất bản lại.",
+        "aiPointsInvalid": "Ý bắt buộc: tối đa 6 ý, mỗi ý 300 ký tự.",
+        "aiFactsRequired": "Đề có hình: hãy tả tranh cho AI."
       },
       "codeGrid": {
         "prompt": "Đề bài",

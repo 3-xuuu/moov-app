@@ -66,6 +66,24 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void writingGradeSendsOnlyWhatTheTaskNeedsAndDistrustsTheReply() throws Exception {
+        reply.set("""
+                {"status":"GRADED","criteria":[{"code":"CONTENT","score":9,"max":5,"reason":"ok","evidence":[{"quote":"my city"}]}],"total":{"score":99,"max":10},
+                 "cefr":{"level":"Z9"},"confidence":"SURE","flags":["OFF_TOPIC","<b>"]}""");
+        AiGateway.AiWritingGrade grade = gateway().gradeWriting(UUID.randomUUID(), new AiGateway.WritingInput("CAMBRIDGE_A1_MOVERS", "MOVERS_WRITE_SENTENCE", "Write.", List.of(), "A dog.",
+                "The dog runs.", "vi", "The dog sits."));
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/writing/grade");
+        assertThat(json.readTree(seenBody.get())).isEqualTo(json.readTree("{\"rubric\":\"CAMBRIDGE_A1_MOVERS\",\"task_type\":\"MOVERS_WRITE_SENTENCE\",\"mode\":\"EXAM\",\"prompt_text\":\"Write.\",\"content_points\":[],"
+                + "\"visual_facts\":\"A dog.\",\"answer_text\":\"The dog runs.\",\"content_language\":\"en\",\"feedback_language\":\"vi\",\"sibling_answer\":\"The dog sits.\"}"));
+        // Điểm vượt trần bị kẹp, tổng vô lý bị bỏ, nhãn lạ không lọt ra.
+        assertThat(grade.criteria().get(0).score()).isEqualTo(5);
+        assertThat(grade.total()).isNull();
+        assertThat(grade.cefr()).isNull();
+        assertThat(grade.confidence()).isEqualTo("LOW");
+        assertThat(grade.flags()).containsExactly("OFF_TOPIC");
+    }
+
+    @Test
     void lookupSendsOnlyTheSelectionAndCleansWhatComesBack() throws Exception {
         reply.set("""
                 {"kind":"word","source_language":"en","text":"beautiful","translation":null,"cached":false,"meta":{},"word":{"headword":"beautiful","phonetic":"/x/","phonetic_system":"klingon",

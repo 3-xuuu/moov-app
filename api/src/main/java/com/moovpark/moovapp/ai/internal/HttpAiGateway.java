@@ -563,6 +563,9 @@ class HttpAiGateway implements AiGateway {
             body.put("visual_facts", input.visualFacts());
         }
         body.put("answer_text", input.answerText());
+        if (input.siblingAnswer() != null) {
+            body.put("sibling_answer", input.siblingAnswer());
+        }
         body.put("content_language", "en");
         body.put("feedback_language", input.feedbackLanguage());
         return writingGrade(post(writingClient, WRITING_GRADE_PATH, requestId, body));

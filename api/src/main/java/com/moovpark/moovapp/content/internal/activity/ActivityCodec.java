@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.content.JrInspector;
+import com.moovpark.moovapp.content.WritingGuide;
 import com.moovpark.moovapp.shared.error.ApiException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -78,7 +79,7 @@ public class ActivityCodec {
             case ActivityContent.Match match -> checkMatch(match);
             case ActivityContent.Order order -> checkOrder(order);
             case ActivityContent.Dialogue dialogue -> checkDialogue(dialogue);
-            case ActivityContent.Writing writing -> new ActivityContent.Writing(canonicalBlocks(writing.prompt()), writing.maxWords());
+            case ActivityContent.Writing writing -> new ActivityContent.Writing(canonicalBlocks(writing.prompt()), writing.maxWords(), checkGuide(writing.aiGuide()));
             case ActivityContent.Flashcards flashcards -> checkFlashcards(flashcards);
             case ActivityContent.Speaking speaking -> checkSpeaking(speaking);
             case ActivityContent.CodeGrid grid -> checkCodeGrid(grid);
@@ -563,6 +564,22 @@ public class ActivityCodec {
                     .collect(Collectors.joining("."));
         }
         return "sai cấu trúc";
+    }
+
+    private static WritingGuide checkGuide(WritingGuide guide) {
+        if (guide == null) {
+            return null;
+        }
+        Boolean picture = WritingGuide.picture(guide.rubric(), guide.taskType());
+        if (picture == null) {
+            throw invalid("dạng đề cho AI chấm không hợp lệ");
+        }
+        List<String> points = guide.contentPoints() == null ? List.of() : guide.contentPoints().stream().map(String::strip).filter(p -> !p.isEmpty()).toList();
+        String facts = blankToNull(guide.visualFacts());
+        if (picture && facts == null) {
+            throw invalid("đề có hình phải có mô tả tranh cho AI");
+        }
+        return new WritingGuide(guide.rubric(), guide.taskType(), points.isEmpty() ? null : points, picture ? facts : null);
     }
 
     private static ApiException invalid(String detail) {

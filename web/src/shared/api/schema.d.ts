@@ -8667,12 +8667,21 @@ export interface components {
         WritingDraft: {
             rubric?: string;
             taskType?: string;
+            contentPoints?: string[];
+            visualFacts?: string;
             grade?: components["schemas"]["AiWritingGrade"];
             /** Format: date-time */
             createdAt?: string;
         };
         WritingDraftView: {
             draft?: components["schemas"]["WritingDraft"];
+            guide?: components["schemas"]["WritingGuide"];
+        };
+        WritingGuide: {
+            rubric: string;
+            taskType: string;
+            contentPoints?: string[];
+            visualFacts?: string;
         };
         ModuleSizeRequest: {
             /** Format: int32 */

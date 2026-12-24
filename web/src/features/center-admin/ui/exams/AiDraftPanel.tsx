@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS as TASKS, aiPointLines, aiPointsValid, aiTaskIndex } from '@/features/activities/writing/aiTasks';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
@@ -11,19 +12,6 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type View = components['schemas']['WritingDraftView'];
 type Grade = components['schemas']['AiWritingGrade'];
-
-/** Các dạng đề AI chấm được (cùng danh sách ở `WritingDraftService`). `picture`: đề có hình, giáo viên phải tả tranh. */
-const TASKS = [
-  { rubric: 'CAMBRIDGE_A2_KEY', taskType: 'EMAIL', picture: false },
-  { rubric: 'CAMBRIDGE_A2_KEY', taskType: 'PICTURE_STORY', picture: true },
-  { rubric: 'CAMBRIDGE_B1_PRELIMINARY', taskType: 'EMAIL', picture: false },
-  { rubric: 'CAMBRIDGE_B1_PRELIMINARY', taskType: 'ARTICLE', picture: false },
-  { rubric: 'CAMBRIDGE_B1_PRELIMINARY', taskType: 'STORY', picture: false },
-  { rubric: 'CAMBRIDGE_A2_FLYERS', taskType: 'PICTURE_STORY', picture: true },
-  { rubric: 'CAMBRIDGE_A1_MOVERS', taskType: 'MOVERS_COMPLETE_SENTENCE', picture: true },
-  { rubric: 'CAMBRIDGE_A1_MOVERS', taskType: 'MOVERS_ANSWER_QUESTION', picture: true },
-  { rubric: 'CAMBRIDGE_A1_MOVERS', taskType: 'MOVERS_WRITE_SENTENCE', picture: true },
-] as const;
 
 const FLAGS = ['UNDER_LENGTH', 'OFF_TOPIC', 'OFF_TOPIC_PARTIAL', 'PROMPT_PARTLY_COPIED', 'MEMORISED_SUSPECTED', 'INSTRUCTION_IN_ANSWER', 'SENSITIVE_CONTENT'] as const;
 const REASONS = ['NO_CONTENT', 'WRONG_LANGUAGE', 'COPIED_PROMPT', 'CONTENT_BLOCKED'] as const;
@@ -42,18 +30,21 @@ export function AiDraftPanel({ attemptId, activityId, onUse }: { attemptId: stri
   const queryClient = useQueryClient();
   const id = useId();
   const [open, setOpen] = useState(false);
-  // null: chưa tự chọn, theo dạng đề của bản nháp đã lưu.
+  // null: chưa tự sửa, theo bản nháp đã lưu rồi tới cài đặt soạn sẵn của bài.
   const [picked, setPicked] = useState<number | null>(null);
-  const [points, setPoints] = useState('');
-  const [facts, setFacts] = useState('');
+  const [typedPoints, setPoints] = useState<string | null>(null);
+  const [typedFacts, setFacts] = useState<string | null>(null);
   const url = `/api/admin/ai/exam-writings/${attemptId}/${activityId}/draft`;
   const key = ['admin', 'exam-writing-draft', attemptId, activityId] as const;
   const saved = useQuery({ queryKey: key, queryFn: () => api.get<View>(url), enabled: open, staleTime: 0 });
   const draft = saved.data?.draft;
-  const savedTask = TASKS.findIndex((item) => item.rubric === draft?.rubric && item.taskType === draft?.taskType);
-  const task = picked ?? Math.max(0, savedTask);
-  const contentPoints = points.split('\n').map((line) => line.trim()).filter(Boolean);
-  const pointsInvalid = contentPoints.length > 6 || contentPoints.some((line) => line.length > 300);
+  const guide = saved.data?.guide;
+  const savedTask = aiTaskIndex(draft?.rubric, draft?.taskType);
+  const task = picked ?? (savedTask >= 0 ? savedTask : Math.max(0, aiTaskIndex(guide?.rubric, guide?.taskType)));
+  // Đã có bản nháp thì theo đúng chữ đã dùng để chấm nó.
+  const points = typedPoints ?? (draft ? draft.contentPoints : guide?.contentPoints)?.join('\n') ?? '';
+  const facts = typedFacts ?? (draft ? draft.visualFacts : guide?.visualFacts) ?? '';
+  const pointsInvalid = !aiPointsValid(points);
   const create = useMutation({
     // GET còn đang bay mà về sau POST sẽ đè mất điểm vừa chấm.
     onMutate: () => queryClient.cancelQueries({ queryKey: key }),
@@ -61,7 +52,7 @@ export function AiDraftPanel({ attemptId, activityId, onUse }: { attemptId: stri
       api.post<View>(url, {
         rubric: TASKS[task].rubric,
         taskType: TASKS[task].taskType,
-        contentPoints,
+        contentPoints: aiPointLines(points),
         visualFacts: TASKS[task].picture ? facts.trim() : undefined,
         feedbackLanguage: locale === 'en' ? 'en' : 'vi',
       }),
@@ -93,7 +84,7 @@ export function AiDraftPanel({ attemptId, activityId, onUse }: { attemptId: stri
         </div>
         <div>
           <label htmlFor={`${id}-points`} className="mb-2 block text-sm font-medium">{t('points')}</label>
-          <textarea id={`${id}-points`} rows={3} maxLength={1800} value={points} onChange={(event) => setPoints(event.target.value)} className={FIELD} />
+          <textarea id={`${id}-points`} rows={3} maxLength={AI_POINTS_INPUT_MAX} value={points} onChange={(event) => setPoints(event.target.value)} className={FIELD} />
           {pointsInvalid ? <p className="mt-1 text-[13px] font-medium">{t('pointsInvalid')}</p> : null}
         </div>
         {TASKS[task].picture ? (

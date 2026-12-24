@@ -5606,7 +5606,12 @@
         "notGraded": "Writing is not marked automatically and scores no points. Student answers are saved for teachers to read on the Students screen.",
         "maxWords": "Maximum words",
         "maxWordsHint": "Only a reminder for students, not enforced. Leave empty for no limit.",
-        "maxWordsInvalid": "Maximum words must be a whole number from 1 to 2,000."
+        "maxWordsInvalid": "Maximum words must be a whole number from 1 to 2,000.",
+        "aiTask": "AI draft grading (optional)",
+        "aiNone": "Not set",
+        "aiHint": "Only teachers see the AI score. Set it here so you do not have to retype it when grading. Applies to attempts taken after you publish again.",
+        "aiPointsInvalid": "Content points: up to 6, 300 characters each.",
+        "aiFactsRequired": "Picture task: describe the picture for the AI."
       },
       "codeGrid": {
         "prompt": "Task",
