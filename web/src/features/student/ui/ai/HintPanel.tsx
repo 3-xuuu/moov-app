@@ -18,7 +18,7 @@ import { useAiHint, useAiHints, useAiStatus } from './ai';
  * Giao diện theo Figma V3-09: đầu thẻ xanh navy có robot, mỗi bậc là một thẻ (đã mở: trắng, bậc mới nhất: tím nhạt; chưa mở: xám có ổ khoá), dòng "không đưa đáp án",
  * dòng Kim cương đã trừ và còn lại, nút "Gợi ý tiếp" kèm vòng đếm ngược thời gian chờ giữa hai lượt AI (`cooldownSeconds` của api; api vẫn là bên chặn, nút chỉ báo trước).
  */
-export function HintPanel({ courseId, activityId, reveal = true }: { courseId: string; activityId: string; reveal?: boolean }) {
+export function HintPanel({ courseId, activityId, reveal = true, readOnly = false }: { courseId: string; activityId: string; reveal?: boolean; readOnly?: boolean }) {
   const t = useTranslations('student.ai');
   const status = useAiStatus();
   const errorText = useErrorMessage();
@@ -99,7 +99,7 @@ export function HintPanel({ courseId, activityId, reveal = true }: { courseId: s
         <ol className="flex flex-col gap-2.5">
           {Array.from({ length: max }, (_, index) => {
             const text = hints[index];
-            if (text == null) return <LockedStep key={index} n={index + 1} />;
+            if (text == null) return readOnly ? null : <LockedStep key={index} n={index + 1} />;
             const latest = index === hints.length - 1;
             return (
               <li key={`${index}-${text.slice(0, 24)}`} className={`flex gap-3 rounded-2xl border-2 p-3.5 ${latest ? 'border-site-violet-edge bg-site-violet-soft' : 'border-site-line bg-white'}`}>
@@ -115,41 +115,45 @@ export function HintPanel({ courseId, activityId, reveal = true }: { courseId: s
           })}
         </ol>
 
-        {hints.length === 0 ? <p className="text-[15px] text-site-text-2">{t('hint.text')}</p> : null}
+        {readOnly ? null : (
+          <>
+            {hints.length === 0 ? <p className="text-[15px] text-site-text-2">{t('hint.text')}</p> : null}
 
-        <p className="flex items-center gap-2 text-sm text-site-cyan-ink">
-          <ShieldIcon />
-          {t('hint.noAnswer')}
-        </p>
-        <p className="text-sm text-site-text-2">{hint.isSuccess ? t('hint.charged', { cost, balance }) : t('hint.perHint', { cost, balance })}</p>
+            <p className="flex items-center gap-2 text-sm text-site-cyan-ink">
+              <ShieldIcon />
+              {t('hint.noAnswer')}
+            </p>
+            <p className="text-sm text-site-text-2">{hint.isSuccess ? t('hint.charged', { cost, balance }) : t('hint.perHint', { cost, balance })}</p>
 
-        {canAsk ? (
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              disabled={hint.isPending || waiting}
-              onClick={ask}
-              aria-label={hints.length === 0 ? t('hint.askLabel', { cost }) : t('hint.moreLabel', { cost })}
-              className={`${BTN_NAVY} h-auto min-h-12 min-w-0 flex-1 gap-2 rounded-2xl py-2 leading-tight whitespace-normal disabled:bg-site-line-2 disabled:text-site-text-2 disabled:shadow-[0_4px_0_var(--site-line)] disabled:opacity-100`}
-            >
-              <span aria-hidden="true">{nextLabel}</span>
-              <img src="/site/icon-gem.webp" alt="" width={24} height={24} className="size-6 shrink-0" />
-            </button>
-            {waiting ? <CooldownRing left={left} total={cooldown} /> : null}
-          </div>
-        ) : null}
-        {noCredit && !done ? <NoCredit /> : null}
-        {done ? <p className="text-sm font-medium text-site-text-2">{t('hint.allUsed')}</p> : null}
-        {hint.isError && !isApiError(hint.error, 'AI_CREDIT_INSUFFICIENT') && !isApiError(hint.error, 'AI_COOLDOWN') ? (
-          <p role="alert" className="text-sm text-site-red-ink">
-            {errorText(hint.error)}
-          </p>
-        ) : null}
-        {hint.isError && isApiError(hint.error, 'AI_COOLDOWN') ? (
-          <p role="status" className="text-sm text-site-text-2">
-            {errorText(hint.error)}
-          </p>
-        ) : null}
+            {canAsk ? (
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  disabled={hint.isPending || waiting}
+                  onClick={ask}
+                  aria-label={hints.length === 0 ? t('hint.askLabel', { cost }) : t('hint.moreLabel', { cost })}
+                  className={`${BTN_NAVY} h-auto min-h-12 min-w-0 flex-1 gap-2 rounded-2xl py-2 leading-tight whitespace-normal disabled:bg-site-line-2 disabled:text-site-text-2 disabled:shadow-[0_4px_0_var(--site-line)] disabled:opacity-100`}
+                >
+                  <span aria-hidden="true">{nextLabel}</span>
+                  <img src="/site/icon-gem.webp" alt="" width={24} height={24} className="size-6 shrink-0" />
+                </button>
+                {waiting ? <CooldownRing left={left} total={cooldown} /> : null}
+              </div>
+            ) : null}
+            {noCredit && !done ? <NoCredit /> : null}
+            {done ? <p className="text-sm font-medium text-site-text-2">{t('hint.allUsed')}</p> : null}
+            {hint.isError && !isApiError(hint.error, 'AI_CREDIT_INSUFFICIENT') && !isApiError(hint.error, 'AI_COOLDOWN') ? (
+              <p role="alert" className="text-sm text-site-red-ink">
+                {errorText(hint.error)}
+              </p>
+            ) : null}
+            {hint.isError && isApiError(hint.error, 'AI_COOLDOWN') ? (
+              <p role="status" className="text-sm text-site-text-2">
+                {errorText(hint.error)}
+              </p>
+            ) : null}
+          </>
+        )}
       </div>
     </section>
   );

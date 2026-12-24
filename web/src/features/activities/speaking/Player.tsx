@@ -172,12 +172,7 @@ function SentenceCard({
           ) : (
             <button type="button" disabled={busy || opening || score.isPending} onClick={() => void record()} className={`${BTN_NAVY} flex h-12 items-center gap-2 rounded-xl px-5 text-[15px] disabled:opacity-60`}>
               <MicIcon />
-              {score.isPending ? t('scoring') : result ? t('again') : t('record')}
-              {!score.isPending && cost > 0 ? (
-                <>
-                  · <GemCost cost={cost} />
-                </>
-              ) : null}
+              {score.isPending ? t('scoring') : cost > 0 ? <GemCost label={result ? t('again') : t('record')} cost={cost} /> : result ? t('again') : t('record')}
             </button>
           )}
           <p role="status" className="sr-only">

@@ -52,7 +52,7 @@ TEACHER xem được trạng thái và giá, không xác nhận được.
 - Thử lại do lỗi không trừ thêm.
 - Khi job kết thúc: không tạo được audio nào thì hoàn credit và trả lại ký tự dư đã dùng. Tạo được một phần thì ký tự chưa tạo cộng vào ký tự dư.
 
-Ví dụ: cần 12.500 ký tự, chưa có dư: trả 2 credit, còn dư 7.500. Sửa bài thêm 320 ký tự: trả 0 credit, còn dư 7.180.
+Ví dụ: cần 12.500 ký tự, chưa có dư: trả 5 credit, còn dư 2.500. Sửa bài thêm 320 ký tự: trả 0 credit, còn dư 2.180.
 
 ## Việc cần làm: api
 

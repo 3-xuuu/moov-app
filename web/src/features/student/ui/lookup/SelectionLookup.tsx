@@ -423,7 +423,7 @@ function Body({ outcome, target, onPay, onRetry }: { outcome: Outcome; target: T
         <div>
           <p>{t('freeUsed', { count: outcome.freeDaily })}</p>
           <button type="button" onClick={() => onPay(outcome.cost)} className={PRIMARY}>
-            {t('payAndLook')} · <GemCost cost={outcome.cost} />
+            <GemCost label={t('payAndLook')} cost={outcome.cost} />
           </button>
         </div>
       );
