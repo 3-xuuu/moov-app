@@ -128,7 +128,8 @@ jobs:
             # Bản đang chạy của từng service, để quay về nếu bản mới không lên. Có thể KHÁC nhau (deploy tay thường chỉ build service đổi), nên lấy riêng.
             PREV_API=$(docker inspect moov-app-api --format '{{.Config.Image}}' | sed 's/.*://')
             PREV_WEB=$(docker inspect moov-app-web --format '{{.Config.Image}}' | sed 's/.*://')
-            echo "Đang chạy: api=$PREV_API web=$PREV_WEB. Bản mới: $NEW."
+            PREV_CADDY=$(docker inspect moov-app-caddy --format '{{.Config.Image}}' | sed 's/.*://')
+            echo "Đang chạy: api=$PREV_API web=$PREV_WEB caddy=$PREV_CADDY. Bản mới: $NEW."
 
             # Backup DB trước khi api mới chạy Flyway (dump và kiểm tra, không tải lên GCS: cron hằng ngày lo phần đó). Lỗi backup thì KHÔNG deploy.
             bash backup-db.sh --local-only
@@ -179,10 +180,10 @@ jobs:
               exit 1
             fi
 
-            # Dọn image api và web cũ, giữ bản mới, các bản đang quay về được và :latest. Ổ đĩa VM nhỏ.
+            # Dọn image api, web và caddy cũ, giữ bản mới, các bản đang quay về được và :latest. Ổ đĩa VM nhỏ.
             docker images --format '{{.Repository}}:{{.Tag}}' \
-              | grep -E '/moov-app-(api|web):' \
-              | grep -vE ":(latest|$NEW|$PREV_API|$PREV_WEB)$" \
+              | grep -E '/moov-app-(api|web|caddy):' \
+              | grep -vE ":(latest|$NEW|$PREV_API|$PREV_WEB|$PREV_CADDY)$" \
               | xargs -r docker rmi || true
             docker image prune -f
             docker compose ps
