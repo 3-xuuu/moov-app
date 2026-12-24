@@ -173,7 +173,7 @@
     "FILE_TYPE_UNSUPPORTED": "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML. Ảnh, Word và PowerPoint cũ thì lưu lại thành PDF hay DOCX.",
     "CHAPTER_NO_TEXT": "Chương này không có chữ để ra câu hỏi (chỉ có ảnh, video...). Bỏ chọn chương đó.",
     "OUTLINE_NOTES_TOO_LONG": "Yêu cầu thêm cùng tên khoá và điều học sinh đã biết dài quá {max} ký tự. Hãy viết ngắn lại.",
-    "OUTLINE_TOO_LARGE": "Dàn bài quá lớn. Một lần tạo khoá tối đa 60 bài học và số bài tập theo giới hạn hiện hành. Hãy giảm bớt rồi thử lại.",
+    "OUTLINE_TOO_LARGE": "Dàn bài quá lớn. Một lần tạo khoá tối đa 100 bài học và số bài tập theo giới hạn hiện hành. Hãy giảm bớt rồi thử lại.",
     "OUTLINE_INVALID": "Dàn bài chưa hợp lệ: mỗi chương cần ít nhất một bài học, mọi tên và chủ đề không được để trống, và cần ít nhất một bài tập.",
     "OUTLINE_USED": "Dàn bài này đã dùng để tạo bài tập. Hãy lập dàn bài mới.",
     "JOB_NOT_READY": "Công việc AI chưa xong. Đợi một chút rồi thử lại.",

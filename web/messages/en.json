@@ -173,7 +173,7 @@
     "FILE_TYPE_UNSUPPORTED": "This file type cannot be read. Use PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML. For images and old Word or PowerPoint, save again as PDF or DOCX.",
     "CHAPTER_NO_TEXT": "This chapter has no text to ask about (only images, video...). Untick it.",
     "OUTLINE_NOTES_TOO_LONG": "The extra instructions, course name and prior knowledge exceed {max} characters together. Please shorten them.",
-    "OUTLINE_TOO_LARGE": "The outline is too large. One run covers at most 60 lessons and the current activity limit. Reduce it and try again.",
+    "OUTLINE_TOO_LARGE": "The outline is too large. One run covers at most 100 lessons and the current activity limit. Reduce it and try again.",
     "OUTLINE_INVALID": "The outline is not valid: each chapter needs at least one lesson, no title or topic can be empty, and it needs at least one activity.",
     "OUTLINE_USED": "This outline was already used to create activities. Create a new outline.",
     "JOB_NOT_READY": "The AI job is not finished yet. Wait a moment and try again.",

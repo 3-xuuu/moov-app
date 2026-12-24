@@ -131,7 +131,7 @@ final class SettingValidator {
             // B19: sinh bài ở Studio (Moov trả tiền AI). 100.000 ký tự là trần của ai-service; mỗi bài một lần gọi AI nên trần số bài giữ job trong 60 giây x số bài.
             case "ai.studio_jobs_per_day" -> integer(key, value, 1, 1_000);
             case "ai.studio_max_items" -> integer(key, value, 1, 20);
-            case "ai.studio_source_max_chars" -> integer(key, value, 1_000, 100_000);
+            case "ai.studio_source_max_chars" -> integer(key, value, 1_000, 200_000);
             // Trần 8: Tomcat nhận mặc định tối đa 10 phần mỗi multipart (file cộng phần request).
             case "ai.studio_source_max_files" -> integer(key, value, 1, 8);
             case "ai.studio_item_retries" -> integer(key, value, 0, 10);
@@ -144,7 +144,7 @@ final class SettingValidator {
             case "quota.max_packs_per_purchase" -> integer(key, value, 1, 100);
             case "quota.storage_reminder_first_days", "quota.storage_reminder_last_days" -> integer(key, value, 1, 90);
             case "ai.studio_course_jobs_per_day" -> integer(key, value, 1, 100);
-            case "ai.studio_course_max_activities" -> integer(key, value, 1, 500); // ai-service tối đa 500 bài tập mỗi dàn bài (OUTLINE_MAX_ACTIVITIES)
+            case "ai.studio_course_max_activities" -> integer(key, value, 1, 600); // ai-service tối đa 600 bài tập mỗi dàn bài (OUTLINE_MAX_ACTIVITIES)
             case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);
             // K8 (V111): đọc to cho khoá Scratch Jr. 1.000 ký tự mỗi đoạn là trần của endpoint TTS đề xuất; 5 MiB mỗi file thấp hơn trần đọc phản hồi của HttpAiGateway (6 MiB).
             // Nhóm 11 (K9): proxy đọc to và dịch cho Sân khấu Khối và Xưởng App. Trần chữ 500 vì extension `translate` của Scratch nhận câu ngắn, và AI tính tiền theo ký tự.

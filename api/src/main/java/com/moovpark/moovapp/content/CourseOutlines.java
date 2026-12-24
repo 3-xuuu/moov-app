@@ -14,7 +14,7 @@ import java.util.Set;
 public final class CourseOutlines {
 
     public static final int MAX_PER_LEVEL = 30;
-    public static final int MAX_LESSONS = 60;
+    public static final int MAX_LESSONS = 100;
     public static final int MAX_TITLE = 200;
 
     /** Mọi loại bài tập, cho khung của mẫu khoá học (gợi ý được mọi loại). Dàn bài để AI sinh bài chỉ dùng loại AI sinh được ({@code allowedTypes} của người gọi). */
