@@ -6068,6 +6068,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/ai/exam-writings/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agreement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ai/course-jobs/{jobId}": {
         parameters: {
             query?: never;
@@ -11207,6 +11223,21 @@ export interface components {
         };
         WritingDraftStatus: {
             enabled?: boolean;
+        };
+        WritingAgreement: {
+            tasks?: components["schemas"]["WritingTaskAgreement"][];
+            /** Format: int32 */
+            leftOut?: number;
+        };
+        WritingTaskAgreement: {
+            rubric?: string;
+            taskType?: string;
+            /** Format: int32 */
+            pairs?: number;
+            /** Format: double */
+            meanGap?: number;
+            /** Format: int32 */
+            within10?: number;
         };
     };
     responses: never;
@@ -21578,6 +21609,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["WritingDraftStatus"];
+                };
+            };
+        };
+    };
+    agreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WritingAgreement"];
                 };
             };
         };

@@ -47,6 +47,11 @@ class WritingDraftController {
         return new WritingDraftStatus(drafts.enabled());
     }
 
+    @GetMapping("/agreement")
+    WritingDraftService.WritingAgreement agreement() {
+        return drafts.agreement(access.require(CenterRole.TEACHER).centerId());
+    }
+
     @GetMapping("/{attemptId}/{activityId}/draft")
     WritingDraftView view(@PathVariable UUID attemptId, @PathVariable UUID activityId) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);

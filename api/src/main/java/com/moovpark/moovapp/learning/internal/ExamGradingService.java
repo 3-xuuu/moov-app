@@ -135,7 +135,8 @@ class ExamGradingService implements ExamWritings {
         return rows.stream().filter(row -> row.activityId().equals(activityId)).findFirst().map(row -> {
             WritingItem item = items(centerId, List.of(row)).get(0);
             WritingGuide guide = published.writingGuide(row.versionId(), row.courseId(), row.activityId()).orElse(null);
-            return new Writing(row.studentId(), item.prompt(), item.text(), guide, siblingText(row, rows));
+            boolean percent = !"IELTS_BAND".equals(item.scoreScale()) && !"TOEIC_SCALED".equals(item.scoreScale());
+            return new Writing(row.studentId(), item.prompt(), item.text(), guide, siblingText(row, rows), percent ? row.score() : null);
         });
     }
 

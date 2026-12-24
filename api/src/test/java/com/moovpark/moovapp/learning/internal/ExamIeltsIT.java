@@ -264,6 +264,40 @@ class ExamIeltsIT {
     }
 
     @Test
+    void agreementCountsOnlyEssaysTheTeacherGradedBeforeSeeingTheAiScore() throws Exception {
+        // Đề không thang: điểm giáo viên 0 đến 100, so được với điểm AI (bản giả cho 7/10).
+        UUID second = activity("WRITING", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Write about your school.\"}]}", "Writing", null);
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        UUID attempt = UUID.fromString(body(start().andExpect(status().isOk())).get("attemptId").asText());
+        save(attempt, writing, "{\"text\":\"My city is lovely.\"}").andExpect(status().isNoContent());
+        save(attempt, second, "{\"text\":\"My school is big.\"}").andExpect(status().isNoContent());
+        mvc.perform(submit(attempt)).andExpect(status().isOk());
+        Map<String, Object> email = Map.of("rubric", "CAMBRIDGE_A2_KEY", "taskType", "EMAIL");
+        String agreement = "/api/admin/ai/exam-writings/agreement";
+        try {
+            jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key IN ('ai.enabled', 'ai.writing_grade_enabled')");
+            grade("a", ownerA, attempt, 55, null).andExpect(status().isOk());
+            draft("a", ownerA, attempt, email).andExpect(status().isOk());
+            // Bài thứ hai: xem AI rồi mới chấm nên không được tính, kể cả khi bấm chấm lại sau đó.
+            String url = "/api/admin/ai/exam-writings/" + attempt + "/" + second + "/draft";
+            staff(post(url), email).andExpect(status().isOk());
+            staff(put("/api/admin/reports/exam-writings/" + attempt + "/" + second), Map.of("score", 70)).andExpect(status().isOk());
+            staff(post(url), email).andExpect(status().isOk());
+            // Bài thứ nhất sửa điểm sau khi đã xem AI, và chạy AI lại bằng dạng đề khác: số đo giữ nguyên cặp chấm mù ban đầu.
+            grade("a", ownerA, attempt, 68, "sửa").andExpect(status().isOk());
+            draft("a", ownerA, attempt, Map.of("rubric", "CAMBRIDGE_B1_PRELIMINARY", "taskType", "STORY")).andExpect(status().isOk());
+
+            mvc.perform(MockMvcRequestBuilders.get(agreement).header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.leftOut").value(1)).andExpect(jsonPath("$.tasks[0].taskType").value("EMAIL")).andExpect(jsonPath("$.tasks[0].pairs").value(1))
+                    .andExpect(jsonPath("$.tasks[0].meanGap").value(15.0)).andExpect(jsonPath("$.tasks[0].within10").value(0)).andExpect(jsonPath("$.tasks[1]").doesNotExist());
+            mvc.perform(MockMvcRequestBuilders.get(agreement).header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.tasks").isEmpty()).andExpect(jsonPath("$.leftOut").value(0));
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key IN ('ai.enabled', 'ai.writing_grade_enabled')");
+        }
+    }
+
+    @Test
     void theStoredAiGuideReachesTheTeacherButNeverTheStudentAndMoversSentencesSeeEachOther() throws Exception {
         String guide = ",\"aiGuide\":{\"rubric\":\"CAMBRIDGE_A1_MOVERS\",\"taskType\":\"MOVERS_WRITE_SENTENCE\",\"visualFacts\":\"SECRET-FACTS a dog\",\"contentPoints\":[\" SECRET-POINT \",\"\"]}}";
         UUID first = activity("WRITING", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Sentence five.\"}]" + guide, "Writing", null);

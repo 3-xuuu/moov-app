@@ -6744,7 +6744,29 @@
           "MOVERS_WRITE_SENTENCE": "Viết câu (câu 5–6)"
         },
         "gradedAs": "Đã chấm theo: {task}",
-        "pointsInvalid": "Tối đa 6 ý, mỗi ý 300 ký tự."
+        "pointsInvalid": "Tối đa 6 ý, mỗi ý 300 ký tự.",
+        "criterion": {
+          "CONTENT": "Nội dung",
+          "COMMUNICATIVE_ACHIEVEMENT": "Hiệu quả giao tiếp",
+          "ORGANISATION": "Bố cục",
+          "LANGUAGE": "Ngôn ngữ",
+          "COMPREHENSIBLE": "Hiểu được ý",
+          "ACCURACY": "Đúng chính tả, ngữ pháp",
+          "HOLISTIC": "Điểm chung"
+        },
+        "strengths": "Làm tốt",
+        "nextSteps": "Nên luyện thêm",
+        "agreement": {
+          "open": "So điểm AI với giáo viên",
+          "title": "Điểm AI lệch điểm giáo viên bao nhiêu",
+          "hint": "Chỉ tính bài thầy cô chấm và lưu điểm TRƯỚC khi bấm AI chấm (đề không theo thang IELTS, TOEIC). Muốn đo: chấm tay trước, rồi mở lại ở tab Đã chấm và bấm AI.",
+          "empty": "Chưa có bài nào so được.",
+          "pairs": "Số bài",
+          "meanGap": "Lệch trung bình (trên 100)",
+          "within10": "Lệch không quá 10",
+          "refresh": "Tải lại",
+          "leftOut": "Không tính {n} bài: AI chạy khi thầy cô chưa chấm, hoặc đề theo thang IELTS, TOEIC."
+        }
       }
     },
     "templates": {

@@ -44,6 +44,14 @@ class WritingDraftService {
     record WritingDraft(String rubric, String taskType, List<String> contentPoints, String visualFacts, AiGateway.AiWritingGrade grade, Instant createdAt) {
     }
 
+    /** @param pairs số bài so được; @param meanGap lệch trung bình (điểm trên 100); @param within10 số bài lệch không quá 10 điểm */
+    record WritingTaskAgreement(String rubric, String taskType, int pairs, double meanGap, int within10) {
+    }
+
+    /** @param leftOut số bài không so được: AI chạy khi giáo viên chưa chấm, hay đề thang IELTS, TOEIC */
+    record WritingAgreement(List<WritingTaskAgreement> tasks, int leftOut) {
+    }
+
     record Command(String rubric, String taskType, List<String> contentPoints, String visualFacts, String feedbackLanguage) {
     }
 
@@ -83,6 +91,26 @@ class WritingDraftService {
                 .param("attempt", attemptId).param("activity", activityId).param("center", centerId)
                 .query((rs, i) -> new WritingDraft(rs.getString("rubric"), rs.getString("task_type"), points(rs.getString("content_points")), rs.getString("visual_facts"), read(rs.getString("result")), rs.getObject("created_at", OffsetDateTime.class).toInstant()))
                 .optional();
+    }
+
+    /**
+     * Điểm AI lệch điểm giáo viên bao nhiêu (thang 100), theo dạng đề. So hai con số CHỤP ở lần AI ra điểm đầu tiên: điểm AI khi đó, và điểm giáo viên đã chấm trước đó. Chấm sau thì giáo viên đã thấy
+     * điểm AI nên không tính; chấm lại, sửa điểm hay chạy AI lại về sau không đổi số đo.
+     */
+    WritingAgreement agreement(UUID centerId) {
+        List<WritingTaskAgreement> tasks = jdbc.sql("""
+                        SELECT first_task, count(*) AS pairs, avg(abs(first_ai_percent - blind_score)) AS mean_gap, count(*) FILTER (WHERE abs(first_ai_percent - blind_score) <= 10) AS within10
+                          FROM ai_writing_drafts WHERE center_id = :center AND first_ai_percent IS NOT NULL AND blind_score IS NOT NULL
+                         GROUP BY first_task ORDER BY first_task""")
+                .param("center", centerId)
+                .query((rs, i) -> {
+                    String[] task = rs.getString("first_task").split("/", 2);
+                    return new WritingTaskAgreement(task[0], task[1], rs.getInt("pairs"), rs.getDouble("mean_gap"), rs.getInt("within10"));
+                })
+                .list();
+        int leftOut = jdbc.sql("SELECT count(*) FROM ai_writing_drafts WHERE center_id = :center AND first_ai_percent IS NOT NULL AND blind_score IS NULL")
+                .param("center", centerId).query(Integer.class).single();
+        return new WritingAgreement(tasks, leftOut);
     }
 
     /** Cài đặt giáo viên soạn sẵn cho bài, để màn chấm điền giúp. */
@@ -148,14 +176,22 @@ class WritingDraftService {
             log.warn("AI chấm viết lỗi ({})", e instanceof AiGatewayException g ? g.code() : e.getClass().getSimpleName());
             throw new ApiException(HttpStatus.BAD_GATEWAY, "WRITING_DRAFT_FAILED", "AI chưa chấm được. Thầy cô thử lại sau.");
         }
+        // Số đo lệch điểm (xem agreement): chỉ có khi lượt này ra điểm, và câu UPSERT chỉ nhận lần đầu.
+        Integer aiPercent = grade.total() == null || grade.totalMax() == null || grade.totalMax() <= 0 ? null : (int) Math.round(grade.total() / grade.totalMax() * 100);
+        String firstTask = aiPercent == null ? null : command.rubric() + "/" + command.taskType();
+        Double blindScore = aiPercent == null ? null : writing.teacherPercent();
         tx.executeWithoutResult(status -> {
             jdbc.sql("""
-                            INSERT INTO ai_writing_drafts (attempt_id, activity_id, center_id, rubric, task_type, content_points, visual_facts, result, created_by)
-                            VALUES (:attempt, :activity, :center, :rubric, :task, CAST(:points AS jsonb), :facts, CAST(:result AS jsonb), :staff)
+                            INSERT INTO ai_writing_drafts AS d (attempt_id, activity_id, center_id, rubric, task_type, content_points, visual_facts, result, created_by, first_task, first_ai_percent, blind_score)
+                            VALUES (:attempt, :activity, :center, :rubric, :task, CAST(:points AS jsonb), :facts, CAST(:result AS jsonb), :staff, :firstTask, :aiPercent, :blind)
                             ON CONFLICT (attempt_id, activity_id) DO UPDATE SET rubric = EXCLUDED.rubric, task_type = EXCLUDED.task_type, content_points = EXCLUDED.content_points, visual_facts = EXCLUDED.visual_facts, result = EXCLUDED.result,
-                                created_by = EXCLUDED.created_by, created_at = now()""")
+                                created_by = EXCLUDED.created_by, created_at = now(),
+                                first_task = COALESCE(d.first_task, EXCLUDED.first_task),
+                                blind_score = CASE WHEN d.first_ai_percent IS NULL THEN EXCLUDED.blind_score ELSE d.blind_score END,
+                                first_ai_percent = COALESCE(d.first_ai_percent, EXCLUDED.first_ai_percent)""")
                     .param("attempt", attemptId).param("activity", activityId).param("center", centerId).param("rubric", command.rubric()).param("task", command.taskType())
-                    .param("points", write(points)).param("facts", picture ? facts : null).param("result", write(grade)).param("staff", staffId).update();
+                    .param("points", write(points)).param("facts", picture ? facts : null).param("result", write(grade)).param("staff", staffId)
+                    .param("firstTask", firstTask, java.sql.Types.VARCHAR).param("aiPercent", aiPercent, java.sql.Types.SMALLINT).param("blind", blindScore, java.sql.Types.NUMERIC).update();
             audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "exam.writing_ai_draft", "exam_attempt", attemptId.toString(), Map.of("activityId", activityId.toString()));
         });
         return find(centerId, attemptId, activityId).orElseThrow();

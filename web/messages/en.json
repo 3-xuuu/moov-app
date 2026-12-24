@@ -6744,7 +6744,29 @@
           "MOVERS_WRITE_SENTENCE": "Write a sentence (Q5–6)"
         },
         "gradedAs": "Graded as: {task}",
-        "pointsInvalid": "Up to 6 points, 300 characters each."
+        "pointsInvalid": "Up to 6 points, 300 characters each.",
+        "criterion": {
+          "CONTENT": "Content",
+          "COMMUNICATIVE_ACHIEVEMENT": "Communicative achievement",
+          "ORGANISATION": "Organisation",
+          "LANGUAGE": "Language",
+          "COMPREHENSIBLE": "Comprehensible",
+          "ACCURACY": "Spelling and grammar",
+          "HOLISTIC": "Overall"
+        },
+        "strengths": "Done well",
+        "nextSteps": "Practise next",
+        "agreement": {
+          "open": "Compare AI with teachers",
+          "title": "How far AI scores are from teacher scores",
+          "hint": "Only counts essays a teacher graded and saved BEFORE running the AI (exams without an IELTS or TOEIC scale). To measure: grade by hand first, then reopen it in the Graded tab and run the AI.",
+          "empty": "Nothing to compare yet.",
+          "pairs": "Essays",
+          "meanGap": "Average gap (out of 100)",
+          "within10": "Gap of 10 or less",
+          "refresh": "Reload",
+          "leftOut": "{n} essays left out: the AI ran before a teacher graded them, or the exam uses an IELTS or TOEIC scale."
+        }
       }
     },
     "templates": {

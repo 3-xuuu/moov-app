@@ -11,6 +11,11 @@ CREATE TABLE ai_writing_drafts (
     content_points jsonb NOT NULL,
     visual_facts text,
     created_by  uuid        NOT NULL,
+    -- Chụp MỘT lần, ở lần chấm nháp đầu tiên ra được điểm, chấm lại hay sửa điểm sau đó không đổi: để đo AI lệch giáo viên bao nhiêu.
+    -- blind_score là điểm giáo viên (thang 100) ĐÃ có lúc đó, tức chấm khi chưa thấy điểm AI; NULL là chưa chấm hay đề thang IELTS, TOEIC.
+    first_task       varchar(81),
+    first_ai_percent smallint,
+    blind_score      numeric(5, 2),
     created_at  timestamptz NOT NULL DEFAULT now(),
     CONSTRAINT pk_ai_writing_drafts PRIMARY KEY (attempt_id, activity_id),
     CONSTRAINT fk_ai_writing_drafts_attempt FOREIGN KEY (attempt_id) REFERENCES exam_attempts(id) ON DELETE CASCADE

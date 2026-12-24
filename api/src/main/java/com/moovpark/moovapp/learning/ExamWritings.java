@@ -9,8 +9,8 @@ import java.util.UUID;
 /** API công khai của module {@code learning}: bài viết đã nộp trong đề thi, cho module {@code ai} chấm nháp. */
 public interface ExamWritings {
 
-    /** @param studentId chỉ để xét cài đặt phụ huynh, KHÔNG gửi ra ngoài; @param prompt đề bài đã bỏ đáp án (null nếu không đọc được đề); @param text bài em viết; @param guide cài đặt AI chấm của bài, null nếu giáo viên chưa cài; @param siblingText câu viết còn lại của cùng em trong lần thi (Movers), null nếu không có đúng một câu */
-    record Writing(UUID studentId, JsonNode prompt, String text, WritingGuide guide, String siblingText) {
+    /** @param studentId chỉ để xét cài đặt phụ huynh, KHÔNG gửi ra ngoài; @param prompt đề bài đã bỏ đáp án (null nếu không đọc được đề); @param text bài em viết; @param guide cài đặt AI chấm của bài, null nếu giáo viên chưa cài; @param siblingText câu viết còn lại của cùng em trong lần thi (Movers), null nếu không có đúng một câu; @param teacherPercent điểm giáo viên đã chấm, chỉ khi đề theo thang 0 đến 100 (IELTS, TOEIC không so được với điểm Cambridge) */
+    record Writing(UUID studentId, JsonNode prompt, String text, WritingGuide guide, String siblingText, Double teacherPercent) {
     }
 
     /** Rỗng nếu lần thi của trung tâm khác, chưa nộp, hay bài không phải bài viết đã trả lời. */

@@ -12,6 +12,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { AiAgreementPanel } from './AiAgreementPanel';
 import { AiDraftPanel } from './AiDraftPanel';
 
 type Item = components['schemas']['WritingItem'];
@@ -55,6 +56,7 @@ export function ExamWritingsScreen() {
         <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
         <p className="mt-1 max-w-[720px] text-sm text-muted">{t('subtitle')}</p>
       </div>
+      {ai.data?.enabled === true ? <AiAgreementPanel /> : null}
       <div role="tablist" aria-label={t('title')} className="mt-5 flex gap-1 border-b border-border">
         {STATUSES.map((item) => (
           <button

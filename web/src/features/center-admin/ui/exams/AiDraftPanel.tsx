@@ -15,6 +15,7 @@ type Grade = components['schemas']['AiWritingGrade'];
 
 const FLAGS = ['UNDER_LENGTH', 'OFF_TOPIC', 'OFF_TOPIC_PARTIAL', 'PROMPT_PARTLY_COPIED', 'MEMORISED_SUSPECTED', 'INSTRUCTION_IN_ANSWER', 'SENSITIVE_CONTENT'] as const;
 const REASONS = ['NO_CONTENT', 'WRONG_LANGUAGE', 'COPIED_PROMPT', 'CONTENT_BLOCKED'] as const;
+const CRITERIA = ['CONTENT', 'COMMUNICATIVE_ACHIEVEMENT', 'ORGANISATION', 'LANGUAGE', 'COMPREHENSIBLE', 'ACCURACY', 'HOLISTIC'] as const;
 
 const FIELD = 'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track';
 
@@ -133,11 +134,17 @@ function GradeView({ grade, onUse }: { grade: Grade; onUse: ((score: number, com
         </p>
       ) : null}
       <ul className="mt-2 flex flex-col gap-1">
-        {(grade.criteria ?? []).map((criterion) => (
-          <li key={criterion.code}>
-            <span className="num font-medium">{criterion.code}: {criterion.score ?? '–'}/{criterion.max}</span> {criterion.reason}
-          </li>
-        ))}
+        {(grade.criteria ?? []).map((criterion) => {
+          const known = CRITERIA.find((item) => item === criterion.code);
+          return (
+            <li key={criterion.code}>
+              <span className="num font-medium">{known ? t(`criterion.${known}`) : criterion.code}: {criterion.score ?? '–'}/{criterion.max}</span> {criterion.reason}
+              {(criterion.evidence ?? []).filter(Boolean).map((quote, index) => (
+                <q key={index} className="mt-0.5 block pl-3 text-muted">{quote}</q>
+              ))}
+            </li>
+          );
+        })}
       </ul>
       {(grade.corrections ?? []).length > 0 ? (
         <ul className="mt-2 flex flex-col gap-1">
@@ -149,9 +156,18 @@ function GradeView({ grade, onUse }: { grade: Grade; onUse: ((score: number, com
         </ul>
       ) : null}
       {grade.summary ? <p className="mt-2">{grade.summary}</p> : null}
-      {[...(grade.strengths ?? []), ...(grade.nextSteps ?? [])].map((line, index) => (
-        <p key={index} className="text-muted">{line}</p>
-      ))}
+      {(['strengths', 'nextSteps'] as const).map((part) =>
+        (grade[part] ?? []).length > 0 ? (
+          <div key={part} className="mt-2">
+            <p className="font-medium">{t(part)}</p>
+            <ul className="list-disc pl-5 text-muted">
+              {(grade[part] ?? []).map((line, index) => (
+                <li key={index}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null,
+      )}
       {onUse && scored ? (
         <div className="mt-3">
           <Button onClick={() => onUse(Math.round((grade.total! / grade.totalMax!) * 100), grade.summary ?? '')}>{t('use')}</Button>
