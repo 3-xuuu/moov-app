@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { api, ApiError } from '@/shared/api/http';
 import { COUNTRY_CODES, countryName, guessCountry } from '@/shared/countries';
-import { formatUsd, paysInUsd } from '@/shared/price';
+import { cheapestFor, formatUsd, paysInUsd } from '@/shared/price';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { isUsdProvider, PROVIDER_ORDER, saveOrder, type CreatedOrder, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
@@ -28,10 +28,8 @@ const courseFromUrl = (): string => new URLSearchParams(window.location.search).
 const productFromUrl = (): string => new URLSearchParams(window.location.search).get('product') ?? '';
 
 /** Gói rẻ nhất có khoá này: đúng gói mà thẻ khoá ở trang tìm khoá đang ghi giá (`CourseStoreService.search`). */
-function cheapestWith(courseId: string, products: PublicProduct[]): PublicProduct | undefined {
-  return products
-    .filter((p) => p.courseDetails?.some((c) => c.id === courseId))
-    .reduce<PublicProduct | undefined>((best, p) => (best && (best.priceVnd ?? 0) <= (p.priceVnd ?? 0) ? best : p), undefined);
+function cheapestWith(courseId: string, products: PublicProduct[], country: string): PublicProduct | undefined {
+  return cheapestFor(country, products.filter((p) => p.courseDetails?.some((c) => c.id === courseId)));
 }
 
 /**
@@ -71,23 +69,25 @@ export function BuyScreen() {
   const list = useMemo(() => sellable.filter((p) => p.kind !== 'TRIAL'), [sellable]);
   const wantedCourse = useSyncExternalStore(noopSubscribe, courseFromUrl, () => '');
   const wantedProduct = useSyncExternalStore(noopSubscribe, productFromUrl, () => '');
-  const picked = list.find((p) => p.id === selected) ?? list.find((p) => p.id === wantedProduct) ?? cheapestWith(wantedCourse, list) ?? null;
+  const picked = list.find((p) => p.id === selected) ?? list.find((p) => p.id === wantedProduct) ?? cheapestWith(wantedCourse, list, country) ?? null;
   // Khoá vừa bấm không còn bán (hay không bán ở nước đang chọn): phụ huynh phải tự chọn gói. Chọn sẵn gói đầu là để họ trả tiền nhầm khoá, mà không hoàn tiền.
   const mustPick = picked === null && wantedCourse !== '';
   const product = picked ?? list[0] ?? null;
   // Cách trả tiền dùng được cho gói đang chọn: PayPal cần giá USD của gói. Chưa chọn thì khách ngoài Việt Nam được chọn sẵn cổng USD,
-  // còn lại lấy cách đầu tiên còn dùng được.
+  // khách còn lại cách trả VND; trung tâm chỉ có một loại thì lấy loại đó.
+  const accepted = PROVIDER_ORDER.filter((p) => (methods.data ?? []).includes(p));
+  const defaultUsd = accepted.some(isUsdProvider) && (paysInUsd(country) || accepted.every(isUsdProvider));
   const available = useMemo(
     () => PROVIDER_ORDER.filter((p) => (methods.data ?? []).includes(p) && (!isUsdProvider(p) || (product?.priceUsdCents ?? 0) > 0)),
     [methods.data, product],
   );
-  const chosen: Provider | null = provider && available.includes(provider) ? provider : ((paysInUsd(country) ? available.find(isUsdProvider) : undefined) ?? available[0] ?? null);
+  const chosen: Provider | null = provider && available.includes(provider) ? provider : (available.find((p) => isUsdProvider(p) === defaultUsd) ?? available[0] ?? null);
 
   const money = (vnd: number) => format.number(vnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
   const priceLabel = (p: PublicProduct, via: Provider | null) => (isUsdProvider(via) ? formatUsd(p.priceUsdCents ?? 0) : money(p.priceVnd ?? 0));
 
-  // Danh sách gói hiện cùng loại tiền khách sẽ trả: theo cách trả đã chọn, chưa chọn thì theo nước (chỉ khi trung tâm có cổng USD). Gói chưa có giá USD vẫn hiện VND.
-  const listInUsd = provider ? isUsdProvider(provider) : paysInUsd(country) && PROVIDER_ORDER.some((p) => isUsdProvider(p) && (methods.data ?? []).includes(p));
+  // Danh sách gói hiện cùng loại tiền khách sẽ trả: theo cách trả đã chọn, chưa chọn thì theo cách trả được chọn sẵn. Gói chưa có giá USD vẫn hiện VND.
+  const listInUsd = provider ? isUsdProvider(provider) : defaultUsd;
   const showsUsd = (p: PublicProduct) => listInUsd && (p.priceUsdCents ?? 0) > 0;
 
   const place = useMutation({
@@ -128,7 +128,8 @@ export function BuyScreen() {
   }
   // Gói học thử tính cả ở nước khác: không cần cách trả tiền, chỉ cần chọn đúng nước.
   const anyTrial = (products.data ?? []).some((p) => p.kind === 'TRIAL');
-  const countryField = restricted ? <CountryField value={country} onChange={(code) => { setPickedCountry(code); renewRequest(); }} /> : null;
+  // Nước còn quyết định loại tiền và cổng chọn sẵn: gói có giá USD thì cũng phải đổi được nước đoán sai.
+  const countryField = restricted || list.some((p) => p.priceUsdCents) ? <CountryField value={country} onChange={(code) => { setPickedCountry(code); renewRequest(); }} /> : null;
   // Gói có đó nhưng không gói nào bán ở nước đang chọn: giữ ô chọn nước để đổi được.
   if (restricted && sellable.length === 0 && ((methods.data ?? []).length > 0 || anyTrial)) {
     return (

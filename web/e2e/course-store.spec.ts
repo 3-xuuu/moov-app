@@ -135,7 +135,12 @@ test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi đ
   await expect(parent.getByLabel('Nước của bạn')).toHaveValue('JP');
   await expect(parent.getByText(/^Bán ở:/)).toHaveCount(0);
   await expect(parent.getByRole('main')).not.toContainText('477.000');
-  // Khách ngoài Việt Nam thấy USD, không thấy VND; đổi về Việt Nam thì ngược lại.
+  // Trung tâm chưa có cổng thu USD: khách ngoài Việt Nam thấy VND, đúng loại tiền trả được ở trang mua.
+  await expect(parent.getByRole('main')).toContainText('299.000');
+  await expect(parent.getByRole('main')).not.toContainText('$36');
+  // Nối PayPal rồi thì thấy USD, không thấy VND; đổi về Việt Nam thì ngược lại.
+  await send('put', '/payment-accounts/gateways/paypal', { clientId: 'AStorePaypalClientIdForE2e000001', clientSecret: 'store-paypal-client-secret-e2e' });
+  await parent.reload();
   await expect(parent.getByRole('main')).toContainText('$36');
   await expect(parent.getByRole('main')).not.toContainText('299.000');
   await parent.getByLabel('Nước của bạn').selectOption('VN');
@@ -157,22 +162,24 @@ test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi đ
   await expect(parent.getByRole('radio', { name: /Gói lẻ/ })).not.toBeChecked();
   await expect(parent.getByRole('button', { name: /^(Trả tiền|Chuyển khoản)/ })).toHaveCount(0);
   await parent.getByRole('radio', { name: /Gói lẻ/ }).check();
-  // Trung tâm chưa có cổng USD thì khách nước ngoài vẫn thấy và trả VND.
-  await expect(parent.getByRole('complementary')).toContainText('299.000');
+  await expect(parent.getByRole('complementary')).toContainText('$36');
   await expect(parent.getByText('Khoá bạn vừa chọn hiện không bán ở đây.')).toHaveCount(0);
 
-  // Có PayPal: khách ngoài Việt Nam được chọn sẵn PayPal và thấy USD ở cả danh sách gói lẫn tổng tiền; chọn VNPAY thì cả hai về VND.
-  await parent.route('**/api/public/shop/payment-methods', (route) => route.fulfill({ json: ['VNPAY', 'PAYPAL', 'BANK_QR'] }));
+  // Khách ngoài Việt Nam được chọn sẵn PayPal và thấy USD ở cả danh sách gói lẫn tổng tiền; chọn chuyển khoản thì cả hai về VND.
   await parent.goto(`${buy('SG')}&course=${everywhere}`);
   await expect(parent.getByRole('radio', { name: /PayPal/ })).toBeChecked();
   await expect(parent.locator('label').filter({ hasText: 'Gói lẻ' })).toContainText('$36');
   await expect(parent.getByRole('complementary')).toContainText('$36');
   await expect(parent.getByRole('main')).not.toContainText('299.000');
-  await parent.getByRole('radio', { name: /VNPAY/ }).check();
+  await parent.getByRole('radio', { name: /Chuyển khoản/ }).check();
   await expect(parent.locator('label').filter({ hasText: 'Gói lẻ' })).toContainText('299.000');
   await expect(parent.getByRole('complementary')).toContainText('299.000');
   await parent.goto(`${buy('VN')}&course=${everywhere}`);
-  await expect(parent.getByRole('radio', { name: /VNPAY/ })).toBeChecked();
+  await expect(parent.getByRole('radio', { name: /Chuyển khoản/ })).toBeChecked();
+  await expect(parent.getByRole('complementary')).toContainText('299.000');
+  // Nước đoán sai (link người khác gửi) thì đổi được ngay ở trang mua, dù gói không giới hạn nước.
+  await parent.goto(`${buy('SG')}&course=${everywhere}`);
+  await parent.getByLabel('Bạn ở nước nào').selectOption('VN');
   await expect(parent.getByRole('complementary')).toContainText('299.000');
 
   // Thẻ khoá ở trang tìm khoá cũng theo nước.

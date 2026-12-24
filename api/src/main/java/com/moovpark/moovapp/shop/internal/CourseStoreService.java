@@ -46,7 +46,7 @@ class CourseStoreService {
      * @param category     slug phân hệ; null khi môn là GENERAL
      * @param imageUrl     ảnh đầu trang giới thiệu nếu trung tâm đã tải; không có thì web dùng ảnh thế giới {@code world}
      * @param priceVnd     giá thấp nhất trong các gói mua được ở nước đang xem
-     * @param priceUsdCents giá USD của chính gói đó; null khi gói chỉ bán VND
+     * @param priceUsdCents giá USD của chính gói đó; null khi gói chỉ bán VND hay trung tâm chưa có cổng thu USD
      */
     record ShopStoreCourse(String centerSlug, String centerOrigin, UUID courseId, String title, String description, String category, String world, Integer ageMin,
                            Integer ageMax, int lessons, String imageUrl, long priceVnd, Integer priceUsdCents) {
@@ -86,14 +86,16 @@ class CourseStoreService {
     private final CourseCatalog catalog;
     private final ProductService products;
     private final AppUrls urls;
+    private final UsdSales usdSales;
     private final JdbcClient jdbc;
     private final AtomicReference<Snapshot> snapshot = new AtomicReference<>();
 
-    CourseStoreService(CenterLookup centers, CourseCatalog catalog, ProductService products, AppUrls urls, JdbcClient jdbc) {
+    CourseStoreService(CenterLookup centers, CourseCatalog catalog, ProductService products, AppUrls urls, UsdSales usdSales, JdbcClient jdbc) {
         this.centers = centers;
         this.catalog = catalog;
         this.products = products;
         this.urls = urls;
+        this.usdSales = usdSales;
         this.jdbc = jdbc;
     }
 
@@ -107,7 +109,7 @@ class CourseStoreService {
         }
         List<Hit> here = new ArrayList<>();
         for (Entry entry : snapshot().entries()) {
-            entry.offers().stream().filter(o -> o.sellsIn(country)).min(Comparator.comparingLong(Offer::priceVnd))
+            entry.offers().stream().filter(o -> o.sellsIn(country)).min(cheapestIn(country))
                     .ifPresent(offer -> here.add(new Hit(entry, offer)));
         }
         Map<String, Long> counts = here.stream().filter(h -> h.entry().category() != null)
@@ -121,6 +123,16 @@ class CourseStoreService {
                 .map(h -> card(h.entry(), h.offer())).toList();
         return new ShopStorePage(items, paging.page(), paging.size(), matched.size(),
                 CourseSubjects.CATEGORIES.stream().map(c -> new ShopStoreCategory(c, counts.getOrDefault(c, 0L))).toList());
+    }
+
+    /**
+     * Gói có giá thấp nhất theo loại tiền khách ở nước đó thấy: ngoài Việt Nam thì theo USD, gói chưa có giá USD xếp sau. Cùng luật với {@code cheapestFor} ở
+     * {@code web/src/shared/price.ts} (trang khoá, trang mua): đổi một nơi thì đổi cả hai, không thì thẻ khoá ghi giá của một gói mà trang mua chọn gói khác.
+     */
+    private static Comparator<Offer> cheapestIn(String country) {
+        Comparator<Offer> byVnd = Comparator.comparingLong(Offer::priceVnd);
+        return country == null || "VN".equals(country) ? byVnd
+                : Comparator.comparing(Offer::priceUsdCents, Comparator.nullsLast(Comparator.<Integer>naturalOrder())).thenComparing(byVnd);
     }
 
     /** Mọi trang khoá đang bán, ở mọi nước, cho sitemap: hỏi theo từng nước thì sót nước không có trung tâm và phải phân trang. */
@@ -158,6 +170,7 @@ class CourseStoreService {
                 .collect(Collectors.toSet());
         Map<CourseCatalog.CenterCourse, CourseCatalog.StoreCourse> courses = catalog.storeCourses(pairs);
 
+        Set<UUID> usd = usdSales.accepting(listed.values());
         Map<CourseCatalog.CenterCourse, List<Offer>> offers = new HashMap<>();
         Map<CourseCatalog.CenterCourse, Integer> order = new HashMap<>();
         for (ProductService.StoreProduct product : active) {
@@ -166,7 +179,8 @@ class CourseStoreService {
             if (!courses.keySet().containsAll(mine)) {
                 continue;
             }
-            Offer offer = new Offer(product.countries() == null ? null : new HashSet<>(product.countries()), product.priceVnd(), product.priceUsdCents());
+            Offer offer = new Offer(product.countries() == null ? null : new HashSet<>(product.countries()), product.priceVnd(),
+                    usd.contains(product.centerId()) ? product.priceUsdCents() : null);
             for (CourseCatalog.CenterCourse pair : mine) {
                 offers.computeIfAbsent(pair, k -> new ArrayList<>()).add(offer);
                 order.merge(pair, product.sortOrder(), Math::min);

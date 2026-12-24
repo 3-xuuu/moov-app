@@ -27,6 +27,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -226,6 +227,48 @@ class CourseStoreIT {
         // Khoá bán ở mọi nước: không cần chọn nước.
         everywhere(course);
         order(product, UUID.randomUUID(), null).andExpect(status().isCreated());
+    }
+
+    @Test
+    void usdPricesShowOnlyWhereTheCenterCanTakeUsdAndPickTheCheapestInUsd() throws Exception {
+        UUID course = course("a", ownerA, "Một", "CODING");
+        everywhere(course);
+        UUID onlyVnd = sell("a", ownerA, "vnd", 299_000, course);
+        UUID first = sell("a", ownerA, "first", 350_000, course);
+        UUID second = sell("a", ownerA, "second", 499_000, course);
+        jdbc.update("UPDATE course_products SET price_usd_cents = 3600 WHERE id = ?", first);
+        jdbc.update("UPDATE course_products SET price_usd_cents = 2000 WHERE id = ?", second);
+
+        // Chưa có cổng thu USD: không nơi công khai nào đưa giá USD, khách nước ngoài thấy giá VND rẻ nhất như trang mua.
+        store.evict();
+        assertThat(catalog("?country=SG").at("/items/0/priceUsdCents").isNull()).isTrue();
+        assertThat(catalog("?country=SG").at("/items/0/priceVnd").asLong()).isEqualTo(299_000);
+        assertThat(usdOf(second)).isNull();
+
+        mvc.perform(put("/api/admin/payment-accounts/gateways/paypal").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("clientId", "AStorePaypalClientIdForTests0001", "clientSecret", "store-paypal-client-secret-01"))))
+                .andExpect(status().isOk());
+        store.evict();
+        assertThat(catalog("?country=SG").at("/items/0/priceUsdCents").asInt()).isEqualTo(2000);
+        assertThat(catalog("?country=VN").at("/items/0/priceVnd").asLong()).isEqualTo(299_000);
+        assertThat(catalog("").at("/items/0/priceVnd").asLong()).isEqualTo(299_000);
+        assertThat(usdOf(second)).isEqualTo(2000);
+        assertThat(usdOf(onlyVnd)).isNull();
+
+        // Trung tâm bán lẻ của Moov không dùng cổng riêng: PayPal của Moov chưa cấu hình trong test nên không có giá USD.
+        jdbc.update("UPDATE centers SET shop_credit_exempt = true WHERE id = ?", centerA);
+        store.evict();
+        assertThat(catalog("?country=SG").at("/items/0/priceUsdCents").isNull()).isTrue();
+        assertThat(usdOf(second)).isNull();
+    }
+
+    private Integer usdOf(UUID product) throws Exception {
+        for (JsonNode p : body(mvc.perform(get("/api/public/shop/products").header("X-Forwarded-Host", host("a"))).andExpect(status().isOk()))) {
+            if (product.toString().equals(p.get("id").asText())) {
+                return p.get("priceUsdCents").isNull() ? null : p.get("priceUsdCents").asInt();
+            }
+        }
+        throw new AssertionError("không thấy gói " + product);
     }
 
     @Test

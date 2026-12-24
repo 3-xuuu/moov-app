@@ -12,7 +12,7 @@ import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
 import { BTN_ORANGE, BTN_OUTLINE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, WRAP } from '@/features/public-site/ui/styles';
 import { CourseIntro } from '@/features/course-intro/CourseIntro';
 import type { CourseIntroData } from '@/features/course-intro/types';
-import { formatUsd, usdFor } from '@/shared/price';
+import { cheapestFor, formatUsd, usdFor } from '@/shared/price';
 import { worldOfCourse } from '@/shared/worlds';
 import { buyHref } from './data';
 import { InquiryForm } from './InquiryForm';
@@ -76,7 +76,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
   // Thời hạn gói thật của trung tâm (không viết cứng): mỗi trung tâm tự đặt gói.
   const durations = [...new Set(prices.single.map((p) => p.durationMonths))].sort((a, b) => a - b);
   // Giá hiện ở CTA: gói một khoá rẻ nhất; có nhiều gói thì ghi "Từ".
-  const cheapest = [...prices.single].sort((a, b) => a.priceVnd - b.priceVnd)[0];
+  const cheapest = cheapestFor(country, prices.single);
   const lowest = cheapest;
   const lowestUsd = lowest ? usdFor(country, lowest.priceUsdCents) : null;
   const usdOf = (p: CenterShopProduct) => usdFor(country, p.priceUsdCents);

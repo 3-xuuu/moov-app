@@ -33,8 +33,9 @@ public class CenterLookup {
     public static final String LISTED_IN_DIRECTORY = "kind = 'CENTER' AND status = 'ACTIVE' AND directory_listed AND NOT directory_blocked";
 
     /** @param name tên app đã chốt (tên app, hoặc tên trung tâm nếu chưa đặt), như trên thẻ danh bạ
-     * @param customHost tên miền riêng ĐÃ xác minh, null nếu không có */
-    public record ListedCenter(UUID id, String slug, String name, String customHost) {
+     * @param customHost tên miền riêng ĐÃ xác minh, null nếu không có
+     * @param shopCreditExempt trung tâm bán lẻ của Moov: bán qua cổng của Moov ({@link #shopCreditExempt}) */
+    public record ListedCenter(UUID id, String slug, String name, String customHost, boolean shopCreditExempt) {
     }
 
     private final JdbcClient jdbc;
@@ -47,10 +48,11 @@ public class CenterLookup {
     @Transactional(readOnly = true)
     public List<ListedCenter> listedCenters() {
         return jdbc.sql("""
-                        SELECT id, slug, COALESCE(app_name, name) AS display_name,
+                        SELECT id, slug, COALESCE(app_name, name) AS display_name, shop_credit_exempt,
                                (SELECT d.host FROM center_domains d WHERE d.center_id = centers.id AND d.status = 'VERIFIED') AS custom_host
                           FROM centers WHERE\s""" + LISTED_IN_DIRECTORY)
-                .query((rs, i) -> new ListedCenter(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("display_name"), rs.getString("custom_host")))
+                .query((rs, i) -> new ListedCenter(rs.getObject("id", UUID.class), rs.getString("slug"), rs.getString("display_name"), rs.getString("custom_host"),
+                        rs.getBoolean("shop_credit_exempt")))
                 .list();
     }
 

@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.payment;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -14,6 +15,9 @@ public interface CenterGateways {
 
     /** Cổng riêng đã kết nối ĐỦ để nhận tiền, theo thứ tự hiển thị: {@code VNPAY}, {@code PAYPAL}, {@code STRIPE} (Stripe cần cả restricted key và signing secret). */
     Set<String> connected(UUID centerId);
+
+    /** Trong các trung tâm này, trung tâm nào đã kết nối đủ một cổng thu USD (PayPal hay Stripe). Một câu SELECT cho mọi trung tâm. */
+    Set<UUID> acceptingUsd(Collection<UUID> centerIds);
 
     /**
      * Bảo đảm đơn mua có MỘT đơn cổng còn dùng được; gọi lặp không tạo thêm khi đơn đang chờ còn sống. VNPAY và Stripe hết hạn thì đóng đơn cũ và cấp đơn mới
