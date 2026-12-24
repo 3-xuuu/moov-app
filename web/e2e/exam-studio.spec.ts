@@ -161,6 +161,8 @@ test('giáo viên soạn đề thi: giờ làm bài, thêm phần, câu theo ph�
   await expect(page.getByRole('navigation', { name: 'Các phần của đề' }).getByRole('button')).toHaveText([/Phần 1/, /Writing/, /Reading/]);
 
   await page.getByRole('button', { name: 'Xuất bản khoá' }).click();
+  // Lần xuất bản đầu hỏi nước hiện và bán, từ màn soạn đề cũng vậy.
+  await page.getByRole('dialog').getByRole('button', { name: 'Xuất bản khoá' }).click();
   await expect(page.getByText('Đã xuất bản bản 1.')).toBeVisible();
 
   // Về Studio: tóm tắt đúng số câu và số phần.
