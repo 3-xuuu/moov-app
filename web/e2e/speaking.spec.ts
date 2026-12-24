@@ -14,6 +14,9 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim
     const { center, student, home } = await studentWithCourse(page, browser, 0, false, false, true);
     grantAiCredit(center.slug, 5);
     await student.goto(`${home}/map`);
+    // Màn giới thiệu khoá (truyện mở đầu) che nút ở lần mở bản đồ đầu tiên.
+    const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
+    await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
     await student.getByRole('link', { name: 'Bắt đầu học' }).click();
 
     await expect(student.getByText('The giraffe is tall')).toBeVisible();
@@ -50,6 +53,9 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim
 test('khi AI chưa bật: vẫn nghe mẫu và nộp được, không có nút thu âm', async ({ page, browser }) => {
   const { student, home } = await studentWithCourse(page, browser, 0, false, false, true);
   await student.goto(`${home}/map`);
+  // Màn giới thiệu khoá (truyện mở đầu) che nút ở lần mở bản đồ đầu tiên.
+  const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
+  await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByText('The giraffe is tall')).toBeVisible();
   await expect(student.getByText(/Luyện nói chưa có điểm/)).toBeVisible();

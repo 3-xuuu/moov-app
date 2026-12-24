@@ -208,17 +208,17 @@ test('hết lượt miễn phí thì hỏi trước khi trừ Kim cương; lỗi
   const { student, popup, sent, center } = await openLesson(page, browser);
   await select(student, 'beautiful');
   await expect(popup.getByText('Em đã dùng hết 0 lượt miễn phí hôm nay.')).toBeVisible();
-  await popup.getByRole('button', { name: 'Tra tiếp (1 Kim cương)' }).click();
+  await popup.getByRole('button', { name: 'Tra tiếp · 1 Kim cương' }).click();
   await expect(popup.getByText('Em không đủ Kim cương để tra tiếp.')).toBeVisible();
 
   grantAiCredit(center.slug, 5);
   await student.mouse.click(5, 300);
   await select(student, 'voice');
-  await popup.getByRole('button', { name: 'Tra tiếp (1 Kim cương)' }).click();
+  await popup.getByRole('button', { name: 'Tra tiếp · 1 Kim cương' }).click();
   await expect(popup.getByText('voice', { exact: true })).toBeVisible();
   expect(sent.at(-1)).toMatchObject({ text: 'voice', allowPaid: true });
 
-  setSetting('ai.lookup_free_daily', '30');
+  setSetting('ai.lookup_free_daily', '5');
   await student.route('**/api/student/ai/lookup', (route) => route.abort());
   await student.keyboard.press('Escape');
   await select(student, 'Birds');
@@ -247,7 +247,7 @@ test('đóng popup giữa lúc tra lượt trả tiền: chọn lại thấy k�
     if (response.ok()) answered++;
   });
   await select(student, 'beautiful');
-  await popup.getByRole('button', { name: 'Tra tiếp (1 Kim cương)' }).click();
+  await popup.getByRole('button', { name: 'Tra tiếp · 1 Kim cương' }).click();
   await expect(popup.getByText('Đang tra…')).toBeVisible();
   await student.mouse.click(5, 300);
   await expect(popup).toBeHidden();
@@ -260,12 +260,12 @@ test('đóng popup giữa lúc tra lượt trả tiền: chọn lại thấy k�
   // Api đã tính lượt nhưng cổng trả 502 trần: thử lại dùng cùng mã, số dư chỉ giảm một lần nữa.
   await student.keyboard.press('Escape');
   await select(student, 'voice');
-  await expect(popup.getByRole('button', { name: 'Tra tiếp (1 Kim cương)' })).toBeVisible();
+  await expect(popup.getByRole('button', { name: 'Tra tiếp · 1 Kim cương' })).toBeVisible();
   await student.route('**/api/student/ai/lookup', async (route) => {
     await route.fetch();
     await route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' });
   });
-  await popup.getByRole('button', { name: 'Tra tiếp (1 Kim cương)' }).click();
+  await popup.getByRole('button', { name: 'Tra tiếp · 1 Kim cương' }).click();
   await expect(popup.getByText('Chưa tra được. Em thử lại nhé.')).toBeVisible();
   await student.unroute('**/api/student/ai/lookup');
   const answer = student.waitForResponse('**/api/student/ai/lookup');

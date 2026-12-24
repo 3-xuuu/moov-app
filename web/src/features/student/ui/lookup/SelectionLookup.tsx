@@ -1,5 +1,6 @@
 'use client';
 
+import { GemCost } from '../ai/GemCost';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -422,7 +423,7 @@ function Body({ outcome, target, onPay, onRetry }: { outcome: Outcome; target: T
         <div>
           <p>{t('freeUsed', { count: outcome.freeDaily })}</p>
           <button type="button" onClick={() => onPay(outcome.cost)} className={PRIMARY}>
-            {t('payAndLook', { cost: outcome.cost })}
+            <GemCost label={t('payAndLook')} cost={outcome.cost} />
           </button>
         </div>
       );

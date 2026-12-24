@@ -16,6 +16,9 @@ async function typeCode(page: Page, code: string) {
 
 async function openLesson(student: Page, home: string) {
   await student.goto(`${home}/map`);
+  // Màn giới thiệu khoá (truyện mở đầu) che nút ở lần mở bản đồ đầu tiên.
+  const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
+  await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByRole('textbox', { name: 'Ô soạn mã' })).toBeVisible({ timeout: 30_000 });
 }
@@ -143,7 +146,7 @@ test('Nhờ AI tìm lỗi: ẩn khi tắt, bật thì giải thích lỗi và ch
     await student.getByRole('button', { name: 'Chạy', exact: true }).click();
     const panel = student.getByRole('region', { name: 'Nhờ AI tìm lỗi' });
     await expect(panel).toBeVisible({ timeout: 60_000 });
-    await panel.getByRole('button', { name: /Nhờ AI tìm lỗi \(2 Kim cương\)/ }).click();
+    await panel.getByRole('button', { name: /Nhờ AI tìm lỗi · 2 Kim cương/ }).click();
     await expect(panel.getByText('Xem dòng 1')).toBeVisible();
     await expect(panel.getByText(/Giả lập: em xem lại dòng 1/)).toBeVisible();
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

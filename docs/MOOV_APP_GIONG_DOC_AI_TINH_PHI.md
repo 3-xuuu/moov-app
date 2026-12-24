@@ -6,7 +6,7 @@ Ngày 22/12/2026. Trạng thái: api và web viết xong ngày 22/12, chưa ch�
 
 - Mọi khoá đều dùng được Giọng đọc AI, không chỉ khoá Sân khấu Bé.
 - Trung tâm trả bằng credit của trung tâm (1 credit = 1 USD hoặc 25.000đ), không dùng Kim cương của học sinh.
-- Giá: **1 credit / 10.000 ký tự**, làm tròn lên. Phần ký tự dư giữ cho lần sau.
+- Giá: **1 credit / 3.000 ký tự** (đổi 24/12, V163: tiền TTS không quá 10% tiền thu), làm tròn lên. Phần ký tự dư giữ cho lần sau.
 - Bật chức năng không mất phí. Trả theo từng khoá, lúc tạo giọng. Chỉ OWNER được xác nhận.
 - Học sinh nghe lại không giới hạn, không tốn thêm.
 - Giọng: vi `vi-VN-Chirp3-HD-Despina`, en `en-US-Chirp3-HD-Aoede`. ja, ko, zh để sau.
@@ -52,7 +52,7 @@ TEACHER xem được trạng thái và giá, không xác nhận được.
 - Thử lại do lỗi không trừ thêm.
 - Khi job kết thúc: không tạo được audio nào thì hoàn credit và trả lại ký tự dư đã dùng. Tạo được một phần thì ký tự chưa tạo cộng vào ký tự dư.
 
-Ví dụ: cần 12.500 ký tự, chưa có dư: trả 2 credit, còn dư 7.500. Sửa bài thêm 320 ký tự: trả 0 credit, còn dư 7.180.
+Ví dụ: cần 12.500 ký tự, chưa có dư: trả 5 credit, còn dư 2.500. Sửa bài thêm 320 ký tự: trả 0 credit, còn dư 2.180.
 
 ## Việc cần làm: api
 
@@ -69,7 +69,7 @@ Ví dụ: cần 12.500 ký tự, chưa có dư: trả 2 credit, còn dư 7.500. 
 | `read_aloud.max_texts_per_course` | 300 | 2000 |
 | `read_aloud.max_chars_per_course` | 30.000 | 400.000 |
 | `read_aloud.max_chars_per_job` | 60.000 | 800.000 (gấp đôi trần khoá: tính cả lần gọi lỗi) |
-| `read_aloud.chars_per_credit` | chưa có | 10.000 |
+| `read_aloud.chars_per_credit` | chưa có | 3.000 (V163, trước là 10.000) |
 
    Đoạn dài hơn 1.000 ký tự bỏ qua, không tính tiền, và báo rõ số đoạn. Kiểm `SettingValidator` có cho các giá trị này.
 

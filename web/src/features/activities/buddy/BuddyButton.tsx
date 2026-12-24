@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { ApiError } from '@/shared/api/http';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { GemCost } from '@/features/student/ui/ai/GemCost';
 import { useAiBuddy, useAiStatus, type BuddyAttachment } from '@/features/student/ui/ai/ai';
 import { BTN_NAVY, FOCUS, KID_INPUT } from '@/features/student/ui/hub/styles';
 import { ChatIcon, CloseIcon } from '../story/guideIcons';
@@ -112,7 +113,7 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
         className={`inline-flex h-12 touch-manipulation items-center gap-2 self-end rounded-2xl border-2 border-site-cyan bg-site-cyan-soft px-4 font-display text-base font-bold text-site-cyan-ink transition-transform duration-[120ms] active:translate-y-0.5 motion-reduce:transition-none ${FOCUS}`}
       >
         <ChatIcon />
-        {t('button')}
+        <GemCost label={t('button')} cost={s.buddyCost} />
       </button>
       <dialog
         ref={dialog}
@@ -207,7 +208,7 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
             ) : null}
 
             <button type="button" disabled={!canSend} onClick={send} className={`${BTN_NAVY} h-14 w-full text-lg disabled:opacity-60`}>
-              {ask.isPending ? t('thinking') : t('sendCost', { cost })}
+              {ask.isPending ? t('thinking') : <GemCost label={t('button')} cost={cost} />}
             </button>
           </div>
         ) : null}

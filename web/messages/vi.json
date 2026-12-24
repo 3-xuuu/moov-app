@@ -863,7 +863,6 @@
         "debug": {
           "title": "Nhờ AI tìm lỗi",
           "text": "AI sẽ giải thích lỗi trong mã của em và chỉ ra dòng cần xem, nhưng không viết lời giải hộ em.",
-          "ask": "Nhờ AI tìm lỗi ({cost} Kim cương)",
           "thinking": "AI đang xem mã của em…",
           "line": "Xem dòng {n}",
           "noCredit": "Em không đủ Kim cương. Nhờ bố mẹ nạp thêm nhé.",
@@ -2859,6 +2858,7 @@
       }
     },
     "ai": {
+      "gem": "Kim cương",
       "hint": {
         "title": "Gợi ý từ Moov AI",
         "retry": "Thử lại",
@@ -2899,7 +2899,6 @@
         "wrongFile": "File này không đúng loại. Em chọn file {ext} nhé.",
         "remove": "Bỏ file",
         "send": "Hỏi Buddy",
-        "sendCost": "Hỏi Buddy · {cost}",
         "thinking": "Buddy đang nghĩ…",
         "close": "Đóng"
       },
@@ -3214,7 +3213,7 @@
       "tooLong": "Đoạn chọn dài quá (tối đa {max, number} ký tự). Em chọn ngắn hơn nhé.",
       "sameLanguage": "Chữ này đã là {language}. Em chọn ngôn ngữ khác ở trên nhé.",
       "freeUsed": "Em đã dùng hết {count} lượt miễn phí hôm nay.",
-      "payAndLook": "Tra tiếp ({cost} Kim cương)",
+      "payAndLook": "Tra tiếp",
       "noCredit": "Em không đủ Kim cương để tra tiếp.",
       "expired": "Khoá học của em đã hết hạn nên chưa tra được.",
       "dailyCap": "Hôm nay em đã tra đủ {count} lần. Mai tra tiếp nhé.",
