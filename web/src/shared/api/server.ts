@@ -147,8 +147,10 @@ export const getCenterShopProducts = cache(async (slug: string): Promise<CenterS
 });
 
 /** Một thẻ khoá của trang tìm khoá (api `GET /api/public/shop/catalog`). Không có tên trung tâm: chỉ hiện ở trang khoá. */
+/** `centerOrigin`: như `DirectoryEntry.origin`, rỗng khi api cũ chưa trả. */
 export type StoreCourse = {
   centerSlug: string;
+  centerOrigin: string;
   courseId: string;
   title: string;
   description: string;
@@ -184,6 +186,7 @@ export async function getCatalog(query: CatalogQuery): Promise<Catalog> {
     item.centerSlug && item.courseId && item.title
       ? [{
           centerSlug: item.centerSlug,
+          centerOrigin: item.centerOrigin ?? '',
           courseId: item.courseId,
           title: item.title,
           description: item.description ?? '',

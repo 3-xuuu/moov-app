@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { api, ApiError } from '@/shared/api/http';
 import { COUNTRY_CODES, countryName, guessCountry } from '@/shared/countries';
+import { cheapestFor, formatUsd, paysInUsd } from '@/shared/price';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { isUsdProvider, PROVIDER_ORDER, saveOrder, type CreatedOrder, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
@@ -20,6 +21,15 @@ function guessedCountry(): string {
   const fromUrl = new URLSearchParams(window.location.search).get('country')?.toUpperCase();
   if (fromUrl && COUNTRY_CODES.includes(fromUrl)) return fromUrl;
   return guessCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.languages);
+}
+
+/** `?course=` và `?product=` của nút "Mua ngay" (`buyHref`): khoá phụ huynh vừa bấm, và gói đã thấy giá nếu biết. */
+const courseFromUrl = (): string => new URLSearchParams(window.location.search).get('course') ?? '';
+const productFromUrl = (): string => new URLSearchParams(window.location.search).get('product') ?? '';
+
+/** Gói rẻ nhất có khoá này: đúng gói mà thẻ khoá ở trang tìm khoá đang ghi giá (`CourseStoreService.search`). */
+function cheapestWith(courseId: string, products: PublicProduct[], inUsd: boolean): PublicProduct | undefined {
+  return cheapestFor(inUsd, products.filter((p) => p.courseDetails?.some((c) => c.id === courseId)));
 }
 
 /**
@@ -57,17 +67,28 @@ export function BuyScreen() {
   const sellable = useMemo(() => (products.data ?? []).filter((p) => !p.countries || p.countries.includes(country)), [products.data, country]);
   const trials = useMemo(() => sellable.filter((p) => p.kind === 'TRIAL'), [sellable]);
   const list = useMemo(() => sellable.filter((p) => p.kind !== 'TRIAL'), [sellable]);
-  const product = list.find((p) => p.id === selected) ?? list[0] ?? null;
-  // Cách trả tiền dùng được cho gói đang chọn: PayPal cần giá USD của gói. Chưa chọn thì lấy cách đầu tiên còn dùng được.
-  const available = useMemo(
-    () => PROVIDER_ORDER.filter((p) => (methods.data ?? []).includes(p) && (!isUsdProvider(p) || (product?.priceUsdCents ?? 0) > 0)),
-    [methods.data, product],
-  );
-  const chosen: Provider | null = provider && available.includes(provider) ? provider : (available[0] ?? null);
+  // Loại tiền khi khách chưa chọn cách trả: ngoài Việt Nam là USD nếu trung tâm có cổng USD; trung tâm chỉ có cổng USD thì ai cũng trả USD.
+  const accepted = PROVIDER_ORDER.filter((p) => (methods.data ?? []).includes(p));
+  const defaultUsd = accepted.some(isUsdProvider) && (paysInUsd(country) || accepted.every(isUsdProvider));
+  const wantedCourse = useSyncExternalStore(noopSubscribe, courseFromUrl, () => '');
+  const wantedProduct = useSyncExternalStore(noopSubscribe, productFromUrl, () => '');
+  const picked = list.find((p) => p.id === selected) ?? list.find((p) => p.id === wantedProduct) ?? cheapestWith(wantedCourse, list, defaultUsd) ?? null;
+  // Khoá vừa bấm không còn bán (hay không bán ở nước đang chọn): phụ huynh phải tự chọn gói. Chọn sẵn gói đầu là để họ trả tiền nhầm khoá, mà không hoàn tiền.
+  const mustPick = picked === null && wantedCourse !== '';
+  // Khoá chỉ mở học thử: có bán, nhưng ở phần học thử cuối trang, nên không được báo là không bán rồi mời mua khoá khác.
+  const onlyTrial = mustPick && trials.some((p) => p.courseDetails?.some((c) => c.id === wantedCourse));
+  const product = picked ?? list[0] ?? null;
+  // Cách trả tiền dùng được cho gói đang chọn: PayPal cần giá USD của gói. Chưa chọn thì khách ngoài Việt Nam được chọn sẵn cổng USD,
+  // khách còn lại cách trả VND; trung tâm chỉ có một loại thì lấy loại đó.
+  const available = accepted.filter((p) => !isUsdProvider(p) || (product?.priceUsdCents ?? 0) > 0);
+  const chosen: Provider | null = provider && available.includes(provider) ? provider : (available.find((p) => isUsdProvider(p) === defaultUsd) ?? available[0] ?? null);
 
   const money = (vnd: number) => format.number(vnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
-  const usd = (cents: number) => format.number(cents / 100, { style: 'currency', currency: 'USD' });
-  const priceLabel = (p: PublicProduct, via: Provider | null) => (isUsdProvider(via) ? usd(p.priceUsdCents ?? 0) : money(p.priceVnd ?? 0));
+  const priceLabel = (p: PublicProduct, via: Provider | null) => (isUsdProvider(via) ? formatUsd(p.priceUsdCents ?? 0) : money(p.priceVnd ?? 0));
+
+  // Danh sách gói hiện cùng loại tiền khách sẽ trả: theo cách trả đã chọn, chưa chọn thì theo cách trả được chọn sẵn. Gói chưa có giá USD vẫn hiện VND.
+  const listInUsd = provider ? isUsdProvider(provider) : defaultUsd;
+  const showsUsd = (p: PublicProduct) => listInUsd && (p.priceUsdCents ?? 0) > 0;
 
   const place = useMutation({
     mutationFn: async () => {
@@ -107,7 +128,8 @@ export function BuyScreen() {
   }
   // Gói học thử tính cả ở nước khác: không cần cách trả tiền, chỉ cần chọn đúng nước.
   const anyTrial = (products.data ?? []).some((p) => p.kind === 'TRIAL');
-  const countryField = restricted ? <CountryField value={country} onChange={(code) => { setPickedCountry(code); renewRequest(); }} /> : null;
+  // Nước còn quyết định loại tiền và cổng chọn sẵn: gói có giá USD thì cũng phải đổi được nước đoán sai.
+  const countryField = restricted || list.some((p) => p.priceUsdCents) ? <CountryField value={country} onChange={(code) => { setPickedCountry(code); renewRequest(); }} /> : null;
   // Gói có đó nhưng không gói nào bán ở nước đang chọn: giữ ô chọn nước để đổi được.
   if (restricted && sellable.length === 0 && ((methods.data ?? []).length > 0 || anyTrial)) {
     return (
@@ -143,7 +165,7 @@ export function BuyScreen() {
 
   const listPrice = (product.listPriceVnd ?? 0) > (product.priceVnd ?? 0) ? product.listPriceVnd! : null;
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const canPay = emailOk && agreed && chosen !== null && !place.isPending;
+  const canPay = !mustPick && emailOk && agreed && chosen !== null && !place.isPending;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -164,8 +186,9 @@ export function BuyScreen() {
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-display text-xl font-bold">{t('product.chooseTitle')}</legend>
+          {mustPick ? <Notice tone={onlyTrial ? 'info' : 'error'}>{t(onlyTrial ? 'product.trialBelow' : 'product.courseGone')}</Notice> : null}
           {list.map((p) => {
-            const on = p.id === product.id;
+            const on = !mustPick && p.id === product.id;
             return (
               <label key={p.id} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl px-4 py-3 ${on ? 'bg-site-navy text-white' : 'bg-site-paper-2 text-site-text'} has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-site-navy`}>
                 <input type="radio" name={`${formId}-product`} checked={on} onChange={() => { setSelected(p.id!); renewRequest(); }} className="size-5 flex-none accent-site-orange" />
@@ -179,8 +202,8 @@ export function BuyScreen() {
                   {p.description ? <span className={`mt-1 block text-sm ${on ? 'text-white/90' : 'text-site-text-2'}`}>{p.description}</span> : null}
                 </span>
                 <span className="num flex-none text-right text-lg font-bold">
-                  {priceLabel(p, null)}
-                  {(p.listPriceVnd ?? 0) > (p.priceVnd ?? 0) ? <s className={`block text-sm font-normal ${on ? 'text-white/70' : 'text-site-muted'}`}>{money(p.listPriceVnd ?? 0)}</s> : null}
+                  {showsUsd(p) ? formatUsd(p.priceUsdCents ?? 0) : priceLabel(p, null)}
+                  {!showsUsd(p) && (p.listPriceVnd ?? 0) > (p.priceVnd ?? 0) ? <s className={`block text-sm font-normal ${on ? 'text-white/70' : 'text-site-muted'}`}>{money(p.listPriceVnd ?? 0)}</s> : null}
                 </span>
               </label>
             );
@@ -231,22 +254,28 @@ export function BuyScreen() {
 
       <aside className="flex flex-col gap-4 rounded-3xl bg-site-paper-2 p-6 lg:sticky lg:top-6" aria-label={t('form.summaryTitle')}>
         <h2 className="font-display text-xl font-bold">{t('form.summaryTitle')}</h2>
-        <p className="text-base font-bold">{product.name}</p>
-        {listPrice && !isUsdProvider(chosen) ? (
+        {mustPick ? (
+          <p className="text-base text-site-text-2">{t('product.pickFirst')}</p>
+        ) : (
           <>
-            <Line label={t('form.listPrice')} value={money(listPrice)} />
-            <Line label={t('form.discount')} value={`−${money(listPrice - (product.priceVnd ?? 0))}`} />
+            <p className="text-base font-bold">{product.name}</p>
+            {listPrice && !isUsdProvider(chosen) ? (
+              <>
+                <Line label={t('form.listPrice')} value={money(listPrice)} />
+                <Line label={t('form.discount')} value={`−${money(listPrice - (product.priceVnd ?? 0))}`} />
+              </>
+            ) : null}
+            <div className="flex items-baseline justify-between gap-3 text-lg font-bold">
+              <span>{t('form.total')}</span>
+              <span className="num text-2xl">{priceLabel(product, chosen)}</span>
+            </div>
+            {place.isError ? <Notice tone="error">{place.error instanceof ApiError ? errorText(place.error) : errorText(null)}</Notice> : null}
+            <button type="submit" disabled={chosen === null || place.isPending} aria-busy={place.isPending || undefined} className={BTN}>
+              {chosen === 'BANK_QR' ? t('form.payTransfer', { amount: priceLabel(product, chosen) }) : t('form.pay', { amount: priceLabel(product, chosen) })}
+            </button>
+            <p className="text-sm text-site-muted">{t('form.fine', { months: product.durationMonths ?? 0 })}</p>
           </>
-        ) : null}
-        <div className="flex items-baseline justify-between gap-3 text-lg font-bold">
-          <span>{t('form.total')}</span>
-          <span className="num text-2xl">{priceLabel(product, chosen)}</span>
-        </div>
-        {place.isError ? <Notice tone="error">{place.error instanceof ApiError ? errorText(place.error) : errorText(null)}</Notice> : null}
-        <button type="submit" disabled={chosen === null || place.isPending} aria-busy={place.isPending || undefined} className={BTN}>
-          {chosen === 'BANK_QR' ? t('form.payTransfer', { amount: priceLabel(product, chosen) }) : t('form.pay', { amount: priceLabel(product, chosen) })}
-        </button>
-        <p className="text-sm text-site-muted">{t('form.fine', { months: product.durationMonths ?? 0 })}</p>
+        )}
       </aside>
     </form>
     {trials.length > 0 ? <TrialSection trials={trials} country={restricted ? country : ''} /> : null}

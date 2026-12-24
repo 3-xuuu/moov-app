@@ -17,6 +17,14 @@ export const COURSES: readonly CourseKey[] = [
 
 export const courseByKeyOrId = (value: string) => COURSES.find((course) => course.key === value || course.courseId === value) ?? null;
 
+/**
+ * Trang mua của trung tâm, chọn sẵn đúng gói phụ huynh vừa thấy giá: `product` nếu biết gói, không thì gói rẻ nhất có `course` (`BuyScreen`). Không có
+ * hai cái đó thì trang mua chọn gói đầu danh sách, thường là Combo. Cookie nước của trang Moov không sang host của trung tâm nên nước đi theo link.
+ */
+export function buyHref(appBase: string, { course, product, country }: { course: string; product?: string; country?: string }): string {
+  return `${appBase}/buy?${new URLSearchParams({ course, ...(product ? { product } : {}), ...(country ? { country } : {}) })}`;
+}
+
 /** Địa chỉ trang khoá: ba khoá Future Education có tên ngắn, khoá khác dùng id. */
 export function courseHref(centerSlug: string, courseId: string, urlCountry = ''): string {
   const key = centerSlug === COURSE_CENTER_SLUG ? courseByKeyOrId(courseId)?.key : undefined;

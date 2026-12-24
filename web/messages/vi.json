@@ -7836,6 +7836,7 @@
       "allCourses": "Tất cả khoá học",
       "featured": "Khoá nên xem",
       "view": "Xem",
+      "buy": "Mua ngay",
       "age": "{min}–{max} tuổi",
       "ageFrom": "Từ {min} tuổi",
       "lessons": "{count} bài học",
@@ -8617,6 +8618,9 @@
     "empty": "Trung tâm chưa có khoá nào để bán.",
     "product": {
       "chooseTitle": "Chọn gói",
+      "courseGone": "Khoá bạn vừa chọn hiện không bán ở đây. Hãy chọn một gói khác bên dưới.",
+      "trialBelow": "Khoá bạn vừa chọn đang có học thử miễn phí, đăng ký ở cuối trang này.",
+      "pickFirst": "Chọn một gói để xem tổng tiền.",
       "months": "{months} tháng",
       "learnFor": "học trong {months} tháng",
       "combo": "Combo",

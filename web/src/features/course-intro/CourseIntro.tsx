@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type ReactNode } from 'react';
 import { BTN_ORANGE, FOCUS, FOCUS_LIGHT } from '@/features/student/ui/hub/styles';
+import { formatUsd } from '@/shared/price';
 import { planetImage, WORLD_MAP_THEME, type WorldInfo } from '@/shared/worlds';
 import type { CourseIntroData, IntroMode } from './types';
 
@@ -14,9 +15,11 @@ const MAX_PROJECT_CHIPS = 18;
 
 export type IntroAction = { label: string; href?: string; onClick?: () => void };
 
-export type IntroPrice = { priceVnd: number; listPriceVnd?: number | null; durationMonths: number; several: boolean };
+/** `usdCents` khác null là khách trả USD: hiện giá này thay cho VND (`shared/price.ts`). */
+export type IntroPrice = { priceVnd: number; usdCents?: number | null; listPriceVnd?: number | null; durationMonths: number; several: boolean };
 
 const money = (vnd: number, locale: string) => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(vnd);
+const priceText = (price: IntroPrice, locale: string) => (price.usdCents ? formatUsd(price.usdCents) : money(price.priceVnd, locale));
 
 function ActionButton({ action, className }: { action: IntroAction; className: string }) {
   const body = (
@@ -298,8 +301,8 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
                 <div>
                   {price ? (
                     <>
-                      {price.listPriceVnd && price.listPriceVnd > price.priceVnd ? <s className="block text-sm text-site-sky-text">{money(price.listPriceVnd, locale)}</s> : null}
-                      <p className="font-display text-4xl font-extrabold text-site-orange">{price.several ? tt('cta.from', { price: money(price.priceVnd, locale) }) : money(price.priceVnd, locale)}</p>
+                      {!price.usdCents && price.listPriceVnd && price.listPriceVnd > price.priceVnd ? <s className="block text-sm text-site-sky-text">{money(price.listPriceVnd, locale)}</s> : null}
+                      <p className="font-display text-4xl font-extrabold text-site-orange">{price.several ? tt('cta.from', { price: priceText(price, locale) }) : priceText(price, locale)}</p>
                       <p className="text-sm text-site-sky-text">{tt('cta.duration', { n: price.durationMonths })}</p>
                     </>
                   ) : (
