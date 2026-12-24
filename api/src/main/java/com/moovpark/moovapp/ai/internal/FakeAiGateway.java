@@ -76,6 +76,14 @@ class FakeAiGateway implements AiGateway {
      * Dev, test: câu trả lời giả đếm được từ đầu vào (để test thấy Buddy nhận gì). Câu hỏi chứa {@code fake-fail} thì lỗi AI, {@code fake-leak:} thì trả phần chữ sau đó (đường chặn lộ lời giải),
      * {@code fake-long} thì trả câu dài quá trần, {@code fake-empty} thì trả rỗng.
      */
+    /** Dev, test: điểm giả cố định (CONTENT 4, LANGUAGE 3 trên 5). */
+    @Override
+    public AiWritingGrade gradeWriting(UUID requestId, WritingInput input) {
+        return new AiWritingGrade("GRADED", null, List.of(
+                new WritingCriterion("CONTENT", 4, 5, "Đủ ý chính.", List.of()), new WritingCriterion("LANGUAGE", 3, 5, "Còn lỗi động từ.", List.of())),
+                7.0, 10.0, "A2", "HIGH", List.of(), List.of(), "Bài giả để thử.", List.of(), List.of());
+    }
+
     /** Chữ chứa "fake-fail" thì lỗi; đích là tiếng Anh thì {@code same_language}; còn lại là mẫu của hợp đồng. */
     @Override
     public LookupResult lookup(UUID requestId, LookupInput input) {

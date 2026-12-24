@@ -299,4 +299,29 @@ interface AiGateway {
      * @throws AiGatewayException AI lỗi, quá giờ, ngôn ngữ chưa hỗ trợ, hoặc phản hồi không phải audio
      */
     SpeechAudio synthesizeSpeech(UUID requestId, String text, String language, SpeechOptions options);
+
+    /**
+     * Một bài viết cần chấm ({@code POST /api/moov-app/writing/grade}). KHÔNG có tên, email hay mã học sinh.
+     *
+     * @param contentPoints ý đề bắt buộc (tối đa 6); @param visualFacts giáo viên tả tranh, null nếu đề không có hình; @param feedbackLanguage {@code vi} hoặc {@code en}
+     */
+    record WritingInput(String rubric, String taskType, String promptText, List<String> contentPoints, String visualFacts, String answerText, String feedbackLanguage) {
+    }
+
+    /** @param score null khi tiêu chí không đo được */
+    record WritingCriterion(String code, Integer score, int max, String reason, List<String> evidence) {
+    }
+
+    record WritingCorrection(String original, String suggestion, String explanation) {
+    }
+
+    /**
+     * @param status {@code GRADED} hoặc {@code NOT_RATEABLE}; @param total null khi có tiêu chí không đo được hoặc không chấm được; @param cefr cấp ước lượng, có thể null
+     */
+    record AiWritingGrade(String status, String notRateableReason, List<WritingCriterion> criteria, Double total, Double totalMax, String cefr, String confidence, List<String> flags,
+                        List<WritingCorrection> corrections, String summary, List<String> strengths, List<String> nextSteps) {
+    }
+
+    /** Chấm một bài viết. Ném {@link AiGatewayException} khi AI lỗi hay trả sai khuôn. */
+    AiWritingGrade gradeWriting(UUID requestId, WritingInput input);
 }

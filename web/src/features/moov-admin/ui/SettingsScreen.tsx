@@ -183,6 +183,7 @@ export function SettingsScreen() {
                   'ai.stage_speech_enabled',
                   'ai.stage_translate_enabled',
                   'ai.lookup_enabled',
+                  'ai.writing_grade_enabled',
                 )}
                 // Chỉ gửi công tắc admin vừa đổi (so với giá trị đang lưu): lưu một công tắc không ghi đè công tắc tổng mà admin khác vừa tắt để cắt chi phí AI, và
                 // nhật ký không có thêm dòng "đổi" giữa hai giá trị giống nhau.
@@ -199,6 +200,7 @@ export function SettingsScreen() {
                       ['ai.stage_speech_enabled', form.get('stageSpeech') === 'true'],
                       ['ai.stage_translate_enabled', form.get('stageTranslate') === 'true'],
                       ['ai.lookup_enabled', form.get('lookup') === 'true'],
+                      ['ai.writing_grade_enabled', form.get('writingGrade') === 'true'],
                     ] satisfies Array<[string, boolean]>
                   ).filter(([key, next]) => next !== (value(key) === true))
                 }
@@ -216,6 +218,7 @@ export function SettingsScreen() {
                     'ai.stage_speech_enabled',
                     'ai.stage_translate_enabled',
                     'ai.lookup_enabled',
+                    'ai.writing_grade_enabled',
                   )}
                   className="grid gap-4 sm:grid-cols-2"
                 >
@@ -229,6 +232,7 @@ export function SettingsScreen() {
                   <SwitchSelect name="stageSpeech" label={t('aiSwitches.stageSpeech')} hint={t('aiSwitches.stageSpeechHint')} defaultValue={value('ai.stage_speech_enabled') === true} />
                   <SwitchSelect name="stageTranslate" label={t('aiSwitches.stageTranslate')} hint={t('aiSwitches.stageTranslateHint')} defaultValue={value('ai.stage_translate_enabled') === true} />
                   <SwitchSelect name="lookup" label={t('aiSwitches.lookup')} hint={t('aiSwitches.lookupHint')} defaultValue={value('ai.lookup_enabled') === true} />
+                  <SwitchSelect name="writingGrade" label={t('aiSwitches.writingGrade')} hint={t('aiSwitches.writingGradeHint')} defaultValue={value('ai.writing_grade_enabled') === true} />
                 </div>
               </SettingForm>
             </SettingsRow>

@@ -3,6 +3,7 @@ package com.moovpark.moovapp.learning.internal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.learning.ExamWritings;
 import com.moovpark.moovapp.learning.StudentCards;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -19,6 +20,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -28,7 +30,7 @@ import java.util.UUID;
  * Điểm tổng của đề tính lúc đọc ({@link ExamScoring}), nên chấm xong là kết quả của học sinh đổi theo.
  */
 @Service
-class ExamGradingService {
+class ExamGradingService implements ExamWritings {
 
     /** @param status {@code PENDING} chưa chấm, {@code GRADED} đã chấm; @param prompt đề bài (đã bỏ đáp án, URL media ký); @param student biệt danh, null nếu em chưa đặt */
     record WritingItem(UUID attemptId, UUID activityId, UUID lessonId, String lessonTitle, String section, String student, Instant submittedAt, String scoreScale, JsonNode prompt,
@@ -121,6 +123,17 @@ class ExamGradingService {
         Row graded = jdbc.sql(SELECT + FROM + " AND a.id = :attempt AND CAST(e ->> 'id' AS uuid) = :activity")
                 .param("center", centerId).param("status", "ALL").param("attempt", attemptId).param("activity", activityId).query(this::row).single();
         return items(centerId, List.of(graded)).get(0);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Writing> find(UUID centerId, UUID attemptId, UUID activityId) {
+        return jdbc.sql(SELECT + FROM + " AND a.id = :attempt AND CAST(e ->> 'id' AS uuid) = :activity")
+                .param("center", centerId).param("status", "ALL").param("attempt", attemptId).param("activity", activityId).query(this::row).optional()
+                .map(row -> {
+                    WritingItem item = items(centerId, List.of(row)).get(0);
+                    return new Writing(row.studentId(), item.prompt(), item.text());
+                });
     }
 
     static boolean validScore(String scale, double score) {

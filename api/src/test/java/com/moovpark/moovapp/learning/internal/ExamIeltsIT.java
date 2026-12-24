@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * Đề IELTS (B25): bài đọc kèm câu con (PASSAGE), đề làm từng phần với đồng hồ riêng, quy đổi điểm thô sang band, và giáo viên chấm bài viết.
  */
-@SpringBootTest
+@SpringBootTest(properties = "moovapp.ai.mode=fake")
 @AutoConfigureMockMvc
 class ExamIeltsIT {
 
@@ -227,6 +227,46 @@ class ExamIeltsIT {
     }
 
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
+
+    /** AI chấm nháp: tắt mặc định, chỉ giáo viên trung tâm đó, tôn trọng phụ huynh, và KHÔNG thành điểm chính thức. */
+    @Test
+    void theAiDraftIsOffByDefaultTeacherOnlyAndNeverBecomesTheOfficialGrade() throws Exception {
+        configure();
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key IN ('ai.enabled', 'ai.writing_grade_enabled')");
+        UUID attempt = UUID.fromString(body(start().andExpect(status().isOk())).get("attemptId").asText());
+        mvc.perform(next(attempt)).andExpect(status().isOk());
+        mvc.perform(next(attempt)).andExpect(status().isOk());
+        save(attempt, writing, "{\"text\":\"My city is lovely and big.\"}").andExpect(status().isNoContent());
+        mvc.perform(submit(attempt)).andExpect(status().isOk());
+
+        Map<String, Object> email = Map.of("rubric", "CAMBRIDGE_A2_KEY", "taskType", "EMAIL", "feedbackLanguage", "vi");
+        mvc.perform(MockMvcRequestBuilders.get("/api/admin/ai/exam-writings/status").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false));
+        draft("a", ownerA, attempt, null).andExpect(status().isOk()).andExpect(jsonPath("$.draft").doesNotExist());
+        draft("a", ownerA, attempt, email).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("WRITING_DRAFT_OFF"));
+        try {
+            jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key IN ('ai.enabled', 'ai.writing_grade_enabled')");
+            draft("a", ownerA, attempt, Map.of("rubric", "IELTS_ACADEMIC", "taskType", "IELTS_TASK_1")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("WRITING_DRAFT_INVALID"));
+            draft("a", ownerA, attempt, Map.of("rubric", "CAMBRIDGE_A2_KEY", "taskType", "PICTURE_STORY")).andExpect(status().isBadRequest());
+            draft("b", ownerB, attempt, email).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("WRITING_NOT_FOUND"));
+
+            jdbc.update("INSERT INTO student_parent_settings (student_id, ai_enabled) VALUES (?, false) ON CONFLICT (student_id) DO UPDATE SET ai_enabled = false", anna.studentId());
+            draft("a", ownerA, attempt, email).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("WRITING_DRAFT_NOT_ALLOWED"));
+            jdbc.update("UPDATE student_parent_settings SET ai_enabled = true WHERE student_id = ?", anna.studentId());
+
+            draft("a", ownerA, attempt, email).andExpect(status().isOk()).andExpect(jsonPath("$.draft.grade.status").value("GRADED")).andExpect(jsonPath("$.draft.grade.total").value(7.0));
+            draft("a", ownerA, attempt, null).andExpect(jsonPath("$.draft.rubric").value("CAMBRIDGE_A2_KEY")).andExpect(jsonPath("$.draft.grade.criteria[0].code").value("CONTENT"));
+            draft("b", ownerB, attempt, null).andExpect(jsonPath("$.draft").doesNotExist());
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM exam_writing_grades", Long.class)).isZero();
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key IN ('ai.enabled', 'ai.writing_grade_enabled')");
+        }
+    }
+
+    private ResultActions draft(String suffix, Cookie teacher, UUID attempt, Map<String, Object> body) throws Exception {
+        String url = "/api/admin/ai/exam-writings/" + attempt + "/" + writing + "/draft";
+        MockHttpServletRequestBuilder request = body == null ? MockMvcRequestBuilders.get(url) : post(url).header("Origin", ORIGIN).contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
+        return mvc.perform(request.header("X-Forwarded-Host", host(suffix)).cookie(teacher));
+    }
 
     private static String host(String suffix) {
         return "center-" + suffix + ".app.moovpark.com";

@@ -49,6 +49,9 @@ class HttpAiGateway implements AiGateway {
     private static final java.util.Set<String> LOOKUP_POS = java.util.Set.of("noun", "verb", "adjective", "adverb", "pronoun", "preposition", "conjunction", "interjection", "determiner", "numeral",
             "particle", "classifier", "phrase");
     private static final java.util.Set<String> LOOKUP_PHONETICS = java.util.Set.of("ipa", "pinyin", "kana", "romaji", "romanization");
+    /** Chấm viết: ai-service tự dừng sau 40 giây (hợp đồng 23/12). */
+    private static final java.time.Duration WRITING_READ_TIMEOUT = java.time.Duration.ofSeconds(45);
+    private static final String WRITING_GRADE_PATH = "/api/moov-app/writing/grade";
     private static final String PARENT_PULSE_PATH = "/api/moov-app/parent-pulse";
     /** Trần độ dài câu trả lời Buddy (ký tự): phản hồi là dữ liệu không tin cậy. Cắt ở đây là lớp thứ nhất, {@link BuddyService} cắt lớp thứ hai. */
     private static final int MAX_BUDDY_ANSWER = 1_500;
@@ -77,6 +80,7 @@ class HttpAiGateway implements AiGateway {
     private final RestClient slowClient;
     private final RestClient speechClient;
     private final RestClient lookupClient;
+    private final RestClient writingClient;
     private final int rootId;
     private final int partnerId;
 
@@ -100,6 +104,8 @@ class HttpAiGateway implements AiGateway {
         this.speechClient = builder.clone().requestFactory(OutboundHttp.requestFactory(TTS_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.lookupClient = builder.clone().requestFactory(OutboundHttp.requestFactory(LOOKUP_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
+        this.writingClient = builder.clone().requestFactory(OutboundHttp.requestFactory(WRITING_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.rootId = properties.rootId();
         this.partnerId = properties.partnerId();
@@ -543,6 +549,73 @@ class HttpAiGateway implements AiGateway {
         } catch (org.springframework.util.InvalidMimeTypeException e) {
             return MediaType.APPLICATION_OCTET_STREAM;
         }
+    }
+
+    @Override
+    public AiWritingGrade gradeWriting(UUID requestId, WritingInput input) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("rubric", input.rubric());
+        body.put("task_type", input.taskType());
+        body.put("mode", "EXAM");
+        body.put("prompt_text", input.promptText());
+        body.put("content_points", input.contentPoints());
+        if (input.visualFacts() != null) {
+            body.put("visual_facts", input.visualFacts());
+        }
+        body.put("answer_text", input.answerText());
+        body.put("content_language", "en");
+        body.put("feedback_language", input.feedbackLanguage());
+        return writingGrade(post(writingClient, WRITING_GRADE_PATH, requestId, body));
+    }
+
+    /** Phản hồi là dữ liệu không tin cậy: chỉ nhận trạng thái, cờ, độ chắc trong danh sách đã biết; cắt độ dài và số phần tử. */
+    static AiWritingGrade writingGrade(JsonNode response) {
+        String status = response.path("status").asText("");
+        if (!status.equals("GRADED") && !status.equals("NOT_RATEABLE")) {
+            throw new AiGatewayException("BAD_RESPONSE", "Kết quả chấm viết thiếu status");
+        }
+        boolean graded = status.equals("GRADED");
+        List<WritingCriterion> criteria = new ArrayList<>();
+        for (JsonNode item : limited(response.path("criteria"), 8)) {
+            String code = item.path("code").asText("");
+            int max = item.path("max").asInt(0);
+            if (!code.matches("[A-Z_]{1,40}") || max < 1 || max > 9) {
+                throw new AiGatewayException("BAD_RESPONSE", "Tiêu chí chấm viết sai khuôn");
+            }
+            JsonNode score = item.path("score");
+            List<String> evidence = new ArrayList<>();
+            for (JsonNode quote : limited(item.path("evidence"), 3)) {
+                evidence.add(clip(quote.path("quote"), 200));
+            }
+            criteria.add(new WritingCriterion(code, score.isNumber() ? Math.max(0, Math.min(max, score.asInt())) : null, max, clip(item.path("reason"), 300), evidence));
+        }
+        if (graded && criteria.isEmpty()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Kết quả chấm viết không có tiêu chí");
+        }
+        JsonNode total = response.path("total");
+        Double score = graded && total.path("score").isNumber() ? total.path("score").asDouble() : null;
+        Double max = graded && total.path("max").isNumber() ? total.path("max").asDouble() : null;
+        if (score == null || max == null || max <= 0 || score < 0 || score > max) {
+            score = null;
+            max = null;
+        }
+        List<WritingCorrection> corrections = new ArrayList<>();
+        for (JsonNode item : limited(response.path("corrections"), 20)) {
+            corrections.add(new WritingCorrection(clip(item.path("original"), 200), clip(item.path("suggestion"), 200), clip(item.path("explanation"), 300)));
+        }
+        List<String> flags = new ArrayList<>();
+        for (JsonNode flag : limited(response.path("flags"), 10)) {
+            if (flag.asText("").matches("[A-Z_]{1,40}")) {
+                flags.add(flag.asText());
+            }
+        }
+        String reason = response.path("not_rateable_reason").asText("");
+        String cefr = response.path("cefr").path("level").asText("");
+        String confidence = response.path("confidence").asText("");
+        JsonNode feedback = response.path("feedback");
+        return new AiWritingGrade(status, !graded && reason.matches("[A-Z_]{1,40}") ? reason : null, criteria, score, max, cefr.matches("[ABC][12]") ? cefr : null,
+                confidence.matches("HIGH|MEDIUM|LOW") ? confidence : "LOW", flags, corrections, clip(feedback.path("summary"), 400),
+                pulseItems(feedback.path("strengths"), 3), pulseItems(feedback.path("next_steps"), 3));
     }
 
     @Override

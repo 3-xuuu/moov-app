@@ -164,6 +164,8 @@ class AiPipeline {
             case "CODE_DEBUG" -> "ai.code_debug_enabled";
             case "BUDDY" -> "ai.buddy_enabled";
             case "LOOKUP" -> "ai.lookup_enabled";
+            // Giáo viên bấm, không trừ Kim cương: {@link WritingDraftService} không đi qua run().
+            case "WRITING_GRADE" -> "ai.writing_grade_enabled";
             // K9: proxy cho Sân khấu Khối và Xưởng App ({@link StageAiService}): không đi qua run() (không trừ credit, không ghi ai_requests) nhưng cùng công tắc tổng và cổng.
             case "STAGE_SPEECH" -> "ai.stage_speech_enabled";
             case "STAGE_TRANSLATE" -> "ai.stage_translate_enabled";
