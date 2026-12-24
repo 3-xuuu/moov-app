@@ -103,12 +103,14 @@ class StudioJobProcessor {
             AiGateway.GeneratedActivity activity = null;
             String error = null;
             String detail = null;
+            FailureHelp help = FailureHelp.NONE;
             try {
                 // Sau mỗi bài đã ghi kết quả + gia hạn khoá; lời gọi AI không giữ transaction.
-                activity = gateway.generateActivity(UUID.randomUUID(), input(params, item.path("type").asText(), job.source(), item.path("index").asInt(), result.path("items")));
+                activity = gateway.generateActivity(UUID.randomUUID(), input(params, item, job.source(), result.path("items")));
             } catch (AiGatewayException e) {
                 error = e.code();
                 detail = e.detail();
+                help = e.help();
             } catch (RuntimeException e) {
                 // Lỗi bất ngờ ở MỘT bài không được làm mất các bài đã xong (và đã trả tiền): đánh dấu bài này hỏng, job vẫn đi tiếp.
                 log.warn("Job AI {} bài {} lỗi: {}", job.id(), item.path("index").asInt(), e.getClass().getSimpleName());
@@ -120,18 +122,18 @@ class StudioJobProcessor {
                     error = "INVALID_OUTPUT";
                 } else {
                     ObjectNode saved = savedDraft(json, activity, content.get());
-                    item.put("status", "DONE").remove("errorCode");
-                    item.remove("errorDetail");
+                    StudioJobStore.clearFailure(item);
+                    item.put("status", "DONE");
                     item.set("activity", saved);
                     done++;
                 }
             }
             if (error != null) {
-                item.put("status", "FAILED").put("errorCode", error);
+                StudioJobStore.recordFailure(item, error, help);
                 setDetail(item, detail);
                 logRejected(log, job.id(), item, detail);
                 lastCode = error;
-                permanent &= StudioJobStore.PERMANENT.contains(error);
+                permanent &= StudioJobStore.permanent(error, help.reason());
             }
             store.save(job, result);
         }
@@ -203,9 +205,12 @@ class StudioJobProcessor {
      * Mỗi bài là MỘT lần gọi độc lập: nếu cùng gửi cả nguồn, mọi bài đều chọn đúng phần nổi bật nhất của tài liệu. Nên bài thứ i của n nhận ĐOẠN thứ i của nguồn (chia theo
      * ranh giới dòng), và {@code instructions} thêm tiêu đề các bài đã có để AI chọn chủ đề khác.
      */
-    private AiGateway.ActivityDraftInput input(JsonNode p, String type, String source, int index, JsonNode items) {
+    private AiGateway.ActivityDraftInput input(JsonNode p, JsonNode item, String source, JsonNode items) {
         int total = items.size();
-        String part = segment(source, index, total);
+        int index = item.path("index").asInt();
+        // Soạn lại bài lỗi: giáo viên có thể bỏ tài liệu hay chọn chủ đề khác cho RIÊNG bài này.
+        String part = item.path("dropSource").asBoolean(false) ? null : segment(source, index, total);
+        String topic = item.path("topic").isTextual() ? item.path("topic").asText() : text(p, "topic");
         List<String> used = new ArrayList<>();
         for (JsonNode other : items) {
             if ("DONE".equals(other.path("status").asText()) && other.path("activity").path("title").isTextual()) {
@@ -213,9 +218,9 @@ class StudioJobProcessor {
             }
         }
         String instructions = instructions(text(p, "instructions"), part != null && !part.equals(source) ? index + 1 : 0, total, used);
-        return new AiGateway.ActivityDraftInput(type, p.path("lessonKind").asText("STANDARD"), text(p, "subject"), text(p, "level"),
+        return new AiGateway.ActivityDraftInput(item.path("type").asText(), p.path("lessonKind").asText("STANDARD"), text(p, "subject"), text(p, "level"),
                 p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
-                text(p, "topic"), text(p, "objective"), part, instructions, p.path("points").isInt() ? p.path("points").asInt() : null, text(p, "section"));
+                topic, text(p, "objective"), part, instructions, p.path("points").isInt() ? p.path("points").asInt() : null, text(p, "section"));
     }
 
     /**

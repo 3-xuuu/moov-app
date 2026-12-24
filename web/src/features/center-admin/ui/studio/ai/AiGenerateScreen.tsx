@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
+import { FailureActions, NoRetryNote, OFF_TOPIC, useFailureText } from './FailureActions';
 import { GenerateWait } from './GenerateWait';
 import { RetryTypeSelect, TYPE_ERRORS, useRetryTypes } from './RetryType';
 import { TextField } from '@/shared/ui/TextField';
@@ -72,6 +73,8 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   useShellCrumb(tree.data?.title);
   const retry = useRetryJob(jobId);
   const retryTypes = useRetryTypes(jobId);
+  const failureText = useFailureText();
+  const topicField = useRef<HTMLInputElement>(null);
 
   // Khoá theo cả mã job: bấm Back về job cũ thì không dính tiêu đề đã sửa của job mới.
   const titleKey = (index: number) => `${jobId ?? ''}:${index}`;
@@ -181,8 +184,17 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   }
 
   const failure = job.data?.status === 'FAILED' ? (job.data.errorCode ?? 'FAILED') : null;
-  const jobErrorText = (code: string) => (t.has(`jobError.${code}`) ? t(`jobError.${code}`) : t('jobError.FAILED'));
-  const retryable = (job.data?.failed ?? []).filter((failed) => failed.retryable);
+  const retryable = (job.data?.failed ?? []).filter((failed) => failed.retryable && failed.errorReason !== OFF_TOPIC);
+  // Cả job hỏng thì không soạn lại được từng bài: chủ đề gợi ý điền vào ô chủ đề để giáo viên tạo lượt mới.
+  const failureTopics = failure && job.data?.lessonId === lessonId ? [...new Set(job.data.failed.flatMap((failed) => failed.suggestedTopics ?? []))].slice(0, 4) : [];
+  // Có nút chủ đề thì câu báo phải nói về đúng chuyện chủ đề, dù bài hỏng đầu tiên có lý do khác.
+  const failureReason = failureTopics.length > 0 ? OFF_TOPIC : job.data?.failed.find((failed) => failed.errorCode === failure && failed.errorReason)?.errorReason;
+
+  function fillTopic(value: string) {
+    setTopic(value);
+    // Trên điện thoại ô chủ đề nằm khuất phía trên: đưa focus về đó để giáo viên thấy chữ đã điền.
+    topicField.current?.focus();
+  }
 
   return (
     <div>
@@ -298,7 +310,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
             ) : (
               <p className="mt-1 text-sm text-muted">{t('request.addTo', { lesson: lesson?.title ?? '' })}</p>
             )}
-            <TextField className="mt-3" label={t('request.topic')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
+            <TextField ref={topicField} className="mt-3" label={t('request.topic')} maxLength={300} value={topic} onChange={(e) => setTopic(e.target.value)} disabled={running} />
             <label htmlFor="ai-instructions" className="mb-2 mt-4 block text-sm font-medium">
               {t('request.instructions')}
             </label>
@@ -393,9 +405,19 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
           {failure ? (
             <div className="mt-3">
               <Notice tone="error">
-                {jobErrorText(failure)}
-                {TYPE_ERRORS.includes(failure) ? <span className="mt-1 block">{t('review.tryOtherType')}</span> : null}
+                {failureText(failure, failureReason)}
+                {!failureReason && TYPE_ERRORS.includes(failure) ? <span className="mt-1 block">{t('review.tryOtherType')}</span> : null}
               </Notice>
+              {failureTopics.length > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {failureTopics.map((value) => (
+                    <Button key={value} className="!h-auto min-h-10 max-w-full py-1.5 text-left" disabled={running} onClick={() => fillTopic(value)}>
+                      {t('failureHelp.fillTopic', { topic: value })}
+                    </Button>
+                  ))}
+                  {!file && !url.trim() && !text.trim() ? <p className="basis-full text-xs text-muted">{t('failureHelp.sourceMissing')}</p> : null}
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -412,9 +434,10 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                         <li key={failed.index} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-4 py-2.5">
                           <span className="min-w-0 flex-1 basis-48">
                             <span className="block text-sm font-medium">{name}</span>
-                            <span className="mt-0.5 block text-xs text-negative">{jobErrorText(failed.errorCode)}</span>
+                            <span className="mt-0.5 block text-xs text-negative">{failureText(failed.errorCode, failed.errorReason)}</span>
+                            <NoRetryNote item={failed} />
                           </span>
-                          {failed.retryable ? (
+                          {failed.retryable && failed.errorReason !== OFF_TOPIC ? (
                             <span className="flex max-w-full flex-wrap items-center justify-end gap-2">
                               <RetryTypeSelect item={failed} name={name} value={retryTypes.typeOf(failed)} disabled={busy} onChange={(type) => retryTypes.pick(failed.index, type)} />
                               <Button variant="ghost" aria-label={t('review.retryItem', { name })} disabled={busy} onClick={() => retry.mutate({ items: [failed.index], types: retryTypes.changes([failed]) })}>
@@ -422,6 +445,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                               </Button>
                             </span>
                           ) : null}
+                          <FailureActions item={failed} name={name} disabled={busy} onRetry={retry.mutate} />
                         </li>
                       );
                     })}

@@ -10,6 +10,7 @@ import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
+import { FailureActions, NoRetryNote, OFF_TOPIC, useFailureText } from './FailureActions';
 import { cancelAiJob, useApplyCourse, useCancelJob, useRetryJob, type CourseJob, type JobItem } from './aiCourse';
 import { RetryTypeSelect, TYPE_ERRORS, useRetryTypes } from './RetryType';
 import { clock, Spinner, useElapsed, useEtaSeconds } from './aiWait';
@@ -24,7 +25,7 @@ const TONE = { PENDING: 'neutral', DONE: 'positive', KEPT: 'accent', FAILED: 'ne
 export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job: CourseJob; onRestart?: () => void; restartLabel?: string; /** Nơi mở kết quả đã áp dụng; mặc định là khoá của job (job dịch ghi vào chính khoá gốc nên màn dịch đưa tới bản dịch). */ openHref?: string }) {
   const t = useTranslations('centerAdmin.aiCourse.job');
   const tType = useTranslations('centerAdmin.activityType');
-  const tJob = useTranslations('centerAdmin.aiGenerate.jobError');
+  const failureText = useFailureText();
   const tLeave = useTranslations('centerAdmin.aiLeave');
   const errorText = useErrorMessage();
   const router = useRouter();
@@ -33,12 +34,17 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
   const retry = useRetryJob(job.id);
   const canRetry = job.status === 'DONE' && !job.courseId;
   const retryTypes = useRetryTypes(job.id);
-  const retryable = canRetry ? job.items.filter((item) => item.retryable) : [];
+  // "Soạn lại mọi bài lỗi" bỏ qua bài phải đổi chủ đề hay bỏ tài liệu: chúng có nút riêng.
+  const retryable = canRetry ? job.items.filter((item) => item.retryable && item.errorReason !== OFF_TOPIC) : [];
   // Đề AI tạo mở thẳng ở màn soạn đề; các loại khác mở khoá (hay nơi `openHref` chỉ).
   const examHref = (courseId: string, lessonId: string | null | undefined) => (lessonId ? `/admin/courses/${courseId}/exams/${lessonId}` : `/admin/courses/${courseId}`);
   const running = job.status === 'PENDING' || job.status === 'RUNNING';
   const kept = job.items.filter((item) => item.status === 'KEPT').length;
   const failure = job.status === 'FAILED' ? (job.errorCode ?? 'FAILED') : null;
+  // Lý do riêng chỉ cho job soạn bài của dàn bài: câu chỉ cách đổi dạng, đổi chủ đề, mà đề thi và dịch khoá không có các bước đó.
+  const guided = kind === 'COURSE' || kind === 'APPEND';
+  const reasonOf = (item: JobItem | undefined) => (guided ? item?.errorReason : null);
+  const failureReason = reasonOf(job.items.find((item) => item.errorCode === failure && item.errorReason));
   const stop = useCancelJob(job.id);
   const seconds = useElapsed(job.createdAt, running);
   // Ước tính chỉ tính mục tốn thời gian AI: mục giữ nguyên (KEPT) api đánh dấu ngay, không gọi AI.
@@ -62,10 +68,11 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
       <span className="min-w-0 flex-1 basis-48">
         <span className="block break-words text-sm">{item.title}</span>
         <span className="block text-xs text-muted">{tType.has(item.type) ? tType(item.type) : item.type}</span>
-        {item.errorCode ? <span className="mt-0.5 block text-xs text-negative">{tJob.has(item.errorCode) ? tJob(item.errorCode) : tJob('FAILED')}</span> : null}
+        {item.errorCode ? <span className="mt-0.5 block text-xs text-negative">{failureText(item.errorCode, reasonOf(item))}</span> : null}
+        {canRetry && guided && item.errorCode ? <NoRetryNote item={item} /> : null}
       </span>
       <span className="flex max-w-full flex-wrap items-center justify-end gap-2">
-        {canRetry && item.retryable ? (
+        {canRetry && item.retryable && item.errorReason !== OFF_TOPIC ? (
           <>
             <RetryTypeSelect item={item} name={item.title} value={retryTypes.typeOf(item)} disabled={retry.isPending || apply.isPending} onChange={(type) => retryTypes.pick(item.index, type)} />
             <Button variant="ghost" aria-label={t('retryItem', { title: item.title })} disabled={retry.isPending || apply.isPending} onClick={() => retry.mutate({ items: [item.index], types: retryTypes.changes([item]) })}>
@@ -76,6 +83,7 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
         {running && item.index === firstPending ? <Spinner size="sm" /> : null}
         <StatusPill tone={TONE[item.status]}>{t(item.status === 'DONE' ? `item.DONE.${kind}` : `item.${item.status}`)}</StatusPill>
       </span>
+      {canRetry ? <FailureActions item={item} name={item.title} disabled={retry.isPending || apply.isPending} onRetry={retry.mutate} /> : null}
     </li>
   );
 
@@ -107,9 +115,9 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
 
       {failure ? (
         <Notice tone="error">
-          {tJob.has(failure) ? tJob(failure) : tJob('FAILED')}
+          {failureText(failure, failureReason)}
           {/* Mọi bài đều hỏng thì api không cho soạn lại từng bài: chỉ còn cách lập lại dàn bài với dạng khác. */}
-          {(kind === 'COURSE' || kind === 'APPEND') && TYPE_ERRORS.includes(failure) ? <span className="mt-1 block">{t('tryOtherType')}</span> : null}
+          {guided && !failureReason && TYPE_ERRORS.includes(failure) ? <span className="mt-1 block">{t('tryOtherType')}</span> : null}
         </Notice>
       ) : null}
       <SourceCutNotice cuts={job.sourceCut} />

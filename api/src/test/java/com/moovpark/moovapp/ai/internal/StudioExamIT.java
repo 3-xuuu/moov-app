@@ -56,6 +56,7 @@ class StudioExamIT {
     @Autowired PasswordEncoder encoder;
     @Autowired StudioJobProcessor processor;
     @Autowired StudioJobService jobs;
+    @Autowired AiMaintenance maintenance;
     @MockitoSpyBean AiGateway gateway;
     final ObjectMapper json = new ObjectMapper();
 
@@ -362,6 +363,38 @@ class StudioExamIT {
         }
         assertThat(total).isLessThanOrEqualTo(5);
         postAs(ownerA, "a", "/api/admin/courses/" + course + "/publish", Map.of()).andExpect(status().isOk());
+    }
+
+    /** {@code failures} lời gọi đầu hỏng với lỗi đã cho, các lời gọi sau chạy thật; trả bộ đếm số lời gọi. */
+    private AtomicInteger failFirstCalls(int failures, AiGatewayException error) {
+        AtomicInteger calls = new AtomicInteger();
+        doAnswer(invocation -> {
+            if (calls.incrementAndGet() <= failures) {
+                throw error;
+            }
+            return invocation.callRealMethod();
+        }).when(gateway).generateActivity(any(), any());
+        return calls;
+    }
+
+    @Test
+    void threeQuestionsTheAiCannotWriteInTheirTypeDoNotStopTheOtherQuestions() throws Exception {
+        AtomicInteger calls = failFirstCalls(3, new AiGatewayException("ACTIVITY_GENERATION_INVALID", "hỏng", null, new FailureHelp("TYPE_FAILED", List.of(), List.of())));
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/exam", examRequest()).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(7)).andExpect(jsonPath("$.failed").value(3));
+        assertThat(calls.get()).isEqualTo(10);
+    }
+
+    @Test
+    void suggestedTopicsOfAnExamJobAreErasedAfterADayToo() throws Exception {
+        failFirstCalls(1, new AiGatewayException("SOURCE_NO_CONTENT", "hỏng", null, new FailureHelp("TOPIC_NOT_IN_SOURCE", List.of(), List.of("Phép nhân"))));
+        postAs(ownerA, "a", "/api/admin/ai/exam", examRequest()).andExpect(status().isAccepted());
+        processor.runOnce();
+        assertThat(jdbc.queryForObject("SELECT result::text FROM ai_studio_jobs", String.class)).contains("Phép nhân");
+        jdbc.update("UPDATE ai_studio_jobs SET finished_at = now() - interval '25 hours'");
+        maintenance.runOnce();
+        assertThat(jdbc.queryForObject("SELECT result::text FROM ai_studio_jobs", String.class)).doesNotContain("Phép nhân").contains("TOPIC_NOT_IN_SOURCE");
     }
 
     @Test

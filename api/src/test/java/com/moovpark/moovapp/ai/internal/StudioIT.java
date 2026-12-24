@@ -277,6 +277,82 @@ class StudioIT {
         verify(gateway, times(3)).generateActivity(any(), any());
     }
 
+    private static AiGatewayException refused(String code, String reason, List<String> types, List<String> topics) {
+        return new AiGatewayException(code, "hỏng", null, new FailureHelp(reason, types, topics));
+    }
+
+    @Test
+    void aTopicTheSourceDoesNotCoverIsOnlyWrittenAgainWithASuggestedTopicOrWithoutTheSource() throws Exception {
+        AiGatewayException missing = refused("SOURCE_NO_CONTENT", "TOPIC_NOT_IN_SOURCE", List.of(), List.of("Phép nhân", "Đo độ dài"));
+        doCallRealMethod().doThrow(missing).doThrow(missing).doCallRealMethod().when(gateway).generateActivity(any(), any());
+        Map<String, Object> request = request(List.of("MCQ", "MCQ", "MCQ"), "Cats like milk.");
+        request.put("topic", "Cats");
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.failed[0].errorReason").value("TOPIC_NOT_IN_SOURCE"))
+                .andExpect(jsonPath("$.failed[0].suggestedTopics").value(org.hamcrest.Matchers.contains("Phép nhân", "Đo độ dài")))
+                .andExpect(jsonPath("$.failed[0].retryTypes").isEmpty()).andExpect(jsonPath("$.failed[0].retryable").value(true));
+        String path = "/api/admin/ai/jobs/" + job + "/retry";
+        // Gọi lại y nguyên chắc chắn hỏng nên không nhận; chủ đề tự bịa cũng không.
+        staff(post(path), ownerA, "a", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RETRY_NOT_AVAILABLE"));
+        staff(post(path), ownerA, "a", Map.of("topics", Map.of("1", "Chủ đề khác"))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        staff(post(path), ownerB, "b", Map.of("dropSource", List.of(1))).andExpect(status().isNotFound());
+        verify(gateway, times(3)).generateActivity(any(), any());
+
+        org.mockito.Mockito.clearInvocations(gateway);
+        staff(post(path), ownerA, "a", Map.of("topics", Map.of("1", "Đo độ dài"), "dropSource", List.of(2))).andExpect(status().isAccepted());
+        processor.runOnce();
+        verify(gateway).generateActivity(any(), org.mockito.ArgumentMatchers.argThat(input -> "Đo độ dài".equals(input.topic()) && input.sourceText() != null));
+        verify(gateway).generateActivity(any(), org.mockito.ArgumentMatchers.argThat(input -> "Cats".equals(input.topic()) && input.sourceText() == null));
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.drafts.length()").value(3)).andExpect(jsonPath("$.failed.length()").value(0));
+    }
+
+    @Test
+    void aTypeThatKeepsFailingEndsTheJobAtOnceAndAHopelessReasonHasNoRetry() throws Exception {
+        org.mockito.Mockito.doThrow(refused("ACTIVITY_GENERATION_INVALID", "TYPE_FAILED", List.of("MCQ", "PASSAGE"), List.of())).when(gateway).generateActivity(any(), any());
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MATCH"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.status").value("FAILED")).andExpect(jsonPath("$.failed[0].errorReason").value("TYPE_FAILED"));
+        verify(gateway, times(1)).generateActivity(any(), any());
+
+        // Một bài xong, một bài hỏng vì tài liệu trống: không mời soạn lại.
+        org.mockito.Mockito.reset(gateway);
+        doCallRealMethod().doThrow(refused("SOURCE_NO_CONTENT", "SOURCE_EMPTY", List.of(), List.of())).when(gateway).generateActivity(any(), any());
+        UUID empty = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ", "MATCH"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        staff(get("/api/admin/ai/jobs/" + empty), ownerA, "a", null).andExpect(jsonPath("$.failed[0].errorReason").value("SOURCE_EMPTY"))
+                .andExpect(jsonPath("$.failed[0].retryable").value(false));
+        staff(post("/api/admin/ai/jobs/" + empty + "/retry"), ownerA, "a", Map.of()).andExpect(status().isConflict());
+    }
+
+    @Test
+    void aChosenTopicIsErasedAfterADayLikeTheSuggestionsItCameFrom() throws Exception {
+        doCallRealMethod().doThrow(refused("SOURCE_NO_CONTENT", "TOPIC_NOT_IN_SOURCE", List.of(), List.of("Phép nhân"))).doThrow(new AiGatewayException("UPSTREAM_ERROR", "hỏng"))
+                .when(gateway).generateActivity(any(), any());
+        Map<String, Object> request = request(List.of("MCQ", "MATCH"), "Cats like milk.");
+        request.put("topic", "Cats");
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        staff(post("/api/admin/ai/jobs/" + job + "/retry"), ownerA, "a", Map.of("topics", Map.of("1", "Phép nhân"))).andExpect(status().isAccepted());
+        processor.runOnce();
+        assertThat(jdbc.queryForObject("SELECT result::text FROM ai_studio_jobs", String.class)).contains("Phép nhân");
+        jdbc.update("UPDATE ai_studio_jobs SET finished_at = now() - interval '25 hours'");
+        maintenance.runOnce();
+        assertThat(jdbc.queryForObject("SELECT result::text FROM ai_studio_jobs", String.class)).doesNotContain("Phép nhân").contains("MATCH");
+    }
+
+    @Test
+    void suggestedTopicsAreErasedWithTheSourceTextAfterADay() throws Exception {
+        doCallRealMethod().doThrow(refused("SOURCE_NO_CONTENT", "TOPIC_NOT_IN_SOURCE", List.of(), List.of("Phép nhân"))).when(gateway).generateActivity(any(), any());
+        generate(ownerA, "a", request(List.of("MCQ", "MATCH"), "Cats")).andExpect(status().isAccepted());
+        processor.runOnce();
+        maintenance.runOnce();
+        assertThat(jdbc.queryForObject("SELECT result::text FROM ai_studio_jobs", String.class)).contains("Phép nhân");
+        jdbc.update("UPDATE ai_studio_jobs SET finished_at = now() - interval '25 hours'");
+        maintenance.runOnce();
+        assertThat(jdbc.queryForObject("SELECT result::text FROM ai_studio_jobs", String.class)).doesNotContain("Phép nhân").contains("TOPIC_NOT_IN_SOURCE").contains("MATCH");
+    }
+
     @Test
     void aRetryOnlyCallsTheAiAgainForTheActivitiesThatAreNotDoneYet() throws Exception {
         // Bài thứ hai hỏng ở lần đầu: job vẫn DONE với một bản nháp và một bài báo lỗi; AI chỉ bị gọi đúng hai lần.

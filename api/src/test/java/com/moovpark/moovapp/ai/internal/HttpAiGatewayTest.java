@@ -458,6 +458,25 @@ class HttpAiGatewayTest {
                 .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
     }
 
+    @Test
+    void theReasonAndSuggestionsOfAFailedActivityAreReadButNothingUnexpectedGetsThrough() {
+        replyStatus.set(422);
+        reply.set("{\"error\":{\"code\":\"SOURCE_NO_CONTENT\",\"message\":\"secret source text\",\"reason\":\"TOPIC_NOT_IN_SOURCE\",\"suggested_types\":[\"MCQ\",\"HACK\",\"MCQ\",7],"
+                + "\"suggested_topics\":[\"  Phép nhân\\nvới 2 \",\"\",\"%s\",\"Đo độ dài\",\"Xem giờ\",\"Thừa\"]}}".formatted("a".repeat(200)));
+        assertThatThrownBy(() -> generator().generateActivity(UUID.randomUUID(), draft())).isInstanceOfSatisfying(AiGatewayException.class, e -> {
+            assertThat(e.help().reason()).isEqualTo("TOPIC_NOT_IN_SOURCE");
+            assertThat(e.help().suggestedTypes()).containsExactly("MCQ");
+            assertThat(e.help().suggestedTopics()).containsExactly("Phép nhân với 2", "a".repeat(80), "Đo độ dài", "Xem giờ");
+            assertThat(e.getMessage()).doesNotContain("secret").doesNotContain("Phép nhân");
+        });
+        // Bản ai-service cũ (không có reason) hay reason lạ: như chưa có gợi ý.
+        for (String body : new String[]{"{\"error\":{\"code\":\"SOURCE_NO_CONTENT\"}}", "{\"error\":{\"code\":\"SOURCE_NO_CONTENT\",\"reason\":\"<b>\",\"suggested_topics\":[\"x\"]}}"}) {
+            reply.set(body);
+            assertThatThrownBy(() -> generator().generateActivity(UUID.randomUUID(), draft()))
+                    .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.help()).isEqualTo(FailureHelp.NONE));
+        }
+    }
+
     // ── TTS đọc to (K8): hợp đồng đề xuất POST /api/moov-app/tts ──────────────────
 
     @Test

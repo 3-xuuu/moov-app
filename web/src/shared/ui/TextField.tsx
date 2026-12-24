@@ -1,6 +1,7 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 
-type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> & {
+// ComponentProps (không phải InputHTMLAttributes): có cả `ref`, để màn hình đưa focus về đúng ô (React 19).
+type Props = Omit<ComponentProps<'input'>, 'id'> & {
   label: string;
   /** Giới hạn của trường (độ dài mật khẩu, định dạng): luôn hiện, gắn với ô nhập bằng aria-describedby. */
   hint?: ReactNode;

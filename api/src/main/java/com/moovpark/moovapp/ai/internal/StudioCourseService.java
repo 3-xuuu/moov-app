@@ -84,7 +84,8 @@ class StudioCourseService {
     }
 
     /** Một bài tập của job cả khoá, KHÔNG kèm nội dung (xem ở khoá đã tạo): {@code module}, {@code lesson} là số thứ tự (từ 0) trong {@code structure}; {@code retryable}: bài lỗi còn sinh lại được ({@link StudioJobService#retry}), đổi được sang một trong {@code retryTypes}. */
-    record Item(int index, int module, int lesson, String type, String title, String status, String errorCode, boolean retryable, List<String> retryTypes) {
+    record Item(int index, int module, int lesson, String type, String title, String status, String errorCode, boolean retryable, List<String> retryTypes,
+                String errorReason, List<String> suggestedTypes, List<String> suggestedTopics) {
     }
 
     /**
@@ -902,9 +903,13 @@ class StudioCourseService {
             JsonNode shown = item.has("activity") ? item.path("activity") : item.path("source");
             String title = shown.path("title").isTextual() ? shown.path("title").asText() : item.path("topic").asText("");
             boolean retryable = course && StudioJobStore.retryable(jobStatus, params, result, rs.getBoolean("has_source"), item, maxRetries);
+            boolean shownFailed = over && "FAILED".equals(status);
+            List<String> offered = retryable ? StudioJobService.offeredTypes(params, item) : List.of();
             // Bài chưa xong của job còn chạy không phải lỗi: chỉ hiện lỗi khi job đã kết thúc.
             items.add(new Item(item.path("index").asInt(), item.path("module").asInt(), item.path(item.has("slot") ? "slot" : "lesson").asInt(), item.path("type").asText(), title, status,
-                    over && "FAILED".equals(status) ? StudioJobStore.shownError(item) : null, retryable, retryable ? StudioJobService.retryTypes(params, item) : List.of()));
+                    shownFailed ? StudioJobStore.shownError(item) : null, retryable, offered, shownFailed ? item.path("errorReason").asText(null) : null,
+                    StudioJobService.strings(item.path("suggestedTypes")).stream().filter(offered::contains).toList(),
+                    shownFailed && (retryable || "FAILED".equals(jobStatus)) ? StudioJobService.strings(item.path("suggestedTopics")) : List.of()));
         }
         JsonNode structure = "COURSE".equals(kind) ? withChapterExams(params) : "TRANSLATE".equals(kind) ? params.path("tree") : null;
         JsonNode outline = "OUTLINE".equals(kind) && result.has("outline") ? result.path("outline") : null;

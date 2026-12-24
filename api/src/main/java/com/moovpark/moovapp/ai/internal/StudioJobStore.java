@@ -27,6 +27,27 @@ class StudioJobStore {
     /** Lỗi thử lại không đổi được gì. */
     static final Set<String> PERMANENT = Set.of("ACTIVITY_TYPE_NOT_SUPPORTED", "INVALID_REQUEST", "NOT_CONFIGURED", "AI_OFF", "NO_CREDIT", "COURSE_OUTLINE_TOO_LARGE", "SOURCE_UNSUITABLE", "SOURCE_NO_CONTENT");
 
+    /** Ghi một bài hỏng kèm lý do và gợi ý của AI; thay toàn bộ thông tin lỗi của lượt trước. */
+    static void recordFailure(ObjectNode item, String errorCode, FailureHelp help) {
+        clearFailure(item);
+        item.put("status", "FAILED").put("errorCode", errorCode);
+        if (help.reason() == null) {
+            return;
+        }
+        item.put("errorReason", help.reason());
+        help.suggestedTypes().forEach(item.withArray("suggestedTypes")::add);
+        help.suggestedTopics().forEach(item.withArray("suggestedTopics")::add);
+    }
+
+    static void clearFailure(ObjectNode item) {
+        item.remove(List.of("errorCode", "errorDetail", "errorReason", "suggestedTypes", "suggestedTopics"));
+    }
+
+    /** Tự chạy lại job có đổi được kết quả của bài này không. {@code TYPE_FAILED}: ai-service đã tự làm lại trong lượt gọi, nên báo ngay để giáo viên đổi dạng thay vì chờ job quay vòng. */
+    static boolean permanent(String errorCode, String reason) {
+        return PERMANENT.contains(errorCode) || FailureHelp.TYPE_FAILED.equals(reason);
+    }
+
     /** Số lần giáo viên sinh lại được MỘT bài lỗi: không tốn lượt nên phải có trần (mỗi lần là một lời gọi AI do Moov trả); 0 là tắt. */
     static final String ITEM_RETRIES_SETTING = "ai.studio_item_retries";
     /**
@@ -51,7 +72,7 @@ class StudioJobStore {
      */
     static boolean retryable(String status, JsonNode params, JsonNode result, boolean hasSource, JsonNode item, int maxRetries) {
         return "DONE".equals(status) && !result.hasNonNull("applied") && params.path("sourced").isBoolean() && (hasSource || !params.path("sourced").asBoolean())
-                && !"DONE".equals(item.path("status").asText()) && item.path("retries").asInt(0) < maxRetries;
+                && !"DONE".equals(item.path("status").asText()) && item.path("retries").asInt(0) < maxRetries && !FailureHelp.HOPELESS.contains(item.path("errorReason").asText());
     }
 
     /** Mã lỗi hiển thị của một bài trong job đã xong; bài còn PENDING là lượt sinh lại bị dừng trước khi tới nó. */

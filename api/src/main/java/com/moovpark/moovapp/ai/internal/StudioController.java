@@ -116,8 +116,12 @@ class StudioController {
         jobs.markSaved(access.require(CenterRole.TEACHER).centerId(), jobId);
     }
 
-    /** @param items số thứ tự các bài muốn sinh lại; bỏ trống là mọi bài lỗi; @param types dạng mới theo số thứ tự bài (chỉ các bài đổi dạng, trong {@code retryTypes} của bài) */
-    record RetryRequest(@Size(max = 500) List<@NotNull Integer> items, @Size(max = 500) Map<Integer, @NotNull String> types) {
+    /**
+     * @param items số thứ tự các bài muốn sinh lại; bỏ trống là mọi bài lỗi; @param types dạng mới theo số thứ tự bài (chỉ các bài đổi dạng, trong {@code retryTypes} của bài)
+     * @param topics chủ đề mới theo số thứ tự bài, chỉ nhận chủ đề trong {@code suggestedTopics} của bài; @param dropSource số thứ tự các bài soạn không dùng tài liệu
+     */
+    record RetryRequest(@Size(max = 500) List<@NotNull Integer> items, @Size(max = 500) Map<Integer, @NotNull String> types,
+                        @Size(max = 500) Map<Integer, @NotNull String> topics, @Size(max = 500) List<@NotNull Integer> dropSource) {
     }
 
     /** Sinh lại các bài lỗi của job sinh bài hay tạo khoá đã xong; theo dõi tiếp bằng đúng job đó. Xem {@link StudioJobService#retry}. */
@@ -125,7 +129,9 @@ class StudioController {
     @ResponseStatus(HttpStatus.ACCEPTED)
     void retry(@PathVariable UUID jobId, @Valid @RequestBody RetryRequest request) {
         CenterAccess.Context center = access.require(CenterRole.TEACHER);
-        jobs.retry(center.centerId(), center.staffId(), jobId, request.items() == null ? java.util.Set.of() : new java.util.HashSet<>(request.items()), request.types() == null ? Map.of() : request.types());
+        jobs.retry(center.centerId(), center.staffId(), jobId, request.items() == null ? java.util.Set.of() : new java.util.HashSet<>(request.items()), new StudioJobService.RetryChanges(
+                request.types() == null ? Map.of() : request.types(), request.topics() == null ? Map.of() : request.topics(),
+                request.dropSource() == null ? java.util.Set.of() : new java.util.HashSet<>(request.dropSource())));
     }
 
     @GetMapping("/jobs/{jobId}")
