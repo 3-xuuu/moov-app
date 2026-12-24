@@ -1,5 +1,6 @@
 'use client';
 
+import { GemCost } from '@/features/student/ui/ai/GemCost';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { isApiError } from '@/shared/api/http';
@@ -55,6 +56,7 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
             busy={active !== null && active !== sentence.id}
             onActive={setActive}
             speaking={speaking}
+            cost={cost}
             onScored={(result) => {
               setScores((old) => ({ ...old, [sentence.id]: result }));
               onChange({});
@@ -75,6 +77,7 @@ function SentenceCard({
   busy,
   onActive,
   speaking,
+  cost,
   onScored,
 }: {
   number: number;
@@ -85,6 +88,7 @@ function SentenceCard({
   busy: boolean;
   onActive: (id: string | null) => void;
   speaking: PlayerProps<'SPEAKING'>['speaking'];
+  cost: number;
   onScored: (result: AiPronunciation) => void;
 }) {
   const t = useTranslations('student.learn.speaking');
@@ -169,6 +173,11 @@ function SentenceCard({
             <button type="button" disabled={busy || opening || score.isPending} onClick={() => void record()} className={`${BTN_NAVY} flex h-12 items-center gap-2 rounded-xl px-5 text-[15px] disabled:opacity-60`}>
               <MicIcon />
               {score.isPending ? t('scoring') : result ? t('again') : t('record')}
+              {!score.isPending && cost > 0 ? (
+                <>
+                  · <GemCost cost={cost} />
+                </>
+              ) : null}
             </button>
           )}
           <p role="status" className="sr-only">

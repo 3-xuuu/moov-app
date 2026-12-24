@@ -1,5 +1,6 @@
 'use client';
 
+import { GemCost } from '@/features/student/ui/ai/GemCost';
 import { useTranslations } from 'next-intl';
 import { isApiError } from '@/shared/api/http';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -39,9 +40,15 @@ export function CodeDebugPanel({ courseId, activityId, code, error, failedTests 
           type="button"
           disabled={debug.isPending}
           onClick={() => debug.mutate({ requestId: crypto.randomUUID(), code, error: error === 'timeout' ? t('timeoutError') : error.slice(0, 2000), failedTests })}
-          className={`${BTN_NAVY} mt-3 h-auto min-h-11 max-w-full rounded-xl py-2 text-[15px] leading-tight whitespace-normal disabled:opacity-60`}
+          className={`${BTN_NAVY} mt-3 gap-1.5 h-auto min-h-11 max-w-full rounded-xl py-2 text-[15px] leading-tight whitespace-normal disabled:opacity-60`}
         >
-          {debug.isPending ? t('thinking') : t('ask', { cost })}
+          {debug.isPending ? (
+            t('thinking')
+          ) : (
+            <>
+              {t('title')} · <GemCost cost={cost} />
+            </>
+          )}
         </button>
       ) : null}
       {noCredit && !result ? <p className="mt-2 text-sm text-site-text-2">{t('noCredit')}</p> : null}

@@ -491,7 +491,7 @@ class ReadAloudPaidIT {
 
     private void resetSettings() {
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key IN ('ai.enabled', 'read_aloud.enabled')");
-        jdbc.update("UPDATE platform_settings SET value = '10000' WHERE key = 'read_aloud.chars_per_credit'");
+        jdbc.update("UPDATE platform_settings SET value = '3000' WHERE key = 'read_aloud.chars_per_credit'");
         jdbc.update("UPDATE platform_settings SET value = '{\"vi\": \"vi-VN-Chirp3-HD-Despina\", \"en\": \"en-US-Chirp3-HD-Aoede\"}' WHERE key = 'read_aloud.voices'");
         jdbc.update("DELETE FROM rate_limits");
     }

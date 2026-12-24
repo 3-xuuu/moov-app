@@ -100,6 +100,9 @@ async function withBuddy(run: () => Promise<void>) {
 }
 
 async function openApp(student: Page, home: string) {
+  // Màn giới thiệu khoá (truyện mở đầu) che bản đồ ở lần mở đầu tiên.
+  const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
+  await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
   await student.goto(`${home}/map`);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByRole('tab', { name: 'Thiết kế' })).toBeVisible({ timeout: 30_000 });

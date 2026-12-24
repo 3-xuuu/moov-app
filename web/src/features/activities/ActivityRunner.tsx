@@ -1,6 +1,8 @@
 'use client';
 
 import { HintPanel } from '@/features/student/ui/ai/HintPanel';
+import { GemCost } from '@/features/student/ui/ai/GemCost';
+import { useAiStatus } from '@/features/student/ui/ai/ai';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -232,12 +234,16 @@ function Attempt({
   // "Hỏi Buddy" (K12): ba loại bài dự án, không có trong phòng thi (phòng thi dùng ActivityPlayer, api cũng từ chối bài thuộc đề thi).
   const buddyKind = activity.type === 'BLOCK_STAGE' || activity.type === 'BLOCK_JR' || activity.type === 'APP_BUILDER' ? activity.type : null;
   const toolCount = (guide && guideKind ? 1 : 0) + (buddyKind ? 1 : 0);
+  // Bài đang có Buddy thì không thêm khung gợi ý Moov AI (chủ dự án 24/12): một bài một trợ lý. Buddy tắt hay phụ huynh không cho thì gợi ý hiện như cũ.
+  const ai = useAiStatus().data;
+  const buddyOn = !!buddyKind && !!ai?.buddyEnabled && !!ai.parentAllowed && ai.buddyCost !== undefined;
+  const moovHint = hintAvailable && !buddyOn;
   return (
-    <div className={fullHeight ? `relative flex h-full min-h-0 flex-col gap-2 ${toolCount === 2 ? 'md:[--tools-w:22rem]' : toolCount === 1 ? 'md:[--tools-w:11rem]' : ''}` : 'flex flex-col gap-5'}>
+    <div className={fullHeight ? `relative flex h-full min-h-0 flex-col gap-2 ${toolCount === 2 ? 'md:[--tools-w:25rem]' : toolCount === 1 ? 'md:[--tools-w:14rem]' : ''}` : 'flex flex-col gap-5'}>
       {guide || buddyKind ? (
         // Bài thực hành toàn màn hình: nút Gợi ý, Hỏi Buddy nằm cùng dòng với "Đề bài" (ProjectWorkspace chừa chỗ qua --tools-w), không chiếm thêm một dòng cao.
         <div className={`flex flex-wrap items-end justify-end gap-2 empty:hidden ${fullHeight ? 'md:absolute md:top-0 md:right-0 md:z-10 md:flex-nowrap' : ''}`}>
-          {guide && guideKind ? <ProjectHint guide={guide} kind={guideKind} id={activityId} hintAvailable={hintAvailable} wrong={!!result && graded && !result.correct} /> : null}
+          {guide && guideKind ? <ProjectHint guide={guide} kind={guideKind} id={activityId} hintAvailable={moovHint} wrong={!!result && graded && !result.correct} /> : null}
           {buddyKind ? <BuddyButton courseId={courseId} activityId={activityId} type={buddyKind} /> : null}
         </div>
       ) : null}
@@ -267,10 +273,16 @@ function Attempt({
 
       {/* Gợi ý AI (U12): ở bài giáo viên bật gợi ý, ẩn khi AI chưa bật hay phụ huynh không cho dùng. Câu hỏi: hiện ngay từ đầu (em xin gợi ý trước khi nộp,
           api nhận) và ẩn khi đã đúng; bài dự án chỉ hiện sau khi nộp chưa đạt (cần bài làm để chỉ chỗ còn thiếu). */}
-      {hintAvailable && (EARLY_HINT_TYPES.has(activity.type) ? !(result && graded && result.correct) : !!result && graded && !result.correct) ? (
+      {moovHint && (EARLY_HINT_TYPES.has(activity.type) ? !(result && graded && result.correct) : !!result && graded && !result.correct) ? (
         fullHeight ? (
           <details className="fixed right-3 bottom-[calc(var(--action-bar,0px)+0.75rem)] z-30 w-[min(380px,calc(100vw-1.5rem))] rounded-2xl border border-control bg-white shadow-xl">
-            <summary className="min-h-11 cursor-pointer px-4 py-3 font-display text-base font-bold text-site-ink">{t('aiHint')}</summary>
+            <summary className="min-h-11 cursor-pointer px-4 py-3 font-display text-base font-bold text-site-ink">{t('aiHint')}
+              {ai?.hintCost !== undefined ? (
+                <span className="ml-2 inline-flex align-middle">
+                  <GemCost cost={ai.hintCost} />
+                </span>
+              ) : null}
+            </summary>
             <div className="max-h-[55dvh] overflow-y-auto px-2 pb-2">
               <HintPanel courseId={courseId} activityId={activityId} reveal={!!result} />
             </div>
