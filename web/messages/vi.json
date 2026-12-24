@@ -6391,7 +6391,22 @@
         "SOURCE_UNSUITABLE": "Nguồn này không phù hợp để soạn bài (nội dung bạo lực hoặc không phù hợp với học sinh). Hãy dùng nguồn khác.",
         "SOURCE_NO_CONTENT": "Nguồn không có đủ nội dung để AI soạn bài. Hãy dán thêm chữ hoặc dùng nguồn khác.",
         "CANCELLED": "Đã dừng. Kết quả của lượt này không được giữ; bạn có thể bắt đầu lại.",
-        "RETRY_STOPPED": "Đã dừng trước khi soạn lại bài này."
+        "RETRY_STOPPED": "Đã dừng trước khi soạn lại bài này.",
+        "reason": {
+          "TOPIC_NOT_IN_SOURCE": "Tài liệu của bài này không nói về chủ đề đã chọn nên AI không soạn được (đổi dạng bài cũng không giúp được). Hãy chọn một chủ đề có trong tài liệu, hoặc soạn không dùng tài liệu.",
+          "SOURCE_EMPTY": "Tài liệu không có nội dung dạy được (chỉ có số trang, ký hiệu hoặc chữ lỗi). Hãy dán thêm chữ, dùng tài liệu khác hoặc ghi chủ đề cần soạn.",
+          "TOPIC_UNCLEAR": "AI chưa hiểu cần soạn bài về gì. Hãy ghi chủ đề hoặc lời dặn cụ thể hơn, hoặc gửi kèm tài liệu.",
+          "TYPE_FAILED": "AI đã soạn lại nhưng bài dạng này vẫn chưa qua kiểm tra tự động. Hãy đổi sang dạng khác, hoặc thử lại."
+        }
+      },
+      "failureHelp": {
+        "switchType": "Đổi sang {type}",
+        "useTopic": "Soạn về: {topic}",
+        "noSource": "Soạn không dùng tài liệu",
+        "fillTopic": "Dùng chủ đề: {topic}",
+        "actionFor": "{action} ({name})",
+        "noRetry": "Bài này không soạn lại được nữa. Muốn có bài thì tạo lượt mới.",
+        "sourceMissing": "Form đang không có tài liệu. Muốn AI soạn theo tài liệu thì gửi lại tài liệu trước khi tạo."
       },
       "coursesCrumb": "Khoá học & Studio",
       "backToCourses": "Về danh sách khoá học"

@@ -490,6 +490,26 @@ class StudioCourseIT {
     }
 
     @Test
+    void aCourseActivityOutsideItsSourceIsRewrittenWithASuggestedTopicWhichBecomesItsTitleUntilItIsWritten() throws Exception {
+        UUID job = jobWithTwoFailures();
+        jdbc.update("UPDATE ai_studio_jobs SET result = jsonb_set(jsonb_set(result, '{items,0,errorReason}', '\"TOPIC_NOT_IN_SOURCE\"'), '{items,0,suggestedTopics}', '[\"Milk\"]') WHERE id = ?", job);
+        String path = "/api/admin/ai/jobs/" + job + "/retry";
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.items[0].errorReason").value("TOPIC_NOT_IN_SOURCE"))
+                .andExpect(jsonPath("$.items[0].suggestedTopics[0]").value("Milk")).andExpect(jsonPath("$.items[0].retryTypes").isEmpty());
+        // "Soạn lại mọi bài lỗi" chỉ làm bài còn lại.
+        postAs(ownerA, "a", path, Map.of()).andExpect(status().isAccepted());
+        processor.runOnce();
+        verify(gateway, org.mockito.Mockito.times(1)).generateActivity(any(), any());
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.failed").value(1)).andExpect(jsonPath("$.items[0].errorReason").value("TOPIC_NOT_IN_SOURCE"));
+
+        org.mockito.Mockito.clearInvocations(gateway);
+        postAs(ownerA, "a", path, Map.of("items", List.of(0), "topics", Map.of("0", "Milk"))).andExpect(status().isAccepted());
+        processor.runOnce();
+        verify(gateway).generateActivity(any(), org.mockito.ArgumentMatchers.argThat(input -> "Milk".equals(input.topic())));
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.done").value(4)).andExpect(jsonPath("$.items[0].errorReason").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
     void stoppingARetryKeepsTheActivitiesAlreadyWritten() throws Exception {
         UUID job = jobWithTwoFailures();
         postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/retry", Map.of()).andExpect(status().isAccepted());

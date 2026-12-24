@@ -8482,6 +8482,10 @@ export interface components {
             types?: {
                 [key: string]: string;
             };
+            topics?: {
+                [key: string]: string;
+            };
+            dropSource?: number[];
         };
         Draft: {
             /** Format: int32 */
@@ -8500,6 +8504,9 @@ export interface components {
             errorCode?: string;
             retryable?: boolean;
             retryTypes?: string[];
+            errorReason?: string;
+            suggestedTypes?: string[];
+            suggestedTopics?: string[];
         };
         Job: {
             /** Format: uuid */

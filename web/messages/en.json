@@ -6391,7 +6391,22 @@
         "SOURCE_UNSUITABLE": "This source is not suitable for activities (violent or inappropriate for learners). Use a different source.",
         "SOURCE_NO_CONTENT": "The source has too little content for the AI to write activities. Paste more text or use another source.",
         "CANCELLED": "Stopped. The result of this run is not kept; you can start again.",
-        "RETRY_STOPPED": "Stopped before this activity was rewritten."
+        "RETRY_STOPPED": "Stopped before this activity was rewritten.",
+        "reason": {
+          "TOPIC_NOT_IN_SOURCE": "The source for this lesson does not cover the chosen topic, so the AI could not write the exercise (another exercise type will not help). Pick a topic the source covers, or write it without the source.",
+          "SOURCE_EMPTY": "The source has nothing that can be taught (only page numbers, symbols or broken text). Paste more text, use another source or write the topic you want.",
+          "TOPIC_UNCLEAR": "The AI could not tell what the exercise should be about. Write a clearer topic or instructions, or attach a source.",
+          "TYPE_FAILED": "The AI tried again but this exercise type still failed the automatic checks. Switch to another type, or try again."
+        }
+      },
+      "failureHelp": {
+        "switchType": "Switch to {type}",
+        "useTopic": "Write about: {topic}",
+        "noSource": "Write without the source",
+        "fillTopic": "Use topic: {topic}",
+        "actionFor": "{action} ({name})",
+        "noRetry": "This exercise cannot be written again. Start a new run if you still need it.",
+        "sourceMissing": "The form has no source right now. To write from your source, add it again before generating."
       },
       "coursesCrumb": "Courses & Studio",
       "backToCourses": "Back to courses"

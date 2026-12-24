@@ -652,7 +652,8 @@ class HttpAiGateway implements AiGateway {
                 int http = e.getStatusCode().value();
                 // 402 (hết credit của Moov) và 401/403 (sai khoá) thử lại không đổi được gì: mã riêng để job không giữ chỗ của trung tâm vô ích.
                 String code = http == 402 ? "NO_CREDIT" : http == 401 || http == 403 ? "NOT_CONFIGURED" : errorCode(e.getResponseBodyAsString());
-                throw new AiGatewayException(code, "AI trả lỗi HTTP " + http, http == 400 ? validationDetail(e.getResponseBodyAsString()) : null);
+                throw new AiGatewayException(code, "AI trả lỗi HTTP " + http, http == 400 ? validationDetail(e.getResponseBodyAsString()) : null,
+                        http == 422 ? failureHelp(e.getResponseBodyAsString()) : FailureHelp.NONE);
             }
         });
     }
@@ -692,6 +693,40 @@ class HttpAiGateway implements AiGateway {
             return message.matches("[A-Za-z0-9_./\\[\\]-]{1,80}: (Expected |Required property|must )[A-Za-z0-9 ,.<>=_()/-]{0,120}") ? message : null;
         } catch (java.io.IOException | RuntimeException e) {
             return null;
+        }
+    }
+
+    /** Trần số chủ đề gợi ý và độ dài mỗi chủ đề (hợp đồng ai-service 23/12). */
+    private static final int MAX_SUGGESTED_TOPICS = 4;
+    private static final int MAX_TOPIC_CHARS = 80;
+
+    /**
+     * {@code reason}, {@code suggested_types}, {@code suggested_topics} của lỗi 422 sinh bài. Chỉ nhận đúng khuôn: mã lạ và dạng bài api không biết thì bỏ, chủ đề bỏ ký tự điều khiển và cắt
+     * độ dài (chữ này sẽ hiện cho giáo viên và gửi lại AI khi soạn lại). Thân hỏng là {@link FailureHelp#NONE}: mã lỗi vẫn dùng được như cũ.
+     */
+    static FailureHelp failureHelp(String responseBody) {
+        try {
+            JsonNode error = new com.fasterxml.jackson.databind.ObjectMapper().readTree(responseBody).path("error");
+            String reason = error.path("reason").asText("");
+            if (!reason.matches("[A-Z_]{1,40}")) {
+                return FailureHelp.NONE;
+            }
+            List<String> types = new ArrayList<>();
+            for (JsonNode type : error.path("suggested_types")) {
+                if (type.isTextual() && StudioJobService.TYPES.contains(type.asText()) && !types.contains(type.asText())) {
+                    types.add(type.asText());
+                }
+            }
+            List<String> topics = new ArrayList<>();
+            for (JsonNode topic : error.path("suggested_topics")) {
+                String text = topic.isTextual() ? clipCodePoints(topic.asText().replaceAll("\\p{Cntrl}+", " ").strip(), MAX_TOPIC_CHARS).strip() : "";
+                if (!text.isEmpty() && !topics.contains(text) && topics.size() < MAX_SUGGESTED_TOPICS) {
+                    topics.add(text);
+                }
+            }
+            return new FailureHelp(reason, List.copyOf(types), List.copyOf(topics));
+        } catch (java.io.IOException | RuntimeException e) {
+            return FailureHelp.NONE;
         }
     }
 

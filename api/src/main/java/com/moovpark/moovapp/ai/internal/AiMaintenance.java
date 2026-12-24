@@ -81,6 +81,14 @@ class AiMaintenance {
                     .param("days", settings.getInt("ai.studio_job_keep_days")).update();
             // Chữ nguồn của dàn bài chỉ giữ cho bước sinh bài (B19b), của job còn bài lỗi cho lần sinh lại: giáo viên không làm tiếp trong một ngày thì xoá, không để tài liệu của trung tâm nằm lại tới khi job hết hạn.
             jdbc.sql("UPDATE ai_studio_jobs SET source_text = NULL WHERE kind IN ('OUTLINE', 'GENERATE', 'COURSE') AND source_text IS NOT NULL AND finished_at < now() - interval '1 day'").update();
+            // Chủ đề AI gợi ý khi không soạn được bài cũng là chữ rút từ tài liệu: không giữ lâu hơn chữ nguồn. Ở job GENERATE, `topic` của bài chỉ có khi giáo viên chọn một gợi ý nên xoá cùng;
+            // ở job COURSE nó là chủ đề của dàn bài, giữ như cả dàn bài.
+            jdbc.sql("""
+                            UPDATE ai_studio_jobs
+                               SET result = jsonb_set(result, '{items}', (SELECT jsonb_agg(entry.item - 'suggestedTopics' - (CASE WHEN kind = 'GENERATE' THEN 'topic' ELSE 'suggestedTopics' END) ORDER BY entry.position)
+                                                                            FROM jsonb_array_elements(result->'items') WITH ORDINALITY AS entry(item, position)))
+                             WHERE kind IN ('GENERATE', 'COURSE', 'EXAM') AND finished_at < now() - interval '1 day'
+                               AND (jsonb_path_exists(result, '$.items[*].suggestedTopics') OR kind = 'GENERATE' AND jsonb_path_exists(result, '$.items[*].topic'))""").update();
             // Tra từ: chữ em chọn và bản dịch chỉ giữ để gửi lại cùng mã khi mạng lỗi (V152).
             jdbc.sql("""
                             UPDATE ai_requests SET result = result - 'view'

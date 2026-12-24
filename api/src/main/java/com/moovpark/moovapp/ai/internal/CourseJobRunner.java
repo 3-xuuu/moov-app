@@ -163,6 +163,9 @@ class CourseJobRunner {
             }
             String part = examLesson ? chapterSource(job.source(), lessonsInfo, lesson.path("module").asInt(), regularTotal, turn, turns)
                     : StudioJobProcessor.sourcePart(job.source(), lesson.path("source_range"), regularIndex, regularTotal);
+            if (item.path("dropSource").asBoolean(false)) {
+                part = null;
+            }
             List<String> used = new ArrayList<>();
             for (JsonNode other : items) {
                 if (other.path("lesson").asInt() == lessonIndex && "DONE".equals(other.path("status").asText())) {
@@ -180,11 +183,13 @@ class CourseJobRunner {
             String error = null;
             AiGateway.GeneratedActivity activity = null;
             String detail = null;
+            FailureHelp help = FailureHelp.NONE;
             try {
                 activity = gateway.generateActivity(UUID.randomUUID(), input);
             } catch (AiGatewayException e) {
                 error = e.code();
                 detail = e.detail();
+                help = e.help();
             } catch (RuntimeException e) {
                 log.warn("Job tạo khoá {} bài {} lỗi: {}", job.id(), item.path("index").asInt(), e.getClass().getSimpleName());
                 error = "FAILED";
@@ -194,18 +199,18 @@ class CourseJobRunner {
                 if (normalized.isEmpty() || !activity.type().equals(item.path("type").asText())) {
                     error = "INVALID_OUTPUT";
                 } else {
-                    item.put("status", "DONE").remove("errorCode");
-                    item.remove("errorDetail");
+                    StudioJobStore.clearFailure(item);
+                    item.put("status", "DONE");
                     item.set("activity", StudioJobProcessor.savedDraft(json, activity, normalized.get()));
                     done++;
                 }
             }
             if (error != null) {
-                item.put("status", "FAILED").put("errorCode", error);
+                StudioJobStore.recordFailure(item, error, help);
                 StudioJobProcessor.setDetail(item, detail);
                 StudioJobProcessor.logRejected(log, job.id(), item, detail);
                 lastCode = error;
-                permanent &= StudioJobStore.PERMANENT.contains(error);
+                permanent &= StudioJobStore.permanent(error, help.reason());
             }
             store.save(job, result);
         }
@@ -335,11 +340,13 @@ class CourseJobRunner {
             String error = null;
             AiGateway.GeneratedActivity activity = null;
             String detail = null;
+            FailureHelp help = FailureHelp.NONE;
             try {
                 activity = gateway.generateActivity(UUID.randomUUID(), input);
             } catch (AiGatewayException e) {
                 error = e.code();
                 detail = e.detail();
+                help = e.help();
             } catch (RuntimeException e) {
                 log.warn("Job tạo đề {} câu {} lỗi: {}", job.id(), index, e.getClass().getSimpleName());
                 error = "FAILED";
@@ -352,20 +359,21 @@ class CourseJobRunner {
                     // Ngân hàng không có hai câu cùng đề bài: câu trùng bỏ đi (nhóm đó ít hơn một câu, luật bốc tự co lại lúc dựng đề).
                     error = "DUPLICATE";
                 } else {
-                    item.put("status", "DONE").remove("errorCode");
-                    item.remove("errorDetail");
+                    StudioJobStore.clearFailure(item);
+                    item.put("status", "DONE");
                     item.set("activity", StudioJobProcessor.savedDraft(json, activity, normalized.get()));
                     done++;
                 }
             }
             if (error != null) {
-                item.put("status", "FAILED").put("errorCode", error);
+                StudioJobStore.recordFailure(item, error, help);
                 StudioJobProcessor.setDetail(item, detail);
                 StudioJobProcessor.logRejected(log, job.id(), item, detail);
-                // Chỉ lỗi của nhà cung cấp mới nối thành chuỗi: câu bị loại vì không hợp lệ hay trùng là chuyện của từng câu.
-                streak = Set.of("DUPLICATE", "INVALID_OUTPUT").contains(error) ? 0 : error.equals(lastCode) ? streak + 1 : 1;
+                // Chỉ lỗi của nhà cung cấp mới nối thành chuỗi: câu bị loại vì không hợp lệ, trùng hay AI soạn không nổi dạng đó là chuyện của từng câu.
+                boolean ownFault = Set.of("DUPLICATE", "INVALID_OUTPUT").contains(error) || FailureHelp.TYPE_FAILED.equals(help.reason());
+                streak = ownFault ? 0 : error.equals(lastCode) ? streak + 1 : 1;
                 lastCode = error;
-                permanent &= StudioJobStore.PERMANENT.contains(error);
+                permanent &= StudioJobStore.permanent(error, help.reason());
             } else {
                 streak = 0;
             }
@@ -376,7 +384,8 @@ class CourseJobRunner {
         for (JsonNode node : items) {
             String status = node.path("status").asText();
             String code = node.path("errorCode").asText("");
-            if ("PENDING".equals(status) || "FAILED".equals(status) && !Set.of("DUPLICATE", "INVALID_OUTPUT").contains(code) && !StudioJobStore.PERMANENT.contains(code)) {
+            if ("PENDING".equals(status) || "FAILED".equals(status) && !Set.of("DUPLICATE", "INVALID_OUTPUT").contains(code)
+                    && !StudioJobStore.permanent(code, node.path("errorReason").asText(null))) {
                 retryable = true;
             }
         }
