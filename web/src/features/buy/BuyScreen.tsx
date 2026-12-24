@@ -28,8 +28,8 @@ const courseFromUrl = (): string => new URLSearchParams(window.location.search).
 const productFromUrl = (): string => new URLSearchParams(window.location.search).get('product') ?? '';
 
 /** Gói rẻ nhất có khoá này: đúng gói mà thẻ khoá ở trang tìm khoá đang ghi giá (`CourseStoreService.search`). */
-function cheapestWith(courseId: string, products: PublicProduct[], country: string): PublicProduct | undefined {
-  return cheapestFor(country, products.filter((p) => p.courseDetails?.some((c) => c.id === courseId)));
+function cheapestWith(courseId: string, products: PublicProduct[], inUsd: boolean): PublicProduct | undefined {
+  return cheapestFor(inUsd, products.filter((p) => p.courseDetails?.some((c) => c.id === courseId)));
 }
 
 /**
@@ -67,20 +67,20 @@ export function BuyScreen() {
   const sellable = useMemo(() => (products.data ?? []).filter((p) => !p.countries || p.countries.includes(country)), [products.data, country]);
   const trials = useMemo(() => sellable.filter((p) => p.kind === 'TRIAL'), [sellable]);
   const list = useMemo(() => sellable.filter((p) => p.kind !== 'TRIAL'), [sellable]);
+  // Loại tiền khi khách chưa chọn cách trả: ngoài Việt Nam là USD nếu trung tâm có cổng USD; trung tâm chỉ có cổng USD thì ai cũng trả USD.
+  const accepted = PROVIDER_ORDER.filter((p) => (methods.data ?? []).includes(p));
+  const defaultUsd = accepted.some(isUsdProvider) && (paysInUsd(country) || accepted.every(isUsdProvider));
   const wantedCourse = useSyncExternalStore(noopSubscribe, courseFromUrl, () => '');
   const wantedProduct = useSyncExternalStore(noopSubscribe, productFromUrl, () => '');
-  const picked = list.find((p) => p.id === selected) ?? list.find((p) => p.id === wantedProduct) ?? cheapestWith(wantedCourse, list, country) ?? null;
+  const picked = list.find((p) => p.id === selected) ?? list.find((p) => p.id === wantedProduct) ?? cheapestWith(wantedCourse, list, defaultUsd) ?? null;
   // Khoá vừa bấm không còn bán (hay không bán ở nước đang chọn): phụ huynh phải tự chọn gói. Chọn sẵn gói đầu là để họ trả tiền nhầm khoá, mà không hoàn tiền.
   const mustPick = picked === null && wantedCourse !== '';
+  // Khoá chỉ mở học thử: có bán, nhưng ở phần học thử cuối trang, nên không được báo là không bán rồi mời mua khoá khác.
+  const onlyTrial = mustPick && trials.some((p) => p.courseDetails?.some((c) => c.id === wantedCourse));
   const product = picked ?? list[0] ?? null;
   // Cách trả tiền dùng được cho gói đang chọn: PayPal cần giá USD của gói. Chưa chọn thì khách ngoài Việt Nam được chọn sẵn cổng USD,
   // khách còn lại cách trả VND; trung tâm chỉ có một loại thì lấy loại đó.
-  const accepted = PROVIDER_ORDER.filter((p) => (methods.data ?? []).includes(p));
-  const defaultUsd = accepted.some(isUsdProvider) && (paysInUsd(country) || accepted.every(isUsdProvider));
-  const available = useMemo(
-    () => PROVIDER_ORDER.filter((p) => (methods.data ?? []).includes(p) && (!isUsdProvider(p) || (product?.priceUsdCents ?? 0) > 0)),
-    [methods.data, product],
-  );
+  const available = accepted.filter((p) => !isUsdProvider(p) || (product?.priceUsdCents ?? 0) > 0);
   const chosen: Provider | null = provider && available.includes(provider) ? provider : (available.find((p) => isUsdProvider(p) === defaultUsd) ?? available[0] ?? null);
 
   const money = (vnd: number) => format.number(vnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
@@ -186,7 +186,7 @@ export function BuyScreen() {
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-display text-xl font-bold">{t('product.chooseTitle')}</legend>
-          {mustPick ? <Notice tone="error">{t('product.courseGone')}</Notice> : null}
+          {mustPick ? <Notice tone={onlyTrial ? 'info' : 'error'}>{t(onlyTrial ? 'product.trialBelow' : 'product.courseGone')}</Notice> : null}
           {list.map((p) => {
             const on = !mustPick && p.id === product.id;
             return (

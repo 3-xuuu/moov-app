@@ -8619,6 +8619,7 @@
     "product": {
       "chooseTitle": "Chọn gói",
       "courseGone": "Khoá bạn vừa chọn hiện không bán ở đây. Hãy chọn một gói khác bên dưới.",
+      "trialBelow": "Khoá bạn vừa chọn đang có học thử miễn phí, đăng ký ở cuối trang này.",
       "pickFirst": "Chọn một gói để xem tổng tiền.",
       "months": "{months} tháng",
       "learnFor": "học trong {months} tháng",

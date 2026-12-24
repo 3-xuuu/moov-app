@@ -12,7 +12,7 @@ import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
 import { BTN_ORANGE, BTN_OUTLINE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, WRAP } from '@/features/public-site/ui/styles';
 import { CourseIntro } from '@/features/course-intro/CourseIntro';
 import type { CourseIntroData } from '@/features/course-intro/types';
-import { cheapestFor, formatUsd, usdFor } from '@/shared/price';
+import { cheapestFor, formatUsd, paysInUsd, usdFor } from '@/shared/price';
 import { worldOfCourse } from '@/shared/worlds';
 import { buyHref } from './data';
 import { InquiryForm } from './InquiryForm';
@@ -75,8 +75,8 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
   const prices = pricesFor(course, products);
   // Thời hạn gói thật của trung tâm (không viết cứng): mỗi trung tâm tự đặt gói.
   const durations = [...new Set(prices.single.map((p) => p.durationMonths))].sort((a, b) => a - b);
-  // Giá hiện ở CTA: gói một khoá rẻ nhất; có nhiều gói thì ghi "Từ".
-  const cheapest = cheapestFor(country, prices.single);
+  // Giá hiện ở CTA: gói rẻ nhất có khoá này, kể cả Combo, đúng gói mà thẻ khoá ghi giá và trang mua chọn sẵn; có nhiều gói cùng loại thì ghi "Từ".
+  const cheapest = cheapestFor(paysInUsd(country), [...prices.single, ...prices.combo]);
   const lowest = cheapest;
   const lowestUsd = lowest ? usdFor(country, lowest.priceUsdCents) : null;
   const usdOf = (p: CenterShopProduct) => usdFor(country, p.priceUsdCents);
@@ -153,7 +153,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
               </>
             ) : undefined
           }
-          cta={unavailable ? undefined : { price: cheapest ? { priceVnd: cheapest.priceVnd, usdCents: lowestUsd, listPriceVnd: cheapest.listPriceVnd, durationMonths: cheapest.durationMonths, several: prices.single.length > 1 } : null, action: { label: t('public.register'), href: buy } }}
+          cta={unavailable ? undefined : { price: cheapest ? { priceVnd: cheapest.priceVnd, usdCents: lowestUsd, listPriceVnd: cheapest.listPriceVnd, durationMonths: cheapest.durationMonths, several: (cheapest.kind === 'COMBO' ? prices.combo : prices.single).length > 1 } : null, action: { label: t('public.register'), href: buy } }}
         />
 
         {/* 9. Cảm nhận: chỉ hiện khi trung tâm đã nhập lời thật của phụ huynh (không khung trống, không đánh giá giả). */}

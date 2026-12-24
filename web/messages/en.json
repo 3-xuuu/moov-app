@@ -8619,6 +8619,7 @@
     "product": {
       "chooseTitle": "Choose a plan",
       "courseGone": "The course you picked is not on sale here right now. Please choose another package below.",
+      "trialBelow": "The course you picked has a free trial. Sign up for it at the bottom of this page.",
       "pickFirst": "Choose a package to see the total.",
       "months": "{months} months",
       "learnFor": "{months} months of access",

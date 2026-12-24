@@ -12,11 +12,11 @@ export const paysInUsd = (country: string): boolean => country !== '' && country
 type Priced = { priceVnd?: number; priceUsdCents?: number | null };
 
 /**
- * Gói có giá thấp nhất theo loại tiền khách thấy: ngoài Việt Nam thì theo USD, gói chưa có giá USD xếp sau. Cùng luật với `CourseStoreService.cheapestIn`
+ * Gói có giá thấp nhất theo loại tiền khách trả (`inUsd`): trả USD thì gói chưa có giá USD xếp sau, vì cổng USD không thu được. Cùng luật với `CourseStoreService.cheapestIn`
  * ở api: không thì thẻ khoá ghi giá của một gói mà trang khoá, trang mua chọn gói khác.
  */
-export function cheapestFor<T extends Priced>(country: string, products: readonly T[]): T | undefined {
-  const usd = (p: T) => (paysInUsd(country) && p.priceUsdCents ? p.priceUsdCents : Infinity);
+export function cheapestFor<T extends Priced>(inUsd: boolean, products: readonly T[]): T | undefined {
+  const usd = (p: T) => (inUsd && p.priceUsdCents ? p.priceUsdCents : Infinity);
   return products.reduce<T | undefined>((best, p) => {
     if (!best) return p;
     if (usd(p) !== usd(best)) return usd(p) < usd(best) ? p : best;

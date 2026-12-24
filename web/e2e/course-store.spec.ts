@@ -118,6 +118,9 @@ test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi đ
   const single = await send('post', '/shop/products', { ...product, sortOrder: 1, sku: 'ONE-3', kind: 'SINGLE', name: 'Gói lẻ', priceVnd: 299000, priceUsdCents: 3600, courseIds: [everywhere] });
   await send('post', '/shop/products', { ...product, sku: 'COMBO-3', kind: 'COMBO', name: 'Gói đôi', priceVnd: 477000, courseIds: [everywhere, vietnam] });
 
+  const trialOnly = await publish(unique('Hoc thu'), { all: true, countries: [] });
+  await send('post', '/shop/products', { ...product, durationMonths: 1, sortOrder: 2, sku: 'TRIAL-1', kind: 'TRIAL', name: 'Gói học thử', priceVnd: 0, courseIds: [trialOnly] });
+
   const context = await browser.newContext({ locale: 'vi-VN' });
   const parent = await context.newPage();
   await expect(async () => {
@@ -181,6 +184,18 @@ test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi đ
   await parent.goto(`${buy('SG')}&course=${everywhere}`);
   await parent.getByLabel('Bạn ở nước nào').selectOption('VN');
   await expect(parent.getByRole('complementary')).toContainText('299.000');
+
+  // Khoá chỉ mở học thử: chỉ tới phần học thử, không báo là không bán và không chọn hộ gói của khoá khác.
+  await parent.goto(`${buy('VN')}&course=${trialOnly}`);
+  await expect(parent.getByText('Khoá bạn vừa chọn đang có học thử miễn phí')).toBeVisible();
+  await expect(parent.getByText('Khoá bạn vừa chọn hiện không bán ở đây.')).toHaveCount(0);
+  await expect(parent.getByRole('radio', { name: /Gói lẻ/ })).not.toBeChecked();
+  // Trung tâm chỉ có cổng USD: khách ở Việt Nam cũng thấy đúng số tiền sẽ trả, và gói được chọn sẵn là gói trả được.
+  await parent.route('**/api/public/shop/payment-methods', (route) => route.fulfill({ json: ['PAYPAL'] }));
+  await parent.goto(`${buy('VN')}&course=${everywhere}`);
+  await expect(parent.locator('label').filter({ hasText: 'Gói lẻ' })).toContainText('$36');
+  await expect(parent.getByRole('complementary')).toContainText('$36');
+  await parent.unroute('**/api/public/shop/payment-methods');
 
   // Thẻ khoá ở trang tìm khoá cũng theo nước.
   const card = (country: string) => `http://app.localhost:3000/parents/category/sports?q=${encodeURIComponent(title)}&country=${country}`;
