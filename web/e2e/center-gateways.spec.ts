@@ -98,8 +98,8 @@ test.describe('màn nhận tiền và trang mua (cần stack dev)', () => {
     await expect(parent.getByText('PayPal (thanh toán bằng USD)')).toHaveCount(0);
     await expect(parent.getByText('Chuyển khoản ngân hàng (VietQR)')).toHaveCount(0);
     await parent.getByText('Thẻ quốc tế (Stripe, thanh toán bằng USD)').click();
-    // Định dạng USD theo ngôn ngữ trình duyệt (vi: "24,00 US$"); tổng tiền theo USD, không phải 599.000 đồng.
-    await expect(parent.getByText(/24,00\s*US\$|\$24\.00/).first()).toBeVisible();
+    // Tổng tiền theo USD, không phải 599.000 đồng.
+    await expect(parent.getByRole('complementary')).toContainText('$24');
     await expect(parent.getByRole('button', { name: /^Trả tiền .*(US\$|\$)/ })).toBeVisible();
     await parentContext.close();
 

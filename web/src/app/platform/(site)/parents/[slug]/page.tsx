@@ -57,8 +57,8 @@ export default async function CenterProfilePage({ params, searchParams }: { para
   const param = Array.isArray(search.country) ? search.country[0] : search.country;
   const urlCountry = /^[A-Za-z]{2}$/.test(param ?? '') ? param!.toUpperCase() : '';
   const [products, country] = await Promise.all([getCenterShopProducts(center.slug), viewerCountry(param)]);
-  // Chỉ khoá mua được ở nước của khách; có gói giới hạn nước thì hiện ô đổi nước.
-  const restricted = products.some((product) => product.countries);
+  // Chỉ khoá mua được ở nước của khách; có gói giới hạn nước hay có giá USD (nước quyết định loại tiền ở trang mua) thì hiện ô đổi nước.
+  const pickCountry = products.some((product) => product.countries || product.priceUsdCents);
   const sellable = products.filter((product) => !product.countries || !country || product.countries.includes(country));
   // Mỗi khoá đang bán có một trang giới thiệu (Future Education dùng bản viết tay, trung tâm khác dùng trang tự dựng từ dữ liệu khoá).
   const seen = new Set<string>();
@@ -149,7 +149,7 @@ export default async function CenterProfilePage({ params, searchParams }: { para
                   <ArrowRightIcon size={18} stroke={2.4} className="shrink-0" />
                 </a>
                 {/* Cookie nước của trang Moov không sang host của trung tâm: gửi theo link như trang khoá. */}
-                <a href={`${appBase}/buy${restricted && country ? `?country=${country}` : ''}`} className={`${BTN_OUTLINE_LIGHT} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
+                <a href={`${appBase}/buy${pickCountry && country ? `?country=${country}` : ''}`} className={`${BTN_OUTLINE_LIGHT} h-[52px] px-[22px] text-[15px] ${FOCUS_LIGHT}`}>
                   <span className="min-w-0 text-center whitespace-normal">{p('buy')}</span>
                   <ArrowRightIcon size={18} stroke={2.4} className="shrink-0" />
                 </a>
@@ -166,7 +166,7 @@ export default async function CenterProfilePage({ params, searchParams }: { para
           </div>
         </section>
 
-        {restricted ? (
+        {pickCountry ? (
           <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-4 pt-10 sm:flex-row sm:items-center sm:gap-4 sm:px-8 lg:px-20">
             <div className="w-full sm:w-[240px]">
               <CountryPicker value={country} locale={locale} label={t('countryLabel')} placeholder={t('countryPlaceholder')} className="h-12 w-full cursor-pointer appearance-none truncate rounded-full border border-site-line bg-white pr-10 pl-4 text-base outline-none focus:border-site-navy" />

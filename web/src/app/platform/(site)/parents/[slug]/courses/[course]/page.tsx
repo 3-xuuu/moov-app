@@ -71,7 +71,8 @@ export default async function CourseLandingPage({ params, searchParams }: { para
       intro={found.intro}
       world={found.landing.world ?? null}
       products={found.landing.products.filter(sellable(country))}
-      appBase={centerUrl(origin, route.slug, '')}
+      // Tên miền riêng nếu có: cổng thanh toán đưa khách về đó, và token xem đơn chỉ có ở host đã đặt đơn.
+      appBase={found.center?.origin || centerUrl(origin, route.slug, '')}
       zaloOnly={siteWithoutApi()}
       centerSlug={route.slug}
       centerName={found.centerName}

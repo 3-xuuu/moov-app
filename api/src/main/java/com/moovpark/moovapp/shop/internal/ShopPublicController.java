@@ -54,11 +54,14 @@ class ShopPublicController {
     private final LandingService landingContent;
     private final PublishedCourses published;
     private final CourseOverviews overviews;
+    private final UsdSales usdSales;
 
     ShopPublicController(ProductService products, OrderService orders, CourseCatalog catalog, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp,
-                         RateLimiter limiter, PlatformSettings settings, LandingService landingContent, PublishedCourses published, CourseOverviews overviews) {
+                         RateLimiter limiter, PlatformSettings settings, LandingService landingContent, PublishedCourses published, CourseOverviews overviews,
+                         UsdSales usdSales) {
         this.published = published;
         this.overviews = overviews;
+        this.usdSales = usdSales;
         this.products = products;
         this.orders = orders;
         this.catalog = catalog;
@@ -188,8 +191,9 @@ class ShopPublicController {
         List<ProductService.ShopProductView> buyable = products.listBuyable(center.id());
         List<UUID> courseIds = buyable.stream().flatMap(p -> p.courses().stream()).map(ProductService.ShopCourseRef::id).distinct().toList();
         var details = catalog.publicDetails(center.id(), courseIds);
+        boolean usd = usdSales.accepts(center.id());
         return buyable.stream().map(p -> new ShopPublicProduct(p.id(), p.kind(), p.name(), p.description(), p.durationMonths(), p.priceVnd(), p.listPriceVnd(),
-                p.priceUsdCents(), p.courses().stream().map(ProductService.ShopCourseRef::title).toList(), false, null,
+                usd ? p.priceUsdCents() : null, p.courses().stream().map(ProductService.ShopCourseRef::title).toList(), false, null,
                 p.courses().stream().map(c -> {
                     var d = details.get(c.id());
                     return d == null

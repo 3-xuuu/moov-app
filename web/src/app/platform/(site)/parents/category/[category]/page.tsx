@@ -12,7 +12,7 @@ import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
 import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
 import { WRAP } from '@/features/public-site/ui/styles';
 import { viewerCountry } from '@/features/public-site/viewerCountry';
-import { getCatalog } from '@/shared/api/server';
+import { getCatalog, requestOrigin } from '@/shared/api/server';
 
 type Params = { category: string };
 type Search = { q?: string | string[]; country?: string | string[]; page?: string | string[] };
@@ -39,7 +39,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   const fromUrl = /^[A-Z]{2}$/.test(urlCountry) ? urlCountry : '';
   const page = Math.min(MAX_PAGE, Math.max(0, (Number.parseInt(one(raw.page), 10) || 1) - 1));
   const country = await viewerCountry(fromUrl);
-  const [t, catalog] = await Promise.all([getTranslations('site.directory'), getCatalog({ category, q, country, page })]);
+  const [t, origin, catalog] = await Promise.all([getTranslations('site.directory'), requestOrigin(), getCatalog({ category, q, country, page })]);
   const pages = Math.max(1, Math.ceil(catalog.total / catalog.size));
   const link = (next: number) => {
     const search = new URLSearchParams();
@@ -88,7 +88,7 @@ export default async function CategoryPage({ params, searchParams }: { params: P
           {catalog.items.length > 0 ? (
             <>
               <h2 className="mt-4 font-display text-2xl leading-8 font-extrabold">{t('count', { count: catalog.total })}</h2>
-              <CourseGrid courses={catalog.items} urlCountry={fromUrl} />
+              <CourseGrid courses={catalog.items} links={{ origin, country, urlCountry: fromUrl }} />
               <StorePager page={page} pages={pages} href={link} />
             </>
           ) : q ? (

@@ -923,7 +923,7 @@ class StudioCourseIT {
             UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline)).andExpect(status().isAccepted())).get("id").asText());
             getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.sourceCut[0].total").value(1_599));
         } finally {
-            jdbc.update("UPDATE platform_settings SET value = '100000' WHERE key = 'ai.studio_source_max_chars'");
+            jdbc.update("UPDATE platform_settings SET value = '200000' WHERE key = 'ai.studio_source_max_chars'");
         }
     }
 

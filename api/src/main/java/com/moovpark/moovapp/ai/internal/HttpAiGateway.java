@@ -57,8 +57,8 @@ class HttpAiGateway implements AiGateway {
     private static final int MAX_BUDDY_ANSWER = 1_500;
     /** Giới hạn độ dài lời giải thích AI trả về (ký tự). */
     private static final int MAX_EXPLANATION = 1_200;
-    /** Dàn bài cả khoá: ai-service cắt ở {@code COURSE_OUTLINE_DEADLINE_MS} 90 giây (BE phải chờ lâu hơn). */
-    private static final java.time.Duration OUTLINE_READ_TIMEOUT = java.time.Duration.ofSeconds(110);
+    /** Dàn bài cả khoá: ai-service cắt ở {@code COURSE_OUTLINE_DEADLINE_MS} 180 giây (BE phải chờ lâu hơn). */
+    private static final java.time.Duration OUTLINE_READ_TIMEOUT = java.time.Duration.ofSeconds(200);
     private static final String OUTLINE_PATH = "/api/moov-app/courses/outline";
     private static final String TRANSLATE_PATH = "/api/moov-app/activities/translate";
     private static final String TEXTS_TRANSLATE_PATH = "/api/moov-app/texts/translate";

@@ -207,7 +207,7 @@ class StudioIT {
     @Test
     void theStatusTellsTheUiWhetherToShowTheButtonAndTheLimits() throws Exception {
         staff(get("/api/admin/ai/status"), ownerA, "a", null).andExpect(status().isOk()).andExpect(jsonPath("$.available").value(true))
-                .andExpect(jsonPath("$.maxItems").value(5)).andExpect(jsonPath("$.sourceMaxChars").value(100000));
+                .andExpect(jsonPath("$.maxItems").value(5)).andExpect(jsonPath("$.sourceMaxChars").value(200000));
         jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.enabled'");
         staff(get("/api/admin/ai/status"), ownerA, "a", null).andExpect(jsonPath("$.available").value(false));
         mvc.perform(get("/api/admin/ai/status").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN)).andExpect(status().is4xxClientError());
@@ -491,7 +491,7 @@ class StudioIT {
             staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.sourceCut.length()").value(1)).andExpect(jsonPath("$.sourceCut[0].name").value("a".repeat(96) + ".txt"))
                     .andExpect(jsonPath("$.sourceCut[0].used").value(1_000 - 2 - 16)).andExpect(jsonPath("$.sourceCut[0].total").value(1_500)).andExpect(jsonPath("$.sourceCut[0].skippedPages").value(0));
         } finally {
-            jdbc.update("UPDATE platform_settings SET value = '100000' WHERE key = 'ai.studio_source_max_chars'");
+            jdbc.update("UPDATE platform_settings SET value = '200000' WHERE key = 'ai.studio_source_max_chars'");
         }
     }
 

@@ -55,7 +55,7 @@ export type AppliedCourse = { courseId: string; activities: number; skipped: num
 
 /** Trần của api (`CourseOutlines`): số chương, bài học mỗi chương, bài tập mỗi bài học, và bài học cho cả một lượt soạn. */
 export const MAX_PER_LEVEL = 30;
-export const MAX_LESSONS = 60;
+export const MAX_LESSONS = 100;
 export const DEFAULT_COURSE_MAX_ACTIVITIES = 100;
 export const TITLE_MAX = 200;
 export const TOPIC_MAX = 300;

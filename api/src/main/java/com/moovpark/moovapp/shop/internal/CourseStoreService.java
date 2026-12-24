@@ -3,6 +3,7 @@ package com.moovpark.moovapp.shop.internal;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.content.CourseSubjects;
+import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.web.Paging;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -40,12 +41,14 @@ class CourseStoreService {
     private static final int DESCRIPTION_MAX = 200;
 
     /**
+     * @param centerOrigin origin của app trung tâm (tên miền riêng đã xác minh nếu có), cho nút "Mua ngay": trang mua phải mở ở đúng host mà cổng thanh
+     *                     toán đưa khách về, vì token xem đơn nằm ở localStorage của host đó
      * @param category     slug phân hệ; null khi môn là GENERAL
      * @param imageUrl     ảnh đầu trang giới thiệu nếu trung tâm đã tải; không có thì web dùng ảnh thế giới {@code world}
      * @param priceVnd     giá thấp nhất trong các gói mua được ở nước đang xem
-     * @param priceUsdCents giá USD của chính gói đó; null khi gói chỉ bán VND
+     * @param priceUsdCents giá USD của chính gói đó; null khi gói chỉ bán VND hay trung tâm chưa có cổng thu USD
      */
-    record ShopStoreCourse(String centerSlug, UUID courseId, String title, String description, String category, String world, Integer ageMin,
+    record ShopStoreCourse(String centerSlug, String centerOrigin, UUID courseId, String title, String description, String category, String world, Integer ageMin,
                            Integer ageMax, int lessons, String imageUrl, long priceVnd, Integer priceUsdCents) {
     }
 
@@ -67,7 +70,7 @@ class CourseStoreService {
         }
     }
 
-    private record Entry(String centerSlug, UUID courseId, String title, String description, String category, String world, Integer ageMin,
+    private record Entry(String centerSlug, String centerOrigin, UUID courseId, String title, String description, String category, String world, Integer ageMin,
                          Integer ageMax, int lessons, String imageUrl, String searchText, int sortOrder, List<Offer> offers) {
     }
 
@@ -82,13 +85,17 @@ class CourseStoreService {
     private final CenterLookup centers;
     private final CourseCatalog catalog;
     private final ProductService products;
+    private final AppUrls urls;
+    private final UsdSales usdSales;
     private final JdbcClient jdbc;
     private final AtomicReference<Snapshot> snapshot = new AtomicReference<>();
 
-    CourseStoreService(CenterLookup centers, CourseCatalog catalog, ProductService products, JdbcClient jdbc) {
+    CourseStoreService(CenterLookup centers, CourseCatalog catalog, ProductService products, AppUrls urls, UsdSales usdSales, JdbcClient jdbc) {
         this.centers = centers;
         this.catalog = catalog;
         this.products = products;
+        this.urls = urls;
+        this.usdSales = usdSales;
         this.jdbc = jdbc;
     }
 
@@ -102,7 +109,7 @@ class CourseStoreService {
         }
         List<Hit> here = new ArrayList<>();
         for (Entry entry : snapshot().entries()) {
-            entry.offers().stream().filter(o -> o.sellsIn(country)).min(Comparator.comparingLong(Offer::priceVnd))
+            entry.offers().stream().filter(o -> o.sellsIn(country)).min(cheapestIn(country))
                     .ifPresent(offer -> here.add(new Hit(entry, offer)));
         }
         Map<String, Long> counts = here.stream().filter(h -> h.entry().category() != null)
@@ -118,6 +125,16 @@ class CourseStoreService {
                 CourseSubjects.CATEGORIES.stream().map(c -> new ShopStoreCategory(c, counts.getOrDefault(c, 0L))).toList());
     }
 
+    /**
+     * Gói có giá thấp nhất theo loại tiền khách ở nước đó thấy: ngoài Việt Nam thì theo USD, gói chưa có giá USD xếp sau. Cùng luật với {@code cheapestFor} ở
+     * {@code web/src/shared/price.ts} (trang khoá, trang mua): đổi một nơi thì đổi cả hai, không thì thẻ khoá ghi giá của một gói mà trang mua chọn gói khác.
+     */
+    private static Comparator<Offer> cheapestIn(String country) {
+        Comparator<Offer> byVnd = Comparator.comparingLong(Offer::priceVnd);
+        return country == null || "VN".equals(country) ? byVnd
+                : Comparator.comparing(Offer::priceUsdCents, Comparator.nullsLast(Comparator.<Integer>naturalOrder())).thenComparing(byVnd);
+    }
+
     /** Mọi trang khoá đang bán, ở mọi nước, cho sitemap: hỏi theo từng nước thì sót nước không có trung tâm và phải phân trang. */
     List<ShopStoreLink> links() {
         return snapshot().entries().stream().map(e -> new ShopStoreLink(e.centerSlug(), e.courseId(), e.category())).toList();
@@ -129,7 +146,7 @@ class CourseStoreService {
     }
 
     private static ShopStoreCourse card(Entry e, Offer offer) {
-        return new ShopStoreCourse(e.centerSlug(), e.courseId(), e.title(), e.description(), e.category(), e.world(), e.ageMin(), e.ageMax(),
+        return new ShopStoreCourse(e.centerSlug(), e.centerOrigin(), e.courseId(), e.title(), e.description(), e.category(), e.world(), e.ageMin(), e.ageMax(),
                 e.lessons(), e.imageUrl(), offer.priceVnd(), offer.priceUsdCents());
     }
 
@@ -153,6 +170,7 @@ class CourseStoreService {
                 .collect(Collectors.toSet());
         Map<CourseCatalog.CenterCourse, CourseCatalog.StoreCourse> courses = catalog.storeCourses(pairs);
 
+        Set<UUID> usd = usdSales.accepting(listed.values());
         Map<CourseCatalog.CenterCourse, List<Offer>> offers = new HashMap<>();
         Map<CourseCatalog.CenterCourse, Integer> order = new HashMap<>();
         for (ProductService.StoreProduct product : active) {
@@ -161,7 +179,8 @@ class CourseStoreService {
             if (!courses.keySet().containsAll(mine)) {
                 continue;
             }
-            Offer offer = new Offer(product.countries() == null ? null : new HashSet<>(product.countries()), product.priceVnd(), product.priceUsdCents());
+            Offer offer = new Offer(product.countries() == null ? null : new HashSet<>(product.countries()), product.priceVnd(),
+                    usd.contains(product.centerId()) ? product.priceUsdCents() : null);
             for (CourseCatalog.CenterCourse pair : mine) {
                 offers.computeIfAbsent(pair, k -> new ArrayList<>()).add(offer);
                 order.merge(pair, product.sortOrder(), Math::min);
@@ -177,7 +196,7 @@ class CourseStoreService {
                     Landing landing = landings.getOrDefault(course.key(), Landing.DEFAULT);
                     String description = shorten(course.description().isBlank() ? landing.intro() : course.description());
                     String searchText = fold(Stream.of(course.title(), description, center.name()).collect(Collectors.joining(" ")));
-                    return new Entry(center.slug(), course.key().courseId(), course.title(), description, CourseSubjects.categoryOf(course.subject()),
+                    return new Entry(center.slug(), urls.studentOrigin(center.slug(), center.customHost()), course.key().courseId(), course.title(), description, CourseSubjects.categoryOf(course.subject()),
                             course.world(), course.ageMin(), course.ageMax(), course.lessons(), landing.imageUrl(), searchText,
                             order.get(course.key()), offers.get(course.key()));
                 })

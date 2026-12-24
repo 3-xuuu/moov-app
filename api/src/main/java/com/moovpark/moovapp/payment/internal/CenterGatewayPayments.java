@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -73,6 +75,17 @@ class CenterGatewayPayments implements CenterGateways {
         Set<String> sorted = new TreeSet<>((a, b) -> Integer.compare(ORDER.indexOf(a), ORDER.indexOf(b)));
         sorted.addAll(kinds);
         return sorted;
+    }
+
+    @Override
+    public Set<UUID> acceptingUsd(Collection<UUID> centerIds) {
+        if (centerIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.sql("""
+                        SELECT DISTINCT center_id FROM center_payment_accounts
+                         WHERE center_id IN (:centers) AND secret_enc IS NOT NULL AND (kind = 'PAYPAL' OR (kind = 'STRIPE' AND webhook_secret_enc IS NOT NULL))""")
+                .param("centers", centerIds).query(UUID.class).list());
     }
 
     @Override

@@ -70,7 +70,7 @@ class SettingsAndAuditIT {
             Map.entry("notification.new_content_days", "3"),
             Map.entry("leaderboard.rank_up_min", "3"),
             Map.entry("enrollment.expiry_reminder_days", "[7, 1]"),
-            Map.entry("content.max_activities_per_course", "500"),
+            Map.entry("content.max_activities_per_course", "600"),
             Map.entry("content.max_activity_bytes", "32000"),
             Map.entry("content.default_activity_points", "10"),
             Map.entry("content.max_modules_per_course", "50"),

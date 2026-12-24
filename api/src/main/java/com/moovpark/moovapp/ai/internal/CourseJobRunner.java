@@ -226,7 +226,7 @@ class CourseJobRunner {
     /** Trần chữ nguồn gửi kèm mỗi câu của bài kiểm tra cuối chương: phần nguồn của cả chương có thể rất dài. */
     static final int CHAPTER_SOURCE_MAX = 12_000;
     /** Trần lớn nhất của {@code ai.studio_source_max_chars}: chữ chương cộng tài liệu không vượt mức ai-service đã nhận. */
-    private static final int SOURCE_CEILING = 100_000;
+    private static final int SOURCE_CEILING = 200_000;
     private static final String CHAPTER_NOTE = " The source includes lessons already taught in this course: write a NEW question that tests them, and never copy a question or its options from the source.";
 
     /**

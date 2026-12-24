@@ -10023,6 +10023,7 @@ export interface components {
         };
         ShopStoreCourse: {
             centerSlug?: string;
+            centerOrigin?: string;
             /** Format: uuid */
             courseId?: string;
             title?: string;
