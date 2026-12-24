@@ -59,4 +59,13 @@ class ActivitySkeletonsTest {
         assertThat(ActivitySkeletons.sameAs(j(app), j(app.replace("\"id\":\"Btn\"", "\"id\":\"Btn2\"")))).isFalse();
         assertThat(ActivitySkeletons.sameAs(j(app), j(app.replace("\"value\":1", "\"value\":2")))).as("số trong khối giữ nguyên").isFalse();
     }
+
+    /** Cài đặt AI chấm viết là của giáo viên: bản AI dịch không mang theo vẫn cùng khung, chữ đề bài thì dịch được. */
+    @Test
+    void theTeachersAiGuideIsNotPartOfTheShape() throws Exception {
+        String writing = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Write.\"}],\"maxWords\":50,\"aiGuide\":{\"rubric\":\"CAMBRIDGE_A2_KEY\",\"taskType\":\"EMAIL\"}}";
+        String translated = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Viết.\"}],\"maxWords\":50}";
+        assertThat(ActivitySkeletons.sameAs(j(writing), j(translated))).isTrue();
+        assertThat(ActivitySkeletons.sameAs(j(writing), j(translated.replace("50", "60")))).isFalse();
+    }
 }

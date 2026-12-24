@@ -386,7 +386,12 @@
     "SOURCE_TOO_MANY_PAGES": "This scanned PDF has too many pages to read at once. Split the file into smaller parts.",
     "COUNTRY_REQUIRED": "Choose your country to buy this plan.",
     "PRODUCT_NOT_IN_COUNTRY": "This plan is not sold in the country you chose.",
-    "INVALID_COUNTRIES": "Choose at least one valid country."
+    "INVALID_COUNTRIES": "Choose at least one valid country.",
+    "WRITING_DRAFT_OFF": "AI writing grading is off.",
+    "WRITING_DRAFT_NOT_ALLOWED": "This student's parent does not allow AI. Please grade by hand.",
+    "WRITING_DRAFT_CAP": "Your center has used all AI writing drafts for today.",
+    "WRITING_DRAFT_FAILED": "The AI could not grade this yet. Please try again later.",
+    "WRITING_DRAFT_INVALID": "The AI cannot grade this. Check the task type and content points (up to 6, 300 characters each). The task needs text (unless it has a picture) of at most 4000 characters, and the answer at most 6000."
   },
   "platform": {
     "title": "Moov App",
@@ -3650,7 +3655,9 @@
         "stageTranslate": "Block Stage: translate",
         "stageTranslateHint": "The Block Stage Translate extension and the App Workshop Translate block. Free for students.",
         "lookup": "Look up selected text",
-        "lookupHint": "Students select text in a lesson (not in exams) to see its meaning or a translation. The selected text is sent to the AI and deleted a few minutes later."
+        "lookupHint": "Students select text in a lesson (not in exams) to see its meaning or a translation. The selected text is sent to the AI and deleted a few minutes later.",
+        "writingGrade": "AI draft grading for writing",
+        "writingGradeHint": "Teachers run it from the exam writing screen. The task and the answer (no name) are sent to the AI. Students never see the AI score."
       },
       "workshopLink": {
         "title": "App Workshop: public links",
@@ -4011,7 +4018,8 @@
           "studio_job_keep_days": "Days to keep Studio AI jobs",
           "studio_source_max_chars": "Max source length given to AI generation",
           "studio_source_refunds_per_day": "Failed sources refunded per center per day",
-          "studio_source_max_files": "Max source files per AI outline or exam"
+          "studio_source_max_files": "Max source files per AI outline or exam",
+          "writing_grade_daily_cap": "AI writing drafts per center"
         },
         "arena": {
           "answers_per_minute": "Answers per student per minute",
@@ -5598,7 +5606,12 @@
         "notGraded": "Writing is not marked automatically and scores no points. Student answers are saved for teachers to read on the Students screen.",
         "maxWords": "Maximum words",
         "maxWordsHint": "Only a reminder for students, not enforced. Leave empty for no limit.",
-        "maxWordsInvalid": "Maximum words must be a whole number from 1 to 2,000."
+        "maxWordsInvalid": "Maximum words must be a whole number from 1 to 2,000.",
+        "aiTask": "AI draft grading (optional)",
+        "aiNone": "Not set",
+        "aiHint": "Only teachers see the AI score. Set it here so you do not have to retype it when grading. Applies to attempts taken after you publish again.",
+        "aiPointsInvalid": "Content points: up to 6, 300 characters each.",
+        "aiFactsRequired": "Picture task: describe the picture for the AI."
       },
       "codeGrid": {
         "prompt": "Task",
@@ -6685,7 +6698,76 @@
       "scoreInvalid": "This score isn't valid for the scale.",
       "comment": "Comment for the student (optional)",
       "grade": "Save score",
-      "regrade": "Save new score"
+      "regrade": "Save new score",
+      "ai": {
+        "open": "AI draft grade",
+        "title": "AI draft grade",
+        "note": "An estimate for reference. Students never see it. The official score is the one you save.",
+        "task": "Task type",
+        "points": "Required content points (one per line, up to 6)",
+        "facts": "Describe the picture so the AI knows what it shows (required)",
+        "run": "Draft a grade",
+        "again": "Grade again",
+        "use": "Use this score (fills the comment if empty)",
+        "total": "AI score: {score}/{max}",
+        "cefr": "estimated {level}",
+        "lowConfidence": "The AI is unsure. Please check carefully.",
+        "notRateable": "The AI could not grade this answer.",
+        "reason": {
+          "NO_CONTENT": "There is nothing to grade.",
+          "WRONG_LANGUAGE": "The answer is not in English.",
+          "COPIED_PROMPT": "The answer copies the task.",
+          "CONTENT_BLOCKED": "The AI could not grade this answer. Please read it yourself."
+        },
+        "flag": {
+          "UNDER_LENGTH": "Shorter than the required length.",
+          "OFF_TOPIC": "Off topic.",
+          "OFF_TOPIC_PARTIAL": "Partly off topic.",
+          "PROMPT_PARTLY_COPIED": "Part of the task is copied.",
+          "MEMORISED_SUSPECTED": "Possibly a memorised answer.",
+          "INSTRUCTION_IN_ANSWER": "The answer contains instructions to the AI.",
+          "SENSITIVE_CONTENT": "Sensitive content: please read carefully."
+        },
+        "rubric": {
+          "CAMBRIDGE_A1_MOVERS": "Cambridge A1 Movers",
+          "CAMBRIDGE_A2_FLYERS": "Cambridge A2 Flyers",
+          "CAMBRIDGE_A2_KEY": "Cambridge A2 Key",
+          "CAMBRIDGE_B1_PRELIMINARY": "Cambridge B1 Preliminary"
+        },
+        "taskType": {
+          "EMAIL": "Email",
+          "PICTURE_STORY": "Picture story",
+          "ARTICLE": "Article",
+          "STORY": "Story",
+          "MOVERS_COMPLETE_SENTENCE": "Complete the sentence (Q1–2)",
+          "MOVERS_ANSWER_QUESTION": "Answer the question (Q3–4)",
+          "MOVERS_WRITE_SENTENCE": "Write a sentence (Q5–6)"
+        },
+        "gradedAs": "Graded as: {task}",
+        "pointsInvalid": "Up to 6 points, 300 characters each.",
+        "criterion": {
+          "CONTENT": "Content",
+          "COMMUNICATIVE_ACHIEVEMENT": "Communicative achievement",
+          "ORGANISATION": "Organisation",
+          "LANGUAGE": "Language",
+          "COMPREHENSIBLE": "Comprehensible",
+          "ACCURACY": "Spelling and grammar",
+          "HOLISTIC": "Overall"
+        },
+        "strengths": "Done well",
+        "nextSteps": "Practise next",
+        "agreement": {
+          "open": "Compare AI with teachers",
+          "title": "How far AI scores are from teacher scores",
+          "hint": "Only counts essays a teacher graded and saved BEFORE running the AI (exams without an IELTS or TOEIC scale). To measure: grade by hand first, then reopen it in the Graded tab and run the AI.",
+          "empty": "Nothing to compare yet.",
+          "pairs": "Essays",
+          "meanGap": "Average gap (out of 100)",
+          "within10": "Gap of 10 or less",
+          "refresh": "Reload",
+          "leftOut": "{n} essays left out: the AI ran before a teacher graded them, or the exam uses an IELTS or TOEIC scale."
+        }
+      }
     },
     "templates": {
       "title": "Course templates",

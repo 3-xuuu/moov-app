@@ -3092,6 +3092,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/ai/exam-writings/{attemptId}/{activityId}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_1"];
+        put?: never;
+        post: operations["create_11"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ai/course/{outlineJobId}/generate": {
         parameters: {
             query?: never;
@@ -5515,7 +5531,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_1"];
+        get: operations["view_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6028,6 +6044,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_34"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ai/exam-writings/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/ai/exam-writings/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agreement"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8595,6 +8643,62 @@ export interface components {
             showAnswers?: string;
             scoreCounts?: string;
         };
+        WritingDraftRequest: {
+            rubric: string;
+            taskType: string;
+            contentPoints?: string[];
+            visualFacts?: string;
+            feedbackLanguage?: string;
+        };
+        AiWritingGrade: {
+            status?: string;
+            notRateableReason?: string;
+            criteria?: components["schemas"]["WritingCriterion"][];
+            /** Format: double */
+            total?: number;
+            /** Format: double */
+            totalMax?: number;
+            cefr?: string;
+            confidence?: string;
+            flags?: string[];
+            corrections?: components["schemas"]["WritingCorrection"][];
+            summary?: string;
+            strengths?: string[];
+            nextSteps?: string[];
+        };
+        WritingCorrection: {
+            original?: string;
+            suggestion?: string;
+            explanation?: string;
+        };
+        WritingCriterion: {
+            code?: string;
+            /** Format: int32 */
+            score?: number;
+            /** Format: int32 */
+            max?: number;
+            reason?: string;
+            evidence?: string[];
+        };
+        WritingDraft: {
+            rubric?: string;
+            taskType?: string;
+            contentPoints?: string[];
+            visualFacts?: string;
+            grade?: components["schemas"]["AiWritingGrade"];
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        WritingDraftView: {
+            draft?: components["schemas"]["WritingDraft"];
+            guide?: components["schemas"]["WritingGuide"];
+        };
+        WritingGuide: {
+            rubric: string;
+            taskType: string;
+            contentPoints?: string[];
+            visualFacts?: string;
+        };
         ModuleSizeRequest: {
             /** Format: int32 */
             lessons?: number;
@@ -11116,6 +11220,24 @@ export interface components {
             /** Format: int64 */
             sizeBytes?: number;
             current?: boolean;
+        };
+        WritingDraftStatus: {
+            enabled?: boolean;
+        };
+        WritingAgreement: {
+            tasks?: components["schemas"]["WritingTaskAgreement"][];
+            /** Format: int32 */
+            leftOut?: number;
+        };
+        WritingTaskAgreement: {
+            rubric?: string;
+            taskType?: string;
+            /** Format: int32 */
+            pairs?: number;
+            /** Format: double */
+            meanGap?: number;
+            /** Format: int32 */
+            within10?: number;
         };
     };
     responses: never;
@@ -17159,6 +17281,56 @@ export interface operations {
             };
         };
     };
+    view_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WritingDraftView"];
+                };
+            };
+        };
+    };
+    create_11: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WritingDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WritingDraftView"];
+                };
+            };
+        };
+    };
     generate: {
         parameters: {
             query?: never;
@@ -20675,7 +20847,7 @@ export interface operations {
             };
         };
     };
-    view_1: {
+    view_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -21417,6 +21589,46 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Job"];
+                };
+            };
+        };
+    };
+    status_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WritingDraftStatus"];
+                };
+            };
+        };
+    };
+    agreement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WritingAgreement"];
                 };
             };
         };

@@ -386,7 +386,12 @@
     "SOURCE_TOO_MANY_PAGES": "PDF scan có quá nhiều trang để đọc một lần. Hãy tách file thành các phần nhỏ hơn.",
     "COUNTRY_REQUIRED": "Chọn nước của bạn để mua gói này.",
     "PRODUCT_NOT_IN_COUNTRY": "Gói này chưa bán ở nước bạn chọn.",
-    "INVALID_COUNTRIES": "Chọn ít nhất một quốc gia hợp lệ."
+    "INVALID_COUNTRIES": "Chọn ít nhất một quốc gia hợp lệ.",
+    "WRITING_DRAFT_OFF": "AI chấm viết đang tắt.",
+    "WRITING_DRAFT_NOT_ALLOWED": "Phụ huynh của em này không cho dùng AI. Thầy cô chấm tay nhé.",
+    "WRITING_DRAFT_CAP": "Trung tâm đã dùng hết lượt AI chấm viết hôm nay.",
+    "WRITING_DRAFT_FAILED": "AI chưa chấm được. Thầy cô thử lại sau.",
+    "WRITING_DRAFT_INVALID": "AI không chấm được bài này. Kiểm tra dạng đề, ý bắt buộc (tối đa 6 ý, mỗi ý 300 ký tự), đề phải có chữ (trừ đề có hình) và không quá 4000 ký tự, bài không quá 6000 ký tự."
   },
   "platform": {
     "title": "Moov App",
@@ -3650,7 +3655,9 @@
         "stageTranslate": "Sân khấu Khối: dịch câu",
         "stageTranslateHint": "Extension Dịch của Sân khấu Khối và khối Dịch của Xưởng App. Miễn Kim cương cho học sinh.",
         "lookup": "Tra từ khi bôi đen",
-        "lookupHint": "Học sinh bôi đen chữ trong bài học (không có ở bài thi) để xem nghĩa hoặc bản dịch. Chữ em chọn được gửi tới AI và bị xoá sau vài phút."
+        "lookupHint": "Học sinh bôi đen chữ trong bài học (không có ở bài thi) để xem nghĩa hoặc bản dịch. Chữ em chọn được gửi tới AI và bị xoá sau vài phút.",
+        "writingGrade": "AI chấm nháp bài viết",
+        "writingGradeHint": "Giáo viên bấm trong màn chấm bài viết của đề thi. Đề bài và bài em viết (không kèm tên) được gửi tới AI. Học sinh không thấy điểm AI."
       },
       "workshopLink": {
         "title": "Xưởng App: link công khai",
@@ -4011,7 +4018,8 @@
           "studio_job_keep_days": "Số ngày giữ lượt AI sinh bài của Studio",
           "studio_source_max_chars": "Độ dài tối đa nguồn đưa cho AI sinh bài",
           "studio_source_refunds_per_day": "Số lần trả lại lượt khi nguồn hỏng, mỗi trung tâm mỗi ngày",
-          "studio_source_max_files": "Số file tài liệu tối đa mỗi lần AI lập dàn bài hay tạo đề"
+          "studio_source_max_files": "Số file tài liệu tối đa mỗi lần AI lập dàn bài hay tạo đề",
+          "writing_grade_daily_cap": "Lượt AI chấm nháp bài viết mỗi trung tâm"
         },
         "arena": {
           "answers_per_minute": "Số câu trả lời mỗi em mỗi phút",
@@ -5598,7 +5606,12 @@
         "notGraded": "Bài viết không chấm tự động và không có điểm. Bài của học sinh được lưu để giáo viên đọc ở màn Học sinh.",
         "maxWords": "Số từ tối đa",
         "maxWordsHint": "Chỉ để nhắc học sinh, không chặn. Để trống nếu không giới hạn.",
-        "maxWordsInvalid": "Số từ tối đa phải là số nguyên từ 1 đến 2.000."
+        "maxWordsInvalid": "Số từ tối đa phải là số nguyên từ 1 đến 2.000.",
+        "aiTask": "AI chấm nháp (không bắt buộc)",
+        "aiNone": "Không cài sẵn",
+        "aiHint": "Chỉ giáo viên thấy điểm AI. Cài sẵn để lúc chấm khỏi phải gõ lại. Có hiệu lực với lần thi sau khi xuất bản lại.",
+        "aiPointsInvalid": "Ý bắt buộc: tối đa 6 ý, mỗi ý 300 ký tự.",
+        "aiFactsRequired": "Đề có hình: hãy tả tranh cho AI."
       },
       "codeGrid": {
         "prompt": "Đề bài",
@@ -6685,7 +6698,76 @@
       "scoreInvalid": "Điểm không hợp lệ cho thang này.",
       "comment": "Nhận xét cho học sinh (tuỳ chọn)",
       "grade": "Lưu điểm",
-      "regrade": "Lưu điểm mới"
+      "regrade": "Lưu điểm mới",
+      "ai": {
+        "open": "AI chấm nháp",
+        "title": "AI chấm nháp",
+        "note": "Điểm ước lượng để tham khảo. Học sinh không thấy bản này. Điểm chính thức là điểm thầy cô lưu.",
+        "task": "Dạng đề",
+        "points": "Ý bắt buộc (mỗi dòng một ý, tối đa 6)",
+        "facts": "Tả tranh cho AI biết tranh có gì (bắt buộc)",
+        "run": "Chấm nháp",
+        "again": "Chấm lại",
+        "use": "Dùng điểm này (điền nhận xét nếu ô đang trống)",
+        "total": "Điểm AI: {score}/{max}",
+        "cefr": "ước lượng {level}",
+        "lowConfidence": "AI không chắc chắn, thầy cô xem kỹ.",
+        "notRateable": "AI không chấm được bài này.",
+        "reason": {
+          "NO_CONTENT": "Bài không có nội dung để chấm.",
+          "WRONG_LANGUAGE": "Bài không viết bằng tiếng Anh.",
+          "COPIED_PROMPT": "Bài chép lại đề.",
+          "CONTENT_BLOCKED": "AI chưa chấm được bài này. Thầy cô đọc bài nhé."
+        },
+        "flag": {
+          "UNDER_LENGTH": "Bài ngắn hơn số từ yêu cầu.",
+          "OFF_TOPIC": "Bài lạc đề.",
+          "OFF_TOPIC_PARTIAL": "Bài lạc đề một phần.",
+          "PROMPT_PARTLY_COPIED": "Bài chép một phần đề.",
+          "MEMORISED_SUSPECTED": "Nghi bài học thuộc theo mẫu.",
+          "INSTRUCTION_IN_ANSWER": "Trong bài có câu ra lệnh cho AI.",
+          "SENSITIVE_CONTENT": "Bài có nội dung nhạy cảm, thầy cô cần đọc kỹ."
+        },
+        "rubric": {
+          "CAMBRIDGE_A1_MOVERS": "Cambridge A1 Movers",
+          "CAMBRIDGE_A2_FLYERS": "Cambridge A2 Flyers",
+          "CAMBRIDGE_A2_KEY": "Cambridge A2 Key",
+          "CAMBRIDGE_B1_PRELIMINARY": "Cambridge B1 Preliminary"
+        },
+        "taskType": {
+          "EMAIL": "Viết email",
+          "PICTURE_STORY": "Kể chuyện theo tranh",
+          "ARTICLE": "Viết bài báo",
+          "STORY": "Viết truyện",
+          "MOVERS_COMPLETE_SENTENCE": "Hoàn thành câu (câu 1–2)",
+          "MOVERS_ANSWER_QUESTION": "Trả lời câu hỏi (câu 3–4)",
+          "MOVERS_WRITE_SENTENCE": "Viết câu (câu 5–6)"
+        },
+        "gradedAs": "Đã chấm theo: {task}",
+        "pointsInvalid": "Tối đa 6 ý, mỗi ý 300 ký tự.",
+        "criterion": {
+          "CONTENT": "Nội dung",
+          "COMMUNICATIVE_ACHIEVEMENT": "Hiệu quả giao tiếp",
+          "ORGANISATION": "Bố cục",
+          "LANGUAGE": "Ngôn ngữ",
+          "COMPREHENSIBLE": "Hiểu được ý",
+          "ACCURACY": "Đúng chính tả, ngữ pháp",
+          "HOLISTIC": "Điểm chung"
+        },
+        "strengths": "Làm tốt",
+        "nextSteps": "Nên luyện thêm",
+        "agreement": {
+          "open": "So điểm AI với giáo viên",
+          "title": "Điểm AI lệch điểm giáo viên bao nhiêu",
+          "hint": "Chỉ tính bài thầy cô chấm và lưu điểm TRƯỚC khi bấm AI chấm (đề không theo thang IELTS, TOEIC). Muốn đo: chấm tay trước, rồi mở lại ở tab Đã chấm và bấm AI.",
+          "empty": "Chưa có bài nào so được.",
+          "pairs": "Số bài",
+          "meanGap": "Lệch trung bình (trên 100)",
+          "within10": "Lệch không quá 10",
+          "refresh": "Tải lại",
+          "leftOut": "Không tính {n} bài: AI chạy khi thầy cô chưa chấm, hoặc đề theo thang IELTS, TOEIC."
+        }
+      }
     },
     "templates": {
       "title": "Mẫu khoá học",

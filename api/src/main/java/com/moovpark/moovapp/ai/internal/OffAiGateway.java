@@ -49,6 +49,11 @@ class OffAiGateway implements AiGateway {
     }
 
     @Override
+    public AiWritingGrade gradeWriting(UUID requestId, WritingInput input) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+
+    @Override
     public LookupResult lookup(UUID requestId, LookupInput input) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }

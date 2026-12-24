@@ -1,4 +1,5 @@
 import { checkBlocks, type ComponentType, type Project } from '../../workshop/model';
+import { AI_WRITING_TASKS, aiPointLines, aiPointsValid, aiTaskIndex } from '../writing/aiTasks';
 import { subjectTypes } from '@/shared/courseSubjects';
 import { isRecord, MOODS, PHASES, type Mood, type Phase } from '../types';
 import { guideProblem, isGuideBlank, type GuideProblem } from '../story/guide';
@@ -98,7 +99,8 @@ export type EContent =
   | { type: 'NUMERIC'; prompt: EBlock[]; answer: string; tolerance: string; unit: string; explanation: string }
   | { type: 'DIALOGUE'; partnerName: string; turns: ETurn[]; explanation: string }
   // Số từ tối đa chỉ là gợi ý cho học sinh (api không chặn theo số từ); giữ chuỗi lúc gõ, trống là không giới hạn.
-  | { type: 'WRITING'; prompt: EBlock[]; maxWords: string }
+  // `aiTask` là 'RUBRIC/TASK_TYPE' hay '' (không cài AI chấm nháp); `aiPoints` mỗi dòng một ý.
+  | { type: 'WRITING'; prompt: EBlock[]; maxWords: string; aiTask: string; aiPoints: string; aiFacts: string }
   // Luyện nói: đề bài tuỳ chọn và các câu em đọc thành tiếng (công khai, không có đáp án); giọng mẫu của giáo viên tuỳ chọn.
   | { type: 'SPEAKING'; prompt: EBlock[]; sentences: (Keyed & { id: string; text: string; audioMediaId: string })[] }
   // Lập trình Robot (B24): lưới là danh sách chuỗi (ký tự ô theo `GridRunner`), khối cho phép, hai mốc giữ dạng chuỗi lúc gõ, lời giải mẫu là cây khối (ĐÁP ÁN, chỉ Studio thấy).
@@ -222,7 +224,7 @@ export function blankContent(type: ActivityType): EContent {
     case 'DIALOGUE':
       return { type, partnerName: '', turns: [newTurn('PARTNER'), newTurn('STUDENT')], explanation: '' };
     case 'WRITING':
-      return { type, prompt: [newTextBlock()], maxWords: '' };
+      return { type, prompt: [newTextBlock()], maxWords: '', aiTask: '', aiPoints: '', aiFacts: '' };
     case 'SPEAKING':
       return { type, prompt: [], sentences: [newSentence()] };
     case 'PASSAGE':
@@ -375,7 +377,10 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
     }
     case 'WRITING': {
       const prompt = items(raw.prompt, parseBlock);
-      return prompt ? { type, prompt, maxWords: num(raw.maxWords) } : null;
+      if (!prompt) return null;
+      const guide = isRecord(raw.aiGuide) ? raw.aiGuide : null;
+      const lines = Array.isArray(guide?.contentPoints) ? guide.contentPoints.map(str) : [];
+      return { type, prompt, maxWords: num(raw.maxWords), aiTask: guide ? `${str(guide.rubric)}/${str(guide.taskType)}` : '', aiPoints: lines.join('\n'), aiFacts: str(guide?.visualFacts) };
     }
     case 'SPEAKING': {
       const prompt = raw.prompt === undefined || raw.prompt === null ? [] : items(raw.prompt, parseBlock);
@@ -593,7 +598,7 @@ export function serialize(content: EContent): Record<string, unknown> {
         explanation: orUndefined(content.explanation),
       };
     case 'WRITING':
-      return { prompt: wireBlocks(content.prompt), maxWords: content.maxWords.trim() === '' ? undefined : Number(content.maxWords.trim()) };
+      return { prompt: wireBlocks(content.prompt), maxWords: content.maxWords.trim() === '' ? undefined : Number(content.maxWords.trim()), aiGuide: writingGuide(content) };
     case 'SPEAKING':
       return {
         prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined,
@@ -726,6 +731,23 @@ export function dialogueProblem(content: Extract<EContent, { type: 'DIALOGUE' }>
     if (new Set(keys).size !== keys.length) return { code: 'optionDuplicate', turn: n };
   }
   return content.turns.some((turn) => turn.speaker === 'STUDENT') ? null : { code: 'noStudentTurn' };
+}
+
+/** Cài đặt AI chấm nháp gửi lên api; không chọn dạng đề thì không gửi. */
+function writingGuide(content: Extract<EContent, { type: 'WRITING' }>) {
+  const [rubric, taskType] = content.aiTask.split('/');
+  if (!rubric || !taskType) return undefined;
+  const picture = AI_WRITING_TASKS[aiTaskIndex(rubric, taskType)]?.picture ?? false;
+  const points = aiPointLines(content.aiPoints);
+  return { rubric, taskType, contentPoints: points.length > 0 ? points : undefined, visualFacts: picture ? content.aiFacts.trim() || undefined : undefined };
+}
+
+/** Lỗi của phần AI chấm nháp, null nếu ổn (cùng luật với `ActivityCodec.checkGuide`). */
+export function writingGuideProblem(content: Extract<EContent, { type: 'WRITING' }>): 'aiPointsInvalid' | 'aiFactsRequired' | null {
+  const [rubric, taskType] = content.aiTask.split('/');
+  if (!rubric || !taskType) return null;
+  if (!aiPointsValid(content.aiPoints)) return 'aiPointsInvalid';
+  return AI_WRITING_TASKS[aiTaskIndex(rubric, taskType)]?.picture && !content.aiFacts.trim() ? 'aiFactsRequired' : null;
 }
 
 /** Số từ tối đa của bài viết: trống (không giới hạn) hoặc số nguyên 1–2000 như api. */

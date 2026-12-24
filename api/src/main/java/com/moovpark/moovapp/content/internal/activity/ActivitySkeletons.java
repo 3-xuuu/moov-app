@@ -22,7 +22,7 @@ public final class ActivitySkeletons {
     private static final Set<String> TEXT = Set.of("markdown", "text", "front", "back", "left", "right", "partnerName", "prompt", "say");
 
     /** Trường chữ tuỳ chọn: có hay không, dài ngắn thế nào cũng không tính. */
-    private static final Set<String> OPTIONAL = Set.of("explanation", "phonetic", "example", "alt", "unit");
+    private static final Set<String> OPTIONAL = Set.of("explanation", "phonetic", "example", "alt", "unit", "aiGuide");
 
     /** Danh sách chữ chấp nhận được (đáp án điền từ): số lượng đáp án đổi theo ngôn ngữ nên chỉ còn "có đáp án". */
     private static final Set<String> ANSWER_LISTS = Set.of("answers");

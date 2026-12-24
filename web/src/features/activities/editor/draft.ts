@@ -7,6 +7,7 @@ import {
   isGraded,
   isHintable,
   maxWordsValid,
+  writingGuideProblem,
   parseContent,
   parseDecimal,
   serialize,
@@ -58,7 +59,11 @@ export function buildSaveBody(args: { type: ActivityType; title: string; points:
     const problem = dialogueProblem(content);
     if (problem) return { error: t(`dialogue.problem.${problem.code}`, { n: 'turn' in problem ? problem.turn : 0 }) };
   }
-  if (content.type === 'WRITING' && !maxWordsValid(content.maxWords)) return { error: t('writing.maxWordsInvalid') };
+  if (content.type === 'WRITING') {
+    if (!maxWordsValid(content.maxWords)) return { error: t('writing.maxWordsInvalid') };
+    const problem = writingGuideProblem(content);
+    if (problem) return { error: t(`writing.${problem}`) };
+  }
   // Phần chỉ có trong đề thi; trống là phần chung không tên.
   const section = args.exam ? args.section.trim() || undefined : undefined;
   // Auto-Hint: chỉ gửi cho loại và bài học được phép (api từ chối bật ở chỗ khác); sửa bài mà vắng thì api giữ nguyên, nên gửi cả khi tắt.

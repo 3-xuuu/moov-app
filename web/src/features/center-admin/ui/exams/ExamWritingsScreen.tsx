@@ -12,6 +12,8 @@ import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { AiAgreementPanel } from './AiAgreementPanel';
+import { AiDraftPanel } from './AiDraftPanel';
 
 type Item = components['schemas']['WritingItem'];
 type Page = components['schemas']['PageResponseWritingItem'];
@@ -44,6 +46,7 @@ export function ExamWritingsScreen() {
     staleTime: 0,
     placeholderData: (previous) => previous,
   });
+  const ai = useQuery({ queryKey: ['admin', 'exam-writing-draft', 'status'], queryFn: () => api.get<components['schemas']['WritingDraftStatus']>('/api/admin/ai/exam-writings/status') });
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -53,6 +56,7 @@ export function ExamWritingsScreen() {
         <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
         <p className="mt-1 max-w-[720px] text-sm text-muted">{t('subtitle')}</p>
       </div>
+      {ai.data?.enabled === true ? <AiAgreementPanel /> : null}
       <div role="tablist" aria-label={t('title')} className="mt-5 flex gap-1 border-b border-border">
         {STATUSES.map((item) => (
           <button
@@ -83,7 +87,7 @@ export function ExamWritingsScreen() {
         ) : (
           <ul aria-label={t(`status.${status}`)} className="flex flex-col gap-4">
             {(list.data.items ?? []).map((item) => (
-              <WritingCard key={`${item.attemptId}-${item.activityId}`} item={item} />
+              <WritingCard key={`${item.attemptId}-${item.activityId}`} item={item} aiOn={ai.data?.enabled === true} />
             ))}
           </ul>
         )}
@@ -103,7 +107,7 @@ export function ExamWritingsScreen() {
   );
 }
 
-function WritingCard({ item }: { item: Item }) {
+function WritingCard({ item, aiOn }: { item: Item; aiOn: boolean }) {
   const t = useTranslations('centerAdmin.writings');
   const format = useFormatter();
   const errorText = useErrorMessage();
@@ -150,6 +154,21 @@ function WritingCard({ item }: { item: Item }) {
           <p className="num mt-2 text-xs text-muted">{t('words', { n: (item.text ?? '').trim().split(/\s+/).filter(Boolean).length })}</p>
         </section>
       </div>
+      {aiOn && item.attemptId && item.activityId ? (
+        <AiDraftPanel
+          attemptId={item.attemptId}
+          activityId={item.activityId}
+          onUse={
+            scale === 'NONE'
+              ? (value, note) => {
+                  setScore(String(value));
+                  setComment((current) => current || note);
+                  setInvalid(false);
+                }
+              : null
+          }
+        />
+      ) : null}
       <div className="mt-4 grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
         <TextField
           label={t('score', { scale: t(`scale.${scale}`) })}
