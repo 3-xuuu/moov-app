@@ -92,7 +92,7 @@ test('phụ huynh đi từ phân hệ tới khoá, thấy trung tâm dạy ở t
 });
 
 test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi được nước ở trang khoá, nước đã chọn đi theo sang trang mua', async ({ page, browser }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 5);
   const origin = new URL(page.url()).origin;
@@ -115,7 +115,7 @@ test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi đ
   const everywhere = await publish(title, { all: true, countries: [] });
   const vietnam = await publish(unique('Boi loi'), { all: false, countries: ['VN'] });
   const product = { durationMonths: 3, active: true, sortOrder: 0, aiBuddyIncluded: false };
-  const single = await send('post', '/shop/products', { ...product, sortOrder: 1, sku: 'ONE-3', kind: 'SINGLE', name: 'Gói lẻ', priceVnd: 299000, courseIds: [everywhere] });
+  const single = await send('post', '/shop/products', { ...product, sortOrder: 1, sku: 'ONE-3', kind: 'SINGLE', name: 'Gói lẻ', priceVnd: 299000, priceUsdCents: 3600, courseIds: [everywhere] });
   await send('post', '/shop/products', { ...product, sku: 'COMBO-3', kind: 'COMBO', name: 'Gói đôi', priceVnd: 477000, courseIds: [everywhere, vietnam] });
 
   const context = await browser.newContext({ locale: 'vi-VN' });
@@ -135,7 +135,11 @@ test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi đ
   await expect(parent.getByLabel('Nước của bạn')).toHaveValue('JP');
   await expect(parent.getByText(/^Bán ở:/)).toHaveCount(0);
   await expect(parent.getByRole('main')).not.toContainText('477.000');
+  // Khách ngoài Việt Nam thấy USD, không thấy VND; đổi về Việt Nam thì ngược lại.
+  await expect(parent.getByRole('main')).toContainText('$36');
+  await expect(parent.getByRole('main')).not.toContainText('299.000');
   await parent.getByLabel('Nước của bạn').selectOption('VN');
+  await expect(parent.getByRole('main')).not.toContainText('$36');
   await expect(parent.getByRole('main')).toContainText('477.000');
   await expect(parent.getByRole('link', { name: /^Đăng ký/ }).first()).toHaveAttribute('href', buy('VN').replace('?', `?course=${everywhere}&product=${single.id}&`));
   expect(await parent.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
@@ -153,9 +157,42 @@ test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi đ
   await expect(parent.getByRole('radio', { name: /Gói lẻ/ })).not.toBeChecked();
   await expect(parent.getByRole('button', { name: /^(Trả tiền|Chuyển khoản)/ })).toHaveCount(0);
   await parent.getByRole('radio', { name: /Gói lẻ/ }).check();
+  // Trung tâm chưa có cổng USD thì khách nước ngoài vẫn thấy và trả VND.
   await expect(parent.getByRole('complementary')).toContainText('299.000');
   await expect(parent.getByText('Khoá bạn vừa chọn hiện không bán ở đây.')).toHaveCount(0);
+
+  // Có PayPal: khách ngoài Việt Nam được chọn sẵn PayPal và thấy USD ở cả danh sách gói lẫn tổng tiền; chọn VNPAY thì cả hai về VND.
+  await parent.route('**/api/public/shop/payment-methods', (route) => route.fulfill({ json: ['VNPAY', 'PAYPAL', 'BANK_QR'] }));
+  await parent.goto(`${buy('SG')}&course=${everywhere}`);
+  await expect(parent.getByRole('radio', { name: /PayPal/ })).toBeChecked();
+  await expect(parent.locator('label').filter({ hasText: 'Gói lẻ' })).toContainText('$36');
+  await expect(parent.getByRole('complementary')).toContainText('$36');
+  await expect(parent.getByRole('main')).not.toContainText('299.000');
+  await parent.getByRole('radio', { name: /VNPAY/ }).check();
+  await expect(parent.locator('label').filter({ hasText: 'Gói lẻ' })).toContainText('299.000');
+  await expect(parent.getByRole('complementary')).toContainText('299.000');
+  await parent.goto(`${buy('VN')}&course=${everywhere}`);
+  await expect(parent.getByRole('radio', { name: /VNPAY/ })).toBeChecked();
+  await expect(parent.getByRole('complementary')).toContainText('299.000');
+
+  // Thẻ khoá ở trang tìm khoá cũng theo nước.
+  const card = (country: string) => `http://app.localhost:3000/parents/category/sports?q=${encodeURIComponent(title)}&country=${country}`;
+  await expect(async () => {
+    await parent.goto(card('SG'));
+    await expect(parent.getByRole('main')).toContainText('$36', { timeout: 2_000 });
+  }).toPass({ timeout: 90_000, intervals: [5_000] });
+  await expect(parent.getByRole('main')).not.toContainText('299.000');
+  await parent.goto(card('VN'));
+  await expect(parent.getByRole('main')).toContainText('299.000');
   await context.close();
+
+  // Máy tiếng Anh ở Việt Nam: server đoán là Mỹ, trang khoá đoán lại theo múi giờ và về VND.
+  const english = await browser.newContext({ locale: 'en-US', timezoneId: 'Asia/Ho_Chi_Minh' });
+  const visitor = await english.newPage();
+  await visitor.goto(`http://app.localhost:3000/parents/${center.slug}/courses/${everywhere}`);
+  await expect(visitor.locator('select[name="country"]')).toHaveValue('VN');
+  await expect(visitor.getByRole('main')).not.toContainText('$36');
+  await english.close();
 });
 
 test('phân hệ chưa có khoá ghi "sắp có", phân hệ lạ là trang không tìm thấy', async ({ page }) => {

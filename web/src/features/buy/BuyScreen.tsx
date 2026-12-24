@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { api, ApiError } from '@/shared/api/http';
 import { COUNTRY_CODES, countryName, guessCountry } from '@/shared/countries';
+import { formatUsd, paysInUsd } from '@/shared/price';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { isUsdProvider, PROVIDER_ORDER, saveOrder, type CreatedOrder, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
@@ -74,16 +75,20 @@ export function BuyScreen() {
   // Khoá vừa bấm không còn bán (hay không bán ở nước đang chọn): phụ huynh phải tự chọn gói. Chọn sẵn gói đầu là để họ trả tiền nhầm khoá, mà không hoàn tiền.
   const mustPick = picked === null && wantedCourse !== '';
   const product = picked ?? list[0] ?? null;
-  // Cách trả tiền dùng được cho gói đang chọn: PayPal cần giá USD của gói. Chưa chọn thì lấy cách đầu tiên còn dùng được.
+  // Cách trả tiền dùng được cho gói đang chọn: PayPal cần giá USD của gói. Chưa chọn thì khách ngoài Việt Nam được chọn sẵn cổng USD,
+  // còn lại lấy cách đầu tiên còn dùng được.
   const available = useMemo(
     () => PROVIDER_ORDER.filter((p) => (methods.data ?? []).includes(p) && (!isUsdProvider(p) || (product?.priceUsdCents ?? 0) > 0)),
     [methods.data, product],
   );
-  const chosen: Provider | null = provider && available.includes(provider) ? provider : (available[0] ?? null);
+  const chosen: Provider | null = provider && available.includes(provider) ? provider : ((paysInUsd(country) ? available.find(isUsdProvider) : undefined) ?? available[0] ?? null);
 
   const money = (vnd: number) => format.number(vnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
-  const usd = (cents: number) => format.number(cents / 100, { style: 'currency', currency: 'USD' });
-  const priceLabel = (p: PublicProduct, via: Provider | null) => (isUsdProvider(via) ? usd(p.priceUsdCents ?? 0) : money(p.priceVnd ?? 0));
+  const priceLabel = (p: PublicProduct, via: Provider | null) => (isUsdProvider(via) ? formatUsd(p.priceUsdCents ?? 0) : money(p.priceVnd ?? 0));
+
+  // Danh sách gói hiện cùng loại tiền khách sẽ trả: theo cách trả đã chọn, chưa chọn thì theo nước (chỉ khi trung tâm có cổng USD). Gói chưa có giá USD vẫn hiện VND.
+  const listInUsd = provider ? isUsdProvider(provider) : paysInUsd(country) && PROVIDER_ORDER.some((p) => isUsdProvider(p) && (methods.data ?? []).includes(p));
+  const showsUsd = (p: PublicProduct) => listInUsd && (p.priceUsdCents ?? 0) > 0;
 
   const place = useMutation({
     mutationFn: async () => {
@@ -196,8 +201,8 @@ export function BuyScreen() {
                   {p.description ? <span className={`mt-1 block text-sm ${on ? 'text-white/90' : 'text-site-text-2'}`}>{p.description}</span> : null}
                 </span>
                 <span className="num flex-none text-right text-lg font-bold">
-                  {priceLabel(p, null)}
-                  {(p.listPriceVnd ?? 0) > (p.priceVnd ?? 0) ? <s className={`block text-sm font-normal ${on ? 'text-white/70' : 'text-site-muted'}`}>{money(p.listPriceVnd ?? 0)}</s> : null}
+                  {showsUsd(p) ? formatUsd(p.priceUsdCents ?? 0) : priceLabel(p, null)}
+                  {!showsUsd(p) && (p.listPriceVnd ?? 0) > (p.priceVnd ?? 0) ? <s className={`block text-sm font-normal ${on ? 'text-white/70' : 'text-site-muted'}`}>{money(p.listPriceVnd ?? 0)}</s> : null}
                 </span>
               </label>
             );

@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { apiRequest, ApiError } from '@/shared/api/http';
 import { cleanCode, groupCode } from '@/shared/passCode';
+import { formatUsd } from '@/shared/price';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { majorAmount, useSavedOrder, type CreatedOrder, type PublicOrder, type SavedOrder } from './buyApi';
@@ -106,7 +107,7 @@ function Pending({ order, orderId, saved }: { order: PublicOrder; orderId: strin
     <div className="mx-auto flex max-w-[460px] flex-col gap-5">
       <h1 className="font-display text-3xl font-bold">{t('waitingTitle')}</h1>
       <p className="num text-sm font-semibold text-site-muted">
-        {t('refLabel', { ref: order.ref ?? '' })} · {format.number(majorAmount(order.amountMinor ?? 0), { style: 'currency', currency: order.currency ?? 'VND', maximumFractionDigits: order.currency === 'VND' ? 0 : 2 })}
+        {t('refLabel', { ref: order.ref ?? '' })} · {order.currency === 'USD' ? formatUsd(order.amountMinor ?? 0) : format.number(majorAmount(order.amountMinor ?? 0), { style: 'currency', currency: order.currency ?? 'VND', maximumFractionDigits: order.currency === 'VND' ? 0 : 2 })}
       </p>
       <p role="status" className="text-lg text-site-text-2">{t('waitingGateway')}</p>
       {resume.isError ? <Notice tone="error">{errorText(resume.error)}</Notice> : null}

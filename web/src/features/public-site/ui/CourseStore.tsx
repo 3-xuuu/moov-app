@@ -2,6 +2,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, type CSSProperties } from 'react';
 import type { StoreCourse } from '@/shared/api/server';
+import { formatUsd, usdFor } from '@/shared/price';
 import { centerUrl } from '@/shared/urls';
 import { planetImage, WORLD_BACKDROP, worldMapImg, worldOfCourse } from '@/shared/worlds';
 import { CATEGORIES, CATEGORY_PLANET, isCategory, type Category } from '../categories';
@@ -94,13 +95,14 @@ export function CategoryChips({ active, href }: { active: Category; href: (categ
   );
 }
 
-function useCourseText(course: StoreCourse) {
+function useCourseText(course: StoreCourse, country: string) {
   const t = useTranslations('site.directory');
   const format = useFormatter();
+  const usd = usdFor(country, course.priceUsdCents);
   const age = course.ageMin && course.ageMax ? t('age', { min: course.ageMin, max: course.ageMax }) : course.ageMin ? t('ageFrom', { min: course.ageMin }) : null;
   return {
     meta: [age, course.lessons > 0 ? t('lessons', { count: course.lessons }) : null].filter(Boolean).join(' · '),
-    price: format.number(course.priceVnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }),
+    price: usd !== null ? formatUsd(usd) : format.number(course.priceVnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }),
     category: course.category && isCategory(course.category) ? t(`categories.${course.category}`) : t('courseEyebrow'),
     view: t('view'),
     buy: t('buy'),
@@ -140,7 +142,7 @@ function CourseIcon({ course }: { course: StoreCourse }) {
 
 /** Một hàng: biểu tượng, tên khoá, tuổi và số bài, giá, nút "Mua ngay" và "Xem". `detail` thêm hai dòng giới thiệu; `divider` là class đường kẻ dưới hàng. */
 export function CourseRow({ course, detail = false, divider = 'border-b', links }: { course: StoreCourse; detail?: boolean; divider?: string; links: StoreLinks }) {
-  const text = useCourseText(course);
+  const text = useCourseText(course, links.country);
   const titleId = useId();
   return (
     <li className="min-w-0 snap-start">
@@ -208,7 +210,7 @@ export function CourseSection({ title, href, seeAll, courses, labels, links }: {
 }
 
 function FeaturedCard({ course, first, links }: { course: StoreCourse; first: boolean; links: StoreLinks }) {
-  const text = useCourseText(course);
+  const text = useCourseText(course, links.country);
   const titleId = useId();
   const art = course.imageUrl ? { src: course.imageUrl } : { ...worldMapImg(worldOfCourse(course.courseId, course.world)), sizes: '(min-width: 640px) 50vw, 88vw' };
   return (

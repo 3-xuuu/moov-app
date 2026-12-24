@@ -12,6 +12,7 @@ import { SiteHeader } from '@/features/public-site/ui/SiteHeader';
 import { BTN_ORANGE, BTN_OUTLINE, BTN_OUTLINE_LIGHT, FOCUS, FOCUS_LIGHT, H2, WRAP } from '@/features/public-site/ui/styles';
 import { CourseIntro } from '@/features/course-intro/CourseIntro';
 import type { CourseIntroData } from '@/features/course-intro/types';
+import { formatUsd, usdFor } from '@/shared/price';
 import { worldOfCourse } from '@/shared/worlds';
 import { buyHref } from './data';
 import { InquiryForm } from './InquiryForm';
@@ -77,7 +78,15 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
   // Giá hiện ở CTA: gói một khoá rẻ nhất; có nhiều gói thì ghi "Từ".
   const cheapest = [...prices.single].sort((a, b) => a.priceVnd - b.priceVnd)[0];
   const lowest = cheapest;
-  const buy = buyHref(appBase, { course: course.courseId, product: cheapest?.id, country: restricted ? country : '' });
+  const lowestUsd = lowest ? usdFor(country, lowest.priceUsdCents) : null;
+  const usdOf = (p: CenterShopProduct) => usdFor(country, p.priceUsdCents);
+  const priceOf = (p: CenterShopProduct) => {
+    const usd = usdOf(p);
+    return usd !== null ? formatUsd(usd) : money(p.priceVnd);
+  };
+  // Có giá USD thì cũng cần ô đổi nước: nước đoán ở server theo ngôn ngữ máy (máy tiếng Anh ở Việt Nam ra Mỹ), ô này đoán lại theo múi giờ và cho sửa.
+  const pickCountry = restricted || [...prices.single, ...prices.combo].some((p) => p.priceUsdCents);
+  const buy = buyHref(appBase, { course: course.courseId, product: cheapest?.id, country: pickCountry ? country : '' });
   const ageLabel = intro.ageMin && intro.ageMax ? `${intro.ageMin} đến ${intro.ageMax} tuổi` : intro.ageMin ? `từ ${intro.ageMin} tuổi` : '';
   const pageUrl = `${SITE_ORIGIN}/parents/${centerSlug}/courses/${course.key}`;
   const faq = [
@@ -102,7 +111,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
           inLanguage: 'vi',
           educationalLevel: ageLabel,
           provider: { '@type': 'EducationalOrganization', name: centerName, url: `${SITE_ORIGIN}/parents/${centerSlug}` },
-          ...(lowest && !unavailable ? { offers: { '@type': 'Offer', price: lowest.priceVnd, priceCurrency: 'VND' } } : {}),
+          ...(lowest && !unavailable ? { offers: { '@type': 'Offer', ...(lowestUsd !== null ? { price: lowestUsd / 100, priceCurrency: 'USD' } : { price: lowest.priceVnd, priceCurrency: 'VND' }) } } : {}),
         }}
       />
       <SiteHeader area="family" current="parents" />
@@ -116,7 +125,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
           byline={
             <div className="mt-4 flex flex-col items-start gap-3">
               <Provider center={center} name={centerName} label={td('course.centerTitle')} linkLabel={td('course.centerLink')} locale={locale} />
-              {restricted ? (
+              {pickCountry ? (
                 <div className="flex w-full max-w-[34rem] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   {countries ? <p className="text-[15px] font-semibold text-site-text-2">{td('course.availableIn', { countries: countries.map((code) => countryName(code, locale)).join(', ') })}</p> : null}
                   <div className="w-full sm:w-[220px]">
@@ -144,7 +153,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
               </>
             ) : undefined
           }
-          cta={unavailable ? undefined : { price: cheapest ? { priceVnd: cheapest.priceVnd, listPriceVnd: cheapest.listPriceVnd, durationMonths: cheapest.durationMonths, several: prices.single.length > 1 } : null, action: { label: t('public.register'), href: buy } }}
+          cta={unavailable ? undefined : { price: cheapest ? { priceVnd: cheapest.priceVnd, usdCents: lowestUsd, listPriceVnd: cheapest.listPriceVnd, durationMonths: cheapest.durationMonths, several: prices.single.length > 1 } : null, action: { label: t('public.register'), href: buy } }}
         />
 
         {/* 9. Cảm nhận: chỉ hiện khi trung tâm đã nhập lời thật của phụ huynh (không khung trống, không đánh giá giả). */}
@@ -191,13 +200,13 @@ export async function CoursePage({ course, intro, world: worldSlug, products, ap
                     <ul className="flex flex-col gap-1.5">
                       {prices.single.map((p) => (
                         <li key={p.id}>
-                          <b className="text-site-text">{money(p.priceVnd)}</b> cho gói {p.durationMonths} tháng (một khoá)
-                          {p.listPriceVnd && p.listPriceVnd > p.priceVnd ? <s className="ml-2 text-site-muted">{money(p.listPriceVnd)}</s> : null}
+                          <b className="text-site-text">{priceOf(p)}</b> cho gói {p.durationMonths} tháng (một khoá)
+                          {usdOf(p) === null && p.listPriceVnd && p.listPriceVnd > p.priceVnd ? <s className="ml-2 text-site-muted">{money(p.listPriceVnd)}</s> : null}
                         </li>
                       ))}
                       {prices.combo.map((p) => (
                         <li key={p.id}>
-                          <b className="text-site-text">{money(p.priceVnd)}</b> cho {p.name} ({p.durationMonths} tháng, gồm {p.courses.length} khoá)
+                          <b className="text-site-text">{priceOf(p)}</b> cho {p.name} ({p.durationMonths} tháng, gồm {p.courses.length} khoá)
                         </li>
                       ))}
                     </ul>
