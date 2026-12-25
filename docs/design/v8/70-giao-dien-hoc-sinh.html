@@ -5,7 +5,7 @@
 <style>
 /*
  * v8 · 70: plan docs/MOOV_APP_NHOM_14_GIAO_DIEN_HOC_SINH.md. Thế giới mẫu: Thành Phố Robot.
- * Đường trên map ở đây vẽ bằng SVG làm CHỖ GIỮ (ảnh map AI duyệt riêng); nền làm bài là ảnh mẫu thật (scene-robot.jpg).
+ * Map ở đây dùng ảnh Robot đang có làm CHỖ GIỮ (ảnh map mới duyệt riêng); nền làm bài là ảnh mẫu thật (scene-robot.jpg).
  * Nút map: clamp(64px, 15% bề rộng map, 150px), bảng tên tối đa 2 dòng. Cam là đang học, xám là khoá: cố định ở mọi trung tâm.
  */
 body{padding:60px;display:flex;flex-wrap:wrap;gap:60px;align-items:flex-start}
@@ -51,23 +51,22 @@ h3{font:700 20px Lexend;margin:0 0 10px}h4{font:700 16px Lexend;margin:0 0 10px}
 </style></head><body>
 <script>
 const names=['Chào Robot','Bật đèn','Rẽ trái, rẽ phải','Nhặt linh kiện','Vòng lặp nhỏ','Đi theo vạch','Giao hàng nhanh','Thử thách chặng 1'];
-const X=[76,50,24,50,76,50,28,60];
-function map(n,w,h,o={}){const s=Math.max(64,Math.min(150,w*(w>900?.1:.155))),step=o.step,y0=o.y0;const mw=w>900?900:w,off=(w-mw)/2;
- const P=names.map((_,i)=>[off+mw*X[i]/100,y0+i*step]);let d=`M${w/2},-60 C${w/2},${y0/2} ${P[0][0]},${y0/3} ${P[0][0]},${P[0][1]}`;
- for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],m=X[i]==50;d+=m?` C${a[0]},${a[1]+step*.6} ${(a[0]+b[0])/2},${b[1]} ${b[0]},${b[1]}`:` C${(a[0]+b[0])/2+(b[0]-a[0])*.1},${a[1]} ${b[0]},${b[1]-step*.6} ${b[0]},${b[1]}`}
- const rw=s*1.1;const st=i=>i<2?'done':i==2?'cur':i==3?'':'lock';
- return `<div class="ground"></div><svg class="road" viewBox="0 0 ${w} ${h}"><path d="${d}" fill="none" stroke="#fff" stroke-width="${rw+12}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#8b98a8" stroke-width="${rw}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#ffd45c" stroke-width="5" stroke-dasharray="22 20"/></svg>
- <div class="top"><span class="ib">←</span><span class="plate"><small>Chặng 1 · 2/8 bài</small><b>Làm quen với Robot</b></span><span class="ib" aria-label="Khoá học">☰${w>700?' Khoá học':''}</span></div>`+
+// Ảnh map ĐANG CÓ (đường gần thẳng, 4 chấm mỗi ảnh) làm chỗ giữ tới khi có ảnh mới đường uốn rộng.
+const PINS=[[500,125],[579,375],[476,625],[499,875]];
+function map(n,w,h,o={}){const s=Math.max(64,Math.min(150,w*.15)),th=w*1184/1024,dy=o.dy||0;
+ const P=names.map((_,i)=>[w*PINS[i%4][0]/1000,th*(Math.floor(i/4)+PINS[i%4][1]/1000)+dy]);const st=i=>i<2?'done':i==2?'cur':i==3?'':'lock';
+ const art=[-1,0,1,2].map(k=>`<img src="{{img:trail-robot-old.jpg@1440}}" style="position:absolute;left:0;top:${k*th+dy}px;width:${w}px;height:${th+1}px">`).join('');
+ return art+`<div class="top"><span class="ib">←</span><span class="plate"><small>Chặng 1 · 2/8 bài</small><b>Làm quen với Robot</b></span><span class="ib" aria-label="Khoá học">☰${w>700?' Khoá học':''}</span></div>`+
  P.map((p,i)=>`<div class="nd ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--s:${s}px">${i<2?'<em>★★★</em>':''}<i>${i+1}</i>${o.plain?'':`<span>${names[i]}</span>`}</div>`).join('')+`<div class="bot">▶ Học tiếp · Bài 3</div>`}
 const F=(c,n,h)=>document.write(`<div class="frame ${c}" data-name="${n}">${h}</div>`);
 const ops=(two)=>`<div class="${two?'two':''}">`+['Robot rẽ trái','Robot rẽ phải','Robot đứng yên','Robot quay đầu'].map((o,i)=>`<div class="op ${i==1?'on':''}"><s>${'ABCD'[i]}</s>${o}</div>`).join('')+'</div>';
 const bg='<img class="bg" src="{{img:scene-robot.jpg@1920}}">';
 const lesson=(w,two,pick)=>`${bg}<div class="head"><span class="ib">✕</span><span class="bar"><u></u></span><span class="ib">▣${w>700?' Chọn hình nền':''}</span><span class="ib">◆ 12</span></div>
 <div class="qc"><div class="qh"><b>Rẽ hướng nào?</b><span class="bulb">✦ Gợi ý</span></div><p style="font:400 18px/1.5 Inter;margin:0 0 6px">Robot đang nhìn lên phía bắc. Em muốn Robot đi về phía đông thì dùng khối nào?</p>${ops(two)}</div><div class="act"><span class="go">Kiểm tra đáp án</span></div>`+(pick?`<div class="pick"><b>Chọn hình nền</b><div class="pg">${[['Theo khoá','',1],['Robot',''],['Rừng','#7cc46b'],['Đại dương','#3aa5d8'],['Vũ trụ','#3a3f86'],['Kim tự tháp','#f0c06a'],['Băng','#bfe6f7'],['Lâu đài','#c9a7e0'],['Bầu trời','#9fd8ff'],['Nền trơn','#f2f7fc']].map(a=>`<div class="${a[2]?'on':''}"><p class="${a[1]?'':'sc'}" style="background-color:${a[1]||'#9cc8f0'}"></p>${a[0]}</div>`).join('')}</div></div>`:'');
-F('m','map-390',map('',390,844,{y0:150,step:148}));
-F('t','map-820',map('',820,1100,{y0:180,step:205}));
-F('w','map-1440',map('',1440,900,{y0:190,step:205}));
-F('m','map-390-chi-so',map('',390,844,{y0:150,step:148,plain:1}));
+F('m','map-390',map('',390,844,{dy:90}));
+F('t','map-820',map('',820,1100,{dy:60}));
+F('w','map-1440',map('',1440,900,{dy:-420}));
+F('m','map-390-chi-so',map('',390,844,{dy:90,plain:1}));
 F('m','lam-bai-390',lesson(390));
 F('t','lam-bai-820',lesson(820));
 F('w','lam-bai-1440-the-gon',lesson(1440,0,1));
@@ -78,7 +77,7 @@ const side='<div class="side"><b>MOOV APP</b><br>Tổng quan<br>Khoá học<br>H
 const tab=n=>`<div class="tabs"><a class="${n==0?'on':''}">Giao diện</a><a class="${n==1?'on':''}">Bố cục app</a></div>`;
 const cs=['Moov,#0a4a9c,#ff924e,#19b5d1','Rừng xanh,#1f7a4d,#f2b134,#a8d86e','Kẹo ngọt,#b0317a,#ff9fc2,#ffd45c','Biển sâu,#0b6b8f,#2ec4b6,#cbf3f0','Hoàng hôn,#8a3b12,#f0762e,#ffd9a0','Gọn gàng,#24324a,#5a6b80,#d8e5f2'];
 const clip=['circle(50%)','polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)','polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)','polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)','inset(4% round 22%)'];
-const ph=`<div class="ph"><div style="position:absolute;width:390px;height:790px;transform:scale(.77);transform-origin:0 0">${map('',390,790,{y0:150,step:148})}</div></div>`;
+const ph=`<div class="ph"><div style="position:absolute;width:390px;height:790px;transform:scale(.77);transform-origin:0 0">${map('',390,790,{dy:90})}</div></div>`;
 F('w','thuong-hieu-giao-dien',`<div class="adm">${side}<div class="main"><h3>Thương hiệu</h3>${tab(0)}<div class="box"><h4>Bộ giao diện sẵn</h4><div class="pre">${cs.map((c,i)=>{const[a,...k]=c.split(',');return`<div class="${i?'':'on'}"><p>${k.map(x=>`<k style="background:${x}"></k>`).join('')}</p>${a}</div>`}).join('')}</div><p class="lk">Bấm để điền vào form bên dưới. Bấm Lưu mới áp dụng cho học sinh.</p></div><div class="box"><h4>Nút trên map</h4><div class="shp"><span class="lk">Theo thế giới</span>${clip.map(c=>`<k style="clip-path:${c}"></k>`).join('')}<span class="ib" style="margin-left:auto">Màu nút ● #1F7FD1</span></div><p class="lk">Màu cam (đang học) và xám (khoá) giữ nguyên ở mọi trung tâm.</p></div><div class="box"><h4>Màu, chữ, bo góc</h4><span class="lk">Các ô đang có, không đổi.</span></div></div><div>${ph}</div></div>`);
 const row=(n,on,l)=>`<div class="row"><span class="mv">↑↓</span><b>${n}</b>${l?`<span class="lk">${l}</span>`:`<span class="sw ${on?'':'off'}"></span>`}</div>`;
 F('w','thuong-hieu-bo-cuc',`<div class="adm">${side}<div class="main"><h3>Thương hiệu</h3>${tab(1)}<div class="cols"><div class="box"><h4>Trang chủ</h4>${row('Học tiếp',1,'Luôn có')}${row('Danh sách khoá',1,'Luôn có')}${row('Chuỗi ngày',1)}${row('Nhiệm vụ',1)}${row('Ô nhập mã',1,'Luôn có')}</div><div class="box"><h4>Thanh dưới trên điện thoại</h4>${row('Trang chủ',1,'Cố định')}${row('Nhiệm vụ',1)}${row('Phòng thi',1)}${row('Cửa hàng',1)}${row('Em',1,'Cố định')}</div><div class="box"><h4>Menu</h4>${row('Đấu trường',0)}${row('Phòng trưng bày',1)}${row('Sổ từ',1)}${row('Mời bạn',0)}<p class="lk">Ẩn mục chỉ ẩn lối vào. Link trực tiếp vẫn mở được.</p></div><div class="box"><h4>Map và màn làm bài</h4><div class="tabs"><a class="on">Có tên bài</a><a>Chỉ có số</a></div><br><div class="tabs"><a class="on">Thẻ gọn</a><a>Thẻ rộng, 2 cột</a></div></div></div></div><div>${ph}</div></div>`);
