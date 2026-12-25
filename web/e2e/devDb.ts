@@ -53,6 +53,12 @@ export function grantCredits(slug: string, credits: number): void {
        SELECT id, 'TOPUP', ${credits}, credit_balance, 'e2e:' || gen_random_uuid() FROM c`);
 }
 
+/** Đặt hạn của mọi khoá học sinh đang có ở trung tâm này thành `days` ngày nữa (thử luật gia hạn: chỉ mở trong 7 ngày cuối). */
+export function setAccessEndInDays(slug: string, days: number): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(days)) throw new Error('slug hoặc days lạ');
+  sql(`UPDATE enrollments SET access_end = now() + interval '${days} days' WHERE center_id = (SELECT id FROM centers WHERE slug = '${slug}')`);
+}
+
 /**
  * OTP mới nhất gửi tới email của học sinh (dev: email không gửi đi, mã nằm mã hoá trong hàng đợi). Test gọi ngay sau khi
  * bấm "Gửi mã", lúc request có thể chưa ghi xong hàng đợi: thử lại tới 10 giây thay vì đọc một lần (lỗi chập chờn trước đây).

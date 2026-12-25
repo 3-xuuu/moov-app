@@ -371,7 +371,7 @@ Chủ dự án duyệt sau đợt 0 (hướng thiết kế) và sau mỗi đợt
 | 7, 8 | 3, 6 hoặc 12 tháng, mặc định 12 | Khi tạo lô, trung tâm chọn mốc tính hạn: từ lúc kích hoạt (mặc định) hoặc từ ngày cấp mã |
 | 9 | Mã chưa dùng không hết hạn | Mã giữ trạng thái AVAILABLE (với mốc "từ lúc kích hoạt") |
 | 10 | Huỷ mã chưa kích hoạt | Hoàn đủ credit. Mã đã kích hoạt không huỷ được |
-| 11 | Gia hạn | Học sinh nhập mã mới cùng khoá. Tiến độ cũ giữ nguyên. Khoá đang còn hạn thì hỏi xác nhận trước (mã chưa bị dùng cho tới khi em bấm gia hạn; chủ dự án chốt 3/12), khoá đã hết hạn thì kích hoạt lại luôn |
+| 11 | Gia hạn | Học sinh nhập mã mới cùng khoá. Tiến độ cũ giữ nguyên. Khoá còn hơn 7 ngày thì từ chối, mã giữ nguyên (chủ dự án chốt 25/12); trong 7 ngày cuối thì hỏi xác nhận trước (mã chưa bị dùng cho tới khi em bấm gia hạn; chủ dự án chốt 3/12), khoá đã hết hạn thì kích hoạt lại luôn |
 | 12 | Mức nạp tối thiểu | Setting. Quá 30 ngày chưa nạp thì khoá nút "Tạo mã". Học sinh vẫn học |
 | 13 | Nạp credit | VNPAY (Việt Nam), PayPal (quốc tế), cộng credit tự động. Moov admin cộng tay được |
 | 14 | Giao mã cho phụ huynh | Email tự động hoặc thủ công, file Excel, PDF thẻ in có QR tự điền mã |
@@ -521,7 +521,7 @@ Số mã tối đa mỗi lô là setting, mặc định 1000. Số credit mỗi 
 - Sai tối đa 5 lần trong 15 phút, tính theo học sinh và theo IP.
 - Mã phải thuộc trung tâm của subdomain đang mở.
 - Chạy `UPDATE ... WHERE status='AVAILABLE'`, để 2 người nhập cùng lúc thì chỉ 1 người thành công.
-- Ghi hoặc cập nhật `enrollments`: `access_end = max(now, access_end hiện tại) + thời hạn`. Gia hạn trước khi hết hạn không mất ngày.
+- Ghi hoặc cập nhật `enrollments`: `access_end = max(now, access_end hiện tại) + thời hạn`. Gia hạn trước khi hết hạn (chỉ trong 7 ngày cuối, xem mục Gia hạn) không mất ngày.
 - Lần đầu học sinh vào một trung tâm: lưu tick đồng ý và phiên bản Chính sách bảo mật.
 
 **Trạng thái EXPIRED** tính lúc đọc, không cần job: mã ACTIVATED có `access_end < now`, hoặc mã thuộc lô "tính từ ngày cấp" đã quá hạn.

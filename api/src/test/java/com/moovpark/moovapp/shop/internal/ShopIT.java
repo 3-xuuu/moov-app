@@ -506,6 +506,92 @@ class ShopIT {
     }
 
     @Test
+    void aSignedInStudentCannotBuyACourseTheyAlreadyHaveWhateverTheEmail() throws Exception {
+        UUID soloProduct = productId(createProduct("a", ownerA, single("JR-6", courseJr, true)));
+        UUID otherProduct = productId(createProduct("a", ownerA, single("ST-6", courseStage, true)));
+        UUID comboProduct = productId(createProduct("a", ownerA, combo("CB-12", List.of(courseJr, courseStage), true)));
+        StudentFixtures.Browser mai = students.login("student1@example.com", null);
+        held(mai).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        UUID solo = UUID.fromString(body(signedInOrder(mai, soloProduct, PARENT).andExpect(status().isCreated())).get("id").asText());
+        markPaid("a", ownerA, solo).andExpect(status().isOk());
+        activate("a", mai, jdbc.queryForObject("SELECT code FROM activation_codes", String.class)).andExpect(status().isOk());
+
+        held(mai).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].courseId").value(courseJr.toString()))
+                .andExpect(jsonPath("$[0].accessEnd").isNotEmpty()).andExpect(jsonPath("$[0].renewFrom").isNotEmpty());
+        signedInOrder(mai, soloProduct, "email-khac@example.com").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_OWNED"))
+                .andExpect(jsonPath("$.details.currentEnd").isNotEmpty()).andExpect(jsonPath("$.details.renewFrom").isNotEmpty());
+        assertThat(count("course_orders")).isEqualTo(1);
+
+        // Khoá chưa có, Combo còn khoá chưa có, em khác, và người mua không đăng nhập: vẫn mua được.
+        signedInOrder(mai, otherProduct, PARENT).andExpect(status().isCreated());
+        signedInOrder(mai, comboProduct, PARENT).andExpect(status().isCreated());
+        signedInOrder(students.login("student2@example.com", null), soloProduct, PARENT).andExpect(status().isCreated());
+        createOrder("a", soloProduct, PARENT, UUID.randomUUID()).andExpect(status().isCreated());
+
+        // Sắp hết hạn (cửa sổ của thư nhắc): mua gia hạn được.
+        jdbc.update("UPDATE enrollments SET access_end = now() + interval '6 days'");
+        held(mai).andExpect(jsonPath("$.length()").value(0));
+        signedInOrder(mai, soloProduct, PARENT).andExpect(status().isCreated());
+
+        // Có đủ mọi khoá của Combo: không mua Combo được nữa.
+        jdbc.update("UPDATE enrollments SET access_end = now() + interval '60 days'");
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) SELECT student_id, center_id, ?, access_start, access_end FROM enrollments", courseStage);
+        signedInOrder(mai, comboProduct, PARENT).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_OWNED"));
+
+        mvc.perform(get("/api/student/course-store/held").header("X-Forwarded-Host", host("a"))).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void resendingAnUnpaidOrderIsRefusedOnceTheStudentHasTheCourse() throws Exception {
+        UUID product = productId(createProduct("a", ownerA, single("JR-6", courseJr, true)));
+        StudentFixtures.Browser mai = students.login("student1@example.com", null);
+        UUID request = UUID.randomUUID();
+        UUID waiting = UUID.fromString(body(signedInOrder(mai, product, PARENT, request).andExpect(status().isCreated())).get("id").asText());
+        signedInOrder(mai, product, PARENT, request).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(waiting.toString()));
+
+        // Khoá vào từ một mã khác trong lúc đơn còn chờ trả: không đưa lại chỗ trả tiền.
+        UUID other = UUID.fromString(body(createOrder("a", product, PARENT, UUID.randomUUID())).get("id").asText());
+        markPaid("a", ownerA, other).andExpect(status().isOk());
+        activate("a", mai, jdbc.queryForObject("SELECT code FROM activation_codes", String.class)).andExpect(status().isOk());
+        signedInOrder(mai, product, PARENT, request).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_OWNED"));
+
+        // Đơn đã trả thì gửi lặp vẫn trả đơn cũ như trước.
+        markPaid("a", ownerA, waiting).andExpect(status().isOk());
+        signedInOrder(mai, product, PARENT, request).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PAID"));
+    }
+
+    @Test
+    void theSignedInStoreSharesThePerIpLimitOfThePublicStore() throws Exception {
+        UUID product = productId(createProduct("a", ownerA, single("JR-6", courseJr, true)));
+        StudentFixtures.Browser mai = students.login("student1@example.com", null);
+        UUID request = UUID.randomUUID();
+        jdbc.update("DELETE FROM rate_limits");
+        jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'shop.public_reads_per_minute'");
+        held(mai).andExpect(status().isOk());
+        signedInOrder(mai, product, PARENT, request).andExpect(status().isCreated());
+        signedInOrder(mai, product, PARENT, request).andExpect(status().isOk());
+        signedInOrder(mai, product, PARENT, request).andExpect(status().isTooManyRequests());
+        held(mai).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void aComboCodeIsRefusedWhenTheStudentAlreadyHasEveryCourseInIt() throws Exception {
+        UUID product = productId(createProduct("a", ownerA, combo("CB-12", List.of(courseJr, courseStage), true)));
+        for (int i = 0; i < 2; i++) {
+            markPaid("a", ownerA, UUID.fromString(body(createOrder("a", product, PARENT, UUID.randomUUID())).get("id").asText())).andExpect(status().isOk());
+        }
+        List<String> codes = jdbc.queryForList("SELECT code FROM activation_codes", String.class);
+        StudentFixtures.Browser mai = students.login("student1@example.com", null);
+        activate("a", mai, codes.get(0)).andExpect(status().isOk());
+        List<Map<String, Object>> before = jdbc.queryForList("SELECT course_id, access_end FROM enrollments ORDER BY course_id");
+
+        activate("a", mai, codes.get(1)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_OWNED"));
+
+        assertThat(jdbc.queryForList("SELECT course_id, access_end FROM enrollments ORDER BY course_id")).isEqualTo(before);
+        assertThat(jdbc.queryForObject("SELECT status FROM activation_codes WHERE code = ?", String.class, codes.get(1))).isEqualTo("AVAILABLE");
+    }
+
+    @Test
     void theRetailCenterOfMoovIssuesCodesWithoutChargingCredit() throws Exception {
         UUID product = productId(createProduct("a", ownerA, combo("CB-12", List.of(courseJr, courseStage), true)));
         UUID orderId = UUID.fromString(body(createOrder("a", product, PARENT, UUID.randomUUID())).get("id").asText());
@@ -618,6 +704,21 @@ class ShopIT {
         request.put("country", "VN"); // khoá mới chỉ bán ở nước của trung tâm (V160)
         return post("/api/public/shop/orders").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN)
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request));
+    }
+
+    private ResultActions held(StudentFixtures.Browser by) throws Exception {
+        return mvc.perform(get("/api/student/course-store/held").header("X-Forwarded-Host", host("a")).cookie(by.cookies()));
+    }
+
+    private ResultActions signedInOrder(StudentFixtures.Browser by, UUID product, String email) throws Exception {
+        return signedInOrder(by, product, email, UUID.randomUUID());
+    }
+
+    private ResultActions signedInOrder(StudentFixtures.Browser by, UUID product, String email, UUID requestId) throws Exception {
+        Map<String, Object> request = Map.of("productId", product, "email", email, "locale", "vi", "provider", "BANK_QR", "acceptTerms", true,
+                "requestId", requestId, "country", "VN");
+        return mvc.perform(post("/api/student/course-store/orders").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(by.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request)));
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {

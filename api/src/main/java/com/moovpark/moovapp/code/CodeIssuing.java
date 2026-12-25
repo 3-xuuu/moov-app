@@ -20,13 +20,14 @@ public interface CodeIssuing {
      * @param sourceRef    nguồn để truy vết, ví dụ {@code shop-order:<id>}
      * @param chargeCredit true thì trừ credit theo bảng giá mã của trung tâm (cộng theo từng khoá); false thì lô ghi 0 credit
      * @param aiBuddyIncluded gói kèm AI Buddy (K4c): quyền học tạo từ mã này mang cờ; @param aiBuddyDailyCap trần ngày của gói, null là theo setting
+     * @param trial mã học thử: quyền học nó cấp không tính là "đã có khoá" ({@link StudentEnrollments#requireNotHeld}), em vẫn mua được gói trả tiền của khoá đó
      */
     record Request(UUID centerId, List<UUID> courseIds, int durationMonths, UUID requestId, String label, String sourceRef, boolean chargeCredit,
-                   boolean aiBuddyIncluded, Integer aiBuddyDailyCap) {
+                   boolean aiBuddyIncluded, Integer aiBuddyDailyCap, boolean trial) {
 
         /** Mã không kèm AI Buddy (K4c: cờ và trần ngày đi theo mã tới quyền học của MỌI khoá của mã, như {@code language} V84 đi tới quyền học). */
         public Request(UUID centerId, List<UUID> courseIds, int durationMonths, UUID requestId, String label, String sourceRef, boolean chargeCredit) {
-            this(centerId, courseIds, durationMonths, requestId, label, sourceRef, chargeCredit, false, null);
+            this(centerId, courseIds, durationMonths, requestId, label, sourceRef, chargeCredit, false, null, false);
         }
     }
 

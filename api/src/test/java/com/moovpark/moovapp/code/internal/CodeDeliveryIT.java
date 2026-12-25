@@ -438,7 +438,8 @@ class CodeDeliveryIT {
     void anActivatedCodeShowsExpiredOnceTheStudentsAccessHasEnded() throws Exception {
         StudentFixtures.Browser mai = students.login("student1@example.com", null);
         activate("a", mai, codeId(batchA, 1), true).andExpect(status().isOk());
-        // Cùng khoá còn hạn: mã thứ hai là gia hạn, cần xác nhận.
+        // Khoá sắp hết hạn: mã thứ hai là gia hạn, cần xác nhận.
+        jdbc.update("UPDATE enrollments SET access_end = now() + interval '3 days'");
         activate("a", mai, codeId(batchA, 2), false, true).andExpect(status().isOk());
 
         getAs("a", teacherA, "/api/admin/code-batches/" + batchA).andExpect(jsonPath("$.counts.activated").value(2))

@@ -75,12 +75,13 @@ class CodeIssuingService implements CodeIssuing {
         jdbc.sql("""
                         INSERT INTO code_batches (id, center_id, course_id, request_id, label, quantity, duration_months,
                                                   validity_from, expires_at, course_source, credit_per_code, created_by, source_ref,
-                                                  ai_buddy_included, ai_buddy_daily_cap)
-                        VALUES (:id, :center, :course, :request, :label, 1, :months, 'ACTIVATION', NULL, :source, :credit, NULL, :ref, :buddy, :buddyCap)""")
+                                                  ai_buddy_included, ai_buddy_daily_cap, trial)
+                        VALUES (:id, :center, :course, :request, :label, 1, :months, 'ACTIVATION', NULL, :source, :credit, NULL, :ref, :buddy, :buddyCap, :trial)""")
                 .param("id", batchId).param("center", request.centerId()).param("course", primary.id()).param("request", request.requestId())
                 .param("label", request.label()).param("months", request.durationMonths()).param("source", primary.source())
                 .param("credit", creditPerCode).param("ref", request.sourceRef())
                 .param("buddy", request.aiBuddyIncluded()).param("buddyCap", request.aiBuddyIncluded() ? request.aiBuddyDailyCap() : null)
+                .param("trial", request.trial())
                 .update();
         for (CourseCatalog.Course extra : courses.subList(1, courses.size())) {
             jdbc.sql("INSERT INTO code_batch_extra_courses (batch_id, course_id) VALUES (:batch, :course)")
@@ -120,14 +121,15 @@ class CodeIssuingService implements CodeIssuing {
         for (UUID courseId : request.courseIds()) {
             // Hạn tối thiểu là bây giờ + số tháng của mã; khoá đang có hạn dài hơn thì giữ. Tiến độ gắn với dòng enrollments nên giữ nguyên dòng.
             jdbc.sql("""
-                            INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end, ai_buddy_included, ai_buddy_daily_cap)
-                            VALUES (:student, :center, :course, now(), now() + make_interval(months => :months), :buddy, :buddyCap)
+                            INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end, ai_buddy_included, ai_buddy_daily_cap, trial)
+                            VALUES (:student, :center, :course, now(), now() + make_interval(months => :months), :buddy, :buddyCap, :trial)
                             ON CONFLICT (student_id, center_id, course_id) DO UPDATE SET
                                 access_end = GREATEST(enrollments.access_end, EXCLUDED.access_end),
                                 ai_buddy_included = enrollments.ai_buddy_included OR EXCLUDED.ai_buddy_included,
-                                ai_buddy_daily_cap = GREATEST(enrollments.ai_buddy_daily_cap, EXCLUDED.ai_buddy_daily_cap), updated_at = now()""")
+                                ai_buddy_daily_cap = GREATEST(enrollments.ai_buddy_daily_cap, EXCLUDED.ai_buddy_daily_cap), trial = EXCLUDED.trial, updated_at = now()""")
                     .param("student", studentId).param("center", request.centerId()).param("course", courseId).param("months", request.durationMonths())
                     .param("buddy", request.aiBuddyIncluded()).param("buddyCap", request.aiBuddyIncluded() ? request.aiBuddyDailyCap() : null)
+                    .param("trial", request.trial())
                     .update();
         }
         audit.record(AuditLog.ACTOR_SYSTEM, null, request.centerId(), "code.auto_activate", "activation_code", issued.codeId().toString(),

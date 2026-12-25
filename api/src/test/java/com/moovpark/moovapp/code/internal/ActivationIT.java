@@ -126,7 +126,8 @@ class ActivationIT {
 
         activate("a", mai, codes.get(0), true).andExpect(status().isOk());
         getAs("a", mai, "/api/student/activation").andExpect(jsonPath("$.termsAccepted").value(true));
-        // Cùng khoá còn hạn nên cần xác nhận gia hạn (xem test gia hạn); ô tick Điều khoản thì không cần nữa.
+        // Khoá sắp hết hạn nên cần xác nhận gia hạn (xem test gia hạn); ô tick Điều khoản thì không cần nữa.
+        jdbc.update("UPDATE enrollments SET access_end = now() + interval '3 days'");
         activate("a", mai, codes.get(1), false, true, null).andExpect(status().isOk());
 
         // Điều khoản đổi phiên bản thì phải tick lại.
@@ -234,9 +235,47 @@ class ActivationIT {
     // ── Gia hạn ───────────────────────────────────────────────────────────────
 
     @Test
-    void aSecondCodeForACourseThatIsStillActiveAsksForConfirmationAndOnlyThenRenews() throws Exception {
+    void aSecondCodeForACourseWithPlentyOfTimeLeftIsRefusedAndStaysUnused() throws Exception {
         List<String> codes = batch("a", ownerA, courseA, 2, 6, "ACTIVATION");
         activate("a", mai, codes.get(0), true).andExpect(status().isOk());
+        jdbc.update("UPDATE enrollments SET access_end = now() + interval '8 days'");
+        Instant end = instant(jdbc.queryForObject("SELECT access_end FROM enrollments", Object.class));
+
+        // Hơn 5 lượt: không phải đoán mã nên không khoá em. Gửi confirmRenew (web cũ) cũng không dùng được mã.
+        for (int i = 0; i < 6; i++) {
+            activate("a", mai, codes.get(1), false, i % 2 == 1, null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_OWNED"))
+                    .andExpect(jsonPath("$.details.courseTitle").isNotEmpty()).andExpect(jsonPath("$.details.currentEnd").value(end.toString()))
+                    .andExpect(jsonPath("$.details.renewFrom").value(end.minus(Duration.ofDays(7)).toString()));
+        }
+        assertThat(codeStatus(codes.get(1))).isEqualTo("AVAILABLE");
+        assertThat(instant(jdbc.queryForObject("SELECT access_end FROM enrollments", Object.class))).isEqualTo(end);
+
+        // Mã còn nguyên: em khác dùng được.
+        activate("a", students.login("student2@example.com", null), codes.get(1), true).andExpect(status().isOk());
+    }
+
+    @Test
+    void twoCodesForTheSameCourseEnteredAtOnceUseOnlyOneCode() throws Exception {
+        List<String> codes = new ArrayList<>(batch("a", ownerA, courseA, 4, 6, "ACTIVATION"));
+
+        List<Integer> statuses = inParallel(4, () -> {
+            String code;
+            synchronized (codes) {
+                code = codes.removeFirst();
+            }
+            return activate("a", mai, code, true).andReturn().getResponse().getStatus();
+        });
+
+        assertThat(statuses).containsExactlyInAnyOrder(200, 409, 409, 409);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activation_codes WHERE status = 'AVAILABLE'", Long.class)).isEqualTo(3);
+    }
+
+    @Test
+    void aSecondCodeForACourseAboutToExpireAsksForConfirmationAndOnlyThenRenews() throws Exception {
+        List<String> codes = batch("a", ownerA, courseA, 2, 6, "ACTIVATION");
+        activate("a", mai, codes.get(0), true).andExpect(status().isOk());
+        // Trong cửa sổ gia hạn (thư nhắc 7 ngày đã gửi).
+        jdbc.update("UPDATE enrollments SET access_end = now() + interval '6 days'");
         UUID enrollmentId = jdbc.queryForObject("SELECT id FROM enrollments", UUID.class);
         Instant firstEnd = instant(jdbc.queryForObject("SELECT access_end FROM enrollments", Object.class));
 
@@ -362,6 +401,7 @@ class ActivationIT {
             String code = batch("a", ownerA, courseA, 1, 12, "ACTIVATION").getFirst();
             // Từ mã thứ hai là gia hạn cùng khoá (cần xác nhận); mã đúng không tính vào 5 lần sai.
             activate("a", mai, code, true, i > 0, null).andExpect(status().isOk());
+            jdbc.update("UPDATE enrollments SET access_end = now() + interval '3 days'");
         }
     }
 

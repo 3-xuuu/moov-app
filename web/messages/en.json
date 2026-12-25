@@ -115,6 +115,7 @@
     "ACTIVITY_LIMIT": "This lesson reached the maximum number of activities.",
     "ACTIVITY_INVALID": "The activity content is not valid. Check it again.",
     "MEDIA_IN_USE": "The file is used in a lesson, so it cannot be deleted yet. Remove it from the lesson first.",
+    "COURSE_ALREADY_OWNED": "The account signed in here already has this course, so you cannot buy it again yet.",
     "ENROLLMENT_EXPIRED": "This course has expired. Enter a renewal code to keep learning; your progress is kept.",
     "OTHER_DEVICE_ACTIVE": "Your account is learning on another device.",
     "DEVICE_NOT_REGISTERED": "This device isn't registered. Register it under Devices in the Me menu.",
@@ -555,8 +556,13 @@
       "terms": "I accept the Terms of Use and Privacy Policy of {center}.",
       "submit": "Activate",
       "doneTitle": "Course unlocked!",
-      "renew": {
+      "owned": {
         "title": "You already have this course",
+        "text": "Your course \"{course}\" is open until {end}, so you cannot activate another code for it yet.",
+        "keep": "This code has not been used. Keep it and enter it from {renewFrom} to renew, or give it to someone else."
+      },
+      "renew": {
+        "title": "Your course is about to end",
         "text": "Your course \"{course}\" is active until {end}. If you use this code you get {months} more months, until {newEnd}. The code is only used if you tap renew.",
         "confirm": "Renew for {months} more months",
         "later": "Not now, keep the code"
@@ -8710,6 +8716,15 @@
       "includes": "Includes: {courses}",
       "buddy": "Includes AI Buddy: unlimited with fair use (up to {cap} uses a day)",
       "save": "List price {price}"
+    },
+    "session": {
+      "lost": "You have been signed out, so we can't check whether your child already has this course. Sign in again, or press the button once more to buy without signing in.",
+      "unknown": "We couldn't check whether your child already has this course. Please try again."
+    },
+    "owned": {
+      "badge": "Already owned, open until {date}",
+      "text": "The account signed in here ({contact}) already has this course until {date}. You can buy a renewal from {renewFrom}. To buy for another child, switch to that child's profile or sign out first.",
+      "combo": "The account signed in here ({contact}) already has every course in this Combo until {date}. You can buy a renewal from {renewFrom}. To buy for another child, switch to that child's profile or sign out first."
     },
     "form": {
       "parentTitle": "Parent details",

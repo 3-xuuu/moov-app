@@ -37,8 +37,8 @@ class ActivationController {
 
     /** @param code chấp nhận cả dạng có gạch và chữ thường: {@code abcd-2345-...} hay {@code ABCD2345...} */
     /**
-     * @param confirmRenew học sinh đã thấy "em đã có khoá này, kích hoạt sẽ gia hạn" và bấm xác nhận; không gửi là false: mã cùng khoá đang còn hạn bị
-     *                     từ chối 409 {@code COURSE_ALREADY_ACTIVE} (mã chưa bị dùng)
+     * @param confirmRenew học sinh đã thấy "khoá sắp hết hạn, kích hoạt sẽ gia hạn" và bấm xác nhận; không gửi là false: 409 {@code COURSE_ALREADY_ACTIVE}
+     *                     (mã chưa bị dùng). Khoá chưa tới lúc gia hạn thì luôn 409 {@code COURSE_ALREADY_OWNED}, xác nhận cũng không dùng được mã
      */
     record ActivateRequest(@NotBlank @Size(max = 40) String code, boolean acceptTerms, boolean confirmRenew) {
     }

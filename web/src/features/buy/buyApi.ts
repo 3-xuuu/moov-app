@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
+import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 
 export type PublicProduct = components['schemas']['ShopPublicProduct'];
@@ -6,6 +7,8 @@ export type CreatedOrder = components['schemas']['ShopOrderCreated'];
 export type PublicOrder = components['schemas']['ShopPublicOrder'];
 export type Transfer = components['schemas']['ShopTransfer'];
 export type OrderRequest = components['schemas']['ShopCreateOrderRequest'];
+/** Khoá em đang đăng nhập đã có, chưa tới lúc gia hạn (`renewFrom`). */
+export type HeldCourse = components['schemas']['Held'];
 
 export type Provider = 'VNPAY' | 'BANK_QR' | 'PAYPAL' | 'STRIPE';
 
@@ -14,6 +17,13 @@ export const PROVIDER_ORDER: Provider[] = ['VNPAY', 'PAYPAL', 'STRIPE', 'BANK_QR
 
 /** Cổng tính bằng USD: cần giá USD của gói, và tổng tiền hiện bằng USD. */
 export const isUsdProvider = (provider: Provider | null): boolean => provider === 'PAYPAL' || provider === 'STRIPE';
+
+/**
+ * Đặt đơn, hay gửi lại đơn đang chờ. Đang đăng nhập thì đi đường của em để api chặn mua lại khoá đã có. Phiên vừa hết thì ném `UNAUTHENTICATED`, KHÔNG tự
+ * chuyển sang mua như khách: trang báo cho phụ huynh, họ bấm lần nữa mới là mua không đăng nhập (không hoàn tiền).
+ */
+export const placeOrder = (request: OrderRequest, signedIn: boolean): Promise<CreatedOrder> =>
+  api.post<CreatedOrder>(signedIn ? '/api/student/course-store/orders' : '/api/public/shop/orders', request);
 
 /**
  * Trình duyệt đã đặt đơn giữ token (quyền xem mã của đơn) và chính yêu cầu đã gửi ở localStorage, theo id đơn: link PayPal và VNPAY đưa khách về

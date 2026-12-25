@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.code.CodeIssuing;
+import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.credit.CreditQuery;
 import com.moovpark.moovapp.notification.EmailOutbox;
@@ -137,10 +138,13 @@ class OrderService implements CourseOrderSettlement {
     private final BankAccounts bankAccounts;
     private final UpgradeService upgrades;
     private final CourseCatalog catalog;
+    private final StudentEnrollments enrollments;
 
     OrderService(JdbcClient jdbc, TransactionTemplate tx, ProductService products, CenterLookup centers, CodeIssuing codes, CreditQuery credit,
                  EmailOutbox outbox, PlatformSettings settings, RateLimiter limiter, PiiCipher cipher, AuditLog audit, AppUrls urls, ObjectMapper json,
-                 CoursePayments payments, CenterGateways centerGateways, BankAccounts bankAccounts, UpgradeService upgrades, CourseCatalog catalog) {
+                 CoursePayments payments, CenterGateways centerGateways, BankAccounts bankAccounts, UpgradeService upgrades, CourseCatalog catalog,
+                 StudentEnrollments enrollments) {
+        this.enrollments = enrollments;
         this.upgrades = upgrades;
         this.catalog = catalog;
         this.centerGateways = centerGateways;
@@ -171,7 +175,17 @@ class OrderService implements CourseOrderSettlement {
      *                      429 {@code RATE_LIMITED}
      */
     ShopOrderCreated create(String centerSlug, NewOrder request, String clientIp) {
-        return place(centerSlug, request, clientIp, null);
+        return place(centerSlug, request, clientIp, null, null);
+    }
+
+    /**
+     * Đơn mua đặt khi một em đang đăng nhập trên máy: như {@link #create}, nhưng từ chối gói mà em đã có (dù email nhận mã là email khác). Gói học không
+     * hoàn tiền và mã của khoá đang có thì không kích hoạt được, nên phải chặn TRƯỚC khi thu tiền.
+     *
+     * @throws ApiException 409 {@code COURSE_ALREADY_OWNED} (xem {@link StudentEnrollments#requireNotHeld}), và các lỗi của {@link #create}
+     */
+    ShopOrderCreated createSignedIn(String centerSlug, UUID studentId, NewOrder request, String clientIp) {
+        return place(centerSlug, request, clientIp, null, studentId);
     }
 
     /**
@@ -181,7 +195,7 @@ class OrderService implements CourseOrderSettlement {
      * @throws ApiException 409 {@code UPGRADE_NOT_AVAILABLE} (Combo này không phải nâng cấp của em), {@code UPGRADE_CHANGED} (khoản trừ đã bị đơn khác giữ)
      */
     ShopOrderCreated createUpgrade(String centerSlug, UUID studentId, NewOrder request, String clientIp) {
-        return place(centerSlug, request, clientIp, studentId);
+        return place(centerSlug, request, clientIp, studentId, null);
     }
 
     /**
@@ -262,7 +276,7 @@ class OrderService implements CourseOrderSettlement {
                 token(existing.id()), null, null, null, false);
     }
 
-    private ShopOrderCreated place(String centerSlug, NewOrder request, String clientIp, UUID upgradeStudent) {
+    private ShopOrderCreated place(String centerSlug, NewOrder request, String clientIp, UUID upgradeStudent, UUID signedInStudent) {
         CenterLookup.CenterRef center = centers.findBySlug(centerSlug)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
         if (!request.acceptTerms()) {
@@ -275,7 +289,7 @@ class OrderService implements CourseOrderSettlement {
         // Gửi lặp (mạng lỗi, bấm đúp) không tốn hạn mức và không đòi sản phẩm còn bán: trả đơn đã tạo.
         Optional<Row> existing = findByRequest(center.id(), request.requestId());
         if (existing.isPresent()) {
-            return replay(existing.get(), request, email, clientIp);
+            return replay(existing.get(), request, email, clientIp, signedInStudent);
         }
         limiter.check(RateLimiter.key("shop-order:ip", clientIp), settings.getInt("shop.orders_per_hour_per_ip"), HOUR);
         limiter.check(RateLimiter.key("shop-order:email", email), settings.getInt("shop.orders_per_day_per_email"), DAY);
@@ -288,6 +302,10 @@ class OrderService implements CourseOrderSettlement {
         // Nâng cấp là của học sinh đã mua ở đây: không xét nước lại.
         if (upgradeStudent == null) {
             requireCountry(product, request.country());
+        }
+        List<UUID> courseIds = product.courses().stream().map(ProductService.ShopCourseRef::id).toList();
+        if (signedInStudent != null) {
+            enrollments.requireNotHeld(signedInStudent, center.id(), courseIds);
         }
         requireCanIssue(center, product);
         String provider = request.provider();
@@ -315,7 +333,6 @@ class OrderService implements CourseOrderSettlement {
         UUID id = UUID.randomUUID();
         String token = token(id);
         String childName = request.childName() == null || request.childName().isBlank() ? null : request.childName().trim();
-        List<UUID> courseIds = product.courses().stream().map(ProductService.ShopCourseRef::id).toList();
         Instant expiresAt = Instant.now().plus(Duration.ofHours(settings.getInt("shop.pending_order_hours")));
         for (int attempt = 0; ; attempt++) {
             String ref = newRef();
@@ -367,7 +384,7 @@ class OrderService implements CourseOrderSettlement {
                 // Trùng (center, request_id): hai lượt song song, trả đơn của lượt thắng. Trùng (center, ref): sinh mã khác, thử lại.
                 Optional<Row> winner = findByRequest(center.id(), request.requestId());
                 if (winner.isPresent()) {
-                    return replay(winner.get(), request, email, clientIp);
+                    return replay(winner.get(), request, email, clientIp, signedInStudent);
                 }
                 if (attempt >= 5) {
                     throw e;
@@ -472,7 +489,7 @@ class OrderService implements CourseOrderSettlement {
         Buddy buddy = jdbc.sql("SELECT ai_buddy_included, ai_buddy_daily_cap FROM course_orders WHERE id = :id").param("id", row.id())
                 .query((rs, i) -> new Buddy(rs.getBoolean(1), (Integer) rs.getObject(2))).single();
         CodeIssuing.Request codeRequest = new CodeIssuing.Request(centerId, row.courseIds(), row.durationMonths(), row.id(),
-                "Đơn " + row.ref(), "shop-order:" + row.id(), !exempt, buddy.included(), buddy.cap());
+                "Đơn " + row.ref(), "shop-order:" + row.id(), !exempt, buddy.included(), buddy.cap(), "TRIAL".equals(row.kind()));
         boolean upgrade = "UPGRADE".equals(row.kind());
         // Nâng cấp: mã tạo ra được kích hoạt luôn cho em (không cần phụ huynh nhập mã), nên không gửi email mã.
         CodeIssuing.Issued issued = upgrade ? codes.issueAndActivate(codeRequest, row.studentId()) : codes.issueOne(codeRequest);
@@ -578,9 +595,13 @@ class OrderService implements CourseOrderSettlement {
         }
     }
 
-    private ShopOrderCreated replay(Row existing, NewOrder request, String email, String clientIp) {
+    private ShopOrderCreated replay(Row existing, NewOrder request, String email, String clientIp, UUID signedInStudent) {
         if (!existing.productId().equals(request.productId()) || !existing.provider().equals(request.provider()) || !sameBuyer(existing, email)) {
             throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một đơn khác.");
+        }
+        // Đơn chưa trả mà em đã có khoá từ nguồn khác: không đưa lại link hay tài khoản để trả tiền. Đơn nâng cấp có luật riêng.
+        if (signedInStudent != null && "NEW".equals(existing.kind()) && "PENDING".equals(existing.displayStatus(Instant.now()))) {
+            enrollments.requireNotHeld(signedInStudent, existing.centerId(), existing.courseIds());
         }
         String paymentUrl = null;
         Instant paymentExpiresAt = null;

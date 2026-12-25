@@ -178,7 +178,54 @@ class TrialIT {
         trialOrder(trial, "phuhuynh@example.com", UUID.randomUUID(), true).andExpect(status().isCreated());
     }
 
+    @Test
+    void aChildOnATrialCanStillBuyAndActivateThePaidPackageOfTheSameCourse() throws Exception {
+        UUID sameCourse = createProduct("TRIAL-2", "TRIAL", "Học thử khoá đầy đủ", 1, 0, fullCourse);
+        StudentFixtures.Browser mai = students.login("student1@example.com", null);
+        trialOrder(sameCourse, "phuhuynh@example.com", UUID.randomUUID(), true).andExpect(status().isCreated());
+        trialOrder(sameCourse, "khac@example.com", UUID.randomUUID(), true).andExpect(status().isCreated());
+        List<String> trials = jdbc.queryForList("SELECT code FROM activation_codes", String.class);
+        activate(mai, trials.get(0), false).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT trial FROM enrollments", Boolean.class)).isTrue();
+
+        // Còn cả tháng học thử: vẫn mua được, nhưng không cộng thêm lượt học thử thứ hai.
+        held(mai).andExpect(jsonPath("$.length()").value(0));
+        activate(mai, trials.get(1), true).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_OWNED"));
+        jdbc.update("INSERT INTO center_payment_accounts (center_id, kind, bank_code, bank_bin, account_number, account_name) VALUES (?, 'BANK_QR', 'VCB', '970436', '0123456789', 'TRUNG TAM A')", center);
+        UUID order = UUID.fromString(body(signedInOrder(mai, single).andExpect(status().isCreated())).get("id").asText());
+        mvc.perform(post("/api/admin/shop/orders/" + order + "/mark-paid").header("X-Forwarded-Host", HOST).header("Origin", ORIGIN).cookie(owner)).andExpect(status().isOk());
+        String paid = jdbc.queryForObject("SELECT c.code FROM activation_codes c JOIN course_orders o ON o.code_id = c.id WHERE o.id = ?", String.class, order);
+        activate(mai, paid, false).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_ACTIVE"));
+        activate(mai, paid, true).andExpect(status().isOk());
+
+        // Đã là gói trả tiền: từ đây tính là đã có khoá.
+        assertThat(jdbc.queryForObject("SELECT trial FROM enrollments", Boolean.class)).isFalse();
+        held(mai).andExpect(jsonPath("$.length()").value(1));
+        signedInOrder(mai, single).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_OWNED"));
+    }
+
     // ── Trợ giúp ──────────────────────────────────────────────────────────────
+
+    private ResultActions activate(StudentFixtures.Browser by, String code, boolean confirmRenew) throws Exception {
+        return mvc.perform(post("/api/student/activate").header("X-Forwarded-Host", HOST).header("Origin", ORIGIN).cookie(by.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("code", code, "acceptTerms", true, "confirmRenew", confirmRenew))));
+    }
+
+    private ResultActions held(StudentFixtures.Browser by) throws Exception {
+        return mvc.perform(get("/api/student/course-store/held").header("X-Forwarded-Host", HOST).cookie(by.cookies())).andExpect(status().isOk());
+    }
+
+    private ResultActions signedInOrder(StudentFixtures.Browser by, UUID product) throws Exception {
+        Map<String, Object> order = new HashMap<>();
+        order.put("productId", product);
+        order.put("email", "phuhuynh@example.com");
+        order.put("provider", "BANK_QR");
+        order.put("acceptTerms", true);
+        order.put("requestId", UUID.randomUUID());
+        order.put("country", "VN");
+        return mvc.perform(post("/api/student/course-store/orders").header("X-Forwarded-Host", HOST).header("Origin", ORIGIN).cookie(by.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(order)));
+    }
 
     private ResultActions trialOrder(UUID product, String email, UUID requestId, boolean terms) throws Exception {
         return trialOrder(product, email, requestId, terms, "Minh An");

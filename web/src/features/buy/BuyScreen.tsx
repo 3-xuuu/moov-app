@@ -4,12 +4,14 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { api, ApiError } from '@/shared/api/http';
+import { useStudentMe } from '@/features/student/ui/useStudentMe';
+import { api, ApiError, isApiError } from '@/shared/api/http';
 import { COUNTRY_CODES, countryName, guessCountry } from '@/shared/countries';
 import { cheapestFor, formatUsd, paysInUsd } from '@/shared/price';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { isUsdProvider, PROVIDER_ORDER, saveOrder, type CreatedOrder, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
+import { isUsdProvider, placeOrder, PROVIDER_ORDER, saveOrder, type CreatedOrder, type HeldCourse, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
+import { SessionUnknown } from './SessionUnknown';
 
 const FOCUS = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy';
 const BTN = `inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-site-orange px-7 py-2 text-lg font-bold text-site-night shadow-[0_5px_0_var(--site-orange-edge)] active:translate-y-px active:shadow-[0_3px_0_var(--site-orange-edge)] disabled:opacity-60 ${FOCUS}`;
@@ -33,7 +35,8 @@ function cheapestWith(courseId: string, products: PublicProduct[], inUsd: boolea
 }
 
 /**
- * Trang mua khoá của trung tâm (Figma V6-01, V6-02): phụ huynh chọn gói, điền email, chọn cách trả tiền rồi sang trang đơn. Không cần đăng nhập. Mỗi lần
+ * Trang mua khoá của trung tâm (Figma V6-01, V6-02): phụ huynh chọn gói, điền email, chọn cách trả tiền rồi sang trang đơn. Không cần đăng nhập; đang đăng nhập
+ * thì gói gồm toàn khoá em đã có không mua được. Mỗi lần
  * mở trang sinh một `requestId`: bấm đúp hay mạng lỗi gửi lại thì api trả lại đúng đơn đó, không tạo đơn thứ hai.
  */
 export function BuyScreen() {
@@ -50,6 +53,27 @@ export function BuyScreen() {
 
   const products = useQuery({ queryKey: ['public', 'shop', 'products'], queryFn: () => api.get<PublicProduct[]>('/api/public/shop/products') });
   const methods = useQuery({ queryKey: ['public', 'shop', 'methods'], queryFn: () => api.get<string[]>('/api/public/shop/payment-methods') });
+
+  // Đang đăng nhập trên máy này: khoá em đã có thì không cho mua lại, dù email nhận mã là email khác (không hoàn tiền, và mã không kích hoạt được).
+  const me = useStudentMe();
+  const studentId = me.data?.student?.id;
+  const held = useQuery({
+    queryKey: ['student', 'course-store', 'held', studentId],
+    queryFn: () => api.get<HeldCourse[]>('/api/student/course-store/held'),
+    enabled: studentId !== undefined,
+  });
+  const checkingOwned = me.isPending || (studentId !== undefined && held.isPending);
+  // Không hỏi được ai đang đăng nhập (mạng, api lỗi): đặt đơn như khách là bỏ qua bước kiểm tra trên, nên chờ thử lại.
+  const sessionUnknown = me.isError && !me.data;
+  /** Gói mà em đã có đủ mọi khoá: khoá tới hạn sớm nhất. Còn một khoá chưa có thì gói vẫn mua được. */
+  const heldOf = (p: PublicProduct): HeldCourse | null => {
+    const mine = (p.courseDetails ?? []).map((c) => held.data?.find((h) => h.courseId === c.id));
+    if (mine.length === 0 || mine.some((h) => !h)) return null;
+    return (mine as HeldCourse[]).reduce((a, b) => ((a.accessEnd ?? '') <= (b.accessEnd ?? '') ? a : b));
+  };
+  // Có giờ: lúc mở gia hạn tính theo giờ hết hạn, chỉ ghi ngày thì sáng hôm đó vẫn bị chặn mà không hiểu vì sao.
+  const moment = (iso?: string) => (iso ? format.dateTime(new Date(iso), { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
+  const day = (iso?: string) => (iso ? format.dateTime(new Date(iso), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
 
   const [selected, setSelected] = useState<string | null>(null);
   const [email, setEmail] = useState('');
@@ -77,7 +101,12 @@ export function BuyScreen() {
   const mustPick = picked === null && wantedCourse !== '';
   // Khoá chỉ mở học thử: có bán, nhưng ở phần học thử cuối trang, nên không được báo là không bán rồi mời mua khoá khác.
   const onlyTrial = mustPick && trials.some((p) => p.courseDetails?.some((c) => c.id === wantedCourse));
-  const product = picked ?? list[0] ?? null;
+  // Gói chọn sẵn đã hiện ra thì giữ nguyên: `held` tải lại (vừa có khoá ở máy khác) mà tự nhảy sang gói kế thì lần bấm sau trả tiền cho khoá khác.
+  const [offeredId, setOfferedId] = useState<string | null>(null);
+  const offered = list.find((p) => p.id === offeredId) ?? list.find((p) => !heldOf(p)) ?? list[0] ?? null;
+  if (offered?.id && offered.id !== offeredId && !checkingOwned && !sessionUnknown) setOfferedId(offered.id);
+  const product = picked ?? offered;
+  const owned = product && !mustPick ? heldOf(product) : null;
   // Cách trả tiền dùng được cho gói đang chọn: PayPal cần giá USD của gói. Chưa chọn thì khách ngoài Việt Nam được chọn sẵn cổng USD,
   // khách còn lại cách trả VND; trung tâm chỉ có một loại thì lấy loại đó.
   const available = accepted.filter((p) => !isUsdProvider(p) || (product?.priceUsdCents ?? 0) > 0);
@@ -102,8 +131,12 @@ export function BuyScreen() {
         requestId,
         country: restricted && country ? country : undefined,
       };
-      const created = await api.post<CreatedOrder>('/api/public/shop/orders', request);
-      return { created, request };
+      return { created: await placeOrder(request, studentId !== undefined), request };
+    },
+    // Em vừa có khoá này ở máy khác, hay phiên vừa hết: tải lại để trang hiện đúng.
+    onError: (error) => {
+      if (isApiError(error, 'COURSE_ALREADY_OWNED')) void held.refetch();
+      if (isApiError(error, 'UNAUTHENTICATED')) void me.refetch();
     },
     onSuccess: ({ created, request }) => {
       saveOrder(created.id!, { token: created.accessToken!, request });
@@ -165,7 +198,7 @@ export function BuyScreen() {
 
   const listPrice = (product.listPriceVnd ?? 0) > (product.priceVnd ?? 0) ? product.listPriceVnd! : null;
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const canPay = !mustPick && emailOk && agreed && chosen !== null && !place.isPending;
+  const canPay = !mustPick && !owned && !checkingOwned && !sessionUnknown && emailOk && agreed && chosen !== null && !place.isPending;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -189,6 +222,7 @@ export function BuyScreen() {
           {mustPick ? <Notice tone={onlyTrial ? 'info' : 'error'}>{t(onlyTrial ? 'product.trialBelow' : 'product.courseGone')}</Notice> : null}
           {list.map((p) => {
             const on = !mustPick && p.id === product.id;
+            const has = heldOf(p);
             return (
               <label key={p.id} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl px-4 py-3 ${on ? 'bg-site-navy text-white' : 'bg-site-paper-2 text-site-text'} has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-site-navy`}>
                 <input type="radio" name={`${formId}-product`} checked={on} onChange={() => { setSelected(p.id!); renewRequest(); }} className="size-5 flex-none accent-site-orange" />
@@ -200,6 +234,7 @@ export function BuyScreen() {
                     {p.kind === 'COMBO' && (p.courses ?? []).length > 0 ? ` · ${t('product.includes', { courses: (p.courses ?? []).join(', ') })}` : ''}
                   </span>
                   {p.description ? <span className={`mt-1 block text-sm ${on ? 'text-white/90' : 'text-site-text-2'}`}>{p.description}</span> : null}
+                  {has ? <span className="num mt-1 block text-sm font-bold">{t('owned.badge', { date: day(has.accessEnd) })}</span> : null}
                 </span>
                 <span className="num flex-none text-right text-lg font-bold">
                   {showsUsd(p) ? formatUsd(p.priceUsdCents ?? 0) : priceLabel(p, null)}
@@ -269,8 +304,16 @@ export function BuyScreen() {
               <span>{t('form.total')}</span>
               <span className="num text-2xl">{priceLabel(product, chosen)}</span>
             </div>
-            {place.isError ? <Notice tone="error">{place.error instanceof ApiError ? errorText(place.error) : errorText(null)}</Notice> : null}
-            <button type="submit" disabled={chosen === null || place.isPending} aria-busy={place.isPending || undefined} className={BTN}>
+            {owned ? (
+              <Notice tone="error">
+                {t(product.kind === 'COMBO' ? 'owned.combo' : 'owned.text', { contact: me.data?.student?.contact ?? '', date: day(owned.accessEnd), renewFrom: moment(owned.renewFrom) })}
+              </Notice>
+            ) : sessionUnknown ? (
+              <SessionUnknown onRetry={() => void me.refetch()} />
+            ) : place.isError ? (
+              <Notice tone="error">{isApiError(place.error, 'UNAUTHENTICATED') ? t('session.lost') : place.error instanceof ApiError ? errorText(place.error) : errorText(null)}</Notice>
+            ) : null}
+            <button type="submit" disabled={chosen === null || owned !== null || checkingOwned || sessionUnknown || place.isPending} aria-busy={place.isPending || undefined} className={BTN}>
               {chosen === 'BANK_QR' ? t('form.payTransfer', { amount: priceLabel(product, chosen) }) : t('form.pay', { amount: priceLabel(product, chosen) })}
             </button>
             <p className="text-sm text-site-muted">{t('form.fine', { months: product.durationMonths ?? 0 })}</p>

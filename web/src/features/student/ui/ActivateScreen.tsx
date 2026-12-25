@@ -95,8 +95,11 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
   const [code, setCode] = useState(() => formatCode(initialCode));
   const [agreed, setAgreed] = useState(false);
   const [done, setDone] = useState<Activated | null>(null);
-  // Em đã có khoá này và còn hạn: api từ chối (mã chưa bị dùng) kèm hạn hiện tại và hạn mới; em xác nhận thì gửi lại với `confirmRenew`.
+  // Khoá sắp hết hạn: api từ chối (mã chưa bị dùng) kèm hạn hiện tại và hạn mới; em xác nhận thì gửi lại với `confirmRenew`.
   const [renew, setRenew] = useState<{ courseTitle: string; currentEnd: string; newEnd: string; months: number } | null>(null);
+
+  // Em đã có khoá này và chưa tới lúc gia hạn: mã không dùng được (và chưa bị dùng), chỉ báo, không có nút xác nhận.
+  const [owned, setOwned] = useState<{ courseTitle: string; currentEnd: string; renewFrom: string } | null>(null);
 
   const context = useQuery({ queryKey: ['student', 'activation'], queryFn: () => api.get<ActivationContext>('/api/student/activation') });
   const needsTerms = context.data ? !context.data.termsAccepted : false;
@@ -107,6 +110,11 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
       if (isApiError(error, 'COURSE_ALREADY_ACTIVE')) {
         const d = error.details as { courseTitle?: string; currentEnd?: string; newEnd?: string; months?: number };
         setRenew({ courseTitle: d.courseTitle ?? '', currentEnd: d.currentEnd ?? '', newEnd: d.newEnd ?? '', months: d.months ?? 0 });
+      }
+      if (isApiError(error, 'COURSE_ALREADY_OWNED')) {
+        const d = error.details as { courseTitle?: string; currentEnd?: string; renewFrom?: string };
+        setRenew(null);
+        setOwned({ courseTitle: d.courseTitle ?? '', currentEnd: d.currentEnd ?? '', renewFrom: d.renewFrom ?? '' });
       }
     },
     onSuccess: (result) => {
@@ -186,6 +194,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
           onChange={(e) => {
             setCode(formatCode(e.target.value));
             setRenew(null);
+            setOwned(null);
             if (activate.isError) activate.reset();
           }}
           autoComplete="off"
@@ -201,8 +210,15 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
             <p className="font-display text-lg font-bold">{t(`errorTitle.${codeError}`)}</p>
             <p className="mt-0.5 text-[15px]">{errorText(activate.error)}</p>
           </div>
-        ) : activate.isError && !renew ? (
+        ) : activate.isError && !renew && !owned ? (
           <Notice tone="error">{errorText(activate.error)}</Notice>
+        ) : null}
+        {owned ? (
+          <div role="alert" className="flex flex-col gap-2 rounded-2xl border-2 border-site-sky-text/40 bg-white px-4 py-3 text-site-text">
+            <p className="font-display text-lg font-bold text-site-navy">{t('owned.title')}</p>
+            <p className="text-[15px]">{t('owned.text', { course: owned.courseTitle, end: date(owned.currentEnd) })}</p>
+            <p className="text-[15px]">{t('owned.keep', { renewFrom: owned.renewFrom ? format.dateTime(new Date(owned.renewFrom), { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '' })}</p>
+          </div>
         ) : null}
         {renew ? (
           <div role="alert" className="flex flex-col gap-3 rounded-2xl border-2 border-site-sky-text/40 bg-white px-4 py-3 text-site-text">
@@ -228,7 +244,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
         ) : null}
         <button
           type="submit"
-          disabled={!context.data || (needsTerms && !agreed) || activate.isPending || renew !== null}
+          disabled={!context.data || (needsTerms && !agreed) || activate.isPending || renew !== null || owned !== null}
           aria-busy={activate.isPending}
           className={`${BTN_ORANGE} w-full disabled:opacity-60`}
         >

@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.code.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.platform.AuditLog;
@@ -22,6 +23,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Học sinh nhập mã kích hoạt (Câu 6–11, plan mục 4.7). Mã phải thuộc trung tâm của subdomain đang mở; đổi trạng thái bằng
@@ -43,7 +45,7 @@ class ActivationService {
     record Context(String termsVersion, boolean termsAccepted) {
     }
 
-    private record Consumed(UUID codeId, UUID batchId, UUID courseId, int months, String validityFrom, Instant batchExpiresAt, boolean aiBuddy, Integer aiBuddyCap) {
+    private record Consumed(UUID codeId, UUID batchId, UUID courseId, int months, String validityFrom, Instant batchExpiresAt, boolean aiBuddy, Integer aiBuddyCap, boolean trial) {
     }
 
     private final JdbcClient jdbc;
@@ -54,9 +56,11 @@ class ActivationService {
     private final StudentProfiles profiles;
     private final AuditLog audit;
     private final PlatformSettings settings;
+    private final StudentEnrollments enrollments;
 
     ActivationService(JdbcClient jdbc, TransactionTemplate tx, RateLimiter limiter, CenterLookup centers, CourseCatalog catalog,
-                      StudentProfiles profiles, AuditLog audit, PlatformSettings settings) {
+                      StudentProfiles profiles, AuditLog audit, PlatformSettings settings, StudentEnrollments enrollments) {
+        this.enrollments = enrollments;
         this.settings = settings;
         this.jdbc = jdbc;
         this.tx = tx;
@@ -75,11 +79,12 @@ class ActivationService {
     /**
      * @param acceptTerms học sinh tick đồng ý Điều khoản và Chính sách bảo mật. Bắt buộc ở lần đầu vào trung tâm này, và khi
      *                    phiên bản Điều khoản đổi
-     * @param confirmRenew học sinh đã xác nhận gia hạn khoá đang còn hạn. Không xác nhận mà đã có khoá cùng loại còn hạn thì mã KHÔNG bị dùng
+     * @param confirmRenew học sinh đã xác nhận gia hạn khoá sắp hết hạn (trong cửa sổ gia hạn, {@link StudentEnrollments#held}). Không xác nhận thì mã KHÔNG bị dùng
      *                     (transaction rollback, mã trở lại AVAILABLE) và trả 409 {@code COURSE_ALREADY_ACTIVE} kèm hạn hiện tại và hạn mới
      * @throws ApiException 429 {@code ACTIVATION_LOCKED}, 404 {@code CODE_INVALID}, 409 {@code CODE_ALREADY_USED},
      *                      {@code CODE_CANCELLED}, {@code CODE_EXPIRED}, {@code CENTER_NOT_ACTIVE},
-     *                      {@code COURSE_NOT_AVAILABLE}, {@code COURSE_ALREADY_ACTIVE}, 400 {@code TERMS_REQUIRED}
+     *                      {@code COURSE_NOT_AVAILABLE}, {@code COURSE_ALREADY_OWNED} (còn hạn dài, xác nhận cũng không dùng được),
+     *                      {@code COURSE_ALREADY_ACTIVE}, 400 {@code TERMS_REQUIRED}
      */
     Activated activate(UUID studentId, String slug, String rawCode, boolean acceptTerms, boolean confirmRenew, String clientIp) {
         // Các bộ đếm chạy NGOÀI transaction: thất bại rollback transaction kích hoạt nhưng lượt sai vẫn được tính.
@@ -151,11 +156,11 @@ class ActivationService {
                           FROM code_batches b
                          WHERE c.code = :code AND c.center_id = :center AND c.status = 'AVAILABLE' AND b.id = c.batch_id
                            AND (b.expires_at IS NULL OR b.expires_at > now())
-                        RETURNING c.id, c.batch_id, b.course_id, b.duration_months, b.validity_from, b.expires_at, b.ai_buddy_included, b.ai_buddy_daily_cap""")
+                        RETURNING c.id, c.batch_id, b.course_id, b.duration_months, b.validity_from, b.expires_at, b.ai_buddy_included, b.ai_buddy_daily_cap, b.trial""")
                 .param("student", studentId).param("code", code).param("center", center.id())
                 .query((rs, i) -> new Consumed(rs.getObject("id", UUID.class), rs.getObject("batch_id", UUID.class), rs.getObject("course_id", UUID.class),
                         rs.getInt("duration_months"), rs.getString("validity_from"), instant(rs.getObject("expires_at", OffsetDateTime.class)),
-                        rs.getBoolean("ai_buddy_included"), (Integer) rs.getObject("ai_buddy_daily_cap")))
+                        rs.getBoolean("ai_buddy_included"), (Integer) rs.getObject("ai_buddy_daily_cap"), rs.getBoolean("trial")))
                 .optional()
                 .orElseThrow(() -> whyNotUsable(center.id(), code));
 
@@ -170,9 +175,15 @@ class ActivationService {
                     "Khoá học này đã tạm ngừng phát hành. Hãy liên hệ trung tâm.");
         }
 
-        // Đã có khoá này và còn hạn: không dùng mã ngay, hỏi xác nhận trước (mã chưa bị dùng). Khoá đã hết hạn thì kích hoạt lại luôn, không cần hỏi.
+        // Đã có khoá và còn hạn dài: không cho dùng mã, kể cả khi client gửi confirmRenew. Khoá theo (em, trung tâm) để hai mã cùng khoá nhập song song
+        // không cùng thấy "chưa có" rồi cộng dồn; lấy SAU khi chiếm mã nên không khoá chéo với lượt khác đang giữ khoá này.
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", "code-activate:" + center.id() + ":" + studentId).query(Object.class).single();
+        List<UUID> courseIds = Stream.concat(Stream.of(consumed.courseId()), extraCourses.stream()).toList();
+        enrollments.requireNotHeld(studentId, center.id(), courseIds, consumed.trial());
+
+        // Khoá sắp hết hạn (trong cửa sổ gia hạn): không dùng mã ngay, hỏi xác nhận trước (mã chưa bị dùng). Khoá đã hết hạn thì kích hoạt lại luôn, không cần hỏi.
         // Lỗi ném ở đây làm cả transaction rollback, nên mã trở lại AVAILABLE và chưa ghi gì.
-        // Mã nhiều khoá (Combo) luôn cộng dồn hạn, không hỏi: người mua đã nâng cấp hay mua thêm có chủ đích.
+        // Mã nhiều khoá (Combo) mở thêm được ít nhất một khoá thì cộng dồn hạn, không hỏi: người mua mua thêm có chủ đích.
         if (!confirmRenew && extraCourses.isEmpty()) {
             Instant current = jdbc.sql("SELECT access_end FROM enrollments WHERE student_id = :student AND center_id = :center AND course_id = :course AND access_end > now()")
                     .param("student", studentId).param("center", center.id()).param("course", consumed.courseId())
@@ -189,9 +200,9 @@ class ActivationService {
         // Gia hạn bằng mã mới cùng khoá: cộng vào access_end hiện tại, giữ nguyên dòng (và tiến độ gắn với nó). Lô "tính từ
         // lúc kích hoạt" cộng số tháng vào max(now, access_end); lô "tính từ ngày cấp" có hạn cố định của lô.
         boolean fromActivation = "ACTIVATION".equals(consumed.validityFrom());
-        Granted granted = grant(studentId, center.id(), consumed.courseId(), fromActivation, consumed.months(), consumed.batchExpiresAt(), consumed.aiBuddy(), consumed.aiBuddyCap());
+        Granted granted = grant(studentId, center.id(), consumed.courseId(), fromActivation, consumed.months(), consumed.batchExpiresAt(), consumed.aiBuddy(), consumed.aiBuddyCap(), consumed.trial());
         for (UUID extra : extraCourses) {
-            grant(studentId, center.id(), extra, fromActivation, consumed.months(), consumed.batchExpiresAt(), consumed.aiBuddy(), consumed.aiBuddyCap());
+            grant(studentId, center.id(), extra, fromActivation, consumed.months(), consumed.batchExpiresAt(), consumed.aiBuddy(), consumed.aiBuddyCap(), consumed.trial());
         }
 
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -214,22 +225,23 @@ class ActivationService {
      * Cấp hoặc gia hạn quyền học một khoá. Gia hạn bằng mã mới cùng khoá: cộng vào access_end hiện tại, giữ nguyên dòng (và tiến độ
      * gắn với nó). Lô "tính từ lúc kích hoạt" cộng số tháng vào max(now, access_end); lô "tính từ ngày cấp" có hạn cố định của lô.
      */
-    private Granted grant(UUID studentId, UUID centerId, UUID courseId, boolean fromActivation, int months, Instant batchExpiresAt, boolean aiBuddy, Integer aiBuddyCap) {
+    private Granted grant(UUID studentId, UUID centerId, UUID courseId, boolean fromActivation, int months, Instant batchExpiresAt, boolean aiBuddy, Integer aiBuddyCap, boolean trial) {
         return jdbc.sql("""
-                        INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end, ai_buddy_included, ai_buddy_daily_cap)
+                        INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end, ai_buddy_included, ai_buddy_daily_cap, trial)
                         VALUES (:student, :center, :course, now(),
-                                CASE WHEN :fromActivation THEN now() + make_interval(months => :months) ELSE CAST(:fixedEnd AS timestamptz) END, :buddy, :buddyCap)
+                                CASE WHEN :fromActivation THEN now() + make_interval(months => :months) ELSE CAST(:fixedEnd AS timestamptz) END, :buddy, :buddyCap, :trial)
                         ON CONFLICT (student_id, center_id, course_id) DO UPDATE SET
                             access_end = CASE WHEN :fromActivation
                                               THEN GREATEST(now(), enrollments.access_end) + make_interval(months => :months)
                                               ELSE GREATEST(enrollments.access_end, EXCLUDED.access_end) END,
                             ai_buddy_included = enrollments.ai_buddy_included OR EXCLUDED.ai_buddy_included,
                             ai_buddy_daily_cap = GREATEST(enrollments.ai_buddy_daily_cap, EXCLUDED.ai_buddy_daily_cap),
+                            trial = EXCLUDED.trial,
                             updated_at = now()
                         RETURNING access_start, access_end, (xmax = 0) AS inserted""")
                 .param("student", studentId).param("center", centerId).param("course", courseId)
                 .param("fromActivation", fromActivation).param("months", months)
-                .param("buddy", aiBuddy).param("buddyCap", aiBuddy ? aiBuddyCap : null)
+                .param("buddy", aiBuddy).param("buddyCap", aiBuddy ? aiBuddyCap : null).param("trial", trial)
                 .param("fixedEnd", batchExpiresAt == null ? null : OffsetDateTime.ofInstant(batchExpiresAt, java.time.ZoneOffset.UTC))
                 .query((rs, i) -> new Granted(instant(rs.getObject("access_start", OffsetDateTime.class)),
                         instant(rs.getObject("access_end", OffsetDateTime.class)), rs.getBoolean("inserted")))

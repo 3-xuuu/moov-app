@@ -1,16 +1,24 @@
 package com.moovpark.moovapp.code;
 
+import com.moovpark.moovapp.content.CourseCatalog;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.shared.error.ApiException;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Quyền học của học sinh ở một trung tâm, cho module phục vụ app học (bảng {@code enrollments} thuộc module {@code code}).
@@ -51,15 +59,75 @@ public class StudentEnrollments {
     public record ReportPage(List<ReportRow> items, long total) {
     }
 
+    /**
+     * Khoá em đang có và chưa tới lúc gia hạn: không mua thêm, không kích hoạt thêm mã của khoá này được.
+     *
+     * @param renewFrom từ lúc này thì gia hạn được
+     */
+    public record Held(UUID courseId, Instant accessEnd, Instant renewFrom) {
+    }
+
     /** Lọc theo hạn: {@code ALL}, {@code ACTIVE} (còn hạn) hoặc {@code EXPIRED} (hết hạn). */
     public static final String ALL = "ALL";
     public static final String ACTIVE = "ACTIVE";
     public static final String EXPIRED = "EXPIRED";
 
     private final JdbcClient jdbc;
+    private final PlatformSettings settings;
+    private final CourseCatalog catalog;
 
-    StudentEnrollments(JdbcClient jdbc) {
+    StudentEnrollments(JdbcClient jdbc, PlatformSettings settings, CourseCatalog catalog) {
         this.jdbc = jdbc;
+        this.settings = settings;
+        this.catalog = catalog;
+    }
+
+    /**
+     * Các khoá em đang có mà còn hạn dài hơn cửa sổ gia hạn. Cửa sổ là mốc nhắc sớm nhất của {@code enrollment.expiry_reminder_days} (7 ngày): thư nhắc
+     * mời nhập mã gia hạn, nên ai nhận được thư thì phải gia hạn được. Quyền học thử (V166) không tính: học thử xong thấy hợp là mua ngay được.
+     */
+    @Transactional(readOnly = true)
+    public List<Held> held(UUID studentId, UUID centerId) {
+        return held(studentId, centerId, false);
+    }
+
+    private List<Held> held(UUID studentId, UUID centerId, boolean withTrials) {
+        // Danh sách giảm dần, ít nhất một mốc (SettingValidator.reminderDays).
+        int renewDays = settings.get("enrollment.expiry_reminder_days").get(0).intValue();
+        return jdbc.sql("""
+                        SELECT course_id, access_end FROM enrollments
+                         WHERE student_id = :student AND center_id = :center AND access_end > now() + make_interval(days => :days) AND (:trials OR NOT trial)""")
+                .param("student", studentId).param("center", centerId).param("days", renewDays).param("trials", withTrials)
+                .query((rs, i) -> {
+                    Instant end = rs.getObject("access_end", OffsetDateTime.class).toInstant();
+                    return new Held(rs.getObject("course_id", UUID.class), end, end.minus(Duration.ofDays(renewDays)));
+                })
+                .list();
+    }
+
+    /**
+     * Chặn mua hay kích hoạt thứ em đã có. Gói nhiều khoá (Combo) chỉ bị chặn khi em có ĐỦ mọi khoá của gói: còn một khoá chưa có thì gói vẫn mở thêm được.
+     *
+     * @throws ApiException 409 {@code COURSE_ALREADY_OWNED}, kèm {@code details} {{@code courseTitle}, {@code currentEnd}, {@code renewFrom}} của khoá tới hạn sớm nhất
+     */
+    @Transactional(readOnly = true)
+    public void requireNotHeld(UUID studentId, UUID centerId, List<UUID> courseIds) {
+        requireNotHeld(studentId, centerId, courseIds, false);
+    }
+
+    /** @param trialCode mã sắp kích hoạt là mã học thử: đang học thử thì không cộng thêm lượt học thử nữa, nên quyền học thử cũng tính là đã có */
+    @Transactional(readOnly = true)
+    public void requireNotHeld(UUID studentId, UUID centerId, List<UUID> courseIds, boolean trialCode) {
+        Map<UUID, Held> held = held(studentId, centerId, trialCode).stream().collect(Collectors.toMap(Held::courseId, h -> h));
+        if (!held.keySet().containsAll(courseIds)) {
+            return;
+        }
+        Held first = courseIds.stream().map(held::get).min(Comparator.comparing(Held::accessEnd)).orElseThrow();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("courseTitle", catalog.titles(List.of(first.courseId())).get(first.courseId()));
+        details.put("currentEnd", first.accessEnd());
+        details.put("renewFrom", first.renewFrom());
+        throw new ApiException(HttpStatus.CONFLICT, "COURSE_ALREADY_OWNED", "Tài khoản này đã có khoá học và còn hạn.", details);
     }
 
     /** Mọi khoá học sinh có quyền ở trung tâm này, kể cả đã hết hạn (người gọi tự xét {@link Entitlement#activeAt}). */

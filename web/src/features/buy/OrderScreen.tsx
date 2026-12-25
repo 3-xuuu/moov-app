@@ -3,12 +3,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { apiRequest, ApiError } from '@/shared/api/http';
+import { useStudentMe } from '@/features/student/ui/useStudentMe';
+import { apiRequest, ApiError, isApiError } from '@/shared/api/http';
 import { cleanCode, groupCode } from '@/shared/passCode';
 import { formatUsd } from '@/shared/price';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { majorAmount, useSavedOrder, type CreatedOrder, type PublicOrder, type SavedOrder } from './buyApi';
+import { majorAmount, placeOrder, useSavedOrder, type PublicOrder, type SavedOrder } from './buyApi';
+import { SessionUnknown } from './SessionUnknown';
 import { CopyButton, TransferCard } from './TransferCard';
 
 const FOCUS = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy';
@@ -79,11 +81,18 @@ function Closed({ title, body, order }: { title: string; body: string; order: Pu
 
 function Pending({ order, orderId, saved }: { order: PublicOrder; orderId: string; saved: SavedOrder }) {
   const t = useTranslations('buy.order');
+  const tSession = useTranslations('buy.session');
   const format = useFormatter();
   const errorText = useErrorMessage();
+  // Đang đăng nhập thì đi đường của em, như lúc đặt: có khoá từ mã khác trong lúc chờ thì api không cho trả tiền đơn này nữa.
+  const me = useStudentMe();
+  const sessionUnknown = me.isError && !me.data;
   // Gửi lại đúng yêu cầu đã gửi (cùng requestId): api trả đơn cũ kèm link thanh toán còn sống (VNPAY hết hạn thì cấp link mới).
   const resume = useMutation({
-    mutationFn: () => apiRequest<CreatedOrder>('/api/public/shop/orders', { method: 'POST', json: saved.request }),
+    mutationFn: () => placeOrder(saved.request, !!me.data?.student),
+    onError: (error) => {
+      if (isApiError(error, 'UNAUTHENTICATED')) void me.refetch();
+    },
     onSuccess: (created) => {
       if (created.paymentUrl) window.location.assign(created.paymentUrl);
     },
@@ -110,8 +119,12 @@ function Pending({ order, orderId, saved }: { order: PublicOrder; orderId: strin
         {t('refLabel', { ref: order.ref ?? '' })} · {order.currency === 'USD' ? formatUsd(order.amountMinor ?? 0) : format.number(majorAmount(order.amountMinor ?? 0), { style: 'currency', currency: order.currency ?? 'VND', maximumFractionDigits: order.currency === 'VND' ? 0 : 2 })}
       </p>
       <p role="status" className="text-lg text-site-text-2">{t('waitingGateway')}</p>
-      {resume.isError ? <Notice tone="error">{errorText(resume.error)}</Notice> : null}
-      <button type="button" onClick={() => resume.mutate()} disabled={resume.isPending} aria-busy={resume.isPending || undefined} className={BTN}>
+      {sessionUnknown ? (
+        <SessionUnknown onRetry={() => void me.refetch()} />
+      ) : resume.isError ? (
+        <Notice tone="error">{isApiError(resume.error, 'UNAUTHENTICATED') ? tSession('lost') : errorText(resume.error)}</Notice>
+      ) : null}
+      <button type="button" onClick={() => resume.mutate()} disabled={resume.isPending || me.isPending || sessionUnknown} aria-busy={resume.isPending || undefined} className={BTN}>
         {t('payNow')}
       </button>
       <Link href="/buy" className={BTN_LINE} data-order={orderId}>{t('back')}</Link>

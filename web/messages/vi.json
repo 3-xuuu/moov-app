@@ -115,6 +115,7 @@
     "ACTIVITY_LIMIT": "Bài học đã đạt số bài tập tối đa.",
     "ACTIVITY_INVALID": "Nội dung bài tập chưa hợp lệ. Hãy kiểm tra lại.",
     "MEDIA_IN_USE": "File đang được dùng trong bài học nên chưa xoá được. Gỡ khỏi bài trước.",
+    "COURSE_ALREADY_OWNED": "Tài khoản đang đăng nhập đã có khoá này và còn hạn, nên không mua thêm được.",
     "ENROLLMENT_EXPIRED": "Khoá học đã hết hạn. Nhập mã gia hạn để học tiếp, tiến độ của bạn vẫn được giữ.",
     "OTHER_DEVICE_ACTIVE": "Tài khoản của bạn đang học trên một máy khác.",
     "DEVICE_NOT_REGISTERED": "Máy này chưa được đăng ký. Đăng ký máy ở mục Thiết bị trong menu Em.",
@@ -555,8 +556,13 @@
       "terms": "Tôi đồng ý Điều khoản sử dụng và Chính sách bảo mật của {center}.",
       "submit": "Kích hoạt",
       "doneTitle": "Mở khoá thành công!",
-      "renew": {
+      "owned": {
         "title": "Em đã có khoá này rồi",
+        "text": "Khoá \"{course}\" của em còn học được đến {end} nên chưa kích hoạt thêm mã được.",
+        "keep": "Mã này chưa bị dùng. Em giữ lại và nhập từ {renewFrom} để gia hạn, hoặc đưa cho bạn khác dùng."
+      },
+      "renew": {
+        "title": "Khoá của em sắp hết hạn",
         "text": "Khoá \"{course}\" của em còn học được đến {end}. Nếu dùng mã này, em được học thêm {months} tháng, đến {newEnd}. Mã chỉ bị dùng khi em bấm gia hạn.",
         "confirm": "Gia hạn thêm {months} tháng",
         "later": "Để sau, giữ mã lại"
@@ -8710,6 +8716,15 @@
       "includes": "Gồm: {courses}",
       "buddy": "Kèm AI Buddy: không giới hạn, dùng hợp lý (tối đa {cap} lượt mỗi ngày)",
       "save": "Giá niêm yết {price}"
+    },
+    "session": {
+      "lost": "Phiên đăng nhập vừa hết nên không kiểm tra được bé đã có khoá này chưa. Đăng nhập lại, hoặc bấm lần nữa để mua mà không đăng nhập.",
+      "unknown": "Chưa kiểm tra được bé đã có khoá này chưa. Hãy thử lại."
+    },
+    "owned": {
+      "badge": "Đã có khoá này, học đến {date}",
+      "text": "Tài khoản đang đăng nhập ({contact}) đã có khoá này, học đến {date}. Từ {renewFrom} mới mua gia hạn được. Mua cho bé khác thì hãy đổi sang hồ sơ của bé đó, hoặc đăng xuất trước.",
+      "combo": "Tài khoản đang đăng nhập ({contact}) đã có đủ các khoá trong Combo này, học đến {date}. Từ {renewFrom} mới mua gia hạn được. Mua cho bé khác thì hãy đổi sang hồ sơ của bé đó, hoặc đăng xuất trước."
     },
     "form": {
       "parentTitle": "Thông tin phụ huynh",

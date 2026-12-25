@@ -76,6 +76,7 @@ Mã combo:
 
 - `code_batches` thêm `product_id`. Kích hoạt mã combo tạo đủ các dòng `enrollments` cùng `access_end`.
 - Khoá nào em đang còn hạn thì cộng dồn theo luật gia hạn hiện có, không báo `COURSE_ALREADY_ACTIVE`.
+- Sửa 25/12 (chủ dự án chốt): em đã có ĐỦ mọi khoá của gói (lẻ hay Combo) và đều còn hơn 7 ngày thì không mua được khi đang đăng nhập, và không kích hoạt được mã (409 `COURSE_ALREADY_OWNED`, mã giữ nguyên). Trong 7 ngày cuối thì gia hạn như cũ. Combo còn khoá em chưa có thì vẫn mua và kích hoạt được, khoá đang có được cộng dồn. Khoá đang HỌC THỬ không tính là đã có: mua và kích hoạt gói trả tiền được ngay (V166).
 
 Thời hạn: **chốt theo tháng** (6 và 12), dùng đơn vị sẵn có của Code Engine. Không thêm đơn vị ngày.
 
