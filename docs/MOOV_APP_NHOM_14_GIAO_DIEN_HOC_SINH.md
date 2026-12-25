@@ -16,7 +16,7 @@
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | U1 | Nút bóng đèn, khung gợi ý ẩn tới khi bấm | Code xong 25/12 |
-| U2 | Mockup và ảnh mẫu Robot | Mockup và nền làm bài xong; chờ ảnh map mẫu và duyệt |
+| U2 | Mockup và ảnh mẫu Robot | Mockup, nền làm bài và ảnh map mẫu Robot xong 25/12; chờ duyệt |
 | U3 | Map: nút, bố cục, 8 ảnh mới | Chưa làm |
 | U4 | Nền cảnh khi làm bài và thi, học sinh chọn nền | Chưa làm |
 | U5 | Bộ giao diện sẵn, kiểu nút map (migration) | Chưa làm |
@@ -35,3 +35,5 @@
 - Mô hình `gpt-image-2.5-sunburst` qua ElevenLabs, kèm `mascot-wave` làm ảnh tham chiếu cho robot. Nền làm bài 1920×1088: 502 credit một ảnh.
 - Tài khoản đang dùng là gói free: phải kiểm quyền dùng thương mại của gói trước khi đưa ảnh lên prod.
 - Ảnh mẫu nền Robot: `docs/design/assets/scene-robot.jpg` (webp 129KB, bản nhỏ 49KB).
+- Ảnh map: KHÔNG để AI tự vẽ đường. `web/scripts/trail-road-guide.mjs` vẽ khuôn đường và in 6 vị trí chấm; đưa khuôn cho AI vẽ cảnh quanh nó; `build-trail-tile.py` nối mép. Bảy thế giới còn lại dùng chung khuôn, nên chung một bộ chấm. Ảnh mẫu Robot lệch khuôn tối đa 1 px (đo ở 29 hàng); ảnh nào ra cũng phải đo lại.
+- Ảnh map mẫu Robot vẽ qua CoDesign (IMG.LY), mô hình `openai/gpt-image-2.5-sunburst-edit`, 204 credit (tạm tính, 1 credit = 0,001 USD). Ảnh gốc: `docs/design/assets/trail-robot-road-goc.png`. ElevenLabs gói free lúc đó bận; Canva bị quản trị viên team tắt tạo ảnh.
