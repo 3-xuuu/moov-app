@@ -8325,7 +8325,7 @@
       "supportBody": "Questions about card codes or courses: ask your child’s center first. App problems or feedback: message Moov on Zalo or by email."
     },
     "legal": {
-      "updated": "Last updated: 10 December 2026",
+      "updated": "Last updated: 25 December 2026",
       "draftTitle": "Draft, pending legal review",
       "draftBody": "The text below describes how Moov App works today. The official version will be reviewed by a lawyer and may change before it applies to pilot centers.",
       "toc": "On this page",
@@ -8359,12 +8359,12 @@
         "lead": "Moov App is made for children, so we keep as little data as we can and protect it by design.",
         "s1Title": "1. Data we collect",
         "s1Body": "Students:",
-        "s1List": "An email used to sign in with a one-time code|A nickname (optional) shown on leaderboards|Progress, scores, badges and learning streak|A device ID stored in a cookie to apply the 2-device limit|The activated card code and its learning period",
+        "s1List": "An email used to sign in with a one-time code|A nickname (optional) shown on leaderboards|Progress, scores, badges and learning streak|A device ID stored in a cookie to apply the 2-device limit|The activated card code and its learning period|Your voice in speaking exercises: used only to score pronunciation, the recording is not kept",
         "s1Body2": "Center staff: email, name and role. Parents who receive a code by email: the email address is only used to send the message and is removed from the sending queue once it has been sent.",
         "s2Title": "2. How we protect it",
         "s2List": "Students’ emails are encrypted at rest; teachers only see a masked form (for example a•••@gmail.com)|One-time codes are stored only as hashes and expire after a few minutes|Answers are never sent to the student’s device; scoring happens on the server|Leaderboards show a nickname, never a real name or phone number|Images and audio in lessons play through links that expire after 1 hour|Each center can only read its own center’s data",
         "s3Title": "3. What we use it for",
-        "s3Body": "Data is only used to provide the learning service: signing in, opening courses, scoring, streaks and rankings, progress reports for the student’s center, and preventing account sharing.",
+        "s3Body": "Data is only used to provide the learning service: signing in, opening courses, scoring, streaks and rankings, progress reports for the student’s center, and preventing account sharing.\n\nWhen a student does a speaking exercise or the Speaking part of an exam, the app records their voice and sends it to Moov's pronunciation scorer. The recording is used only for scoring, is not kept after scoring and is not sent to any third party.",
         "s4Title": "4. Cookies and tracking",
         "s4Body": "Moov App only uses necessary cookies: to keep you signed in, remember your language and identify your device. The public pages use no advertising cookies and no behavioral tracking tools.",
         "s5Title": "5. Who receives data",

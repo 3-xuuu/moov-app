@@ -8325,7 +8325,7 @@
       "supportBody": "Câu hỏi về mã thẻ và khoá học: hỏi trung tâm của con trước. Lỗi app hay góp ý: nhắn Moov qua Zalo hoặc email."
     },
     "legal": {
-      "updated": "Cập nhật lần cuối: 10/12/2026",
+      "updated": "Cập nhật lần cuối: 25/12/2026",
       "draftTitle": "Bản nháp, đang chờ rà soát pháp lý",
       "draftBody": "Nội dung dưới đây mô tả cách Moov App đang vận hành. Văn bản chính thức sẽ được luật sư rà soát và có thể thay đổi trước khi áp dụng cho các trung tâm thí điểm.",
       "toc": "Nội dung chính",
@@ -8359,12 +8359,12 @@
         "lead": "Moov App dành cho trẻ em, nên dữ liệu được giữ ít nhất có thể và bảo vệ ngay từ thiết kế.",
         "s1Title": "1. Dữ liệu chúng tôi thu thập",
         "s1Body": "Học sinh:",
-        "s1List": "Email dùng để đăng nhập bằng OTP|Biệt danh (tuỳ chọn) để hiện trên bảng xếp hạng|Tiến độ, điểm, huy hiệu và chuỗi ngày học|Mã thiết bị lưu trong cookie để áp dụng giới hạn 2 thiết bị|Mã thẻ đã kích hoạt và thời hạn học",
+        "s1List": "Email dùng để đăng nhập bằng OTP|Biệt danh (tuỳ chọn) để hiện trên bảng xếp hạng|Tiến độ, điểm, huy hiệu và chuỗi ngày học|Mã thiết bị lưu trong cookie để áp dụng giới hạn 2 thiết bị|Mã thẻ đã kích hoạt và thời hạn học|Giọng đọc khi làm bài luyện nói: chỉ để chấm phát âm, không lưu bản ghi",
         "s1Body2": "Nhân sự trung tâm: email, họ tên và vai trò. Phụ huynh nhận mã qua email: địa chỉ email chỉ dùng để gửi thư và bị xoá khỏi hàng đợi gửi sau khi gửi xong.",
         "s2Title": "2. Chúng tôi bảo vệ dữ liệu thế nào",
         "s2List": "Email của học sinh được mã hoá khi lưu; giáo viên chỉ thấy dạng che (ví dụ a•••@gmail.com)|Mã OTP chỉ lưu dạng băm, hết hạn sau ít phút|Đáp án không bao giờ được gửi xuống máy học sinh, việc chấm điểm làm trên máy chủ|Bảng xếp hạng chỉ hiện biệt danh, không hiện tên thật hay số điện thoại|Ảnh và âm thanh của bài học phát qua đường dẫn có hạn 1 giờ|Mỗi trung tâm chỉ đọc được dữ liệu của chính trung tâm đó",
         "s3Title": "3. Mục đích sử dụng",
-        "s3Body": "Dữ liệu chỉ dùng để cung cấp dịch vụ học: đăng nhập, mở khoá học, chấm điểm, tính chuỗi ngày và xếp hạng, báo cáo tiến độ cho trung tâm của học sinh, và chống chia sẻ tài khoản.",
+        "s3Body": "Dữ liệu chỉ dùng để cung cấp dịch vụ học: đăng nhập, mở khoá học, chấm điểm, tính chuỗi ngày và xếp hạng, báo cáo tiến độ cho trung tâm của học sinh, và chống chia sẻ tài khoản.\n\nKhi học sinh làm bài luyện nói hoặc phần Nói của đề thi, app ghi âm giọng đọc và gửi tới máy chấm phát âm của Moov để chấm điểm. Bản ghi chỉ dùng để chấm điểm, không được lưu lại sau khi chấm và không gửi cho bên thứ ba.",
         "s4Title": "4. Cookie và theo dõi",
         "s4Body": "Moov App chỉ dùng cookie cần thiết: giữ phiên đăng nhập, nhớ ngôn ngữ và mã thiết bị. Trang công khai không dùng cookie quảng cáo và không dùng công cụ theo dõi hành vi.",
         "s5Title": "5. Ai nhận được dữ liệu",
