@@ -2874,6 +2874,13 @@
       "gem": "Diamonds",
       "hint": {
         "title": "Hint from Moov AI",
+        "show": "Hint",
+        "hide": "Hide hint",
+        "nudge": "Need a hint?",
+        "close": "Close hints",
+        "received": "{n, plural, one {# hint} other {# hints}} received",
+        "loading": "Opening hints…",
+        "offline": "You are offline. Hints will show here when you are back online.",
         "retry": "Retry",
         "brand": "MOOV AI",
         "heading": "Step-by-step hints",

@@ -2874,6 +2874,13 @@
       "gem": "Kim cương",
       "hint": {
         "title": "Gợi ý từ Moov AI",
+        "show": "Gợi ý",
+        "hide": "Ẩn gợi ý",
+        "nudge": "Cần gợi ý?",
+        "close": "Đóng gợi ý",
+        "received": "đã nhận {n} gợi ý",
+        "loading": "Đang mở gợi ý…",
+        "offline": "Em đang mất mạng. Có mạng lại thì gợi ý sẽ hiện ở đây.",
         "retry": "Thử lại",
         "brand": "MOOV AI",
         "heading": "Gợi ý từng bước",

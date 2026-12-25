@@ -129,7 +129,9 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
   const [index, setIndex] = useState(
     () => startIndex(activities.map((activity) => activity.id), startId) ?? Math.max(0, activities.findIndex((activity) => !activity.done)),
   );
-  const [hintSlot, setHintSlot] = useState<HTMLElement | null>(null);
+  const [hintPanelSlot, setHintPanelSlot] = useState<HTMLElement | null>(null);
+  const [hintButtonSlot, setHintButtonSlot] = useState<HTMLElement | null>(null);
+  const [hintOpen, setHintOpen] = useState(false);
   const [stats, setStats] = useState<SessionStats>({ xp: 0, graded: 0, correct: 0, streak: null, seconds: null, chests: [] });
   // Giờ bắt đầu đọc trong effect, không lúc render (AGENTS.md, mục Hydration).
   const startedAt = useRef<number | null>(null);
@@ -167,10 +169,12 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
     [activities],
   );
   const staged = hasStages(stages);
-  // Bài có gợi ý AI và AI dùng được thì chừa sẵn cột gợi ý ngay từ đầu (Figma V3-09): để khung hiện sau câu sai khỏi làm thẻ câu hỏi hẹp lại giữa lúc em đang đọc.
+  // Khung gợi ý ẩn tới khi em bấm nút bóng đèn (Nhóm 14, U1): cột phải chỉ có lúc khung mở, bình thường thẻ câu hỏi được trọn bề ngang. Em trả lời đúng khi khung đang mở thì cột vẫn giữ
+  // tới câu sau, để thẻ không giãn ra giữa lúc em đọc kết quả.
   // Bài thực hành (Stage/JR/App) chiếm hết bề ngang và khung làm bài rộng hơn cột còn lại, nên gợi ý nằm dưới kết quả thay vì cột phải (tránh đè lên trình soạn).
   const aiStatus = useAiStatus();
-  const hintColumn = !PROJECT_TYPES.has(current?.type ?? '') && !!current?.hintAvailable && !!aiStatus.data?.hintEnabled && !!aiStatus.data.parentAllowed;
+  const hintUsable = !PROJECT_TYPES.has(current?.type ?? '') && !!current?.hintAvailable && !!aiStatus.data?.hintEnabled && !!aiStatus.data.parentAllowed;
+  const hintColumn = hintUsable && hintOpen;
   const total = activities.length;
   const format = useFormatter();
   // Kim cương chỉ hiện khi AI bật và phụ huynh cho dùng (như HUD ở trang chủ); số dư đổi ngay khi em xin gợi ý (HintPanel làm mới trạng thái AI).
@@ -187,12 +191,17 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
       // Mỗi rương chặng chỉ một lần (mỗi chặng một rương); nhận ở màn hoàn thành, hoặc sau ở `/quests`.
       chests: summary.chest && !old.chests.some((chest) => chest.moduleId === summary.chest?.moduleId) ? [...old.chests, summary.chest] : old.chests,
     }));
+  // Sang câu khác thì khung gợi ý về đóng.
+  const goTo = (target: number) => {
+    setHintOpen(false);
+    setIndex(target);
+  };
   const next = () => {
     if (index + 1 >= total && startedAt.current !== null) {
       const seconds = Math.round((Date.now() - startedAt.current) / 1000);
       setStats((old) => ({ ...old, seconds }));
     }
-    setIndex(index + 1);
+    goTo(index + 1);
   };
 
   const lessons = course.data ? flattenLessons(course.data) : [];
@@ -234,7 +243,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
           {index > 0 ? (
             <button
               type="button"
-              onClick={() => setIndex(index - 1)}
+              onClick={() => goTo(index - 1)}
               aria-label={t('previousActivity')}
               className={`inline-flex h-12 shrink-0 items-center gap-1.5 rounded-2xl border-2 border-site-lift bg-white px-3 font-display text-sm font-bold text-site-ink shadow-[0_3px_0_var(--site-lift)] ${FOCUS}`}
             >
@@ -333,18 +342,20 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
                 {current.title}
               </h2>
             ) : (
-              <div className="mb-5 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-display text-[13px] font-semibold text-site-muted lg:hidden">
-                    {t(`types.${typeKey}`)} · {t('question', { n: index + 1, total })}
-                  </p>
-                  <h2 id="activity-title" className="font-display text-[22px] leading-tight font-bold text-site-ink lg:text-[28px]">
-                    {current.title}
-                  </h2>
+              // Dưới `lg`: loại bài và nút gợi ý chung một dòng, tên bài được trọn dòng dưới (nút đổi chữ sau câu sai không ép tên bài hẹp lại).
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 lg:flex-nowrap lg:items-start">
+                <p className="min-w-0 flex-1 font-display text-[13px] font-semibold text-site-muted lg:hidden">
+                  {t(`types.${typeKey}`)} · {t('question', { n: index + 1, total })}
+                </p>
+                <div className="flex shrink-0 items-center gap-3 lg:order-last">
+                  <span className="num hidden rounded-xl bg-site-paper-2 px-3 py-1.5 font-display text-sm font-bold text-site-text-2 lg:block">
+                    {t('question', { n: index + 1, total })}
+                  </span>
+                  {hintUsable ? <span ref={setHintButtonSlot} className="contents" /> : null}
                 </div>
-                <span className="num hidden shrink-0 rounded-xl bg-site-paper-2 px-3 py-1.5 font-display text-sm font-bold text-site-text-2 lg:block">
-                  {t('question', { n: index + 1, total })}
-                </span>
+                <h2 id="activity-title" className="w-full min-w-0 font-display text-[22px] leading-tight font-bold break-words text-site-ink lg:w-auto lg:text-[28px]">
+                  {current.title}
+                </h2>
               </div>
             )}
             {/* Thanh đua là anh em của khung trình soạn (section là flex cột): trình soạn `fullHeight` chỉ lấy phần còn lại, không bị đẩy ra ngoài màn. */}
@@ -359,13 +370,13 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
                 onNext={next}
                 onResult={record}
                 language={lesson.language}
-                hintSlot={hintColumn ? hintSlot : null}
+                hintDock={hintUsable ? { buttonSlot: hintButtonSlot, panelSlot: hintPanelSlot, open: hintOpen, setOpen: setHintOpen } : undefined}
                 fullHeight={project}
               />
             </div>
           </section>
-          {/* Cột gợi ý AI (Figma V3-09): chỉ có khi bài có gợi ý và AI dùng được; máy tính để bên phải thẻ câu hỏi, điện thoại xếp dưới thẻ. */}
-          {hintColumn ? <aside ref={setHintSlot} className="lg:sticky lg:top-24" /> : null}
+          {/* Chỗ của khung gợi ý AI ở máy tính: cột phải khi khung mở, trống khi đóng. Điện thoại dùng tờ trượt từ đáy (`HintToggle`). */}
+          {hintUsable ? <aside ref={setHintPanelSlot} className="lg:sticky lg:top-24" /> : null}
           </div>
         ) : null}
       </main>

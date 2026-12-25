@@ -11,7 +11,7 @@ import { AskParents } from './AskParents';
 import { useAiHint, useAiHints, useAiStatus } from './ai';
 
 /**
- * Gợi ý từ Moov AI (Figma V2-08, V3-09): hiện ngay từ đầu ở bài trắc nghiệm, điền chỗ trống hay nhập số mà giáo viên bật gợi ý
+ * Gợi ý từ Moov AI (Figma V2-08, V3-09): ẩn sau nút bóng đèn (`HintToggle`), xin được ngay từ đầu ở bài trắc nghiệm, điền chỗ trống hay nhập số mà giáo viên bật gợi ý
  * (`hintAvailable`; em xin được cả khi chưa nộp), và `reveal` cuộn khung vào tầm nhìn khi nó hiện sau câu sai. Mỗi gợi ý trừ Kim cương; gợi ý đi từng bậc (nhẹ trước, rõ dần), không bao giờ nói thẳng đáp án (api kiểm). Ẩn hẳn khi AI
  * chưa bật hay phụ huynh không cho dùng. Hết Kim cương thì em nhờ bố mẹ nạp bằng một link.
  *
@@ -47,7 +47,16 @@ export function HintPanel({ courseId, activityId, reveal = true, readOnly = fals
 
   if (!status.data || !available) return null;
   // Chờ gợi ý đã nhận từ server: xin bước 1 khi server đã giao bước 1 sẽ bị từ chối.
-  if (given.isPending) return null;
+  // Em đã bấm mở khung nên phải nói đang chờ gì, không để khung trống (mất mạng thì truy vấn bị tạm dừng, `isPending` mãi).
+  if (given.isPending) {
+    return (
+      <section aria-label={t('hint.title')} className={SHELL}>
+        <p role="status" className="p-4 text-[15px] text-site-text-2">
+          {given.fetchStatus === 'paused' ? t('hint.offline') : t('hint.loading')}
+        </p>
+      </section>
+    );
+  }
   // Không tải được gợi ý đã nhận thì không cho xin tiếp: bước 1 mặc định sẽ bị server từ chối nếu em đã có gợi ý.
   if (given.isError) {
     return (

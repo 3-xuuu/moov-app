@@ -6,6 +6,15 @@ import { payViaIpn } from './vnpay';
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
 
+/** Khung gợi ý ẩn tới khi bấm nút bóng đèn (Nhóm 14, U1). */
+async function openHints(student: Page) {
+  const panel = student.getByRole('region', { name: 'Gợi ý từ Moov AI' });
+  await expect(panel).toHaveCount(0);
+  await student.getByRole('button', { name: /^(Gợi ý|Cần gợi ý\?)/ }).click();
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
 async function wrongAnswer(student: Page, home: string, fresh = true) {
   if (fresh) {
     // Nút trên bản đồ chuyển động liên tục nên click thường không bao giờ thấy nó đứng yên.
@@ -16,7 +25,7 @@ async function wrongAnswer(student: Page, home: string, fresh = true) {
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
 }
 
-test('gợi ý AI: sai câu thì hiện gợi ý, xin từng bậc', async ({ page, browser }) => {
+test('gợi ý AI: khung ẩn tới khi bấm, xin từng bậc', async ({ page, browser }) => {
   const enabled = settingValue('ai.enabled');
   setSetting('ai.enabled', 'true');
   try {
@@ -24,8 +33,9 @@ test('gợi ý AI: sai câu thì hiện gợi ý, xin từng bậc', async ({ pa
     grantAiCredit(center.slug, 5);
     await wrongAnswer(student, home);
 
-    const panel = student.getByRole('region', { name: 'Gợi ý từ Moov AI' });
-    await expect(panel).toBeVisible();
+    // Sai câu: khung KHÔNG tự bung, nút chỉ nhắc.
+    await expect(student.getByRole('button', { name: /^Cần gợi ý\?/ })).toBeVisible();
+    const panel = await openHints(student);
     await panel.getByRole('button', { name: /Xin gợi ý/ }).click();
     await expect(panel.getByText('Gợi ý 1', { exact: true })).toBeVisible();
     // Bậc chưa mở hiện thẻ xám có ổ khoá; dòng Kim cương đã trừ và còn lại (Figma V3-09).
@@ -40,10 +50,26 @@ test('gợi ý AI: sai câu thì hiện gợi ý, xin từng bậc', async ({ pa
     await expect(panel.getByRole('timer')).toHaveCount(0);
     await next.click();
     await expect(panel.getByText('Gợi ý 2', { exact: true })).toBeVisible();
+    // Xoay máy qua mốc 1024px khi khung đang mở: cùng một khung dời chỗ, đồng hồ chờ còn nguyên.
+    const size = student.viewportSize()!;
+    await expect(panel.getByRole('timer')).toBeVisible();
+    await student.setViewportSize(size.width < 1024 ? { width: 1180, height: 820 } : { width: 820, height: 1180 });
+    await expect(panel.getByText('Gợi ý 2', { exact: true })).toBeVisible();
+    await expect(panel.getByRole('timer')).toBeVisible();
+    await student.setViewportSize(size);
+    // Đóng rồi mở lại: gợi ý và đồng hồ chờ còn nguyên, nút đếm số gợi ý đã nhận và giữ tiêu điểm.
+    await student.getByRole('button', { name: 'Đóng gợi ý' }).click();
+    await expect(panel).toBeHidden();
+    const bulb = student.getByRole('button', { name: /đã nhận 2 gợi ý/ });
+    await expect(bulb).toBeFocused();
+    await bulb.click();
+    await expect(panel.getByText('Gợi ý 2', { exact: true })).toBeVisible();
+    await student.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
     // Làm lại bài rồi sai tiếp: gợi ý đã nhận (và đã trả credit) vẫn hiện, bước kế tiếp khớp server.
     await student.getByRole('button', { name: 'Làm lại' }).click();
     await wrongAnswer(student, home, false);
-    const again = student.getByRole('region', { name: 'Gợi ý từ Moov AI' });
+    const again = await openHints(student);
     await expect(again.getByText('Gợi ý 1', { exact: true })).toBeVisible();
     await expect(again.getByText('Gợi ý 2', { exact: true })).toBeVisible();
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -52,7 +78,7 @@ test('gợi ý AI: sai câu thì hiện gợi ý, xin từng bậc', async ({ pa
   }
 });
 
-test('gợi ý AI ở bài sắp xếp: hiện ngay, xin được khi chưa nộp', async ({ page, browser }) => {
+test('gợi ý AI ở bài sắp xếp: có nút ngay, xin được khi chưa nộp', async ({ page, browser }) => {
   test.setTimeout(180_000);
   const enabled = settingValue('ai.enabled');
   setSetting('ai.enabled', 'true');
@@ -73,7 +99,7 @@ test('gợi ý AI ở bài sắp xếp: hiện ngay, xin được khi chưa nộ
     await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
     await student.getByRole('button', { name: /Tiếp tục/ }).click();
 
-    const panel = student.getByRole('region', { name: 'Gợi ý từ Moov AI' });
+    const panel = await openHints(student);
     await panel.getByRole('button', { name: /Xin gợi ý/ }).click();
     await expect(panel.getByText('Gợi ý 1', { exact: true })).toBeVisible();
   } finally {
@@ -88,7 +114,7 @@ test('hết Kim cương: em nhờ bố mẹ, có link; phụ huynh mở link th�
     const { student, home } = await studentWithCourse(page, browser, 1, false, true);
     await wrongAnswer(student, home);
 
-    const panel = student.getByRole('region', { name: 'Gợi ý từ Moov AI' });
+    const panel = await openHints(student);
     await expect(panel.getByText('Hết Kim cương rồi')).toBeVisible();
     await panel.getByRole('button', { name: 'Nhờ bố mẹ nạp' }).click();
     const link = await panel.getByLabel('Link gửi bố mẹ').inputValue();
@@ -139,7 +165,7 @@ test('khi AI chưa bật thì không có nút gợi ý', async ({ page, browser 
     const { student, home } = await studentWithCourse(page, browser, 1, false, true);
     await wrongAnswer(student, home);
     await expect(student.getByRole('button', { name: 'Làm lại' })).toBeVisible();
-    await expect(student.getByRole('region', { name: 'Gợi ý từ Moov AI' })).toHaveCount(0);
+    await expect(student.getByRole('button', { name: /gợi ý/i })).toHaveCount(0);
   } finally {
     setSetting('ai.enabled', enabled);
   }

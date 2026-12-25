@@ -532,6 +532,14 @@ a:hover > .site-world {
 @media (prefers-reduced-motion: no-preference) {
   .trail-ring { animation: trail-ring 1.6s ease-out infinite; }
 }
+/* Nút "Cần gợi ý?" sau câu sai (Nhóm 14): nhún ba nhịp rồi đứng yên. Tắt khi giảm chuyển động. */
+@keyframes hint-nudge {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hint-nudge { animation: hint-nudge 0.7s ease-in-out 3; }
+}
 /* Bài dẫn chuyện (Nhóm 13, features/activities/story): màn mới trượt vào nhẹ; robot nảy khi hào hứng, nghiêng đầu khi tò mò. Tắt hết khi giảm chuyển động (và `useCalm` tắt chữ hiện dần). */
 @keyframes story-in {
   from { transform: translateY(14px); opacity: 0; }

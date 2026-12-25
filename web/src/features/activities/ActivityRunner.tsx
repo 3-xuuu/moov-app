@@ -1,11 +1,11 @@
 'use client';
 
 import { HintPanel } from '@/features/student/ui/ai/HintPanel';
+import { HintToggle, type HintDock } from '@/features/student/ui/ai/HintToggle';
 import { GemCost } from '@/features/student/ui/ai/GemCost';
 import { useAiHints, useAiStatus } from '@/features/student/ui/ai/ai';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { useTranslations } from 'next-intl';
 import { ApiError, api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
@@ -68,13 +68,13 @@ export function ActivityRunner({
   onNext,
   onResult,
   language,
-  hintSlot,
+  hintDock,
   fullHeight = false,
 }: {
   courseId: string;
   lessonId: string;
-  /** Cột bên cạnh thẻ câu hỏi để đặt khung gợi ý AI (máy tính, Figma V3-09); không có thì khung nằm ngay dưới kết quả. */
-  hintSlot?: HTMLElement | null;
+  /** Chỗ đặt nút và khung gợi ý AI của câu hỏi (`HintToggle`); bài dự án không dùng, khung của nó gập ở góc dưới. */
+  hintDock?: HintDock;
   /** Ngôn ngữ chữ của bài đang làm (`LessonView.language`): gửi lại khi nộp để chấm đúng bản đã phát, dù em vừa đổi ngôn ngữ ở máy khác. */
   language?: string;
   activity: ActivityView;
@@ -105,7 +105,7 @@ export function ActivityRunner({
         onRetry={() => setRound(round + 1)}
         onResult={onResult}
         language={language}
-        hintSlot={hintSlot}
+        hintDock={hintDock}
         fullHeight={fullHeight}
       />
     </GuideGate>
@@ -124,12 +124,12 @@ function Attempt({
   onRetry,
   onResult,
   language,
-  hintSlot,
+  hintDock,
   fullHeight,
 }: {
   courseId: string;
   lessonId: string;
-  hintSlot?: HTMLElement | null;
+  hintDock?: HintDock;
   language?: string;
   activityId: string;
   activity: Activity;
@@ -275,8 +275,8 @@ function Attempt({
         {result ? resultTitle(result, graded, t) : ''}
       </p>
 
-      {/* Gợi ý AI (U12): ở bài giáo viên bật gợi ý, ẩn khi AI chưa bật hay phụ huynh không cho dùng. Câu hỏi: hiện ngay từ đầu (em xin gợi ý trước khi nộp,
-          api nhận) và ẩn khi đã đúng; bài dự án chỉ hiện sau khi nộp chưa đạt (cần bài làm để chỉ chỗ còn thiếu). */}
+      {/* Gợi ý AI (U12): ở bài giáo viên bật gợi ý, ẩn khi AI chưa bật hay phụ huynh không cho dùng. Câu hỏi: có nút bóng đèn ngay từ đầu (em xin gợi ý trước khi nộp,
+          api nhận), bấm mới mở khung, và ẩn khi đã đúng; bài dự án chỉ hiện sau khi nộp chưa đạt (cần bài làm để chỉ chỗ còn thiếu). */}
       {showHints && (EARLY_HINT_TYPES.has(activity.type) ? !(result && graded && result.correct) : !!result && graded && !result.correct) ? (
         fullHeight ? (
           <details className="fixed right-3 bottom-[calc(var(--action-bar,0px)+0.75rem)] z-30 w-[min(380px,calc(100vw-1.5rem))] rounded-2xl border border-control bg-white shadow-xl">
@@ -291,11 +291,9 @@ function Attempt({
               <HintPanel courseId={courseId} activityId={activityId} reveal={!!result} readOnly={buddyOn} />
             </div>
           </details>
-        ) : hintSlot ? (
-          createPortal(<HintPanel courseId={courseId} activityId={activityId} reveal={!!result} readOnly={buddyOn} />, hintSlot)
-        ) : (
-          <HintPanel courseId={courseId} activityId={activityId} reveal={!!result} readOnly={buddyOn} />
-        )
+        ) : hintDock ? (
+          <HintToggle courseId={courseId} activityId={activityId} wrong={!!result && graded && !result.correct} dock={hintDock} />
+        ) : null
       ) : null}
 
       {/* Pháo giấy khi đúng: nằm ngoài dải kết quả (dải tự cuộn nên cắt mất mảnh bay lên), bung ngay trên mép dải. */}
