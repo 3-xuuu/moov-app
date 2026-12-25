@@ -792,9 +792,13 @@
         "recording": "Recording",
         "denied": "The microphone is not available. Allow the microphone in your browser and try again.",
         "unsupported": "This browser cannot record. Try another browser.",
-        "score": "Score: {score}",
-        "best": "Best: {best}",
-        "weakWords": "Words to practise",
+        "noVoice": "The sample could not be played. Please try again.",
+        "score": "Score: {score}/100",
+        "best": "Best: {best}/100",
+        "parts": { "accuracy": "Sounds: {score}/100", "fluency": "Fluency: {score}/100", "completeness": "Words read: {score}/100" },
+        "allWords": "Score for each word and sound",
+        "scale": "Word and sound scores are out of 100 too: 80 or more is good (green), 60–79 is OK (orange), under 60 needs practice (red).",
+        "phone": { "fair": "OK", "poor": "needs practice" },
         "allGood": "You said every word clearly.",
         "missed": "missed"
       },
@@ -3666,7 +3670,7 @@
         "lookupCap": "Maximum lookups per student per day",
         "lookupCapHint": "Includes lookups paid with Diamonds. Not counted in the shared AI limit.",
         "lookupSpeechCap": "Maximum listens in the lookup popup per student per day",
-        "lookupSpeechCapHint": "Free for students. Past the limit, the device voice is used.",
+        "lookupSpeechCapHint": "Free for students. Past the limit, the device voice is used. The same limit applies to speaking samples that have no voice yet (counted separately).",
         "costWriting": "AI writing marking price (gems)"
       },
       "aiRevenue": {

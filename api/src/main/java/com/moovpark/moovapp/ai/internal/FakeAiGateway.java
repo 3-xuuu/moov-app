@@ -57,7 +57,7 @@ class FakeAiGateway implements AiGateway {
                 tips.add(new PronunciationTip(word, "/" + word.toLowerCase() + "/", "Đọc chậm và rõ âm cuối của từ này."));
             }
         }
-        return new PronunciationResult(score, words, tips);
+        return new PronunciationResult(score, Math.min(100, score + 5), Math.max(0, score - 5), 100, words, tips);
     }
 
     @Override

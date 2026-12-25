@@ -1844,6 +1844,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/ai/speaking/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["speakingSample"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/ai/pronunciation": {
         parameters: {
             query?: never;
@@ -8070,11 +8086,29 @@ export interface components {
         JoinChallengeRequest: {
             code: string;
         };
+        AiSpeakingSampleBody: {
+            /** Format: uuid */
+            courseId: string;
+            /** Format: uuid */
+            activityId: string;
+            itemId: string;
+            /** Format: uuid */
+            examAttemptId?: string;
+        };
+        AiSpeakingSampleView: {
+            audioUrl?: string;
+        };
         AiPronunciationView: {
             /** Format: uuid */
             requestId?: string;
             /** Format: int32 */
             score?: number;
+            /** Format: int32 */
+            accuracy?: number;
+            /** Format: int32 */
+            fluency?: number;
+            /** Format: int32 */
+            completeness?: number;
             /** Format: int32 */
             best?: number;
             /** Format: int32 */
@@ -15466,6 +15500,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ArenaChallengeState"];
+                };
+            };
+        };
+    };
+    speakingSample: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiSpeakingSampleBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiSpeakingSampleView"];
                 };
             };
         };
