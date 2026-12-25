@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -17,6 +17,7 @@ async function ids(owner: Page, courseId: string): Promise<{ course: string; act
 
 async function openApp(student: Page, home: string) {
   await student.goto(`${home}/map`);
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByRole('tab', { name: 'Thiết kế' })).toBeVisible({ timeout: 30_000 });
 }
@@ -84,6 +85,8 @@ test('chạy thử trên máy thứ hai: mã MV-XXXX, nhận dự án và bản 
   test.setTimeout(180_000);
   const { student, home } = await studentWithCourse(page, browser, 0, false, false, false, false, false, false, true);
   await openApp(student, home);
+  // Trình lập trình toàn màn hình (15/12) xếp hai nút này vào mục thu gọn cuối màn.
+  await student.getByText('Chạy trên điện thoại & xuất bản').click();
   await student.getByRole('button', { name: 'Chạy trên điện thoại' }).click();
   const codeText = await student.getByText(/MV-[A-Z0-9]{4}/).first().innerText();
   const code = /MV-[A-Z0-9]{4}/.exec(codeText)![0];

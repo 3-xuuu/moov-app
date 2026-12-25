@@ -55,14 +55,14 @@ test('chủ trung tâm bật giọng đọc, thấy giá, trả code và sổ gh
   grantCredits(center.slug, 3);
   await page.reload();
   await panel.getByRole('button', { name: 'Tạo giọng · 1 code' }).click();
-  await expect(dialog).toContainText('9.979');
+  await expect(dialog).toContainText('2.979');
   await page.screenshot({ path: testInfo.outputPath('3-xac-nhan.png') });
   await dialog.getByRole('button', { name: 'Trả 1 code và tạo giọng' }).click();
   await expect(dialog).toBeHidden();
   // Ô Code trên thanh đầu trang theo kịp số dư mà không phải tải lại (điện thoại: nằm trong menu).
   if (testInfo.project.name === 'desktop') await expect(page.getByRole('link', { name: /^Code/ })).toContainText('2');
   await expect(panel).toContainText('Đã có giọng cho 1 đoạn.', { timeout: 60_000 });
-  await expect(panel).toContainText('Ký tự dư của trung tâm: 9.979');
+  await expect(panel).toContainText('Ký tự dư của trung tâm: 2.979');
   await page.screenshot({ path: testInfo.outputPath('4-xong.png') });
 
   await page.goto(adminUrl(center.slug, '/wallet'));

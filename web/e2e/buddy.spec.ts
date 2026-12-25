@@ -1,7 +1,7 @@
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, test, type Page } from '@playwright/test';
 import { grantAiCredit, includeBuddy, resetRateLimits, setSetting, settingValue } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -104,6 +104,7 @@ async function openApp(student: Page, home: string) {
   const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
   await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
   await student.goto(`${home}/map`);
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByRole('tab', { name: 'Thiết kế' })).toBeVisible({ timeout: 30_000 });
 }

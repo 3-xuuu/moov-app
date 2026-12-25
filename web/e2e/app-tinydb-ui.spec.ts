@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetRateLimits } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -12,6 +12,7 @@ test('Xưởng App TinyDB: lưu ở máy, mở lại vẫn còn, khối đọc d
   test.setTimeout(180_000);
   const { student, home } = await studentWithCourse(page, browser, 0, false, false, false, false, false, false, true);
   await student.goto(`${home}/map`);
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByRole('tab', { name: 'Thiết kế' })).toBeVisible({ timeout: 30_000 });
 

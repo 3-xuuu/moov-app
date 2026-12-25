@@ -9,7 +9,8 @@ test.beforeEach(() => resetRateLimits());
 test('chủ trung tâm đăng ký, đặt mật khẩu, đăng nhập rồi vào thẳng trang quản trị', async ({ page }) => {
   const center = await ownerOfNewCenter(page);
 
-  await expect(page.getByRole('heading', { level: 1, name: center.name })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Chào / })).toBeVisible();
+  await expect(page.getByText(`Số liệu của ${center.name}`)).toBeVisible();
   // Vai trò hiện ở chip thanh trên (máy tính) và ở dòng tài khoản của menu (điện thoại: menu đóng, nên chỉ kiểm có trong trang).
   const role = page.getByText('Chủ trung tâm', { exact: true });
   if (test.info().project.name === 'desktop') await expect(role.filter({ visible: true }).first()).toBeVisible();
@@ -25,7 +26,8 @@ test('mở trang quản trị khi chưa đăng nhập thì về trang đăng nh�
   await login(page, center.email);
 
   await page.waitForURL(adminUrl(center.slug));
-  await expect(page.getByRole('heading', { level: 1, name: center.name })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Chào / })).toBeVisible();
+  await expect(page.getByText(`Số liệu của ${center.name}`)).toBeVisible();
 });
 
 test('hết phiên ở Moov admin và ở trang chọn nơi làm việc thì về đăng nhập, đăng nhập xong quay lại đúng trang', async ({ page, context }) => {

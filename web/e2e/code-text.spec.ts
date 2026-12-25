@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { grantAiCredit, resetRateLimits, setSetting, settingValue } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -19,6 +19,7 @@ async function openLesson(student: Page, home: string) {
   // Màn giới thiệu khoá (truyện mở đầu) che nút ở lần mở bản đồ đầu tiên.
   const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
   await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByRole('textbox', { name: 'Ô soạn mã' })).toBeVisible({ timeout: 30_000 });
 }

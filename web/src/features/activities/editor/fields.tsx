@@ -39,9 +39,10 @@ export function TextArea({ label, value, onChange, maxLength, rows = 3, hint }: 
 
 export function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
-    <label className="flex min-h-10 items-center gap-2 text-sm">
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-5 accent-[var(--accent)]" />
-      {label}
+    <label className="flex min-h-10 min-w-0 items-center gap-2 text-sm">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="size-5 shrink-0 accent-[var(--accent)]" />
+      {/* Tên sự kiện của Xưởng App dài và không có dấu cách: không cho ngắt là cả trang tràn ngang. */}
+      <span className="min-w-0 wrap-anywhere">{label}</span>
     </label>
   );
 }

@@ -81,7 +81,15 @@ export function HintToggle({ courseId, activityId, wrong, dock }: { courseId: st
 
   return (
     <>
-      {opened && host ? createPortal(<HintPanel courseId={courseId} activityId={activityId} reveal={wrong} />, host) : null}
+      {/* Sự kiện của portal đi theo cây React chứ không theo DOM: phím bấm trong khung không tới được khung cột phải bên dưới, nên phải nghe Esc ngay ở đây. */}
+      {opened && host
+        ? createPortal(
+            <div className="contents" onKeyDown={wide ? closeOnEscape : undefined}>
+              <HintPanel courseId={courseId} activityId={activityId} reveal={wrong} />
+            </div>,
+            host,
+          )
+        : null}
       {buttonSlot
         ? createPortal(
             <button

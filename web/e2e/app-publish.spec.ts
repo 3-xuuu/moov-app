@@ -1,12 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { latestOtp, resetRateLimits, setSetting, settingValue } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
 
 async function openApp(student: Page, home: string) {
   await student.goto(`${home}/map`);
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByRole('tab', { name: 'Thiết kế' })).toBeVisible({ timeout: 30_000 });
 }
@@ -16,6 +17,8 @@ async function openPublishDialog(student: Page, home: string) {
   await openApp(student, home);
   await student.getByRole('button', { name: 'Button1 Nút' }).click();
   await student.getByLabel('Chữ').fill('Bấm app');
+  // Trình lập trình toàn màn hình (15/12) xếp hai nút này vào mục thu gọn cuối màn.
+  await student.getByText('Chạy trên điện thoại & xuất bản').click();
   await student.getByRole('button', { name: 'Cài app của em lên điện thoại' }).click();
   const dialog = student.getByRole('dialog', { name: 'Cài app của em lên điện thoại' });
   await expect(dialog).toBeVisible();

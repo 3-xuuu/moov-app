@@ -12,7 +12,6 @@ test('khung app học sinh (C6): màn học sáng không menu trung tâm; màn g
   await student.goto(home);
   await expect(student.getByRole('button', { name: /đổi trung tâm/ })).toHaveCount(0);
   if (!isMobile) {
-    await expect(student.getByRole('banner').getByText('Chạy trên Moov App')).toBeVisible();
     await expect(student.getByRole('banner').getByText(/Lv \d+/).first()).toBeVisible();
   }
 

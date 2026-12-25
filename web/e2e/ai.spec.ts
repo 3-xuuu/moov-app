@@ -48,6 +48,11 @@ test('gợi ý AI: khung ẩn tới khi bấm, xin từng bậc', async ({ page,
     // Còn bậc kế tiếp: hết thời gian chờ thì xin tiếp được gợi ý rõ hơn (đáp án đúng không bao giờ nằm trong gợi ý: api chặn).
     await expect(next).toBeEnabled({ timeout: 10_000 });
     await expect(panel.getByRole('timer')).toHaveCount(0);
+    // Esc đóng được cả khi tiêu điểm đang ở TRONG khung (khung vẽ bằng portal nên phím không tự đi lên thẻ bao ngoài).
+    await next.focus();
+    await student.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await student.getByRole('button', { name: /đã nhận 1 gợi ý/ }).click();
     await next.click();
     await expect(panel.getByText('Gợi ý 2', { exact: true })).toBeVisible();
     // Xoay máy qua mốc 1024px khi khung đang mở: cùng một khung dời chỗ, đồng hồ chờ còn nguyên.

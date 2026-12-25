@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { grantAiCredit, resetRateLimits, setSetting, settingValue } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -17,6 +17,7 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim
     // Màn giới thiệu khoá (truyện mở đầu) che nút ở lần mở bản đồ đầu tiên.
     const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
     await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
+    await skipIntro(student);
     await student.getByRole('link', { name: 'Bắt đầu học' }).click();
 
     await expect(student.getByText('The giraffe is tall')).toBeVisible();
@@ -56,6 +57,7 @@ test('khi AI chưa bật: vẫn nghe mẫu và nộp được, không có nút t
   // Màn giới thiệu khoá (truyện mở đầu) che nút ở lần mở bản đồ đầu tiên.
   const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
   await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByText('The giraffe is tall')).toBeVisible();
   await expect(student.getByText(/Luyện nói chưa có điểm/)).toBeVisible();
