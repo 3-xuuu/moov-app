@@ -6791,6 +6791,7 @@
         "use": "Dùng điểm này (điền nhận xét nếu ô đang trống)",
         "total": "Điểm AI: {score}/{max}",
         "cefr": "ước lượng {level}",
+        "noCefr": "chưa xếp cấp",
         "lowConfidence": "AI không chắc chắn, thầy cô xem kỹ.",
         "notRateable": "AI không chấm được bài này.",
         "reason": {

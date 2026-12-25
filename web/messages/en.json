@@ -6791,6 +6791,7 @@
         "use": "Use this score (fills the comment if empty)",
         "total": "AI score: {score}/{max}",
         "cefr": "estimated {level}",
+        "noCefr": "no CEFR level yet",
         "lowConfidence": "The AI is unsure. Please check carefully.",
         "notRateable": "The AI could not grade this answer.",
         "reason": {
