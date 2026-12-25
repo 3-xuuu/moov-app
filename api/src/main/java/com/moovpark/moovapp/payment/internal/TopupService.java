@@ -180,7 +180,7 @@ class TopupService {
         }
         // Chỉ đơn MỚI cần cổng của nước hiện tại đã cấu hình; gửi lặp đơn cũ (của cổng khác sau khi đổi nước) vẫn trả đơn đó.
         if (!configured(provider)) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp code chưa được bật.");
         }
         if (!packages().contains(credits)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PACKAGE", "Mức nạp này không có trong danh sách.");
@@ -230,7 +230,7 @@ class TopupService {
             return null;
         }
         PaymentGateway.Checkout checkout = new PaymentGateway.Checkout(row.id().toString().replace("-", ""), row.currency(), row.amountMinor(),
-                "Moov App credit " + row.credits(), clientIp, context.locale(),
+                "Moov App code " + row.credits(), clientIp, context.locale(),
                 "PAYPAL".equals(row.provider()) ? urls.platform("/api/public/payments/paypal/return/" + row.id()) : urls.platform("/payments/topup/" + row.id()),
                 row.createdAt(), row.expiresAt());
         if ("VNPAY".equals(row.provider())) {
@@ -548,7 +548,7 @@ class TopupService {
                 .param("id", orderId).query(TopupService::mapRow).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
         if (!configured(order.provider())) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp credit chưa được bật.");
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp code chưa được bật.");
         }
         return "PAYPAL".equals(order.provider()) ? paypalState(order.providerRef()) : gateway.query(order.providerRef(), order.createdAt());
     }

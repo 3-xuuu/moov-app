@@ -305,7 +305,7 @@ class ReadAloudJobs {
                 throw inProgress();
             }
             if (price.credits() > 0) {
-                throw new ApiException(HttpStatus.CONFLICT, "READ_ALOUD_PAYMENT_REQUIRED", "Phần còn thiếu phải trả credit: chủ trung tâm xác nhận.", Map.of("credits", price.credits()));
+                throw new ApiException(HttpStatus.CONFLICT, "READ_ALOUD_PAYMENT_REQUIRED", "Phần còn thiếu phải trả code: chủ trung tâm xác nhận.", Map.of("credits", price.credits()));
             }
             place(centerId, staffId, courseId, course.versionId(), null, voices, false, price).orElseThrow(ReadAloudJobs::inProgress);
             limiter.check(limitKey(centerId), settings.getInt("read_aloud.jobs_per_day"), DAY);
@@ -318,7 +318,7 @@ class ReadAloudJobs {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "READ_ALOUD_OFF", "Giọng đọc AI đang tắt.");
         }
         if (credits.issuing(centerId).isEmpty()) {
-            throw new ApiException(HttpStatus.CONFLICT, "READ_ALOUD_NOT_APPLICABLE", "Trung tâm kho Moov chưa dùng được Giọng đọc AI trả bằng credit.");
+            throw new ApiException(HttpStatus.CONFLICT, "READ_ALOUD_NOT_APPLICABLE", "Trung tâm kho Moov chưa dùng được Giọng đọc AI trả bằng code.");
         }
     }
 

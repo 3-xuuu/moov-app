@@ -28,7 +28,7 @@ function display(code: string): string {
   return code.replace(/(.{4})(?=.)/g, '$1-');
 }
 
-test('thời hạn mã có 1, 3, 6, 9, 12 tháng và mỗi mã vẫn 1 credit', async ({ page, isMobile }) => {
+test('thời hạn mã có 1, 3, 6, 9, 12 tháng và mỗi mã vẫn 1 code', async ({ page, isMobile }) => {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 5);
   await openNav(page, isMobile, 'Khoá học & Studio');
@@ -47,7 +47,7 @@ test('thời hạn mã có 1, 3, 6, 9, 12 tháng và mỗi mã vẫn 1 credit', 
   await expect(page.getByText('2 tháng', { exact: true })).toHaveCount(0);
   await page.getByText('1 tháng', { exact: true }).click();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page.getByText('−2 credit')).toBeVisible();
+  await expect(page.getByText('−2 code')).toBeVisible();
   await page.getByRole('button', { name: 'Tạo 2 mã' }).click();
   await expect(page.getByText('Đã tạo lô #0001')).toBeVisible();
 });
@@ -64,7 +64,7 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   await expect(page.getByRole('link', { name: 'Cambridge Starters' })).toBeVisible();
 
   await openNav(page, isMobile, 'Mã kích hoạt');
-  await expect(page.getByText('Số dư 20 credit')).toBeVisible();
+  await expect(page.getByText('Số dư 20 code')).toBeVisible();
   await page.getByRole('button', { name: 'Tạo lô mã' }).click();
   // Bước 1: khoá học (mặc định chọn khoá đầu). Bước 2: số lượng. Bước 3: thời hạn và ghi chú. Bước 4: xem lại chi phí rồi tạo.
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
@@ -72,17 +72,17 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await page.getByLabel('Ghi chú lô', { exact: true }).fill('Lớp 3A');
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page.getByText('−3 credit')).toBeVisible();
+  await expect(page.getByText('−3 code')).toBeVisible();
   await expect(page.getByText('17', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tạo 3 mã' }).click();
 
   // Màn "Đã tạo lô": đã trừ credit và ba cách giao mã.
   await expect(page.getByText('Đã tạo lô #0001')).toBeVisible();
   await expect(page.getByText('3 mã Cambridge Starters đã sẵn sàng')).toBeVisible();
-  await expect(page.getByText('Đã trừ 3 credit,')).toBeVisible();
+  await expect(page.getByText('Đã trừ 3 code,')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Gửi email' })).toBeVisible();
   await page.getByRole('button', { name: 'Xong' }).click();
-  await expect(page.getByText('Số dư 17 credit')).toBeVisible();
+  await expect(page.getByText('Số dư 17 code')).toBeVisible();
 
   await page.getByRole('link', { name: 'Mở chi tiết lô #0001' }).click();
   await expect(page.getByRole('heading', { name: 'Lô #0001 · Cambridge Starters' })).toBeVisible();
@@ -114,9 +114,9 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   // Huỷ một mã chưa dùng: xác nhận, hoàn đúng 1 credit.
   await page.getByRole('button', { name: 'Huỷ mã' }).first().click();
   await expect(page.getByRole('dialog', { name: 'Huỷ mã này?' })).toBeVisible();
-  await expect(page.getByText('Hoàn 1 credit vào ví (17 thành 18).')).toBeVisible();
-  await page.getByRole('button', { name: 'Huỷ mã · hoàn 1 credit' }).click();
-  await expect(page.getByText('Đã huỷ mã, hoàn 1 credit.')).toBeVisible();
+  await expect(page.getByText('Hoàn 1 code vào ví (17 thành 18).')).toBeVisible();
+  await page.getByRole('button', { name: 'Huỷ mã · hoàn 1 code' }).click();
+  await expect(page.getByText('Đã huỷ mã, hoàn 1 code.')).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Chưa dùng' })).toHaveCount(2);
   await expect(page.getByRole('row').filter({ hasText: 'Đã huỷ' })).toHaveCount(1);
 

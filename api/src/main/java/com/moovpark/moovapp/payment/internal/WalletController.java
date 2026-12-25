@@ -36,7 +36,7 @@ class WalletController {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
         // Trung tâm MOOV (kho giáo trình) không dùng credit.
         return credits.wallet(context.centerId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "WALLET_NOT_FOUND", "Trung tâm này không có ví credit."));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "WALLET_NOT_FOUND", "Trung tâm này không có ví code."));
     }
 
     /** @param type lọc theo loại dòng; bỏ trống là mọi loại. Giá trị lạ trả 400. */

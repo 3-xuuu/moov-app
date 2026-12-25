@@ -45,7 +45,7 @@ export function resetRateLimits(): void {
   sql('DELETE FROM rate_limits');
 }
 
-/** Cộng credit cho trung tâm như một lần nạp (có dòng sổ), để e2e tạo lô mà không đi qua cổng thanh toán (chưa làm). */
+/** Cộng code cho trung tâm như một lần nạp (có dòng sổ), để e2e tạo lô mà không đi qua cổng thanh toán (chưa làm). */
 export function grantCredits(slug: string, credits: number): void {
   if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(credits) || credits <= 0) throw new Error('slug hoặc credits lạ');
   sql(`WITH c AS (UPDATE centers SET credit_balance = credit_balance + ${credits} WHERE slug = '${slug}' RETURNING id, credit_balance)

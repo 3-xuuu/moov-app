@@ -97,12 +97,12 @@ class QuotaPackIT {
         jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.studio_jobs_per_day'");
         jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'quota.ai_pack_lesson_runs'");
         UUID request = UUID.randomUUID();
-        JsonNode bought = body(buy("a", owner, request, "AI", 1, 5).andExpect(status().isOk()));
+        JsonNode bought = body(buy("a", owner, request, "AI", 1, 10).andExpect(status().isOk()));
         assertThat(bought.at("/lessonRuns/extra").asInt()).isEqualTo(2);
         assertThat(bought.at("/courseRuns/extra").asInt()).isEqualTo(10);
-        buy("a", owner, request, "AI", 1, 5).andExpect(status().isOk()).andExpect(jsonPath("$.lessonRuns.extra").value(2));
-        buy("a", owner, request, "AI", 2, 10).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
-        assertThat(balance(centerA)).as("gửi lại không trừ lần hai").isEqualTo(95);
+        buy("a", owner, request, "AI", 1, 10).andExpect(status().isOk()).andExpect(jsonPath("$.lessonRuns.extra").value(2));
+        buy("a", owner, request, "AI", 2, 20).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+        assertThat(balance(centerA)).as("gửi lại không trừ lần hai").isEqualTo(90);
 
         run();
         assertThat(extraLesson()).as("lượt đầu là lượt miễn phí").isEqualTo(2);
@@ -117,13 +117,13 @@ class QuotaPackIT {
         assertThat(jdbc.queryForObject("SELECT max(hits) FROM rate_limits WHERE limit_key LIKE 'ai-studio:%'", Integer.class)).isEqualTo(1);
 
         staff(get("/api/admin/wallet/ledger?type=AI_PACK"), "a", owner, null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].delta").value(-5)).andExpect(jsonPath("$.items[0].quantity").value(1)).andExpect(jsonPath("$.items[0].actorName").isNotEmpty());
+                .andExpect(jsonPath("$.items[0].delta").value(-10)).andExpect(jsonPath("$.items[0].quantity").value(1)).andExpect(jsonPath("$.items[0].actorName").isNotEmpty());
     }
 
     @Test
     void anExtraRunComesBackWhenTheJobFailsButNotWhenTheCenterStopsIt() throws Exception {
         jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.studio_jobs_per_day'");
-        buy("a", owner, UUID.randomUUID(), "AI", 1, 5).andExpect(status().isOk());
+        buy("a", owner, UUID.randomUUID(), "AI", 1, 10).andExpect(status().isOk());
         run();
         doThrow(new AiGatewayException("INVALID_REQUEST", "hỏng")).when(gateway).generateActivity(any(), any());
         run();
@@ -148,7 +148,7 @@ class QuotaPackIT {
     void aRequestThatNeverBecomesAJobDoesNotUseAnExtraRun() throws Exception {
         jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.studio_jobs_per_day'");
         jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.studio_source_refunds_per_day'");
-        buy("a", owner, UUID.randomUUID(), "AI", 1, 5).andExpect(status().isOk());
+        buy("a", owner, UUID.randomUUID(), "AI", 1, 10).andExpect(status().isOk());
         run();
         generateBody.remove("sourceText");
         generateBody.put("sourceUrl", "http://127.0.0.1/x");
@@ -166,13 +166,13 @@ class QuotaPackIT {
         upload("a", owner, png).andExpect(status().isCreated());
         upload("a", owner, png).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("QUOTA_EXCEEDED"));
 
-        JsonNode view = body(buy("a", owner, UUID.randomUUID(), "STORAGE", 2, 24).andExpect(status().isOk()));
+        JsonNode view = body(buy("a", owner, UUID.randomUUID(), "STORAGE", 2, 40).andExpect(status().isOk()));
         assertThat(view.at("/storage/extraBytes").asLong()).isEqualTo(2000);
         assertThat(view.at("/storage/active").size()).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT expires_at BETWEEN now() + interval '364 days' AND now() + interval '367 days' FROM quota_purchases", Boolean.class)).isTrue();
         upload("a", owner, png).andExpect(status().isCreated());
         staff(get("/api/admin/media/usage"), "a", teacher, null).andExpect(status().isOk()).andExpect(jsonPath("$.quotaBytes").value(3000)).andExpect(jsonPath("$.usedBytes").value(1200));
-        assertThat(balance(centerA)).isEqualTo(76);
+        assertThat(balance(centerA)).isEqualTo(60);
 
         jdbc.update("UPDATE quota_purchases SET expires_at = now() - interval '1 second'");
         upload("a", owner, png).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("QUOTA_EXCEEDED"));
@@ -184,16 +184,16 @@ class QuotaPackIT {
     @Test
     void onlyTheOwnerOfAnActiveCenterCanBuyAndNothingIsSoldAtAnotherPriceOrWithoutCredit() throws Exception {
         staff(get("/api/admin/quotas"), "a", teacher, null).andExpect(status().isForbidden());
-        buy("a", teacher, UUID.randomUUID(), "AI", 1, 5).andExpect(status().isForbidden());
-        buy("a", ownerB, UUID.randomUUID(), "AI", 1, 5).andExpect(status().is4xxClientError());
-        buy("a", owner, UUID.randomUUID(), "AI", 1, 4).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("QUOTA_PRICE_CHANGED"));
-        buy("a", owner, UUID.randomUUID(), "AI", 21, 105).andExpect(status().isBadRequest());
-        buy("a", owner, UUID.randomUUID(), "AI", 0, 5).andExpect(status().isBadRequest());
+        buy("a", teacher, UUID.randomUUID(), "AI", 1, 10).andExpect(status().isForbidden());
+        buy("a", ownerB, UUID.randomUUID(), "AI", 1, 10).andExpect(status().is4xxClientError());
+        buy("a", owner, UUID.randomUUID(), "AI", 1, 8).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("QUOTA_PRICE_CHANGED"));
+        buy("a", owner, UUID.randomUUID(), "AI", 21, 210).andExpect(status().isBadRequest());
+        buy("a", owner, UUID.randomUUID(), "AI", 0, 10).andExpect(status().isBadRequest());
         buy("a", owner, UUID.randomUUID(), "GOLD", 1, 5).andExpect(status().isBadRequest());
         jdbc.update("UPDATE centers SET credit_balance = 4 WHERE id = ?", centerA);
-        buy("a", owner, UUID.randomUUID(), "AI", 1, 5).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INSUFFICIENT_CREDIT"));
+        buy("a", owner, UUID.randomUUID(), "AI", 1, 10).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("INSUFFICIENT_CREDIT"));
         jdbc.update("UPDATE centers SET credit_balance = 50, status = 'SUSPENDED' WHERE id = ?", centerA);
-        buy("a", owner, UUID.randomUUID(), "STORAGE", 1, 12).andExpect(status().is4xxClientError());
+        buy("a", owner, UUID.randomUUID(), "STORAGE", 1, 20).andExpect(status().is4xxClientError());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM quota_purchases", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM credit_ledger", Integer.class)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM quota_ai_balances", Integer.class)).isZero();
@@ -204,12 +204,12 @@ class QuotaPackIT {
     void theSameRequestSentTwiceAtOnceIsChargedOnce() throws Exception {
         UUID request = UUID.randomUUID();
         try (var pool = Executors.newFixedThreadPool(2)) {
-            Callable<Integer> call = () -> buy("a", owner, request, "STORAGE", 3, 36).andReturn().getResponse().getStatus();
+            Callable<Integer> call = () -> buy("a", owner, request, "STORAGE", 3, 60).andReturn().getResponse().getStatus();
             for (var result : pool.invokeAll(List.of(call, call))) {
                 assertThat(result.get()).isEqualTo(200);
             }
         }
-        assertThat(balance(centerA)).isEqualTo(64);
+        assertThat(balance(centerA)).isEqualTo(40);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM quota_purchases", Integer.class)).isEqualTo(1);
     }
 

@@ -234,15 +234,15 @@ class AiWalletIT {
 
     @Test
     void packsComeFromTheSettingAndAnUnknownPackIsRefused() {
-        assertThat(wallets.packs()).containsExactly(new AiWallets.Pack(100, 79_000, 349L), new AiWallets.Pack(300, 219_000, 899L), new AiWallets.Pack(1000, 649_000, 2599L));
-        assertThat(wallets.requirePack(300).vnd()).isEqualTo(219_000);
+        assertThat(wallets.packs()).containsExactly(new AiWallets.Pack(2000, 299_000, 1199L), new AiWallets.Pack(5000, 599_000, 2399L), new AiWallets.Pack(10_000, 999_000, 3999L));
+        assertThat(wallets.requirePack(5000).vnd()).isEqualTo(599_000);
         assertThatThrownBy(() -> wallets.requirePack(250)).isInstanceOfSatisfying(ApiException.class, e -> assertThat(e.code()).isEqualTo("INVALID_PACK"));
         jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 50, \"vnd\": 40000}]' WHERE key = 'ai.packs'");
         try {
             assertThat(wallets.packs()).containsExactly(new AiWallets.Pack(50, 40_000, null));
-            assertThatThrownBy(() -> wallets.requirePack(300)).isInstanceOf(ApiException.class);
+            assertThatThrownBy(() -> wallets.requirePack(5000)).isInstanceOf(ApiException.class);
         } finally {
-            jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 100, \"vnd\": 79000}, {\"credits\": 300, \"vnd\": 219000}, {\"credits\": 1000, \"vnd\": 649000}]' WHERE key = 'ai.packs'");
+            jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 2000, \"vnd\": 299000, \"usd_cents\": 1199}, {\"credits\": 5000, \"vnd\": 599000, \"usd_cents\": 2399}, {\"credits\": 10000, \"vnd\": 999000, \"usd_cents\": 3999}]' WHERE key = 'ai.packs'");
         }
     }
 
@@ -252,7 +252,7 @@ class AiWalletIT {
     void theStudentSeesTheirOwnBalanceAtEveryCenterWithThePacks() throws Exception {
         tx.executeWithoutResult(s -> wallets.purchase(anna.studentId(), centerA, 100, 79_000, UUID.randomUUID()));
         mvc.perform(get("/api/student/ai-credit").header("X-Forwarded-Host", HOST_A).cookie(anna.cookies())).andExpect(status().isOk())
-                .andExpect(jsonPath("$.balance").value(100)).andExpect(jsonPath("$.packs.length()").value(3)).andExpect(jsonPath("$.packs[1].credits").value(300)).andExpect(jsonPath("$.packs[1].vnd").value(219_000));
+                .andExpect(jsonPath("$.balance").value(100)).andExpect(jsonPath("$.packs.length()").value(3)).andExpect(jsonPath("$.packs[1].credits").value(5000)).andExpect(jsonPath("$.packs[1].vnd").value(599_000));
         mvc.perform(get("/api/student/ai-credit").header("X-Forwarded-Host", HOST_A).cookie(bob.cookies())).andExpect(jsonPath("$.balance").value(0));
         // MỘT ví chung mọi trung tâm (V114): cùng số dư ở trung tâm B.
         mvc.perform(get("/api/student/ai-credit").header("X-Forwarded-Host", "center-b.app.moovpark.com").cookie(anna.cookies())).andExpect(jsonPath("$.balance").value(100));

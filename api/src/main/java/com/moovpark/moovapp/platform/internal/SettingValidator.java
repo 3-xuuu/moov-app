@@ -319,7 +319,7 @@ final class SettingValidator {
 
     private static void topupPackages(JsonNode value) {
         if (!value.isArray() || value.isEmpty() || value.size() > 50) {
-            throw invalid("topup.packages phải là danh sách 1 đến 50 số credit.");
+            throw invalid("topup.packages phải là danh sách 1 đến 50 số code.");
         }
         Set<Integer> seen = new java.util.HashSet<>();
         for (JsonNode item : value) {
@@ -348,7 +348,7 @@ final class SettingValidator {
                 integer("ai.packs[].usd_cents", pack.get("usd_cents"), 50, 10_000_000);
             }
             if (!seen.add(pack.get("credits").intValue())) {
-                throw invalid("ai.packs không được trùng số credit.");
+                throw invalid("ai.packs không được trùng số Kim cương.");
             }
         }
     }
