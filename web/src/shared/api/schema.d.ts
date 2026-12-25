@@ -1380,6 +1380,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/courses/{courseId}/activities/{activityId}/writing-grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["writingGradeState"];
+        put?: never;
+        post: operations["writingGrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/courses/{courseId}/activities/{activityId}/stage/submit": {
         parameters: {
             query?: never;
@@ -7701,6 +7717,48 @@ export interface components {
             total?: number;
             comment?: string;
         };
+        AiWritingPracticeRequest: {
+            /** Format: uuid */
+            requestId: string;
+            text: string;
+            language?: string;
+        };
+        AiStudentWriting: {
+            status?: string;
+            notRateableReason?: string;
+            criteria?: components["schemas"]["WritingCriterion"][];
+            /** Format: double */
+            total?: number;
+            /** Format: double */
+            totalMax?: number;
+            cefr?: string;
+            corrections?: components["schemas"]["WritingCorrection"][];
+            summary?: string;
+            strengths?: string[];
+            nextSteps?: string[];
+        };
+        AiWritingPracticeView: {
+            available?: boolean;
+            /** Format: int32 */
+            cost?: number;
+            /** Format: int32 */
+            balance?: number;
+            result?: components["schemas"]["AiStudentWriting"];
+        };
+        WritingCorrection: {
+            original?: string;
+            suggestion?: string;
+            explanation?: string;
+        };
+        WritingCriterion: {
+            code?: string;
+            /** Format: int32 */
+            score?: number;
+            /** Format: int32 */
+            max?: number;
+            reason?: string;
+            evidence?: string[];
+        };
         StageSubmitResult: {
             /** Format: double */
             fraction?: number;
@@ -8826,20 +8884,6 @@ export interface components {
             summary?: string;
             strengths?: string[];
             nextSteps?: string[];
-        };
-        WritingCorrection: {
-            original?: string;
-            suggestion?: string;
-            explanation?: string;
-        };
-        WritingCriterion: {
-            code?: string;
-            /** Format: int32 */
-            score?: number;
-            /** Format: int32 */
-            max?: number;
-            reason?: string;
-            evidence?: string[];
         };
         WritingDraft: {
             rubric?: string;
@@ -14531,6 +14575,56 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CapstoneSubmission"];
+                };
+            };
+        };
+    };
+    writingGradeState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiWritingPracticeView"];
+                };
+            };
+        };
+    };
+    writingGrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiWritingPracticeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiWritingPracticeView"];
                 };
             };
         };

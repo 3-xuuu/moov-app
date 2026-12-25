@@ -573,6 +573,20 @@ public class PublishedCourses {
                 code.tests().stream().filter(test -> !test.hidden()).map(test -> new VisibleTest(test.id(), test.input() == null ? "" : test.input(), test.expected())).toList()));
     }
 
+    /** @param prompt chữ của đề (bỏ ảnh và audio); @param guide cài đặt AI chấm của giáo viên, null nếu chưa cài. Chỉ server dùng: {@code guide} là gợi ý đáp án. */
+    public record WritingPracticeContext(String lessonKind, String title, String prompt, WritingGuide guide) {
+    }
+
+    /** Bài viết ({@code WRITING}) của bản đang xuất bản, ngôn ngữ gốc: đề tiếng Anh giáo viên soạn là thứ AI chấm theo. */
+    public Optional<WritingPracticeContext> writingPracticeContext(UUID centerId, UUID courseId, UUID activityId) {
+        PublishedActivity activity = latest(centerId, courseId, null).map(s -> s.activities().get(activityId)).orElse(null);
+        if (activity == null || !(activity.content() instanceof ActivityContent.Writing writing)) {
+            return Optional.empty();
+        }
+        String prompt = writing.prompt().stream().filter(b -> b instanceof Block.Text).map(b -> ((Block.Text) b).markdown()).collect(Collectors.joining("\n\n")).strip();
+        return Optional.of(new WritingPracticeContext(activity.lessonKind(), activity.title(), prompt, writing.aiGuide()));
+    }
+
     /** Dự án đã kiểm và chuẩn hoá của Xưởng App (B28). */
     public record AppProject(JsonNode design, JsonNode blocks, int blockCount) {
     }

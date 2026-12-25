@@ -7,8 +7,8 @@ import type { EditorProps } from '../editor/model';
 import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS, aiPointsValid } from './aiTasks';
 
 /**
- * WRITING (plan mục 4.8, chỉ trong đề thi): đề bài và số từ gợi ý. Không có đáp án, không chấm tự động (0 điểm): bài của học sinh
- * được lưu để giáo viên đọc ở màn Học sinh. Số từ chỉ nhắc học sinh, không chặn (api chỉ giới hạn số ký tự của bài nộp).
+ * WRITING (plan mục 4.8): đề bài và số từ gợi ý. Không có đáp án, không chấm tự động (0 điểm). Trong đề thi giáo viên đọc và chấm; trong bài học là luyện tập, chọn
+ * dạng đề Cambridge thì em tự bấm "AI chấm bài". Số từ chỉ nhắc học sinh, không chặn (api chỉ giới hạn số ký tự của bài nộp).
  */
 export function WritingEditor({ content, onChange }: EditorProps<'WRITING'>) {
   const t = useTranslations('centerAdmin.activityEditor');

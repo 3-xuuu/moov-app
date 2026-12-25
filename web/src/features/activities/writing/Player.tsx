@@ -6,8 +6,8 @@ import { BlockView } from '../BlockView';
 import type { PlayerProps } from '../player';
 
 /**
- * WRITING (chỉ trong đề thi): đề và ô viết, đếm số từ theo gợi ý `maxWords` (không chặn: giáo viên chấm tay). Api giữ tối
- * đa 6.000 ký tự. Bài viết không chấm tự động: kết quả đề ghi "chờ giáo viên chấm".
+ * WRITING: đề và ô viết, đếm số từ theo gợi ý `maxWords` (không chặn). Api giữ tối đa 6.000 ký tự. Bài viết không chấm tự động: ở đề thi kết quả ghi "chờ giáo viên
+ * chấm"; ở bài học là luyện tập, em bấm "AI chấm bài" để xem nhận xét tham khảo.
  */
 export function WritingPlayer({ activity, feedback, onChange, initial }: PlayerProps<'WRITING'>) {
   const t = useTranslations('student.learn.writing');

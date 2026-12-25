@@ -23,10 +23,10 @@ const NOT_IN_EXAMS: readonly ActivityType[] = ['CODE_GRID', 'CODE_TEXT', 'APP_BU
 const PROJECT_TYPES: readonly ActivityType[] = ['APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'];
 
 /**
- * Loại thêm được vào bài học: bài viết (WRITING, không chấm) chỉ có trong đề thi; các loại ở `NOT_IN_EXAMS` chỉ ở bài học thường, trừ bài dự án ở đề có vai trò thi chứng chỉ (`certExam`).
+ * Loại thêm được vào bài học: bài viết (WRITING, không chấm) có ở cả đề thi và bài học (luyện tập); các loại ở `NOT_IN_EXAMS` chỉ ở bài học thường, trừ bài dự án ở đề có vai trò thi chứng chỉ (`certExam`).
  */
 export function typesFor(exam: boolean, certExam = false): ActivityType[] {
-  return exam ? ACTIVITY_TYPES.filter((type) => !NOT_IN_EXAMS.includes(type) || (certExam && PROJECT_TYPES.includes(type))) : ACTIVITY_TYPES.filter((type) => type !== 'WRITING');
+  return exam ? ACTIVITY_TYPES.filter((type) => !NOT_IN_EXAMS.includes(type) || (certExam && PROJECT_TYPES.includes(type))) : [...ACTIVITY_TYPES];
 }
 
 /**

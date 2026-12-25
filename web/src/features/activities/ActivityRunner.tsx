@@ -32,6 +32,8 @@ import { NumericPlayer } from './numeric/Player';
 import { OrderPlayer } from './order/Player';
 import { PassagePlayer } from './passage/Player';
 import { SpeakingPlayer } from './speaking/Player';
+import { WritingPlayer } from './writing/Player';
+import { WritingGradePanel } from '@/features/student/ui/ai/WritingGradePanel';
 import { defaultAnswer } from './player';
 import { isStory } from './story/scenes';
 import { BuddyButton } from './buddy/BuddyButton';
@@ -152,7 +154,7 @@ function Attempt({
   const attemptId = useRef<string | null>(null);
   // Sân khấu Khối và Sân khấu Bé: player đăng ký hàm "lưu nốt" ở đây; nộp bài lưu dự án rồi mới nộp (server chấm trên file đã lưu, không nhận gì từ trình duyệt).
   const flushStage = useRef<(() => Promise<void>) | null>(null);
-  const graded = activity.type !== 'CONTENT' && activity.type !== 'FLASHCARD';
+  const graded = activity.type !== 'CONTENT' && activity.type !== 'FLASHCARD' && activity.type !== 'WRITING';
   // Bài dẫn chuyện (CONTENT có SAY, STEP): nút ở màn cuối của truyện là nút "xong" (không chấm), nên không có thanh Xong ghim đáy cho tới khi nộp.
   const story = activity.type === 'CONTENT' && isStory(activity.blocks);
   const online = useOnline();
@@ -259,6 +261,12 @@ function Attempt({
       {activity.type === 'ORDER' ? <OrderPlayer {...props} activity={activity} /> : null}
       {activity.type === 'NUMERIC' ? <NumericPlayer {...props} activity={activity} /> : null}
       {activity.type === 'DIALOGUE' ? <DialoguePlayer {...props} activity={activity} /> : null}
+      {activity.type === 'WRITING' ? (
+        <>
+          <WritingPlayer {...props} activity={activity} />
+          <WritingGradePanel courseId={courseId} activityId={activityId} text={answer && 'text' in answer ? answer.text : ''} />
+        </>
+      ) : null}
       {activity.type === 'SPEAKING' ? <SpeakingPlayer {...props} activity={activity} speaking={{ courseId, activityId }} /> : null}
       {activity.type === 'CODE_GRID' ? <CodeGridPlayer {...props} activity={activity} /> : null}
       {activity.type === 'PASSAGE' ? <PassagePlayer {...props} activity={activity} /> : null}

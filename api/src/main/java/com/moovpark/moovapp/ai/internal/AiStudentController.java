@@ -119,6 +119,24 @@ class AiStudentController {
     /**
      * @param score điểm câu vừa đọc (0 đến 100); @param best điểm tốt nhất của câu (điểm này được tính khi nộp bài); @param attempts số lần đã chấm câu này
      */
+    /** Kết quả chấm một bài viết luyện tập cho em xem: không có cờ cảnh báo và độ tin cậy (dành cho giáo viên). */
+    record AiStudentWriting(String status, String notRateableReason, List<AiGateway.WritingCriterion> criteria, Double total, Double totalMax, String cefr,
+                            List<AiGateway.WritingCorrection> corrections, String summary, List<String> strengths, List<String> nextSteps) {
+
+        static AiStudentWriting of(AiGateway.AiWritingGrade grade) {
+            return new AiStudentWriting(grade.status(), grade.notRateableReason(), grade.criteria(), grade.total(), grade.totalMax(), grade.cefr(), grade.corrections(), grade.summary(),
+                    grade.strengths(), grade.nextSteps());
+        }
+    }
+
+    /** @param available nút "AI chấm bài" có hiện không; @param result lượt chấm gần nhất của bài, null nếu chưa chấm lần nào */
+    record AiWritingPracticeView(boolean available, int cost, int balance, AiStudentWriting result) {
+    }
+
+    /** @param requestId mã do app sinh mỗi lần bấm (gửi lại khi mạng lỗi thì không trừ Kim cương lần hai); @param language ngôn ngữ nhận xét: vi hay en */
+    record AiWritingPracticeRequest(@NotNull UUID requestId, @NotNull @Size(max = 6000) String text, @Size(max = 5) String language) {
+    }
+
     record AiPronunciationView(UUID requestId, int score, int best, int attempts, List<AiGateway.WordScore> words, List<AiGateway.PronunciationTip> tips, int balance) {
     }
 
@@ -133,6 +151,7 @@ class AiStudentController {
     private final HintService hints;
     private final PronunciationService pronunciation;
     private final CodeDebugService codeDebug;
+    private final WritingPracticeService writingPractice;
     private final LookupService lookups;
     private final LookupSpeechService lookupSpeech;
     private final AiRequestLog log;
@@ -143,7 +162,7 @@ class AiStudentController {
     private final ClientIp clientIp;
 
     AiStudentController(StudentDevices devices, CurrentStudent currentStudent, CurrentTenant tenant, CenterLookup centers, AiPipeline pipeline, HintService hints,
-                        PronunciationService pronunciation, CodeDebugService codeDebug, LookupService lookups, LookupSpeechService lookupSpeech, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
+                        PronunciationService pronunciation, CodeDebugService codeDebug, WritingPracticeService writingPractice, LookupService lookups, LookupSpeechService lookupSpeech, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
                         AiWallets wallets, ClientIp clientIp) {
         this.devices = devices;
         this.currentStudent = currentStudent;
@@ -153,6 +172,7 @@ class AiStudentController {
         this.hints = hints;
         this.pronunciation = pronunciation;
         this.codeDebug = codeDebug;
+        this.writingPractice = writingPractice;
         this.lookups = lookups;
         this.lookupSpeech = lookupSpeech;
         this.log = log;
@@ -214,6 +234,20 @@ class AiStudentController {
     AiCodeDebugView debug(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AiCodeDebugBody body) {
         UUID studentId = devices.requireActive(request);
         return codeDebug.debug(studentId, centerId(), courseId, activityId, body.requestId(), body.code(), body.error(), body.failedTests(), clientIp.of(request));
+    }
+
+    /** Nút "AI chấm bài" của một bài viết luyện tập: có hiện không, giá, số dư và kết quả lần chấm gần nhất. */
+    @GetMapping("/courses/{courseId}/activities/{activityId}/writing-grade")
+    AiWritingPracticeView writingGradeState(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId) {
+        UUID studentId = devices.requireActive(request);
+        return writingPractice.view(studentId, centerId(), courseId, activityId);
+    }
+
+    /** AI chấm bài em đang viết (chỉ để tham khảo, không ghi vào điểm). */
+    @PostMapping("/courses/{courseId}/activities/{activityId}/writing-grade")
+    AiWritingPracticeView writingGrade(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AiWritingPracticeRequest body) {
+        UUID studentId = devices.requireActive(request);
+        return writingPractice.grade(studentId, centerId(), courseId, activityId, body.requestId(), body.text(), body.language(), clientIp.of(request));
     }
 
     /**

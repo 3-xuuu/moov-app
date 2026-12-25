@@ -35,9 +35,9 @@ test('giáo viên soạn hội thoại trên giao diện: lượt nhân vật, l
     if (isMobile) await page.getByRole('tab', { name: tab }).click();
   };
 
-  // Bài viết chỉ có trong đề thi: bảng Khối của bài học thường không có khối đó.
+  // Bài viết có cả ở bài học thường (luyện tập): bảng Khối có khối đó.
   await show('Bài tập');
-  await expect(page.getByRole('button', { name: 'Bài viết', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Bài viết', exact: true })).toHaveCount(1);
   await page.getByRole('button', { name: 'Hội thoại', exact: true }).click();
   await show('Thuộc tính');
   await expect(page.getByRole('heading', { name: 'Thuộc tính · Hội thoại' })).toBeVisible();

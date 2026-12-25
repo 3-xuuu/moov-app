@@ -36,8 +36,8 @@ class WritingDraftService {
     private static final Logger log = LoggerFactory.getLogger(WritingDraftService.class);
 
     static final String FEATURE = "WRITING_GRADE";
-    private static final int MAX_PROMPT = 4_000;
-    private static final int MAX_ANSWER = 6_000;
+    static final int MAX_PROMPT = 4_000;
+    static final int MAX_ANSWER = 6_000;
     private static final int MAX_POINTS = 6;
     private static final int MAX_POINT = 300;
 

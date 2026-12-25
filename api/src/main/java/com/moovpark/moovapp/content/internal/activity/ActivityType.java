@@ -15,7 +15,7 @@ public enum ActivityType {
     ORDER(ActivityContent.Order.class, true),
     NUMERIC(ActivityContent.Numeric.class, true),
     DIALOGUE(ActivityContent.Dialogue.class, true),
-    /** Bài viết, chỉ dùng trong đề thi: lưu bài cho giáo viên xem, không chấm điểm. */
+    /** Bài viết: không chấm điểm. Trong đề thi giáo viên chấm; trong bài học là luyện tập, em tự bấm cho AI chấm tham khảo. */
     WRITING(ActivityContent.Writing.class, false),
     /** Luyện nói (B18): danh sách câu em đọc, mỗi câu chấm qua AI; nộp bài đọc điểm đã lưu ở {@code speaking_scores}. */
     SPEAKING(ActivityContent.Speaking.class, true),
