@@ -1,0 +1,17 @@
+{
+  "template": "IELTS_WRITING_GENERAL",
+  "title": "IELTS General Viết, đề mẫu 2: Xin đổi giờ học buổi tối",
+  "questions": [
+    {
+      "task": "You take an evening class at a local education centre. Your working hours have changed and you can no longer arrive on time. Write a letter to the course manager.\n\nIn your letter:\n\n- say which class you take and how long you have attended it\n- explain how your working hours have changed\n- suggest a way to solve the problem\n\nYou do not need to write any addresses. Begin your letter with *Dear*.",
+      "requiredPoints": [
+        "say which class you take and how long you have attended it",
+        "explain how your working hours have changed",
+        "suggest a way to solve the problem"
+      ]
+    },
+    {
+      "task": "Some young people start their working life in a large company, while others choose a small business.\n\nDiscuss both choices and say which you think is better for a young person."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "template": "KET_SPEAKING",
+  "title": "KET Nói, đề mẫu 1: Gia đình và thời gian rảnh",
+  "questions": [
+    {
+      "task": "Where do you live, and what do you like about it?"
+    },
+    {
+      "task": "What do you usually have for breakfast?"
+    },
+    {
+      "task": "What do you like doing in your free time?"
+    },
+    {
+      "task": "Tell me about someone in your family."
+    },
+    {
+      "task": "This is a family in their kitchen.",
+      "visualFacts": "A family kitchen. A man is washing vegetables at the sink, a woman is cooking in a pan, and a girl is putting plates on the table. A cat is sitting by the door.",
+      "imageBrief": "Bếp gia đình: bố rửa rau ở bồn, mẹ đảo chảo trên bếp, con gái dọn đĩa ra bàn, một con mèo ngồi cạnh cửa. Ảnh hoặc tranh rõ, không quá nhiều đồ vật."
+    },
+    {
+      "task": "At the weekend, is it better to play sport outside or to play games at home? Why?"
+    },
+    {
+      "task": "Is it more fun to go shopping alone or with friends? Why?"
+    }
+  ]
+}

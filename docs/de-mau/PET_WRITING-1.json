@@ -1,0 +1,24 @@
+{
+  "template": "PET_WRITING",
+  "title": "PET Viết, đề mẫu 1: Bạn đến chơi và nơi thư giãn",
+  "questions": [
+    {
+      "task": "**From:** Emma\n**Subject:** My visit next month\n\nHi!\n\nGreat news: I can visit your town for a weekend next month! Could I stay with your family? We could spend a day in the countryside or in the city centre. Which would be better? I'd like to bring a present for your parents, but I have no idea what to get. Oh, and I don't eat meat. I hope that isn't a problem!\n\nEmma\n\nWrite your reply to Emma. Use all of these notes:\n\n- Yes, you can stay (tell Emma where she will sleep)\n- Countryside or city centre? Say why\n- Suggest a present\n- Food without meat: give an example",
+      "requiredPoints": [
+        "Agrees that Emma can stay and says where she will sleep",
+        "Chooses the countryside or the city centre and gives a reason",
+        "Suggests a present for the parents",
+        "Gives an example of food without meat"
+      ]
+    },
+    {
+      "task": "You see this notice in your school's English magazine:\n\n> **Articles wanted: a good place to relax**\n> Where do you go when you want to relax? What can people do there? Why do you like it? Do young people need more places like this?\n\nWrite your article.",
+      "requiredPoints": [
+        "Describes a place where they relax",
+        "Says what people can do there",
+        "Explains why they like it",
+        "Says whether young people need more places like this"
+      ]
+    }
+  ]
+}

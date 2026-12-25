@@ -1,0 +1,56 @@
+{
+  "template": "TOEIC_SPEAKING",
+  "title": "TOEIC Nói, đề mẫu 2: Bữa trưa và lịch công tác",
+  "questions": [
+    {
+      "sentences": [
+        "This is your morning travel update for drivers and passengers heading into the city center.",
+        "Road work on Bridge Street is causing long delays, so please allow some extra time.",
+        "Buses on the green line are running as usual, but they may be more crowded today.",
+        "We will bring you another report after the weather forecast, so please stay with us."
+      ]
+    },
+    {
+      "sentences": [
+        "Thank you for calling the Bright Smile Dental Clinic on Garden Road in Westfield.",
+        "Our office is open from Monday to Friday, and we also see patients on Saturday mornings.",
+        "To book, change, or cancel an appointment, please leave your name and phone number after the tone.",
+        "A member of our friendly team will call you back as soon as we possibly can."
+      ]
+    },
+    {
+      "task": "Talk about the place, the people, and what they are doing.",
+      "visualFacts": "A hotel lobby. A woman with a suitcase is giving a card to a receptionist at the front desk. The receptionist is smiling and typing. A man is sitting on a sofa and reading a newspaper.",
+      "imageBrief": "Ảnh sảnh khách sạn: nữ khách kéo vali đưa thẻ cho lễ tân, lễ tân cười và gõ máy; phía sau một người đàn ông ngồi sofa đọc báo. Không logo khách sạn."
+    },
+    {
+      "task": "Talk about the place, the people, and what they are doing.",
+      "visualFacts": "A park at lunchtime. Three coworkers are sitting on a bench and on the grass, eating from lunch boxes and talking. A man is riding a bicycle on the path behind them. Tall office buildings are in the background.",
+      "imageBrief": "Ảnh công viên giờ trưa: ba đồng nghiệp ngồi trên ghế và bãi cỏ ăn hộp cơm, trò chuyện; phía sau một người đạp xe trên lối đi; xa là các toà nhà văn phòng."
+    },
+    {
+      "task": "A food company is asking office workers and students about lunch.\n\nWhere do you usually eat lunch on weekdays, and who do you eat with?"
+    },
+    {
+      "task": "A food company is asking office workers and students about lunch.\n\nHow much time do you have for lunch, and is it enough?"
+    },
+    {
+      "task": "A food company is asking office workers and students about lunch.\n\nIf a new food shop opened near you, what would make you want to try it?"
+    },
+    {
+      "task": "Ms. Nguyen calls you: *What time does my flight to Da Nang leave, and when does it arrive?*",
+      "info": "**Business trip plan for Ms. Linh Nguyen**\n\nSales visit to Da Nang. Hotel: Harbor View Hotel (check in after 2:00 p.m. on Tuesday).\n\n| Day and time | Activity | Place |\n|---|---|---|\n| Tuesday, 7:30 – 8:50 a.m. | Flight from Ho Chi Minh City to Da Nang | – |\n| Tuesday, 10:00 a.m. | Meeting with Coastline Hotels | Coastline Hotels office |\n| Tuesday, 12:30 p.m. | Lunch with the local sales team | Blue Wave Restaurant |\n| Tuesday, 3:00 p.m. | Product presentation | Seaside Conference Center, Room 2 |\n| Wednesday, 9:00 a.m. | Meeting with Sunrise Travel | Sunrise Travel office |\n| Wednesday, 4:40 – 6:00 p.m. | Flight back to Ho Chi Minh City | – |\n\nPlease bring twenty copies of the new product list to the presentation."
+    },
+    {
+      "task": "Ms. Nguyen calls you: *I think my product presentation is on Wednesday morning. Is that right?*",
+      "info": "**Business trip plan for Ms. Linh Nguyen**\n\nSales visit to Da Nang. Hotel: Harbor View Hotel (check in after 2:00 p.m. on Tuesday).\n\n| Day and time | Activity | Place |\n|---|---|---|\n| Tuesday, 7:30 – 8:50 a.m. | Flight from Ho Chi Minh City to Da Nang | – |\n| Tuesday, 10:00 a.m. | Meeting with Coastline Hotels | Coastline Hotels office |\n| Tuesday, 12:30 p.m. | Lunch with the local sales team | Blue Wave Restaurant |\n| Tuesday, 3:00 p.m. | Product presentation | Seaside Conference Center, Room 2 |\n| Wednesday, 9:00 a.m. | Meeting with Sunrise Travel | Sunrise Travel office |\n| Wednesday, 4:40 – 6:00 p.m. | Flight back to Ho Chi Minh City | – |\n\nPlease bring twenty copies of the new product list to the presentation."
+    },
+    {
+      "task": "Ms. Nguyen calls you: *Can you tell me about all the meetings I have with other companies?*",
+      "info": "**Business trip plan for Ms. Linh Nguyen**\n\nSales visit to Da Nang. Hotel: Harbor View Hotel (check in after 2:00 p.m. on Tuesday).\n\n| Day and time | Activity | Place |\n|---|---|---|\n| Tuesday, 7:30 – 8:50 a.m. | Flight from Ho Chi Minh City to Da Nang | – |\n| Tuesday, 10:00 a.m. | Meeting with Coastline Hotels | Coastline Hotels office |\n| Tuesday, 12:30 p.m. | Lunch with the local sales team | Blue Wave Restaurant |\n| Tuesday, 3:00 p.m. | Product presentation | Seaside Conference Center, Room 2 |\n| Wednesday, 9:00 a.m. | Meeting with Sunrise Travel | Sunrise Travel office |\n| Wednesday, 4:40 – 6:00 p.m. | Flight back to Ho Chi Minh City | – |\n\nPlease bring twenty copies of the new product list to the presentation."
+    },
+    {
+      "task": "Some people think new employees learn best from a training course. Others think they learn best by working beside an experienced coworker. Which do you think is better?"
+    }
+  ]
+}

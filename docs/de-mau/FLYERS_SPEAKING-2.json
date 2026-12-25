@@ -1,0 +1,28 @@
+{
+  "template": "FLYERS_SPEAKING",
+  "title": "Flyers Nói, đề mẫu 2: Bãi biển và vườn trường",
+  "questions": [
+    {
+      "task": "These two pictures show a day at the beach. Find five differences and talk about them.",
+      "visualFacts": "Two pictures of the same beach. 1) The umbrella is orange in picture A and purple in picture B. 2) A boy is building a sandcastle in A and flying a kite in B. 3) There is one boat on the sea in A and two boats in B. 4) The woman is reading a book in A and sleeping in B. 5) There is a crab near the bag in A and a shell in B. Everything else is the same.",
+      "imageBrief": "Hai tranh A và B, cùng một bãi biển. ĐÚNG năm điểm khác: (1) dù cam / tím; (2) bé trai xây lâu đài cát / thả diều; (3) một / hai chiếc thuyền; (4) người phụ nữ đọc sách / nằm ngủ; (5) cạnh túi có con cua / vỏ sò."
+    },
+    {
+      "task": "**Our school garden**\n\nStart like this: *Behind our school, there was a dirty corner.*",
+      "visualFacts": "Picture 1: Some pupils and their teacher are looking at a corner full of rubbish. Picture 2: They are picking up the rubbish and wearing gloves. Picture 3: They are planting small vegetable plants. Picture 4: Later, the plants are tall with red tomatoes and the pupils are picking them happily.",
+      "imageBrief": "Truyện 4 khung đánh số, một nhóm học sinh và cô giáo. 1: nhìn góc sân đầy rác. 2: đeo găng tay nhặt rác. 3: trồng cây rau con. 4: cây đã cao, có cà chua đỏ, các bạn hái và cười."
+    },
+    {
+      "task": "What is your favourite holiday? What do you do then?"
+    },
+    {
+      "task": "Do you like doing sport? Which sport, and why?"
+    },
+    {
+      "task": "Tell me about a good friend of yours."
+    },
+    {
+      "task": "What job would you like to do one day? Why?"
+    }
+  ]
+}

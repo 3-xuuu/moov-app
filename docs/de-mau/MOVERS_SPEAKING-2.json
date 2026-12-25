@@ -1,0 +1,28 @@
+{
+  "template": "MOVERS_SPEAKING",
+  "title": "Movers Nói, đề mẫu 2: Phòng ngủ và bông hoa",
+  "questions": [
+    {
+      "task": "Here is a bedroom. Find four things that are different.",
+      "visualFacts": "Two pictures of the same bedroom. 1) The cat is under the bed in picture A and on the bed in picture B. 2) The window is open in A and closed in B. 3) There are two books on the desk in A and three books in B. 4) The school bag is yellow in A and green in B. Everything else is the same.",
+      "imageBrief": "Hai tranh A và B đặt cạnh nhau, cùng một phòng ngủ. ĐÚNG bốn điểm khác: (1) mèo dưới gầm giường / trên giường; (2) cửa sổ mở / đóng; (3) trên bàn hai quyển sách / ba quyển; (4) cặp vàng / xanh lá. Mọi chi tiết khác giống hệt nhau."
+    },
+    {
+      "task": "**Mai's flower**\n\nStart like this: *One day, Mai and her mum got a small pot.*",
+      "visualFacts": "Picture 1: Mai and her mum are putting a seed in a pot. Picture 2: Mai is giving the pot some water near the window. Picture 3: There is a pink flower in the pot and Mai is very happy. Picture 4: Mai is giving the flower pot to her grandma, who is smiling.",
+      "imageBrief": "Truyện 4 khung đánh số, bé gái Mai, mẹ và bà. 1: Mai và mẹ gieo hạt vào chậu. 2: Mai tưới nước cho chậu đặt cạnh cửa sổ. 3: chậu nở một bông hoa hồng, Mai vui. 4: Mai tặng chậu hoa cho bà, bà cười."
+    },
+    {
+      "task": "What do you like doing on Sunday?"
+    },
+    {
+      "task": "What is your favourite colour? What things are that colour?"
+    },
+    {
+      "task": "What is in your school bag?"
+    },
+    {
+      "task": "Tell me about your home. Which room do you like?"
+    }
+  ]
+}

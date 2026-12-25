@@ -1,0 +1,39 @@
+{
+  "template": "IELTS_SPEAKING",
+  "title": "IELTS Nói, đề mẫu 2: Được người khác giúp",
+  "questions": [
+    {
+      "task": "Do you work or study at the moment, and what do you like about it?"
+    },
+    {
+      "task": "What kind of weather do you enjoy?"
+    },
+    {
+      "task": "How do you usually keep in touch with your friends?"
+    },
+    {
+      "task": "Do you do any sport or exercise regularly?"
+    },
+    {
+      "task": "Describe a time when someone helped you to solve a problem.",
+      "cues": [
+        "what the problem was",
+        "who helped you",
+        "what this person did",
+        "and explain how you felt afterwards"
+      ]
+    },
+    {
+      "task": "Why are some people unwilling to ask for help?"
+    },
+    {
+      "task": "Do neighbours help each other as much today as they did in the past?"
+    },
+    {
+      "task": "Should companies encourage employees to help one another? How could they do this?"
+    },
+    {
+      "task": "Can technology replace the help that we get from other people?"
+    }
+  ]
+}

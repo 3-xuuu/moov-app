@@ -1,0 +1,32 @@
+{
+  "template": "PET_SPEAKING",
+  "title": "PET Nói, đề mẫu 1: Quà chia tay",
+  "questions": [
+    {
+      "task": "How do you usually spend your evenings?"
+    },
+    {
+      "task": "What kind of place do you like to study in?"
+    },
+    {
+      "task": "Tell me about a meal that you really enjoy."
+    },
+    {
+      "task": "Is there a new hobby that you would like to try?"
+    },
+    {
+      "task": "This photo shows an evening food market.",
+      "visualFacts": "An outdoor food market in the evening. A woman is cooking at a stall, two young people are waiting with money in their hands, and several people are eating at small tables. There are strings of lights.",
+      "imageBrief": "Ảnh chợ ẩm thực buổi tối ngoài trời: một cô bán hàng đang nấu, hai bạn trẻ cầm tiền chờ, vài người ngồi ăn ở bàn thấp, có dây đèn. Không nhận diện rõ mặt người thật (hoặc dùng tranh vẽ)."
+    },
+    {
+      "task": "A student in your class is moving to another city, and the class wants to give him a goodbye present.\n\n- a photo book of the class\n- a new school bag\n- a small plant\n- a T-shirt with everyone's name on it\n- a goodbye party instead of a present"
+    },
+    {
+      "task": "Are presents that people make themselves better than presents from shops?"
+    },
+    {
+      "task": "How can people stay friends when they live far apart?"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "template": "PET_WRITING",
+  "title": "PET Viết, đề mẫu 2: Chuyến đi của câu lạc bộ và học điều mới",
+  "questions": [
+    {
+      "task": "**From:** Mr Brown\n**Subject:** English Club day out\n\nHello!\n\nOur English Club is planning a day out on the last Sunday of the month, and I'd like your ideas. We could visit a farm or a museum. Which do you think is better? We also need to decide how to travel there. Everyone is going to bring some food to share. What can you bring? Finally, would you be able to help me on the day?\n\nMr Brown\n\nWrite your reply to Mr Brown. Use all of these notes:\n\n- Farm or museum? Say why\n- Suggest how to travel\n- Say what food you can bring\n- Yes, offer one way to help",
+      "requiredPoints": [
+        "Chooses the farm or the museum and gives a reason",
+        "Suggests a way to travel",
+        "Says what food they can bring",
+        "Offers one way to help on the day"
+      ]
+    },
+    {
+      "task": "You see this notice on a website for teenagers:\n\n> **Articles wanted: learning something new**\n> What new skill would you like to learn? Why? Is it better to learn it alone or with friends?\n\nWrite your article.",
+      "requiredPoints": [
+        "Names a new skill they would like to learn",
+        "Explains why",
+        "Compares learning alone with learning with friends",
+        "Gives their own opinion"
+      ]
+    }
+  ]
+}

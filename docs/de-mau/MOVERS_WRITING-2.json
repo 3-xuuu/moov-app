@@ -1,0 +1,36 @@
+{
+  "template": "MOVERS_WRITING",
+  "title": "Movers Viết, đề mẫu 2: Ở nhà",
+  "questions": [
+    {
+      "task": "The girl is reading a ______ in her bed.",
+      "visualFacts": "A bedroom. A girl with long black hair is sitting in her bed and reading a book. A small lamp is on the table next to the bed.",
+      "imageBrief": "Phòng ngủ: một bé gái tóc đen dài ngồi trên giường, hai tay mở MỘT quyển sách. Cạnh giường có bàn nhỏ và đèn ngủ. Không có điện thoại, máy tính bảng hay báo."
+    },
+    {
+      "task": "The cat is sitting ______ the box.",
+      "visualFacts": "A living room floor with one open cardboard box. A white cat is sitting inside the box, and only its head and front paws can be seen.",
+      "imageBrief": "Sàn phòng khách có một thùng giấy mở nắp. MỘT con mèo trắng ngồi BÊN TRONG thùng, chỉ thò đầu và hai chân trước. Không có mèo nào khác."
+    },
+    {
+      "task": "What is the boy drawing?",
+      "visualFacts": "A boy is sitting at a table and drawing with a red crayon. His picture shows a big house with a door and two windows.",
+      "imageBrief": "Một bé trai ngồi ở bàn, cầm bút sáp đỏ vẽ. Tờ giấy quay về phía người xem, trên đó là MỘT ngôi nhà to (mái, một cửa ra vào, hai cửa sổ), không vẽ thêm gì."
+    },
+    {
+      "task": "Where is the teddy bear?",
+      "visualFacts": "A child's room. A brown teddy bear is sitting on a blue chair. The bed and the floor are empty.",
+      "imageBrief": "Phòng trẻ em: một gấu bông nâu ngồi trên MỘT chiếc ghế xanh dương. Giường và sàn nhà để trống để chỉ có một câu trả lời."
+    },
+    {
+      "task": "Write about what Dad is doing.",
+      "visualFacts": "A kitchen. A father in a green apron is cooking soup in a big pot and holding a long spoon. He is smiling.",
+      "imageBrief": "Bếp gia đình: bố đeo tạp dề xanh lá đang nấu canh trong nồi to, tay cầm muỗng dài khuấy, mặt cười. Không có người khác."
+    },
+    {
+      "task": "Write about the two children.",
+      "visualFacts": "A garden. A boy and a girl are playing with a big orange ball. The boy is throwing the ball and the girl is ready to catch it.",
+      "imageBrief": "Sân vườn: một bé trai và một bé gái chơi một quả bóng cam to. Bé trai đang ném, bé gái giơ hai tay chờ bắt."
+    }
+  ]
+}

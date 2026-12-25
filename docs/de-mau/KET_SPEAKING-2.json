@@ -1,0 +1,29 @@
+{
+  "template": "KET_SPEAKING",
+  "title": "KET Nói, đề mẫu 2: Đi học và kỳ nghỉ",
+  "questions": [
+    {
+      "task": "How do you usually get to school or work?"
+    },
+    {
+      "task": "Which day of the week do you like best? Why?"
+    },
+    {
+      "task": "What kind of music or films do you enjoy?"
+    },
+    {
+      "task": "What did you do last weekend?"
+    },
+    {
+      "task": "This is a school library.",
+      "visualFacts": "A bright school library. Two students are sharing a book at a table, one boy is using a computer, and a librarian is putting books on a shelf.",
+      "imageBrief": "Thư viện trường sáng sủa: hai học sinh cùng xem một quyển sách ở bàn, một bạn trai dùng máy tính, cô thủ thư xếp sách lên kệ."
+    },
+    {
+      "task": "In your town, is it better to travel by bus or by bicycle? Why?"
+    },
+    {
+      "task": "Which is better for a holiday, the beach or the mountains? Why?"
+    }
+  ]
+}
