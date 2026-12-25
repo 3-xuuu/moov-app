@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
 import { stageProject } from './sb3';
 import { showBrief } from './helpers';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -45,6 +45,7 @@ async function setup(page: Page, browser: Parameters<typeof studentWithCourse>[1
 }
 
 async function openStage(student: Page, home: string) {
+  await skipIntro(student);
   await student.goto(`${home}/map`);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await showBrief(student, 'Em cần làm được');
@@ -62,7 +63,7 @@ test('Sân khấu Khối: mở dự án đã lưu, lưu, nộp được điểm,
   await showBrief(student, 'Em cần làm được');
   const rubric = student.getByRole('region', { name: 'Em cần làm được' });
   await expect(rubric.getByText('Có nhân vật “Sprite1”')).toBeVisible();
-  await expect(rubric.getByText('Khi bấm cờ xanh')).toBeVisible();
+  await expect(rubric.getByText('Khi bấm vào cờ xanh')).toBeVisible();
   await expect(student.frameLocator('iframe[title="Sân khấu khối"]').locator('body')).toBeAttached();
   await student.screenshot({ path: `${testInfo.outputPath('stage-edit')}.png` });
 

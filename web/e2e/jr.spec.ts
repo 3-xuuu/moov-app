@@ -4,7 +4,7 @@ import { expect, test, type Frame, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
 import { jrProject } from './jr';
 import { showBrief } from './helpers';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -45,6 +45,7 @@ async function setup(page: Page, browser: Parameters<typeof studentWithCourse>[1
 }
 
 async function openJr(student: Page, home: string) {
+  await skipIntro(student);
   await student.goto(`${home}/map`);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await showBrief(student, 'Em cần làm được');

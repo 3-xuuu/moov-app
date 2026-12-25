@@ -56,7 +56,7 @@ test('giáo viên soạn bài Sân khấu Khối: đề, dự án mẫu .sb3, ti
   await editor.getByLabel('Nhân vật bắt buộc').fill('Sprite1');
   await savedSprite;
   const savedBlock = savedWith((r) => r.requiredOpcodes.includes('motion_movesteps'));
-  await editor.getByRole('group', { name: 'Khối bắt buộc' }).getByLabel(/Đi … bước/).check();
+  await editor.getByRole('group', { name: 'Khối bắt buộc' }).getByLabel('Di chuyển … bước').check();
   await savedBlock;
   const savedBlocks = savedWith((r) => r.minBlocks === 4);
   await editor.getByLabel('Số khối tối thiểu').fill('4');

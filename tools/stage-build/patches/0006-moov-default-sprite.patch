@@ -1,0 +1,58 @@
+diff --git a/src/lib/default-project/index.js b/src/lib/default-project/index.js
+index d5b74d7..8405fc1 100644
+--- a/src/lib/default-project/index.js
++++ b/src/lib/default-project/index.js
+@@ -3,9 +3,10 @@ import projectData from './project-data';
+ /* eslint-disable import/no-unresolved */
+ import overrideDefaultProject from '!arraybuffer-loader!./override-default-project.sb3';
+ import backdrop from '!raw-loader!./cd21514d0531fdffb22204e0ec5ed84a.svg';
+-import costume1 from '!raw-loader!./dango-cat.svg';
+ /* eslint-enable import/no-unresolved */
+ import {TextEncoder} from '../tw-text-encoder';
++// Moov: nhân vật mặc định là chú mèo của Moov (sync-art.mjs sinh tệp này từ tools/jr-build/art), không phải dango-cat của TurboWarp.
++import moovCat from './moov-cat.json';
+ 
+ const defaultProject = translator => {
+     if (overrideDefaultProject.byteLength > 0) {
+@@ -37,10 +38,10 @@ const defaultProject = translator => {
+         dataFormat: 'SVG',
+         data: encoder.encode(backdrop)
+     }, {
+-        id: '927d672925e7b99f7813735c484c6922',
++        id: moovCat.assetId,
+         assetType: 'ImageVector',
+         dataFormat: 'SVG',
+-        data: encoder.encode(costume1)
++        data: encoder.encode(moovCat.svg)
+     }];
+ };
+ 
+diff --git a/src/lib/default-project/project-data.js b/src/lib/default-project/project-data.js
+index 12dc593..4f274ca 100644
+--- a/src/lib/default-project/project-data.js
++++ b/src/lib/default-project/project-data.js
+@@ -1,5 +1,6 @@
+ import {defineMessages} from 'react-intl';
+ import sharedMessages from '../shared-messages';
++import moovCat from './moov-cat.json';
+ 
+ let messages = defineMessages({
+     variable: {
+@@ -60,13 +61,13 @@ const projectData = translateFunction => {
+                 currentCostume: 0,
+                 costumes: [
+                     {
+-                        assetId: '927d672925e7b99f7813735c484c6922',
++                        assetId: moovCat.assetId,
+                         name: translator(messages.costume, {index: 1}),
+                         bitmapResolution: 1,
+-                        md5ext: '927d672925e7b99f7813735c484c6922.svg',
++                        md5ext: `${moovCat.assetId}.svg`,
+                         dataFormat: 'svg',
+-                        rotationCenterX: 30.74937882782359,
+-                        rotationCenterY: 58.864768144346826
++                        rotationCenterX: moovCat.rotationCenterX,
++                        rotationCenterY: moovCat.rotationCenterY
+                     }
+                 ],
+                 sounds: [],

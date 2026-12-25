@@ -9,6 +9,16 @@ const OWN = {
 };
 const ALLOWED_ATTR = new Set([...INHERIT, ...Object.values(OWN).flat(), 'id', 'xmlns', 'viewBox', 'width', 'height']);
 
+// <rect rx> thành <path>: bộ vẽ lại không biết góc bo. Trước 25/12 rx bị bỏ mà không báo nên góc bo ra góc vuông (khói núi lửa thành ô chữ nhật).
+const num = (n) => String(+n.toFixed(2));
+function roundedRect(a) {
+  const [x, y, w, h] = [a.x, a.y, a.width, a.height].map(Number);
+  const rx = Math.min(Number(a.rx ?? a.ry), w / 2), ry = Math.min(Number(a.ry ?? a.rx), h / 2);
+  const p = (px, py) => `${num(px)} ${num(py)}`;
+  return `M${p(x + rx, y)} L${p(x + w - rx, y)} Q${p(x + w, y)} ${p(x + w, y + ry)} L${p(x + w, y + h - ry)} Q${p(x + w, y + h)} ${p(x + w - rx, y + h)}`
+    + ` L${p(x + rx, y + h)} Q${p(x, y + h)} ${p(x, y + h - ry)} L${p(x, y + ry)} Q${p(x, y)} ${p(x + rx, y)} Z`;
+}
+
 export function flatten(src, id) {
   const fail = (m) => { throw new Error(`${id}: ${m}`); };
   if (/<!ENTITY|<script|<style|<use|<image|<defs|<clipPath|<linearGradient|<radialGradient|transform=|href=|\sstyle=|\sclass=|opacity=|<text/i.test(src)) fail('thẻ/thuộc tính không được phép (script, style, use, image, defs, gradient, transform, class, opacity, text)');
@@ -21,7 +31,8 @@ export function flatten(src, id) {
     const between = body.slice(last, m.index);
     if (between.trim()) fail('văn bản lạ ngoài thẻ: ' + between.trim().slice(0, 30));
     last = tagRe.lastIndex;
-    const [, closing, name, rawAttrs, selfClose] = m;
+    const [, closing, tag, rawAttrs, selfClose] = m;
+    let name = tag;
     const attrs = {};
     for (const a of rawAttrs.matchAll(/([a-zA-Z:-]+)="([^"]*)"/g)) {
       if (!ALLOWED_ATTR.has(a[1])) fail(`thuộc tính không được phép: ${a[1]} trên <${name}>`);
@@ -49,6 +60,8 @@ export function flatten(src, id) {
     for (const k of OWN[name]) {
       if (attrs[k] === undefined) fail(`<${name}> thiếu ${k}`);
     }
+    if (name === 'rect' && (Number(attrs.rx) > 0 || Number(attrs.ry) > 0)) { attrs.d = roundedRect(attrs); name = 'path'; for (const k of ['x', 'y', 'width', 'height', 'rx', 'ry']) delete attrs[k]; }
+    for (const k of Object.keys(attrs)) if (k !== 'id' && !INHERIT.includes(k) && !OWN[name].includes(k)) fail(`<${name}> không dùng được thuộc tính ${k}`);
     if (name === 'path') {
       if (/[^MmLlHhVvCcSsQqTtZz0-9eE.,\s-]/.test(attrs.d)) fail('path chỉ được dùng lệnh M L H V C S Q T Z: ' + attrs.d.slice(0, 40));
       if (!/^\s*[Mm]/.test(attrs.d)) fail('path phải bắt đầu bằng M');

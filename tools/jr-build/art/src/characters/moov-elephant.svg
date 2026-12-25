@@ -8,13 +8,15 @@
   <circle fill="#9AA7B5" cx="110" cy="58" r="24"/>
   <circle fill="#F4A6B8" stroke="none" cx="110" cy="58" r="14"/>
   <ellipse fill="#9AA7B5" cx="70" cy="60" rx="34" ry="31"/>
-  <path fill="none" stroke-width="15" d="M70 76 C70 100 86 106 84 120"/>
-  <path fill="none" stroke="#9AA7B5" stroke-width="9" d="M70 76 C70 100 86 106 84 120"/>
-  <path fill="#FFFFFF" stroke-width="2" d="M54 80 Q44 86 40 94"/>
-  <path fill="#FFFFFF" stroke-width="2" d="M86 80 Q96 86 100 94"/>
+  <path fill="#FFFFFF" stroke-width="2.5" d="M52 82 C48 92 50 100 56 104 C60 98 62 92 62 86 Z"/>
+  <path fill="#FFFFFF" stroke-width="2.5" d="M88 82 C94 92 94 100 90 104 C84 98 80 92 78 86 Z"/>
+  <path fill="none" stroke-width="17" d="M70 72 C70 100 84 104 90 118"/>
+  <path fill="none" stroke="#9AA7B5" stroke-width="11" d="M70 72 C70 100 84 104 90 118"/>
   <circle fill="#243447" stroke="none" cx="56" cy="52" r="5"/>
   <circle fill="#243447" stroke="none" cx="84" cy="52" r="5"/>
   <circle fill="#FFFFFF" stroke="none" cx="57.5" cy="50.5" r="1.8"/>
   <circle fill="#FFFFFF" stroke="none" cx="85.5" cy="50.5" r="1.8"/>
-  <path fill="none" stroke-width="2" d="M56 92 Q70 100 84 92"/>
+  <circle fill="#FF9DB0" stroke="none" cx="46" cy="66" r="4.5"/>
+  <circle fill="#FF9DB0" stroke="none" cx="94" cy="66" r="4.5"/>
+  <path fill="none" stroke="#7F8C9B" stroke-width="2.5" d="M66 84 L74 82 M69 94 L77 90 M75 104 L83 99"/>
 </svg>

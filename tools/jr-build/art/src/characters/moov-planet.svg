@@ -1,13 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" stroke="#243447" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 140 140">
+  <path fill="none" stroke="#243447" stroke-width="13" d="M10 86 C0 66 126 34 130 56"/>
+  <path fill="none" stroke="#8A6FE0" stroke-width="7" d="M10 86 C0 66 126 34 130 56"/>
   <circle fill="#FF8A3D" cx="70" cy="70" r="38"/>
-  <circle fill="#FFB300" stroke="none" cx="56" cy="54" r="10"/>
-  <circle fill="#E5702B" stroke="none" cx="84" cy="80" r="12"/>
-  <circle fill="#E5702B" stroke="none" cx="52" cy="84" r="6"/>
-  <path fill="none" stroke="#7F6BD8" stroke-width="13" d="M16 88 C36 108 104 96 124 68"/>
-  <path fill="none" stroke="#5B48B0" stroke-width="4" d="M16 88 C36 108 104 96 124 68"/>
-  <circle fill="#FFD43B" cx="32" cy="30" r="4"/>
-  <circle fill="#FFD43B" cx="108" cy="28" r="3"/>
-  <circle fill="#FFD43B" cx="112" cy="106" r="4"/>
-  <circle fill="#FFD43B" cx="28" cy="108" r="3"/>
-  <circle fill="#FFD43B" cx="70" cy="16" r="2.5"/>
+  <circle fill="#FFB74D" stroke="none" cx="54" cy="52" r="9"/>
+  <circle fill="#E0702A" stroke="none" cx="88" cy="56" r="7"/>
+  <circle fill="#E0702A" stroke="none" cx="60" cy="92" r="5"/>
+  <circle fill="#E0702A" stroke="none" cx="94" cy="78" r="4"/>
+  <path fill="none" stroke="#243447" stroke-width="13" d="M10 86 C18 108 138 78 130 56"/>
+  <path fill="none" stroke="#8A6FE0" stroke-width="7" d="M10 86 C18 108 138 78 130 56"/>
+  <path fill="none" stroke="#8A6FE0" stroke-width="7" d="M10 86 C7.8 81.6 12.2 76.6 20.4 71.8"/>
+  <path fill="none" stroke="#8A6FE0" stroke-width="7" d="M130 56 C129.2 51.6 123.5 49.4 115.0 48.8"/>
+  <path fill="none" stroke="#C7B6FA" stroke-width="2" d="M22 92 C48 98 112 82 122 66"/>
+  <path fill="#FFD43B" stroke-width="2.5" d="M20 18 L22.8 25.2 L30 28 L22.8 30.8 L20 38 L17.2 30.8 L10 28 L17.2 25.2 Z"/>
+  <path fill="#FFD43B" stroke-width="2.5" d="M118 9 L120.5 15.5 L127 18 L120.5 20.5 L118 27 L115.5 20.5 L109 18 L115.5 15.5 Z"/>
+  <path fill="#FFD43B" stroke-width="2.5" d="M118 106 L120.8 113.2 L128 116 L120.8 118.8 L118 126 L115.2 118.8 L108 116 L115.2 113.2 Z"/>
+  <circle fill="#FFD43B" stroke-width="2" cx="70" cy="12" r="3.5"/>
+  <circle fill="#FFD43B" stroke-width="2" cx="24" cy="122" r="3.5"/>
 </svg>

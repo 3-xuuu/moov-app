@@ -298,9 +298,10 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
 
       <main
         data-lookup-scope
+        // Bài dự án: khung cuộn DỪNG trên thanh nút (margin). Dùng padding thì trình soạn cao hơn khung sẽ tràn qua phần đệm và đáy của nó (nút thêm nhân vật, phông nền) nằm dưới thanh, không cuộn tới được.
         className={
           project
-            ? `mx-auto flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pt-2 pb-[var(--action-bar,0px)] sm:px-4 ${showTheory ? 'xl:pr-[436px]' : ''}`
+            ? `mx-auto flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pt-2 mb-[var(--action-bar,0px)] sm:px-4 ${showTheory ? 'xl:pr-[436px]' : ''}`
             : `mx-auto w-full flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] lg:pt-8 ${hintColumn ? 'max-w-[920px] lg:max-w-[1180px]' : 'max-w-[920px]'}`
         }
       >

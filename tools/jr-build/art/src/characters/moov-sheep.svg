@@ -1,29 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" stroke="#243447" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" viewBox="0 0 150 150">
-<rect fill="#5B6472" x="50" y="112" width="12" height="30" rx="5"/>
-  <rect fill="#5B6472" x="70" y="116" width="12" height="26" rx="5"/>
-  <rect fill="#5B6472" x="94" y="114" width="12" height="28" rx="5"/>
-  <rect fill="#5B6472" x="110" y="110" width="12" height="30" rx="5"/>
-  <ellipse fill="#FFFFFF" cx="62" cy="68" rx="22" ry="22"/>
-  <ellipse fill="#FFFFFF" cx="86" cy="62" rx="24" ry="23"/>
-  <ellipse fill="#FFFFFF" cx="108" cy="74" rx="21" ry="21"/>
-  <ellipse fill="#FFFFFF" cx="46" cy="88" rx="21" ry="21"/>
-  <ellipse fill="#FFFFFF" cx="118" cy="96" rx="22" ry="20"/>
-  <ellipse fill="#FFFFFF" cx="70" cy="96" rx="26" ry="24"/>
-  <ellipse fill="#FFFFFF" cx="98" cy="102" rx="24" ry="22"/>
-  <ellipse fill="#F1F5F9" stroke="none" cx="84" cy="94" rx="24" ry="20"/>
-  <polygon fill="#4B5563" points="52,42 38,28 46,54"/>
-  <polygon fill="#4B5563" points="96,38 112,26 106,54"/>
-  <ellipse fill="#4B5563" cx="74" cy="58" rx="28" ry="24"/>
-  <ellipse fill="#FFFFFF" stroke="none" cx="58" cy="40" rx="11" ry="9"/>
-  <ellipse fill="#FFFFFF" stroke="none" cx="74" cy="34" rx="12" ry="10"/>
-  <ellipse fill="#FFFFFF" stroke="none" cx="90" cy="40" rx="11" ry="9"/>
-  <ellipse fill="#F3D2A8" stroke="none" cx="74" cy="68" rx="15" ry="11"/>
-  <circle fill="#FFFFFF" stroke="none" cx="64" cy="56" r="4"/>
-  <circle fill="#FFFFFF" stroke="none" cx="84" cy="56" r="4"/>
-  <circle fill="#243447" stroke="none" cx="65" cy="56" r="2.3"/>
-  <circle fill="#243447" stroke="none" cx="85" cy="56" r="2.3"/>
-  <path fill="#FFB3C7" stroke-width="2" d="M70 64 L78 64 L74 69 Z"/>
-  <path fill="none" stroke-width="2" d="M74 69 Q70 75 65 71 M74 69 Q78 75 83 71"/>
-  <circle fill="#FF9DB0" stroke="none" cx="51" cy="64" r="4"/>
-  <circle fill="#FF9DB0" stroke="none" cx="97" cy="64" r="4"/>
+  <path fill="#5B6472" d="M42 110 L54 110 L54 142 L42 142 Z"/>
+  <path fill="#4B5563" d="M60 110 L72 110 L72 142 L60 142 Z"/>
+  <path fill="#4B5563" d="M86 110 L98 110 L98 142 L86 142 Z"/>
+  <path fill="#5B6472" d="M104 110 L116 110 L116 142 L104 142 Z"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="40" cy="92" rx="18" ry="17"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="56" cy="74" rx="20" ry="18"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="84" cy="70" rx="20" ry="18"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="106" cy="86" rx="19" ry="18"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="104" cy="104" rx="19" ry="17"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="76" cy="112" rx="22" ry="16"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="50" cy="108" rx="20" ry="16"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="76" cy="92" rx="34" ry="24"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="40" cy="92" rx="18" ry="17"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="56" cy="74" rx="20" ry="18"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="84" cy="70" rx="20" ry="18"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="106" cy="86" rx="19" ry="18"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="104" cy="104" rx="19" ry="17"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="76" cy="112" rx="22" ry="16"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="50" cy="108" rx="20" ry="16"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="76" cy="92" rx="34" ry="24"/>
+  <path fill="none" stroke="#CBD5E1" stroke-width="3" d="M46 92 Q52 98 58 92 M70 100 Q76 106 82 100 M58 112 Q64 118 70 112"/>
+  <path fill="#4B5563" d="M84 46 C68 40 60 48 60 56 C68 62 80 60 88 56 Z"/>
+  <path fill="#4B5563" d="M128 46 C142 40 148 48 148 56 C142 62 132 60 124 56 Z"/>
+  <ellipse fill="#4B5563" cx="106" cy="58" rx="24" ry="27"/>
+  <ellipse fill="#F3D2A8" stroke="none" cx="106" cy="70" rx="14" ry="11"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="92" cy="32" rx="10" ry="9"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="106" cy="27" rx="12" ry="10"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="120" cy="32" rx="10" ry="9"/>
+  <ellipse fill="#FFFFFF" stroke-width="6" cx="106" cy="35" rx="14" ry="8"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="92" cy="32" rx="10" ry="9"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="106" cy="27" rx="12" ry="10"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="120" cy="32" rx="10" ry="9"/>
+  <ellipse fill="#FFFFFF" stroke="none" cx="106" cy="35" rx="14" ry="8"/>
+  <circle fill="#FFFFFF" stroke="none" cx="96" cy="54" r="5.5"/>
+  <circle fill="#243447" stroke="none" cx="97" cy="55" r="3.2"/>
+  <circle fill="#FFFFFF" stroke="none" cx="116" cy="54" r="5.5"/>
+  <circle fill="#243447" stroke="none" cx="117" cy="55" r="3.2"/>
+  <path fill="#FF9DB0" stroke-width="2" d="M102 65 L110 65 L106 70 Z"/>
+  <path fill="none" stroke="#243447" stroke-width="2" d="M106 70 Q102 76 97 72 M106 70 Q110 76 115 72"/>
+  <circle fill="#FF9DB0" stroke="none" cx="88" cy="65" r="4"/>
+  <circle fill="#FF9DB0" stroke="none" cx="124" cy="65" r="4"/>
 </svg>

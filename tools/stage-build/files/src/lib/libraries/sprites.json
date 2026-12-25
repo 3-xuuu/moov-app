@@ -109,10 +109,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "dffe78fce216a4723dbfdb4611a62bbb",
+        "assetId": "112fd8c064c22cc7a08a87057df15df2",
         "name": "Rabbit",
         "bitmapResolution": 1,
-        "md5ext": "dffe78fce216a4723dbfdb4611a62bbb.svg",
+        "md5ext": "112fd8c064c22cc7a08a87057df15df2.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 75
@@ -359,10 +359,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "ff0bac6c1591a68aa237d41c9b15966b",
+        "assetId": "45e736a6dc645fd16e7907e2f0288728",
         "name": "Bear",
         "bitmapResolution": 1,
-        "md5ext": "ff0bac6c1591a68aa237d41c9b15966b.svg",
+        "md5ext": "45e736a6dc645fd16e7907e2f0288728.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -657,10 +657,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "0ad290743fd86c9d7774a88415d618aa",
+        "assetId": "180e558bc56661d563b572eb24ab633e",
         "name": "Ball",
         "bitmapResolution": 1,
-        "md5ext": "0ad290743fd86c9d7774a88415d618aa.svg",
+        "md5ext": "180e558bc56661d563b572eb24ab633e.svg",
         "dataFormat": "svg",
         "rotationCenterX": 55,
         "rotationCenterY": 55
@@ -755,10 +755,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "b71afba227d7e85c459aabea31f90209",
+        "assetId": "56f7057075300e12aa4f3a08bd9493bd",
         "name": "Tree",
         "bitmapResolution": 1,
-        "md5ext": "b71afba227d7e85c459aabea31f90209.svg",
+        "md5ext": "56f7057075300e12aa4f3a08bd9493bd.svg",
         "dataFormat": "svg",
         "rotationCenterX": 55,
         "rotationCenterY": 75
@@ -855,10 +855,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "103f1544920e3f672c4862ea4f9fee71",
+        "assetId": "9963a50679c5a5d75cf499eb3fc01ef0",
         "name": "Elephant",
         "bitmapResolution": 1,
-        "md5ext": "103f1544920e3f672c4862ea4f9fee71.svg",
+        "md5ext": "9963a50679c5a5d75cf499eb3fc01ef0.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -955,10 +955,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "534824c756d6029552910fd1096533aa",
+        "assetId": "bb9722fc0342430813f4ab9c706b5ad2",
         "name": "Owl",
         "bitmapResolution": 1,
-        "md5ext": "534824c756d6029552910fd1096533aa.svg",
+        "md5ext": "bb9722fc0342430813f4ab9c706b5ad2.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -1055,10 +1055,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "db71e13a252b8baec9f26283aa11dca2",
+        "assetId": "c31377dbbea5418f835efa7a8b8b7cfd",
         "name": "Bee",
         "bitmapResolution": 1,
-        "md5ext": "db71e13a252b8baec9f26283aa11dca2.svg",
+        "md5ext": "c31377dbbea5418f835efa7a8b8b7cfd.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -1105,10 +1105,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "2a2bc05d1be08420535dfb7eef2ed23e",
+        "assetId": "d395543f83f231099c657415c7e26374",
         "name": "Turtle",
         "bitmapResolution": 1,
-        "md5ext": "2a2bc05d1be08420535dfb7eef2ed23e.svg",
+        "md5ext": "d395543f83f231099c657415c7e26374.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -1155,10 +1155,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "1fc1752fdf4a95d861a620187d5dba54",
+        "assetId": "624e42a111c09ccabcad3ac0997c68a1",
         "name": "Dolphin",
         "bitmapResolution": 1,
-        "md5ext": "1fc1752fdf4a95d861a620187d5dba54.svg",
+        "md5ext": "624e42a111c09ccabcad3ac0997c68a1.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -1205,10 +1205,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "4d087e6c58b2f705f491a299e4fd1898",
+        "assetId": "e5880cacbcd3a0713e6fb38044e5ed3e",
         "name": "Dinosaur",
         "bitmapResolution": 1,
-        "md5ext": "4d087e6c58b2f705f491a299e4fd1898.svg",
+        "md5ext": "e5880cacbcd3a0713e6fb38044e5ed3e.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -1256,10 +1256,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "cad1c0ea2285209d125bb28e1952207f",
+        "assetId": "35d775b51d938ffdec7c546d48a845f9",
         "name": "Unicorn",
         "bitmapResolution": 1,
-        "md5ext": "cad1c0ea2285209d125bb28e1952207f.svg",
+        "md5ext": "35d775b51d938ffdec7c546d48a845f9.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -1308,10 +1308,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "ab97daed852c68a276e32be60f131ef8",
+        "assetId": "cd2fa10336ad4928c5a71ffcd965e79e",
         "name": "Princess",
         "bitmapResolution": 1,
-        "md5ext": "ab97daed852c68a276e32be60f131ef8.svg",
+        "md5ext": "cd2fa10336ad4928c5a71ffcd965e79e.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -1360,10 +1360,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "27c8adeb946ce01581c1baf9490cceab",
+        "assetId": "7ec34e267f33fe5bdd7110a664de87c2",
         "name": "Knight",
         "bitmapResolution": 1,
-        "md5ext": "27c8adeb946ce01581c1baf9490cceab.svg",
+        "md5ext": "7ec34e267f33fe5bdd7110a664de87c2.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -1412,10 +1412,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "2145fba05cb8f89d7eaec8e091e3d104",
+        "assetId": "da5c2886377433e66c56b687dbec3192",
         "name": "Wizard",
         "bitmapResolution": 1,
-        "md5ext": "2145fba05cb8f89d7eaec8e091e3d104.svg",
+        "md5ext": "da5c2886377433e66c56b687dbec3192.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -1511,10 +1511,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "ba6ca1022f57e01cde044a86ea07c086",
+        "assetId": "946fdc0dca1f78e4505511caed062e73",
         "name": "Planet",
         "bitmapResolution": 1,
-        "md5ext": "ba6ca1022f57e01cde044a86ea07c086.svg",
+        "md5ext": "946fdc0dca1f78e4505511caed062e73.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 70
@@ -1610,10 +1610,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "3e177e0aefbe65a8f26d711249f3e346",
+        "assetId": "a9bfc19c6350df32d68541ceb7ad6e4a",
         "name": "Horse",
         "bitmapResolution": 1,
-        "md5ext": "3e177e0aefbe65a8f26d711249f3e346.svg",
+        "md5ext": "a9bfc19c6350df32d68541ceb7ad6e4a.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 75
@@ -1660,10 +1660,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "1caca55ee6e632a177767d3cd8cfc910",
+        "assetId": "df9ac3124d8a9c12086908d5699eef53",
         "name": "Cow",
         "bitmapResolution": 1,
-        "md5ext": "1caca55ee6e632a177767d3cd8cfc910.svg",
+        "md5ext": "df9ac3124d8a9c12086908d5699eef53.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 75
@@ -1710,10 +1710,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "2d0363cd0895c1bb76686d114cacbd10",
+        "assetId": "f433925dcc79bd10d47fa7d373af6330",
         "name": "Sheep",
         "bitmapResolution": 1,
-        "md5ext": "2d0363cd0895c1bb76686d114cacbd10.svg",
+        "md5ext": "f433925dcc79bd10d47fa7d373af6330.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 75
@@ -1760,10 +1760,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "8a9ee76f4d2ad3f2acfae7d44bbf85ba",
+        "assetId": "6acf1ad40de1e6055b390a2264725b35",
         "name": "Monkey",
         "bitmapResolution": 1,
-        "md5ext": "8a9ee76f4d2ad3f2acfae7d44bbf85ba.svg",
+        "md5ext": "6acf1ad40de1e6055b390a2264725b35.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 75
@@ -1810,10 +1810,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "f061d9c63c436309bc89c1fde759b743",
+        "assetId": "1ba3c1ed80e8ea473030acd62e5e0c2b",
         "name": "Tiger",
         "bitmapResolution": 1,
-        "md5ext": "f061d9c63c436309bc89c1fde759b743.svg",
+        "md5ext": "1ba3c1ed80e8ea473030acd62e5e0c2b.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 75
@@ -1910,10 +1910,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "057fc1ca79a7be1b378956a891cec337",
+        "assetId": "3e85ff998760fb7570f57972c92ca9a7",
         "name": "Fox",
         "bitmapResolution": 1,
-        "md5ext": "057fc1ca79a7be1b378956a891cec337.svg",
+        "md5ext": "3e85ff998760fb7570f57972c92ca9a7.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 70
@@ -1960,10 +1960,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "ed5d72946ac6e4448651cb067cbc7bbd",
+        "assetId": "93483e197188256d345d57793fe2ac07",
         "name": "Deer",
         "bitmapResolution": 1,
-        "md5ext": "ed5d72946ac6e4448651cb067cbc7bbd.svg",
+        "md5ext": "93483e197188256d345d57793fe2ac07.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 75
@@ -2010,10 +2010,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "ab6812a134438bbd1e73a1b7924079ba",
+        "assetId": "1d42857f1d7f3ac0b736340e5738a9f2",
         "name": "Squirrel",
         "bitmapResolution": 1,
-        "md5ext": "ab6812a134438bbd1e73a1b7924079ba.svg",
+        "md5ext": "1d42857f1d7f3ac0b736340e5738a9f2.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 75
@@ -2060,10 +2060,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "a47abe61865727917d5270f42fc9513e",
+        "assetId": "a9c685d9f20e7185244757d2f6aad34c",
         "name": "Hedgehog",
         "bitmapResolution": 1,
-        "md5ext": "a47abe61865727917d5270f42fc9513e.svg",
+        "md5ext": "a9c685d9f20e7185244757d2f6aad34c.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 65
@@ -2110,10 +2110,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "bb52a7b24886d75ed3d127dbe5d02daf",
+        "assetId": "3c564f456b0627051f85209de984826b",
         "name": "Bat",
         "bitmapResolution": 1,
-        "md5ext": "bb52a7b24886d75ed3d127dbe5d02daf.svg",
+        "md5ext": "3c564f456b0627051f85209de984826b.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 60
@@ -2160,10 +2160,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "e060a7a799cb696f68b1805c9b5628cf",
+        "assetId": "9546692873ba072b608906ba55ed9a21",
         "name": "Shark",
         "bitmapResolution": 1,
-        "md5ext": "e060a7a799cb696f68b1805c9b5628cf.svg",
+        "md5ext": "9546692873ba072b608906ba55ed9a21.svg",
         "dataFormat": "svg",
         "rotationCenterX": 85,
         "rotationCenterY": 55
@@ -2210,10 +2210,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "575e4a3293ddc9212f8bd9d0dca2b7bd",
+        "assetId": "ce7a3c9d66e02d29543e4f42ab3e96d7",
         "name": "Octopus",
         "bitmapResolution": 1,
-        "md5ext": "575e4a3293ddc9212f8bd9d0dca2b7bd.svg",
+        "md5ext": "ce7a3c9d66e02d29543e4f42ab3e96d7.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 75
@@ -2260,10 +2260,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "532ad2d5d02473955b2d10302d5acebd",
+        "assetId": "ccfeecaa27458cda6dc2b701bfbc84f4",
         "name": "Crab",
         "bitmapResolution": 1,
-        "md5ext": "532ad2d5d02473955b2d10302d5acebd.svg",
+        "md5ext": "ccfeecaa27458cda6dc2b701bfbc84f4.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 65
@@ -2310,10 +2310,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "ff23f394d458c34ee9be13b9283360eb",
+        "assetId": "13b93ea76038c270724a188045ca1696",
         "name": "Seahorse",
         "bitmapResolution": 1,
-        "md5ext": "ff23f394d458c34ee9be13b9283360eb.svg",
+        "md5ext": "13b93ea76038c270724a188045ca1696.svg",
         "dataFormat": "svg",
         "rotationCenterX": 65,
         "rotationCenterY": 80
@@ -2360,10 +2360,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "ad330dc997e5d53764aff0949e5b4771",
+        "assetId": "ae5e421e18398b7b0d7e69589f4f1d2e",
         "name": "Crocodile",
         "bitmapResolution": 1,
-        "md5ext": "ad330dc997e5d53764aff0949e5b4771.svg",
+        "md5ext": "ae5e421e18398b7b0d7e69589f4f1d2e.svg",
         "dataFormat": "svg",
         "rotationCenterX": 85,
         "rotationCenterY": 55
@@ -2410,10 +2410,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "d42c93c6dbd06065ad567f583bd8b1ce",
+        "assetId": "d03a6bce5a03729e5f81978e145e3d76",
         "name": "Snake",
         "bitmapResolution": 1,
-        "md5ext": "d42c93c6dbd06065ad567f583bd8b1ce.svg",
+        "md5ext": "d03a6bce5a03729e5f81978e145e3d76.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 70
@@ -2460,10 +2460,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "d9988336d6c4398e479c2c0ff9ba5d87",
+        "assetId": "c20751e73097f4c52bbf91f10e3c9645",
         "name": "Snail",
         "bitmapResolution": 1,
-        "md5ext": "d9988336d6c4398e479c2c0ff9ba5d87.svg",
+        "md5ext": "c20751e73097f4c52bbf91f10e3c9645.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 65
@@ -2510,10 +2510,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "da54fef850512c3cccb15b2d4967593c",
+        "assetId": "3cc4f89d36a88c0ce6b9e1d874819a9c",
         "name": "Ladybug",
         "bitmapResolution": 1,
-        "md5ext": "da54fef850512c3cccb15b2d4967593c.svg",
+        "md5ext": "3cc4f89d36a88c0ce6b9e1d874819a9c.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 65
@@ -2560,10 +2560,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "b36d1625198023c3e75ea1ab6a1d5ae8",
+        "assetId": "00abb460f877331d5bb49c63f803fe07",
         "name": "Spider",
         "bitmapResolution": 1,
-        "md5ext": "b36d1625198023c3e75ea1ab6a1d5ae8.svg",
+        "md5ext": "00abb460f877331d5bb49c63f803fe07.svg",
         "dataFormat": "svg",
         "rotationCenterX": 70,
         "rotationCenterY": 65
@@ -2610,10 +2610,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "b78843012e5fd2134edf1611256018e6",
+        "assetId": "dd7722832c32d765a52b6fbb47fbf830",
         "name": "Dragon",
         "bitmapResolution": 1,
-        "md5ext": "b78843012e5fd2134edf1611256018e6.svg",
+        "md5ext": "dd7722832c32d765a52b6fbb47fbf830.svg",
         "dataFormat": "svg",
         "rotationCenterX": 80,
         "rotationCenterY": 75
@@ -2661,10 +2661,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "e96877a0ac38acd02ea32cf58ef364ec",
+        "assetId": "5b8d96608471b4d8db44ee3fbd1e2760",
         "name": "Fairy",
         "bitmapResolution": 1,
-        "md5ext": "e96877a0ac38acd02ea32cf58ef364ec.svg",
+        "md5ext": "5b8d96608471b4d8db44ee3fbd1e2760.svg",
         "dataFormat": "svg",
         "rotationCenterX": 65,
         "rotationCenterY": 80
@@ -2712,10 +2712,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "55132defc57cdfb0f609d366e74567fd",
+        "assetId": "dd6355efe88a560d1ed7026c66ad7d5f",
         "name": "Pirate",
         "bitmapResolution": 1,
-        "md5ext": "55132defc57cdfb0f609d366e74567fd.svg",
+        "md5ext": "dd6355efe88a560d1ed7026c66ad7d5f.svg",
         "dataFormat": "svg",
         "rotationCenterX": 55,
         "rotationCenterY": 80
@@ -2762,10 +2762,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "09d6205eed3fcc7a19ecc30cd202112e",
+        "assetId": "fed5ec01dd1f4ee1654f78b117f35df9",
         "name": "Astronaut",
         "bitmapResolution": 1,
-        "md5ext": "09d6205eed3fcc7a19ecc30cd202112e.svg",
+        "md5ext": "fed5ec01dd1f4ee1654f78b117f35df9.svg",
         "dataFormat": "svg",
         "rotationCenterX": 60,
         "rotationCenterY": 80
@@ -2812,10 +2812,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "db379832d8864b031506e9b212fd6905",
+        "assetId": "008ab008692c0d982baa01e61b92d5b3",
         "name": "Chef",
         "bitmapResolution": 1,
-        "md5ext": "db379832d8864b031506e9b212fd6905.svg",
+        "md5ext": "008ab008692c0d982baa01e61b92d5b3.svg",
         "dataFormat": "svg",
         "rotationCenterX": 55,
         "rotationCenterY": 80
@@ -2862,10 +2862,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "d79d03bc70dfd70879d8c57583a0c088",
+        "assetId": "84b6197d4b074225cdf1f7df66dd4752",
         "name": "Doctor",
         "bitmapResolution": 1,
-        "md5ext": "d79d03bc70dfd70879d8c57583a0c088.svg",
+        "md5ext": "84b6197d4b074225cdf1f7df66dd4752.svg",
         "dataFormat": "svg",
         "rotationCenterX": 55,
         "rotationCenterY": 80
@@ -2912,10 +2912,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "d693053c31e41a327890200e995eb81d",
+        "assetId": "a0c8bb5fdb6671722bd1b51526b60b23",
         "name": "Explorer",
         "bitmapResolution": 1,
-        "md5ext": "d693053c31e41a327890200e995eb81d.svg",
+        "md5ext": "a0c8bb5fdb6671722bd1b51526b60b23.svg",
         "dataFormat": "svg",
         "rotationCenterX": 60,
         "rotationCenterY": 80
@@ -2962,10 +2962,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "86b0b21427c1a547bd05f44d61936bb6",
+        "assetId": "73faa02c48e12405faa640ffc2afcae9",
         "name": "Artist",
         "bitmapResolution": 1,
-        "md5ext": "86b0b21427c1a547bd05f44d61936bb6.svg",
+        "md5ext": "73faa02c48e12405faa640ffc2afcae9.svg",
         "dataFormat": "svg",
         "rotationCenterX": 55,
         "rotationCenterY": 80
@@ -3011,10 +3011,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "010dfaef20376635dd3c0d6adba732ed",
+        "assetId": "836930d0006164a0f40e69c2538a8c4a",
         "name": "Train",
         "bitmapResolution": 1,
-        "md5ext": "010dfaef20376635dd3c0d6adba732ed.svg",
+        "md5ext": "836930d0006164a0f40e69c2538a8c4a.svg",
         "dataFormat": "svg",
         "rotationCenterX": 85,
         "rotationCenterY": 55
@@ -3060,10 +3060,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "5cb21d1ad329199f23d92d7042530980",
+        "assetId": "3a75fa41ebf6464a535f043a1b8dc8dc",
         "name": "Boat",
         "bitmapResolution": 1,
-        "md5ext": "5cb21d1ad329199f23d92d7042530980.svg",
+        "md5ext": "3a75fa41ebf6464a535f043a1b8dc8dc.svg",
         "dataFormat": "svg",
         "rotationCenterX": 75,
         "rotationCenterY": 70
@@ -3109,10 +3109,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "745b6dacaaa70cf3b73f8b146237983c",
+        "assetId": "d34cf366c3649a1ae6071ba5cbd03f5d",
         "name": "Airplane",
         "bitmapResolution": 1,
-        "md5ext": "745b6dacaaa70cf3b73f8b146237983c.svg",
+        "md5ext": "d34cf366c3649a1ae6071ba5cbd03f5d.svg",
         "dataFormat": "svg",
         "rotationCenterX": 85,
         "rotationCenterY": 55
@@ -3159,10 +3159,10 @@
     "variables": {},
     "costumes": [
       {
-        "assetId": "6d430db253aba36a76203a0fa2e51fd9",
+        "assetId": "a68cb49be21b137d763e01c5c581f212",
         "name": "Bicycle",
         "bitmapResolution": 1,
-        "md5ext": "6d430db253aba36a76203a0fa2e51fd9.svg",
+        "md5ext": "a68cb49be21b137d763e01c5c581f212.svg",
         "dataFormat": "svg",
         "rotationCenterX": 80,
         "rotationCenterY": 55

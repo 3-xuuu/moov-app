@@ -1,7 +1,7 @@
 {
-  "version": "ff15b0f-5f8d5788",
-  "sha256": "0f94b0861488d93add6a6452d5e5a5f95c1934042e4c47f3a1d77f2cce9f2077",
-  "url": "https://storage.googleapis.com/moov-app-public/jr/jr-ff15b0f-5f8d5788.tar.gz",
+  "version": "ff15b0f-d28747f8",
+  "sha256": "4f56775514e37bab75f40832697b57d76638f43fcbcd131c5fa04022306241a0",
+  "url": "https://storage.googleapis.com/moov-app-public/jr/jr-ff15b0f-d28747f8.tar.gz",
   "upstream": {
     "url": "https://github.com/scratchfoundation/scratchjr",
     "commit": "ff15b0f5f0eb404c87a7554e43e18992f50bd32d"

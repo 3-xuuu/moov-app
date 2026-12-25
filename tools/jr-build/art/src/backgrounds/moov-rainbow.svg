@@ -1,16 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" stroke="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" stroke="none" stroke-linejoin="round" stroke-linecap="round">
   <rect fill="#BFE6FF" x="0" y="0" width="480" height="360"/>
-  <path fill="#FF6B6B" d="M60 270 C60 130 420 130 420 270 L380 270 C380 178 100 178 100 270 Z"/>
-  <path fill="#FFA94D" d="M100 270 C100 180 380 180 380 270 L344 270 C344 204 136 204 136 270 Z"/>
-  <path fill="#FFE066" d="M136 270 C136 206 344 206 344 270 L308 270 C308 232 172 232 172 270 Z"/>
-  <path fill="#7ED957" d="M172 270 C172 234 308 234 308 270 L272 270 C272 258 208 258 208 270 Z"/>
-  <path fill="#6EC6FF" d="M208 270 C208 260 272 260 272 270 Z"/>
-  <path fill="#FFFFFF" d="M12 270 C12 246 44 240 58 256 C70 234 108 236 114 260 C132 256 144 272 132 286 L24 286 C8 286 4 276 12 270 Z"/>
-  <path fill="#FFFFFF" d="M348 286 C336 266 352 246 378 250 C384 220 426 214 440 240 C462 232 480 252 468 276 C480 286 470 302 452 302 L360 302 C344 302 338 294 348 286 Z"/>
-  <path fill="#7ED957" d="M0 292 Q120 270 240 294 Q360 318 480 286 L480 360 L0 360 Z"/>
-  <path fill="#5DB05A" d="M0 328 Q160 308 320 332 Q400 344 480 324 L480 360 L0 360 Z"/>
-  <circle fill="#FF8FB1" stroke="none" cx="140" cy="328" r="7"/>
-  <circle fill="#FFD43B" stroke="none" cx="160" cy="340" r="6"/>
-  <circle fill="#FF8FB1" stroke="none" cx="360" cy="334" r="7"/>
-  <circle fill="#FFD43B" stroke="none" cx="390" cy="344" r="6"/>
+  <circle fill="#FFE99A" cx="422" cy="54" r="37"/>
+  <circle fill="#FFD43B" cx="422" cy="54" r="28"/>
+  <path fill="#FFFFFF" d="M36 61 Q 36 48.4 50 49.8 Q 55.6 37.2 69.6 41.4 Q 83.6 38.6 86.4 51.2 Q 100.4 49.8 100.4 61 Q 100.4 66.6 93.4 66.6 L 43 66.6 Q 36 66.6 36 61 Z"/>
+  <path fill="none" stroke="#4B5563" stroke-width="2.5" d="M321 70 Q326 63 330 70 Q334 63 339 70 M343 60 Q348 53 352 60 Q356 53 361 60"/>
+  <path fill="none" stroke="#F25A54" stroke-width="18" d="M62 262 C62 25 418 25 418 262"/>
+  <path fill="none" stroke="#FF9F2E" stroke-width="18" d="M79 262 C79 47 401 47 401 262"/>
+  <path fill="none" stroke="#FFD43B" stroke-width="18" d="M96 262 C96 70 384 70 384 262"/>
+  <path fill="none" stroke="#5DBB63" stroke-width="18" d="M113 262 C113 93 367 93 367 262"/>
+  <path fill="none" stroke="#4E8EF7" stroke-width="18" d="M130 262 C130 115 350 115 350 262"/>
+  <path fill="none" stroke="#9A6CE0" stroke-width="18" d="M147 262 C147 138 333 138 333 262"/>
+  <path fill="#A5DB9C" d="M0 262 Q120 224 240 252 Q360 224 480 256 L480 360 L0 360 Z"/>
+  <path fill="#FFFFFF" d="M26 246.5 Q 26 222.2 53 224.9 Q 63.8 200.6 90.8 208.7 Q 117.8 203.3 123.2 227.6 Q 150.2 224.9 150.2 246.5 Q 150.2 257.3 136.7 257.3 L 39.5 257.3 Q 26 257.3 26 246.5 Z"/>
+  <path fill="#FFFFFF" d="M318 248 Q 318 222.8 346 225.6 Q 357.2 200.4 385.2 208.8 Q 413.2 203.2 418.8 228.4 Q 446.8 225.6 446.8 248 Q 446.8 259.2 432.8 259.2 L 332 259.2 Q 318 259.2 318 248 Z"/>
+  <path fill="#7CC776" d="M0 288 Q120 262 240 284 Q360 262 480 282 L480 360 L0 360 Z"/>
+  <path fill="#5DB05A" d="M0 326 Q120 306 240 324 Q360 306 480 322 L480 360 L0 360 Z"/>
+  <path fill="none" stroke="#2F8F4E" stroke-width="3.3" d="M58 336 L58 307.4"/>
+  <path fill="#4CAF50" d="M58 329.4 Q71.2 316.2 74.5 329.4 Q66.8 336 58 329.4 Z"/>
+  <circle fill="#FF8FB1" cx="58" cy="295.3" r="6.05"/>
+  <circle fill="#FF8FB1" cx="65.3" cy="300.6" r="6.05"/>
+  <circle fill="#FF8FB1" cx="62.5" cy="309.2" r="6.05"/>
+  <circle fill="#FF8FB1" cx="53.5" cy="309.2" r="6.05"/>
+  <circle fill="#FF8FB1" cx="50.7" cy="300.6" r="6.05"/>
+  <circle fill="#FFD43B" cx="58" cy="303" r="4.95"/>
+  <path fill="none" stroke="#2F8F4E" stroke-width="2.7" d="M112 346 L112 322.6"/>
+  <path fill="#4CAF50" d="M112 340.6 Q122.8 329.8 125.5 340.6 Q119.2 346 112 340.6 Z"/>
+  <circle fill="#FFC933" cx="112" cy="312.7" r="4.95"/>
+  <circle fill="#FFC933" cx="118" cy="317.1" r="4.95"/>
+  <circle fill="#FFC933" cx="115.7" cy="324.1" r="4.95"/>
+  <circle fill="#FFC933" cx="108.3" cy="324.1" r="4.95"/>
+  <circle fill="#FFC933" cx="106" cy="317.1" r="4.95"/>
+  <circle fill="#FFD43B" cx="112" cy="319" r="4.05"/>
+  <path fill="none" stroke="#2F8F4E" stroke-width="3.3" d="M372 340 L372 311.4"/>
+  <path fill="#4CAF50" d="M372 333.4 Q385.2 320.2 388.5 333.4 Q380.8 340 372 333.4 Z"/>
+  <circle fill="#B07CF0" cx="372" cy="299.3" r="6.05"/>
+  <circle fill="#B07CF0" cx="379.3" cy="304.6" r="6.05"/>
+  <circle fill="#B07CF0" cx="376.5" cy="313.2" r="6.05"/>
+  <circle fill="#B07CF0" cx="367.5" cy="313.2" r="6.05"/>
+  <circle fill="#B07CF0" cx="364.7" cy="304.6" r="6.05"/>
+  <circle fill="#FFD43B" cx="372" cy="307" r="4.95"/>
+  <path fill="none" stroke="#2F8F4E" stroke-width="2.7" d="M430 346 L430 322.6"/>
+  <path fill="#4CAF50" d="M430 340.6 Q440.8 329.8 443.5 340.6 Q437.2 346 430 340.6 Z"/>
+  <circle fill="#FF8FB1" cx="430" cy="312.7" r="4.95"/>
+  <circle fill="#FF8FB1" cx="436" cy="317.1" r="4.95"/>
+  <circle fill="#FF8FB1" cx="433.7" cy="324.1" r="4.95"/>
+  <circle fill="#FF8FB1" cx="426.3" cy="324.1" r="4.95"/>
+  <circle fill="#FF8FB1" cx="424" cy="317.1" r="4.95"/>
+  <circle fill="#FFD43B" cx="430" cy="319" r="4.05"/>
+  <path fill="none" stroke="#3D9450" stroke-width="3" d="M168 342 L162 330 M171 342 L171 327 M174 342 L180 331"/>
+  <path fill="none" stroke="#3D9450" stroke-width="3" d="M300 346 L294 334 M303 346 L303 331 M306 346 L312 335"/>
 </svg>

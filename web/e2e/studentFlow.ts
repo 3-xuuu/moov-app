@@ -217,11 +217,15 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
   return { center, student, home, email, courseId: course.id as string, examLessonId };
 }
 
-/** Làm đúng hết các câu của bài đầu (khoá của `studentWithCourse`) tới màn hoàn thành. */
-export async function finishLesson(student: Page, home: string, questions = 5) {
-  // Lần đầu vào bản đồ có hộp truyện mở đầu che nút: bỏ qua nó nếu hiện.
+/** Lần đầu vào bản đồ có hộp truyện mở đầu che nút: bỏ qua nó mỗi khi hiện. */
+export async function skipIntro(student: Page) {
   const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
   await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
+}
+
+/** Làm đúng hết các câu của bài đầu (khoá của `studentWithCourse`) tới màn hoàn thành. */
+export async function finishLesson(student: Page, home: string, questions = 5) {
+  await skipIntro(student);
   await student.goto(`${home}/map`);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   for (let i = 1; i <= questions; i++) {

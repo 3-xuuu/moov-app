@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
 import { jrProject } from './jr';
 import { showBrief } from './helpers';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 /**
  * Sân khấu Bé trên máy tính bảng (gốc lỗi 15/12: iPad mini dọc 744 px bị coi là điện thoại, trình soạn ẩn, em chưa lưu thì
@@ -34,6 +34,7 @@ async function setup(page: Page, browser: Parameters<typeof studentWithCourse>[1
 }
 
 async function openJr(student: Page, home: string) {
+  await skipIntro(student);
   await student.goto(`${home}/map`);
   await student.getByRole('link', { name: /Bắt đầu học|Học tiếp/ }).first().click();
   await showBrief(student, 'Em cần làm được');

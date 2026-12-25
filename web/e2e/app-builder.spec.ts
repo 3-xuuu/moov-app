@@ -1,12 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
 import { showBrief } from './helpers';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
 
 async function openApp(student: Page, home: string) {
+  await skipIntro(student);
   await student.goto(`${home}/map`);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByRole('tab', { name: 'Thiết kế' })).toBeVisible({ timeout: 30_000 });

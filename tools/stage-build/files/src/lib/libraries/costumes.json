@@ -1,0 +1,834 @@
+[
+  {
+    "name": "Cat",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "ed426a9d4ac5b08fa93f94d18f8500e3",
+    "bitmapResolution": 1,
+    "md5ext": "ed426a9d4ac5b08fa93f94d18f8500e3.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Dog",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "822a05da9f0d1df8f462f2aa99a1dbdb",
+    "bitmapResolution": 1,
+    "md5ext": "822a05da9f0d1df8f462f2aa99a1dbdb.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Rabbit",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "112fd8c064c22cc7a08a87057df15df2",
+    "bitmapResolution": 1,
+    "md5ext": "112fd8c064c22cc7a08a87057df15df2.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Frog",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "6880158172b5abe0661891396e03df01",
+    "bitmapResolution": 1,
+    "md5ext": "6880158172b5abe0661891396e03df01.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 60
+  },
+  {
+    "name": "Fish",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "05dae7428aa075965dd5d702996b5912",
+    "bitmapResolution": 1,
+    "md5ext": "05dae7428aa075965dd5d702996b5912.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 50
+  },
+  {
+    "name": "Duck",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "9f16a02db286fb5357c1c20f300dbe59",
+    "bitmapResolution": 1,
+    "md5ext": "9f16a02db286fb5357c1c20f300dbe59.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Pig",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "76f614bea88f5c31d27f76f33c6ce35e",
+    "bitmapResolution": 1,
+    "md5ext": "76f614bea88f5c31d27f76f33c6ce35e.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Bear",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "45e736a6dc645fd16e7907e2f0288728",
+    "bitmapResolution": 1,
+    "md5ext": "45e736a6dc645fd16e7907e2f0288728.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Girl",
+    "tags": [
+      "people",
+      "moov"
+    ],
+    "assetId": "fd00133581a0cf8600d76c95ed08e723",
+    "bitmapResolution": 1,
+    "md5ext": "fd00133581a0cf8600d76c95ed08e723.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 50,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Boy",
+    "tags": [
+      "people",
+      "moov"
+    ],
+    "assetId": "e9ac11aea60a6ad17ffc5502971841e8",
+    "bitmapResolution": 1,
+    "md5ext": "e9ac11aea60a6ad17ffc5502971841e8.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 50,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Robot",
+    "tags": [
+      "fantasy",
+      "moov"
+    ],
+    "assetId": "938eca8f8367547b4615b9515c0963d7",
+    "bitmapResolution": 1,
+    "md5ext": "938eca8f8367547b4615b9515c0963d7.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 55,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Rocket",
+    "tags": [
+      "moov"
+    ],
+    "assetId": "e94fc2727b76619b8d6ede4b40a60cf9",
+    "bitmapResolution": 1,
+    "md5ext": "e94fc2727b76619b8d6ede4b40a60cf9.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 45,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Car",
+    "tags": [
+      "moov"
+    ],
+    "assetId": "67dec8b5b2b5be8feebe943e56a94a7d",
+    "bitmapResolution": 1,
+    "md5ext": "67dec8b5b2b5be8feebe943e56a94a7d.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 85,
+    "rotationCenterY": 45
+  },
+  {
+    "name": "Ball",
+    "tags": [
+      "sports",
+      "moov"
+    ],
+    "assetId": "180e558bc56661d563b572eb24ab633e",
+    "bitmapResolution": 1,
+    "md5ext": "180e558bc56661d563b572eb24ab633e.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 55,
+    "rotationCenterY": 55
+  },
+  {
+    "name": "Star",
+    "tags": [
+      "moov"
+    ],
+    "assetId": "8f7ac9011e045c94fc0531c241e4a626",
+    "bitmapResolution": 1,
+    "md5ext": "8f7ac9011e045c94fc0531c241e4a626.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 55,
+    "rotationCenterY": 55
+  },
+  {
+    "name": "Tree",
+    "tags": [
+      "moov"
+    ],
+    "assetId": "56f7057075300e12aa4f3a08bd9493bd",
+    "bitmapResolution": 1,
+    "md5ext": "56f7057075300e12aa4f3a08bd9493bd.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 55,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Lion",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "1db751f870f2ba3c7591504856545768",
+    "bitmapResolution": 1,
+    "md5ext": "1db751f870f2ba3c7591504856545768.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Elephant",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "9963a50679c5a5d75cf499eb3fc01ef0",
+    "bitmapResolution": 1,
+    "md5ext": "9963a50679c5a5d75cf499eb3fc01ef0.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Penguin",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "bec975a389ed8a8212617cbe27e79ff4",
+    "bitmapResolution": 1,
+    "md5ext": "bec975a389ed8a8212617cbe27e79ff4.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Owl",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "bb9722fc0342430813f4ab9c706b5ad2",
+    "bitmapResolution": 1,
+    "md5ext": "bb9722fc0342430813f4ab9c706b5ad2.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Butterfly",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "cee5ed46f5901bd601d79b9a92e526a1",
+    "bitmapResolution": 1,
+    "md5ext": "cee5ed46f5901bd601d79b9a92e526a1.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Bee",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "c31377dbbea5418f835efa7a8b8b7cfd",
+    "bitmapResolution": 1,
+    "md5ext": "c31377dbbea5418f835efa7a8b8b7cfd.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Turtle",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "d395543f83f231099c657415c7e26374",
+    "bitmapResolution": 1,
+    "md5ext": "d395543f83f231099c657415c7e26374.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Dolphin",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "624e42a111c09ccabcad3ac0997c68a1",
+    "bitmapResolution": 1,
+    "md5ext": "624e42a111c09ccabcad3ac0997c68a1.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Dinosaur",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "e5880cacbcd3a0713e6fb38044e5ed3e",
+    "bitmapResolution": 1,
+    "md5ext": "e5880cacbcd3a0713e6fb38044e5ed3e.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Unicorn",
+    "tags": [
+      "animals",
+      "fantasy",
+      "moov"
+    ],
+    "assetId": "35d775b51d938ffdec7c546d48a845f9",
+    "bitmapResolution": 1,
+    "md5ext": "35d775b51d938ffdec7c546d48a845f9.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Princess",
+    "tags": [
+      "people",
+      "fantasy",
+      "fashion",
+      "moov"
+    ],
+    "assetId": "cd2fa10336ad4928c5a71ffcd965e79e",
+    "bitmapResolution": 1,
+    "md5ext": "cd2fa10336ad4928c5a71ffcd965e79e.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Knight",
+    "tags": [
+      "people",
+      "fantasy",
+      "fashion",
+      "moov"
+    ],
+    "assetId": "7ec34e267f33fe5bdd7110a664de87c2",
+    "bitmapResolution": 1,
+    "md5ext": "7ec34e267f33fe5bdd7110a664de87c2.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Wizard",
+    "tags": [
+      "people",
+      "fantasy",
+      "fashion",
+      "moov"
+    ],
+    "assetId": "da5c2886377433e66c56b687dbec3192",
+    "bitmapResolution": 1,
+    "md5ext": "da5c2886377433e66c56b687dbec3192.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Alien",
+    "tags": [
+      "fantasy",
+      "moov"
+    ],
+    "assetId": "63defa0d62bdc16463b203dfbfff66b2",
+    "bitmapResolution": 1,
+    "md5ext": "63defa0d62bdc16463b203dfbfff66b2.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Planet",
+    "tags": [
+      "moov"
+    ],
+    "assetId": "946fdc0dca1f78e4505511caed062e73",
+    "bitmapResolution": 1,
+    "md5ext": "946fdc0dca1f78e4505511caed062e73.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Cloud",
+    "tags": [
+      "moov"
+    ],
+    "assetId": "a5671aca3fe3d05b47764f014b2f6271",
+    "bitmapResolution": 1,
+    "md5ext": "a5671aca3fe3d05b47764f014b2f6271.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Horse",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "a9bfc19c6350df32d68541ceb7ad6e4a",
+    "bitmapResolution": 1,
+    "md5ext": "a9bfc19c6350df32d68541ceb7ad6e4a.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Cow",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "df9ac3124d8a9c12086908d5699eef53",
+    "bitmapResolution": 1,
+    "md5ext": "df9ac3124d8a9c12086908d5699eef53.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Sheep",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "f433925dcc79bd10d47fa7d373af6330",
+    "bitmapResolution": 1,
+    "md5ext": "f433925dcc79bd10d47fa7d373af6330.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Monkey",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "6acf1ad40de1e6055b390a2264725b35",
+    "bitmapResolution": 1,
+    "md5ext": "6acf1ad40de1e6055b390a2264725b35.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Tiger",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "1ba3c1ed80e8ea473030acd62e5e0c2b",
+    "bitmapResolution": 1,
+    "md5ext": "1ba3c1ed80e8ea473030acd62e5e0c2b.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Panda",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "63a642b428959b066b9d88dbc0d2d775",
+    "bitmapResolution": 1,
+    "md5ext": "63a642b428959b066b9d88dbc0d2d775.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Fox",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "3e85ff998760fb7570f57972c92ca9a7",
+    "bitmapResolution": 1,
+    "md5ext": "3e85ff998760fb7570f57972c92ca9a7.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Deer",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "93483e197188256d345d57793fe2ac07",
+    "bitmapResolution": 1,
+    "md5ext": "93483e197188256d345d57793fe2ac07.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Squirrel",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "1d42857f1d7f3ac0b736340e5738a9f2",
+    "bitmapResolution": 1,
+    "md5ext": "1d42857f1d7f3ac0b736340e5738a9f2.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Hedgehog",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "a9c685d9f20e7185244757d2f6aad34c",
+    "bitmapResolution": 1,
+    "md5ext": "a9c685d9f20e7185244757d2f6aad34c.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 65
+  },
+  {
+    "name": "Bat",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "3c564f456b0627051f85209de984826b",
+    "bitmapResolution": 1,
+    "md5ext": "3c564f456b0627051f85209de984826b.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 60
+  },
+  {
+    "name": "Shark",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "9546692873ba072b608906ba55ed9a21",
+    "bitmapResolution": 1,
+    "md5ext": "9546692873ba072b608906ba55ed9a21.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 85,
+    "rotationCenterY": 55
+  },
+  {
+    "name": "Octopus",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "ce7a3c9d66e02d29543e4f42ab3e96d7",
+    "bitmapResolution": 1,
+    "md5ext": "ce7a3c9d66e02d29543e4f42ab3e96d7.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Crab",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "ccfeecaa27458cda6dc2b701bfbc84f4",
+    "bitmapResolution": 1,
+    "md5ext": "ccfeecaa27458cda6dc2b701bfbc84f4.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 65
+  },
+  {
+    "name": "Seahorse",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "13b93ea76038c270724a188045ca1696",
+    "bitmapResolution": 1,
+    "md5ext": "13b93ea76038c270724a188045ca1696.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 65,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Crocodile",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "ae5e421e18398b7b0d7e69589f4f1d2e",
+    "bitmapResolution": 1,
+    "md5ext": "ae5e421e18398b7b0d7e69589f4f1d2e.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 85,
+    "rotationCenterY": 55
+  },
+  {
+    "name": "Snake",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "d03a6bce5a03729e5f81978e145e3d76",
+    "bitmapResolution": 1,
+    "md5ext": "d03a6bce5a03729e5f81978e145e3d76.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Snail",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "c20751e73097f4c52bbf91f10e3c9645",
+    "bitmapResolution": 1,
+    "md5ext": "c20751e73097f4c52bbf91f10e3c9645.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 65
+  },
+  {
+    "name": "Ladybug",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "3cc4f89d36a88c0ce6b9e1d874819a9c",
+    "bitmapResolution": 1,
+    "md5ext": "3cc4f89d36a88c0ce6b9e1d874819a9c.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 65
+  },
+  {
+    "name": "Spider",
+    "tags": [
+      "animals",
+      "moov"
+    ],
+    "assetId": "00abb460f877331d5bb49c63f803fe07",
+    "bitmapResolution": 1,
+    "md5ext": "00abb460f877331d5bb49c63f803fe07.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 70,
+    "rotationCenterY": 65
+  },
+  {
+    "name": "Dragon",
+    "tags": [
+      "fantasy",
+      "moov"
+    ],
+    "assetId": "dd7722832c32d765a52b6fbb47fbf830",
+    "bitmapResolution": 1,
+    "md5ext": "dd7722832c32d765a52b6fbb47fbf830.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 80,
+    "rotationCenterY": 75
+  },
+  {
+    "name": "Fairy",
+    "tags": [
+      "people",
+      "fantasy",
+      "moov"
+    ],
+    "assetId": "5b8d96608471b4d8db44ee3fbd1e2760",
+    "bitmapResolution": 1,
+    "md5ext": "5b8d96608471b4d8db44ee3fbd1e2760.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 65,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Pirate",
+    "tags": [
+      "people",
+      "fashion",
+      "moov"
+    ],
+    "assetId": "dd6355efe88a560d1ed7026c66ad7d5f",
+    "bitmapResolution": 1,
+    "md5ext": "dd6355efe88a560d1ed7026c66ad7d5f.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 55,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Astronaut",
+    "tags": [
+      "people",
+      "moov"
+    ],
+    "assetId": "fed5ec01dd1f4ee1654f78b117f35df9",
+    "bitmapResolution": 1,
+    "md5ext": "fed5ec01dd1f4ee1654f78b117f35df9.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 60,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Chef",
+    "tags": [
+      "people",
+      "moov"
+    ],
+    "assetId": "008ab008692c0d982baa01e61b92d5b3",
+    "bitmapResolution": 1,
+    "md5ext": "008ab008692c0d982baa01e61b92d5b3.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 55,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Doctor",
+    "tags": [
+      "people",
+      "moov"
+    ],
+    "assetId": "84b6197d4b074225cdf1f7df66dd4752",
+    "bitmapResolution": 1,
+    "md5ext": "84b6197d4b074225cdf1f7df66dd4752.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 55,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Explorer",
+    "tags": [
+      "people",
+      "moov"
+    ],
+    "assetId": "a0c8bb5fdb6671722bd1b51526b60b23",
+    "bitmapResolution": 1,
+    "md5ext": "a0c8bb5fdb6671722bd1b51526b60b23.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 60,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Artist",
+    "tags": [
+      "people",
+      "moov"
+    ],
+    "assetId": "73faa02c48e12405faa640ffc2afcae9",
+    "bitmapResolution": 1,
+    "md5ext": "73faa02c48e12405faa640ffc2afcae9.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 55,
+    "rotationCenterY": 80
+  },
+  {
+    "name": "Train",
+    "tags": [
+      "moov"
+    ],
+    "assetId": "836930d0006164a0f40e69c2538a8c4a",
+    "bitmapResolution": 1,
+    "md5ext": "836930d0006164a0f40e69c2538a8c4a.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 85,
+    "rotationCenterY": 55
+  },
+  {
+    "name": "Boat",
+    "tags": [
+      "moov"
+    ],
+    "assetId": "3a75fa41ebf6464a535f043a1b8dc8dc",
+    "bitmapResolution": 1,
+    "md5ext": "3a75fa41ebf6464a535f043a1b8dc8dc.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 75,
+    "rotationCenterY": 70
+  },
+  {
+    "name": "Airplane",
+    "tags": [
+      "moov"
+    ],
+    "assetId": "d34cf366c3649a1ae6071ba5cbd03f5d",
+    "bitmapResolution": 1,
+    "md5ext": "d34cf366c3649a1ae6071ba5cbd03f5d.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 85,
+    "rotationCenterY": 55
+  },
+  {
+    "name": "Bicycle",
+    "tags": [
+      "sports",
+      "moov"
+    ],
+    "assetId": "a68cb49be21b137d763e01c5c581f212",
+    "bitmapResolution": 1,
+    "md5ext": "a68cb49be21b137d763e01c5c581f212.svg",
+    "dataFormat": "svg",
+    "rotationCenterX": 80,
+    "rotationCenterY": 55
+  }
+]
