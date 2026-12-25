@@ -5,7 +5,7 @@
 <style>
 /*
  * v8 · 70: plan docs/MOOV_APP_NHOM_14_GIAO_DIEN_HOC_SINH.md. Thế giới mẫu: Thành Phố Robot.
- * Map ở đây dùng ảnh mẫu mới của Robot, chờ duyệt; nền làm bài là ảnh mẫu thật (scene-robot.jpg).
+ * Map ở đây dùng ảnh mẫu mới của Robot, chờ duyệt; nền làm bài dựng từ tranh thế giới đang có.
  * Nút map: clamp(64px, 15% bề rộng map, 150px), bảng tên tối đa 2 dòng. Cam là đang học, xám là khoá: cố định ở mọi trung tâm.
  */
 body{padding:60px;display:flex;flex-wrap:wrap;gap:60px;align-items:flex-start}
@@ -56,7 +56,9 @@ h3{font:700 20px Lexend;margin:0 0 10px}h4{font:700 16px Lexend;margin:0 0 10px}
 <script>
 const names=['Chào Robot','Bật đèn','Rẽ trái, rẽ phải','Nhặt linh kiện','Vòng lặp nhỏ','Đi theo vạch','Giao hàng nhanh','Thử thách chặng 1'];
 // Ảnh map mẫu MỚI của Robot (AI vẽ theo khuôn đường `web/scripts/trail-road-guide.mjs`), 6 bài mỗi ảnh.
-const PINS=[[725,111],[500,250],[275,389],[275,611],[500,750],[725,889]]; // in ra từ web/scripts/trail-road-guide.mjs
+const ROAD=[[725,111],[500,250],[275,389],[275,611],[500,750],[725,889]]; // in ra từ web/scripts/trail-road-guide.mjs
+// [ảnh, tỉ lệ, chấm]. Sáu thế giới giữa dùng ảnh ĐANG CÓ của app (0đ); Bầu Trời ghép bằng web/scripts/build-sky-trail.mjs.
+const WORLD={robot:['{{img:trail-robot-road.jpg@1440}}',[1024,1440],ROAD],sky:['{{img:trail-sky-road.jpg@1440}}',[1024,1440],ROAD],jungle:['{{img:trail-jungle-hien-co.jpg@900}}',[1024,1184],[[531,125],[467,375],[499,625],[562,875]]],ocean:['{{img:trail-ocean-hien-co.jpg@900}}',[1024,1184],[[502,125],[485,375],[549,625],[562,875]]],space:['{{img:trail-space-hien-co.jpg@900}}',[1024,1184],[[500,125],[396,375],[570,625],[486,875]]],pyramid:['{{img:trail-pyramid-hien-co.jpg@900}}',[1024,1184],[[479,125],[457,375],[542,625],[507,875]]],ice:['{{img:trail-ice-hien-co.jpg@900}}',[1024,1184],[[475,125],[535,375],[462,625],[475,875]]],castle:['{{img:trail-castle-hien-co.jpg@900}}',[1024,1184],[[496,125],[521,375],[562,625],[447,875]]]};
 // Nút map: đế có bề dày, viền trắng, mặt màu có vệt sáng. `kind`: round | hex | key. Màu [sáng, đậm, đế, nét chữ].
 const TONE={done:['#5cb8ff','#1668cf','#0a3f8a','#0a3f8a'],'':['#7fd6ff','#1f9be6','#0e62a3','#0e62a3'],cur:['#ffc26b','#f8761f','#b8460a','#a83c05'],lock:['#e3e9f0','#a9b5c4','#76849a','#6b7a90']};
 const SH={round:(y,r,f)=>`<circle cx="60" cy="${y}" r="${r}" fill="${f}"/>`,
@@ -75,38 +77,53 @@ function node(st,n,kind){const [l,d,e,k]=TONE[st],f=SH[kind],id='g'+gid++;
 // Nút mặc định: đầu robot Moov mang SỐ, hai tay ôm tấm bảng mang TÊN BÀI. Thế giới khác đổi đầu nhân vật, giữ nguyên bảng.
 // Màu bảng tên [trên, dưới]: đậm hơn mặt số để chữ trắng đọc rõ (từ 4,5:1).
 const PLATE={done:['#1b63bd','#0f4a99'],'':['#0f74b8','#0b5a94'],cur:['#c9500a','#a83f05'],lock:['#647184','#505c6e']};
-function sign(st,n){const [l,d,e,k]=st=='lock'?['#b4bfcc','#7f8c9e','#475467','#475467']:TONE[st],id='s'+gid++,lk=st=='lock',hl=lk?'#f1f4f8':'#fff',hd=lk?'#bcc6d3':'#c9def5';
+// Đầu nhân vật theo thế giới: chỉ phần tai, sừng, mũ đổi; mặt số và bảng tên giữ nguyên. `f` màu mặt, `h` màu mũ, `e` nét.
+const EAR=(x,y,rx,ry,f,e,t=0)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${t} ${x} ${y})" fill="${f}" stroke="${e}" stroke-width="4"/>`;
+const HEAD={
+ robot:(f,h,e,on)=>`<path d="M120 26V8" stroke="${e}" stroke-width="7"/>`+star(120,2,1.45,on)+`<rect x="43" y="58" width="26" height="42" rx="12" fill="${f}" stroke="${e}" stroke-width="3.5"/><rect x="171" y="58" width="26" height="42" rx="12" fill="${f}" stroke="${e}" stroke-width="3.5"/>`,
+ jungle:(f,h,e)=>[56,184].map(x=>EAR(x,62,25,27,h,e)+EAR(x,63,13,15,f,e)).join('')+`<path d="M120 26c-4-12 4-22 14-20-4 4-2 10 0 14" fill="none" stroke="${e}" stroke-width="7" stroke-linecap="round"/>`,
+ ocean:(f,h,e)=>`<path d="M96 30C98 2 122-6 142 4c-12 4-14 14-12 26Z" fill="${f}" stroke="${e}" stroke-width="4" stroke-linejoin="round"/><path d="M62 62C40 48 26 56 22 74c14-2 24 6 38 20ZM178 62c22-14 36-6 40 12-14-2-24 6-38 20Z" fill="${f}" stroke="${e}" stroke-width="4" stroke-linejoin="round"/>`,
+ space:(f,h,e,on)=>`<path d="M96 30C92 14 84 8 74 4M144 30c4-16 12-22 22-26" fill="none" stroke="${e}" stroke-width="7" stroke-linecap="round"/><circle cx="72" cy="4" r="11" fill="${on?'#9df05a':'#d5deea'}" stroke="${e}" stroke-width="4"/><circle cx="168" cy="4" r="11" fill="${on?'#9df05a':'#d5deea'}" stroke="${e}" stroke-width="4"/>`+EAR(56,76,14,18,h,e)+EAR(184,76,14,18,h,e),
+ pyramid:(f,h,e,on)=>`<path d="M62 40C40 60 36 92 30 122H210C204 92 200 60 178 40Z" fill="${on?'#ffce4d':'#d5deea'}" stroke="${e}" stroke-width="4" stroke-linejoin="round"/><path d="M50 62h26M43 82h28M38 102h32M164 62h26M169 82h28M170 102h32" stroke="${e}" stroke-width="7" opacity=".75"/><path d="M120 24c-12-8-10-26 2-28 10 0 12 12 4 14" fill="none" stroke="${e}" stroke-width="8" stroke-linecap="round"/>`,
+ ice:(f,h,e)=>[76,164].map(x=>EAR(x,28,20,20,h,e)+EAR(x,30,9,9,f,e)).join('')+`<path d="M52 96c-10 4-16 12-16 22M188 96c10 4 16 12 16 22" stroke="${e}" stroke-width="0"/>`,
+ castle:(f,h,e,on)=>`<path d="M80 34 72-2l26 16L120-12l22 26 26-16-8 36Z" fill="${on?'#ffce2e':'#d5deea'}" stroke="${on?'#a85f00':e}" stroke-width="4.5" stroke-linejoin="round"/><circle cx="120" cy="12" r="6" fill="${on?'#ff6f91':'#fff'}"/>`+EAR(58,66,12,20,h,e,-14)+EAR(182,66,12,20,h,e,14),
+ sky:(f,h,e)=>`<path d="M104 28C92 6 104-6 112-8c-2 10 2 14 6 18 0-12 8-20 18-20-6 8-2 16 0 36Z" fill="${f}" stroke="${e}" stroke-width="4" stroke-linejoin="round"/><path d="M64 60C34 40 14 52 8 66c10 0 14 4 16 8-6 0-10 2-12 6 18 0 34 10 50 18ZM176 60c30-20 50-8 56 6-10 0-14 4-16 8 6 0 10 2 12 6-18 0-34 10-50 18Z" fill="${h}" stroke="${e}" stroke-width="4" stroke-linejoin="round"/>`};
+function sign(st,n,who='robot'){const [l,d,e,k]=st=='lock'?['#b4bfcc','#7f8c9e','#475467','#475467']:TONE[st],id='s'+gid++,lk=st=='lock',hl=lk?'#f1f4f8':'#fff',hd=lk?'#bcc6d3':'#c9def5';
  const G=(i,a,b)=>`<linearGradient id="${id}${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
  const hand=x=>`<rect x="${x-15}" y="99" width="30" height="25" rx="12" fill="url(#${id}h)" stroke="${e}" stroke-width="3.5"/><path d="M${x-5} 112v9M${x+5} 112v9" stroke="${e}" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>`;
  return `<svg viewBox="0 0 240 202" aria-hidden="true"><defs>${G('f',l,d)}${G('p',...PLATE[st])}${G('h',hl,hd)}<clipPath id="${id}c"><rect x="75" y="37" width="90" height="82" rx="32"/></clipPath></defs>`+
  (st=='cur'?`<g fill="#fff3c4" opacity=".85"><rect x="50" y="11" width="140" height="120" rx="62"/><rect x="-1" y="98" width="242" height="98" rx="36"/></g>`:'')+
  `<ellipse cx="120" cy="192" rx="98" ry="11" fill="#0b2551" opacity=".3"/>`+
- `<path d="M120 26V8" stroke="${e}" stroke-width="7"/>`+star(120,2,1.45,!lk)+
- `<rect x="43" y="58" width="26" height="42" rx="12" fill="url(#${id}f)" stroke="${e}" stroke-width="3.5"/><rect x="171" y="58" width="26" height="42" rx="12" fill="url(#${id}f)" stroke="${e}" stroke-width="3.5"/>`+
+ HEAD[who](`url(#${id}f)`,`url(#${id}h)`,e,!lk)+
  `<rect x="58" y="21" width="124" height="108" rx="52" fill="url(#${id}h)" stroke="${e}" stroke-width="4"/>`+
  `<rect x="75" y="37" width="90" height="82" rx="32" fill="url(#${id}f)" stroke="${e}" stroke-width="4"/><g clip-path="url(#${id}c)"><ellipse cx="112" cy="40" rx="58" ry="24" fill="#fff" opacity=".28"/></g>`+
  `<text x="120" y="96" fill="#fff" stroke="${k}" stroke-width="9">${n}</text>`+
  `<rect x="8" y="112" width="224" height="78" rx="26" fill="${e}"/><rect x="8" y="105" width="224" height="76" rx="26" fill="url(#${id}p)" stroke="${e}" stroke-width="4"/><path d="M34 112H206" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/>`+hand(34)+hand(206)+
  (st=='done'?star(92,188,1.25,1)+star(148,188,1.25,1)+star(120,190,1.65,1):'')+
  (lk?`<g transform="translate(120 189) scale(1.15)"><circle r="15" fill="#fff" stroke="#76849a" stroke-width="3"/><path d="M-5-1v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#5a6b80" stroke-width="3.2"/><rect x="-7.500" y="-2" width="15" height="10" rx="3" fill="#5a6b80"/></g>`:'')+`</svg>`}
-function map(n,w,h,o={}){const s=Math.max(64,Math.min(150,w*.15)),g=Math.max(114,Math.min(250,w*.19)),mw=w<600?w*1.25:w,ox=(w-mw)/2,th=mw*1440/1024,dy=o.dy||0; // điện thoại: phóng 1,25 lần rồi cắt hai mép để bảng tên không đè nhau
- const P=names.map((_,i)=>[ox+mw*PINS[i%6][0]/1000,th*(Math.floor(i/6)+PINS[i%6][1]/1000)+dy]);const st=i=>i<2?'done':i==2?'cur':i==3?'':'lock';
- const art=[-1,0,1,2].map(k=>`<img src="{{img:trail-robot-road.jpg@1440}}" style="position:absolute;left:${ox}px;max-width:none;top:${k*th+dy}px;width:${mw}px;height:${th+1}px">`).join('');
- return art+`<div class="top"><span class="ib">←</span><span class="plate"><small>Chặng 1 · 2/8 bài</small><b>Làm quen với Robot</b></span><span class="ib" aria-label="Khoá học">☰${w>700?' Khoá học':''}</span></div>`+
- P.map((p,i)=>o.kind||o.plain?`<div class="nd ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--s:${s}px">${node(st(i),i+1,o.kind||'round')}${o.plain?'':`<span>${names[i]}</span>`}</div>`:`<div class="sg ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--g:${g}px">${sign(st(i),i+1)}<b>${names[i]}</b></div>`).join('')+`<div class="bot">▶ Học tiếp · Bài 3</div>`}
+function map(n,w,h,o={}){const s=Math.max(64,Math.min(150,w*.15)),g=Math.max(114,Math.min(250,w*.19)),mw=w<600?w*1.25:w,ox=(w-mw)/2,wd=WORLD[o.world||'robot'],PINS=wd[2],np=PINS.length,th=mw*wd[1][1]/wd[1][0],dy=o.dy||0; // điện thoại: phóng 1,25 lần rồi cắt hai mép để bảng tên không đè nhau
+ const P=names.map((_,i)=>[ox+mw*PINS[i%np][0]/1000,th*(Math.floor(i/np)+PINS[i%np][1]/1000)+dy]);const st=i=>i<2?'done':i==2?'cur':i==3?'':'lock';
+ const art=[-1,0,1,2].map(k=>`<img src="${wd[0]}" style="position:absolute;left:${ox}px;max-width:none;top:${k*th+dy}px;width:${mw}px;height:${th+1}px">`).join('');
+ return art+`<div class="top"><span class="ib">←</span><span class="plate"><small>Chặng 1 · 2/8 bài</small><b>${o.title||'Làm quen với Robot'}</b></span><span class="ib" aria-label="Khoá học">☰${w>700?' Khoá học':''}</span></div>`+
+ P.map((p,i)=>o.kind||o.plain?`<div class="nd ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--s:${s}px">${node(st(i),i+1,o.kind||'round')}${o.plain?'':`<span>${names[i]}</span>`}</div>`:`<div class="sg ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--g:${g}px">${sign(st(i),i+1,o.world)}<b>${names[i]}</b></div>`).join('')+`<div class="bot">▶ Học tiếp · Bài 3</div>`}
 const F=(c,n,h)=>document.write(`<div class="frame ${c}" data-name="${n}">${h}</div>`);
 const ops=(two)=>`<div class="${two?'two':''}">`+['Robot rẽ trái','Robot rẽ phải','Robot đứng yên','Robot quay đầu'].map((o,i)=>`<div class="op ${i==1?'on':''}"><s>${'ABCD'[i]}</s>${o}</div>`).join('')+'</div>';
 const bg='<img class="bg" src="{{img:scene-robot.jpg@1920}}">';
-const lesson=(w,two,pick)=>`${bg}<div class="head"><span class="ib">✕</span><span class="bar"><u></u></span><span class="ib">▣${w>700?' Chọn hình nền':''}</span><span class="ib">◆ 12</span></div>
-<div class="qc"><div class="qh"><b>Rẽ hướng nào?</b><span class="bulb">✦ Gợi ý</span></div><p style="font:400 18px/1.5 Inter;margin:0 0 6px">Robot đang nhìn lên phía bắc. Em muốn Robot đi về phía đông thì dùng khối nào?</p>${ops(two)}</div><div class="act"><span class="go">Kiểm tra đáp án</span></div>`+(pick?`<div class="pick"><b>Chọn hình nền</b><div class="pg">${[['Theo khoá','',1],['Robot',''],['Rừng','#7cc46b'],['Đại dương','#3aa5d8'],['Vũ trụ','#3a3f86'],['Kim tự tháp','#f0c06a'],['Băng','#bfe6f7'],['Lâu đài','#c9a7e0'],['Bầu trời','#9fd8ff'],['Nền trơn','#f2f7fc']].map(a=>`<div class="${a[2]?'on':''}"><p class="${a[1]?'':'sc'}" style="background-color:${a[1]||'#9cc8f0'}"></p>${a[0]}</div>`).join('')}</div></div>`:'');
+// Nền làm bài dựng bằng web/scripts/build-scene.py từ tranh thế giới đang có (0đ).
+const SC={robot:'{{img:scene-robot.jpg@400}}',jungle:'{{img:scene-jungle.jpg@400}}',ocean:'{{img:scene-ocean.jpg@400}}',space:'{{img:scene-space.jpg@400}}',pyramid:'{{img:scene-pyramid.jpg@400}}',ice:'{{img:scene-ice.jpg@400}}',castle:'{{img:scene-castle.jpg@400}}',sky:'{{img:scene-sky.jpg@400}}'};
+const SB={jungle:'{{img:scene-jungle.jpg@1400}}',space:'{{img:scene-space.jpg@1400}}',castle:'{{img:scene-castle.jpg@1400}}',sky:'{{img:scene-sky.jpg@1400}}'};
+const lesson=(w,two,pick,b=bg)=>`${b}<div class="head"><span class="ib">✕</span><span class="bar"><u></u></span><span class="ib">▣${w>700?' Chọn hình nền':''}</span><span class="ib">◆ 12</span></div>
+<div class="qc"><div class="qh"><b>Rẽ hướng nào?</b><span class="bulb">✦ Gợi ý</span></div><p style="font:400 18px/1.5 Inter;margin:0 0 6px">Robot đang nhìn lên phía bắc. Em muốn Robot đi về phía đông thì dùng khối nào?</p>${ops(two)}</div><div class="act"><span class="go">Kiểm tra đáp án</span></div>`+(pick?`<div class="pick"><b>Chọn hình nền</b><div class="pg">${[['Theo khoá','robot',1],['Robot','robot'],['Rừng','jungle'],['Đại dương','ocean'],['Vũ trụ','space'],['Kim tự tháp','pyramid'],['Băng','ice'],['Lâu đài','castle'],['Bầu trời','sky'],['Nền trơn','']].map(a=>`<div class="${a[2]?'on':''}"><p style="background:${a[1]?`url(${SC[a[1]]}) center/cover`:'#f2f7fc'}"></p>${a[0]}</div>`).join('')}</div></div>`:'');
 F('m','map-390',map('',390,844,{dy:90}));
 F('t','map-820',map('',820,1100,{dy:60}));
 F('w','map-1440',map('',1440,900,{dy:10}));
 F('st','bon-trang-thai',`<div style="position:relative;width:820px;height:250px;background:#8b98a8">${[['done',1,'Chào Robot'],['cur',2,'Rẽ trái, rẽ phải'],['',3,'Nhặt linh kiện'],['lock',4,'Thử thách chặng 1']].map((v,i)=>`<div class="sg ${v[0]}" style="left:${108+i*201}px;top:132px;--g:176px">${sign(v[0],v[1])}<b>${v[2]}</b></div>`).join('')}</div>`);
+[['jungle','Rừng Nhiệt Đới'],['ocean','Đại Dương'],['space','Vũ Trụ'],['pyramid','Kim Tự Tháp'],['ice','Băng Giá'],['castle','Lâu Đài'],['sky','Bầu Trời']].forEach(([w,t])=>F('m','tg-'+w,map('',390,844,{dy:90,world:w,title:t})));
 F('m','map-390-chi-so',map('',390,844,{dy:90,plain:1}));
 F('m','lam-bai-390',lesson(390));
 F('t','lam-bai-820',lesson(820));
 F('w','lam-bai-1440-the-gon',lesson(1440,0,1));
+['jungle','space','castle','sky'].forEach(w=>F('w','nen-'+w,lesson(1440,0,0,`<img class="bg" src="${SB[w]}">`)));
 F('w','lam-bai-1440-the-rong',lesson(1440,1).replace('class="qc"','class="qc" style="width:1180px"'));
 F('w','thi-1440',`${bg}<div class="head"><span class="ib">Phần 1 · Đọc</span><span class="bar"><u></u></span><span class="ib">⏱ 18:42</span><span class="ib">▣ Chọn hình nền</span><span class="ib">Nộp bài</span></div><div class="exam"><div><h3>Một ngày của Robot Bi</h3>Mỗi sáng, Bi sạc pin ở trạm trung tâm rồi đi giao hàng. Hôm nay Bi có ba gói hàng cho ba toà nhà khác nhau. Toà nhà đầu tiên có mái vòm bằng kính, bên trong là một cái cây phát sáng.<br><br>Bi đi thẳng qua hai ngã tư, rẽ phải ở nhà máy, rồi dừng lại trước cửa kính.</div><div><h3>Câu 3 / 10</h3>Bi giao gói hàng đầu tiên ở đâu?${ops(0)}</div></div>`);
 F('m','thi-390',`${bg}<div class="head"><span class="ib">⏱ 18:42</span><span class="bar"><u></u></span><span class="ib">▣</span></div><div class="qc"><div class="qh"><b>Câu 3 / 10</b></div><p style="font:400 17px/1.5 Inter;margin:0">Bi giao gói hàng đầu tiên ở đâu?</p>${ops(0)}</div><div class="act"><span class="go">Câu tiếp</span></div>`);
