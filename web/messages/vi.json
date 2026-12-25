@@ -5440,6 +5440,7 @@
         "orderEmpty": "Mục {n} còn trống.",
         "flashcardEmpty": "Thẻ {n} còn thiếu mặt trước hoặc mặt sau.",
         "speakingEmpty": "Câu {n} của bài luyện nói còn trống.",
+        "speakingAllDigits": "Cần ít nhất một câu không có chữ số để chấm điểm. Viết số bằng chữ, ví dụ “three” thay cho “3”.",
         "speakingCount": "Bài luyện nói cần từ 1 đến 20 câu.",
         "gridRows": "Lưới cần từ 1 đến 8 hàng, 1 đến 10 cột, đúng một ô xuất phát và đúng một đích.",
         "gridAllowed": "Hãy chọn ít nhất một khối cho học sinh dùng.",

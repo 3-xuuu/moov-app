@@ -482,6 +482,10 @@ public class ActivityCodec {
     private ActivityContent.Speaking checkSpeaking(ActivityContent.Speaking speaking) {
         requireDistinct("id câu", speaking.sentences().stream().map(ActivityContent.Speaking.Sentence::id).toList());
         requireDistinct("câu", speaking.sentences().stream().map(s -> key(s.text())).toList());
+        // Máy chấm phát âm luôn từ chối câu có chữ số. Lẫn vài câu thì chỉ nhắc giáo viên (câu đó không tính điểm); cả bài đều vậy thì em nào cũng 0 điểm nên không cho lưu.
+        if (!speaking.sentences().isEmpty() && speaking.sentences().stream().allMatch(s -> s.text().chars().anyMatch(Character::isDigit))) {
+            throw invalid("cần ít nhất một câu không có chữ số, hãy viết số bằng chữ (three thay cho 3)");
+        }
         List<Block> prompt = speaking.prompt() == null || speaking.prompt().isEmpty() ? null : canonicalBlocks(speaking.prompt());
         return new ActivityContent.Speaking(prompt, speaking.sentences().stream()
                 .map(s -> new ActivityContent.Speaking.Sentence(s.id(), s.text().strip(), s.audioMediaId())).toList());

@@ -363,7 +363,7 @@ public class PublishedCourses {
 
     /**
      * Các câu tính vào điểm bài luyện nói. Câu có chữ số thì máy chấm luôn từ chối (API 12), em đọc đúng cũng không bao giờ có điểm: bỏ khỏi mẫu số, đừng tính 0.
-     * Cả bài đều là câu như vậy thì giữ nguyên (bài không có câu nào để tính là bài hỏng, không phải bài đạt).
+     * Cả bài đều là câu như vậy thì giữ nguyên: {@code ActivityCodec} đã chặn lúc lưu, nên chỉ còn ở bài lưu trước khi có luật đó.
      */
     private static List<String> speakingIds(ActivityContent content) {
         if (!(content instanceof ActivityContent.Speaking speaking)) {

@@ -5440,6 +5440,7 @@
         "orderEmpty": "Item {n} is empty.",
         "flashcardEmpty": "Card {n} is missing its front or back.",
         "speakingEmpty": "Sentence {n} of the speaking activity is empty.",
+        "speakingAllDigits": "At least one sentence must have no digits so it can be scored. Write numbers as words, for example “three” instead of “3”.",
         "speakingCount": "A speaking activity needs 1 to 20 sentences.",
         "gridRows": "The grid needs 1 to 8 rows, 1 to 10 columns, exactly one start cell and exactly one goal.",
         "gridAllowed": "Pick at least one block for students to use.",

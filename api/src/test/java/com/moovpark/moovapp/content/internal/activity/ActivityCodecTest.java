@@ -328,6 +328,9 @@ class ActivityCodecTest {
         assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"Hi\"},{\"id\":\"s1\",\"text\":\"Bye\"}]}", "id");
         assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"Hi there\"},{\"id\":\"s2\",\"text\":\"hi  THERE\"}]}", "câu");
         assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"   \"}]}", "text");
+        // Câu có chữ số không chấm được: cả bài đều vậy thì chặn, còn một câu chấm được thì cho lưu.
+        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"I have 3 cats\"}]}", "chữ số");
+        parse(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"I have 3 cats\"},{\"id\":\"s2\",\"text\":\"I like cats\"}]}");
         assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"" + "x".repeat(201) + "\"}]}", "text");
         assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"S 1\",\"text\":\"Hi\"}]}", "id");
         StringBuilder many = new StringBuilder("{\"sentences\":[");
