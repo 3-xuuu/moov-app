@@ -1,0 +1,14 @@
+{
+  "template": "IELTS_WRITING_ACADEMIC",
+  "title": "IELTS Academic Viết, đề mẫu 2: Nơi công cộng và thư viện",
+  "questions": [
+    {
+      "task": "The line graph shows the number of visits to three public places in Lakeside, an imaginary town, between 2015 and 2025. The figures are illustrative.",
+      "visualFacts": "Illustrative data (invented for practice). Line graph. Title: Visits to three public places in Lakeside, 2015 to 2025. Unit: visits in thousands. Years: 2015, 2017, 2019, 2021, 2023, 2025. Sports centre: 25, 30, 38, 20, 44, 52. Library: 42, 39, 35, 22, 28, 31. Museum: 18, 21, 23, 9, 24, 29.",
+      "imageBrief": "Biểu đồ đã vẽ sẵn: docs/de-mau/hinh/IELTS_WRITING_ACADEMIC-2-task1.svg (đường, ba địa điểm, sáu mốc năm). Đổi sang PNG trước khi tải lên vì hệ thống không nhận SVG."
+    },
+    {
+      "task": "Many public libraries now offer classes, events and computer areas as well as books.\n\nDo you think this is a good use of public money? Explain your view."
+    }
+  ]
+}

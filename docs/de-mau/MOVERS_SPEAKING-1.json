@@ -1,0 +1,28 @@
+{
+  "template": "MOVERS_SPEAKING",
+  "title": "Movers Nói, đề mẫu 1: Công viên và quả bóng",
+  "questions": [
+    {
+      "task": "Here is a park. Find four things that are different.",
+      "visualFacts": "Two pictures of the same park. 1) The boy's ball is red in picture A and blue in picture B. 2) There are two birds in the tree in A and three birds in B. 3) The dog is under the bench in A and on the bench in B. 4) The girl has an ice cream in A and a drink in B. Everything else is the same.",
+      "imageBrief": "Hai tranh A và B đặt cạnh nhau, cùng một công viên. ĐÚNG bốn điểm khác: (1) bóng của bé trai đỏ / xanh dương; (2) trên cây hai con chim / ba con chim; (3) chó nằm dưới ghế / trên ghế; (4) bé gái cầm kem / cầm ly nước. Mọi chi tiết khác giống hệt nhau."
+    },
+    {
+      "task": "**The ball in the tree**\n\nStart like this: *One day, Ben was playing with his ball.*",
+      "visualFacts": "Picture 1: Ben is kicking a ball in the garden. Picture 2: The ball is in a tree and Ben is sad. Picture 3: Dad is getting the ball down with a long broom. Picture 4: Ben and Dad are playing with the ball and smiling.",
+      "imageBrief": "Truyện 4 khung đánh số, bé trai Ben và bố. 1: Ben đá bóng trong vườn. 2: bóng kẹt trên cây, Ben buồn. 3: bố đứng dưới đất dùng cây chổi dài khều bóng xuống. 4: hai bố con cùng chơi bóng, cười."
+    },
+    {
+      "task": "What food do you like? Why do you like it?"
+    },
+    {
+      "task": "What do you do after school?"
+    },
+    {
+      "task": "Who do you like playing with? What do you play?"
+    },
+    {
+      "task": "What is your favourite animal? What can it do?"
+    }
+  ]
+}

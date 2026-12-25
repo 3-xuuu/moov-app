@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" font-family="Arial, Helvetica, sans-serif" role="img" aria-label="Line graph of visits to a sports centre, a library and a museum in Lakeside from 2015 to 2025">
+<rect width="960" height="600" fill="#ffffff"/>
+<text x="480" y="36" font-size="22" fill="#0b0b0b" text-anchor="middle" font-weight="700">Visits to three public places in Lakeside, 2015 to 2025</text>
+<line x1="90" y1="510" x2="930" y2="510" stroke="#52514e" stroke-width="1"/><text x="78" y="515" font-size="14" fill="#52514e" text-anchor="end">0</text>
+<line x1="90" y1="445" x2="930" y2="445" stroke="#e1e0d9" stroke-width="1"/><text x="78" y="450" font-size="14" fill="#52514e" text-anchor="end">10</text>
+<line x1="90" y1="380" x2="930" y2="380" stroke="#e1e0d9" stroke-width="1"/><text x="78" y="385" font-size="14" fill="#52514e" text-anchor="end">20</text>
+<line x1="90" y1="315" x2="930" y2="315" stroke="#e1e0d9" stroke-width="1"/><text x="78" y="320" font-size="14" fill="#52514e" text-anchor="end">30</text>
+<line x1="90" y1="250" x2="930" y2="250" stroke="#e1e0d9" stroke-width="1"/><text x="78" y="255" font-size="14" fill="#52514e" text-anchor="end">40</text>
+<line x1="90" y1="185" x2="930" y2="185" stroke="#e1e0d9" stroke-width="1"/><text x="78" y="190" font-size="14" fill="#52514e" text-anchor="end">50</text>
+<line x1="90" y1="120" x2="930" y2="120" stroke="#e1e0d9" stroke-width="1"/><text x="78" y="125" font-size="14" fill="#52514e" text-anchor="end">60</text>
+<text x="28" y="315" font-size="16" fill="#52514e" text-anchor="middle" transform="rotate(-90 28 315)">Visits (thousands)</text>
+<polyline points="250,71 298,71" fill="none" stroke="#257de0" stroke-width="3"/>
+<circle cx="274" cy="71" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="308" y="77" font-size="16" fill="#0b0b0b" text-anchor="start">Sports centre</text>
+<polyline points="130,347.5 282,315 434,263 586,380 738,224 890,172" fill="none" stroke="#257de0" stroke-width="3"/>
+<polyline points="440,71 488,71" fill="none" stroke="#f47230" stroke-width="3" stroke-dasharray="10 6"/>
+<rect x="457" y="64" width="14" height="14" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="498" y="77" font-size="16" fill="#0b0b0b" text-anchor="start">Library</text>
+<polyline points="130,237 282,256.5 434,282.5 586,367 738,328 890,308.5" fill="none" stroke="#f47230" stroke-width="3" stroke-dasharray="10 6"/>
+<polyline points="630,71 678,71" fill="none" stroke="#00b894" stroke-width="3" stroke-dasharray="3 5"/>
+<path d="M654 62L663 78H645Z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="688" y="77" font-size="16" fill="#0b0b0b" text-anchor="start">Museum</text>
+<polyline points="130,393 282,373.5 434,360.5 586,451.5 738,354 890,321.5" fill="none" stroke="#00b894" stroke-width="3" stroke-dasharray="3 5"/>
+<circle cx="130" cy="347.5" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="130" y="333.5" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">25</text>
+<circle cx="282" cy="315" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="282" y="301" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">30</text>
+<circle cx="434" cy="263" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="434" y="249" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">38</text>
+<circle cx="586" cy="380" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="586" y="407" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">20</text>
+<circle cx="738" cy="224" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="738" y="210" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">44</text>
+<circle cx="890" cy="172" r="7" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="890" y="158" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">52</text>
+<rect x="123" y="230" width="14" height="14" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="130" y="223" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">42</text>
+<rect x="275" y="249.5" width="14" height="14" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="282" y="242.5" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">39</text>
+<rect x="427" y="275.5" width="14" height="14" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="434" y="309.5" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">35</text>
+<rect x="579" y="360" width="14" height="14" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="586" y="353" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">22</text>
+<rect x="731" y="321" width="14" height="14" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="738" y="314" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">28</text>
+<rect x="883" y="301.5" width="14" height="14" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="890" y="294.5" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">31</text>
+<path d="M130 384L139 400H121Z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="130" y="379" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">18</text>
+<path d="M282 364.5L291 380.5H273Z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="282" y="359.5" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">21</text>
+<path d="M434 351.5L443 367.5H425Z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="434" y="346.5" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">23</text>
+<path d="M586 442.5L595 458.5H577Z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="586" y="437.5" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">9</text>
+<path d="M738 345L747 361H729Z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="738" y="381" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">24</text>
+<path d="M890 312.5L899 328.5H881Z" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="890" y="348.5" font-size="16" fill="#0b0b0b" text-anchor="middle" class="v">29</text>
+<text x="130" y="536" font-size="16" fill="#0b0b0b" text-anchor="middle">2015</text>
+<text x="282" y="536" font-size="16" fill="#0b0b0b" text-anchor="middle">2017</text>
+<text x="434" y="536" font-size="16" fill="#0b0b0b" text-anchor="middle">2019</text>
+<text x="586" y="536" font-size="16" fill="#0b0b0b" text-anchor="middle">2021</text>
+<text x="738" y="536" font-size="16" fill="#0b0b0b" text-anchor="middle">2023</text>
+<text x="890" y="536" font-size="16" fill="#0b0b0b" text-anchor="middle">2025</text>
+<text x="510" y="564" font-size="16" fill="#52514e" text-anchor="middle">Year</text>
+<text x="930" y="590" font-size="13" fill="#52514e" text-anchor="end">Illustrative figures, invented for practice</text>
+</svg>

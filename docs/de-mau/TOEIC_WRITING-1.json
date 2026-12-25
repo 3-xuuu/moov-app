@@ -1,0 +1,70 @@
+{
+  "template": "TOEIC_WRITING",
+  "title": "TOEIC Viết, đề mẫu 1: Công sở và khách hàng",
+  "questions": [
+    {
+      "task": "Words: **whiteboard** / **while**",
+      "requiredPoints": [
+        "Uses the word or phrase \"whiteboard\"",
+        "Uses the word or phrase \"while\""
+      ],
+      "visualFacts": "A meeting room. A woman is standing next to a whiteboard and pointing at a simple chart on it. Three coworkers are sitting at a table and looking at her. One of them is writing in a notebook.",
+      "imageBrief": "Phòng họp: một phụ nữ đứng cạnh bảng trắng, tay chỉ vào một biểu đồ cột đơn giản (không có chữ). Ba đồng nghiệp ngồi ở bàn nhìn chị, một người đang ghi sổ."
+    },
+    {
+      "task": "Words: **box** / **through**",
+      "requiredPoints": [
+        "Uses the word or phrase \"box\"",
+        "Uses the word or phrase \"through\""
+      ],
+      "visualFacts": "A warehouse. A man in a safety vest is carrying a large cardboard box as he walks along an aisle. Tall shelves with more boxes are on both sides.",
+      "imageBrief": "Kho hàng: một người đàn ông mặc áo phản quang bê một thùng giấy lớn, đang bước đi giữa lối đi, hai bên là kệ cao xếp đầy thùng."
+    },
+    {
+      "task": "Words: **umbrella** / **because**",
+      "requiredPoints": [
+        "Uses the word or phrase \"umbrella\"",
+        "Uses the word or phrase \"because\""
+      ],
+      "visualFacts": "A bus stop on a rainy day. A woman in a grey coat is holding an open red umbrella and looking down the street. The road is wet.",
+      "imageBrief": "Trạm xe buýt trời mưa: một phụ nữ áo khoác xám che ô đỏ đang mở, mắt nhìn về phía xe tới. Mặt đường ướt, thấy rõ hạt mưa."
+    },
+    {
+      "task": "Words: **menu** / **before**",
+      "requiredPoints": [
+        "Uses the word or phrase \"menu\"",
+        "Uses the word or phrase \"before\""
+      ],
+      "visualFacts": "A restaurant. A man and a woman are sitting at a table and reading menus. A waiter with a small notepad is standing next to them. There is no food on the table yet.",
+      "imageBrief": "Nhà hàng: một nam một nữ ngồi ở bàn, mỗi người cầm một quyển thực đơn đang đọc. Người phục vụ cầm sổ nhỏ đứng cạnh chờ. Trên bàn CHƯA có món ăn."
+    },
+    {
+      "task": "Words: **lock** / **next to**",
+      "requiredPoints": [
+        "Uses the word or phrase \"lock\"",
+        "Uses the word or phrase \"next to\""
+      ],
+      "visualFacts": "A city pavement. A young man is bending down to lock his bicycle to a metal post next to the entrance of a bookshop.",
+      "imageBrief": "Vỉa hè: một thanh niên cúi xuống khoá xe đạp vào cột sắt ngay cạnh cửa một hiệu sách (có giá sách nhìn thấy qua kính). Ổ khoá nằm rõ trong tay."
+    },
+    {
+      "task": "**From:** Maria Lopez, new team member\n**To:** You\n**Subject:** Lunch and getting to work\n\nHello,\n\nI started work here today and I don't know this area yet. Where can I get a good lunch near the office? I would also like to know the easiest way to get here in the morning.\n\nThank you,\nMaria\n\n**In your reply:** give TWO suggestions for lunch, give ONE piece of information about getting to the office, and ask ONE question.",
+      "requiredPoints": [
+        "Gives two suggestions for lunch",
+        "Gives one piece of information about getting to the office",
+        "Asks one question"
+      ]
+    },
+    {
+      "task": "**From:** David Kim, customer of Oakwood Furniture\n**To:** You\n**Subject:** Damaged desk\n\nHello,\n\nThe desk I ordered from your store arrived yesterday, but one of its legs is broken and will not stay in place. I work from home and need to use the desk next week. What can you do?\n\nDavid Kim\n\n*You work in customer service at Oakwood Furniture.*\n\n**In your reply:** apologize, offer TWO solutions, and ask for ONE piece of information.",
+      "requiredPoints": [
+        "Apologizes for the damaged desk",
+        "Offers two solutions",
+        "Asks for one piece of information"
+      ]
+    },
+    {
+      "task": "Do you think employees do better work when they can choose their own working hours?"
+    }
+  ]
+}

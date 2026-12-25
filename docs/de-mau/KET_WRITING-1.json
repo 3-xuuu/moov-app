@@ -1,0 +1,24 @@
+{
+  "template": "KET_WRITING",
+  "title": "KET Viết, đề mẫu 1: Hẹn chơi cầu lông",
+  "questions": [
+    {
+      "task": "Your English friend Alex sends you this message:\n\n> Hi! I'm happy that you want to play badminton with me on Saturday. What time can you come? Where should we meet? What do I need to bring?\n> Alex\n\nWrite your reply to Alex. Answer all three questions.",
+      "requiredPoints": [
+        "Says what time they can come",
+        "Says where to meet",
+        "Says what Alex needs to bring"
+      ]
+    },
+    {
+      "task": "Look at all three pictures. You can begin like this: *One morning, Nam took the bus to school.*",
+      "requiredPoints": [
+        "Nam takes the bus and forgets his bag",
+        "He is worried at school",
+        "The bus driver brings the bag back"
+      ],
+      "visualFacts": "Picture 1: A boy (Nam) is sitting on a bus with a blue school bag on the seat next to him. He is looking out of the window. Picture 2: Nam is standing at the school gate without his bag and looks worried. The bus is driving away. Picture 3: The bus driver is giving the blue bag to Nam at the school gate. Nam is smiling.",
+      "imageBrief": "Truyện 3 khung, nhân vật: Nam (học sinh, áo trắng), bác tài xế xe buýt, cặp màu xanh dương. Khung 1: Nam ngồi trên xe buýt, cặp đặt ở ghế bên, đang mải nhìn ra cửa sổ. Khung 2: Nam đứng ở cổng trường, không có cặp, mặt lo, xe buýt chạy đi. Khung 3: bác tài đưa cặp cho Nam ở cổng trường, Nam cười."
+    }
+  ]
+}

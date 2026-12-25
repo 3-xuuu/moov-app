@@ -1,0 +1,24 @@
+{
+  "template": "KET_WRITING",
+  "title": "KET Viết, đề mẫu 2: Trường mới",
+  "questions": [
+    {
+      "task": "Your English friend Sam sends you this message:\n\n> Hi! I hear you go to a new school now. How do you get there? Which lesson do you like best? What do you do at break time?\n> Sam\n\nWrite your reply to Sam. Answer all three questions.",
+      "requiredPoints": [
+        "Says how they get to school",
+        "Says which lesson they like best",
+        "Says what they do at break time"
+      ]
+    },
+    {
+      "task": "Look at all three pictures. You can begin like this: *Last Sunday, Hoa's family wanted to have a picnic.*",
+      "requiredPoints": [
+        "The family gets ready for a picnic",
+        "It rains in the park",
+        "They have the picnic at home and are happy"
+      ],
+      "visualFacts": "Picture 1: A girl (Hoa), her mum, her dad and her little brother are putting sandwiches and fruit into a basket. The sun is shining. Picture 2: The family is in a park and it is raining hard. They are running to their car with the basket. Picture 3: The family is sitting on a blanket on the floor at home, eating the sandwiches and laughing. It is still raining outside the window.",
+      "imageBrief": "Truyện 3 khung, gia đình bốn người (bé gái Hoa, mẹ, bố, em trai). Khung 1: ở nhà xếp bánh mì kẹp và trái cây vào giỏ, ngoài cửa sổ nắng. Khung 2: ở công viên mưa to, cả nhà ôm giỏ chạy ra ô tô. Khung 3: cả nhà trải khăn ngồi trên sàn phòng khách ăn và cười, ngoài cửa sổ vẫn mưa."
+    }
+  ]
+}

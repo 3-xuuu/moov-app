@@ -1,0 +1,70 @@
+{
+  "template": "TOEIC_WRITING",
+  "title": "TOEIC Viết, đề mẫu 2: Đời sống công sở và thành phố",
+  "questions": [
+    {
+      "task": "Words: **luggage** / **wait**",
+      "requiredPoints": [
+        "Uses the word or phrase \"luggage\"",
+        "Uses the word or phrase \"wait\""
+      ],
+      "visualFacts": "An airport check-in area. Four travellers with suitcases are standing in a line. The woman at the front is giving her passport to an employee behind the counter.",
+      "imageBrief": "Quầy làm thủ tục sân bay: bốn hành khách kéo vali xếp hàng. Người đầu hàng đưa hộ chiếu cho nhân viên sau quầy. Không có logo hãng bay."
+    },
+    {
+      "task": "Words: **shelf** / **reach**",
+      "requiredPoints": [
+        "Uses the word or phrase \"shelf\"",
+        "Uses the word or phrase \"reach\""
+      ],
+      "visualFacts": "A library. A woman is standing on her toes and reaching for a book on a high shelf. She has two other books under her arm.",
+      "imageBrief": "Thư viện: một phụ nữ nhón chân với tay lấy một quyển sách trên kệ cao, tay kia kẹp hai quyển sách."
+    },
+    {
+      "task": "Words: **headphones** / **while**",
+      "requiredPoints": [
+        "Uses the word or phrase \"headphones\"",
+        "Uses the word or phrase \"while\""
+      ],
+      "visualFacts": "A café. A young man is wearing large headphones and typing on a laptop. A cup of coffee is on the table.",
+      "imageBrief": "Quán cà phê: một thanh niên đeo tai nghe chụp tai to, đang gõ máy tính xách tay, trên bàn có một tách cà phê."
+    },
+    {
+      "task": "Words: **water** / **plant**",
+      "requiredPoints": [
+        "Uses the word or phrase \"water\"",
+        "Uses the word or phrase \"plant\""
+      ],
+      "visualFacts": "An office. A man in a blue shirt is pouring water from a bottle into the pot of a large green plant near a window.",
+      "imageBrief": "Văn phòng: một người đàn ông áo sơ mi xanh cầm chai rót nước vào chậu một cây xanh to cạnh cửa sổ."
+    },
+    {
+      "task": "Words: **line** / **in front of**",
+      "requiredPoints": [
+        "Uses the word or phrase \"line\"",
+        "Uses the word or phrase \"in front of\""
+      ],
+      "visualFacts": "A street. Five people are standing in a line in front of a food truck. The seller is handing a paper bag to the first customer.",
+      "imageBrief": "Đường phố: năm người xếp hàng trước một xe bán đồ ăn lưu động (không chữ, không logo). Người bán đưa túi giấy cho khách đầu hàng."
+    },
+    {
+      "task": "**From:** Daniel Reed, building manager\n**To:** You\n**Subject:** Water off on Thursday\n\nDear tenants,\n\nThe water in our building will be turned off this Thursday from 9 a.m. to 1 p.m. for repairs. Please let me know if this will cause any difficulties.\n\nDaniel Reed\n\n*You manage a small hair salon on the ground floor.*\n\n**In your reply:** explain ONE problem this will cause, suggest ONE other time for the repairs, and ask ONE question.",
+      "requiredPoints": [
+        "Explains one problem caused by the water being off",
+        "Suggests another time for the repairs",
+        "Asks one question"
+      ]
+    },
+    {
+      "task": "**From:** Susan Clark, Westfield College\n**To:** You\n**Subject:** Invitation to our career day\n\nHello,\n\nWestfield College is holding a career day for final year students next month. We would be very pleased if you could give a short talk about your work. Please let me know whether you can join us.\n\nBest wishes,\nSusan Clark\n\n**In your reply:** say whether you can come, suggest ONE topic for your talk, and ask TWO questions.",
+      "requiredPoints": [
+        "Says whether they can come",
+        "Suggests one topic for the talk",
+        "Asks two questions"
+      ]
+    },
+    {
+      "task": "When a company hires a new employee, which is more important: work experience or a positive attitude?"
+    }
+  ]
+}

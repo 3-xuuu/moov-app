@@ -1,0 +1,39 @@
+{
+  "template": "IELTS_SPEAKING",
+  "title": "IELTS Nói, đề mẫu 1: Kỹ năng học ngoài trường",
+  "questions": [
+    {
+      "task": "Which part of the day do you enjoy most, and why?"
+    },
+    {
+      "task": "Is your neighbourhood a good place for walking?"
+    },
+    {
+      "task": "How often do you cook at home?"
+    },
+    {
+      "task": "What do you usually do to relax after a busy week?"
+    },
+    {
+      "task": "Describe a practical skill that you learned outside school.",
+      "cues": [
+        "what the skill is",
+        "who helped you to learn it",
+        "how you practised it",
+        "and explain why this skill is useful to you"
+      ]
+    },
+    {
+      "task": "Why do some adults stop learning new skills?"
+    },
+    {
+      "task": "Which practical skills should schools teach, and why?"
+    },
+    {
+      "task": "How has the internet changed the way people learn skills?"
+    },
+    {
+      "task": "When someone learns a skill, is natural talent more important than practice?"
+    }
+  ]
+}

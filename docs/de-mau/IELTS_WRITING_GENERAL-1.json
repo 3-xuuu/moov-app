@@ -1,0 +1,17 @@
+{
+  "template": "IELTS_WRITING_GENERAL",
+  "title": "IELTS General Viết, đề mẫu 1: Đồ để quên ở nhà trọ",
+  "questions": [
+    {
+      "task": "You recently moved out of a rented room. You have now realised that you left a box of your belongings there. Write a letter to your former landlord.\n\nIn your letter:\n\n- describe the box and what is inside it\n- explain why these things are important to you\n- suggest how you could get the box back\n\nYou do not need to write any addresses. Begin your letter with *Dear*.",
+      "requiredPoints": [
+        "describe the box and what is inside it",
+        "explain why these things are important to you",
+        "suggest how you could get the box back"
+      ]
+    },
+    {
+      "task": "In many families, children now help to decide what the family buys, from food to holidays.\n\nDo you think the advantages of this are greater than the disadvantages?"
+    }
+  ]
+}

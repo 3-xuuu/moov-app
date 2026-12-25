@@ -1,0 +1,28 @@
+{
+  "template": "FLYERS_SPEAKING",
+  "title": "Flyers Nói, đề mẫu 1: Ngày hội thể thao và quyển sách",
+  "questions": [
+    {
+      "task": "These two pictures show a sports day at school. Find five differences and talk about them.",
+      "visualFacts": "Two pictures of a school sports day. 1) Three children are running in picture A and four in picture B. 2) The teacher is holding a flag in A and a whistle in B. 3) The sky is sunny in A and cloudy in B. 4) There are bottles of water on the table in A and bananas in B. 5) A girl is wearing a red cap in A and no cap in B. Everything else is the same.",
+      "imageBrief": "Hai tranh A và B, cùng sân trường ngày hội thể thao. ĐÚNG năm điểm khác: (1) ba / bốn bạn đang chạy; (2) cô giáo cầm cờ / cầm còi (còi đủ to để nhìn rõ); (3) trời nắng / nhiều mây; (4) trên bàn là chai nước / nải chuối; (5) một bạn gái đội mũ đỏ / không đội mũ."
+    },
+    {
+      "task": "**Where is the library book?**\n\nStart like this: *Vy had to take a book back to the library.*",
+      "visualFacts": "Picture 1: A girl (Vy) is looking for a book in her school bag; a calendar shows that today is the day to take it back. Picture 2: She is looking under her bed. Picture 3: She finds her little brother in the living room, holding the book upside down and pretending to read. Picture 4: At the library, Vy is giving the book back to the librarian. Her brother is standing next to her and everyone is smiling.",
+      "imageBrief": "Truyện 4 khung đánh số, bé gái Vy và em trai nhỏ. 1: Vy lục cặp tìm sách, trên tường có tờ lịch khoanh tròn một ngày. 2: Vy tìm dưới gầm giường. 3: thấy em trai ở phòng khách cầm ngược quyển sách giả vờ đọc. 4: ở thư viện, Vy trả sách cho cô thủ thư, em trai đứng cạnh, cả ba cùng cười."
+    },
+    {
+      "task": "What do you usually do at the weekend?"
+    },
+    {
+      "task": "Which school subject do you enjoy most? Why?"
+    },
+    {
+      "task": "Tell me about a place you would like to visit."
+    },
+    {
+      "task": "How do you help your family at home?"
+    }
+  ]
+}

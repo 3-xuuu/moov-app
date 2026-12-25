@@ -1,0 +1,14 @@
+{
+  "template": "IELTS_WRITING_ACADEMIC",
+  "title": "IELTS Academic Viết, đề mẫu 1: Đi làm và giao thông",
+  "questions": [
+    {
+      "task": "The bar chart shows how working adults in Riverton, an imaginary city, travelled to work in 2010 and 2025. The figures are illustrative.",
+      "visualFacts": "Illustrative data (invented for practice). Grouped bar chart. Title: How working adults in Riverton travelled to work, 2010 and 2025. Unit: percentage of working adults. Motorbike: 58% in 2010, 46% in 2025. Bus: 14% in 2010, 23% in 2025. Car: 9% in 2010, 18% in 2025. Bicycle: 12% in 2010, 6% in 2025. Walking: 7% in 2010, 7% in 2025. Each year adds up to 100%.",
+      "imageBrief": "Biểu đồ đã vẽ sẵn: docs/de-mau/hinh/IELTS_WRITING_ACADEMIC-1-task1.svg (cột ghép, năm phương tiện, hai năm). Đổi sang PNG trước khi tải lên vì hệ thống không nhận SVG."
+    },
+    {
+      "task": "Many city centres have crowded roads. Some people believe that private vehicles should be limited in the centre, while others think that improving public transport is a better answer.\n\nDiscuss both views and give your own opinion."
+    }
+  ]
+}

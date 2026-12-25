@@ -1,0 +1,32 @@
+{
+  "template": "PET_SPEAKING",
+  "title": "PET Nói, đề mẫu 2: Giúp đỡ cộng đồng",
+  "questions": [
+    {
+      "task": "What do you like about the area where you live?"
+    },
+    {
+      "task": "How do you usually find out what is happening in the world?"
+    },
+    {
+      "task": "Tell me about something useful that you learned recently."
+    },
+    {
+      "task": "What would you do if you had a completely free day?"
+    },
+    {
+      "task": "This photo shows some volunteers on a beach.",
+      "visualFacts": "A beach on a cloudy morning. Several young volunteers wearing gloves are picking up bottles and paper and putting them into large bags. One of them is carrying a full bag to a bin.",
+      "imageBrief": "Ảnh bãi biển buổi sáng nhiều mây: vài tình nguyện viên trẻ đeo găng nhặt chai, giấy bỏ vào bao lớn, một người xách bao đầy tới thùng rác."
+    },
+    {
+      "task": "Your English class wants to spend one Saturday helping people in your town.\n\n- cleaning a park\n- collecting old books for a school\n- visiting older people\n- planting trees\n- teaching younger children"
+    },
+    {
+      "task": "Should schools give students time to do volunteer work? Why?"
+    },
+    {
+      "task": "What can one person do to keep a town clean?"
+    }
+  ]
+}

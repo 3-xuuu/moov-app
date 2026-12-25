@@ -1,0 +1,56 @@
+{
+  "template": "TOEIC_SPEAKING",
+  "title": "TOEIC Nói, đề mẫu 1: Tập thể dục và hội thảo",
+  "questions": [
+    {
+      "sentences": [
+        "Good afternoon, everyone, and thank you for visiting the Hillside Community Library this weekend.",
+        "Please note that the reading room on the second floor will close early today for painting.",
+        "You can still return books, borrow movies, and use the computers near the main entrance.",
+        "We are sorry for any trouble, and we look forward to seeing you again very soon."
+      ]
+    },
+    {
+      "sentences": [
+        "Are you looking for an easy way to enjoy fresh vegetables during a busy working week?",
+        "Sunny Basket brings seasonal vegetables, eggs, and bread from local farms straight to your door.",
+        "Choose a small, medium, or family box, and change your order whenever your plans change.",
+        "Sign up this month, and your first delivery will come with a free bag of fruit."
+      ]
+    },
+    {
+      "task": "Talk about the place, the people, and what they are doing.",
+      "visualFacts": "An open office. A woman at the front is talking on the phone and writing a note. Behind her, two men are looking at one computer screen, and one of them is pointing at it. There are plants near large windows.",
+      "imageBrief": "Ảnh văn phòng mở: phía trước một phụ nữ vừa nghe điện thoại vừa ghi chú; phía sau hai người đàn ông cùng nhìn một màn hình, một người chỉ tay; cạnh cửa sổ lớn có vài chậu cây. Màn hình không có chữ đọc được, không logo."
+    },
+    {
+      "task": "Talk about the place, the people, and what they are doing.",
+      "visualFacts": "An outdoor vegetable market. A seller in an apron is putting tomatoes into a bag, a customer with a basket is holding out some money, and other people are walking between the stalls under large umbrellas.",
+      "imageBrief": "Ảnh chợ rau ngoài trời: người bán đeo tạp dề cho cà chua vào túi, khách xách giỏ đưa tiền, phía sau có người đi giữa các sạp dưới dù lớn."
+    },
+    {
+      "task": "A health magazine is asking people about exercise.\n\nHow often do you exercise, and what time of day do you usually do it?"
+    },
+    {
+      "task": "A health magazine is asking people about exercise.\n\nWhere do you usually exercise, and how do you get there?"
+    },
+    {
+      "task": "A health magazine is asking people about exercise.\n\nWhich kind of exercise would you recommend to a busy coworker, and why?"
+    },
+    {
+      "task": "A coworker asks: *What date is the workshop, and what time does registration begin?*",
+      "info": "**Office Skills Workshop**\n\nSaturday, May 16, Green Tower, fourth floor\n\n| Time | Session | Speaker | Place |\n|---|---|---|---|\n| 9:00 – 9:30 | Registration and coffee | – | Lobby |\n| 9:30 – 10:45 | Writing clear emails | Helen Tran | Room A |\n| 11:00 – 12:15 | Running better meetings | David Park | Room B |\n| 12:15 – 1:15 | Lunch | – | Cafeteria |\n| 1:15 – 2:30 | Managing your time | Helen Tran | Room A |\n| 2:45 – 4:00 | Giving presentations | Omar Ali | Room C |\n\nFee: 40 dollars per person (lunch included). Please register by May 8."
+    },
+    {
+      "task": "A coworker asks: *I heard that we have to bring our own lunch. Is that right?*",
+      "info": "**Office Skills Workshop**\n\nSaturday, May 16, Green Tower, fourth floor\n\n| Time | Session | Speaker | Place |\n|---|---|---|---|\n| 9:00 – 9:30 | Registration and coffee | – | Lobby |\n| 9:30 – 10:45 | Writing clear emails | Helen Tran | Room A |\n| 11:00 – 12:15 | Running better meetings | David Park | Room B |\n| 12:15 – 1:15 | Lunch | – | Cafeteria |\n| 1:15 – 2:30 | Managing your time | Helen Tran | Room A |\n| 2:45 – 4:00 | Giving presentations | Omar Ali | Room C |\n\nFee: 40 dollars per person (lunch included). Please register by May 8."
+    },
+    {
+      "task": "A coworker asks: *I'm interested in Helen Tran's sessions. Can you tell me all about them?*",
+      "info": "**Office Skills Workshop**\n\nSaturday, May 16, Green Tower, fourth floor\n\n| Time | Session | Speaker | Place |\n|---|---|---|---|\n| 9:00 – 9:30 | Registration and coffee | – | Lobby |\n| 9:30 – 10:45 | Writing clear emails | Helen Tran | Room A |\n| 11:00 – 12:15 | Running better meetings | David Park | Room B |\n| 12:15 – 1:15 | Lunch | – | Cafeteria |\n| 1:15 – 2:30 | Managing your time | Helen Tran | Room A |\n| 2:45 – 4:00 | Giving presentations | Omar Ali | Room C |\n\nFee: 40 dollars per person (lunch included). Please register by May 8."
+    },
+    {
+      "task": "Some companies let their employees work from home several days a week. Do you think this is a good idea?"
+    }
+  ]
+}

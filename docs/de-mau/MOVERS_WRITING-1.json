@@ -1,0 +1,36 @@
+{
+  "template": "MOVERS_WRITING",
+  "title": "Movers Viết, đề mẫu 1: Một ngày ở công viên",
+  "questions": [
+    {
+      "task": "The girl is flying a ______.",
+      "visualFacts": "A sunny park with green grass and two trees. One girl in a yellow T-shirt is standing and flying a big red kite. There are no other people.",
+      "imageBrief": "Công viên trời nắng, cỏ xanh, phía sau có hai cây. Một bé gái áo phông vàng đứng thả MỘT con diều đỏ to, dây diều cầm rõ trong tay. Không có người khác, không có đồ chơi khác."
+    },
+    {
+      "task": "The brown dog is sleeping ______ the bench.",
+      "visualFacts": "A wooden bench in a park. One brown dog is sleeping under the bench. Nothing is on the bench.",
+      "imageBrief": "Một ghế băng gỗ trong công viên. MỘT con chó nâu nằm ngủ (mắt nhắm) ngay DƯỚI gầm ghế, nhìn thấy trọn thân. Trên ghế để trống."
+    },
+    {
+      "task": "What is the boy eating?",
+      "visualFacts": "A boy in a blue T-shirt is sitting on a bench and eating a banana. He is smiling. There is no other food.",
+      "imageBrief": "Một bé trai áo xanh ngồi trên ghế băng, đang ăn một quả chuối vàng đã bóc nửa vỏ, mặt vui. Không có đồ ăn nào khác trong hình."
+    },
+    {
+      "task": "How many ducks are in the water?",
+      "visualFacts": "A small pond in a park with exactly three yellow ducks swimming on the water. There are no ducks on the grass.",
+      "imageBrief": "Một hồ nước nhỏ, ĐÚNG ba con vịt vàng đang bơi, tách nhau để đếm được ngay. Không có vịt trên bờ, không có con vật khác."
+    },
+    {
+      "task": "Write about the man on the bike.",
+      "visualFacts": "A man with black hair is riding a green bike on a path in the park. He is wearing a red helmet and a white shirt.",
+      "imageBrief": "Một người đàn ông tóc đen, áo trắng, đội mũ bảo hiểm đỏ, đang đạp xe đạp xanh lá trên lối đi trong công viên. Nhìn ngang, thấy rõ cả người và xe."
+    },
+    {
+      "task": "Write about the woman and the flowers.",
+      "visualFacts": "A woman in a purple dress is watering red and yellow flowers with a small watering can.",
+      "imageBrief": "Một người phụ nữ váy tím đang tưới một luống hoa đỏ và vàng bằng bình tưới nhỏ, nước chảy ra nhìn thấy rõ."
+    }
+  ]
+}
