@@ -57,7 +57,7 @@ class StudioJobService {
     static final Set<String> EXAM_TYPES = Set.of("MCQ", "FILL_BLANK", "NUMERIC", "MATCH", "ORDER", "PASSAGE", "WRITING");
 
     /**
-     * Loại bài ai-service sinh được: 15 trong 16 dạng. SPEAKING chưa mở vì chưa có máy chấm phát âm. Từ chối sớm để khỏi tạo job vô ích; dạng nào hợp với loại bài
+     * Loại bài ai-service sinh được: 15 trong 17 dạng. SPEAKING chưa mở vì chưa có máy chấm phát âm; TALK (nói tự do, Nhóm 15) chưa soạn hay dịch bằng AI, giáo viên soạn tay. Từ chối sớm để khỏi tạo job vô ích; dạng nào hợp với loại bài
      * học nào xem {@link #allowedFor}.
      */
     static final Set<String> TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "NUMERIC", "PASSAGE", "DIALOGUE", "WRITING", "CODE_GRID", "CODE_TEXT",

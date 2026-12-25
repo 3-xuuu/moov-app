@@ -18,6 +18,9 @@ import { PublishCourseButton } from '../CourseCountries';
 import { LessonActions } from '../LessonActions';
 import { useAiStatus } from '../ai/aiGenerate';
 import { HintsAllButton } from '../HintsAllButton';
+import { PracticeSetSetting } from '../PracticeSetSetting';
+import { PublishError } from '../PublishError';
+import { PracticeGapsBanner } from '../practiceGaps';
 import { ActivityListPanel } from './ActivityListPanel';
 import { ActivityProperties, type SaveState } from './ActivityProperties';
 import { BlockPalette } from './BlockPalette';
@@ -218,11 +221,13 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
           }}
           onDeleted={() => router.push(back)}
         />
+        <PracticeSetSetting courseId={courseId} lessonId={lessonId} />
         {lesson.kind !== 'EXAM' ? <CapstoneToggle courseId={courseId} lessonId={lessonId} onChanged={() => void queryClient.invalidateQueries({ queryKey: key })} /> : null}
       </div>
       <div className="mt-3 flex flex-col gap-3 empty:hidden">
         {publishedVersion != null ? <Notice tone="success">{tStudio('published', { version: publishedVersion })}</Notice> : null}
-        {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
+        {error ? <PublishError error={error} courseId={courseId} tree={course} /> : null}
+        <PracticeGapsBanner courseId={courseId} lessonId={lessonId} />
       </div>
 
       <div role="tablist" aria-label={t('panels')} className="mt-4 grid grid-cols-3 gap-1 rounded-[9px] bg-raised p-[3px] lg:hidden">
@@ -244,7 +249,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
         <div className={`flex min-w-0 flex-col gap-6 ${panel === 'list' ? '' : 'hidden'} lg:flex`}>
           <BlockPalette exam={exam} certExam={certExam} subject={tree.data?.subject} activeType={adding} disabled={busy} onAdd={(type) => startAdd(type)} />
           <TemplatePlanPanel plan={lesson.plan ?? []} activities={activities} disabled={busy} onPick={(entry) => isActivityType(entry.type) && startAdd(entry.type, entry.topic)} />
-          <ActivityListPanel activities={activities} selectedId={selectedId} disabled={busy} onSelect={select} onReorder={(ids) => void reorder(ids)} />
+          <ActivityListPanel courseId={courseId} lessonId={lessonId} activities={activities} selectedId={selectedId} disabled={busy} onSelect={select} onReorder={(ids) => void reorder(ids)} />
         </div>
         <div className={`min-w-0 ${panel === 'canvas' ? '' : 'hidden'} lg:block`}>
           <LessonCanvas courseId={courseId} activityId={selectedId} index={selectedIndex + 1} total={activities.length} />

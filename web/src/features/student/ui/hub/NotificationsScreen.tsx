@@ -60,6 +60,7 @@ const ICONS: Record<string, string> = {
   CAPSTONE_SUBMITTED: '/site/icon-school.webp',
   CAPSTONE_APPROVED: '/site/icon-gift.webp',
   CAPSTONE_RETURNED: '/site/icon-school.webp',
+  WRITING_GRADED: '/site/icon-writing.webp',
 };
 
 /** Loại về dự án tốt nghiệp và chứng chỉ: cùng một dạng chữ (tên khoá trong tiêu đề, một câu giải thích). */
@@ -155,7 +156,7 @@ function NotificationRow({ item, now, onOpen }: { item: NotificationItem; now: n
   const params = item.params;
   const course = textParam(params, 'courseTitle') ?? t('someCourse');
   const text = kindText(kind, course, params, t);
-  const href = kindHref(kind, textParam(params, 'courseId'));
+  const href = kindHref(kind, params);
   const created = item.createdAt ? new Date(item.createdAt) : null;
   const inner = (
     <>
@@ -199,6 +200,9 @@ function kindText(kind: string, course: string, params: unknown, t: ReturnType<t
     const days = numberParam(params, 'daysLeft') ?? 1;
     return { title: t('kind.STREAK_REMINDER.title', { streak: numberParam(params, 'streak') ?? 0 }), body: t('kind.STREAK_REMINDER.body', { days }) };
   }
+  if (kind === 'WRITING_GRADED') {
+    return { title: t('kind.WRITING_GRADED.title', { lesson: textParam(params, 'lessonTitle') ?? '' }), body: t('kind.WRITING_GRADED.body') };
+  }
   const progress = PROGRESS_KINDS.find((known) => known === kind);
   if (progress) {
     return { title: t(`kind.${progress}.title`, { course }), body: t(`kind.${progress}.body`) };
@@ -206,7 +210,13 @@ function kindText(kind: string, course: string, params: unknown, t: ReturnType<t
   return { title: t('kind.OTHER'), body: null };
 }
 
-function kindHref(kind: string, courseId: string | null): string | null {
+function kindHref(kind: string, params: unknown): string | null {
+  const courseId = textParam(params, 'courseId');
+  if (kind === 'WRITING_GRADED') {
+    const lessonId = textParam(params, 'lessonId');
+    const attemptId = textParam(params, 'attemptId');
+    return courseId && lessonId && attemptId ? `/courses/${courseId}/exams/${lessonId}?result=${attemptId}` : null;
+  }
   if (kind === 'CONTENT_NEW') return courseId ? `/courses/${courseId}` : '/map';
   if (kind === 'RANK_UP') return '/leaderboard';
   if (kind === 'COURSE_EXPIRING') return '/activate';

@@ -160,7 +160,7 @@ class ReadAloudIT {
     void publishingAReadAloudCourseQueuesOneJobAfterCommitAndFlagsTheSnapshotButBuildsNothingYet() throws Exception {
         publish(course);
         JsonNode snapshot = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ?", String.class, course));
-        assertThat(snapshot.get("schema").asInt()).isEqualTo(17);
+        assertThat(snapshot.get("schema").asInt()).isEqualTo(18);
         assertThat(snapshot.get("readAloud").asBoolean()).isTrue();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs WHERE kind = 'TTS' AND status = 'PENDING' AND center_id = ?", Long.class, centerA)).isEqualTo(1);
         // Snapshot bất biến: không có id audio trong đó, audio tra lúc phát theo chữ.

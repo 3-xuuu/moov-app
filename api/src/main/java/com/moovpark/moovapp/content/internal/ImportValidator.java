@@ -13,6 +13,7 @@ import com.moovpark.moovapp.content.CourseImports.LessonImport;
 import com.moovpark.moovapp.content.CourseImports.MediaDraft;
 import com.moovpark.moovapp.content.CourseImports.ModuleImport;
 import com.moovpark.moovapp.content.CourseSubjects;
+import com.moovpark.moovapp.content.PracticeSet;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.content.StudioDrafts;
 import com.moovpark.moovapp.content.internal.activity.ActivityCodec;
@@ -285,7 +286,7 @@ class ImportValidator {
                 err(path, "WRONG_TYPE", "Bài học phải là một đối tượng.");
                 return null;
             }
-            keys(l, path, Set.of("title", "kind", "timeLimitMinutes", "plan", "examRole", "capstone", "teacherNote", "exam", "activities"));
+            keys(l, path, Set.of("title", "kind", "timeLimitMinutes", "plan", "examRole", "capstone", "teacherNote", "exam", "activities", "practiceSet"));
             String title = str(l, path, "title", true, 200);
             String kind = str(l, path, "kind", true, 10);
             if (kind != null && !kind.equals("STANDARD") && !kind.equals("EXAM")) {
@@ -342,7 +343,27 @@ class ImportValidator {
             if (exam && specOk) {
                 checkExam(path, title, role, spec, activities);
             }
-            return new LessonImport(title, kind, minutes, plan, role, capstone, note, spec, activities);
+            return new LessonImport(title, kind, minutes, plan, role, capstone, note, spec, activities, practiceSet(l, path));
+        }
+
+        /** Tuỳ chọn: vắng hay null là không đặt. */
+        private PracticeSet practiceSet(JsonNode l, String path) {
+            JsonNode node = l.get("practiceSet");
+            if (node == null || node.isNull()) {
+                return null;
+            }
+            String at = path + ".practiceSet";
+            if (!node.isObject()) {
+                err(at, "WRONG_TYPE", "practiceSet phải là một đối tượng hoặc null.");
+                return null;
+            }
+            keys(node, at, Set.of("skill", "system", "variant"));
+            PracticeSet set = new PracticeSet(node.path("skill").asText(null), node.path("system").asText(null), node.path("variant").asText(null));
+            if (set.problem() != null) {
+                err(at, "PRACTICE_SET_INVALID", set.problem());
+                return null;
+            }
+            return set;
         }
 
         /** Dự án tốt nghiệp: bài học thường, tối đa một mỗi khoá (V102), có ít nhất một bài dự án (như lúc xuất bản). */
@@ -608,6 +629,9 @@ class ImportValidator {
             }
             if (exam && type == ActivityType.CODE_TEXT) {
                 err(path + ".type", "ACTIVITY_INVALID", "Bài lập trình bằng chữ không dùng trong đề thi.");
+            }
+            if (exam && type == ActivityType.TALK) {
+                err(path + ".type", "ACTIVITY_INVALID", "Bài nói tự do không dùng trong đề thi.");
             }
             if (exam && type.project() && !"CERT".equals(examRole)) {
                 err(path + ".type", "ACTIVITY_INVALID", "Bài dự án (Xưởng App, Sân khấu Khối, Sân khấu Bé) chỉ dùng trong đề thi chứng chỉ. Đặt examRole = CERT cho đề.");

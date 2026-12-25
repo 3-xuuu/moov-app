@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.content.internal.activity.ActivityContent;
 import com.moovpark.moovapp.content.internal.activity.ActivityTokens;
 import com.moovpark.moovapp.content.internal.activity.Block;
+import com.moovpark.moovapp.content.WritingRubrics;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -361,6 +362,26 @@ public class ActivityDelivery {
                 if (writing.maxWords() != null) {
                     out.put("maxWords", writing.maxWords());
                 }
+                // Số chữ đề đòi là phần của đề bài; mọi trường khác của aiGuide không ra ngoài.
+                Integer minWords = writing.aiGuide() == null ? null : WritingRubrics.minWords(writing.aiGuide().rubric(), writing.aiGuide().taskType());
+                if (minWords != null) {
+                    out.put("minWords", minWords);
+                }
+            }
+            // Nói tự do: KHÔNG gửi visualFacts (mô tả tranh chỉ cho giáo viên và server).
+            case ActivityContent.Talk talk -> {
+                out.put("rubric", talk.rubric());
+                out.put("taskType", talk.taskType());
+                out.set("prompt", blocks(talk.prompt(), urlOf));
+                if (talk.cues() != null) {
+                    ArrayNode cues = out.putArray("cues");
+                    talk.cues().forEach(cues::add);
+                }
+                if (talk.info() != null) {
+                    out.set("info", blocks(talk.info(), urlOf));
+                }
+                out.put("prepSeconds", talk.prepSeconds());
+                out.put("talkSeconds", talk.talkSeconds());
             }
             case ActivityContent.Numeric numeric -> {
                 out.set("prompt", blocks(numeric.prompt(), urlOf));

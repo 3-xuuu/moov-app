@@ -1,5 +1,6 @@
 import { checkBlocks, type ComponentType, type Project } from '../../workshop/model';
 import { AI_WRITING_TASKS, aiPointLines, aiPointsValid, aiTaskIndex } from '../writing/aiTasks';
+import { TALK_CUES_MAX, TALK_CUE_LENGTH, TALK_PREP_MAX, TALK_SECONDS_MAX, TALK_SECONDS_MIN, talkHasCues, talkHasInfo, talkTask } from '../talk/talkTasks';
 import { subjectTypes } from '@/shared/courseSubjects';
 import { isRecord, MOODS, PHASES, type Mood, type Phase } from '../types';
 import { guideProblem, isGuideBlank, type GuideProblem } from '../story/guide';
@@ -14,11 +15,11 @@ import { ALL_BLOCKS, countBlocks, countCoins, runGrid, type BlockType, type Prog
  * gửi lên (`serialize` bỏ đi): api từ chối trường lạ. Số (đáp số, sai số) giữ dạng chuỗi lúc sửa để gõ dở "1," hay "-" không mất.
  */
 
-export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'CODE_GRID', 'PASSAGE', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'] as const;
+export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'TALK', 'CODE_GRID', 'PASSAGE', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
-/** Loại không có trong đề thi (api `ActivityService.checkExamRules`): lập trình Robot, lập trình bằng chữ, Xưởng App, Sân khấu Khối, Sân khấu Bé. */
-const NOT_IN_EXAMS: readonly ActivityType[] = ['CODE_GRID', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'];
+/** Loại không có trong đề thi (api `ActivityService.checkExamRules`): nói tự do, lập trình Robot, lập trình bằng chữ, Xưởng App, Sân khấu Khối, Sân khấu Bé. */
+const NOT_IN_EXAMS: readonly ActivityType[] = ['TALK', 'CODE_GRID', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'];
 /** Bài dự án: có trong đề thi CHỨNG CHỈ (phần thực hành, Nhóm 11 K5c phần B), không có ở đề khác. */
 const PROJECT_TYPES: readonly ActivityType[] = ['APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'];
 
@@ -49,9 +50,9 @@ export function isActivityType(value: unknown): value is ActivityType {
   return typeof value === 'string' && ACTIVITY_TYPES.some((type) => type === value);
 }
 
-/** Loại có chấm điểm: chỉ loại này có ô điểm (khớp `ActivityType.scored()` ở api: bài viết lưu cho giáo viên đọc, 0 điểm). */
+/** Loại có chấm điểm: chỉ loại này có ô điểm (khớp `ActivityType.scored()` ở api: bài viết lưu cho giáo viên đọc và bài nói tự do đều 0 điểm). */
 export function isGraded(type: ActivityType): boolean {
-  return type !== 'CONTENT' && type !== 'FLASHCARD' && type !== 'WRITING';
+  return type !== 'CONTENT' && type !== 'FLASHCARD' && type !== 'WRITING' && type !== 'TALK';
 }
 
 type Keyed = { _k: string };
@@ -105,6 +106,7 @@ export type EContent =
   | { type: 'SPEAKING'; prompt: EBlock[]; sentences: (Keyed & { id: string; text: string; audioMediaId: string })[] }
   // Lập trình Robot (B24): lưới là danh sách chuỗi (ký tự ô theo `GridRunner`), khối cho phép, hai mốc giữ dạng chuỗi lúc gõ, lời giải mẫu là cây khối (ĐÁP ÁN, chỉ Studio thấy).
   // Bài đọc kèm câu con (B25): phần đề (khối chữ, ảnh, audio) và tối đa 15 câu con. Đáp án điền từ giữ mỗi dòng một đáp án chấp nhận được lúc gõ.
+  | { type: 'TALK'; /** `rubric/taskType`, trống khi chưa chọn. */ task: string; prompt: EBlock[]; /** Ý gợi IELTS phần 2, mỗi dòng một ý. */ cues: string; info: EBlock[]; prepSeconds: string; talkSeconds: string; visualFacts: string }
   | { type: 'PASSAGE'; blocks: EBlock[]; questions: EPassageQuestion[]; explanation: string }
   // Lập trình bằng chữ (B27): đề, ngôn ngữ, mã khởi đầu, giờ mỗi test (chuỗi lúc gõ), bộ test (đầu vào, đầu ra mong đợi, ẩn), lời giải mẫu (ĐÁP ÁN, chỉ Studio thấy).
   // `verified`: lời giải mẫu đã chạy ĐÚNG hết bộ test ở trình duyệt này (server không chạy mã nên không kiểm được); chỉ ở editor, không gửi lên api; sửa bất cứ gì liên quan thì về false.
@@ -227,6 +229,8 @@ export function blankContent(type: ActivityType): EContent {
       return { type, prompt: [newTextBlock()], maxWords: '', aiTask: '', aiPoints: '', aiFacts: '' };
     case 'SPEAKING':
       return { type, prompt: [], sentences: [newSentence()] };
+    case 'TALK':
+      return { type, task: '', prompt: [newTextBlock()], cues: '', info: [], prepSeconds: '30', talkSeconds: '60', visualFacts: '' };
     case 'PASSAGE':
       return { type, blocks: [newTextBlock()], questions: [newPassageQuestion('MCQ')], explanation: '' };
     case 'BLOCK_STAGE':
@@ -386,6 +390,12 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
       const prompt = raw.prompt === undefined || raw.prompt === null ? [] : items(raw.prompt, parseBlock);
       const sentences = items(raw.sentences, (s) => ({ _k: newKey(), id: str(s.id), text: str(s.text), audioMediaId: str(s.audioMediaId) }));
       return prompt && sentences ? { type, prompt, sentences } : null;
+    }
+    case 'TALK': {
+      const prompt = items(raw.prompt, parseBlock);
+      const info = raw.info === undefined || raw.info === null ? [] : items(raw.info, parseBlock);
+      const cues = Array.isArray(raw.cues) ? raw.cues.map(str).join('\n') : '';
+      return prompt && info ? { type, task: `${str(raw.rubric)}/${str(raw.taskType)}`, prompt, cues, info, prepSeconds: num(raw.prepSeconds), talkSeconds: num(raw.talkSeconds), visualFacts: str(raw.visualFacts) } : null;
     }
     case 'PASSAGE': {
       const blocks = items(raw.blocks, parseBlock);
@@ -604,6 +614,20 @@ export function serialize(content: EContent): Record<string, unknown> {
         prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined,
         sentences: content.sentences.map((s) => ({ id: s.id, text: s.text.trim(), audioMediaId: orUndefined(s.audioMediaId) })),
       };
+    case 'TALK': {
+      const [rubric, taskType = ''] = content.task.split('/');
+      const cues = talkCueLines(content.cues);
+      return {
+        rubric,
+        taskType,
+        prompt: wireBlocks(content.prompt),
+        cues: talkHasCues(taskType) && cues.length > 0 ? cues : undefined,
+        info: talkHasInfo(taskType) && content.info.length > 0 ? wireBlocks(content.info) : undefined,
+        prepSeconds: Number(content.prepSeconds),
+        talkSeconds: Number(content.talkSeconds),
+        visualFacts: talkTask(rubric ?? '', taskType)?.picture ? orUndefined(content.visualFacts) : undefined,
+      };
+    }
     case 'PASSAGE':
       return {
         blocks: wireBlocks(content.blocks),
@@ -679,6 +703,8 @@ export function blocksOf(content: EContent): EBlock[] {
     case 'CONTENT':
     case 'PASSAGE':
       return content.blocks;
+    case 'TALK':
+      return [...content.prompt, ...content.info];
     case 'MCQ':
     case 'NUMERIC':
     case 'WRITING':
@@ -764,7 +790,7 @@ export function maxWordsValid(raw: string): boolean {
  * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
  * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
  */
-export type IncompleteProblem = { code: 'stageMinSprites' | 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingAllDigits' | 'speakingCount' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes' | StoryCode | GuideCode; n?: number };
+export type IncompleteProblem = { code: 'stageMinSprites' | 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingAllDigits' | 'speakingCount' | 'talkTask' | 'talkPrompt' | 'talkPrep' | 'talkSeconds' | 'talkCues' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes' | StoryCode | GuideCode; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
 /** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
@@ -822,6 +848,8 @@ function loadProblem(content: EContent): IncompleteProblem | null {
       const empty = content.cards.findIndex((card) => blank(card.front) || blank(card.back));
       return empty >= 0 ? { code: 'flashcardEmpty', n: empty + 1 } : null;
     }
+    case 'TALK':
+      return talkProblem(content);
     case 'SPEAKING': {
       if (content.sentences.length < 1 || content.sentences.length > SPEAKING_MAX_SENTENCES) return { code: 'speakingCount' };
       const empty = content.sentences.findIndex((sentence) => blank(sentence.text));
@@ -850,6 +878,21 @@ function loadProblem(content: EContent): IncompleteProblem | null {
 const fillList = (text: string): string[] => text.split('\n').map((line) => line.trim()).filter((line) => line !== '');
 
 /** Cùng luật với `ActivityCodec.checkPassage` (api vẫn kiểm tra lại): số câu con, đề của từng câu, đáp án đủ và không trùng. n là số thứ tự (từ 1) của câu con sai. */
+/** Ý gợi của thẻ đề: mỗi dòng một ý, dòng trống bỏ qua (api cũng bỏ). */
+const talkCueLines = (raw: string): string[] => raw.split('\n').map((line) => line.trim()).filter((line) => line !== '');
+
+/** Cùng luật với `ActivityContent.Talk` và `TalkTasks` ở api. */
+function talkProblem(content: Extract<EContent, { type: 'TALK' }>): IncompleteProblem | null {
+  const [rubric = '', taskType = ''] = content.task.split('/');
+  if (!talkTask(rubric, taskType)) return { code: 'talkTask' };
+  if (content.prompt.length === 0) return { code: 'talkPrompt' };
+  const whole = (raw: string, min: number, max: number) => /^\d+$/.test(raw.trim()) && Number(raw) >= min && Number(raw) <= max;
+  if (!whole(content.prepSeconds, 0, TALK_PREP_MAX)) return { code: 'talkPrep' };
+  if (!whole(content.talkSeconds, TALK_SECONDS_MIN, TALK_SECONDS_MAX)) return { code: 'talkSeconds' };
+  const cues = talkCueLines(content.cues);
+  return talkHasCues(taskType) && (cues.length > TALK_CUES_MAX || cues.some((cue) => cue.length > TALK_CUE_LENGTH)) ? { code: 'talkCues' } : null;
+}
+
 function passageProblem(content: Extract<EContent, { type: 'PASSAGE' }>): IncompleteProblem | null {
   if (content.questions.length < 1 || content.questions.length > PASSAGE_MAX_QUESTIONS) return { code: 'passageCount' };
   for (const [index, q] of content.questions.entries()) {

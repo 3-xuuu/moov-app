@@ -14,6 +14,7 @@ const ICONS: Record<ActivityType, () => ReactNode> = {
   DIALOGUE: UsersIcon,
   WRITING: BookIcon,
   SPEAKING: MicIcon,
+  TALK: MicIcon,
   CODE_GRID: SwordsIcon,
   PASSAGE: BookIcon,
   CODE_TEXT: CodeIcon,

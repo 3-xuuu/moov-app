@@ -17,6 +17,7 @@ import { Switch } from '@/shared/ui/Switch';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { SECTION_MAX, courseKey, type CourseTree } from '../courseTree';
 import { previewKey } from './LessonCanvas';
+import { WritingCompose } from '../ai/WritingCompose';
 
 /** Trạng thái tự lưu, hiện ở thanh trên của trình soạn. */
 export type SaveState =
@@ -220,6 +221,7 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, in
         <Switch label={tEditor('autoHint')} hint={tEditor(type === 'APP_BUILDER' || type === 'BLOCK_STAGE' || type === 'BLOCK_JR' ? 'autoHintProjectHint' : 'autoHintHint')} checked={hintEnabled} onChange={(next) => { setHintEnabled(next); touch(); }} />
       ) : null}
 
+      {content.type === 'WRITING' && exam ? <WritingCompose courseId={courseId} lessonId={lessonId} content={content} onInsert={changeContent} /> : null}
       <ActivityContentForm content={content} onChange={changeContent} />
 
       {type === 'BLOCK_STAGE' && activityId ? <StageTeacherView activityId={activityId} /> : null}

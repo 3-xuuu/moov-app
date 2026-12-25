@@ -738,7 +738,7 @@ class LearningIT {
 
         // Snapshot 17: tuổi, thời lượng, lời mở đầu ở gốc; bản dịch lời mở đầu ở texts.vi.intro; ảnh nằm trong media của bản xuất bản.
         JsonNode snapshot = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ? ORDER BY version DESC LIMIT 1", String.class, courseA));
-        assertThat(snapshot.get("schema").asInt()).isEqualTo(17);
+        assertThat(snapshot.get("schema").asInt()).isEqualTo(18);
         assertThat(snapshot.get("ageMin").asInt()).isEqualTo(5);
         assertThat(snapshot.get("ageMax").asInt()).isEqualTo(8);
         assertThat(snapshot.get("durationWeeks").asInt()).isEqualTo(24);

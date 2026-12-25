@@ -14,6 +14,7 @@ import {
 } from "./courseTree";
 import { InlineForm } from "./InlineForm";
 import { SortableItem, SortableList } from "./SortableList";
+import { TemplateLessonButton } from "./TemplateLessonButton";
 
 export const LESSON_KINDS = ["STANDARD", "EXAM"] as const;
 const TITLE_MAX = 200;
@@ -251,9 +252,12 @@ export function ModuleCard({
               onCancel={() => setAddingLesson(false)}
             />
           ) : (
-            <Button onClick={() => setAddingLesson(true)}>
-              {t("addLesson")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setAddingLesson(true)}>
+                {t("addLesson")}
+              </Button>
+              <TemplateLessonButton courseId={courseId} module={module} disabled={pending} />
+            </div>
           )}
         </div>
       </div>

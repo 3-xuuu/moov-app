@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { ActivityRunner, type AttemptSummary } from '@/features/activities/ActivityRunner';
 import { hasStages, stageOf } from '@/features/activities/story/scenes';
+import { speakingRoomOf } from '@/features/activities/talk/parts';
 import { parseActivity } from '@/features/activities/types';
 import { ApiError, api } from '@/shared/api/http';
 import { getLesson, putLesson } from '../offline/store';
@@ -29,6 +30,7 @@ import { SelectionLookup } from './lookup/SelectionLookup';
 import { PracticeRaceBar } from './arena/PracticeRaceBar';
 import { useStudentBrand } from './brandContext';
 import { SceneBackdrop, ScenePicker } from './scene/SceneBackdrop';
+import { SpeakingRoom } from './speaking-room/SpeakingRoom';
 import { useStudentMe } from './useStudentMe';
 
 /** Bài thực hành có khung làm bài riêng (Sân khấu Bé, Sân khấu Khối, Xưởng App). */
@@ -226,6 +228,12 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
   }, [theoryOpen, project]);
   const wide = useStudentBrand().layout.lesson === 'WIDE';
   const showTheory = project && theoryOpen && theory.length > 0;
+  // Đề nói (Nhóm 15) dùng khung phòng nói riêng; bài học khác đi tiếp như cũ.
+  const room = useMemo(() => (lesson.kind === 'EXAM' ? null : speakingRoomOf(activities)), [lesson.kind, activities]);
+  if (room) {
+    const after = position >= 0 ? (lessons.slice(position + 1).find((item) => (item.lesson.activitiesTotal ?? 0) > 0) ?? null) : null;
+    return <SpeakingRoom courseId={courseId} lessonId={lessonId} lesson={lesson} room={room} index={index} setIndex={setIndex} onNext={next} onResult={record} stats={stats} next={after} />;
+  }
   return (
     <div
       className={`relative isolate flex ${project ? 'h-dvh overflow-hidden' : 'min-h-dvh'} flex-col ${theme ? 'bg-[var(--map-bg)]' : ''}`}

@@ -62,6 +62,13 @@ public class ActivityScorer {
     record WritingAnswer(String text) {
     }
 
+    /** Nói tự do (Nhóm 15): em đã nói xong sau {@code seconds} giây. Giữ JsonNode để không nhận "5", 5.5 hay 1 thay cho true (Jackson mặc định tự ép kiểu). */
+    record TalkAnswer(JsonNode done, JsonNode seconds) {
+    }
+
+    /** Đồng hồ của trình duyệt dừng trễ vài nhịp so với giờ nói: cho dư chừng này giây. */
+    private static final int TALK_GRACE_SECONDS = 5;
+
     record TfngAnswer(String value) {
     }
 
@@ -118,6 +125,7 @@ public class ActivityScorer {
             case ActivityContent.Numeric numeric -> scoreNumeric(numeric, read(answer, NumericAnswer.class));
             case ActivityContent.Dialogue dialogue -> scoreDialogue(dialogue, read(answer, DialogueAnswer.class));
             case ActivityContent.Writing writing -> acceptWriting(read(answer, WritingAnswer.class));
+            case ActivityContent.Talk talk -> acceptTalk(talk, read(answer, TalkAnswer.class));
             case ActivityContent.CodeGrid grid -> scoreCodeGrid(grid, read(answer, CodeGridAnswer.class));
             case ActivityContent.Passage passage -> scorePassage(passage, read(answer, PassageAnswer.class));
             case ActivityContent.CodeText code -> scoreCodeText(code, read(answer, CodeTextAnswer.class));
@@ -517,6 +525,20 @@ public class ActivityScorer {
         }
         if (text.isBlank()) {
             throw invalid("bài viết đang trống");
+        }
+        return new Result(1, mapper.createObjectNode());
+    }
+
+    /** Nói tự do không chấm: chỉ ghi "đã làm" (điểm 1, không có đáp án để trả). Server không nhận âm thanh nên {@code seconds} chỉ được kiểm là hợp lý. */
+    private Result acceptTalk(ActivityContent.Talk talk, TalkAnswer answer) {
+        JsonNode done = require(answer.done(), "done");
+        if (!done.isBoolean() || !done.booleanValue()) {
+            throw invalid("done phải là true");
+        }
+        JsonNode seconds = require(answer.seconds(), "seconds");
+        int max = talk.talkSeconds() + TALK_GRACE_SECONDS;
+        if (!seconds.isIntegralNumber() || !seconds.canConvertToInt() || seconds.intValue() < 1 || seconds.intValue() > max) {
+            throw invalid("seconds phải là số nguyên từ 1 đến " + max);
         }
         return new Result(1, mapper.createObjectNode());
     }

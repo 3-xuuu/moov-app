@@ -21,12 +21,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -135,7 +137,225 @@ class PracticeIT {
         assertThat(QueryCounter.count(() -> practice("SPEAKING", "a").andExpect(status().isOk()))).isLessThanOrEqualTo(few);
     }
 
+    @Test
+    void anOldLessonGetsItsSystemFromTheRubricAndMixedRubricsStayUnknown() throws Exception {
+        UUID course = emptyCourse("Viết");
+        UUID module = module(course);
+        UUID ielts = lesson("a", ownerA, course, module, "IELTS cũ", "STANDARD", 0);
+        activity("a", ownerA, course, ielts, "WRITING", guided("IELTS_GENERAL", "IELTS_TASK_1"), null);
+        activity("a", ownerA, course, ielts, "WRITING", guided("IELTS_GENERAL", "IELTS_TASK_2"), null);
+        UUID mixed = lesson("a", ownerA, course, module, "Trộn hệ", "STANDARD", 1);
+        activity("a", ownerA, course, mixed, "WRITING", guided("CAMBRIDGE_A2_KEY", "EMAIL"), null);
+        activity("a", ownerA, course, mixed, "WRITING", guided("CAMBRIDGE_B1_PRELIMINARY", "EMAIL"), null);
+        UUID chosen = lesson("a", ownerA, course, module, "Đặt tay", "STANDARD", 2);
+        activity("a", ownerA, course, chosen, "WRITING", guided("CAMBRIDGE_A2_KEY", "EMAIL"), null);
+        mvc.perform(put("/api/admin/courses/" + course + "/lessons/" + chosen + "/practice-set").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"skill\":\"WRITING\",\"system\":\"PET\"}")).andExpect(status().isOk());
+        publish(course);
+        jdbc.update("DELETE FROM enrollments");
+        enroll(centerA, course, "now() + interval '30 days'");
+
+        String response = practice("WRITING", "a").andExpect(jsonPath("$.items[0].system").value("IELTS")).andExpect(jsonPath("$.items[0].variant").value("GENERAL"))
+                .andExpect(jsonPath("$.items[0].writingTasks[0]").value("IELTS_TASK_1")).andExpect(jsonPath("$.items[0].writingTasks[1]").value("IELTS_TASK_2"))
+                .andExpect(jsonPath("$.items[0].sections").value(1))
+                .andExpect(jsonPath("$.items[1].system").isEmpty()).andExpect(jsonPath("$.items[1].writingTasks.length()").value(2))
+                .andExpect(jsonPath("$.items[2].system").value("PET"))
+                .andExpect(jsonPath("$.systems.length()").value(2)).andExpect(jsonPath("$.systems[0].system").value("PET")).andExpect(jsonPath("$.systems[0].count").value(1))
+                .andExpect(jsonPath("$.systems[1].system").value("IELTS")).andReturn().getResponse().getContentAsString();
+        assertThat(response).doesNotContain("aiGuide", "rubric", "IELTS_GENERAL", "CAMBRIDGE_");
+    }
+
+    @Test
+    void aPlainLessonGoesFromNewThroughDoingToDone() throws Exception {
+        UUID course = emptyCourse("Viết");
+        UUID lesson = lesson("a", ownerA, course, module(course), "Hai câu", "STANDARD", 0);
+        activity("a", ownerA, course, lesson, "WRITING", WRITING, null);
+        activity("a", ownerA, course, lesson, "WRITING", WRITING, null);
+        publish(course);
+        jdbc.update("DELETE FROM enrollments");
+        enroll(centerA, course, "now() + interval '30 days'");
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("NEW")).andExpect(jsonPath("$.items[0].best").isEmpty()).andExpect(jsonPath("$.systems.length()").value(0));
+        List<UUID> activities = jdbc.queryForList("SELECT id FROM activities WHERE lesson_id = ? ORDER BY position", UUID.class, lesson);
+        progress(activities.get(0));
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("DOING"));
+        progress(activities.get(1));
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("DONE"));
+    }
+
+    @Test
+    void aTalkLessonIsListedUnderSpeakingAndGoesFromNewToDone() throws Exception {
+        UUID course = emptyCourse("Nói");
+        UUID lesson = lesson("a", ownerA, course, module(course), "IELTS Speaking", "STANDARD", 0);
+        String talk = "{\"rubric\":\"IELTS_ACADEMIC\",\"taskType\":\"IELTS_PART_1\",\"prompt\":" + PROMPT + ",\"prepSeconds\":0,\"talkSeconds\":30}";
+        activity("a", ownerA, course, lesson, "TALK", talk, null);
+        activity("a", ownerA, course, lesson, "TALK", talk, null);
+        publish(course);
+        jdbc.update("DELETE FROM enrollments");
+        enroll(centerA, course, "now() + interval '30 days'");
+
+        practice("SPEAKING", "a").andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].lessonTitle").value("IELTS Speaking"))
+                .andExpect(jsonPath("$.items[0].system").value("IELTS")).andExpect(jsonPath("$.items[0].variant").isEmpty())
+                .andExpect(jsonPath("$.items[0].activities").value(2)).andExpect(jsonPath("$.items[0].state").value("NEW"))
+                .andExpect(jsonPath("$.systems[0].system").value("IELTS"));
+        practice("WRITING", "a").andExpect(jsonPath("$.items.length()").value(0));
+
+        List<UUID> tasks = jdbc.queryForList("SELECT id FROM activities WHERE lesson_id = ? ORDER BY position", UUID.class, lesson);
+        attempt(course, tasks.get(0), "{\"done\":true,\"seconds\":12}");
+        practice("SPEAKING", "a").andExpect(jsonPath("$.items[0].state").value("DOING")).andExpect(jsonPath("$.items[0].activitiesDone").value(1));
+        attempt(course, tasks.get(1), "{\"done\":true,\"seconds\":30}");
+        practice("SPEAKING", "a").andExpect(jsonPath("$.items[0].state").value("DONE")).andExpect(jsonPath("$.items[0].activitiesDone").value(2));
+    }
+
+    /** Em cần số chữ đề đòi nhưng không được thấy gì khác của aiGuide. */
+    @Test
+    void theStudentGetsTheMinimumWordsOfAWritingTaskWithoutTheGuide() throws Exception {
+        UUID course = emptyCourse("Viết");
+        UUID lesson = lesson("a", ownerA, course, module(course), "Task 1", "STANDARD", 0);
+        activity("a", ownerA, course, lesson, "WRITING",
+                "{\"prompt\":" + PROMPT + ",\"aiGuide\":{\"rubric\":\"IELTS_ACADEMIC\",\"taskType\":\"IELTS_TASK_1\",\"visualFacts\":\"SECRET-FACTS\"}}", null);
+        publish(course);
+        jdbc.update("DELETE FROM enrollments");
+        enroll(centerA, course, "now() + interval '30 days'");
+
+        String delivered = mvc.perform(get("/api/student/courses/" + course + "/lessons/" + lesson).header("X-Forwarded-Host", host("a")).cookie(anna.cookies()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.activities[0].content.minWords").value(150)).andReturn().getResponse().getContentAsString();
+        assertThat(delivered).doesNotContain("aiGuide", "SECRET-FACTS", "visualFacts", "IELTS_ACADEMIC", "IELTS_TASK_1");
+    }
+
+    @Test
+    void anExamGoesThroughTheFourStatesAndKeepsItsBestBand() throws Exception {
+        UUID course = emptyCourse("IELTS");
+        UUID lesson = fromTemplate(course, module(course), "IELTS_WRITING_GENERAL", "Đề 1");
+        publish(course);
+        jdbc.update("DELETE FROM enrollments");
+        enroll(centerA, course, "now() + interval '30 days'");
+        List<UUID> tasks = jdbc.queryForList("SELECT id FROM activities WHERE lesson_id = ? ORDER BY position", UUID.class, lesson);
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("NEW")).andExpect(jsonPath("$.items[0].best").isEmpty())
+                .andExpect(jsonPath("$.items[0].system").value("IELTS")).andExpect(jsonPath("$.items[0].variant").value("GENERAL")).andExpect(jsonPath("$.items[0].sections").value(1));
+
+        UUID first = start(course, lesson);
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("DOING"));
+        submit(first, tasks);
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("WAITING")).andExpect(jsonPath("$.items[0].best").isEmpty());
+        grade(first, tasks.get(0), 6);
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("WAITING"));
+        grade(first, tasks.get(1), 7);
+        // (6 + 2 × 7) : 3 = 6,67, làm tròn 6,5.
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("DONE")).andExpect(jsonPath("$.items[0].best.kind").value("BAND"))
+                .andExpect(jsonPath("$.items[0].best.value").value(6.5)).andExpect(jsonPath("$.items[0].best.max").value(9.0));
+
+        UUID second = start(course, lesson);
+        submit(second, tasks);
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("WAITING")).andExpect(jsonPath("$.items[0].best.value").value(6.5));
+        grade(second, tasks.get(0), 5);
+        grade(second, tasks.get(1), 5);
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("DONE")).andExpect(jsonPath("$.items[0].best.value").value(6.5));
+
+        start(course, lesson);
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("DOING")).andExpect(jsonPath("$.items[0].best.value").value(6.5));
+    }
+
+    @Test
+    void aToeicWritingExamShowsRawPointsOutOfTheRubricMaximum() throws Exception {
+        UUID course = emptyCourse("TOEIC");
+        UUID lesson = fromTemplate(course, module(course), "TOEIC_WRITING", "Đề 1");
+        jdbc.update("UPDATE activities SET content = CAST(replace(content::text, 'PICTURE_SENTENCE', 'WRITTEN_REQUEST') AS jsonb) WHERE lesson_id = ?", lesson);
+        jdbc.update("UPDATE activities SET content = content #- '{aiGuide,visualFacts}' WHERE lesson_id = ?", lesson);
+        jdbc.update("UPDATE activities SET content = CAST(replace(content::text, '[Chưa soạn: viết đề ở đây]', 'Đề') AS jsonb) WHERE lesson_id = ?", lesson);
+        publish(course);
+        jdbc.update("DELETE FROM enrollments");
+        enroll(centerA, course, "now() + interval '30 days'");
+        List<UUID> tasks = jdbc.queryForList("SELECT id FROM activities WHERE lesson_id = ? ORDER BY position", UUID.class, lesson);
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].sections").value(3)).andExpect(jsonPath("$.items[0].system").value("TOEIC"));
+        UUID attempt = start(course, lesson);
+        // Đề chia phần: chỉ lưu được câu của phần đang mở.
+        submit(attempt, tasks.subList(0, 1));
+        grade(attempt, tasks.get(0), 3);
+        // Bảy câu bỏ trống tính 0. Câu 1 đến 5 đã đổi sang dạng email (tối đa 4): 7 x 4 + 5 = 33.
+        practice("WRITING", "a").andExpect(jsonPath("$.items[0].state").value("DONE")).andExpect(jsonPath("$.items[0].best.kind").value("RAW"))
+                .andExpect(jsonPath("$.items[0].best.value").value(3.0)).andExpect(jsonPath("$.items[0].best.max").value(33.0));
+    }
+
+    @Test
+    void theNumberOfStatementsDoesNotGrowWithExamsAndAttempts() throws Exception {
+        UUID lesson = jdbc.queryForObject("SELECT id FROM lessons WHERE course_id = ? AND kind = 'EXAM'", UUID.class, courseA);
+        List<UUID> writing = jdbc.queryForList("SELECT id FROM activities WHERE lesson_id = ? AND type = 'WRITING'", UUID.class, lesson);
+        UUID first = start(courseA, lesson);
+        submit(first, List.of());
+        practice("WRITING", "a").andExpect(status().isOk());
+        int few = QueryCounter.count(() -> practice("WRITING", "a").andExpect(status().isOk()));
+        for (int i = 0; i < 3; i++) {
+            UUID extra = course("a", ownerA, "Extra " + i, true);
+            enroll(centerA, extra, "now() + interval '30 days'");
+            UUID exam = jdbc.queryForObject("SELECT id FROM lessons WHERE course_id = ? AND kind = 'EXAM'", UUID.class, extra);
+            UUID task = jdbc.queryForObject("SELECT id FROM activities WHERE lesson_id = ? AND type = 'WRITING'", UUID.class, exam);
+            UUID attempt = start(extra, exam);
+            submit(attempt, List.of());
+            grade(attempt, task, 70);
+        }
+        // Đề đầu xuất bản lại: hai lần thi ở hai bản khác nhau.
+        jdbc.update("UPDATE courses SET updated_at = clock_timestamp() WHERE id = ?", courseA);
+        publish(courseA);
+        UUID again = start(courseA, lesson);
+        submit(again, writing);
+        practice("WRITING", "a").andExpect(jsonPath("$.items.length()").value(4));
+        assertThat(QueryCounter.count(() -> practice("WRITING", "a").andExpect(status().isOk()))).isLessThanOrEqualTo(few);
+    }
+
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
+
+    private UUID emptyCourse(String title) throws Exception {
+        return UUID.fromString(body(send(post("/api/admin/courses"), "a", ownerA, Map.of("title", title)).andExpect(status().isCreated())).get("id").asText());
+    }
+
+    private UUID module(UUID course) throws Exception {
+        return UUID.fromString(body(send(post("/api/admin/courses/" + course + "/modules"), "a", ownerA, Map.of("title", "Unit 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
+    }
+
+    private void publish(UUID course) throws Exception {
+        send(post("/api/admin/courses/" + course + "/publish"), "a", ownerA, Map.of()).andExpect(status().isOk());
+    }
+
+    private static String guided(String rubric, String taskType) {
+        return "{\"prompt\":" + PROMPT + ",\"aiGuide\":{\"rubric\":\"" + rubric + "\",\"taskType\":\"" + taskType + "\"}}";
+    }
+
+    /** Đề từ mẫu, soạn xong phần chữ (mẫu không có hình). */
+    private UUID fromTemplate(UUID course, UUID module, String template, String title) throws Exception {
+        UUID lesson = UUID.fromString(body(send(post("/api/admin/courses/" + course + "/modules/" + module + "/lessons/from-practice-template"), "a", ownerA,
+                Map.of("template", template, "title", title)).andExpect(status().isCreated())).get("id").asText());
+        jdbc.update("UPDATE activities SET content = CAST(replace(content::text, '[Chưa soạn: viết đề ở đây]', 'Đề') AS jsonb) WHERE lesson_id = ?", lesson);
+        return lesson;
+    }
+
+    private void attempt(UUID course, UUID activity, String answer) throws Exception {
+        mvc.perform(post("/api/student/courses/" + course + "/activities/" + activity + "/attempts").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":" + answer + "}")).andExpect(status().isOk());
+    }
+
+    private void progress(UUID activity) {
+        jdbc.update("INSERT INTO activity_progress (student_id, center_id, course_id, lesson_id, activity_id, first_fraction, first_points, best_fraction) "
+                + "SELECT ?, ?, a.course_id, a.lesson_id, a.id, 1, 1, 1 FROM activities a WHERE a.id = ?", anna.studentId(), centerA, activity);
+    }
+
+    private UUID start(UUID course, UUID lesson) throws Exception {
+        return UUID.fromString(body(mvc.perform(post("/api/student/courses/" + course + "/lessons/" + lesson + "/exam/start").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN)
+                .cookie(anna.cookies())).andExpect(status().isOk())).get("attemptId").asText());
+    }
+
+    private void submit(UUID attempt, List<UUID> answered) throws Exception {
+        for (UUID activity : answered) {
+            mvc.perform(put("/api/student/exams/" + attempt + "/answers/" + activity).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":{\"text\":\"My answer\"}}")).andExpect(status().is2xxSuccessful());
+        }
+        mvc.perform(post("/api/student/exams/" + attempt + "/submit").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())).andExpect(status().isOk());
+    }
+
+    /** Ghi thẳng điểm giáo viên: bài này chỉ kiểm danh sách đề, đường chấm có test riêng. */
+    private void grade(UUID attempt, UUID activity, double score) {
+        jdbc.update("INSERT INTO exam_writing_grades (attempt_id, activity_id, score, graded_by) VALUES (?, ?, ?, (SELECT staff_user_id FROM center_members WHERE center_id = ? LIMIT 1))",
+                attempt, activity, score, centerA);
+    }
 
     private static String host(String suffix) {
         return "center-" + suffix + ".app.moovpark.com";

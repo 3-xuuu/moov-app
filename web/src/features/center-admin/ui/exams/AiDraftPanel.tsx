@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS as TASKS, aiConvertsToPercent, aiPointLines, aiPointsValid, aiTaskIndex, aiIsIelts, aiShownTotal } from '@/features/activities/writing/aiTasks';
 import { api } from '@/shared/api/http';
@@ -9,37 +9,62 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { CRITERION_NAMES } from './criteria';
+import type { Criterion, Marks, Ref } from './grading';
 
 type View = components['schemas']['WritingDraftView'];
 type Grade = components['schemas']['AiWritingGrade'];
 
 const FLAGS = ['UNDER_LENGTH', 'OFF_TOPIC', 'OFF_TOPIC_PARTIAL', 'PROMPT_PARTLY_COPIED', 'MEMORISED_SUSPECTED', 'INSTRUCTION_IN_ANSWER', 'SENSITIVE_CONTENT'] as const;
 const REASONS = ['NO_CONTENT', 'WRONG_LANGUAGE', 'COPIED_PROMPT', 'CONTENT_BLOCKED'] as const;
-const CRITERIA = ['CONTENT', 'COMMUNICATIVE_ACHIEVEMENT', 'ORGANISATION', 'LANGUAGE', 'COMPREHENSIBLE', 'ACCURACY', 'HOLISTIC', 'TASK_ACHIEVEMENT', 'TASK_RESPONSE', 'COHERENCE_COHESION', 'LEXICAL_RESOURCE', 'GRAMMAR'] as const;
 
 const FIELD = 'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track';
 
+const draftKey = ({ attemptId, activityId }: Ref) => ['admin', 'exam-writing-draft', attemptId, activityId] as const;
+const draftUrl = ({ attemptId, activityId }: Ref) => `/api/admin/ai/exam-writings/${attemptId}/${activityId}/draft`;
+
+/** Bản AI chấm nháp đã lưu của một bài (đọc không tốn lượt AI) và cài đặt giáo viên soạn sẵn cho đề. */
+export function useWritingDraft(ref: Ref, enabled: boolean) {
+  return useQuery({ queryKey: draftKey(ref), queryFn: () => api.get<View>(draftUrl(ref)), enabled, staleTime: 0, refetchOnWindowFocus: false });
+}
+
+/** Điểm AI của những tiêu chí khớp đúng bộ đang chấm (cùng mã, cùng điểm tối đa): chỉ các điểm này đặt cạnh ô của giáo viên và điền được vào phiếu. */
+export function aiMarks(grade: Grade | undefined, criteria: readonly Criterion[] | null): Marks {
+  const out: Marks = {};
+  for (const c of grade?.criteria ?? []) {
+    if (c.score != null && Number.isInteger(c.score) && criteria?.some((own) => own.code === c.code && own.max === c.max)) out[c.code!] = c.score;
+  }
+  return out;
+}
+
+type Props = {
+  attempt: Ref;
+  view: ReturnType<typeof useWritingDraft>;
+  criteria: readonly Criterion[] | null;
+  onUse: (code: string, value: number) => void;
+  /** Điền mọi điểm khớp, kèm nhận xét tóm tắt nếu ô nhận xét đang trống. */
+  onUseAll: (marks: Marks, summary: string) => void;
+  /** Bài chấm bằng một điểm số: điền điểm quy về 100. Null khi thang của đề không quy đổi được từ điểm Cambridge. */
+  onUseScore: ((score: number, summary: string) => void) | null;
+};
+
 /**
- * AI chấm nháp một bài viết: giáo viên chọn dạng đề rồi bấm chấm. Kết quả chỉ để tham khảo, KHÔNG tự thành điểm: giáo viên bấm "Dùng gợi ý" để điền vào ô chấm rồi tự lưu.
- * `onUse` null khi thang của đề không quy đổi được từ điểm Cambridge (IELTS, TOEIC); chấm theo dạng IELTS hay TOEIC trong đề thang 100 cũng không có nút đó.
+ * AI chấm nháp một bài viết (mockup 82-02). Kết quả chỉ để tham khảo, KHÔNG tự thành điểm: giáo viên bấm "Dùng điểm này" để điền vào phiếu rồi tự lưu. Học sinh không thấy bản này.
  */
-export function AiDraftPanel({ attemptId, activityId, onUse }: { attemptId: string; activityId: string; onUse: ((score: number, comment: string) => void) | null }) {
+export function AiDraftPanel({ attempt, view, criteria, onUse, onUseAll, onUseScore }: Props) {
   const t = useTranslations('centerAdmin.writings.ai');
+  const tDesk = useTranslations('centerAdmin.writingDesk');
   const tCommon = useTranslations('common');
   const locale = useLocale();
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
-  const [open, setOpen] = useState(false);
   // null: chưa tự sửa, theo bản nháp đã lưu rồi tới cài đặt soạn sẵn của bài.
   const [picked, setPicked] = useState<number | null>(null);
   const [typedPoints, setPoints] = useState<string | null>(null);
   const [typedFacts, setFacts] = useState<string | null>(null);
-  const url = `/api/admin/ai/exam-writings/${attemptId}/${activityId}/draft`;
-  const key = ['admin', 'exam-writing-draft', attemptId, activityId] as const;
-  const saved = useQuery({ queryKey: key, queryFn: () => api.get<View>(url), enabled: open, staleTime: 0 });
-  const draft = saved.data?.draft;
-  const guide = saved.data?.guide;
+  const draft = view.data?.draft;
+  const guide = view.data?.guide;
   const savedTask = aiTaskIndex(draft?.rubric, draft?.taskType);
   const task = picked ?? (savedTask >= 0 ? savedTask : Math.max(0, aiTaskIndex(guide?.rubric, guide?.taskType)));
   // Đã có bản nháp thì theo đúng chữ đã dùng để chấm nó.
@@ -48,106 +73,133 @@ export function AiDraftPanel({ attemptId, activityId, onUse }: { attemptId: stri
   const pointsInvalid = !aiPointsValid(points);
   const create = useMutation({
     // GET còn đang bay mà về sau POST sẽ đè mất điểm vừa chấm.
-    onMutate: () => queryClient.cancelQueries({ queryKey: key }),
+    onMutate: () => queryClient.cancelQueries({ queryKey: draftKey(attempt) }),
     mutationFn: () =>
-      api.post<View>(url, {
+      api.post<View>(draftUrl(attempt), {
         rubric: TASKS[task].rubric,
         taskType: TASKS[task].taskType,
         contentPoints: aiPointLines(points),
         visualFacts: TASKS[task].picture ? facts.trim() : undefined,
         feedbackLanguage: locale === 'en' ? 'en' : 'vi',
       }),
-    onSuccess: (view) => queryClient.setQueryData(key, view),
+    onSuccess: (data) => queryClient.setQueryData(draftKey(attempt), data),
   });
-
-  if (!open) {
-    return (
-      <div className="mt-4">
-        <Button onClick={() => setOpen(true)}>{t('open')}</Button>
-      </div>
-    );
-  }
   const grade = draft?.grade;
+  const usable = aiMarks(grade, criteria);
+  const usableCount = Object.keys(usable).length;
+  const run = (
+    <Button className="h-11" pending={create.isPending} disabled={view.isPending || pointsInvalid || (TASKS[task].picture && !facts.trim())} onClick={() => create.mutate()}>
+      {grade ? t('again') : t('run')}
+    </Button>
+  );
+  const settings = (
+    <div className="mt-2 flex flex-col gap-3">
+      <div>
+        <label htmlFor={`${id}-task`} className="mb-1.5 block text-sm font-medium">{t('task')}</label>
+        <select id={`${id}-task`} value={task} onChange={(event) => setPicked(Number(event.target.value))} className={`${FIELD} h-11`}>
+          {TASKS.map((item, index) => (
+            <option key={`${item.rubric}-${item.taskType}`} value={index}>
+              {t(`rubric.${item.rubric}`)} · {t(`taskType.${item.taskType}`)}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label htmlFor={`${id}-points`} className="mb-1.5 block text-sm font-medium">{t('points')}</label>
+        <textarea id={`${id}-points`} rows={3} maxLength={AI_POINTS_INPUT_MAX} value={points} onChange={(event) => setPoints(event.target.value)} className={FIELD} />
+        {pointsInvalid ? <p className="mt-1 text-[13px] font-medium">{t('pointsInvalid')}</p> : null}
+      </div>
+      {TASKS[task].picture ? (
+        <div>
+          <label htmlFor={`${id}-facts`} className="mb-1.5 block text-sm font-medium">{t('facts')}</label>
+          <textarea id={`${id}-facts`} rows={3} maxLength={2000} value={facts} onChange={(event) => setFacts(event.target.value)} className={FIELD} />
+        </div>
+      ) : null}
+    </div>
+  );
+  const scored = grade?.total != null && grade.totalMax != null && grade.totalMax > 0;
+
   return (
-    <section aria-label={t('title')} className="mt-4 rounded-md border border-border bg-raised/60 p-3">
-      <h3 className="text-sm font-semibold">{t('title')}</h3>
-      <p className="mt-0.5 text-[13px] text-muted">{t('note')}</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`${id}-task`} className="mb-2 block text-sm font-medium">{t('task')}</label>
-          <select id={`${id}-task`} value={task} onChange={(event) => setPicked(Number(event.target.value))} className={`${FIELD} h-11`}>
-            {TASKS.map((item, index) => (
-              <option key={`${item.rubric}-${item.taskType}`} value={index}>
-                {t(`rubric.${item.rubric}`)} · {t(`taskType.${item.taskType}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor={`${id}-points`} className="mb-2 block text-sm font-medium">{t('points')}</label>
-          <textarea id={`${id}-points`} rows={3} maxLength={AI_POINTS_INPUT_MAX} value={points} onChange={(event) => setPoints(event.target.value)} className={FIELD} />
-          {pointsInvalid ? <p className="mt-1 text-[13px] font-medium">{t('pointsInvalid')}</p> : null}
-        </div>
-        {TASKS[task].picture ? (
-          <div className="sm:col-span-2">
-            <label htmlFor={`${id}-facts`} className="mb-2 block text-sm font-medium">{t('facts')}</label>
-            <textarea id={`${id}-facts`} rows={3} maxLength={2000} value={facts} onChange={(event) => setFacts(event.target.value)} className={FIELD} />
-          </div>
+    <section aria-label={t('title')} className="flex flex-col gap-3">
+      <p className="text-[13px] text-muted">{t('note')}</p>
+      {view.isPending ? <p className="text-sm text-muted">{tCommon('loading')}</p> : null}
+      {view.isError ? <Notice tone="error">{errorText(view.error)}</Notice> : null}
+      {grade && savedTask >= 0 ? <p className="text-[13px] text-muted">{t('gradedAs', { task: `${t(`rubric.${TASKS[savedTask].rubric}`)} · ${t(`taskType.${TASKS[savedTask].taskType}`)}` })}</p> : null}
+      {grade ? <GradeView grade={grade} rubric={draft?.rubric} usable={usable} onUse={onUse} /> : null}
+      {grade ? (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">{tDesk('aiSettings')}</summary>
+          {settings}
+        </details>
+      ) : (
+        settings
+      )}
+      {create.isError ? <Notice tone="error">{errorText(create.error)}</Notice> : null}
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        {run}
+        {usableCount > 0 ? (
+          <Button className="h-11" onClick={() => onUseAll(usable, grade?.summary ?? '')}>
+            {tDesk('useAll', { n: usableCount })}
+          </Button>
+        ) : null}
+        {onUseScore && scored && aiConvertsToPercent(draft?.rubric) ? (
+          <Button className="h-11" onClick={() => onUseScore(Math.round((grade!.total! / grade!.totalMax!) * 100), grade!.summary ?? '')}>
+            {t('use')}
+          </Button>
         ) : null}
       </div>
-      {create.isError ? <div className="mt-3"><Notice tone="error">{errorText(create.error)}</Notice></div> : null}
-      {saved.isError ? <div className="mt-3"><Notice tone="error">{errorText(saved.error)}</Notice></div> : null}
-      <div className="mt-3">
-        <Button pending={create.isPending} disabled={saved.isPending || pointsInvalid || (TASKS[task].picture && !facts.trim())} onClick={() => create.mutate()}>
-          {grade ? t('again') : t('run')}
-        </Button>
-      </div>
-      {saved.isPending ? <p className="mt-3 text-sm text-muted">{tCommon('loading')}</p> : null}
-      {grade && savedTask >= 0 ? (
-        <p className="mt-3 text-[13px] text-muted">{t('gradedAs', { task: `${t(`rubric.${TASKS[savedTask].rubric}`)} · ${t(`taskType.${TASKS[savedTask].taskType}`)}` })}</p>
-      ) : null}
-      {grade ? <GradeView grade={grade} rubric={draft?.rubric} onUse={aiConvertsToPercent(draft?.rubric) ? onUse : null} /> : null}
     </section>
   );
 }
 
-function GradeView({ grade, rubric, onUse }: { grade: Grade; rubric: string | undefined; onUse: ((score: number, comment: string) => void) | null }) {
+function GradeView({ grade, rubric, usable, onUse }: { grade: Grade; rubric: string | undefined; usable: Marks; onUse: (code: string, value: number) => void }) {
   const t = useTranslations('centerAdmin.writings.ai');
+  const tDesk = useTranslations('centerAdmin.writingDesk');
+  const format = useFormatter();
   const flags = (grade.flags ?? []).filter((flag): flag is (typeof FLAGS)[number] => (FLAGS as readonly string[]).includes(flag));
   const reason = REASONS.find((item) => item === grade.notRateableReason);
   const scored = grade.total != null && grade.totalMax != null && grade.totalMax > 0;
   return (
-    <div className="mt-3 border-t border-border pt-3 text-sm">
+    <div className="flex flex-col gap-2 text-sm">
       {grade.status === 'NOT_RATEABLE' ? <Notice tone="info">{reason ? t(`reason.${reason}`) : t('notRateable')}</Notice> : null}
       {flags.length > 0 ? (
-        <ul className="mt-2 flex flex-col gap-1">
+        <ul className="flex flex-col gap-1 rounded-[var(--radius-control)] bg-pill-negative-bg px-3 py-2 text-pill-negative-ink">
           {flags.map((flag) => (
-            <li key={flag} className="font-medium">{t(`flag.${flag}`)}</li>
+            <li key={flag} className="font-semibold">{t(`flag.${flag}`)}</li>
           ))}
         </ul>
       ) : null}
-      {grade.confidence === 'LOW' ? <p className="mt-2 font-medium">{t('lowConfidence')}</p> : null}
-      {scored ? (
-        <p className="num mt-2 font-semibold">
-          {t('total', { score: aiShownTotal(rubric, grade.total!), max: grade.totalMax! })}
-          {grade.cefr ? ` · ${t('cefr', { level: grade.cefr })}` : aiIsIelts(rubric) ? ` · ${t('noCefr')}` : ''}
-        </p>
-      ) : null}
-      <ul className="mt-2 flex flex-col gap-1">
-        {(grade.criteria ?? []).map((criterion) => {
-          const known = CRITERIA.find((item) => item === criterion.code);
+      {grade.confidence === 'LOW' ? <p className="font-medium">{t('lowConfidence')}</p> : null}
+      <ul className="flex flex-col gap-2">
+        {(grade.criteria ?? []).map((criterion, index) => {
+          const name = CRITERION_NAMES[criterion.code ?? ''] ?? criterion.code;
+          const value = usable[criterion.code ?? ''];
           return (
-            <li key={criterion.code}>
-              <span className="num font-medium">{known ? t(`criterion.${known}`) : criterion.code}: {criterion.score ?? '–'}/{criterion.max}</span> {criterion.reason}
-              {(criterion.evidence ?? []).filter(Boolean).map((quote, index) => (
-                <q key={index} className="mt-0.5 block pl-3 text-muted">{quote}</q>
+            <li key={criterion.code} className="rounded-[var(--radius-control)] border border-border p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">{name}</span>
+                <span className="num rounded-md bg-accent-soft px-2 py-0.5 text-[13px] font-bold text-accent-ink">{tDesk('aiEstimate', { score: criterion.score ?? '–' })}</span>
+                {value !== undefined ? (
+                  <Button className="ml-auto h-11" aria-label={tDesk('useOneLabel', { name: name ?? '', score: value })} onClick={() => onUse(criterion.code!, value)}>
+                    {tDesk('useOne')}
+                  </Button>
+                ) : (
+                  <span className="num ml-auto text-muted">{tDesk('outOf', { max: criterion.max ?? 0 })}</span>
+                )}
+              </div>
+              {criterion.reason ? <p className="mt-1">{criterion.reason}</p> : null}
+              {(criterion.evidence ?? []).filter(Boolean).map((quote, i) => (
+                <p key={i} className="mt-1 text-muted">
+                  <span className="num mr-1.5 inline-grid size-5 place-items-center rounded-full bg-accent-ink text-[11px] font-bold text-white">{index + 1}</span>
+                  <q lang="en" className="italic">{quote}</q>
+                </p>
               ))}
             </li>
           );
         })}
       </ul>
       {(grade.corrections ?? []).length > 0 ? (
-        <ul className="mt-2 flex flex-col gap-1">
+        <ul className="flex flex-col gap-1">
           {(grade.corrections ?? []).map((correction, index) => (
             <li key={index}>
               <s>{correction.original}</s> → <strong>{correction.suggestion}</strong> <span className="text-muted">{correction.explanation}</span>
@@ -155,10 +207,10 @@ function GradeView({ grade, rubric, onUse }: { grade: Grade; rubric: string | un
           ))}
         </ul>
       ) : null}
-      {grade.summary ? <p className="mt-2">{grade.summary}</p> : null}
+      {grade.summary ? <p>{grade.summary}</p> : null}
       {(['strengths', 'nextSteps'] as const).map((part) =>
         (grade[part] ?? []).length > 0 ? (
-          <div key={part} className="mt-2">
+          <div key={part}>
             <p className="font-medium">{t(part)}</p>
             <ul className="list-disc pl-5 text-muted">
               {(grade[part] ?? []).map((line, index) => (
@@ -168,10 +220,11 @@ function GradeView({ grade, rubric, onUse }: { grade: Grade; rubric: string | un
           </div>
         ) : null,
       )}
-      {onUse && scored ? (
-        <div className="mt-3">
-          <Button onClick={() => onUse(Math.round((grade.total! / grade.totalMax!) * 100), grade.summary ?? '')}>{t('use')}</Button>
-        </div>
+      {scored ? (
+        <p className="num font-semibold">
+          {t('total', { score: format.number(aiShownTotal(rubric, grade.total!)), max: format.number(grade.totalMax!) })}
+          {grade.cefr ? ` · ${t('cefr', { level: grade.cefr })}` : aiIsIelts(rubric) ? ` · ${t('noCefr')}` : ''}
+        </p>
       ) : null}
     </div>
   );

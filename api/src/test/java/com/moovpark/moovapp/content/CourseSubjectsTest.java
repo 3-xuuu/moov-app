@@ -17,7 +17,9 @@ class CourseSubjectsTest {
     void unknownOrMissingSubjectsAreGeneralAndGeneralOffersEveryType() {
         assertThat(CourseSubjects.of(null)).isEqualTo("GENERAL");
         assertThat(CourseSubjects.of("COOKING")).isEqualTo("GENERAL");
-        assertThat(CourseSubjects.typesFor("GENERAL")).hasSize(16);
+        assertThat(CourseSubjects.typesFor("GENERAL")).hasSize(17);
+        assertThat(CourseSubjects.typesFor("LANGUAGE")).contains("TALK");
+        assertThat(CourseSubjects.typesFor("SKILLS")).contains("TALK");
         assertThat(CourseSubjects.typesFor("LANGUAGE")).doesNotContain("CODE_GRID", "APP_BUILDER").contains("DIALOGUE");
         assertThat(CourseSubjects.typesFor("CODING")).contains("CODE_TEXT", "BLOCK_STAGE", "BLOCK_JR").doesNotContain("DIALOGUE");
         assertThat(CourseSubjects.typesFor("GENERAL")).contains("BLOCK_STAGE", "BLOCK_JR");

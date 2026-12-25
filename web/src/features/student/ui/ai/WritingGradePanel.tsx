@@ -5,12 +5,10 @@ import { useRef } from 'react';
 import { isApiError } from '@/shared/api/http';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_NAVY, CARD } from '../hub/styles';
-import { useAiWriting, type AiWritingPractice } from './ai';
+import { useAiWriting } from './ai';
 import { GemCost } from './GemCost';
 import { NoCredit } from './HintPanel';
-
-const CRITERIA = ['CONTENT', 'COMMUNICATIVE_ACHIEVEMENT', 'ORGANISATION', 'LANGUAGE', 'COMPREHENSIBLE', 'ACCURACY', 'HOLISTIC'] as const;
-const REASONS = ['NO_CONTENT', 'WRONG_LANGUAGE', 'COPIED_PROMPT', 'CONTENT_BLOCKED'] as const;
+import { WritingFeedback } from './WritingFeedback';
 
 /**
  * Nút "AI chấm bài" dưới ô viết của bài luyện tập, và kết quả. Chỉ hiện khi api cho (`available`: giáo viên đã cài dạng đề Cambridge, công tắc bật, phụ huynh cho dùng AI)
@@ -61,60 +59,7 @@ export function WritingGradePanel({ courseId, activityId, text }: { courseId: st
           ) : null}
         </>
       ) : null}
-      <div role="status">{result ? <Result result={result} /> : null}</div>
+      <div role="status">{result ? <WritingFeedback result={result} /> : null}</div>
     </section>
-  );
-}
-
-function Result({ result }: { result: NonNullable<AiWritingPractice['result']> }) {
-  const t = useTranslations('student.ai.writing');
-  if (result.status !== 'GRADED') {
-    const reason = REASONS.find((item) => item === result.notRateableReason);
-    return <p className="rounded-xl bg-site-paper-2 p-3 text-[15px] text-site-text">{reason ? t(`reason.${reason}`) : t('notRateable')}</p>;
-  }
-  return (
-    <div className="flex flex-col gap-3 border-t-2 border-site-line pt-3 text-[15px] text-site-text">
-      {result.total != null && result.totalMax != null ? (
-        <p className="num font-display text-xl font-bold text-site-ink">
-          {t('total', { score: result.total, max: result.totalMax })}
-          {result.cefr ? ` · ${t('cefr', { level: result.cefr })}` : ''}
-        </p>
-      ) : null}
-      {result.summary ? <p>{result.summary}</p> : null}
-      <ul className="flex flex-col gap-1.5">
-        {(result.criteria ?? []).map((criterion) => {
-          const known = CRITERIA.find((item) => item === criterion.code);
-          return (
-            <li key={criterion.code}>
-              <span className="num font-display font-bold text-site-ink">{known ? t(`criterion.${known}`) : criterion.code}: {criterion.score ?? '–'}/{criterion.max}</span> {criterion.reason}
-            </li>
-          );
-        })}
-      </ul>
-      {(result.corrections ?? []).length > 0 ? (
-        <div>
-          <p className="font-display font-bold text-site-ink">{t('corrections')}</p>
-          <ul className="mt-1 flex flex-col gap-1.5">
-            {(result.corrections ?? []).map((correction, index) => (
-              <li key={index}>
-                <s>{correction.original}</s> → <strong>{correction.suggestion}</strong> <span className="text-site-text-2">{correction.explanation}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-      {(['strengths', 'nextSteps'] as const).map((part) =>
-        (result[part] ?? []).length > 0 ? (
-          <div key={part}>
-            <p className="font-display font-bold text-site-ink">{t(part)}</p>
-            <ul className="mt-1 list-disc pl-5">
-              {(result[part] ?? []).map((line, index) => (
-                <li key={index}>{line}</li>
-              ))}
-            </ul>
-          </div>
-        ) : null,
-      )}
-    </div>
   );
 }

@@ -196,6 +196,12 @@ export function ActivityTypeIcon({ type, size = 18 }: { type: string; size?: num
     ),
     NUMERIC: <path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18" />,
     DIALOGUE: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
+    TALK: (
+      <>
+        <rect x="9" y="2" width="6" height="12" rx="3" />
+        <path d="M5 10a7 7 0 0 0 14 0M12 17v5" />
+      </>
+    ),
     WRITING: (
       <>
         <path d="M12 20h9" />

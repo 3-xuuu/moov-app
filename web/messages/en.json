@@ -401,6 +401,8 @@
     "WRITING_DRAFT_INVALID": "The AI cannot grade this. Check the task type and content points (up to 6, 300 characters each). The task needs text (unless it has a picture) of at most 4000 characters, and the answer at most 6000.",
     "SPEECH_RECORD_AGAIN": "This recording could not be used, it may be too long. Record a shorter one. Your Diamonds were refunded.",
     "WRITING_TEXT_INVALID": "The answer is empty or too long.",
+    "PRACTICE_INCOMPLETE": "Not published: some questions are still unwritten.",
+    "TALK_INCOMPLETE": "Not published: a speaking question is missing its picture, description or information.",
     "INVALID_APP_LAYOUT": "The app layout is not valid."
   },
   "platform": {
@@ -742,6 +744,7 @@
         "DIALOGUE": "Dialogue",
         "WRITING": "Writing",
         "SPEAKING": "Speaking",
+        "TALK": "Free speaking",
         "CODE_GRID": "Robot coding",
         "PASSAGE": "Reading passage",
         "CODE_TEXT": "Python / JavaScript coding",
@@ -795,10 +798,17 @@
         "noVoice": "The sample could not be played. Please try again.",
         "score": "Score: {score}/100",
         "best": "Best: {best}/100",
-        "parts": { "accuracy": "Sounds: {score}/100", "fluency": "Fluency: {score}/100", "completeness": "Words read: {score}/100" },
+        "parts": {
+          "accuracy": "Sounds: {score}/100",
+          "fluency": "Fluency: {score}/100",
+          "completeness": "Words read: {score}/100"
+        },
         "allWords": "Score for each word and sound",
         "scale": "Word and sound scores are out of 100 too: 80 or more is good (green), 60–79 is OK (orange), under 60 needs practice (red).",
-        "phone": { "fair": "OK", "poor": "needs practice" },
+        "phone": {
+          "fair": "OK",
+          "poor": "needs practice"
+        },
         "allGood": "You said every word clearly.",
         "missed": "missed"
       },
@@ -1944,6 +1954,7 @@
       "sectionCurrent": "in progress",
       "sectionUpcoming": "upcoming",
       "bandTitle": "Overall band",
+      "rawTitle": "Writing score",
       "scaledTitle": "Total score",
       "skills": "Score by skill",
       "pendingSkill": "Waiting",
@@ -2523,6 +2534,276 @@
         "toLobby": "Go to lobby"
       }
     },
+    "speakingRoom": {
+      "previous": "Previous",
+      "exit": "Exit",
+      "result": "Results",
+      "progress": "Set progress",
+      "system": {
+        "IELTS": "IELTS Speaking",
+        "TOEIC": "TOEIC Speaking",
+        "STARTERS": "Starters Speaking",
+        "MOVERS": "Movers Speaking",
+        "FLYERS": "Flyers Speaking",
+        "KET": "KET Speaking",
+        "PET": "PET Speaking"
+      },
+      "partName": {
+        "IELTS_1": "Part 1",
+        "IELTS_2": "Part 2",
+        "IELTS_3": "Part 3",
+        "ALOUD": "Read aloud",
+        "PICTURE": "Describe a picture",
+        "STORY": "Tell a story",
+        "ANSWER": "Answer questions",
+        "DISCUSS": "Discussion",
+        "INFO": "Use information",
+        "OPINION": "Give an opinion"
+      },
+      "ieltsPart": {
+        "IELTS_1": "Part 1",
+        "IELTS_2": "Part 2",
+        "IELTS_3": "Part 3",
+        "ALOUD": "Read aloud",
+        "PICTURE": "Picture",
+        "STORY": "Story",
+        "ANSWER": "Answers",
+        "DISCUSS": "Discussion",
+        "INFO": "Information",
+        "OPINION": "Opinion"
+      },
+      "partChip": {
+        "IELTS_1": "Part 1 · Questions",
+        "IELTS_2": "Part 2 · Cue card",
+        "IELTS_3": "Part 3 · Discussion",
+        "ALOUD": "Read aloud",
+        "PICTURE": "Describe a picture",
+        "STORY": "Tell a story",
+        "ANSWER": "Answer questions",
+        "DISCUSS": "Discussion",
+        "INFO": "Use information",
+        "OPINION": "Give an opinion"
+      },
+      "partDone": {
+        "IELTS_1": "Part 1 done",
+        "IELTS_2": "Part 2 done",
+        "IELTS_3": "Part 3 done",
+        "ALOUD": "Read aloud done",
+        "PICTURE": "Picture done",
+        "STORY": "Story done",
+        "ANSWER": "Answers done",
+        "DISCUSS": "Discussion done",
+        "INFO": "Information done",
+        "OPINION": "Opinion done"
+      },
+      "partTitle": {
+        "IELTS_1": "Part 1: Short questions",
+        "IELTS_2": "Part 2: Long turn",
+        "IELTS_3": "Part 3: Discussion",
+        "ALOUD": "Read aloud",
+        "PICTURE": "Describe a picture",
+        "STORY": "Tell a story",
+        "ANSWER": "Answer questions",
+        "DISCUSS": "Discussion",
+        "INFO": "Answer using information",
+        "OPINION": "Give an opinion"
+      },
+      "partAbout": {
+        "IELTS_1": "Answer questions about you",
+        "IELTS_2": "Prepare, then talk about the card",
+        "IELTS_3": "Give your opinion and reasons",
+        "ALOUD": "Read short sentences, with estimated scores",
+        "PICTURE": "Talk about people, things and actions",
+        "STORY": "Tell the story in the pictures",
+        "ANSWER": "Answer each question",
+        "DISCUSS": "Say what you think",
+        "INFO": "Read the information, then answer",
+        "OPINION": "Give an opinion and reasons"
+      },
+      "questionOf": "Question {n}/{total}",
+      "questionName": "Question {n}",
+      "aloudName": "Question {n} · Read aloud",
+      "step": "Question {n}",
+      "stepDone": "Question {n}, done",
+      "stepLabel": "Q {n}",
+      "localOnly": "Recordings stay on this device",
+      "localOnlyShort": "Stays on device",
+      "sentForGrading": "Sent for scoring, not saved",
+      "sentNotKept": "Sent for scoring, not saved",
+      "minutes": "{count, plural, one {# minute} other {# minutes}}",
+      "seconds": "{count, plural, one {# second} other {# seconds}}",
+      "aboutMinutes": "About {count} min",
+      "practiceTitle": "Speaking practice",
+      "micTitle": "Test your microphone",
+      "micIntro": "Read the sentence below out loud, then listen.",
+      "level": "Microphone level",
+      "startTest": "Test microphone (3 seconds)",
+      "testing": "Listening…",
+      "heard": "We can hear you",
+      "tooQuiet": "That sounded quiet. Listen and check.",
+      "micTip": "Too quiet or noisy? Move closer and try again.",
+      "retry": "Try again",
+      "begin": "Start",
+      "lookFirst": "Look at the questions first",
+      "today": "Today’s set",
+      "todaySummary": "{parts, plural, one {# part} other {# parts}}, {questions, plural, one {# question} other {# questions}}, about {minutes} min",
+      "stays": "Recordings stay on your device and are lost when you leave.",
+      "unscoredShort": "Free speaking has no score yet: listen back and check yourself.",
+      "aloudSent": "Read-aloud sentences are sent for scoring and not saved.",
+      "blockedTitle": "Your browser is blocking the microphone",
+      "blockedText": "Allow the microphone to record your voice.",
+      "noMicTitle": "No microphone found",
+      "noMicText": "Plug in a headset with a microphone, or use another device.",
+      "unsupportedTitle": "This browser cannot record",
+      "unsupported": "Try another browser, such as a recent Chrome or Safari.",
+      "micSteps": {
+        "chrome": {
+          "title1": "Tap the icon next to the address",
+          "text1": "Usually a lock or a settings button at the top of the screen.",
+          "title2": "Find Microphone",
+          "text2": "Choose Allow. If asked again, choose Allow."
+        },
+        "android": {
+          "title1": "Tap the icon next to the address",
+          "text1": "In Chrome, tap the lock or settings button at the top.",
+          "title2": "Open Permissions",
+          "text2": "Turn Microphone on. If it is missing, allow Chrome to use the microphone in your device settings."
+        },
+        "ios": {
+          "title1": "Open your device Settings",
+          "text1": "Find the browser you are using (Safari or Chrome).",
+          "title2": "Turn Microphone on",
+          "text2": "For Safari: choose Microphone, then Allow."
+        },
+        "safari": {
+          "title1": "Open the Safari menu",
+          "text1": "Choose Settings for This Website.",
+          "title2": "Find Microphone",
+          "text2": "Choose Allow."
+        },
+        "firefox": {
+          "title1": "Click the icon next to the address",
+          "text1": "A crossed-out microphone or a lock.",
+          "title2": "Unblock the microphone",
+          "text2": "Remove the block, then choose Allow when asked."
+        },
+        "backTitle": "Come back here",
+        "backText": "Press Try again below. If it is still blocked, reload the page.",
+        "help": "Cannot find Microphone? Ask a parent or teacher to help."
+      },
+      "cueCard": "Cue card",
+      "info": "Information",
+      "zoom": "Enlarge",
+      "close": "Close",
+      "prepStep": "Prepare {time}",
+      "talkStep": "Speak {time}",
+      "running": "Running",
+      "over": "Time is up",
+      "upNext": "Next",
+      "preparing": "Preparation time",
+      "prepDone": "Preparation time is up",
+      "prepOver": "Preparation time is up. Press Speak now when you are ready.",
+      "prepLeft": "left of {time}",
+      "prepNote": "Press Speak now when you are ready. Recording never starts by itself.",
+      "ready": "Press Speak now when you are ready",
+      "readyNote": "You can speak for up to {time}.",
+      "speakNow": "Speak now",
+      "finishTalk": "Done",
+      "recording": "Recording",
+      "recorded": "Recorded {time}.",
+      "spoken": "spoken, up to {max}",
+      "autoStop": "At {time} recording stops and keeps what you said.",
+      "emptyTake": "Nothing was recorded. Please try again.",
+      "micLost": "The microphone is not available. Allow it in your browser and try again.",
+      "retryMic": "Try the microphone again",
+      "skip": "Skip this question",
+      "notes": "Your notes",
+      "notesHint": "Only you see them, not scored",
+      "pictureTitle": "Looking at the picture",
+      "pictureHint": "Where is it? Who is there? What are they doing? What things can you see?",
+      "playBack": "Play your recording",
+      "pause": "Pause",
+      "replay": "Play",
+      "again": "Record again",
+      "nextQuestion": "Next question",
+      "toPart": "Go to part {n}",
+      "finishSet": "Finish the set",
+      "inPart": "Question {n} of {total}",
+      "partQuestions": "Questions in this part",
+      "saved": "Recorded",
+      "notYet": "Not yet",
+      "unscored": "Free speaking has no score yet.",
+      "unscoredDetail": "The recording stays on this device and is lost when you leave.",
+      "selfCheck": "Check yourself",
+      "yes": "Yes",
+      "no": "Not yet",
+      "tryAgain": "For each Not yet, record again and add one more idea.",
+      "checks": {
+        "answer": {
+          "q1": "Did you answer the question?",
+          "q2": "Did you give a reason or an example?",
+          "q3": "Was your voice loud and clear?"
+        },
+        "card": {
+          "q1": "Did you cover all {count} points on the card?",
+          "q2": "Did you give a reason or an example?",
+          "q3": "Did you keep going without long pauses?"
+        },
+        "picture": {
+          "q1": "Did you talk about people, things and actions?",
+          "q2": "Did you use full sentences?",
+          "q3": "Was your voice loud and clear?"
+        },
+        "story": {
+          "q1": "Did you tell all the pictures in order?",
+          "q2": "Did you use linking words like then, after that?",
+          "q3": "Was your voice loud and clear?"
+        },
+        "info": {
+          "q1": "Did you use the information correctly?",
+          "q2": "Did you answer every part of the question?",
+          "q3": "Was your voice loud and clear?"
+        },
+        "opinion": {
+          "q1": "Did you say your opinion clearly?",
+          "q2": "Did you give a reason or an example?",
+          "q3": "Did you keep going without long pauses?"
+        }
+      },
+      "aloudTitle": "Question {n}: read {count, plural, one {# short sentence} other {# short sentences}} aloud",
+      "aloudHint": "One sentence at a time, up to {seconds} seconds.",
+      "readSentence": "Read sentence {label}",
+      "rereadSentence": "Read {label} again",
+      "chipRead": "Read · Estimate {score}/100",
+      "chipFresh": "Just read · Estimate {score}/100",
+      "yourTurn": "This one next",
+      "unread": "Not read",
+      "detailTitle": "Sentence {label}",
+      "estimate": "Estimate",
+      "noDetail": "Read a sentence to see its estimated score.",
+      "sample": "Listen",
+      "scored": "Sentence {label}: estimated {score} out of 100.",
+      "doneTitle": "{count, plural, one {You spoke for # question} other {You spoke for # questions}}",
+      "doneNone": "You have seen the whole set",
+      "doneSub": "Listen back to hear how you did.",
+      "doneNoneSub": "You did not record anything this time.",
+      "totalTime": "Total speaking time: {time}.",
+      "lostTitle": "Recordings are lost when you leave this page.",
+      "lostText": "Listen now if you want to hear them.",
+      "aloudScored": "Read aloud: scored",
+      "noScore": "No score this time",
+      "average": "Average of the {count} sentences you read.",
+      "freeTalk": "Free speaking: listen and check",
+      "teacherNone": "This part has no score yet. Your teacher does not receive the recordings.",
+      "recordedNoScore": "Recorded, no automatic score yet",
+      "notRecorded": "Not recorded this time",
+      "speakIt": "Speak now",
+      "practiseMore": "Keep practising",
+      "retrySentence": "Read sentence {label} again ({score}/100) and watch the unclear words.",
+      "relisten": "Listen to question {n} again: {question}",
+      "xpGained": "+{xp} XP",
+      "toPractice": "Back to speaking practice"
+    },
     "vocab": {
       "title": "Vocabulary notebook",
       "signedOut": "You are not signed in. Go to the home page to sign in.",
@@ -2613,6 +2894,10 @@
         "STREAK_REMINDER": {
           "title": "Your {streak}-day streak is waiting",
           "body": "{days, plural, =0 {Do a lesson to keep your streak.} =1 {Today is the last day to keep it. Do a lesson!} other {# days left to keep it. Do a lesson!}}"
+        },
+        "WRITING_GRADED": {
+          "title": "Writing marked: {lesson}",
+          "body": "Tap to see your score and comments."
         },
         "OTHER": "New notification",
         "CAPSTONE_SUBMITTED": {
@@ -2946,26 +3231,14 @@
         "grading": "Marking…",
         "note": "The AI score is only a guide. It does not count towards your results.",
         "writeFirst": "Write your answer first, then ask for marking.",
-        "total": "AI score: {score}/{max}",
         "cefr": "estimated {level}",
-        "corrections": "Things to fix",
         "strengths": "Done well",
-        "nextSteps": "Practise next",
         "notRateable": "The AI could not mark this answer. Your gems have been refunded.",
         "reason": {
           "NO_CONTENT": "There is not enough to mark yet. Your gems have been refunded.",
           "WRONG_LANGUAGE": "The answer is not in English. Your gems have been refunded.",
           "COPIED_PROMPT": "The answer copies the task. Your gems have been refunded.",
           "CONTENT_BLOCKED": "The AI could not mark this answer. Your gems have been refunded."
-        },
-        "criterion": {
-          "CONTENT": "Content",
-          "COMMUNICATIVE_ACHIEVEMENT": "Communicative achievement",
-          "ORGANISATION": "Organisation",
-          "LANGUAGE": "Language",
-          "COMPREHENSIBLE": "Comprehensible",
-          "ACCURACY": "Spelling and grammar",
-          "HOLISTIC": "Overall"
         }
       }
     },
@@ -3007,6 +3280,7 @@
       "band": "Band {score}",
       "scaled": "{score} points",
       "pendingWriting": "Waiting for the teacher to grade Writing",
+      "raw": "{score}/{max} points",
       "points": "{earned}/{total} points",
       "neverTaken": "You haven't taken this exam.",
       "open": "View exam",
@@ -3049,29 +3323,239 @@
       "toShop": "See it in the shop",
       "close": "Keep learning"
     },
+    "practiceHub": {
+      "tabs": {
+        "label": "Practice type",
+        "SPEAKING": "Speaking",
+        "WRITING": "Writing"
+      },
+      "skill": {
+        "SPEAKING": "Speaking",
+        "WRITING": "Writing"
+      },
+      "systems": {
+        "label": "Exam",
+        "course": "Course lessons",
+        "count": "{n, plural, one {# test} other {# tests}}"
+      },
+      "summary": {
+        "graded": "{n} marked",
+        "done": "{n} done",
+        "waiting": "{n} waiting to be marked",
+        "doing": "{n} in progress",
+        "new": "{n} not started"
+      },
+      "number": "Test",
+      "variant": {
+        "ACADEMIC": "Academic",
+        "GENERAL": "General"
+      },
+      "sections": "{n, plural, one {# part} other {# parts}}",
+      "minutes": "{n} minutes",
+      "questions": "{n, plural, one {# question} other {# questions}}",
+      "speakingProgress": "{done}/{total} speaking",
+      "task": {
+        "EMAIL": "Email",
+        "PICTURE_STORY": "Picture story",
+        "ARTICLE": "Article",
+        "STORY": "Story",
+        "MOVERS_COMPLETE_SENTENCE": "Finish the sentence",
+        "MOVERS_ANSWER_QUESTION": "Answer the question",
+        "MOVERS_WRITE_SENTENCE": "Write a sentence",
+        "IELTS_TASK_1": "Task 1",
+        "IELTS_TASK_2": "Task 2",
+        "TOEIC_W_PICTURE_SENTENCE": "Picture sentences",
+        "TOEIC_W_WRITTEN_REQUEST": "Email reply",
+        "TOEIC_W_OPINION_ESSAY": "Opinion essay"
+      },
+      "state": {
+        "NEW": "Not started",
+        "DOING": "In progress",
+        "WAITING": "Waiting for your teacher",
+        "DONE": "Done",
+        "GRADED": "Marked"
+      },
+      "best": "Best score:",
+      "value": {
+        "BAND": "Band {value}",
+        "PERCENT": "{value}/{max}",
+        "RAW": "{value}/{max}"
+      },
+      "action": {
+        "start": "Start this test",
+        "resume": "Continue test {n}",
+        "waiting": "View my answers",
+        "result": "View result",
+        "review": "View my work",
+        "again": "Do it again"
+      },
+      "actionFor": "{action}: {title}",
+      "pages": {
+        "label": "Change page",
+        "previous": "Previous page",
+        "next": "Next page",
+        "of": "Page {page} / {pages}"
+      }
+    },
+    "writingRoom": {
+      "tabs": {
+        "label": "Task and answer",
+        "prompt": "Task",
+        "write": "My writing"
+      },
+      "writeNow": "Start writing",
+      "answerLabel": "Your writing",
+      "placeholder": "Write your answer here.",
+      "words": "words",
+      "min": "at least {n}",
+      "max": "about {n} at most",
+      "over": "{n} words over the guide",
+      "short": "{n} words to go",
+      "enough": "long enough",
+      "progress": "Words written against the minimum",
+      "promptLabel": "Task",
+      "exit": "Exit",
+      "questionsLabel": "Writing tasks",
+      "status": {
+        "empty": "Not started",
+        "doing": "In progress",
+        "enough": "Long enough",
+        "written": "Written"
+      },
+      "chip": "{title} · {status}",
+      "pick": "Choose a question",
+      "position": "Question {n} of {total}",
+      "next": "Go to {title}",
+      "savedAt": "Saved at {time}",
+      "autosave": "Saves as you type",
+      "fullscreen": "Full screen",
+      "exitFullscreen": "Leave full screen",
+      "suggested": "Try to spend about {n} minutes on this task.",
+      "weight": "{second} counts twice as much as {first}. To change {first}, tap its box above.",
+      "dialog": {
+        "titleShort": "{title} is {n} words short",
+        "titleBlank": "{title} is still empty",
+        "titleMany": "{n} tasks are not finished",
+        "written": "You have written <b>{words} / {min}</b> words.",
+        "itemShort": "{title}: {n} words short ({words} / {min})",
+        "itemBlank": "{title}: not written",
+        "others": "{n, plural, one {# other question is} other {# other questions are}} unanswered.",
+        "final": "Once you submit you cannot change it.",
+        "locked": "Once you move on you cannot come back.",
+        "time": "You still have <b>{time}</b> to write more.",
+        "lesson": "You can still send it, but try to reach the word count.",
+        "keep": "Keep writing",
+        "submit": "Submit anyway",
+        "goNext": "Move on anyway"
+      },
+      "result": {
+        "back": "Tests",
+        "subtitle": "Writing",
+        "submittedTitle": "You have handed it in!",
+        "submittedText": "Your teacher will read and mark your writing, so give it a little time.",
+        "stepSubmitted": "Submitted",
+        "stepSubmittedAt": "Submitted at {time}",
+        "stepWaiting": "Waiting for your teacher",
+        "stepScore": "Score",
+        "steps": "Marking progress",
+        "currentStep": "you are here",
+        "tasks": "What you sent",
+        "task": "Task {n}",
+        "wordCount": "{n} words",
+        "minimum": "/ at least {n}",
+        "blank": "Left empty",
+        "sent": "Sent",
+        "bell": "The notification bell will tell you when your teacher has marked it.",
+        "view": "View my answers",
+        "viewShort": "View my writing",
+        "hide": "Hide my writing",
+        "other": "Choose another test",
+        "retake": "Take this test again",
+        "yourWriting": "Your writing",
+        "bandTitle": "Writing band",
+        "scoreTitle": "Writing score",
+        "marked": "Marked by your teacher",
+        "formula": "({first} + {second} × 2) : 3 = {mean}",
+        "rounded": "Rounded to the nearest 0.5: {band}",
+        "criteria": "Score by criterion",
+        "criterion": "Criterion",
+        "perTask": "Band per task",
+        "total": "Total",
+        "noMark": "No score",
+        "comment": "Teacher's comment",
+        "opening": "Opening your result…",
+        "lobby": "Back to the test"
+      },
+      "ai": {
+        "estimate": "AI marking, estimated score",
+        "total": "Estimated total",
+        "tryNext": "Try this next time:",
+        "corrections": "{n, plural, one {# fix} other {# fixes}} to make it better",
+        "instead": "Better:"
+      },
+      "criteria": {
+        "TASK_ACHIEVEMENT": {
+          "name": "Task Achievement",
+          "hint": "did what the task asked"
+        },
+        "TASK_RESPONSE": {
+          "name": "Task Response",
+          "hint": "answered the question"
+        },
+        "COHERENCE_COHESION": {
+          "name": "Coherence and Cohesion",
+          "hint": "ideas link up clearly"
+        },
+        "LEXICAL_RESOURCE": {
+          "name": "Lexical Resource",
+          "hint": "range of words"
+        },
+        "GRAMMAR": {
+          "name": "Grammar",
+          "hint": "sentences are correct"
+        },
+        "CONTENT": {
+          "name": "Content",
+          "hint": "all the ideas"
+        },
+        "COMMUNICATIVE_ACHIEVEMENT": {
+          "name": "Communicative Achievement",
+          "hint": "right style for the reader"
+        },
+        "ORGANISATION": {
+          "name": "Organisation",
+          "hint": "order of ideas"
+        },
+        "LANGUAGE": {
+          "name": "Language",
+          "hint": "words and grammar"
+        },
+        "HOLISTIC": {
+          "name": "Overall",
+          "hint": "one mark for the answer"
+        },
+        "COMPREHENSIBLE": {
+          "name": "Comprehensible",
+          "hint": "easy to understand"
+        },
+        "ACCURACY": {
+          "name": "Accuracy",
+          "hint": "spelling and grammar"
+        }
+      }
+    },
     "practice": {
       "signedOut": "You are not signed in. Go to the home page to sign in.",
       "signIn": "Sign in",
       "SPEAKING": {
         "title": "Speaking practice",
-        "hint": "Read each sentence aloud and Moov AI scores every word. Pick a lesson to start.",
         "emptyTitle": "No speaking practice yet",
-        "emptyText": "Your active courses have no speaking lessons yet. Ask your teacher.",
-        "progress": "{done}/{total} speaking",
-        "start": "Practice",
-        "resume": "Keep practising",
-        "again": "Practise again"
+        "emptyText": "Your active courses have no speaking lessons yet. Ask your teacher."
       },
       "WRITING": {
         "title": "Writing practice",
-        "hint": "Practise writing in English with the tasks in your courses.",
         "emptyTitle": "No writing tasks yet",
-        "emptyText": "Your active courses have no writing tasks yet. Ask your teacher.",
-        "progress": "{done}/{total} writing",
-        "start": "Take the exam",
-        "resume": "Keep going",
-        "again": "Retake",
-        "startLesson": "Start writing"
+        "emptyText": "Your active courses have no writing tasks yet. Ask your teacher."
       }
     },
     "game": {
@@ -5607,7 +6091,8 @@
       "CODE_TEXT": "Python / JavaScript coding",
       "APP_BUILDER": "App workshop",
       "BLOCK_STAGE": "Block stage",
-      "BLOCK_JR": "Little Stage"
+      "BLOCK_JR": "Little Stage",
+      "TALK": "Free speaking"
     },
     "activityEditor": {
       "guideProblem": {
@@ -5675,7 +6160,12 @@
         "jrMinSprites": "Minimum characters must be from 0 to {n}.",
         "jrMinPages": "Minimum pages must be from 0 to {n}.",
         "jrMinBlocks": "Minimum blocks must be from 0 to {n}.",
-        "jrOpcodes": "At most {n} required blocks."
+        "jrOpcodes": "At most {n} required blocks.",
+        "talkTask": "Choose the exam and the question type.",
+        "talkPrompt": "The question needs at least one block.",
+        "talkPrep": "Preparation seconds is a whole number from 0 to 180.",
+        "talkSeconds": "Speaking seconds is a whole number from 5 to 180.",
+        "talkCues": "Up to 6 points, each at most 200 characters."
       },
       "back": "← Back to course",
       "unreadable": "Couldn't read this activity. Reload the page.",
@@ -6427,7 +6917,8 @@
         "scales": {
           "NONE": "Raw score only",
           "IELTS_BAND": "IELTS (band 0 to 9)",
-          "TOEIC_SCALED": "TOEIC (scaled score)"
+          "TOEIC_SCALED": "TOEIC (scaled score)",
+          "TOEIC_RAW": "TOEIC Writing, raw score"
         },
         "tableHintIelts": "One line per row: raw score, band. The first row must start at 0. A raw score gets the band of the row with the highest raw score not above it. Writing needs no table: the teacher grades the band. A section with no table and no writing (for example Speaking) isn't scaled. If the Writing section has exactly two tasks, the first is Task 1 and the second is Task 2 (counted double).",
         "tableHintToeic": "One line per row: raw score, scaled score (0 to 495, multiples of 5). The first row must start at 0. Writing needs no table: the teacher grades it from 0 to 200.",
@@ -6877,7 +7368,7 @@
     },
     "writings": {
       "title": "Grade writing",
-      "subtitle": "Writing that students submitted in exams (IELTS, TOEIC...). Grade on the exam's scale; students see the score and your comment, and the exam's overall score updates once you grade.",
+      "subtitle": "Grade by the exam's own criteria. Students see a score only after you save it; the exam total is recalculated.",
       "status": {
         "PENDING": "To grade",
         "GRADED": "Graded"
@@ -6897,19 +7388,20 @@
       "scale": {
         "NONE": "0 to 100",
         "IELTS_BAND": "IELTS band",
-        "TOEIC_SCALED": "TOEIC score"
+        "TOEIC_SCALED": "TOEIC score",
+        "TOEIC_RAW": "raw score"
       },
       "scaleHint": {
         "NONE": "A whole number from 0 to 100.",
         "IELTS_BAND": "From 0 to 9 in steps of 0.5 (for example 6.5). With two tasks in a section, the second is Task 2 and counts double.",
-        "TOEIC_SCALED": "From 0 to 200, multiples of 10."
+        "TOEIC_SCALED": "From 0 to 200, multiples of 10.",
+        "TOEIC_RAW": "A whole number from 0 to 100."
       },
       "scoreInvalid": "This score isn't valid for the scale.",
       "comment": "Comment for the student (optional)",
       "grade": "Save score",
       "regrade": "Save new score",
       "ai": {
-        "open": "AI draft grade",
         "title": "AI draft grade",
         "note": "An estimate for reference. Students never see it. The official score is the one you save.",
         "task": "Task type",
@@ -7900,6 +8392,205 @@
       "start": "Write the exam with AI",
       "starting": "Sending…",
       "startHint": "Usually takes a few minutes. Each run counts toward the daily AI course limit."
+    },
+    "writingDesk": {
+      "startOldest": "Grade one by one, oldest first",
+      "allDone": "No more writings are waiting.",
+      "systemFilter": "Filter by exam",
+      "all": "All",
+      "system": {
+        "MOVERS": "Movers",
+        "FLYERS": "Flyers",
+        "KET": "KET",
+        "PET": "PET",
+        "IELTS": "IELTS",
+        "TOEIC": "TOEIC"
+      },
+      "list": {
+        "student": "Student · Course",
+        "exam": "Exam · Part",
+        "words": "Words / minimum",
+        "submitted": "Submitted",
+        "draft": "AI draft",
+        "wordsOf": "{n} / {min}",
+        "short": "{n} words short",
+        "enough": "Long enough",
+        "hasDraft": "Draft ready",
+        "noDraft": "None",
+        "grade": "Grade",
+        "review": "Review",
+        "gradeLabel": "Grade {name}, {exam}",
+        "reviewLabel": "Review {name}, {exam}",
+        "keys": "↑ ↓ to move between writings, Enter to grade the selected one.",
+        "oldestFirst": "Oldest on top",
+        "newestFirst": "Newest on top",
+        "wordCount": "{n} words"
+      },
+      "back": "List",
+      "notFound": "This writing was not found.",
+      "submittedAt": "submitted {at}",
+      "position": "{n} / {total}",
+      "previous": "Previous writing",
+      "next": "Next writing",
+      "siblings": "Writings in this attempt",
+      "question": "Question {n}",
+      "piece": "Writing {n}",
+      "state": {
+        "current": "grading",
+        "graded": "saved",
+        "pending": "not graded"
+      },
+      "discard": "Your unsaved marks will be lost. Leave this writing?",
+      "saved": "Saved {name}: {score}.",
+      "saveNext": "Save and open the next one",
+      "saveNextSibling": "Save and open {name}",
+      "wordsEnough": "{n} / {min} words, long enough",
+      "wordsShort": "{n} / {min} words, too short",
+      "aiWarning": "AI warning: {flag}",
+      "sheet": "Marking sheet",
+      "tab": {
+        "mine": "Your marks",
+        "ai": "AI draft"
+      },
+      "aiEstimate": "AI estimate: {score}",
+      "aiSettings": "Draft settings",
+      "useOne": "Use this mark",
+      "useOneLabel": "Use this mark for {name}: {score}",
+      "useAll": "Use all {n} marks",
+      "outOf": "out of {max}",
+      "markAi": "{value}, suggested by AI",
+      "oldScore": "This writing was graded the old way: {score}. To change the score, grade it again by criterion.",
+      "holistic": "Writing score",
+      "computed": "Computed score",
+      "total": {
+        "band": "Task band",
+        "sum": "Total",
+        "raw": "Raw score of answered questions"
+      },
+      "formula": {
+        "band": "({marks}) : {n} = {average}, rounded to 0.5",
+        "percent": "{marks} = {sum}, that is {percent}/100"
+      },
+      "progress": "{done} of {total} criteria marked",
+      "rawProgress": "{done} of {total} questions graded",
+      "noScaled": "Not converted to the 0–200 scale",
+      "writingBand": "Writing band after saving: ({task1} + 2 × {task2}) : 3 = {raw}, rounded to {band}",
+      "writingBandLater": "The Writing band appears once both tasks are saved",
+      "onlySaved": "A score counts only after you save it.",
+      "keys": "Shortcuts work only while the cursor is in the grading sheet: {letters} picks a criterion, then press 0 to {max}; C comment, S save, Ctrl + Enter save and go on."
+    },
+    "practice": {
+      "create": {
+        "open": "Create from template",
+        "submit": "Create",
+        "locked": "Parts, timing and scale follow the template; you can edit them afterwards.",
+        "skillLabel": "Skill",
+        "skill": {
+          "WRITING": "Writing",
+          "SPEAKING": "Speaking"
+        },
+        "systemLabel": "Exam",
+        "name": "Title",
+        "defaultName": "{system} {skill}",
+        "numbered": "{name} · No. {n}",
+        "preview": "What you will get",
+        "will": "You will get: {system}, {skill}",
+        "questions": "{count, plural, one {# question} other {# questions}}",
+        "question": "Question {n}",
+        "minutes": "{n} minutes",
+        "suggested": "about {n} minutes",
+        "untimed": "Untimed",
+        "minWords": "at least {n} words",
+        "weight": "weight {n}",
+        "timing": "{prep}s to prepare, {talk}s to talk",
+        "needsImage": "Needs a picture: {n}",
+        "readAloud": "Read aloud",
+        "scale": {
+          "IELTS_BAND": "Band 0 to 9",
+          "TOEIC_RAW": "Raw score per question",
+          "CAMBRIDGE": "Cambridge criteria",
+          "NONE": "Speaking practice, no score"
+        },
+        "ieltsBand": "Writing band = (Task 1 + 2 × Task 2) : 3, rounded to 0.5. You mark four criteria for each task.",
+        "toeicRaw": "The result is the total of the raw marks you give; it is not converted to 0–200.",
+        "empty": "The new lesson is empty. Write the questions and add the pictures before publishing.",
+        "cancel": "Cancel"
+      },
+      "gaps": {
+        "missing": {
+          "PROMPT": "No question yet",
+          "IMAGE": "Picture missing",
+          "INFO": "Information missing"
+        },
+        "done": "Complete",
+        "banner": "{count, plural, one {# question is incomplete} other {# questions are incomplete}}, so this cannot be published. Picture questions need both the image and its description.",
+        "lessonLink": "Open “{title}” ({count} incomplete)"
+      },
+      "set": {
+        "title": "Exam on the practice pages",
+        "none": "Not part of an exam",
+        "skill": "Skill",
+        "variant": "Writing test",
+        "hint": "Students find this lesson under this exam on the Speaking and Writing practice pages. Publish again to apply."
+      },
+      "compose": {
+        "open": "Write with AI",
+        "title": "Write with AI · {task}",
+        "noPicture": "AI only writes questions without pictures. Write picture questions yourself. The minimum length and question type stay as they are.",
+        "topic": "Topic",
+        "difficulty": "Difficulty",
+        "level": {
+          "EASY": "Easy",
+          "MEDIUM": "Medium",
+          "HARD": "Hard"
+        },
+        "run": "Draft questions",
+        "again": "Draft again",
+        "running": "AI is writing; this usually takes under a minute.",
+        "empty": "Type a topic, then press “Draft questions”.",
+        "draft": "Draft {n}",
+        "draftOnly": "AI wrote these drafts. Read them before you publish.",
+        "insert": "Insert into the question",
+        "cancel": "Cancel"
+      }
+    },
+    "talk": {
+      "rubric": "Exam",
+      "rubricNames": {
+        "CAMBRIDGE_PRE_A1_STARTERS": "Cambridge Pre A1 Starters",
+        "CAMBRIDGE_A1_MOVERS": "Cambridge A1 Movers",
+        "CAMBRIDGE_A2_FLYERS": "Cambridge A2 Flyers",
+        "CAMBRIDGE_A2_KEY": "Cambridge A2 Key",
+        "CAMBRIDGE_B1_PRELIMINARY": "Cambridge B1 Preliminary",
+        "IELTS_ACADEMIC": "IELTS",
+        "TOEIC_SW": "TOEIC Speaking"
+      },
+      "task": "Question type",
+      "taskType": {
+        "ANSWER_QUESTION": "Answer a question",
+        "DESCRIBE_PICTURE": "Describe a picture",
+        "TELL_STORY": "Tell a picture story",
+        "DISCUSSION": "Discussion",
+        "IELTS_PART_1": "Part 1: interview",
+        "IELTS_PART_2": "Part 2: long turn",
+        "IELTS_PART_3": "Part 3: discussion",
+        "TOEIC_S_DESCRIBE_PICTURE": "Describe a picture",
+        "TOEIC_S_RESPOND": "Respond to questions",
+        "TOEIC_S_RESPOND_WITH_INFO": "Respond using information",
+        "TOEIC_S_OPINION": "Express an opinion"
+      },
+      "prompt": "Question",
+      "cues": "Points on the task card (up to 6)",
+      "info": "Information provided (questions 8–10)",
+      "prep": "Preparation seconds",
+      "prepHint": "From 0 to {max}.",
+      "talk": "Speaking seconds",
+      "talkHint": "From 5 to {max}.",
+      "facts": "Describe the picture in words",
+      "factsHint": "Students do not see this. Say what is in the picture: people, things, what is happening.",
+      "pictureNote": "A picture question needs an image block in the question.",
+      "noMachine": "Free speaking has no machine marking: students record and replay on their own device, there is no score and nothing is uploaded.",
+      "cuesHint": "One point per line, up to 6 points of 200 characters."
     }
   },
   "site": {

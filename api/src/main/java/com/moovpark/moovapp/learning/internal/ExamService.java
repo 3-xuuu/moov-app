@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.content.WritingRubrics;
 import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
@@ -95,8 +96,11 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
     record SectionInfo(String name, Integer minutes) {
     }
 
-    /** @param overall điểm tổng theo thang của đề (null nếu chưa có, ví dụ còn chờ chấm Writing); @param pendingWriting còn bài viết chờ giáo viên chấm */
-    record LastAttempt(UUID attemptId, String status, Instant startedAt, Instant submittedAt, Integer pointsEarned, Integer pointsPossible, Double overall, boolean pendingWriting) {
+    /**
+     * @param overall điểm tổng theo thang của đề (null nếu chưa có, ví dụ còn chờ chấm Writing); @param pendingWriting còn bài viết chờ giáo viên chấm
+     * @param overallMax tổng điểm tối đa, chỉ thang {@code TOEIC_RAW} (điểm thô, như 24 trên 28); thang khác null
+     */
+    record LastAttempt(UUID attemptId, String status, Instant startedAt, Instant submittedAt, Integer pointsEarned, Integer pointsPossible, Double overall, boolean pendingWriting, Integer overallMax) {
     }
 
     private final ExamStore store;
@@ -390,11 +394,12 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
 
     private LastAttempt lastAttempt(ExamStore.Attempt attempt) {
         if (!attempt.submitted()) {
-            return new LastAttempt(attempt.id(), "IN_PROGRESS", attempt.startedAt(), null, null, null, null, false);
+            return new LastAttempt(attempt.id(), "IN_PROGRESS", attempt.startedAt(), null, null, null, null, false, null);
         }
         JsonNode scale = scaleOf(attempt);
         return new LastAttempt(attempt.id(), "SUBMITTED", attempt.startedAt(), attempt.submittedAt(), attempt.result().path("pointsEarned").asInt(),
-                attempt.result().path("pointsPossible").asInt(), scale != null && scale.has("overall") ? scale.get("overall").asDouble() : null, scale != null && scale.path("pendingWriting").asBoolean());
+                attempt.result().path("pointsPossible").asInt(), scale != null && scale.has("overall") ? scale.get("overall").asDouble() : null, scale != null && scale.path("pendingWriting").asBoolean(),
+                scale != null && scale.has("max") ? scale.get("max").asInt() : null);
     }
 
     // ── Hỗ trợ ────────────────────────────────────────────────────────────────
@@ -456,7 +461,17 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
         PublishedCourses.ExamConfig config = published.examConfig(attempt.versionId(), attempt.courseId(), attempt.lessonId());
         Map<UUID, Double> grades = new java.util.HashMap<>();
         store.grades(attempt.id()).forEach((id, grade) -> grades.put(id, grade.score()));
-        return ExamScoring.scale(json, config, attempt.result(), grades);
+        Map<UUID, Integer> maxes = new java.util.HashMap<>();
+        if ("TOEIC_RAW".equals(config.scoreScale())) {
+            // Tổng điểm tối đa (28 với đủ 8 câu) theo dạng của từng bài viết trong lần thi này, đọc từ bản đã xuất bản (cache, không thêm câu SQL).
+            for (JsonNode activity : attempt.result().path("activities")) {
+                if ("WRITING".equals(activity.path("type").asText())) {
+                    UUID id = UUID.fromString(activity.path("id").asText());
+                    published.writingGuide(attempt.versionId(), attempt.courseId(), id).map(g -> WritingRubrics.maxScore(g.rubric(), g.taskType())).ifPresent(max -> maxes.put(id, max));
+                }
+            }
+        }
+        return ExamScoring.scale(json, config, attempt.result(), grades, maxes);
     }
 
     private JsonNode writingOf(ExamStore.Attempt attempt) {
@@ -468,8 +483,19 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
             if (grade.comment() != null) {
                 node.put("comment", grade.comment());
             }
+            // Chỉ mã, điểm tối đa và điểm giáo viên chấm: không dạng đề, ý bắt buộc, mô tả tranh hay bản AI nháp.
+            List<WritingRubrics.RubricCriterion> rubric = grade.criteria() == null ? null : rubric(attempt, id);
+            if (rubric != null) {
+                ArrayNode criteria = node.putArray("criteria");
+                rubric.forEach(c -> criteria.addObject().put("code", c.code()).put("max", c.max()).put("score", grade.criteria().path(c.code()).asInt()));
+            }
         });
         return out;
+    }
+
+    /** Bộ tiêu chí của một bài viết theo bản em đã thi; null nếu bài không cài dạng đề. */
+    private List<WritingRubrics.RubricCriterion> rubric(ExamStore.Attempt attempt, UUID activityId) {
+        return published.writingGuide(attempt.versionId(), attempt.courseId(), activityId).map(g -> WritingRubrics.criteria(g.rubric(), g.taskType())).orElse(null);
     }
 
     private ExamState state(ExamStore.Attempt attempt) {

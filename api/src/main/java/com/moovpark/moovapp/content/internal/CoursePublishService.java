@@ -3,6 +3,8 @@ package com.moovpark.moovapp.content.internal;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.content.CoursePublished;
+import com.moovpark.moovapp.content.PracticeSet;
+import com.moovpark.moovapp.content.WritingRubrics;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,8 +30,9 @@ class CoursePublishService {
     /** Phiên bản của chính định dạng snapshot, để player sau này đọc được cả bản cũ khi định dạng đổi. */
     // 2: mỗi bài học có danh sách `activities` kèm nội dung đầy đủ (có đáp án). Bản 1 chưa có bài tập.
     /** 11: khoá nhiều ngôn ngữ (V83): {@code languages} (ngôn ngữ gốc trước) ở gốc, và {@code texts: {<ngôn ngữ>: {...}}} ở khoá, chương, bài học (tên) và bài tập (tên, nội dung đầy đủ cùng khung bài gốc, không bản stale); bản cũ coi như chỉ có ngôn ngữ gốc. 10: loại bài {@code APP_BUILDER} (Xưởng App, B28: dự án mẫu, rubric, ảnh và âm thanh của bài). 9: loại bài {@code CODE_TEXT} (lập trình bằng chữ, B27: ngôn ngữ, mã khởi đầu, bộ test, lời giải mẫu). 8: loại bài {@code PASSAGE} và cấu hình đề thi của bài học EXAM ({@code sectionMinutes}, {@code scoreScale}, {@code scoreTable}, B25). 7: loại bài {@code CODE_GRID} (lập trình Robot, B24: lưới, khối cho phép, lời giải mẫu). 6: bài tập có {@code hintEnabled} (Auto-Hint, B18; bài lưu trước đó coi là tắt). 5: thẻ từ vựng có {@code id}, {@code phonetic}, {@code example} (B14; bài lưu trước B14 chưa có id thì id suy từ mặt trước lúc đọc). 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
+    // 18: bài học có {@code practiceSet} ({@code {skill, system, variant}}, Nhóm 15, V170) khi giáo viên đặt; bản cũ không có: hệ suy từ rubric của bài viết lúc đọc.
     /** 17: hành trình của bé (Nhóm 13, V120): ở gốc {@code ageMin}, {@code ageMax}, {@code durationWeeks}, {@code intro} (mảng 1 đến 4 khung {@code {say, imageMediaId?, mood}}) khi khoá có, và {@code texts.<ngôn ngữ>.intro} (mảng {@code {say}}) ở bản dịch; nội dung bài có thêm khối CONTENT {@code SAY}, {@code STEP}, {@code phase} của trang CONTENT và {@code guide} (Bí kíp) của bài thực hành ({@code BLOCK_JR}, {@code BLOCK_STAGE}, {@code APP_BUILDER}, {@code CODE_GRID}); {@code readAloud} cũng bật cho khoá có dẫn chuyện (SAY, Bí kíp, lời mở đầu). {@code examRole} và {@code capstone} của bài học đã có từ 15 và 10: bản cũ (16 trở xuống) đọc ra rỗng cho mọi trường mới. 16: khoá đọc to (Nhóm 11, K8): {@code readAloud: true} ở gốc khi khoá có bài Sân khấu Bé ({@code BLOCK_JR}). Snapshot bất biến nên KHÔNG chứa id audio (xuất bản đi trước, audio TTS dựng sau): audio tra lúc phát theo chữ ({@code ReadAloudText}); bản cũ không có cờ: phát y như trước. 15: đề thi có {@code examRole} (CHECKPOINT, MOCK, CERT) và {@code examRules} (điểm đạt, số lần, giờ chờ, điều kiện mở; K5a, V100) và {@code examDraw} (thẻ nhóm và luật bốc câu; K5b, V101); bản cũ không có: đề thường, không giới hạn. 14: loại bài {@code BLOCK_JR} (Sân khấu Bé, J1: đề, dự án mẫu {@code starterMediaId}, rubric; snapshot không đổi hình dạng). 13: loại bài {@code BLOCK_STAGE} (Sân khấu Khối, S1: đề, dự án mẫu {@code starterMediaId}, rubric; snapshot không đổi hình dạng). 12: thế giới riêng của trung tâm (V87): {@code customWorldId} ở gốc (chỉ id: học sinh luôn thấy bản xuất bản MỚI NHẤT của thế giới; cảnh không nằm trong snapshot). */
-    private static final int SNAPSHOT_SCHEMA = 17;
+    private static final int SNAPSHOT_SCHEMA = 18;
 
     /** Loại bài làm một khoá thành khoá "đọc to" (em nhỏ, phần lớn chưa biết đọc). */
     private static final String READ_ALOUD_TYPE = "BLOCK_JR";
@@ -43,8 +46,10 @@ class CoursePublishService {
     private final ObjectMapper json;
     private final CourseTextService texts;
     private final ApplicationEventPublisher events;
+    private final PracticeSetService practiceSets;
 
-    CoursePublishService(JdbcClient jdbc, CourseTreeService tree, AuditLog audit, ObjectMapper json, CourseTextService texts, ApplicationEventPublisher events) {
+    CoursePublishService(JdbcClient jdbc, CourseTreeService tree, AuditLog audit, ObjectMapper json, CourseTextService texts, ApplicationEventPublisher events, PracticeSetService practiceSets) {
+        this.practiceSets = practiceSets;
         this.events = events;
         this.texts = texts;
         this.jdbc = jdbc;
@@ -59,7 +64,7 @@ class CoursePublishService {
      *
      * @throws ApiException 409 {@code COURSE_EMPTY} (chưa có module), 409 {@code MODULE_EMPTY} (module chưa có bài),
      *                      409 {@code LESSON_EMPTY} (bài học chưa có bài tập), 409 {@code NOTHING_TO_PUBLISH} (cây nháp
-     *                      giống hệt bản đã xuất bản)
+     *                      giống hệt bản đã xuất bản), 409 {@code PRACTICE_INCOMPLETE} (đề luyện còn chỗ chưa soạn), 409 {@code TALK_INCOMPLETE} (bài nói thiếu ảnh, mô tả tranh hay thông tin)
      */
     @Transactional
     PublishResult publish(UUID centerId, UUID courseId, UUID actorStaffId) {
@@ -87,6 +92,7 @@ class CoursePublishService {
         }
         Map<UUID, ExamConfigService.Config> examConfigs = loadExamConfigs(courseId);
         checkExamConfigs(draft, examConfigs);
+        checkWritingScales(courseId, draft, examConfigs);
         java.util.Set<UUID> capstones = loadCapstones(draft);
         checkCertLast(draft, examConfigs, capstones);
         checkCertProject(draft, examConfigs, capstones);
@@ -98,13 +104,15 @@ class CoursePublishService {
         int version = jdbc.sql("SELECT COALESCE(max(version), 0) + 1 FROM course_versions WHERE course_id = :course")
                 .param("course", courseId).query(Integer.class).single();
         Map<UUID, List<Map<String, Object>>> activities = loadActivities(courseId);
+        Map<UUID, PracticeSet> practice = practiceSets.ofCourse(courseId);
+        checkPracticeComplete(draft, activities, practice);
         boolean readAloud = activities.values().stream().flatMap(List::stream).anyMatch(a -> READ_ALOUD_TYPE.equals(a.get("type")) || narrated(a)) || (draft.intro() != null && !draft.intro().isEmpty());
         UUID versionId = jdbc.sql("""
                         INSERT INTO course_versions (center_id, course_id, version, snapshot, published_by)
                         VALUES (:center, :course, :version, CAST(:snapshot AS jsonb), :actor)
                         RETURNING id""")
                 .param("center", centerId).param("course", courseId).param("version", version)
-                .param("snapshot", snapshotJson(draft, activities, examConfigs, capstones, texts.snapshotTexts(courseId), readAloud)).param("actor", actorStaffId).query(UUID.class).single();
+                .param("snapshot", snapshotJson(draft, activities, examConfigs, capstones, practice, texts.snapshotTexts(courseId), readAloud)).param("actor", actorStaffId).query(UUID.class).single();
         // Media của bản này: xoá media đang nằm trong bản MỚI NHẤT bị chặn (MEDIA_IN_USE), media chỉ còn ở bản cũ thì xoá được.
         jdbc.sql("""
                         INSERT INTO course_version_media (version_id, media_id)
@@ -181,6 +189,61 @@ class CoursePublishService {
         }
     }
 
+    /**
+     * Đề tạo từ mẫu còn trống và bài nói tự do thiếu đề thì không tới tay học sinh ({@link PracticeGaps}); xem trước và lưu nháp vẫn được. Gom cả khoá để giáo viên thấy đủ một lần.
+     *
+     * @throws ApiException 409 {@code PRACTICE_INCOMPLETE} (kèm {@code lessons}: bài và số câu còn thiếu). 409 {@code TALK_INCOMPLETE} khi không còn chữ "chưa soạn" nào và chỗ thiếu
+     *                      chỉ ở bài nói (đề theo tranh cần ảnh và mô tả tranh, đề trả lời theo thông tin cần thông tin); {@code details} thêm {@code activityId}, {@code missing}
+     *                      ({@code IMAGE}, {@code VISUAL_FACTS} hay {@code INFO}) của bài đầu tiên
+     */
+    private static void checkPracticeComplete(CourseTreeService.CourseTree draft, Map<UUID, List<Map<String, Object>>> activities, Map<UUID, PracticeSet> practice) {
+        List<Map<String, Object>> incomplete = new java.util.ArrayList<>();
+        List<String> parts = new java.util.ArrayList<>();
+        List<String> talks = new java.util.ArrayList<>();
+        Map<String, Object> firstTalk = new LinkedHashMap<>();
+        boolean onlyTalk = true;
+        for (CourseTreeService.ModuleNode module : draft.modules()) {
+            for (CourseTreeService.LessonNode lesson : module.lessons()) {
+                int questions = 0;
+                for (Map<String, Object> activity : activities.getOrDefault(lesson.id(), List.of())) {
+                    String type = (String) activity.get("type");
+                    com.fasterxml.jackson.databind.JsonNode content = (com.fasterxml.jackson.databind.JsonNode) activity.get("content");
+                    List<String> missing = PracticeGaps.missing(type, content, practice.containsKey(lesson.id()));
+                    if (missing.isEmpty()) {
+                        continue;
+                    }
+                    questions++;
+                    if (!"TALK".equals(type) || PracticeGaps.unwritten(content)) {
+                        onlyTalk = false;
+                        continue;
+                    }
+                    String code = !missing.contains(PracticeGaps.IMAGE) ? PracticeGaps.INFO : PracticeGaps.hasImage(content.path("prompt")) ? "VISUAL_FACTS" : PracticeGaps.IMAGE;
+                    talks.add("bài nói \"" + activity.get("title") + "\": " + switch (code) {
+                        case PracticeGaps.IMAGE -> "đề tả tranh phải có ảnh";
+                        case "VISUAL_FACTS" -> "đề tả tranh phải có mô tả tranh bằng chữ (học sinh không thấy)";
+                        default -> "đề trả lời theo thông tin phải có thông tin cho sẵn";
+                    });
+                    if (firstTalk.isEmpty()) {
+                        firstTalk.put("activityId", activity.get("id").toString());
+                        firstTalk.put("missing", code);
+                    }
+                }
+                if (questions > 0) {
+                    incomplete.add(Map.of("lessonId", lesson.id(), "title", lesson.title(), "questions", questions));
+                    parts.add("bài \"" + lesson.title() + "\" thiếu " + questions + " câu");
+                }
+            }
+        }
+        if (incomplete.isEmpty()) {
+            return;
+        }
+        if (onlyTalk) {
+            firstTalk.put("lessons", incomplete);
+            throw new ApiException(HttpStatus.CONFLICT, "TALK_INCOMPLETE", "Còn bài nói chưa đủ đề: " + String.join("; ", talks) + ".", firstTalk);
+        }
+        throw new ApiException(HttpStatus.CONFLICT, "PRACTICE_INCOMPLETE", "Còn đề chưa soạn xong: " + String.join(", ", parts) + ".", Map.of("lessons", incomplete));
+    }
+
     private static boolean isCert(CourseTreeService.LessonNode lesson, Map<UUID, ExamConfigService.Config> configs) {
         ExamConfigService.Config config = configs.get(lesson.id());
         return "EXAM".equals(lesson.kind()) && config != null && "CERT".equals(config.role());
@@ -246,7 +309,7 @@ class CoursePublishService {
 
     /** Số câu đúng nhiều nhất một lần thi có thể có (PASSAGE tối đa 15 câu con; WRITING, CONTENT, FLASHCARD không chấm), có tính luật bốc. */
     static int upperBoundOfCorrect(List<CourseTreeService.ActivityNode> activities, ExamConfigService.ExamDrawConfig draw) {
-        java.util.function.ToIntFunction<CourseTreeService.ActivityNode> weight = a -> "PASSAGE".equals(a.type()) ? 15 : java.util.Set.of("WRITING", "CONTENT", "FLASHCARD").contains(a.type()) ? 0 : 1;
+        java.util.function.ToIntFunction<CourseTreeService.ActivityNode> weight = a -> "PASSAGE".equals(a.type()) ? 15 : java.util.Set.of("WRITING", "CONTENT", "FLASHCARD", "TALK").contains(a.type()) ? 0 : 1;
         if (draw != null && draw.all() != null) {
             return activities.stream().map(weight::applyAsInt).sorted(java.util.Comparator.reverseOrder()).limit(draw.all()).mapToInt(Integer::intValue).sum();
         }
@@ -291,6 +354,9 @@ class CoursePublishService {
                         && lesson.activities().stream().anyMatch(a -> com.moovpark.moovapp.content.PublishedCourses.PROJECT_TYPES.contains(a.type()))) {
                     throw mismatch(lesson.title(), "bài dự án (Xưởng App, Sân khấu Khối, Sân khấu Bé) chỉ dùng trong đề thi chứng chỉ");
                 }
+                if ("EXAM".equals(lesson.kind()) && lesson.activities().stream().anyMatch(a -> "TALK".equals(a.type()))) {
+                    throw mismatch(lesson.title(), "bài nói tự do không dùng trong đề thi");
+                }
                 if (config == null) {
                     continue;
                 }
@@ -313,7 +379,7 @@ class CoursePublishService {
                     }
                 }
                 if (config.rules() != null && "CORRECT_COUNT".equals(config.rules().passMode())) {
-                    // Chặn trần trên: đạt theo số câu mà đề không thể có đủ số câu đúng thì không ai đạt. PASSAGE tính tối đa 15 câu con (trần của loại bài); WRITING, CONTENT, FLASHCARD không chấm.
+                    // Chặn trần trên: đạt theo số câu mà đề không thể có đủ số câu đúng thì không ai đạt. PASSAGE tính tối đa 15 câu con (trần của loại bài); WRITING, CONTENT, FLASHCARD, TALK không chấm.
                     // Bốc đề làm giảm trần: mỗi lần thi chỉ có các câu được bốc (bốc cả đề: n câu nhiều điểm nhất; bốc theo nhóm: câu không thẻ cộng n câu nhiều nhất của từng nhóm).
                     int upper = upperBoundOfCorrect(lesson.activities(), config.draw());
                     if (config.rules().passCount() > upper) {
@@ -358,6 +424,46 @@ class CoursePublishService {
                 }
                 if (!sections.containsAll(config.scoreTable().keySet())) {
                     throw mismatch(lesson.title(), "bảng quy đổi có phần không tồn tại trong đề");
+                }
+            }
+        }
+    }
+
+    /**
+     * Bài viết trong đề thi có bộ chấm thì thang của đề phải đúng thang của bộ đó ({@link WritingRubrics#examScale}), không thì giáo viên chấm nhầm thang. Thang TOEIC điểm thô còn đòi MỌI bài viết có dạng TOEIC
+     * (bài không có dạng thì không biết điểm tối đa). Chỉ kiểm lúc XUẤT BẢN, không ở {@link #checkExamConfigs}: bản nhập khoá không mang thang điểm, giáo viên đặt thang sau khi nhập.
+     */
+    private void checkWritingScales(UUID courseId, CourseTreeService.CourseTree draft, Map<UUID, ExamConfigService.Config> configs) {
+        Map<UUID, String> rubrics = new java.util.HashMap<>();
+        jdbc.sql("SELECT id, content #>> '{aiGuide,rubric}' AS rubric FROM activities WHERE course_id = :course AND type = 'WRITING'")
+                .param("course", courseId)
+                .query(rs -> {
+                    rubrics.put(rs.getObject("id", UUID.class), rs.getString("rubric"));
+                });
+        for (CourseTreeService.ModuleNode module : draft.modules()) {
+            for (CourseTreeService.LessonNode lesson : module.lessons()) {
+                ExamConfigService.Config config = configs.get(lesson.id());
+                if (!"EXAM".equals(lesson.kind()) || config == null) {
+                    continue;
+                }
+                for (CourseTreeService.ActivityNode activity : lesson.activities()) {
+                    if (!"WRITING".equals(activity.type())) {
+                        continue;
+                    }
+                    String rubric = rubrics.get(activity.id());
+                    String needed = rubric == null ? null : WritingRubrics.examScale(rubric);
+                    if (needed == null) {
+                        if ("TOEIC_RAW".equals(config.scoreScale())) {
+                            throw mismatch(lesson.title(), "thang TOEIC Viết điểm thô (TOEIC_RAW) cần mọi bài viết chọn dạng đề TOEIC: chọn dạng cho bài \"" + activity.title()
+                                    + "\" hoặc đổi thang điểm của đề");
+                        }
+                    } else if (!needed.equals(config.scoreScale())) {
+                        throw mismatch(lesson.title(), "bài viết \"" + activity.title() + "\" " + switch (needed) {
+                            case "IELTS_BAND" -> "chấm theo IELTS: mở cấu hình đề và chọn thang band IELTS (IELTS_BAND)";
+                            case "TOEIC_RAW" -> "chấm theo TOEIC Viết: mở cấu hình đề và chọn thang TOEIC Viết điểm thô (TOEIC_RAW)";
+                            default -> "chấm theo Cambridge: mở cấu hình đề và bỏ thang điểm (NONE)";
+                        });
+                    }
                 }
             }
         }
@@ -408,7 +514,7 @@ class CoursePublishService {
     }
 
     private String snapshotJson(CourseTreeService.CourseTree draft, Map<UUID, List<Map<String, Object>>> activities, Map<UUID, ExamConfigService.Config> examConfigs,
-                                java.util.Set<UUID> capstones, Map<String, Object> texts, boolean readAloud) {
+                                java.util.Set<UUID> capstones, Map<UUID, PracticeSet> practice, Map<String, Object> texts, boolean readAloud) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
         snapshot.put("schema", SNAPSHOT_SCHEMA);
         snapshot.put("courseId", draft.id());
@@ -433,7 +539,7 @@ class CoursePublishService {
             snapshot.put("readAloud", true);
         }
         putTexts(snapshot, texts, "course", draft.id());
-        snapshot.put("modules", draft.modules().stream().map(m -> module(m, activities, examConfigs, capstones, texts)).toList());
+        snapshot.put("modules", draft.modules().stream().map(m -> module(m, activities, examConfigs, capstones, practice, texts)).toList());
         try {
             return json.writeValueAsString(snapshot);
         } catch (JsonProcessingException e) {
@@ -442,7 +548,7 @@ class CoursePublishService {
     }
 
     private static Map<String, Object> module(CourseTreeService.ModuleNode module, Map<UUID, List<Map<String, Object>>> activities, Map<UUID, ExamConfigService.Config> examConfigs,
-                                              java.util.Set<UUID> capstones, Map<String, Object> texts) {
+                                              java.util.Set<UUID> capstones, Map<UUID, PracticeSet> practice, Map<String, Object> texts) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", module.id());
         out.put("title", module.title());
@@ -456,6 +562,9 @@ class CoursePublishService {
             l.put("timeLimitMinutes", lesson.timeLimitMinutes());
             if (capstones.contains(lesson.id())) {
                 l.put("capstone", true);
+            }
+            if (practice.containsKey(lesson.id())) {
+                l.put("practiceSet", practice.get(lesson.id()));
             }
             ExamConfigService.Config config = examConfigs.get(lesson.id());
             if (config != null) {

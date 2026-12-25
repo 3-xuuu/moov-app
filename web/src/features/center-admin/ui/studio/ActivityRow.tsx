@@ -8,6 +8,7 @@ import { isMaterial } from '@/features/activities/types';
 import { Button } from '@/shared/ui/Button';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import type { ActivityNode } from './courseTree';
+import { GapPills } from './practiceGaps';
 
 type RowProps = {
   courseId: string;
@@ -41,6 +42,7 @@ export function ActivityRow({ courseId, lessonId, activity, handle, pending, onD
           {activity.title}
         </Link>
       </div>
+      <GapPills courseId={courseId} lessonId={lessonId} activityId={id} type={activity.type} />
       {meta ? <span className="num shrink-0 text-xs text-muted">{meta}</span> : null}
       {confirming ? (
         <span className="flex shrink-0 gap-1">

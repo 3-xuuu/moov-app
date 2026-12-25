@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { PracticeScreen } from '@/features/student/ui/hub/PracticeScreen';
 import { practiceTypeOf } from '@/features/student/ui/hub/practiceTypes';
@@ -17,5 +18,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function StudentPracticePage({ params }: Props) {
   const type = practiceTypeOf((await params).type);
   if (!type) notFound();
-  return <PracticeScreen type={type} />;
+  // `PracticeScreen` đọc `?system=` bằng `useSearchParams`, nên cần Suspense.
+  return (
+    <Suspense>
+      <PracticeScreen type={type} />
+    </Suspense>
+  );
 }

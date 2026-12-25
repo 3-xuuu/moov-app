@@ -40,6 +40,7 @@ final class PushMessages {
             case "CERTIFICATE_ISSUED" -> vi ? "Chứng chỉ của em đã được cấp." : "Your certificate has been issued.";
             case "CERTIFICATE_RETURNED" -> vi ? "Yêu cầu cấp chứng chỉ cần sửa. Nhờ ba mẹ xem nhé." : "The certificate request needs a fix. Ask a parent to look.";
             case "CERTIFICATE_REVOKED" -> vi ? "Một chứng chỉ của em đã bị thu hồi." : "One of your certificates was revoked.";
+            case "WRITING_GRADED" -> vi ? "Thầy cô đã chấm xong bài viết của em." : "Your writing has been marked.";
             default -> vi ? "Em có thông báo mới." : "You have a new notification.";
         };
     }

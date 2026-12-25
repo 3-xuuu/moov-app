@@ -17,6 +17,7 @@ import { NumericPlayer } from './numeric/Player';
 import { OrderPlayer } from './order/Player';
 import { PassagePlayer } from './passage/Player';
 import { SpeakingPlayer } from './speaking/Player';
+import { TalkPreview } from './talk/Player';
 import { WritingPlayer } from './writing/Player';
 import type { SpeakingContext } from '@/features/student/ui/ai/ai';
 import type { Activity, Answer } from './types';
@@ -66,6 +67,8 @@ export function ActivityPlayer({
       return <WritingPlayer {...props} activity={activity} />;
     case 'SPEAKING':
       return <SpeakingPlayer {...props} activity={activity} speaking={speaking} />;
+    case 'TALK':
+      return <TalkPreview activity={activity} />;
     case 'CODE_GRID':
       return <CodeGridPlayer {...props} activity={activity} />;
     case 'PASSAGE':

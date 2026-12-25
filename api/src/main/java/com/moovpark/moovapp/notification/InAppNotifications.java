@@ -32,7 +32,9 @@ public class InAppNotifications {
     public enum Kind {
         CONTENT_NEW, RANK_UP, COURSE_EXPIRING, STREAK_REMINDER,
         /** Dự án tốt nghiệp và chứng chỉ (V156): params {@code courseId}, {@code courseTitle}. */
-        CAPSTONE_SUBMITTED, CAPSTONE_APPROVED, CAPSTONE_RETURNED, CERTIFICATE_ELIGIBLE, CERTIFICATE_ISSUED, CERTIFICATE_RETURNED, CERTIFICATE_REVOKED
+        CAPSTONE_SUBMITTED, CAPSTONE_APPROVED, CAPSTONE_RETURNED, CERTIFICATE_ELIGIBLE, CERTIFICATE_ISSUED, CERTIFICATE_RETURNED, CERTIFICATE_REVOKED,
+        /** Mọi bài viết của một lần thi đã được chấm (V171): params {@code courseId}, {@code lessonId}, {@code attemptId}, {@code lessonTitle}. */
+        WRITING_GRADED
     }
 
     /** Người nhận một thông báo (một em ở một trung tâm). */
