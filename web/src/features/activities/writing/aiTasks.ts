@@ -9,7 +9,22 @@ export const AI_WRITING_TASKS = [
   { rubric: 'CAMBRIDGE_A1_MOVERS', taskType: 'MOVERS_COMPLETE_SENTENCE', picture: true },
   { rubric: 'CAMBRIDGE_A1_MOVERS', taskType: 'MOVERS_ANSWER_QUESTION', picture: true },
   { rubric: 'CAMBRIDGE_A1_MOVERS', taskType: 'MOVERS_WRITE_SENTENCE', picture: true },
+  { rubric: 'IELTS_ACADEMIC', taskType: 'IELTS_TASK_1', picture: true },
+  { rubric: 'IELTS_ACADEMIC', taskType: 'IELTS_TASK_2', picture: false },
+  { rubric: 'IELTS_GENERAL', taskType: 'IELTS_TASK_1', picture: false },
+  { rubric: 'IELTS_GENERAL', taskType: 'IELTS_TASK_2', picture: false },
+  { rubric: 'TOEIC_SW', taskType: 'TOEIC_W_PICTURE_SENTENCE', picture: true },
+  { rubric: 'TOEIC_SW', taskType: 'TOEIC_W_WRITTEN_REQUEST', picture: false },
+  { rubric: 'TOEIC_SW', taskType: 'TOEIC_W_OPINION_ESSAY', picture: false },
 ] as const;
+
+/** Các dạng AI SOẠN được đề: chỉ đề không có hình (cùng luật với `StudioJobService.writable`). */
+export const AI_WRITABLE_TASKS = AI_WRITING_TASKS.filter((item) => !item.picture);
+
+/** Điểm của dạng này có quy ra thang 100 được không (cùng luật với `WritingGuide.convertsToPercent`): band IELTS và điểm câu TOEIC thì không. */
+export function aiConvertsToPercent(rubric: string | undefined): boolean {
+  return rubric?.startsWith('CAMBRIDGE_') ?? false;
+}
 
 export const AI_MAX_POINTS = 6;
 export const AI_MAX_POINT_LENGTH = 300;

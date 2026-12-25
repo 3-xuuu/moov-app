@@ -397,6 +397,33 @@ class StudioIT {
     }
 
     @Test
+    void aWritingTaskOfAnExamIsWrittenInEnglishAndItsAiGuideIsSavedWithTheActivity() throws Exception {
+        Map<String, Object> exam = Map.of("courseId", course, "lessonId", examLesson, "types", List.of("WRITING", "MCQ"), "topic", "Du lịch", "contentLanguage", "vi", "writingTask", "TOEIC_SW/TOEIC_W_OPINION_ESSAY");
+        // Đề có hình, dạng lạ, hay lượt không có bài viết: từ chối trước khi tốn lượt.
+        for (String bad : List.of("TOEIC_SW/TOEIC_W_PICTURE_SENTENCE", "IELTS_ACADEMIC/IELTS_TASK_1", "IELTS_ACADEMIC", "X/Y")) {
+            Map<String, Object> wrong = new java.util.HashMap<>(exam);
+            wrong.put("writingTask", bad);
+            generate(ownerA, "a", wrong).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+        Map<String, Object> noWriting = new java.util.HashMap<>(exam);
+        noWriting.put("types", List.of("MCQ"));
+        generate(ownerA, "a", noWriting).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+
+        UUID job = UUID.fromString(body(generate(ownerA, "a", exam).andExpect(status().isAccepted())).get("id").asText());
+        assertThat(processor.runOnce()).isTrue();
+        org.mockito.ArgumentCaptor<AiGateway.ActivityDraftInput> sent = org.mockito.ArgumentCaptor.forClass(AiGateway.ActivityDraftInput.class);
+        org.mockito.Mockito.verify(gateway, org.mockito.Mockito.times(2)).generateActivity(org.mockito.ArgumentMatchers.any(), sent.capture());
+        assertThat(sent.getAllValues().get(0).writingTask()).isEqualTo(new AiGateway.WritingTask("TOEIC_SW", "TOEIC_W_OPINION_ESSAY"));
+        assertThat(sent.getAllValues().get(0).contentLanguage()).isEqualTo("en");
+        assertThat(sent.getAllValues().get(1).writingTask()).as("chỉ bài viết").isNull();
+        assertThat(sent.getAllValues().get(1).contentLanguage()).isEqualTo("vi");
+
+        JsonNode done = body(staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(status().isOk()).andExpect(jsonPath("$.drafts.length()").value(2)));
+        staff(post(base() + "/lessons/" + examLesson + "/activities/batch"), ownerA, "a", Map.of("activities", List.of(draftOf(done, 0)))).andExpect(status().isCreated());
+        assertThat(jdbc.queryForObject("SELECT content #>> '{aiGuide,taskType}' FROM activities WHERE lesson_id = ?", String.class, examLesson)).isEqualTo("TOEIC_W_OPINION_ESSAY");
+    }
+
+    @Test
     void ifEveryActivityFailsTheJobRetriesThenFailsAndKeepsNoSource() throws Exception {
         UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ"), "fail")).andExpect(status().isAccepted())).get("id").asText());
         for (int attempt = 1; attempt <= StudioJobProcessor.MAX_ATTEMPTS; attempt++) {

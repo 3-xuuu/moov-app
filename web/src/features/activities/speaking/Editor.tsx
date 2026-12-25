@@ -35,6 +35,7 @@ export function SpeakingEditor({ content, onChange }: EditorProps<'SPEAKING'>) {
             }
           >
             <TextInput label={t('speaking.text')} hint={t('speaking.textHint', { max: SPEAKING_MAX_CHARS })} value={sentence.text} maxLength={SPEAKING_MAX_CHARS} onChange={(text) => patch(sentence._k, { text })} />
+            {/\d/.test(sentence.text) ? <p role="status" className="text-sm font-medium">{t('speaking.digits')}</p> : null}
             <MediaPicker kind="AUDIO" label={t('speaking.audio')} value={sentence.audioMediaId} onChange={(audioMediaId) => patch(sentence._k, { audioMediaId })} />
           </ItemCard>
         ))}

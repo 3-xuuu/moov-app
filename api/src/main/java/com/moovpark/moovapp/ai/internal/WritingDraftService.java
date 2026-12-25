@@ -176,9 +176,11 @@ class WritingDraftService {
             log.warn("AI chấm viết lỗi ({})", e instanceof AiGatewayException g ? g.code() : e.getClass().getSimpleName());
             throw new ApiException(HttpStatus.BAD_GATEWAY, "WRITING_DRAFT_FAILED", "AI chưa chấm được. Thầy cô thử lại sau.");
         }
-        // Số đo lệch điểm (xem agreement): chỉ có khi lượt này ra điểm, và câu UPSERT chỉ nhận lần đầu.
-        Integer aiPercent = grade.total() == null || grade.totalMax() == null || grade.totalMax() <= 0 ? null : (int) Math.round(grade.total() / grade.totalMax() * 100);
-        String firstTask = aiPercent == null ? null : command.rubric() + "/" + command.taskType();
+        // Số đo lệch điểm (xem agreement): chỉ có khi lượt này ra điểm, và câu UPSERT chỉ nhận lần đầu. Lượt đầu theo thang IELTS, TOEIC thì chỉ ghi dạng đề, không ghi phần trăm:
+        // bài đó không vào số đo, kể cả khi chấm lại theo Cambridge (giáo viên đã thấy một điểm AI rồi).
+        boolean scored = grade.total() != null && grade.totalMax() != null && grade.totalMax() > 0;
+        Integer aiPercent = scored && WritingGuide.convertsToPercent(command.rubric()) ? (Integer) (int) Math.round(grade.total() / grade.totalMax() * 100) : null;
+        String firstTask = scored ? command.rubric() + "/" + command.taskType() : null;
         Double blindScore = aiPercent == null ? null : writing.teacherPercent();
         tx.executeWithoutResult(status -> {
             jdbc.sql("""
@@ -187,8 +189,8 @@ class WritingDraftService {
                             ON CONFLICT (attempt_id, activity_id) DO UPDATE SET rubric = EXCLUDED.rubric, task_type = EXCLUDED.task_type, content_points = EXCLUDED.content_points, visual_facts = EXCLUDED.visual_facts, result = EXCLUDED.result,
                                 created_by = EXCLUDED.created_by, created_at = now(),
                                 first_task = COALESCE(d.first_task, EXCLUDED.first_task),
-                                blind_score = CASE WHEN d.first_ai_percent IS NULL THEN EXCLUDED.blind_score ELSE d.blind_score END,
-                                first_ai_percent = COALESCE(d.first_ai_percent, EXCLUDED.first_ai_percent)""")
+                                blind_score = CASE WHEN d.first_task IS NULL THEN EXCLUDED.blind_score ELSE d.blind_score END,
+                                first_ai_percent = CASE WHEN d.first_task IS NULL THEN EXCLUDED.first_ai_percent ELSE d.first_ai_percent END""")
                     .param("attempt", attemptId).param("activity", activityId).param("center", centerId).param("rubric", command.rubric()).param("task", command.taskType())
                     .param("points", write(points)).param("facts", picture ? facts : null).param("result", write(grade)).param("staff", staffId)
                     .param("firstTask", firstTask, java.sql.Types.VARCHAR).param("aiPercent", aiPercent, java.sql.Types.SMALLINT).param("blind", blindScore, java.sql.Types.NUMERIC).update();

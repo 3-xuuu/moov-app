@@ -13,14 +13,15 @@ import java.util.UUID;
  * là {@link AiGatewayException}: người gọi hoàn credit.
  *
  * <p>Sinh bài (B19, Studio) đi tới {@code POST /api/moov-app/activities/generate} của {@code moovpark-ai-service}: MỘT lần gọi cho MỘT bài. Gợi ý đi tới
- * {@code POST /api/moov-app/activities/hint} (26/11). Chấm phát âm vẫn theo hợp đồng {@code /v1/pronunciation} (ai-service chưa có).</p>
+ * {@code POST /api/moov-app/activities/hint} (26/11). Chấm phát âm đi tới {@code POST /api/moov-app/speaking/pronunciation} (API 12, 24/12).</p>
  */
 interface AiGateway {
 
     record PhonemeScore(String ipa, int score) {
     }
 
-    record WordScore(String text, int score, List<PhonemeScore> phonemes) {
+    /** @param errorType {@code OMISSION} (em đọc sót từ này), {@code MISPRONUNCIATION} (có âm sai chắc chắn), null khi không có gì đáng nói */
+    record WordScore(String text, int score, List<PhonemeScore> phonemes, String errorType) {
     }
 
     record PronunciationTip(String word, String ipa, String text) {
@@ -40,21 +41,34 @@ interface AiGateway {
     record HintInput(String language, String activityType, String title, JsonNode content, JsonNode studentAnswer, List<String> previousHints, int step) {
     }
 
+    /** Dạng đề viết của một kỳ thi ({@code writing_guide} của ai-service), một trong các dạng không có hình của {@code content.WritingGuide}. */
+    record WritingTask(String rubric, String taskType) {
+    }
+
     /**
      * Đầu vào sinh một bài (đã bỏ định danh: không tên, email hay id trung tâm). {@code sourceText}, {@code topic}, {@code instructions}: ít nhất một cái có chữ.
      *
      * @param requestedType loại bài (bài học EXAM chỉ MCQ, FILL_BLANK, NUMERIC, MATCH, ORDER, PASSAGE, WRITING; ai-service PR #43); @param lessonKind STANDARD hoặc EXAM; @param section chỉ khi EXAM
      * @param points null là điểm mặc định của loại bài
      * @param difficulty EASY, MEDIUM, HARD hoặc null (ngân hàng đề thi); @param avoid tối đa {@link #MAX_AVOID} câu đã có, mỗi câu tối đa {@link #MAX_AVOID_CHARS} ký tự, hoặc null/rỗng
+     * @param writingTask chỉ cho WRITING tiếng Anh: AI soạn đề đúng dạng đề thi này và trả kèm {@code aiGuide}; null là bài viết thường
      */
     record ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
                               String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section,
-                              String difficulty, List<String> avoid) {
+                              String difficulty, List<String> avoid, WritingTask writingTask) {
+
+        /** Bản không có dạng đề viết. */
+        ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
+                           String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section,
+                           String difficulty, List<String> avoid) {
+            this(requestedType, lessonKind, subject, level, learnerAge, instructionLanguage, contentLanguage, topic, objective, sourceText, instructions, points, section,
+                    difficulty, avoid, null);
+        }
 
         /** Bản không độ khó và không danh sách tránh (bài học thường): chạy như cũ. */
         ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
                            String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section) {
-            this(requestedType, lessonKind, subject, level, learnerAge, instructionLanguage, contentLanguage, topic, objective, sourceText, instructions, points, section, null, null);
+            this(requestedType, lessonKind, subject, level, learnerAge, instructionLanguage, contentLanguage, topic, objective, sourceText, instructions, points, section, null, null, null);
         }
     }
 

@@ -616,6 +616,51 @@ class AiIT {
     }
 
     @Test
+    void aRecordingThatCannotBeScoredTellsTheStudentWhatToDoAndRefundsTheDiamonds() throws Exception {
+        byte[] audio = wavWithScore(60, 69);
+        for (Map.Entry<String, String> error : Map.of("OFF_SCRIPT", "SPEECH_OFF_SCRIPT", "NO_SPEECH", "SPEECH_NOT_HEARD", "AUDIO_UNREADABLE", "SPEECH_UNREADABLE", "INVALID_REQUEST", "SPEECH_NOT_SUPPORTED").entrySet()) {
+            doThrow(new AiGatewayException(error.getKey(), "hỏng")).when(gateway).pronounce(any(), any(), any(), any(), any());
+            pronounce(anna, "a", UUID.randomUUID(), speaking, "s1", audio, null).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value(error.getValue()));
+        }
+        // Gửi lại cùng mã (mất mạng): đúng lỗi lần đầu, không gọi máy chấm lần nữa.
+        doThrow(new AiGatewayException("OFF_SCRIPT", "hỏng")).when(gateway).pronounce(any(), any(), any(), any(), any());
+        UUID again = UUID.randomUUID();
+        pronounce(anna, "a", again, speaking, "s1", audio, null).andExpect(jsonPath("$.code").value("SPEECH_OFF_SCRIPT"));
+        int calls = org.mockito.Mockito.mockingDetails(gateway).getInvocations().size();
+        pronounce(anna, "a", again, speaking, "s1", audio, null).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("SPEECH_OFF_SCRIPT"));
+        assertThat(org.mockito.Mockito.mockingDetails(gateway).getInvocations().stream().skip(calls).noneMatch(i -> i.getMethod().getName().equals("pronounce"))).isTrue();
+        doThrow(new AiGatewayException("BUSY", "hỏng")).when(gateway).pronounce(any(), any(), any(), any(), any());
+        pronounce(anna, "a", UUID.randomUUID(), speaking, "s1", audio, null).andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("AI_FAILED"));
+        assertThat(balance()).isEqualTo(50);
+        assertThat(count("speaking_scores")).isZero();
+    }
+
+    @Test
+    void aSilentRecordingKeepsTheCooldownButGivesBackTheDailyTurn() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '30' WHERE key = 'ai.cooldown_seconds'");
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.daily_cap'");
+        byte[] audio = wavWithScore(60, 69);
+        doThrow(new AiGatewayException("NO_SPEECH", "hỏng")).when(gateway).pronounce(any(), any(), any(), any(), any());
+        pronounce(anna, "a", UUID.randomUUID(), speaking, "s1", audio, null).andExpect(status().isUnprocessableEntity());
+        pronounce(anna, "a", UUID.randomUUID(), speaking, "s1", audio, null).andExpect(jsonPath("$.code").value("AI_COOLDOWN"));
+        verify(gateway, times(1)).pronounce(any(), any(), any(), any(), any());
+        assertThat(balance()).isEqualTo(50);
+        // Hết chờ thì lượt duy nhất trong ngày vẫn còn.
+        jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'ai.cooldown_seconds'");
+        org.mockito.Mockito.doCallRealMethod().when(gateway).pronounce(any(), any(), any(), any(), any());
+        pronounce(anna, "a", UUID.randomUUID(), speaking, "s1", audio, null).andExpect(status().isOk());
+    }
+
+    @Test
+    void aSentenceWithDigitsNeverPullsTheSpeakingScoreDown() throws Exception {
+        UUID digits = activity(lesson, "SPEAKING", "{\"prompt\":[" + TEXT + "],\"sentences\":[{\"id\":\"s1\",\"text\":\"I like cats\"},{\"id\":\"s2\",\"text\":\"I have 3 cats\"}]}", false);
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        byte[] audio = wavWithScore(80, 100);
+        pronounce(anna, "a", UUID.randomUUID(), digits, "s1", audio, null).andExpect(status().isOk());
+        submit(anna, digits, UUID.randomUUID(), "{}").andExpect(status().isOk()).andExpect(jsonPath("$.fraction").value(fakeScore(audio) / 100.0)).andExpect(jsonPath("$.feedback.items.length()").value(1));
+    }
+
+    @Test
     void theGatesRunBeforeTheUploadIsEverTouched() throws Exception {
         // Thân không phải multipart: nếu controller lấy file trước các cổng thì lỗi sẽ là 400 "phải là multipart", không phải lý do của cổng.
         String prefix = "/api/student/ai/pronunciation?courseId=" + course + "&activityId=" + speaking + "&itemId=s1&requestId=";

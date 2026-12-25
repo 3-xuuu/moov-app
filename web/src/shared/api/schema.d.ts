@@ -7847,6 +7847,7 @@ export interface components {
             /** Format: int32 */
             score?: number;
             phonemes?: components["schemas"]["PhonemeScore"][];
+            errorType?: string;
         };
         AiLookupBody: {
             /** Format: uuid */
@@ -8594,6 +8595,7 @@ export interface components {
             /** Format: int32 */
             points?: number;
             section?: string;
+            writingTask?: string;
         };
         ExamRequest: {
             /** Format: uuid */

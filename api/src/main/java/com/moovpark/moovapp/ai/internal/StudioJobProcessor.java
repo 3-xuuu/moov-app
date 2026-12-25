@@ -218,9 +218,21 @@ class StudioJobProcessor {
             }
         }
         String instructions = instructions(text(p, "instructions"), part != null && !part.equals(source) ? index + 1 : 0, total, used);
+        AiGateway.WritingTask writingTask = "WRITING".equals(item.path("type").asText()) ? writingTask(text(p, "writingTask")) : null;
+        // Đề viết của kỳ thi tiếng Anh luôn bằng tiếng Anh, dù tài liệu hay các bài khác trong lượt là tiếng Việt.
+        String contentLanguage = writingTask != null ? "en" : p.path("contentLanguage").asText("en");
         return new AiGateway.ActivityDraftInput(item.path("type").asText(), p.path("lessonKind").asText("STANDARD"), text(p, "subject"), text(p, "level"),
-                p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
-                topic, text(p, "objective"), part, instructions, p.path("points").isInt() ? p.path("points").asInt() : null, text(p, "section"));
+                p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), contentLanguage,
+                topic, text(p, "objective"), part, instructions, p.path("points").isInt() ? p.path("points").asInt() : null, text(p, "section"), null, null, writingTask);
+    }
+
+    /** {@code RUBRIC/TASK_TYPE} thành dạng đề; null khi giáo viên không chọn. */
+    static AiGateway.WritingTask writingTask(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String[] parts = value.split("/", 2);
+        return new AiGateway.WritingTask(parts[0], parts.length == 2 ? parts[1] : "");
     }
 
     /**

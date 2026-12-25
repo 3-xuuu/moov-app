@@ -69,18 +69,23 @@ class HttpAiGateway implements AiGateway {
     /** TTS một đoạn chữ ngắn nhưng engine có thể đọc chậm: 30 giây (hợp đồng đề xuất, plan Nhóm 11 mục 6), chỉ gọi từ job nền. */
     private static final java.time.Duration TTS_READ_TIMEOUT = java.time.Duration.ofSeconds(30);
     private static final String TTS_PATH = "/api/moov-app/tts";
+    /** Chấm đọc to: ai-service cắt ở 12 giây, moov-app chờ 15 giây (hợp đồng API 12). */
+    private static final java.time.Duration PRONUNCIATION_READ_TIMEOUT = java.time.Duration.ofSeconds(15);
+    private static final String PRONUNCIATION_PATH = "/api/moov-app/speaking/pronunciation";
+    private static final long PRONUNCIATION_RETRY_DELAY_MS = 2_000;
+    private static final java.util.Set<String> WORD_ERRORS = java.util.Set.of("OMISSION", "MISPRONUNCIATION");
     /** Phản hồi TTS đọc tối đa ngần này byte (phản hồi là dữ liệu không tin cậy: không để một engine lỗi đổ cả file lớn vào bộ nhớ). Trần lưu thật là setting {@code read_aloud.max_audio_bytes} (tối đa 5 MiB). */
     /** Nghỉ trước lần thử lại duy nhất của TTS (502/503 thường là dịch vụ đang khởi động lại: gọi lại ngay thì vẫn lỗi). */
     private static final long TTS_RETRY_DELAY_MS = 500;
     private static final int MAX_SPEECH_BYTES = 6 * 1024 * 1024;
 
-    private final RestClient client;
     private final RestClient hintClient;
     private final RestClient outlineClient;
     private final RestClient slowClient;
     private final RestClient speechClient;
     private final RestClient lookupClient;
     private final RestClient writingClient;
+    private final RestClient pronunciationClient;
     private final int rootId;
     private final int partnerId;
 
@@ -97,8 +102,6 @@ class HttpAiGateway implements AiGateway {
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.hintClient = hints.requestFactory(OutboundHttp.requestFactory(HINT_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
-        this.client = builder.requestFactory(OutboundHttp.requestFactory()).baseUrl(properties.baseUrl())
-                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.slowClient = slow.requestFactory(OutboundHttp.requestFactory(GENERATE_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.speechClient = builder.clone().requestFactory(OutboundHttp.requestFactory(TTS_READ_TIMEOUT)).baseUrl(properties.baseUrl())
@@ -106,6 +109,8 @@ class HttpAiGateway implements AiGateway {
         this.lookupClient = builder.clone().requestFactory(OutboundHttp.requestFactory(LOOKUP_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.writingClient = builder.clone().requestFactory(OutboundHttp.requestFactory(WRITING_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
+        this.pronunciationClient = builder.clone().requestFactory(OutboundHttp.requestFactory(PRONUNCIATION_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.rootId = properties.rootId();
         this.partnerId = properties.partnerId();
@@ -143,8 +148,7 @@ class HttpAiGateway implements AiGateway {
                 return "audio";
             }
         }, audioHeaders));
-        JsonNode response = call(() -> client.post().uri("/v1/pronunciation").header("X-Request-Id", requestId.toString())
-                .contentType(MediaType.MULTIPART_FORM_DATA).body(body).retrieve().body(JsonNode.class));
+        JsonNode response = sendPronunciation(requestId, body);
         JsonNode score = response.path("score");
         if (!score.isNumber()) {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi chấm phát âm thiếu score");
@@ -155,13 +159,32 @@ class HttpAiGateway implements AiGateway {
             for (JsonNode phoneme : limited(word.path("phonemes"), MAX_PHONEMES)) {
                 phonemes.add(new PhonemeScore(text(phoneme.path("ipa")), clamp(phoneme.path("score"))));
             }
-            words.add(new WordScore(text(word.path("text")), clamp(word.path("score")), phonemes));
+            String errorType = word.path("error_type").asText("");
+            words.add(new WordScore(text(word.path("text")), clamp(word.path("score")), phonemes, WORD_ERRORS.contains(errorType) ? errorType : null));
         }
         List<PronunciationTip> tips = new ArrayList<>();
         for (JsonNode tip : limited(response.path("tips"), MAX_TIPS)) {
             tips.add(new PronunciationTip(text(tip.path("word")), text(tip.path("ipa")), text(tip.path("text"))));
         }
         return new PronunciationResult(clamp(score), words, tips);
+    }
+
+    /** Máy chấm hết chỗ thì ai-service trả 429 {@code BUSY}: chờ một chút rồi gọi lại đúng một lần (hợp đồng API 12). Lỗi khác không gọi lại. */
+    private JsonNode sendPronunciation(UUID requestId, MultiValueMap<String, Object> body) {
+        try {
+            return send(pronunciationClient, PRONUNCIATION_PATH, requestId, MediaType.MULTIPART_FORM_DATA, body);
+        } catch (AiGatewayException e) {
+            if (!"BUSY".equals(e.code())) {
+                throw e;
+            }
+        }
+        try {
+            Thread.sleep(PRONUNCIATION_RETRY_DELAY_MS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AiGatewayException("BUSY", "Bị ngắt khi chờ gọi lại máy chấm phát âm");
+        }
+        return send(pronunciationClient, PRONUNCIATION_PATH, requestId, MediaType.MULTIPART_FORM_DATA, body);
     }
 
     /**
@@ -340,6 +363,9 @@ class HttpAiGateway implements AiGateway {
         }
         if (input.avoid() != null && !input.avoid().isEmpty()) {
             body.put("avoid", input.avoid().stream().filter(a -> a != null && !a.isBlank()).limit(MAX_AVOID).map(a -> clipCodePoints(a.strip(), MAX_AVOID_CHARS)).toList());
+        }
+        if (input.writingTask() != null) {
+            body.put("writing_guide", Map.of("rubric", input.writingTask().rubric(), "task_type", input.writingTask().taskType()));
         }
         JsonNode response = post(slowClient, GENERATE_PATH, requestId, body);
         JsonNode activity = response.path("activity");

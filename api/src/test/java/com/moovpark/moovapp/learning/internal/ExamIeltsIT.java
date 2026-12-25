@@ -267,10 +267,12 @@ class ExamIeltsIT {
     void agreementCountsOnlyEssaysTheTeacherGradedBeforeSeeingTheAiScore() throws Exception {
         // Đề không thang: điểm giáo viên 0 đến 100, so được với điểm AI (bản giả cho 7/10).
         UUID second = activity("WRITING", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Write about your school.\"}]}", "Writing", null);
+        UUID third = activity("WRITING", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Discuss both views.\"}]}", "Writing", null);
         staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
         UUID attempt = UUID.fromString(body(start().andExpect(status().isOk())).get("attemptId").asText());
         save(attempt, writing, "{\"text\":\"My city is lovely.\"}").andExpect(status().isNoContent());
         save(attempt, second, "{\"text\":\"My school is big.\"}").andExpect(status().isNoContent());
+        save(attempt, third, "{\"text\":\"Some people agree.\"}").andExpect(status().isNoContent());
         mvc.perform(submit(attempt)).andExpect(status().isOk());
         Map<String, Object> email = Map.of("rubric", "CAMBRIDGE_A2_KEY", "taskType", "EMAIL");
         String agreement = "/api/admin/ai/exam-writings/agreement";
@@ -286,6 +288,11 @@ class ExamIeltsIT {
             // Bài thứ nhất sửa điểm sau khi đã xem AI, và chạy AI lại bằng dạng đề khác: số đo giữ nguyên cặp chấm mù ban đầu.
             grade("a", ownerA, attempt, 68, "sửa").andExpect(status().isOk());
             draft("a", ownerA, attempt, Map.of("rubric", "CAMBRIDGE_B1_PRELIMINARY", "taskType", "STORY")).andExpect(status().isOk());
+            // Bài thứ ba chấm tay trước nhưng AI chấm theo band IELTS: không quy ra phần trăm nên không vào số đo, kể cả khi sau đó chạy lại theo Cambridge.
+            String ielts = "/api/admin/ai/exam-writings/" + attempt + "/" + third + "/draft";
+            staff(put("/api/admin/reports/exam-writings/" + attempt + "/" + third), Map.of("score", 40)).andExpect(status().isOk());
+            staff(post(ielts), Map.of("rubric", "IELTS_ACADEMIC", "taskType", "IELTS_TASK_2")).andExpect(status().isOk());
+            staff(post(ielts), email).andExpect(status().isOk());
 
             mvc.perform(MockMvcRequestBuilders.get(agreement).header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk())
                     .andExpect(jsonPath("$.leftOut").value(1)).andExpect(jsonPath("$.tasks[0].taskType").value("EMAIL")).andExpect(jsonPath("$.tasks[0].pairs").value(1))
@@ -305,7 +312,8 @@ class ExamIeltsIT {
         // Câu thuộc tranh KHÁC: không được ghép với hai câu trên.
         UUID otherPicture = activity("WRITING", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Another picture.\"}]" + guide.replace("a dog", "a cat"), "Writing", null);
         // Đề có hình mà thiếu mô tả tranh, hay dạng đề lạ: không lưu được.
-        for (String bad : List.of("{\"rubric\":\"CAMBRIDGE_A1_MOVERS\",\"taskType\":\"MOVERS_WRITE_SENTENCE\"}", "{\"rubric\":\"IELTS_ACADEMIC\",\"taskType\":\"IELTS_TASK_1\"}")) {
+        for (String bad : List.of("{\"rubric\":\"CAMBRIDGE_A1_MOVERS\",\"taskType\":\"MOVERS_WRITE_SENTENCE\"}", "{\"rubric\":\"IELTS_ACADEMIC\",\"taskType\":\"IELTS_TASK_1\"}",
+                "{\"rubric\":\"IELTS_GENERAL\",\"taskType\":\"IELTS_TASK_9\"}")) {
             staff(post(base("/lessons/" + lesson + "/activities")), Map.of("type", "WRITING", "title", "Sai", "content",
                     json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"x\"}],\"aiGuide\":" + bad + "}"))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_INVALID"));
         }

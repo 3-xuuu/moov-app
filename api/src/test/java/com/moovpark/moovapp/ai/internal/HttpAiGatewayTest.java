@@ -359,6 +359,34 @@ class HttpAiGatewayTest {
         assertThat(result.words().getFirst().score()).isZero();
         assertThat(result.words().getFirst().phonemes().getFirst().score()).isEqualTo(90);
         assertThat(result.tips().getFirst().text()).isEqualTo("Đọc rõ âm s");
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/speaking/pronunciation");
+        assertThat(seenHeaders.get().getFirst("x-ai-service-key")).isEqualTo("secret-key");
+    }
+
+    @Test
+    void aMissedOrMispronouncedWordKeepsItsKnownErrorTypeOnly() throws Exception {
+        reply.set("{\"score\":60,\"words\":[{\"text\":\"I\",\"score\":95,\"error_type\":\"NONE\",\"phonemes\":[]},{\"text\":\"like\",\"score\":0,\"error_type\":\"OMISSION\",\"phonemes\":[]},"
+                + "{\"text\":\"cats\",\"score\":82,\"error_type\":\"MISPRONUNCIATION\",\"phonemes\":[]},{\"text\":\"too\",\"score\":70,\"error_type\":\"<b>\",\"phonemes\":[]}],\"extra_words\":[],\"tips\":[]}");
+        AiGateway.PronunciationResult result = gateway().pronounce(UUID.randomUUID(), "I like cats too", "en", new byte[]{1}, "audio/webm");
+        assertThat(result.words()).extracting(AiGateway.WordScore::errorType).containsExactly(null, "OMISSION", "MISPRONUNCIATION", null);
+    }
+
+    @Test
+    void aBusyScorerIsAskedOnceMoreButAStudentMistakeIsNot() throws Exception {
+        replyStatus.set(429);
+        reply.set("{\"error\":{\"code\":\"BUSY\",\"message\":\"secret\"}}");
+        assertThatThrownBy(() -> gateway().pronounce(UUID.randomUUID(), "x", "en", new byte[]{1}, "audio/wav"))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BUSY"));
+        assertThat(calls.get()).isEqualTo(2);
+        calls.set(0);
+        replyStatus.set(422);
+        reply.set("{\"error\":{\"code\":\"OFF_SCRIPT\",\"message\":\"secret\"}}");
+        assertThatThrownBy(() -> gateway().pronounce(UUID.randomUUID(), "x", "en", new byte[]{1}, "audio/wav"))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> {
+                    assertThat(e.code()).isEqualTo("OFF_SCRIPT");
+                    assertThat(e.getMessage()).doesNotContain("secret");
+                });
+        assertThat(calls.get()).isEqualTo(1);
     }
 
     @Test
@@ -421,6 +449,17 @@ class HttpAiGatewayTest {
         JsonNode plain = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
         assertThat(plain.has("difficulty")).isFalse();
         assertThat(plain.has("avoid")).isFalse();
+        assertThat(plain.has("writing_guide")).isFalse();
+    }
+
+    @Test
+    void aWritingActivityOfAnExamTaskSendsTheWritingGuide() throws Exception {
+        reply.set("{\"activity\":{\"type\":\"WRITING\",\"title\":\"Letter\",\"points\":0,\"section\":null,\"content\":{\"prompt\":[]}}}");
+        generator().generateActivity(UUID.randomUUID(), new AiGateway.ActivityDraftInput("WRITING", "EXAM", null, "B2", 16, "vi", "en", "Travel", null, null, null, null, null, null, null,
+                new AiGateway.WritingTask("IELTS_GENERAL", "IELTS_TASK_1")));
+        JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
+        assertThat(sent.at("/writing_guide/rubric").asText()).isEqualTo("IELTS_GENERAL");
+        assertThat(sent.at("/writing_guide/task_type").asText()).isEqualTo("IELTS_TASK_1");
     }
 
     @Test

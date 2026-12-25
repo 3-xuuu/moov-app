@@ -45,7 +45,7 @@ class FakeAiGateway implements AiGateway {
             if (word.isBlank()) {
                 continue;
             }
-            words.add(new WordScore(word, score, List.of(new PhonemeScore("/" + word.toLowerCase() + "/", score))));
+            words.add(new WordScore(word, score, List.of(new PhonemeScore("/" + word.toLowerCase() + "/", score)), null));
             if (score < 80 && tips.isEmpty()) {
                 tips.add(new PronunciationTip(word, "/" + word.toLowerCase() + "/", "Đọc chậm và rõ âm cuối của từ này."));
             }
@@ -148,6 +148,8 @@ class FakeAiGateway implements AiGateway {
             case "ORDER" -> "{\"items\":[{\"id\":\"w1\",\"text\":\"The\"},{\"id\":\"w2\",\"text\":\"cat\"},{\"id\":\"w3\",\"text\":\"sleeps"+tag+"\"}],\"explanation\":\"Giải thích.\"}";
             case "NUMERIC" -> "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Đáp số của câu hỏi về " + esc(word) + "?\"}],\"answer\":42,\"tolerance\":0,\"explanation\":\"Giải thích.\"}";
             case "FLASHCARD" -> "{\"cards\":[{\"front\":\"" + esc(word) + "\",\"back\":\"nghĩa\",\"imageMediaId\":null,\"audioMediaId\":null}]}";
+            case "WRITING" -> "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Write about " + esc(word) + ".\"}],\"maxWords\":null"
+                    + (input.writingTask() == null ? "" : ",\"aiGuide\":{\"rubric\":\"" + input.writingTask().rubric() + "\",\"taskType\":\"" + input.writingTask().taskType() + "\",\"contentPoints\":[\"Say why\"]}") + "}";
             default -> throw new AiGatewayException("ACTIVITY_TYPE_NOT_SUPPORTED", "Chưa hỗ trợ loại " + input.requestedType());
         };
         try {

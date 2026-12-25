@@ -27,8 +27,8 @@ class AiRequestStore implements AiRequestLog {
 
     static final int SUMMARY_MAX = 200;
 
-    /** @param result chỉ có khi DONE */
-    record Row(UUID id, String feature, UUID activityId, String status, String blockReason, int credits, JsonNode result) {
+    /** @param result chỉ có khi DONE; @param errorCode chỉ có khi FAILED */
+    record Row(UUID id, String feature, UUID activityId, String status, String blockReason, int credits, JsonNode result, String errorCode) {
     }
 
     private final JdbcClient jdbc;
@@ -42,11 +42,11 @@ class AiRequestStore implements AiRequestLog {
     @Transactional(readOnly = true)
     Optional<Row> find(UUID studentId, UUID centerId, UUID requestId) {
         return jdbc.sql("""
-                        SELECT id, feature, activity_id, status, block_reason, credits, result::text AS result FROM ai_requests
+                        SELECT id, feature, activity_id, status, block_reason, credits, result::text AS result, error_code FROM ai_requests
                          WHERE student_id = :student AND center_id = :center AND request_id = :request""")
                 .param("student", studentId).param("center", centerId).param("request", requestId)
                 .query((rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getString("feature"), rs.getObject("activity_id", UUID.class), rs.getString("status"),
-                        rs.getString("block_reason"), rs.getInt("credits"), read(rs.getString("result"))))
+                        rs.getString("block_reason"), rs.getInt("credits"), read(rs.getString("result")), rs.getString("error_code")))
                 .optional();
     }
 

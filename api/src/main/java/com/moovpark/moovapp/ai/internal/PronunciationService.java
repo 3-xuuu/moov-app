@@ -20,6 +20,8 @@ import java.util.UUID;
 class PronunciationService {
 
     private static final String LANGUAGE = "en";
+    /** Trần của ai-service (API 12) là 1.000.000 byte, nhỏ hơn 1 MiB: file lớn hơn thì chặn ở đây, khỏi trừ rồi hoàn Kim cương. */
+    private static final int MAX_AUDIO_BYTES = 1_000_000;
 
     private final AiPipeline pipeline;
     private final AiGateway gateway;
@@ -59,7 +61,7 @@ class PronunciationService {
                 @Override
                 public Prepared prepare() {
                     // Multipart chỉ được phân tích ở đây, SAU các cổng quyền và hạn mức (UploadedFile): request bị chặn không bắt máy chủ ghi file tạm.
-                    return new Prepared(AudioFiles.read(UploadedFile.require(request, "audio"), settings.getInt("ai.audio_max_bytes"), settings.getInt("ai.audio_max_seconds"), durationMs));
+                    return new Prepared(AudioFiles.read(UploadedFile.require(request, "audio"), Math.min(settings.getInt("ai.audio_max_bytes"), MAX_AUDIO_BYTES), settings.getInt("ai.audio_max_seconds"), durationMs));
                 }
 
                 @Override

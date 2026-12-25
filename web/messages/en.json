@@ -204,6 +204,10 @@
     "AI_DAILY_CAP": "You used all of today’s AI turns.",
     "AI_CREDIT_INSUFFICIENT": "You are out of Diamonds.",
     "AI_FAILED": "Moov AI is busy; your Diamonds were refunded. Try again later.",
+    "SPEECH_OFF_SCRIPT": "That was not quite this sentence. Read the whole sentence again. Your Diamonds were refunded.",
+    "SPEECH_NOT_HEARD": "Moov AI could not hear you. Try reading louder. Your Diamonds were refunded.",
+    "SPEECH_UNREADABLE": "The recording did not work. Please record again. Your Diamonds were refunded.",
+    "SPEECH_NOT_SUPPORTED": "Moov AI cannot score this sentence yet. You can still listen and practise. Your Diamonds were refunded.",
     "BUDDY_QUESTION_INVALID": "That question cannot be used. Try a shorter one.",
     "BUDDY_CONTACT_REFUSED": "Please do not type phone numbers, emails or links. Write block names with a space, like Button1 Click, without a dot.",
     "BUDDY_FILE_INVALID": "Buddy could not read this file. Check the file and try again.",
@@ -780,7 +784,8 @@
         "score": "Score: {score}",
         "best": "Best: {best}",
         "weakWords": "Words to practise",
-        "allGood": "You said every word clearly."
+        "allGood": "You said every word clearly.",
+        "missed": "missed"
       },
       "codeGrid": {
         "block": {
@@ -5596,7 +5601,8 @@
         "text": "Sentence to read",
         "textHint": "Up to {max} characters. Students see this sentence, so there is no answer to hide.",
         "audio": "Model voice (optional)",
-        "add": "Add sentence"
+        "add": "Add sentence",
+        "digits": "The AI cannot score a sentence with digits. Write numbers as words, for example “three” instead of “3”."
       },
       "autoHint": "AI hints (Auto-Hint)",
       "autoHintHint": "When a student gets it wrong, they can ask Moov AI for step-by-step hints (using their Diamonds, never giving the answer away). Regular lessons only, not exams.",
@@ -6356,7 +6362,10 @@
           "en": "English",
           "vi": "Vietnamese"
         },
-        "languageHint": "Automatic follows the text of your file or link. With no source it follows the course teaching language."
+        "languageHint": "Automatic follows the text of your file or link. With no source it follows the course teaching language.",
+        "writingTask": "Writing task type",
+        "writingTaskNone": "Ordinary writing",
+        "writingTaskHint": "Pick an exam task and the AI writes it in English in that format, with AI draft grading already set up. Picture tasks are not available yet."
       },
       "generate": "Create activities",
       "generating": "AI is drafting…",
@@ -6731,7 +6740,10 @@
           "CAMBRIDGE_A1_MOVERS": "Cambridge A1 Movers",
           "CAMBRIDGE_A2_FLYERS": "Cambridge A2 Flyers",
           "CAMBRIDGE_A2_KEY": "Cambridge A2 Key",
-          "CAMBRIDGE_B1_PRELIMINARY": "Cambridge B1 Preliminary"
+          "CAMBRIDGE_B1_PRELIMINARY": "Cambridge B1 Preliminary",
+          "IELTS_ACADEMIC": "IELTS Academic",
+          "IELTS_GENERAL": "IELTS General Training",
+          "TOEIC_SW": "TOEIC Writing"
         },
         "taskType": {
           "EMAIL": "Email",
@@ -6740,7 +6752,12 @@
           "STORY": "Story",
           "MOVERS_COMPLETE_SENTENCE": "Complete the sentence (Q1–2)",
           "MOVERS_ANSWER_QUESTION": "Answer the question (Q3–4)",
-          "MOVERS_WRITE_SENTENCE": "Write a sentence (Q5–6)"
+          "MOVERS_WRITE_SENTENCE": "Write a sentence (Q5–6)",
+          "IELTS_TASK_1": "Task 1",
+          "IELTS_TASK_2": "Task 2",
+          "TOEIC_W_PICTURE_SENTENCE": "Sentence about a picture (Q1–5)",
+          "TOEIC_W_WRITTEN_REQUEST": "Reply to an email (Q6–7)",
+          "TOEIC_W_OPINION_ESSAY": "Opinion essay (Q8)"
         },
         "gradedAs": "Graded as: {task}",
         "pointsInvalid": "Up to 6 points, 300 characters each.",
@@ -6751,7 +6768,12 @@
           "LANGUAGE": "Language",
           "COMPREHENSIBLE": "Comprehensible",
           "ACCURACY": "Spelling and grammar",
-          "HOLISTIC": "Overall"
+          "HOLISTIC": "Overall",
+          "TASK_ACHIEVEMENT": "Task achievement",
+          "TASK_RESPONSE": "Task response",
+          "COHERENCE_COHESION": "Coherence and cohesion",
+          "LEXICAL_RESOURCE": "Lexical resource",
+          "GRAMMAR": "Grammar"
         },
         "strengths": "Done well",
         "nextSteps": "Practise next",

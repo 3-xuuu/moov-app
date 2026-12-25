@@ -361,8 +361,16 @@ public class PublishedCourses {
         return refs;
     }
 
+    /**
+     * Các câu tính vào điểm bài luyện nói. Câu có chữ số thì máy chấm luôn từ chối (API 12), em đọc đúng cũng không bao giờ có điểm: bỏ khỏi mẫu số, đừng tính 0.
+     * Cả bài đều là câu như vậy thì giữ nguyên (bài không có câu nào để tính là bài hỏng, không phải bài đạt).
+     */
     private static List<String> speakingIds(ActivityContent content) {
-        return content instanceof ActivityContent.Speaking speaking ? speaking.sentences().stream().map(ActivityContent.Speaking.Sentence::id).toList() : List.of();
+        if (!(content instanceof ActivityContent.Speaking speaking)) {
+            return List.of();
+        }
+        List<String> scorable = speaking.sentences().stream().filter(s -> s.text().chars().noneMatch(Character::isDigit)).map(ActivityContent.Speaking.Sentence::id).toList();
+        return scorable.isEmpty() ? speaking.sentences().stream().map(ActivityContent.Speaking.Sentence::id).toList() : scorable;
     }
 
     // ── Ngữ cảnh cho module ai (B18) ──────────────────────────────────────────

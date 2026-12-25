@@ -193,7 +193,7 @@ class AiPipeline {
         return switch (row.status()) {
             case "DONE" -> Optional.of(row.result());
             case "BLOCKED" -> throw Block.valueOf(row.blockReason()).error();
-            case "FAILED" -> throw failedError();
+            case "FAILED" -> throw failure(row.feature(), row.errorCode());
             default -> throw pendingError();
         };
     }
@@ -233,8 +233,7 @@ class AiPipeline {
         List<String> held = new ArrayList<>();
         int cooldown = settings.getInt("ai.cooldown_seconds");
         if (cooldown > 0) {
-            // Chung mọi trung tâm (V114): em không nhân đôi nhịp dùng AI bằng cách đổi trung tâm.
-            String key = RateLimiter.key("ai-cd", ask.studentId().toString());
+            String key = cooldownKey(ask);
             if (!limiter.tryAcquire(key, 1, Duration.ofSeconds(cooldown))) {
                 throw blocked(ask, Block.COOLDOWN);
             }
@@ -360,8 +359,35 @@ class AiPipeline {
     /** Lượt AI lỗi: ghi FAILED, hoàn credit đã trừ, trả lại hạn mức đã giữ. Hoàn không được thì lượt vẫn PENDING và job dọn sẽ hoàn. */
     ApiException fail(Ask ask, UUID id, String errorCode, List<String> held, RuntimeException cause) {
         log.warn("Lượt AI {} lỗi ({}): {}", ask.feature(), errorCode, cause.getMessage());
-        settle(ask, id, errorCode, held);
-        return failedError();
+        // Máy chấm đã nghe xong rồi mới từ chối (im lặng, đọc câu khác): vẫn hoàn Kim cương và lượt trong ngày, nhưng giữ nhịp chờ giữa hai lượt.
+        // Không thì gửi bản ghi im lặng liên tục chiếm hết máy chấm mà không mất gì.
+        List<String> released = "PRONUNCIATION".equals(ask.feature()) && HEARD_BUT_REFUSED.contains(errorCode)
+                ? held.stream().filter(key -> !key.equals(cooldownKey(ask))).toList() : held;
+        settle(ask, id, errorCode, released);
+        return failure(ask.feature(), errorCode);
+    }
+
+    private static final java.util.Set<String> HEARD_BUT_REFUSED = java.util.Set.of("OFF_SCRIPT", "NO_SPEECH", "AUDIO_UNREADABLE");
+
+    /** Chung mọi trung tâm (V114): em không nhân đôi nhịp dùng AI bằng cách đổi trung tâm. */
+    private static String cooldownKey(Ask ask) {
+        return RateLimiter.key("ai-cd", ask.studentId().toString());
+    }
+
+    /** Lỗi trả cho em của một lượt FAILED: lần đầu và khi gửi lại cùng mã ({@link #replay}) phải như nhau. */
+    private static ApiException failure(String feature, String errorCode) {
+        return "PRONUNCIATION".equals(feature) && errorCode != null ? speechError(errorCode) : failedError();
+    }
+
+    /** Bản ghi không chấm được vì chính bản ghi hay câu gốc: nói đúng việc em cần làm, thay vì "AI đang bận". Kim cương đã hoàn như mọi lượt lỗi. */
+    private static ApiException speechError(String errorCode) {
+        return switch (errorCode) {
+            case "OFF_SCRIPT" -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SPEECH_OFF_SCRIPT", "Em đọc chưa đúng câu này. Em đọc lại cả câu nhé.");
+            case "NO_SPEECH" -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SPEECH_NOT_HEARD", "Moov AI chưa nghe thấy tiếng em đọc. Em đọc to hơn nhé.");
+            case "AUDIO_UNREADABLE" -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SPEECH_UNREADABLE", "Bản ghi bị lỗi. Em ghi lại nhé.");
+            case "INVALID_REQUEST" -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SPEECH_NOT_SUPPORTED", "Moov AI chưa chấm được câu này. Em vẫn nghe mẫu và luyện đọc được.");
+            default -> failedError();
+        };
     }
 
     /** Hoàn credit của lượt còn PENDING và trả hạn mức đã giữ. Hoàn không được thì lượt vẫn PENDING và job dọn sẽ hoàn. */

@@ -94,6 +94,8 @@ export type GenerateInput = {
   sourceText: string;
   sourceUrl: string;
   section: string;
+  /** Dạng đề thi của các bài viết (`RUBRIC/TASK_TYPE`), rỗng là bài viết thường. */
+  writingTask: string;
   language: ContentLanguage;
   file: File | null;
 };
@@ -133,6 +135,7 @@ export function useStartGenerate() {
         sourceText: input.sourceText.trim() || undefined,
         sourceUrl: input.sourceUrl.trim() || undefined,
         section: input.section.trim() || undefined,
+        writingTask: input.writingTask || undefined,
         instructionLanguage,
         contentLanguage: input.language,
       };

@@ -11,6 +11,7 @@ import { GenerateWait } from './GenerateWait';
 import { RetryTypeSelect, TYPE_ERRORS, useRetryTypes } from './RetryType';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { AI_WRITABLE_TASKS } from '@/features/activities/writing/aiTasks';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { findLesson, useCourseTree } from '../courseTree';
@@ -37,6 +38,7 @@ const TEXTAREA =
 export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson }: { courseId?: string; lessonId?: string }) {
   const t = useTranslations('centerAdmin.aiGenerate');
   const tType = useTranslations('centerAdmin.activityType');
+  const tTask = useTranslations('centerAdmin.writings.ai');
   const tLeave = useTranslations('centerAdmin.aiLeave');
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
@@ -63,6 +65,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const [topic, setTopic] = useState('');
   const [instructions, setInstructions] = useState('');
   const [section, setSection] = useState('');
+  const [writingTask, setWritingTask] = useState('');
   const [language, setLanguage] = useState<ContentLanguage>('auto');
   const [counts, setCounts] = useState<Record<AiType, number>>({ MCQ: 2, FILL_BLANK: 1, MATCH: 0, ORDER: 0, FLASHCARD: 0, CONTENT: 0, NUMERIC: 0, PASSAGE: 0, DIALOGUE: 0, WRITING: 0, CODE_GRID: 0, CODE_TEXT: 0, APP_BUILDER: 0, BLOCK_STAGE: 0, BLOCK_JR: 0 });
   // Bản nháp bị bỏ chọn (mặc định chọn hết); lưu theo chỉ số nên không mất khi job hỏi lại.
@@ -162,7 +165,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
     save.reset();
     setTitles({});
     setEditing(null);
-    const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', language, file });
+    const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', writingTask: types.includes('WRITING') ? writingTask : '', language, file });
     if (leftEarly.current) {
       cancelAiJob(created.id);
       return;
@@ -360,6 +363,22 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                 ))}
               </ul>
             </fieldset>
+            {lessonTypes.includes('WRITING') && counts.WRITING > 0 ? (
+              <div className="mt-4">
+                <label htmlFor="ai-writing-task" className="mb-2 block text-sm font-medium">
+                  {t('request.writingTask')}
+                </label>
+                <select id="ai-writing-task" className={SELECT} value={writingTask} disabled={running} onChange={(e) => setWritingTask(e.target.value)}>
+                  <option value="">{t('request.writingTaskNone')}</option>
+                  {AI_WRITABLE_TASKS.map((item) => (
+                    <option key={`${item.rubric}/${item.taskType}`} value={`${item.rubric}/${item.taskType}`}>
+                      {tTask(`rubric.${item.rubric}`)} · {tTask(`taskType.${item.taskType}`)}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1.5 text-xs text-muted">{t('request.writingTaskHint')}</p>
+              </div>
+            ) : null}
             {start.isError ? (
               <div className="mt-3">
                 <Notice tone="error">{errorText(start.error)}</Notice>

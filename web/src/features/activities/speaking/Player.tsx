@@ -12,7 +12,7 @@ import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS } from '@/features/student/ui/hub/sty
 import { BlockView } from '../BlockView';
 import type { PlayerProps } from '../player';
 import { recordLimitMs, useRecorder } from './recorder';
-import { bandOf, type Band } from './score';
+import { bandOf, isMissed, wordBand, type Band } from './score';
 
 /** Phiên âm IPA luôn nằm giữa hai dấu gạch chéo, dù engine AI đã kèm sẵn hay chưa. */
 const slashed = (ipa: string | undefined) => (ipa ?? '').replace(/^\/?/, '/').replace(/\/?$/, '/');
@@ -140,7 +140,7 @@ function SentenceCard({
   }
 
   const words = result?.words ?? [];
-  const weak = words.filter((word) => bandOf(word.score ?? 0) !== 'good');
+  const weak = words.filter((word) => wordBand(word) !== 'good');
   const creditLow = score.isError && isApiError(score.error, 'AI_CREDIT_INSUFFICIENT');
   // Hết credit giữa chừng: `useAiPronunciation` làm mới số dư nên phần "hết AI Credit" ở đầu bài hiện (một bảng cho cả bài, không lặp ở từng câu).
   return (
@@ -150,8 +150,8 @@ function SentenceCard({
         <p className="min-w-0 flex-1 font-display text-2xl leading-snug font-bold text-site-ink" lang="en">
           {words.length > 0
             ? words.map((word, index) => (
-                <span key={`${word.text}-${index}`} className={BAND_TEXT[bandOf(word.score ?? 0)]}>
-                  {word.text}
+                <span key={`${word.text}-${index}`}>
+                  {isMissed(word) ? <s className="text-site-muted decoration-4">{word.text}</s> : <span className={BAND_TEXT[wordBand(word)]}>{word.text}</span>}
                   {index < words.length - 1 ? ' ' : ''}
                 </span>
               ))
@@ -198,8 +198,8 @@ function SentenceCard({
           {weak.length > 0 ? (
             <ul className="flex flex-wrap gap-2" aria-label={t('weakWords')}>
               {weak.map((word, index) => (
-                <li key={`${word.text}-${index}`} className={`rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${BAND_CHIP[bandOf(word.score ?? 0)]}`}>
-                  <span lang="en">{word.text}</span> <span className="num">{word.score ?? 0}</span>
+                <li key={`${word.text}-${index}`} className={`rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${BAND_CHIP[wordBand(word)]}`}>
+                  <span lang="en">{word.text}</span> {isMissed(word) ? t('missed') : <span className="num">{word.score ?? 0}</span>}
                   {(word.phonemes ?? []).length > 0 ? (
                     <span className="ml-2 inline-flex gap-1.5 font-normal">
                       {(word.phonemes ?? []).map((phoneme, i) => (

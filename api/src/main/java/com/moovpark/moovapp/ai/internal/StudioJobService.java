@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.content.ProjectTexts;
 import com.moovpark.moovapp.content.StudioDrafts;
+import com.moovpark.moovapp.content.WritingGuide;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
@@ -83,9 +84,11 @@ class StudioJobService {
      * thì ghép theo thứ tự file, link, chữ dán.
      *
      * @param types mỗi phần tử là MỘT bài (lặp loại để lấy nhiều bài cùng loại); @param section chỉ cho bài học EXAM
+     * @param writingTask dạng đề thi cho các bài WRITING ({@code RUBRIC/TASK_TYPE}, không có hình); null là bài viết thường
      */
     record Command(UUID courseId, UUID lessonId, List<String> types, String topic, String objective, String instructions, String sourceText, String sourceUrl,
-                   SourceFile file, String subject, Integer learnerAge, String instructionLanguage, String contentLanguage, Integer points, String section) {
+                   SourceFile file, String subject, Integer learnerAge, String instructionLanguage, String contentLanguage, Integer points, String section,
+                   String writingTask) {
     }
 
     /** File giáo án giáo viên tải lên: tên và loại do trình duyệt khai, chỉ để ai-service đoán loại khi nội dung không tự nói (TXT, MD, CSV). */
@@ -196,6 +199,9 @@ class StudioJobService {
         if (command.section() != null && !"EXAM".equals(lesson.kind())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần (section) chỉ dùng cho bài học là đề thi.");
         }
+        if (!isBlank(command.writingTask()) && (!types.contains("WRITING") || !writable(command.writingTask()))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Dạng đề viết không hợp lệ: chỉ chọn cho bài viết, và AI chưa soạn được đề có hình.");
+        }
         if (isBlank(command.topic()) && isBlank(command.instructions()) && isBlank(command.sourceText()) && isBlank(command.sourceUrl()) && command.file() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file).");
         }
@@ -228,6 +234,9 @@ class StudioJobService {
         params.put("points", command.points());
         params.put("section", trimToNull(command.section(), 60));
         params.put("sourced", source != null);
+        if (!isBlank(command.writingTask())) {
+            params.put("writingTask", command.writingTask());
+        }
         if (!read.cuts().isEmpty()) {
             params.put("sourceCut", read.cuts());
         }
@@ -256,6 +265,12 @@ class StudioJobService {
             throw inProgress();
         }
         return get(centerId, id);
+    }
+
+    /** Dạng đề AI soạn được: nằm trong danh sách chấm được và không có hình (AI không vẽ được tranh của đề). */
+    private static boolean writable(String writingTask) {
+        AiGateway.WritingTask task = StudioJobProcessor.writingTask(writingTask);
+        return Boolean.FALSE.equals(WritingGuide.picture(task.rubric(), task.taskType()));
     }
 
     /**

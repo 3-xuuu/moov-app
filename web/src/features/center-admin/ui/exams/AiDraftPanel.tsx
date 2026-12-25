@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS as TASKS, aiPointLines, aiPointsValid, aiTaskIndex } from '@/features/activities/writing/aiTasks';
+import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS as TASKS, aiConvertsToPercent, aiPointLines, aiPointsValid, aiTaskIndex } from '@/features/activities/writing/aiTasks';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
@@ -15,13 +15,13 @@ type Grade = components['schemas']['AiWritingGrade'];
 
 const FLAGS = ['UNDER_LENGTH', 'OFF_TOPIC', 'OFF_TOPIC_PARTIAL', 'PROMPT_PARTLY_COPIED', 'MEMORISED_SUSPECTED', 'INSTRUCTION_IN_ANSWER', 'SENSITIVE_CONTENT'] as const;
 const REASONS = ['NO_CONTENT', 'WRONG_LANGUAGE', 'COPIED_PROMPT', 'CONTENT_BLOCKED'] as const;
-const CRITERIA = ['CONTENT', 'COMMUNICATIVE_ACHIEVEMENT', 'ORGANISATION', 'LANGUAGE', 'COMPREHENSIBLE', 'ACCURACY', 'HOLISTIC'] as const;
+const CRITERIA = ['CONTENT', 'COMMUNICATIVE_ACHIEVEMENT', 'ORGANISATION', 'LANGUAGE', 'COMPREHENSIBLE', 'ACCURACY', 'HOLISTIC', 'TASK_ACHIEVEMENT', 'TASK_RESPONSE', 'COHERENCE_COHESION', 'LEXICAL_RESOURCE', 'GRAMMAR'] as const;
 
 const FIELD = 'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track';
 
 /**
  * AI chấm nháp một bài viết: giáo viên chọn dạng đề rồi bấm chấm. Kết quả chỉ để tham khảo, KHÔNG tự thành điểm: giáo viên bấm "Dùng gợi ý" để điền vào ô chấm rồi tự lưu.
- * `onUse` null khi thang của đề không quy đổi được từ điểm Cambridge (IELTS, TOEIC).
+ * `onUse` null khi thang của đề không quy đổi được từ điểm Cambridge (IELTS, TOEIC); chấm theo dạng IELTS hay TOEIC trong đề thang 100 cũng không có nút đó.
  */
 export function AiDraftPanel({ attemptId, activityId, onUse }: { attemptId: string; activityId: string; onUse: ((score: number, comment: string) => void) | null }) {
   const t = useTranslations('centerAdmin.writings.ai');
@@ -106,7 +106,7 @@ export function AiDraftPanel({ attemptId, activityId, onUse }: { attemptId: stri
       {grade && savedTask >= 0 ? (
         <p className="mt-3 text-[13px] text-muted">{t('gradedAs', { task: `${t(`rubric.${TASKS[savedTask].rubric}`)} · ${t(`taskType.${TASKS[savedTask].taskType}`)}` })}</p>
       ) : null}
-      {grade ? <GradeView grade={grade} onUse={onUse} /> : null}
+      {grade ? <GradeView grade={grade} onUse={aiConvertsToPercent(draft?.rubric) ? onUse : null} /> : null}
     </section>
   );
 }
