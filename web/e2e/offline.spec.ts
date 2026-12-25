@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetRateLimits } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -10,6 +10,7 @@ test('mất mạng giữa bài: lần nộp được giữ trên máy, làm ti�
   const { student, home } = await studentWithCourse(page, browser, 2);
 
   await student.goto(`${home}/map`);
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByRole('radio', { name: 'Blue' })).toBeVisible();
 

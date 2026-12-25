@@ -3282,6 +3282,13 @@
         "classifier": "Classifier",
         "phrase": "Phrase"
       }
+    },
+    "scene": {
+      "open": "Choose background",
+      "title": "Lesson background",
+      "course": "Match the course",
+      "plain": "Plain",
+      "close": "Close"
     }
   },
   "moovAdmin": {

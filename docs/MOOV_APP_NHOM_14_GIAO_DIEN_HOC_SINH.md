@@ -18,7 +18,7 @@
 | U1 | Nút bóng đèn, khung gợi ý ẩn tới khi bấm | Code xong 25/12 |
 | U2 | Mockup và ảnh mẫu Robot | Xong, chủ dự án duyệt 25/12 |
 | U3 | Map: nút, bố cục, ảnh mới Robot và Bầu Trời | Xong 25/12, đã review và sửa |
-| U4 | Nền cảnh khi làm bài và thi, học sinh chọn nền | Chưa làm |
+| U4 | Nền cảnh khi làm bài và thi, học sinh chọn nền | Xong 25/12, đã review và sửa |
 | U5 | Bộ giao diện sẵn, kiểu nút map (migration, từ V169: V168 đã dùng trên main) | Chưa làm |
 | U6 | Tab "Bố cục app" | Chưa làm |
 | U7 | AGENTS.md, gen:api, kiểm lần cuối | Chưa làm |

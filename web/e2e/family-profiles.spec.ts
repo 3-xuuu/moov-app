@@ -55,7 +55,6 @@ test('gia đình: một email, hai hồ sơ con; chọn con sau OTP, tiến đ�
     await student.getByRole('button', { name: 'Bi' }).click();
     await expect(student.getByRole('heading', { name: 'Ai đang học nào?' })).toHaveCount(0);
     await student.goto(`${home}/map`);
-    await student.getByRole('button', { name: 'Vào bản đồ học' }).click();
     await expect(student.getByText('Em chưa có khoá học nào để mở bản đồ.')).toBeVisible();
 
     // Hết cửa sổ không-PIN: đổi hồ sơ ở menu Em đòi PIN của cả nhà; sai PIN bị từ chối, đúng PIN vào hồ sơ đầu.

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetRateLimits } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -14,6 +14,7 @@ test('sổ tay: thẻ từ ghi từ vào sổ, "Ôn lại" thành từ hay sai, 
 
   // Học thẻ: lật thẻ 1 rồi "Ôn lại", lật thẻ 2 rồi "Đã thuộc", nộp.
   await student.goto(`${home}/map`);
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await student.getByRole('button', { name: 'Bấm để xem mặt sau' }).click();
   await student.getByRole('button', { name: 'Ôn lại' }).click();

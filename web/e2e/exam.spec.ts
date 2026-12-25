@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { availableCodes, grantCredits, latestOtp, resetRateLimits } from './devDb';
 import { ownerOfNewCenter, unique } from './helpers';
+import { skipIntro } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -85,6 +86,7 @@ test('hội thoại và phòng thi: chọn từng lượt, thi có giờ, lưu n
   await student.getByRole('button', { name: 'Đăng nhập' }).click();
   await student.getByLabel(/Tôi đồng ý/).check();
   await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Vào thế giới' }).click();
   await student.getByRole('button', { name: 'Vào bản đồ học' }).click();
 
@@ -111,6 +113,14 @@ test('hội thoại và phòng thi: chọn từng lượt, thi có giờ, lưu n
   await student.getByRole('button', { name: 'Bắt đầu thi' }).click();
   await expect(student.getByRole('timer')).toBeVisible();
   await expect(student.getByText('Vicky went to the market with her grandpa.')).toBeVisible();
+  // Nền cảnh (Nhóm 14, U4): đổi lúc đang thi thì đồng hồ và câu trả lời không bị động tới.
+  await expect(student.locator('img[data-scene]')).toHaveCount(1);
+  await student.getByRole('button', { name: 'Chọn hình nền' }).click();
+  await student.getByRole('dialog', { name: 'Hình nền khi làm bài' }).getByRole('button', { name: /Lâu Đài/i }).click();
+  await student.keyboard.press('Escape');
+  await expect(student.locator('img[data-scene="castle"]')).toHaveCount(1);
+  await expect.poll(() => student.locator('img[data-scene]').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  if (process.env.E2E_SHOT) await student.screenshot({ path: `${process.env.E2E_SHOT}-exam-${test.info().project.name}.png` });
   await student.getByRole('radio', { name: 'the market' }).check();
   await expect(student.getByRole('link', { name: 'Câu 1, đã lưu' })).toBeVisible();
   // Đánh dấu xem lại: chỉ trên màn hình, bật rồi tắt được.

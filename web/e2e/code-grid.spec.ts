@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { resetRateLimits } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -32,6 +32,7 @@ test('bài lập trình Robot: kéo khối, chạy thử có khối lỗi tô đ
   });
 
   await student.goto(`${home}/map`);
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByRole('application', { name: 'Vùng kéo thả khối lệnh' })).toBeVisible({ timeout: 30_000 });
   await expect(student.getByRole('img', { name: /Lưới của Robot/ })).toBeVisible();

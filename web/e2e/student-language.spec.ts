@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { resetRateLimits } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -23,8 +23,10 @@ test('em chọn ngôn ngữ học sau khi kích hoạt, bản đồ không hỏi
 
   // Bản đồ khoá không còn ô "Học bằng" (chỉ hỏi sau khi kích hoạt): đang học bằng Tiếng Việt nên tên khoá và bài là bản Việt.
   await student.goto(`${home}/map`);
+  await student.getByRole('button', { name: 'Vào bản đồ học' }).click();
   await expect(student.getByRole('radiogroup', { name: 'Học bằng' })).toHaveCount(0);
   await expect(student.getByRole('heading', { name: 'Cambridge Movers bản Việt' }).first()).toBeVisible();
+  await skipIntro(student);
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByText('Chọn màu xanh (1)')).toBeVisible();
   await student.getByRole('radio', { name: 'Xanh dương' }).check();

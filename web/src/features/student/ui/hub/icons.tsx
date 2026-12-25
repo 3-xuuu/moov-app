@@ -60,6 +60,13 @@ export const ArrowRightIcon = (p: IconProps) => (
     <path d="m12 5 7 7-7 7" />
   </Svg>
 );
+export const PictureIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="3" />
+    <circle cx="8.5" cy="9.5" r="1.5" />
+    <path d="m4 18 5-5 3 3 4-4 4 4" />
+  </Svg>
+);
 export const CheckIcon = (p: IconProps) => (
   <Svg stroke={3} {...p}>
     <path d="M20 6 9 17l-5-5" />

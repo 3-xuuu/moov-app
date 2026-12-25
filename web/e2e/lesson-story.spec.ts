@@ -255,6 +255,10 @@ test('truyện mở đầu khoá, bài dẫn chuyện 5 chặng, thử tay, kế
   await expect(scene.getByRole('button', { name: 'Xong', exact: true })).toHaveCount(0);
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(stages.locator('[aria-current=step]')).toContainText('Khám phá');
+  // Năm chặng nằm trọn trong khung của nó, kể cả điện thoại có nút lùi (không chui xuống dưới nút bên cạnh); nút hình nền chỉ hiện một.
+  expect(await stages.evaluate((list) => list.scrollWidth <= list.clientWidth)).toBe(true);
+  await expect(student.getByRole('button', { name: 'Chọn hình nền' })).toHaveCount(1);
+  if (process.env.E2E_SHOT) await student.screenshot({ path: `${process.env.E2E_SHOT}-story-${test.info().project.name}.png` });
   await scene.getByRole('button', { name: 'Tiếp', exact: true }).click();
   await expect(scene.getByText('Cậu thử đoán xem sao nhé?')).toBeVisible();
   await scene.getByRole('button', { name: 'Xong', exact: true }).click();

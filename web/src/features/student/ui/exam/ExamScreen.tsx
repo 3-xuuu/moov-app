@@ -15,7 +15,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
-import { planetImage, worldOfCourse } from '@/shared/worlds';
+import { planetImage, worldOfCourse, type WorldSlug } from '@/shared/worlds';
 import { ArrowLeftIcon, CheckIcon, HomeIcon, Slashes } from '../hub/icons';
 import { EXAMS_KEY } from '../hub/ExamsScreen';
 import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
@@ -25,6 +25,7 @@ import { sfx } from '../fx/sfx';
 import { useOnline } from '../pwa/pwa';
 import { RetryNotice } from '../RetryNotice';
 import { StudentError } from '../StudentError';
+import { SceneBackdrop, ScenePicker } from '../scene/SceneBackdrop';
 import { useStudentMe } from '../useStudentMe';
 import { isMaterial } from '@/features/activities/types';
 import { parseResult, parseScale, parseWriting, type ExamActivity, type ExamResult, type ExamScale, type ExamState } from './model';
@@ -96,7 +97,9 @@ export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId:
       </Frame>
     );
   }
-  if (state?.status === 'IN_PROGRESS') return <ExamTake courseId={courseId} initial={state} onDone={receive} onView={rememberTitles} />;
+  const world = worldOfCourse(course.data?.courseId ?? courseId, course.data?.world);
+  const scene = course.data ? world.slug : null;
+  if (state?.status === 'IN_PROGRESS') return <ExamTake courseId={courseId} scene={scene} initial={state} onDone={receive} onView={rememberTitles} />;
   const lessons = course.data ? flattenLessons(course.data) : [];
   const item = lessons.find((entry) => entry.lesson.id === lessonId);
   // Kết quả lúc nộp không kèm tên đề: lấy từ sườn khoá.
@@ -104,6 +107,7 @@ export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId:
     return (
       <ExamResultView
         courseId={courseId}
+        scene={scene}
         state={state}
         title={state.lessonTitle ?? item?.lesson.title ?? ''}
         titles={titles}
@@ -113,10 +117,9 @@ export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId:
       />
     );
   }
-  const world = worldOfCourse(course.data?.courseId ?? courseId, course.data?.world);
   const questions = (item?.lesson.activities ?? []).filter((activity) => !isMaterial(activity.type)).length;
   return (
-    <Frame courseId={courseId}>
+    <Frame courseId={courseId} scene={scene}>
       <div className="flex flex-col items-center gap-4 text-center">
         <img src={planetImage(world)} alt="" width={200} height={200} className="w-40" />
         <div>
@@ -146,11 +149,12 @@ export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId:
 }
 
 /** Khung sảnh và các trạng thái chờ, lỗi: nút về bản đồ, thẻ trắng giữa màn hình. */
-function Frame({ courseId, children }: { courseId: string; children: React.ReactNode }) {
+function Frame({ courseId, scene = null, children }: { courseId: string; scene?: WorldSlug | null; children: React.ReactNode }) {
   const t = useTranslations('student.exam');
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-10">
-      <Link href={`/courses/${courseId}`} className={`inline-flex min-h-11 items-center gap-2 self-start font-display font-bold text-site-ink ${FOCUS}`}>
+    <div className="relative isolate mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-10">
+      <SceneBackdrop world={scene} />
+      <Link href={`/courses/${courseId}`} className={`inline-flex min-h-12 items-center gap-2 self-start rounded-2xl bg-white px-4 font-display font-bold text-site-ink ${FOCUS}`}>
         <ArrowLeftIcon size={20} />
         {t('toMap')}
       </Link>
@@ -167,7 +171,7 @@ const SAVE_DELAY = 700;
  * trả lời đủ; không chấm, không trả gì). Đồng hồ căn theo `serverNow` của api, hết giờ thì tự nộp (api cũng tự nộp lười khi
  * quá hạn, nên máy tắt giữa chừng vẫn có kết quả).
  */
-function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; initial: ExamState; onDone: (state: ExamState) => void; onView: (state: ExamState) => void }) {
+function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: string; scene: WorldSlug | null; initial: ExamState; onDone: (state: ExamState) => void; onView: (state: ExamState) => void }) {
   const t = useTranslations('student.exam');
   const errorText = useErrorMessage();
   const router = useRouter();
@@ -449,7 +453,8 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
   const sectionName = (index: number) => sections[index]?.name || t('sectionDefault', { n: index + 1 });
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="relative isolate flex min-h-dvh flex-col">
+      <SceneBackdrop world={scene} />
       <header className="sticky top-0 z-20 bg-site-navy pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3 sm:px-7">
           <div className="min-w-0 flex-1">
@@ -457,6 +462,7 @@ function ExamTake({ courseId, initial, onDone, onView }: { courseId: string; ini
             <p className="truncate text-sm text-site-sky-text">{advancing ? t('sectionEnded') : sectionName(sectionIndex)}</p>
           </div>
           <Timer seconds={left} />
+          <ScenePicker world={scene} tone="dark" />
           {plan ? (
             <ol aria-label={t('planLabel')} className="-mx-1 flex w-full gap-2 overflow-x-auto px-1 pb-1 lg:w-auto">
               {plan.map((slot, index) => (
@@ -772,6 +778,7 @@ function Timer({ seconds }: { seconds: number | null }) {
 /** Kết quả đề (V1-17): điểm cả đề, điểm từng phần (bài viết chờ giáo viên chấm), từng câu đúng sai và lời giải; thi lại. */
 function ExamResultView({
   courseId,
+  scene,
   state,
   title,
   titles,
@@ -780,6 +787,7 @@ function ExamResultView({
   retakeError,
 }: {
   courseId: string;
+  scene: WorldSlug | null;
   state: ExamState;
   title: string;
   titles: Record<string, string>;
@@ -802,23 +810,24 @@ function ExamResultView({
   const writingPending = (name: string) => result.items.filter((item) => item.type === 'WRITING' && item.answered && (item.section ?? '') === name).length;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-10 sm:px-7">
+    <div className="relative isolate mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-10 sm:px-7">
+      <SceneBackdrop world={scene} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href={`/courses/${courseId}`} className={`flex h-12 items-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-4 font-display font-bold text-site-ink shadow-[0_3px_0_var(--site-lift)] ${FOCUS}`}>
           <HomeIcon size={20} />
           {t('toMap')}
         </Link>
         {verdict?.attemptsLeft === 0 ? (
-          <p className="font-display text-[15px] font-semibold text-site-muted">{t('verdict.noAttemptsLeft')}</p>
+          <p className="rounded-2xl bg-white px-4 py-2.5 font-display text-[15px] font-semibold text-site-text-2">{t('verdict.noAttemptsLeft')}</p>
         ) : verdict?.retakeAt ? (
-          <p className="font-display text-[15px] font-semibold text-site-muted">{t('verdict.retakeAt', { date: format.dateTime(new Date(verdict.retakeAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
+          <p className="rounded-2xl bg-white px-4 py-2.5 font-display text-[15px] font-semibold text-site-text-2">{t('verdict.retakeAt', { date: format.dateTime(new Date(verdict.retakeAt), { dateStyle: 'medium', timeStyle: 'short' }) })}</p>
         ) : (
           <button type="button" disabled={retaking} onClick={onRetake} className={`${BTN_ORANGE} h-12 px-5 text-base disabled:opacity-60`}>
             {t('retake')}
           </button>
         )}
       </div>
-      {retakeError}
+      {retakeError ? <div className={`p-5 ${CARD}`}>{retakeError}</div> : null}
       <div className="flex items-center gap-3 rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-navy px-6 py-4 text-white shadow-[0_5px_0_var(--site-navy-deep)]">
         <Slashes className="shrink-0 text-site-cyan" />
         <div className="min-w-0">

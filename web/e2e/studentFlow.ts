@@ -212,8 +212,11 @@ export async function studentWithCourse(page: Page, browser: Browser, questions 
   await student.getByRole('button', { name: 'Đăng nhập' }).click();
   await student.getByLabel(/Tôi đồng ý/).check();
   await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
-  await student.getByRole('link', { name: 'Vào thế giới' }).click();
-  await student.getByRole('button', { name: 'Vào bản đồ học' }).click();
+  // Khoá có hai ngôn ngữ: dừng ở màn kích hoạt xong, vì ô "Học bằng" chỉ hỏi ở đó.
+  if (!withVietnamese) {
+    await student.getByRole('link', { name: 'Vào thế giới' }).click();
+    await student.getByRole('button', { name: 'Vào bản đồ học' }).click();
+  }
   return { center, student, home, email, courseId: course.id as string, examLessonId };
 }
 

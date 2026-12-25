@@ -3282,6 +3282,13 @@
         "classifier": "Lượng từ",
         "phrase": "Cụm từ"
       }
+    },
+    "scene": {
+      "open": "Chọn hình nền",
+      "title": "Hình nền khi làm bài",
+      "course": "Theo khoá học",
+      "plain": "Nền trơn",
+      "close": "Đóng"
     }
   },
   "moovAdmin": {

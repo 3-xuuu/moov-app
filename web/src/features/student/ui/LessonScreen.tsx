@@ -27,6 +27,7 @@ import { StudentError } from './StudentError';
 import { useAiStatus } from './ai/ai';
 import { SelectionLookup } from './lookup/SelectionLookup';
 import { PracticeRaceBar } from './arena/PracticeRaceBar';
+import { SceneBackdrop, ScenePicker } from './scene/SceneBackdrop';
 import { useStudentMe } from './useStudentMe';
 
 /** Bài thực hành có khung làm bài riêng (Sân khấu Bé, Sân khấu Khối, Xưởng App). */
@@ -225,11 +226,13 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
   const showTheory = project && theoryOpen && theory.length > 0;
   return (
     <div
-      className={`flex ${project ? 'h-dvh overflow-hidden' : 'min-h-dvh'} flex-col ${theme ? 'bg-[var(--map-bg)]' : ''}`}
+      className={`relative isolate flex ${project ? 'h-dvh overflow-hidden' : 'min-h-dvh'} flex-col ${theme ? 'bg-[var(--map-bg)]' : ''}`}
       style={{ ...(theme ? { '--map-bg': theme.bg, '--map-main': theme.main, '--map-edge': theme.edge, '--map-soft': theme.soft } : {}), '--lesson-header': `${headerH}px` } as CSSProperties}
     >
+      {/* Bài lập trình toàn màn hình không có nền cảnh: trình soạn đã chiếm hết chỗ. */}
+      {project ? null : <SceneBackdrop world={world?.slug ?? null} />}
       <header ref={headerRef} className={`sticky top-0 z-20 shrink-0 border-b-2 bg-white pt-[env(safe-area-inset-top)] ${theme ? 'border-[var(--map-main)]' : 'border-site-lift'}`}>
-        <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-3 py-2.5 sm:px-7 lg:gap-6 lg:py-3">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-7 lg:gap-6 lg:py-3">
           <Link
             href={`/courses/${courseId}`}
             aria-label={t('toMap')}
@@ -292,6 +295,12 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
               <span className="sr-only">{t('gemsLabel')}</span>
             </span>
           ) : null}
+          {/* Bài dẫn chuyện trên điện thoại: thanh 5 chặng cần chỗ, nên nút hình nền xuống hàng tiêu đề của thẻ câu hỏi. */}
+          {project ? null : (
+            <div className={staged && current ? 'hidden md:block' : undefined}>
+              <ScenePicker world={world?.slug ?? null} />
+            </div>
+          )}
           {project && theory.length > 0 ? (
             <button
               type="button"
@@ -352,6 +361,11 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
                     {t('question', { n: index + 1, total })}
                   </span>
                   {hintUsable ? <span ref={setHintButtonSlot} className="contents" /> : null}
+                  {staged ? (
+                    <div className="md:hidden">
+                      <ScenePicker world={world?.slug ?? null} />
+                    </div>
+                  ) : null}
                 </div>
                 <h2 id="activity-title" className="w-full min-w-0 font-display text-[22px] leading-tight font-bold break-words text-site-ink lg:w-auto lg:text-[28px]">
                   {current.title}
