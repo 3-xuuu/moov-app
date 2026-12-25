@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { availableCodes, grantCredits, latestOtp, resetRateLimits } from './devDb';
 import { ownerOfNewCenter, unique } from './helpers';
+import { skipIntro } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -118,14 +119,15 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   await student.getByRole('link', { name: 'Vào thế giới' }).click();
   await expect(student.getByRole('heading', { name: 'Cambridge Starters', level: 1 })).toBeVisible();
   await expect(student.getByRole('heading', { name: /^Hành trình \d+ chặng/ })).toBeVisible();
-  await expect(student.getByRole('heading', { name: 'Dự án chấm tự động' })).toBeVisible();
   await expect(student.getByRole('link', { name: 'Bắt đầu học' })).toHaveCount(0);
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await skipIntro(student);
   await student.getByRole('button', { name: 'Vào bản đồ học' }).click();
   const csp = (await student.request.get(student.url())).headers()['content-security-policy'];
   expect(csp).toContain("frame-ancestors 'none'");
   expect(csp).not.toContain("script-src 'self' 'unsafe-inline'");
-  await expect(student.getByText(/0\/7 bài tập/).locator('visible=true').first()).toBeVisible();
+  await student.getByRole('button', { name: /^Bài 1: .*đang học/ }).click();
+  await expect(student.getByText(/0\/7 bài tập/)).toBeVisible();
 
   // JSON bài học gửi cho học sinh không chứa đáp án hay lời giải.
   const lessonResponse = student.waitForResponse((res) => /\/lessons\/[0-9a-f-]+$/.test(res.url()) && res.request().method() === 'GET');
@@ -168,7 +170,9 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
 
   // Thoát giữa chừng rồi vào lại: tiếp tục ở bài tập chưa làm (cờ đã làm trong cache bài học được cập nhật sau mỗi lần nộp).
   await student.getByRole('link', { name: 'Bản đồ', exact: true }).click();
-  await expect(student.getByText(/2\/7 bài tập/).locator('visible=true').first()).toBeVisible();
+  // Bản đồ: bấm nút bài thì thẻ của bài có tiến độ và nút học tiếp.
+  await student.getByRole('button', { name: /^Bài 1: .*đang học/ }).click();
+  await expect(student.getByText(/2\/7 bài tập/)).toBeVisible();
   await student.getByRole('link', { name: 'Học tiếp' }).click();
   await expect(student.getByText('Câu 3/7').locator('visible=true').first()).toBeVisible();
 
@@ -183,7 +187,6 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   await student.getByRole('radio', { name: 'cat' }).click();
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByRole('status').filter({ hasText: 'Chính xác' })).toBeVisible();
-  await expect(student.getByText('Lần làm lại không tính thêm điểm')).toBeVisible();
   await student.getByRole('button', { name: 'Tiếp tục' }).click();
 
   // 4. FILL_BLANK
@@ -219,13 +222,11 @@ test('học sinh làm đủ 7 loại bài, điểm lưu đúng, đáp án không
   // ── Kết quả ──
   await expect(student.getByRole('heading', { name: 'Hoàn thành bài học!' })).toBeVisible();
   await student.getByRole('link', { name: 'Về bản đồ' }).click();
-  await expect(student.getByText(/7\/7 bài tập/).locator('visible=true').first()).toBeVisible();
-  // Bản đồ khoá: bài duy nhất đã xong, tiến độ khoá 1/1 bài (thanh ở bảng bên phải hoặc thẻ trên của điện thoại).
-  // Máy tính: thanh tiến độ nằm trong bảng "Khoá học" của đường mòn (mở bằng nút); điện thoại: ở thẻ trên.
-  const wide = (student.viewportSize()?.width ?? 0) >= 1024;
-  if (wide) await student.getByRole('button', { name: 'Khoá học' }).click();
+  // Bản đồ khoá: bài duy nhất đã xong, tiến độ khoá 1/1 bài nằm trong bảng "Khoá học" (mở bằng nút ở thanh trên).
+  await expect(student.getByRole('banner')).toContainText('1/1 bài');
+  await student.getByRole('button', { name: 'Khoá học' }).click();
   await expect(student.getByRole('progressbar', { name: 'Tiến độ khoá học' })).toHaveAttribute('aria-valuenow', '1');
-  if (wide) await student.keyboard.press('Escape');
+  await student.keyboard.press('Escape');
   await expect(student.getByRole('button', { name: /Bài 1: .*đã xong/ })).toBeVisible();
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(violations).toEqual([]);

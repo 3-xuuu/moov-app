@@ -25,14 +25,6 @@ export function currentLesson(lessons: MapLesson[]): MapLesson | null {
   return lessons.find((item) => (item.lesson.activitiesTotal ?? 0) > 0 && !lessonDone(item.lesson)) ?? null;
 }
 
-/**
- * Đường đi zigzag: mỗi bài lệch ngang theo hình sin, để các điểm nối thành con đường uốn lượn như bản đồ của Figma (V1-03,
- * V3-08) mà không cần toạ độ riêng cho từng ảnh bản đồ. Trả về độ lệch tính bằng phần của biên độ (-1..1).
- */
-export function zigzag(index: number): number {
-  return Math.round(Math.sin(index * 0.85) * 100) / 100;
-}
-
 /** Bài học là đề thi: vào phòng thi thay vì màn làm bài. */
 export function isExam(lesson: LessonState): boolean {
   return lesson.kind === 'EXAM';

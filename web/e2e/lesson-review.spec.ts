@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { countStatuses, retryPath, reviewPath, scoreOf, starsOf, startIndex, statusOf } from '../src/features/student/ui/review/model';
 import { resetRateLimits } from './devDb';
-import { studentWithCourse } from './studentFlow';
+import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
@@ -139,6 +139,7 @@ async function expectComfortable(page: Page, scope = 'main') {
 test('xem lại bài: danh sách, chi tiết chỉ xem, Esc trả focus, Làm lại, bản đồ vào xem lại (dữ liệu giả ở trình duyệt)', async ({ page, browser }, info) => {
   test.setTimeout(240_000);
   const { student, home, courseId } = await studentWithCourse(page, browser, 6, false, false, false, false, false, false, false, 'pyramid', 5);
+  await skipIntro(student);
   const openMap = await mockReview(student, home, courseId);
   const phone = info.project.name === 'phone';
   const shot = async (name: string) => {

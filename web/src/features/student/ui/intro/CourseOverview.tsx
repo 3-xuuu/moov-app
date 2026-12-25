@@ -11,7 +11,7 @@ import { currentStageIndex, introFromCourse, stageName } from '@/features/course
 import { worldOfCourse } from '@/shared/worlds';
 import { ArrowLeftIcon } from '../hub/icons';
 import { FOCUS } from '../hub/styles';
-import { lessonHref } from '../map/LessonPreview';
+import { lessonHref } from '../map/lessonLink';
 import { currentLesson, flattenLessons, type CourseState } from '../map/model';
 import { StudentError } from '../StudentError';
 import { readIntroSeen, writeIntroSeen } from './frames';

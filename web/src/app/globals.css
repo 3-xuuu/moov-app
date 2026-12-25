@@ -524,13 +524,14 @@ a:hover > .site-world {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
-/* Bản đồ đường mòn (Nhóm 13): vòng nhịp quanh bài đang học. Tắt khi giảm chuyển động. */
-@keyframes trail-ring {
-  from { transform: scale(1); opacity: 0.8; }
-  to { transform: scale(1.5); opacity: 0; }
+/* Bản đồ đường mòn (Nhóm 14): quầng sáng quanh bài đang học thở nhẹ. Tắt khi giảm chuyển động. */
+.trail-glow { opacity: 0.9; }
+@keyframes trail-glow {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.4; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .trail-ring { animation: trail-ring 1.6s ease-out infinite; }
+  .trail-glow { animation: trail-glow 1.8s ease-in-out infinite; }
 }
 /* Nút "Cần gợi ý?" sau câu sai (Nhóm 14): nhún ba nhịp rồi đứng yên. Tắt khi giảm chuyển động. */
 @keyframes hint-nudge {

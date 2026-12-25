@@ -87,7 +87,7 @@ function fromTemplate(template: Template): Scene {
   };
 }
 
-/** Cả 8 thế giới đều có gói cảnh (bản đồ phòng); `LessonPath` còn là đường học trên máy tính và là phương án dự phòng. */
+/** Gói cảnh bản đồ phòng của 8 thế giới: bản đồ của app nay là đường mòn (`trail/`), các gói này còn là mẫu cho thế giới riêng kiểu phòng và nguồn của danh mục đồ sưu tầm. */
 export const SCENES: Partial<Record<WorldSlug, Scene>> = {
   sky: fromTemplate(sky as Template),
   jungle: fromTemplate(jungle as Template),
@@ -98,8 +98,6 @@ export const SCENES: Partial<Record<WorldSlug, Scene>> = {
   ice: fromTemplate(ice as Template),
   castle: fromTemplate(castle as Template),
 };
-
-export const sceneOf = (slug: WorldSlug): Scene | undefined => SCENES[slug];
 
 /** Hình của một món sưu tầm (album ở Hồ sơ): hình đồ vật giấu nó trong phòng; món chưa có hình riêng dùng ngôi sao. */
 export function collectibleArt(key: string): string {

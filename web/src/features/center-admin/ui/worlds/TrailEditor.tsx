@@ -10,7 +10,7 @@ import { useImageLimit } from '@/shared/api/useImageLimit';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
-import { checkTrail, MAX_PINS, MOOV_TRAIL_ART, MOOV_TRAIL_RATIO, PIN_MAX, type TrailScene, type WorldArt } from '@/shared/worldScene';
+import { checkTrail, isRetiredTrailArt, MAX_PINS, MOOV_TRAIL_ART, MOOV_TRAIL_RATIO, PIN_MAX, type TrailScene, type WorldArt } from '@/shared/worldScene';
 import { assetsKey, useWorldError, worldsKey, type WorldAsset, type WorldDetail } from './worldsApi';
 import { moveTrailPin, addTrailPin, removeTrailPin, spreadTrailPins, tileSrc, SEAM_WARN_ABOVE } from './trailEdit';
 
@@ -283,7 +283,7 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
           <section aria-label={tTrail('artTitle')} className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border bg-surface p-4">
             <h3 className="text-sm font-semibold">{tTrail('artTitle')}</h3>
             <ul className="grid grid-cols-3 gap-2">
-              {[...MOOV_TRAIL_ART].filter((id) => id.endsWith('-h') === horizontal).sort().map((id) => (
+              {[...MOOV_TRAIL_ART].filter((id) => id.endsWith('-h') === horizontal && (!isRetiredTrailArt(id) || ('moov' in tile.art && tile.art.moov === id))).sort().map((id) => (
                 <ArtTile key={id} src={tileSrc({ moov: id }, assets)} label={tTrail('moovArt')} pressed={'moov' in tile.art && tile.art.moov === id} onPick={() => pickArt({ moov: id })} />
               ))}
               {assets

@@ -75,7 +75,7 @@ class WorldTemplatesTest {
 
     @Test
     void trailTemplatesAreIdenticalOnBothSidesPassTheRulesAndHaveTheirImages() throws Exception {
-        assertThat(WorldTemplates.trailSlugs()).contains("pyramid", "jungle", "ocean", "space", "robot", "ice", "castle");
+        assertThat(WorldTemplates.trailSlugs()).contains("pyramid", "jungle", "ocean", "space", "robot", "ice", "castle", "sky");
         for (String slug : WorldTemplates.trailSlugs()) {
             assertThat(Files.readString(API.resolve("trail-" + slug + ".json"))).as("mẫu đường mòn %s", slug).isEqualTo(Files.readString(WEB.resolve("trail-" + slug + ".json")));
             JsonNode scene = WorldTemplates.trail(slug);
@@ -94,5 +94,25 @@ class WorldTemplatesTest {
             assertThat(dir.resolve(art + ".webp")).exists();
             assertThat(dir.resolve(art + "-sm.webp")).exists();
         }
+    }
+
+    /** Mẫu Robot nay dùng ảnh mới, nhưng thế giới trung tâm đã chép từ mẫu cũ vẫn phải lưu lại được, giữ nguyên ảnh, tỉ lệ và chấm. */
+    @Test
+    void retiredTrailArtStaysValidForWorldsCopiedFromTheOldTemplate() throws Exception {
+        assertThat(WorldTemplates.trail("robot").at("/tile/art/moov").asText()).isEqualTo("robot/road");
+        JsonNode copied = new com.fasterxml.jackson.databind.ObjectMapper().readTree("""
+                {"kind":"trail","tile":{"art":{"moov":"robot/tile"},"ratio":[1024,1184],"sky":"#83bbe6","pins":[[500,150],[520,400],[480,650],[500,900]]}}""");
+        WorldScenes.Assets none = new WorldScenes.Assets() {
+            public boolean isRoom(UUID id) {
+                return false;
+            }
+
+            public boolean isSticker(UUID id) {
+                return false;
+            }
+        };
+        assertThat(WorldScenes.normalize(copied, "robot", WorldScenes.MAX_ROOMS, none).scene()).isEqualTo(copied);
+        assertThat(Path.of("..", "web", "public", "site", "trail", "robot", "tile.webp")).exists();
+        assertThat(Path.of("..", "web", "public", "site", "trail", "robot", "tile-sm.webp")).exists();
     }
 }

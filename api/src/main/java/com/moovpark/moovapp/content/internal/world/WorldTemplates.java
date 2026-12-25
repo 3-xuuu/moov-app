@@ -28,6 +28,11 @@ public final class WorldTemplates {
     private static final Set<String> OBJECT_ART = collectObjectArt();
     /** Mẫu bản đồ đường mòn (Nhóm 13): file tuỳ chọn {@code worlds/trail-<slug>.json}, mỗi thế giới một ảnh tile. */
     private static final Map<String, ObjectNode> TRAILS = loadTrails();
+    /**
+     * Ảnh tile CŨ mà mẫu không còn dùng (Nhóm 14 thay bằng {@code <slug>/road}) nhưng thế giới riêng của trung tâm đã chép thì vẫn trỏ tới, với chấm đặt theo đường của ảnh cũ: phải còn
+     * hợp lệ và giữ đúng tỉ lệ. Bản sao ở web: {@code RETIRED_TRAIL_ART} trong {@code shared/worldScene.ts}.
+     */
+    private static final Map<String, int[]> RETIRED_TRAIL_ART = Map.of("robot/tile", new int[] {1024, 1184});
     private static final Set<String> TRAIL_ART = collectTrailArt();
 
     private WorldTemplates() {
@@ -57,6 +62,10 @@ public final class WorldTemplates {
 
     /** Tỉ lệ thật {@code [rộng, cao]} của ảnh tile Moov (theo mẫu), hoặc {@code null} nếu không có ảnh đó. */
     public static int[] trailRatio(String moovArt) {
+        int[] retired = RETIRED_TRAIL_ART.get(moovArt);
+        if (retired != null) {
+            return retired.clone();
+        }
         for (ObjectNode scene : TRAILS.values()) {
             JsonNode tile = scene.path("tile");
             if (moovArt.equals(tile.path("art").path("moov").asText()) && tile.path("ratio").size() == 2) {
@@ -126,6 +135,7 @@ public final class WorldTemplates {
             }
             out.add(art);
         }
+        out.addAll(RETIRED_TRAIL_ART.keySet());
         return java.util.Collections.unmodifiableSet(out);
     }
 

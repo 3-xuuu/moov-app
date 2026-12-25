@@ -17,7 +17,7 @@ export type TrailSpec = { /** `h` đi ngang (trái sang phải), `v` đi dọc. 
 
 /**
  * Đường mòn mẫu của thế giới gốc (Nhóm 13, T5): khoá KHÔNG gắn thế giới riêng thì bản đồ là đường mòn của thế giới mà khoá thuộc về, không còn bản đồ phòng hay sân khấu 16:9.
- * Thế giới chưa có mẫu thì null (rơi về bản đồ cũ). Ảnh là ảnh tĩnh của web (`/site/trail/...`), nên không cần gọi api.
+ * Cả 8 thế giới đều có mẫu; slug lạ thì null (`CourseMap` dùng bản đồ phòng). Ảnh là ảnh tĩnh của web (`/site/trail/...`), nên không cần gọi api.
  */
 export function builtinTrail(slug: string): TrailSpec | null {
   const template = TRAIL_TEMPLATES[slug];

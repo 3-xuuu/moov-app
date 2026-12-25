@@ -74,7 +74,7 @@ test('gói cảnh của cả tám thế giới: tám phòng, mỗi phòng một 
 
 // Bản đồ phòng của thế giới gốc đã được đường mòn thay (Nhóm 13, T5); bản đồ phòng còn ở thế giới riêng (world-editor.spec).
 test.fixme('bản đồ phòng của Lâu Đài: phòng đầu mở, phòng chặng sau phủ sương, chạm đồ vật tìm món sưu tầm, album ở Hồ sơ', async ({ page, browser, isMobile }) => {
-  test.skip(!isMobile, 'Bản đồ phòng chỉ có ở điện thoại và tablet dọc (máy tính dùng WorldStage)');
+  test.skip(!isMobile, 'Bản đồ phòng chỉ có ở điện thoại và tablet dọc');
   const { student, home, courseId } = await studentWithCourse(page, browser, 1, false, false, false, false, false, false, false, 'castle', 1);
 
   // Đo ảnh tải khi mở bản đồ: các phòng ở xa chưa tải ảnh nền, nên tổng nhẹ.

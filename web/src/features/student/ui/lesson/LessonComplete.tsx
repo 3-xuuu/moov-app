@@ -11,7 +11,7 @@ import { sfx } from '../fx/sfx';
 import { ChestOpenCard } from '../hub/ChestOpenCard';
 import { ArrowRightIcon, MapIcon, Slashes } from '../hub/icons';
 import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
-import { lessonHref } from '../map/LessonPreview';
+import { lessonHref } from '../map/lessonLink';
 import type { MapLesson } from '../map/model';
 
 /** Số liệu của buổi làm bài vừa xong (chỉ các lần nộp trong lần mở bài này, không phải cả lịch sử). */

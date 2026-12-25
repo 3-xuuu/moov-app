@@ -9,6 +9,7 @@ import space from '../features/student/ui/map/rooms/templates/space.json';
 import trailJungle from '../features/student/ui/map/rooms/templates/trail-jungle.json';
 import trailOcean from '../features/student/ui/map/rooms/templates/trail-ocean.json';
 import trailSpace from '../features/student/ui/map/rooms/templates/trail-space.json';
+import trailSky from '../features/student/ui/map/rooms/templates/trail-sky.json';
 import trailRobot from '../features/student/ui/map/rooms/templates/trail-robot.json';
 import trailIce from '../features/student/ui/map/rooms/templates/trail-ice.json';
 import trailCastle from '../features/student/ui/map/rooms/templates/trail-castle.json';
@@ -380,10 +381,18 @@ export const MAX_TILE_ASPECT = 160;
 export const PIN_MAX = 1000;
 
 /** Mẫu đường mòn của Moov (như `WorldTemplates.trail*` của api): slug thế giới sang cảnh, và danh sách ảnh tile cho phép. */
-export const TRAIL_TEMPLATES: Readonly<Record<string, TrailScene>> = { pyramid: trailPyramid as TrailScene, 'pyramid-h': trailPyramidH as TrailScene, jungle: trailJungle as TrailScene, ocean: trailOcean as TrailScene, space: trailSpace as TrailScene, robot: trailRobot as TrailScene, ice: trailIce as TrailScene, castle: trailCastle as TrailScene };
+export const TRAIL_TEMPLATES: Readonly<Record<string, TrailScene>> = { pyramid: trailPyramid as TrailScene, 'pyramid-h': trailPyramidH as TrailScene, jungle: trailJungle as TrailScene, ocean: trailOcean as TrailScene, space: trailSpace as TrailScene, robot: trailRobot as TrailScene, ice: trailIce as TrailScene, castle: trailCastle as TrailScene, sky: trailSky as TrailScene };
+/**
+ * Ảnh tile CŨ mà mẫu không còn dùng (Nhóm 14 thay bằng `<slug>/road`), nhưng thế giới riêng của trung tâm đã chép thì vẫn trỏ tới với chấm của ảnh cũ: phải còn hợp lệ, giữ đúng tỉ lệ. Bản sao của
+ * `RETIRED_TRAIL_ART` trong `WorldTemplates.java`.
+ */
+const RETIRED_TRAIL_ART: readonly [string, [number, number]][] = [['robot/tile', [1024, 1184]]];
 /** Tỉ lệ `[rộng, cao]` của từng ảnh tile Moov (theo mẫu), để trình soạn không phải đoán. */
-export const MOOV_TRAIL_RATIO: ReadonlyMap<string, [number, number]> = new Map(Object.values(TRAIL_TEMPLATES).map((t) => [(t.tile.art as { moov: string }).moov, t.tile.ratio]));
-export const MOOV_TRAIL_ART: ReadonlySet<string> = new Set(Object.values(TRAIL_TEMPLATES).map((t) => (t.tile.art as { moov: string }).moov));
+export const MOOV_TRAIL_RATIO: ReadonlyMap<string, [number, number]> = new Map([...Object.values(TRAIL_TEMPLATES).map((t): [string, [number, number]] => [(t.tile.art as { moov: string }).moov, t.tile.ratio]), ...RETIRED_TRAIL_ART]);
+export const MOOV_TRAIL_ART: ReadonlySet<string> = new Set(MOOV_TRAIL_RATIO.keys());
+
+/** Ảnh cũ chỉ còn để thế giới đã dùng nó chạy tiếp: trình soạn không mời chọn mới. */
+export const isRetiredTrailArt = (id: string): boolean => RETIRED_TRAIL_ART.some(([old]) => old === id);
 
 export function isTrailScene(raw: unknown): boolean {
   return isObject(raw) && field(raw, 'kind') === 'trail';
