@@ -8722,6 +8722,7 @@
       "unknown": "Chưa kiểm tra được bé đã có khoá này chưa. Hãy thử lại."
     },
     "owned": {
+      "order": "Tài khoản đang đăng nhập ({contact}) đã có khoá \"{course}\", học đến {date}, nên chưa trả tiền đơn này được. Đơn này cho bé khác thì hãy đổi sang hồ sơ của bé đó, hoặc đăng xuất, rồi quay lại trang này. Muốn gia hạn thì trả từ {renewFrom}.",
       "badge": "Đã có khoá này, học đến {date}",
       "text": "Tài khoản đang đăng nhập ({contact}) đã có khoá này, học đến {date}. Từ {renewFrom} mới mua gia hạn được. Mua cho bé khác thì hãy đổi sang hồ sơ của bé đó, hoặc đăng xuất trước.",
       "combo": "Tài khoản đang đăng nhập ({contact}) đã có đủ các khoá trong Combo này, học đến {date}. Từ {renewFrom} mới mua gia hạn được. Mua cho bé khác thì hãy đổi sang hồ sơ của bé đó, hoặc đăng xuất trước."

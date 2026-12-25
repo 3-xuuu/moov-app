@@ -82,6 +82,7 @@ function Closed({ title, body, order }: { title: string; body: string; order: Pu
 function Pending({ order, orderId, saved }: { order: PublicOrder; orderId: string; saved: SavedOrder }) {
   const t = useTranslations('buy.order');
   const tSession = useTranslations('buy.session');
+  const tOwned = useTranslations('buy.owned');
   const format = useFormatter();
   const errorText = useErrorMessage();
   // Đang đăng nhập thì đi đường của em, như lúc đặt: có khoá từ mã khác trong lúc chờ thì api không cho trả tiền đơn này nữa.
@@ -97,6 +98,13 @@ function Pending({ order, orderId, saved }: { order: PublicOrder; orderId: strin
       if (created.paymentUrl) window.location.assign(created.paymentUrl);
     },
   });
+  // Đơn có thể là của bé khác trong nhà (máy vừa đổi hồ sơ): nói rõ ai đã có khoá và cách trả tiền cho bé kia.
+  const ownedText = (error: unknown): string | null => {
+    if (!isApiError(error, 'COURSE_ALREADY_OWNED')) return null;
+    const d = error.details as { courseTitle?: string; currentEnd?: string; renewFrom?: string };
+    const at = (iso: string | undefined, time?: 'short') => (iso ? format.dateTime(new Date(iso), { dateStyle: 'medium', timeStyle: time }) : '');
+    return tOwned('order', { contact: me.data?.student?.contact ?? '', course: d.courseTitle ?? '', date: at(d.currentEnd), renewFrom: at(d.renewFrom, 'short') });
+  };
   const until = order.expiresAt ? format.dateTime(new Date(order.expiresAt), { dateStyle: 'medium', timeStyle: 'short' }) : null;
 
   if (order.provider === 'BANK_QR' && order.transfer) {
@@ -122,7 +130,7 @@ function Pending({ order, orderId, saved }: { order: PublicOrder; orderId: strin
       {sessionUnknown ? (
         <SessionUnknown onRetry={() => void me.refetch()} />
       ) : resume.isError ? (
-        <Notice tone="error">{isApiError(resume.error, 'UNAUTHENTICATED') ? tSession('lost') : errorText(resume.error)}</Notice>
+        <Notice tone="error">{isApiError(resume.error, 'UNAUTHENTICATED') ? tSession('lost') : (ownedText(resume.error) ?? errorText(resume.error))}</Notice>
       ) : null}
       <button type="button" onClick={() => resume.mutate()} disabled={resume.isPending || me.isPending || sessionUnknown} aria-busy={resume.isPending || undefined} className={BTN}>
         {t('payNow')}

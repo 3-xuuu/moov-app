@@ -8722,6 +8722,7 @@
       "unknown": "We couldn't check whether your child already has this course. Please try again."
     },
     "owned": {
+      "order": "The account signed in here ({contact}) already has \"{course}\" until {date}, so this order can't be paid yet. If the order is for another child, switch to that child's profile or sign out, then come back to this page. To renew, pay from {renewFrom}.",
       "badge": "Already owned, open until {date}",
       "text": "The account signed in here ({contact}) already has this course until {date}. You can buy a renewal from {renewFrom}. To buy for another child, switch to that child's profile or sign out first.",
       "combo": "The account signed in here ({contact}) already has every course in this Combo until {date}. You can buy a renewal from {renewFrom}. To buy for another child, switch to that child's profile or sign out first."

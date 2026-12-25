@@ -89,6 +89,37 @@ test('không hỏi được phiên thì chưa cho trả tiền; phiên vừa h�
   await expect(student).toHaveURL(/\/buy\/orders\/[0-9a-f-]{36}$/);
 });
 
+test('đơn cổng chưa trả mà em đã có khoá: tiếp tục thanh toán bị chặn, trang chỉ cách trả tiền cho bé khác', async ({ page, browser }) => {
+  const { center, student, home, origin } = await studentAndShop(page, browser);
+  const vnpay = await page.request.put(`${origin}/api/admin/payment-accounts/gateways/vnpay`, {
+    headers: { Origin: origin },
+    data: { tmnCode: 'E2ETMN01', hashSecret: 'e2e-vnpay-hash-secret-9876' },
+  });
+  expect(vnpay.ok(), await vnpay.text()).toBeTruthy();
+  // Không ra cổng thật: chặn trang VNPAY rồi quay lại trang đơn như phụ huynh bấm "quay lại".
+  await student.route(/vnpayment\.vn/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'cong thanh toan' }));
+
+  setAccessEndInDays(center.slug, 5);
+  await student.goto(`${home}/buy`);
+  await fillOrder(student);
+  await student.getByText('Thẻ hoặc quét QR bằng app ngân hàng').click();
+  await student.getByRole('button', { name: /^Trả tiền/ }).click();
+  await expect(student).toHaveURL(/vnpayment\.vn/);
+
+  setAccessEndInDays(center.slug, 60);
+  await student.goto(`${home}/buy`);
+  const orderId = await student.evaluate(() => Object.keys(localStorage).find((k) => k.startsWith('moov:buy:'))!.slice('moov:buy:'.length));
+  await student.goto(`${home}/buy/orders/${orderId}`);
+  await student.getByRole('button', { name: 'Tiếp tục thanh toán' }).click();
+  await expect(student.getByText(/đã có khoá .*nên chưa trả tiền đơn này được.*đổi sang hồ sơ của bé đó, hoặc đăng xuất/)).toBeVisible();
+
+  // Đăng xuất (đơn cho bé khác): trả tiền tiếp được.
+  await student.context().clearCookies();
+  await student.reload();
+  await student.getByRole('button', { name: 'Tiếp tục thanh toán' }).click();
+  await expect(student).toHaveURL(/vnpayment\.vn/);
+});
+
 test('khách không đăng nhập vẫn mua được như trước', async ({ page, browser }) => {
   const { home } = await studentAndShop(page, browser);
   const context = await browser.newContext({ locale: 'vi-VN' });

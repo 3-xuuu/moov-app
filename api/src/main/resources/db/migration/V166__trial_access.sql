@@ -7,8 +7,8 @@ COMMENT ON COLUMN enrollments.trial IS 'Lần cấp quyền gần nhất là mã
 
 -- Đơn học thử đã có trước đây.
 UPDATE code_batches b SET trial = true FROM course_orders o WHERE o.batch_id = b.id AND o.kind = 'TRIAL';
+-- Quyền học: chỉ khi MỌI mã em đã kích hoạt cho khoá đó là mã học thử. Trước đây học thử cộng dồn được lên gói trả tiền còn hạn dài, nên không xét mỗi mã gần nhất.
 UPDATE enrollments e SET trial = true
- WHERE (SELECT b.trial FROM activation_codes c JOIN code_batches b ON b.id = c.batch_id
+ WHERE (SELECT bool_and(b.trial) FROM activation_codes c JOIN code_batches b ON b.id = c.batch_id
          WHERE c.activated_by = e.student_id AND c.center_id = e.center_id AND c.status = 'ACTIVATED'
-           AND (b.course_id = e.course_id OR EXISTS (SELECT 1 FROM code_batch_extra_courses x WHERE x.batch_id = b.id AND x.course_id = e.course_id))
-         ORDER BY c.activated_at DESC LIMIT 1);
+           AND (b.course_id = e.course_id OR EXISTS (SELECT 1 FROM code_batch_extra_courses x WHERE x.batch_id = b.id AND x.course_id = e.course_id)));
