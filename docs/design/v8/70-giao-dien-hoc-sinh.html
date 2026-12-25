@@ -26,6 +26,10 @@ body{padding:60px;display:flex;flex-wrap:wrap;gap:60px;align-items:flex-start}
 .w .nd span,.t .nd span{font-size:16px;padding:6px 15px}
 .nd.cur span{background:#fff;color:#8a3d0c;box-shadow:0 0 0 3px #ff924e,0 5px 0 3px #d9601c}.nd.lock span{background:#4b5b70d9}
 .nd-pick svg{width:100%;height:100%}.nd-pick text{font:800 44px Lexend;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}
+.sg{position:absolute;z-index:2;width:var(--g);height:calc(var(--g)*.84);transform:translate(-50%,-54%)}.sg.cur{z-index:4;width:calc(var(--g)*1.14);height:calc(var(--g)*.96)}
+.sg svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.sg text{font:800 62px Lexend;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}
+.sg b{position:absolute;left:8%;right:8%;top:53.5%;height:32%;display:grid;place-items:center;text-align:center;text-wrap:balance;color:#fff;font:700 max(12px,calc(var(--g)*.09))/1.15 Lexend;text-shadow:0 1px 2px #0006}
+.sg.pk{transform:none}.st{width:820px;height:250px}
 .bot{position:absolute;z-index:6;left:50%;bottom:22px;transform:translateX(-50%);height:60px;padding:0 28px;border-radius:22px;background:#ff924e;color:#3b1a05;box-shadow:0 5px 0 #d9601c;display:flex;align-items:center;gap:10px;font:800 18px Lexend;white-space:nowrap}
 .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .head{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 14px}.w .head,.t .head{padding:16px 28px}
@@ -68,11 +72,28 @@ function node(st,n,kind){const [l,d,e,k]=TONE[st],f=SH[kind],id='g'+gid++;
  `<text x="60" y="72" fill="#fff" stroke="${k}" stroke-width="8">${n}</text>`+
  (st=='done'?star(30,14,1.05,1)+star(90,14,1.05,1)+star(60,5,1.4,1):'')+
  (st=='lock'?`<g transform="translate(92 88)"><circle r="17" fill="#fff" stroke="#76849a" stroke-width="3"/><path d="M-5-1v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#5a6b80" stroke-width="3.4"/><rect x="-8" y="-2" width="16" height="11" rx="3" fill="#5a6b80"/></g>`:'')+`</svg>`}
-function map(n,w,h,o={}){const s=Math.max(64,Math.min(150,w*.15)),th=w*1440/1024,dy=o.dy||0;
- const P=names.map((_,i)=>[w*PINS[i%6][0]/1000,th*(Math.floor(i/6)+PINS[i%6][1]/1000)+dy]);const st=i=>i<2?'done':i==2?'cur':i==3?'':'lock';
- const art=[-1,0,1,2].map(k=>`<img src="{{img:trail-robot-road.jpg@1440}}" style="position:absolute;left:0;top:${k*th+dy}px;width:${w}px;height:${th+1}px">`).join('');
+// Nút mặc định: đầu robot Moov mang SỐ, hai tay ôm tấm bảng mang TÊN BÀI. Thế giới khác đổi đầu nhân vật, giữ nguyên bảng.
+// Màu bảng tên [trên, dưới]: đậm hơn mặt số để chữ trắng đọc rõ (từ 4,5:1).
+const PLATE={done:['#1b63bd','#0f4a99'],'':['#0f74b8','#0b5a94'],cur:['#c9500a','#a83f05'],lock:['#647184','#505c6e']};
+function sign(st,n){const [l,d,e,k]=st=='lock'?['#b4bfcc','#7f8c9e','#475467','#475467']:TONE[st],id='s'+gid++,lk=st=='lock',hl=lk?'#f1f4f8':'#fff',hd=lk?'#bcc6d3':'#c9def5';
+ const G=(i,a,b)=>`<linearGradient id="${id}${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+ const hand=x=>`<rect x="${x-15}" y="99" width="30" height="25" rx="12" fill="url(#${id}h)" stroke="${e}" stroke-width="3.5"/><path d="M${x-5} 112v9M${x+5} 112v9" stroke="${e}" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>`;
+ return `<svg viewBox="0 0 240 202" aria-hidden="true"><defs>${G('f',l,d)}${G('p',...PLATE[st])}${G('h',hl,hd)}<clipPath id="${id}c"><rect x="75" y="37" width="90" height="82" rx="32"/></clipPath></defs>`+
+ (st=='cur'?`<g fill="#fff3c4" opacity=".85"><rect x="50" y="11" width="140" height="120" rx="62"/><rect x="-1" y="98" width="242" height="98" rx="36"/></g>`:'')+
+ `<ellipse cx="120" cy="192" rx="98" ry="11" fill="#0b2551" opacity=".3"/>`+
+ `<path d="M120 26V8" stroke="${e}" stroke-width="7"/>`+star(120,2,1.45,!lk)+
+ `<rect x="43" y="58" width="26" height="42" rx="12" fill="url(#${id}f)" stroke="${e}" stroke-width="3.5"/><rect x="171" y="58" width="26" height="42" rx="12" fill="url(#${id}f)" stroke="${e}" stroke-width="3.5"/>`+
+ `<rect x="58" y="21" width="124" height="108" rx="52" fill="url(#${id}h)" stroke="${e}" stroke-width="4"/>`+
+ `<rect x="75" y="37" width="90" height="82" rx="32" fill="url(#${id}f)" stroke="${e}" stroke-width="4"/><g clip-path="url(#${id}c)"><ellipse cx="112" cy="40" rx="58" ry="24" fill="#fff" opacity=".28"/></g>`+
+ `<text x="120" y="96" fill="#fff" stroke="${k}" stroke-width="9">${n}</text>`+
+ `<rect x="8" y="112" width="224" height="78" rx="26" fill="${e}"/><rect x="8" y="105" width="224" height="76" rx="26" fill="url(#${id}p)" stroke="${e}" stroke-width="4"/><path d="M34 112H206" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/>`+hand(34)+hand(206)+
+ (st=='done'?star(92,188,1.25,1)+star(148,188,1.25,1)+star(120,190,1.65,1):'')+
+ (lk?`<g transform="translate(120 189) scale(1.15)"><circle r="15" fill="#fff" stroke="#76849a" stroke-width="3"/><path d="M-5-1v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#5a6b80" stroke-width="3.2"/><rect x="-7.500" y="-2" width="15" height="10" rx="3" fill="#5a6b80"/></g>`:'')+`</svg>`}
+function map(n,w,h,o={}){const s=Math.max(64,Math.min(150,w*.15)),g=Math.max(114,Math.min(250,w*.19)),mw=w<600?w*1.25:w,ox=(w-mw)/2,th=mw*1440/1024,dy=o.dy||0; // điện thoại: phóng 1,25 lần rồi cắt hai mép để bảng tên không đè nhau
+ const P=names.map((_,i)=>[ox+mw*PINS[i%6][0]/1000,th*(Math.floor(i/6)+PINS[i%6][1]/1000)+dy]);const st=i=>i<2?'done':i==2?'cur':i==3?'':'lock';
+ const art=[-1,0,1,2].map(k=>`<img src="{{img:trail-robot-road.jpg@1440}}" style="position:absolute;left:${ox}px;max-width:none;top:${k*th+dy}px;width:${mw}px;height:${th+1}px">`).join('');
  return art+`<div class="top"><span class="ib">←</span><span class="plate"><small>Chặng 1 · 2/8 bài</small><b>Làm quen với Robot</b></span><span class="ib" aria-label="Khoá học">☰${w>700?' Khoá học':''}</span></div>`+
- P.map((p,i)=>`<div class="nd ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--s:${s}px">${node(st(i),i+1,o.kind||'round')}${o.plain?'':`<span>${names[i]}</span>`}</div>`).join('')+`<div class="bot">▶ Học tiếp · Bài 3</div>`}
+ P.map((p,i)=>o.kind||o.plain?`<div class="nd ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--s:${s}px">${node(st(i),i+1,o.kind||'round')}${o.plain?'':`<span>${names[i]}</span>`}</div>`:`<div class="sg ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--g:${g}px">${sign(st(i),i+1)}<b>${names[i]}</b></div>`).join('')+`<div class="bot">▶ Học tiếp · Bài 3</div>`}
 const F=(c,n,h)=>document.write(`<div class="frame ${c}" data-name="${n}">${h}</div>`);
 const ops=(two)=>`<div class="${two?'two':''}">`+['Robot rẽ trái','Robot rẽ phải','Robot đứng yên','Robot quay đầu'].map((o,i)=>`<div class="op ${i==1?'on':''}"><s>${'ABCD'[i]}</s>${o}</div>`).join('')+'</div>';
 const bg='<img class="bg" src="{{img:scene-robot.jpg@1920}}">';
@@ -81,7 +102,7 @@ const lesson=(w,two,pick)=>`${bg}<div class="head"><span class="ib">✕</span><s
 F('m','map-390',map('',390,844,{dy:90}));
 F('t','map-820',map('',820,1100,{dy:60}));
 F('w','map-1440',map('',1440,900,{dy:10}));
-F('t','nut-a-tron',map('',820,760,{dy:50}));F('t','nut-b-luc-giac',map('',820,760,{dy:50,kind:'hex'}));F('t','nut-c-phim-vuong',map('',820,760,{dy:50,kind:'key'}));
+F('st','bon-trang-thai',`<div style="position:relative;width:820px;height:250px;background:#8b98a8">${[['done',1,'Chào Robot'],['cur',2,'Rẽ trái, rẽ phải'],['',3,'Nhặt linh kiện'],['lock',4,'Thử thách chặng 1']].map((v,i)=>`<div class="sg ${v[0]}" style="left:${108+i*201}px;top:132px;--g:176px">${sign(v[0],v[1])}<b>${v[2]}</b></div>`).join('')}</div>`);
 F('m','map-390-chi-so',map('',390,844,{dy:90,plain:1}));
 F('m','lam-bai-390',lesson(390));
 F('t','lam-bai-820',lesson(820));
@@ -94,7 +115,7 @@ const tab=n=>`<div class="tabs"><a class="${n==0?'on':''}">Giao diện</a><a cla
 const cs=['Moov,#0a4a9c,#ff924e,#19b5d1','Rừng xanh,#1f7a4d,#f2b134,#a8d86e','Kẹo ngọt,#b0317a,#ff9fc2,#ffd45c','Biển sâu,#0b6b8f,#2ec4b6,#cbf3f0','Hoàng hôn,#8a3b12,#f0762e,#ffd9a0','Gọn gàng,#24324a,#5a6b80,#d8e5f2'];
 const clip=['circle(50%)','polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)','polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)','polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)','inset(4% round 22%)'];
 const ph=`<div class="ph"><div style="position:absolute;width:390px;height:790px;transform:scale(.77);transform-origin:0 0">${map('',390,790,{dy:90})}</div></div>`;
-F('w','thuong-hieu-giao-dien',`<div class="adm">${side}<div class="main"><h3>Thương hiệu</h3>${tab(0)}<div class="box"><h4>Bộ giao diện sẵn</h4><div class="pre">${cs.map((c,i)=>{const[a,...k]=c.split(',');return`<div class="${i?'':'on'}"><p>${k.map(x=>`<k style="background:${x}"></k>`).join('')}</p>${a}</div>`}).join('')}</div><p class="lk">Bấm để điền vào form bên dưới. Bấm Lưu mới áp dụng cho học sinh.</p></div><div class="box"><h4>Nút trên map</h4><div class="shp"><span class="lk">Theo thế giới</span>${['round','hex','key'].map(k=>`<div style="position:relative;width:76px;height:76px" class="nd-pick">${node('',1,k)}</div>`).join('')}<span class="ib" style="margin-left:auto">Màu nút ● #1F7FD1</span></div><p class="lk">Màu cam (đang học) và xám (khoá) giữ nguyên ở mọi trung tâm.</p></div><div class="box"><h4>Màu, chữ, bo góc</h4><span class="lk">Các ô đang có, không đổi.</span></div></div><div>${ph}</div></div>`);
+F('w','thuong-hieu-giao-dien',`<div class="adm">${side}<div class="main"><h3>Thương hiệu</h3>${tab(0)}<div class="box"><h4>Bộ giao diện sẵn</h4><div class="pre">${cs.map((c,i)=>{const[a,...k]=c.split(',');return`<div class="${i?'':'on'}"><p>${k.map(x=>`<k style="background:${x}"></k>`).join('')}</p>${a}</div>`}).join('')}</div><p class="lk">Bấm để điền vào form bên dưới. Bấm Lưu mới áp dụng cho học sinh.</p></div><div class="box"><h4>Nút trên map</h4><div class="shp"><span class="lk">Theo thế giới</span><div style="position:relative;width:112px;height:94px" class="sg pk">${sign('',1)}</div>${['round','hex','key'].map(k=>`<div style="position:relative;width:76px;height:76px" class="nd-pick">${node('',1,k)}</div>`).join('')}<span class="ib" style="margin-left:auto">Màu nút ● #1F7FD1</span></div><p class="lk">Màu cam (đang học) và xám (khoá) giữ nguyên ở mọi trung tâm.</p></div><div class="box"><h4>Màu, chữ, bo góc</h4><span class="lk">Các ô đang có, không đổi.</span></div></div><div>${ph}</div></div>`);
 const row=(n,on,l)=>`<div class="row"><span class="mv">↑↓</span><b>${n}</b>${l?`<span class="lk">${l}</span>`:`<span class="sw ${on?'':'off'}"></span>`}</div>`;
 F('w','thuong-hieu-bo-cuc',`<div class="adm">${side}<div class="main"><h3>Thương hiệu</h3>${tab(1)}<div class="cols"><div class="box"><h4>Trang chủ</h4>${row('Học tiếp',1,'Luôn có')}${row('Danh sách khoá',1,'Luôn có')}${row('Chuỗi ngày',1)}${row('Nhiệm vụ',1)}${row('Ô nhập mã',1,'Luôn có')}</div><div class="box"><h4>Thanh dưới trên điện thoại</h4>${row('Trang chủ',1,'Cố định')}${row('Nhiệm vụ',1)}${row('Phòng thi',1)}${row('Cửa hàng',1)}${row('Em',1,'Cố định')}</div><div class="box"><h4>Menu</h4>${row('Đấu trường',0)}${row('Phòng trưng bày',1)}${row('Sổ từ',1)}${row('Mời bạn',0)}<p class="lk">Ẩn mục chỉ ẩn lối vào. Link trực tiếp vẫn mở được.</p></div><div class="box"><h4>Map và màn làm bài</h4><div class="tabs"><a class="on">Có tên bài</a><a>Chỉ có số</a></div><br><div class="tabs"><a class="on">Thẻ gọn</a><a>Thẻ rộng, 2 cột</a></div></div></div></div><div>${ph}</div></div>`);
 document.querySelectorAll('.sc').forEach(e=>e.style.backgroundImage=`url(${document.querySelector('.bg').src})`);
