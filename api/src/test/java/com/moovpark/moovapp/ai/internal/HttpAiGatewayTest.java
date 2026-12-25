@@ -348,13 +348,16 @@ class HttpAiGatewayTest {
 
     @Test
     void pronunciationIsMultipartWithTheSentenceAndTheAudioAndTheReplyIsClamped() throws Exception {
-        reply.set("{\"score\":150,\"words\":[{\"text\":\"cats\",\"score\":-5,\"phonemes\":[{\"ipa\":\"/k/\",\"score\":90.4}]}],\"tips\":[{\"word\":\"cats\",\"ipa\":\"/kæts/\",\"text\":\"Đọc rõ âm s\"}]}");
+        reply.set("{\"score\":150,\"accuracy\":91.6,\"fluency\":83,\"completeness\":120,\"words\":[{\"text\":\"cats\",\"score\":-5,\"phonemes\":[{\"ipa\":\"/k/\",\"score\":90.4}]}],\"tips\":[{\"word\":\"cats\",\"ipa\":\"/kæts/\",\"text\":\"Đọc rõ âm s\"}]}");
         byte[] audio = "RIFFxxxxWAVE-audio-bytes".getBytes(StandardCharsets.ISO_8859_1);
         AiGateway.PronunciationResult result = gateway().pronounce(UUID.randomUUID(), "I like cats", "en", audio, "audio/wav");
         assertThat(seenHeaders.get().getFirst("Content-Type")).startsWith("multipart/form-data");
         assertThat(seenHeaders.get().getFirst("X-Api-Key")).isEqualTo("secret-key");
         assertThat(new String(seenBody.get(), StandardCharsets.ISO_8859_1)).contains("name=\"text\"").contains("I like cats").contains("name=\"language\"").contains("name=\"audio\"").contains("RIFFxxxxWAVE-audio-bytes");
         assertThat(result.score()).isEqualTo(100);
+        assertThat(result.accuracy()).isEqualTo(92);
+        assertThat(result.fluency()).isEqualTo(83);
+        assertThat(result.completeness()).isEqualTo(100);
         assertThat(result.words()).hasSize(1);
         assertThat(result.words().getFirst().score()).isZero();
         assertThat(result.words().getFirst().phonemes().getFirst().score()).isEqualTo(90);
@@ -369,6 +372,10 @@ class HttpAiGatewayTest {
                 + "{\"text\":\"cats\",\"score\":82,\"error_type\":\"MISPRONUNCIATION\",\"phonemes\":[]},{\"text\":\"too\",\"score\":70,\"error_type\":\"<b>\",\"phonemes\":[]}],\"extra_words\":[],\"tips\":[]}");
         AiGateway.PronunciationResult result = gateway().pronounce(UUID.randomUUID(), "I like cats too", "en", new byte[]{1}, "audio/webm");
         assertThat(result.words()).extracting(AiGateway.WordScore::errorType).containsExactly(null, "OMISSION", "MISPRONUNCIATION", null);
+        // Engine không trả điểm phụ thì để trống, không thành 0.
+        assertThat(result.accuracy()).isNull();
+        assertThat(result.fluency()).isNull();
+        assertThat(result.completeness()).isNull();
     }
 
     @Test

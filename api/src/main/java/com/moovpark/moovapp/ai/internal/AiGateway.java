@@ -28,7 +28,8 @@ interface AiGateway {
     }
 
     /** @param score 0 đến 100 */
-    record PronunciationResult(int score, List<WordScore> words, List<PronunciationTip> tips) {
+    /** Mọi điểm theo thang 0 đến 100. {@code accuracy} đúng âm, {@code fluency} trôi chảy, {@code completeness} đọc đủ từ: null khi engine không trả (và ở lượt chấm lưu trước moov-ai-be#11). */
+    record PronunciationResult(int score, Integer accuracy, Integer fluency, Integer completeness, List<WordScore> words, List<PronunciationTip> tips) {
     }
 
     /**

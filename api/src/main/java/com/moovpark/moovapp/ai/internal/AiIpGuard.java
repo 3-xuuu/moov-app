@@ -41,6 +41,11 @@ class AiIpGuard {
         return allowWide("ai-ip-lookup-speech:", ip);
     }
 
+    /** Dựng giọng mẫu của bài luyện nói: cả lớp mở bài mới cùng lúc, nên cùng luật rộng, bộ đếm riêng. */
+    boolean allowSpeakingSample(String ip) {
+        return allowWide("ai-ip-speaking-sample:", ip);
+    }
+
     private boolean allowWide(String prefix, String ip) {
         String hash = pii.blindIndex("ai-ip", ip);
         return !blocked(hash) && limiter.tryAcquire(prefix + hash, settings.getInt("ai.lookup_ip_max_per_minute"), Duration.ofMinutes(1));
