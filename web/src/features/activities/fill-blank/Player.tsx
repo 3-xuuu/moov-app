@@ -31,7 +31,7 @@ export function FillBlankPlayer({ activity, feedback, onChange, initial }: Playe
     <div className="flex flex-col gap-4">
       {activity.prompt && activity.prompt.length > 0 ? <BlockView blocks={activity.prompt} /> : null}
       {/* key theo vị trí: câu được tách ra từ một chuỗi, không có id riêng và không bao giờ đổi thứ tự khi đang hiện. */}
-      <p className="text-[length:var(--content-text)] leading-[2.6]">
+      <p className="whitespace-pre-line text-[length:var(--content-text)] leading-[2.6]">
         {parts.map((part, i) => {
           // split với group capture: phần tử lẻ là số chỗ trống, phần tử chẵn là chữ.
           if (i % 2 === 0) return <Fragment key={`t${i}`}>{part}</Fragment>;
