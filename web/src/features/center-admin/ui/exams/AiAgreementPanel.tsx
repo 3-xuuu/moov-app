@@ -2,7 +2,6 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { AI_WRITING_TASKS, aiTaskIndex } from '@/features/activities/writing/aiTasks';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
@@ -15,21 +14,12 @@ export function AiAgreementPanel() {
   const t = useTranslations('centerAdmin.writings.ai');
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
-  const [open, setOpen] = useState(false);
   const data = useQuery({
     queryKey: ['admin', 'exam-writing-draft', 'agreement'],
     queryFn: () => api.get<components['schemas']['WritingAgreement']>('/api/admin/ai/exam-writings/agreement'),
-    enabled: open,
     staleTime: 0,
   });
 
-  if (!open) {
-    return (
-      <div className="mt-4">
-        <Button onClick={() => setOpen(true)}>{t('agreement.open')}</Button>
-      </div>
-    );
-  }
   const tasks = data.data?.tasks ?? [];
   return (
     <section aria-label={t('agreement.title')} className="mt-4 rounded-[var(--radius-card)] border border-border bg-surface p-5">

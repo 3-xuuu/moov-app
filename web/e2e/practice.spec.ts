@@ -14,7 +14,10 @@ test('Luyện nói và Luyện viết: danh sách bài có loại bài tập đ�
   const speaking = student.getByRole('list', { name: 'Luyện nói' }).getByRole('listitem');
   await expect(speaking).toHaveCount(1);
   await expect(speaking.first().getByText('0/1 bài nói')).toBeVisible();
-  await speaking.first().getByRole('link', { name: 'Luyện' }).click();
+  // Bài không thuộc hệ thi nào nằm ở mục "Bài trong khoá học"; chỉ một mục thì không có nút chọn hệ.
+  await expect(student.getByText('Bài trong khoá học: chưa làm 1 đề.')).toBeVisible();
+  await expect(student.getByRole('group', { name: 'Hệ thi' })).toHaveCount(0);
+  await speaking.first().getByRole('link', { name: /Làm đề này/ }).click();
   await student.waitForURL(/\/courses\/[^/]+\/lessons\/[^/]+$/);
 
   await student.goto(`${home}/practice/writing`);
@@ -22,7 +25,7 @@ test('Luyện nói và Luyện viết: danh sách bài có loại bài tập đ�
   const writing = student.getByRole('list', { name: 'Luyện viết' }).getByRole('listitem');
   await expect(writing).toHaveCount(1);
   await expect(writing.first().getByText('IELTS mock')).toBeVisible();
-  await writing.first().getByRole('link', { name: 'Vào thi' }).click();
+  await writing.first().getByRole('link', { name: /Làm đề này/ }).click();
   await student.waitForURL(/\/courses\/[^/]+\/exams\/[^/]+$/);
 
   // Đường vào ở trang Em, và loại lạ không có trang.

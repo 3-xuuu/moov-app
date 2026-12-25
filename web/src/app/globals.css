@@ -608,3 +608,8 @@ li[data-near='true'] .rooms-node[data-state='current'] {
     transform: translateX(300%);
   }
 }
+
+/* Bài viết trong bài học thường (Nhóm 15): máy tính chia đề và ô viết hai cột nên khung bài rộng hơn các loại bài khác. */
+@media (min-width: 64rem) {
+  main:has([data-writing-room]) { max-width: 1180px; }
+}

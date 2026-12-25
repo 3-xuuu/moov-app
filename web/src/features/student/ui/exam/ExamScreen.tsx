@@ -29,6 +29,12 @@ import { SceneBackdrop, ScenePicker } from '../scene/SceneBackdrop';
 import { useStudentMe } from '../useStudentMe';
 import { isMaterial } from '@/features/activities/types';
 import { parseResult, parseScale, parseWriting, type ExamActivity, type ExamResult, type ExamScale, type ExamState } from './model';
+import { CriteriaList } from './CriteriaList';
+import { useEssays } from './essays';
+import { WritingConfirm } from './WritingConfirm';
+import { isWritingResult, WritingResult } from './WritingResult';
+import { WritingRoom } from './WritingRoom';
+import { writingOf } from './writingTasks';
 
 /**
  * Phòng thi (Figma V1-15 tới V1-17; plan mục 4.8, api B4b). Ba bước trên cùng một đường dẫn: sảnh (thông tin đề, nút bắt
@@ -36,10 +42,10 @@ import { parseResult, parseScale, parseWriting, type ExamActivity, type ExamResu
  * làm (cùng `deadlineAt`, câu đã lưu còn nguyên), nên tải lại trang giữa lúc thi chỉ cần bấm "Làm tiếp".
  * Sảnh của Figma liệt kê đề của mọi khoá; ở đây là sảnh của một đề (api không có danh sách đề không qua cổng máy đang học).
  */
-export function ExamScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
+export function ExamScreen({ courseId, lessonId, initialResult = null }: { courseId: string; lessonId: string; initialResult?: ExamState | null }) {
   const t = useTranslations('student.exam');
   const me = useStudentMe();
-  const [state, setState] = useState<ExamState | null>(null);
+  const [state, setState] = useState<ExamState | null>(initialResult);
   // Tên từng câu chỉ có trong đề đang làm; kết quả lúc nộp không kèm, nên giữ lại để danh sách "Từng câu" có tên.
   const [titles, setTitles] = useState<Record<string, string>>({});
   // Đề chia phần chỉ gửi bài của phần hiện tại: gộp tên các phần đã đi qua để danh sách "Từng câu" của kết quả có đủ tên.
@@ -196,6 +202,8 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
     });
   const [answered, setAnswered] = useState<Set<string>>(() => new Set(Object.keys(initial.answers ?? {})));
   const [confirming, setConfirming] = useState<'submit' | 'next' | null>(null);
+  const essays = useEssays(initial);
+  const { note: noteEssay, merge: mergeEssays, saved: essaySaved } = essays;
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   // Câu chờ gửi theo bài: câu trả lời để lưu nháp, null để xoá nháp (em bỏ hết lựa chọn, xoá trắng bài viết).
   const pending = useRef(new Map<string, Answer | null>());
@@ -214,7 +222,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
   // `onDone` của cha đổi mỗi lần render; giữ bản mới nhất để `save` ổn định (hàm dọn lúc unmount dùng nó).
   const onDoneRef = useRef(onDone);
   useEffect(() => {
-    onDoneRef.current = onDone;
+    onDoneRef.current = (state) => onDone(essays.keep(state));
   });
   const [saveError, setSaveError] = useState<unknown>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
@@ -241,12 +249,13 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
         return;
       }
       Object.keys(state.answers ?? {}).forEach((id) => stored.current.add(id));
+      mergeEssays(state);
       setAnswered((old) => new Set([...old, ...Object.keys(state.answers ?? {})]));
       setSectionIndex(0);
       onView(state);
       setView(state);
     },
-    [finish, onView],
+    [finish, mergeEssays, onView],
   );
 
   /** Gửi câu đang chờ của một bài. Trả lỗi (câu nằm chờ lại để lần sau gửi tiếp) hoặc null. Không bao giờ ném. */
@@ -274,6 +283,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
             return next;
           });
           setSaveError(null);
+          essaySaved();
           return null;
         } catch (error) {
           // Hết giờ hay đã nộp (tab khác): api đã chấm, đọc kết quả.
@@ -300,7 +310,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
       });
       return promise;
     },
-    [attemptId, finish, updateSaveStatus],
+    [attemptId, essaySaved, finish, updateSaveStatus],
   );
 
   const schedule = (activityId: string) => {
@@ -311,6 +321,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
 
   const change = (activityId: string, answer: Answer | null) => {
     if (finished.current) return;
+    noteEssay(activityId, answer);
     const old = timers.current.get(activityId);
     if (old) clearTimeout(old);
     timers.current.delete(activityId);
@@ -451,6 +462,33 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
   const questions = sections.flatMap((section, index) => (section.activities ?? []).filter((activity) => !isMaterial(activity.type)).map((activity) => ({ activity, section: index })));
   const unanswered = questions.filter((question) => !answered.has(question.activity.id ?? '')).length;
   const sectionName = (index: number) => sections[index]?.name || t('sectionDefault', { n: index + 1 });
+  const writing = writingOf(questions, essays.text);
+  // Đề (hay phần đang làm) chỉ có bài viết: phòng viết hai cột thay cho danh sách câu.
+  if (writing.whole) {
+    return (
+      <WritingRoom
+        key={currentIndex}
+        title={initial.lessonTitle ?? ''}
+        tasks={writing.tasks}
+        plan={plan}
+        currentIndex={currentIndex}
+        essays={essays}
+        onChange={change}
+        sections={sections}
+        renderMaterial={(activity, active) => <MaterialItem key={activity.id} activity={activity} active={active} seen={answered.has(activity.id ?? '')} onSeen={(id) => change(id, {})} />}
+        timer={<Timer seconds={left} compact />}
+        seconds={left}
+        status={online ? saveStatus : 'offline'}
+        isLastSection={isLastSection}
+        online={online}
+        busy={submit.isPending || nextSection.isPending || advancing}
+        advancing={advancing}
+        error={saveError || submit.isError || nextSection.isError ? errorText(submit.error ?? nextSection.error ?? saveError) : null}
+        onSubmit={() => (isLastSection ? submit.mutate() : nextSection.mutate())}
+        onLeave={() => router.replace(`/courses/${courseId}`)}
+      />
+    );
+  }
 
   return (
     <div className="relative isolate flex min-h-dvh flex-col">
@@ -576,8 +614,8 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
         <button
           type="button"
           disabled={submit.isPending || nextSection.isPending || advancing || !online}
-          onClick={() => (isLastSection ? (unanswered > 0 ? setConfirming('submit') : submit.mutate()) : setConfirming('next'))}
-          className={`${BTN_ORANGE} h-12 px-6 text-base disabled:opacity-60`}
+          onClick={() => (isLastSection ? (unanswered > 0 || writing.short.length > 0 ? setConfirming('submit') : submit.mutate()) : setConfirming('next'))}
+          className={`${writing.short.length > 0 ? 'h-12 rounded-2xl border-2 border-white/40 px-6 font-display font-bold text-white' : `${BTN_ORANGE} h-12 px-6 text-base`} disabled:opacity-60`}
         >
           {online ? t(isLastSection ? 'submit' : 'nextSection') : t('waitingNetwork')}
         </button>
@@ -586,7 +624,16 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
             <Notice tone="error">{errorText(submit.error ?? nextSection.error ?? saveError)}</Notice>
           </div>
         ) : null}
-        {confirming ? (
+        {confirming && writing.short.length > 0 ? (
+          <WritingConfirm
+            short={writing.short}
+            otherBlank={unanswered - writing.short.filter((task) => !answered.has(task.id)).length}
+            last={confirming === 'submit'}
+            seconds={left}
+            onKeep={(section) => { setConfirming(null); setSectionIndex(section); }}
+            onConfirm={() => { setConfirming(null); if (confirming === 'next') nextSection.mutate(); else submit.mutate(); }}
+          />
+        ) : confirming ? (
           <div role="alertdialog" aria-labelledby="confirm-title" className="w-full rounded-2xl bg-white p-4 text-site-ink">
             <p id="confirm-title" className="font-display text-lg font-bold">
               {confirming === 'next' ? t('nextSectionTitle') : t('confirmTitle', { n: unanswered })}
@@ -760,14 +807,15 @@ function useCountdown(deadlineAt: string | undefined, serverNow: string | undefi
   return left;
 }
 
-function Timer({ seconds }: { seconds: number | null }) {
+/** `compact`: điện thoại chỉ hiện số (nhãn vẫn có trong `aria-label`), nhường chỗ cho các ô câu của phòng viết. */
+function Timer({ seconds, compact = false }: { seconds: number | null; compact?: boolean }) {
   const t = useTranslations('student.exam');
   if (seconds === null) return null;
   const low = seconds <= 300;
   const text = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   return (
     <div role="timer" aria-label={t('timeLeft', { time: text })} className={`flex items-center gap-2 rounded-2xl px-4 py-2 ${low ? 'bg-site-orange text-site-night' : 'bg-white text-site-ink'}`}>
-      <span className="text-sm font-semibold">{t('left')}</span>
+      <span className={`text-sm font-semibold ${compact ? 'hidden lg:inline' : ''}`}>{t('left')}</span>
       <span aria-hidden="true" className="num font-display text-2xl font-bold">
         {text}
       </span>
@@ -803,6 +851,9 @@ function ExamResultView({
   const grades = parseWriting(state.writing);
   const verdict = state.verdict ?? null;
   if (!result) return <Frame courseId={courseId}><p>{t('noResult')}</p></Frame>;
+  if (isWritingResult(result, verdict)) {
+    return <WritingResult courseId={courseId} state={state} result={result} scale={scale} grades={grades} title={title} titles={titles} retaking={retaking} onRetake={onRetake} retakeError={retakeError} />;
+  }
   const percent = result.pointsPossible > 0 ? Math.round((result.pointsEarned / result.pointsPossible) * 100) : null;
   const sectionName = (name: string, index: number) => name || t('sectionDefault', { n: index + 1 });
   // Bài viết chờ chấm theo phần: chỉ đếm WRITING đã làm. `ungradedAnswers` của api còn tính cả tài liệu đã xem (CONTENT `{}`).
@@ -925,6 +976,7 @@ function ExamResultView({
                     {grades.filter((grade) => grade.activityId === item.id).map((grade) => (
                       <div key={grade.activityId} className="mt-2 rounded-xl bg-site-paper-2 px-3 py-2 text-[15px] text-site-text">
                         <p className="num font-display font-bold text-site-ink">{t('teacherScore', { score: grade.score })}</p>
+                        {grade.criteria.length > 0 ? <CriteriaList criteria={grade.criteria} /> : null}
                         {grade.comment ? (
                           <>
                             <p className="mt-1 text-sm font-semibold text-site-muted">{t('teacherComment')}</p>
@@ -949,16 +1001,16 @@ function ExamResultView({
  */
 function ScaleCard({ scale }: { scale: ExamScale }) {
   const t = useTranslations('student.exam');
-  const max = scale.kind === 'IELTS_BAND' ? 9 : 495;
+  const max = scale.max ?? (scale.kind === 'IELTS_BAND' ? 9 : 495);
   const scored = scale.sections.filter((section) => section.score !== null || section.pending);
   return (
     <section aria-labelledby="scale-title" className={`grid gap-5 p-6 sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)] ${CARD}`}>
       <div className="flex flex-col items-center justify-center rounded-[calc(24px*var(--tenant-radius-scale,1))] bg-site-navy px-6 py-5 text-center text-white">
         <h2 id="scale-title" className="font-display text-sm font-semibold text-site-sky-text">
-          {t(scale.kind === 'IELTS_BAND' ? 'bandTitle' : 'scaledTitle')}
+          {t(scale.kind === 'IELTS_BAND' ? 'bandTitle' : scale.kind === 'TOEIC_RAW' ? 'rawTitle' : 'scaledTitle')}
         </h2>
         {scale.overall !== null ? (
-          <p className="num font-display text-6xl leading-none font-bold">{scale.overall}</p>
+          <p className="num font-display text-6xl leading-none font-bold">{scale.max === null ? scale.overall : `${scale.overall}/${scale.max}`}</p>
         ) : (
           <p className="mt-2 font-display text-lg font-bold">{t('scalePending')}</p>
         )}

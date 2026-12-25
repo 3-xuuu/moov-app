@@ -106,6 +106,22 @@ class LibraryIT {
         TestDb.resetStaffAndCenters(jdbc);
     }
 
+    /** Nói tự do (Nhóm 15): trung tâm khác xem trước khoá kho không được thấy mô tả tranh. */
+    @Test
+    void theLibraryPreviewOfATalkActivityNeverCarriesTheTeachersPictureDescription() throws Exception {
+        send(post("/api/admin/courses/" + course + "/lessons/" + lesson + "/activities"), "moov", moovOwner,
+                Map.of("type", "TALK", "title", "Tả tranh", "content", json.readTree("{\"rubric\":\"TOEIC_SW\",\"taskType\":\"TOEIC_S_DESCRIBE_PICTURE\",\"prompt\":[" + TEXT
+                        + ",{\"type\":\"IMAGE\",\"mediaId\":\"" + media + "\"}],\"prepSeconds\":45,\"talkSeconds\":30,\"visualFacts\":\"SECRET-FACTS a man watering plants\"}")))
+                .andExpect(status().isCreated());
+        publish();
+        list();
+        String preview = send(get("/api/admin/library/" + course + "/lessons/" + lesson), "a", teacherA).andExpect(status().isOk())
+                .andExpect(jsonPath("$.activities[1].type").value("TALK"))
+                .andExpect(jsonPath("$.activities[1].content.talkSeconds").value(30))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(preview).doesNotContain("SECRET-FACTS").doesNotContain("visualFacts");
+    }
+
     // ── Trung tâm MOOV đưa khoá vào kho ───────────────────────────────────────
 
     @Test

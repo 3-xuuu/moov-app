@@ -13,6 +13,7 @@ import { NumericEditor } from '../numeric/Editor';
 import { OrderEditor } from '../order/Editor';
 import { PassageEditor } from '../passage/Editor';
 import { SpeakingEditor } from '../speaking/Editor';
+import { TalkEditor } from '../talk/Editor';
 import { WritingEditor } from '../writing/Editor';
 import { AppBuilderEditor } from '@/features/workshop/Editor';
 import { StageEditor } from '../stage/Editor';
@@ -44,6 +45,8 @@ export function ActivityContentForm({ content, onChange }: { content: EContent; 
       return <WritingEditor content={content} onChange={onChange} />;
     case 'SPEAKING':
       return <SpeakingEditor content={content} onChange={onChange} />;
+    case 'TALK':
+      return <TalkEditor content={content} onChange={onChange} />;
     case 'CODE_GRID':
       return <CodeGridEditor content={content} onChange={onChange} />;
     case 'PASSAGE':

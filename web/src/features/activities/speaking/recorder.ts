@@ -27,6 +27,9 @@ type Session = { recorder: MediaRecorder; stream: MediaStream; chunks: Blob[]; s
 export function useRecorder() {
   const [status, setStatus] = useState<RecorderStatus>('idle');
   const [elapsed, setElapsed] = useState(0);
+  // Luồng micro đang thu (null khi không thu): để màn vẽ thanh mức tiếng. `missing` là máy không có micro (khác với bị chặn quyền).
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [missing, setMissing] = useState(false);
   const session = useRef<Session | null>(null);
   // `getUserMedia` có thể chờ người dùng bấm cho phép: trong lúc đó chưa có phiên, nên cần cờ riêng để bấm đúp không mở hai micro và để biết màn đã đóng.
   const starting = useRef(false);
@@ -39,6 +42,7 @@ export function useRecorder() {
     window.clearTimeout(current.timer);
     window.clearInterval(current.tick);
     current.stream.getTracks().forEach((track) => track.stop());
+    setStream(null);
   }, []);
 
   useEffect(() => {
@@ -65,8 +69,9 @@ export function useRecorder() {
       starting.current = true;
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      } catch {
+      } catch (error) {
         starting.current = false;
+        setMissing(error instanceof DOMException && error.name === 'NotFoundError');
         setStatus('denied');
         return false;
       }
@@ -117,6 +122,7 @@ export function useRecorder() {
         setStatus('unsupported');
         return false;
       }
+      setStream(stream);
       setStatus('recording');
       return true;
     },
@@ -128,5 +134,5 @@ export function useRecorder() {
     if (recorder && recorder.state !== 'inactive') recorder.stop();
   }, []);
 
-  return { status, elapsed, start, stop };
+  return { status, elapsed, stream, missing, start, stop };
 }

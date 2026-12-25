@@ -25,16 +25,16 @@ public final class CourseSubjects {
     /** Regex cho Bean Validation của các request nhận môn. */
     public static final String PATTERN = "LANGUAGE|MATH|SCIENCE|CODING|BUSINESS|SKILLS|SPORTS|GENERAL";
 
-    private static final Set<String> EVERY_TYPE = Set.of("CONTENT", "FLASHCARD", "MCQ", "FILL_BLANK", "MATCH", "ORDER", "NUMERIC", "DIALOGUE", "WRITING", "SPEAKING",
+    private static final Set<String> EVERY_TYPE = Set.of("CONTENT", "FLASHCARD", "MCQ", "FILL_BLANK", "MATCH", "ORDER", "NUMERIC", "DIALOGUE", "WRITING", "SPEAKING", "TALK",
             "CODE_GRID", "PASSAGE", "CODE_TEXT", "APP_BUILDER", "BLOCK_STAGE", "BLOCK_JR");
 
     private static final Map<String, Set<String>> TYPES = Map.of(
-            LANGUAGE, Set.of("FLASHCARD", "MCQ", "FILL_BLANK", "MATCH", "ORDER", "DIALOGUE", "PASSAGE", "SPEAKING", "WRITING", "CONTENT"),
+            LANGUAGE, Set.of("FLASHCARD", "MCQ", "FILL_BLANK", "MATCH", "ORDER", "DIALOGUE", "PASSAGE", "SPEAKING", "TALK", "WRITING", "CONTENT"),
             MATH, Set.of("MCQ", "NUMERIC", "FILL_BLANK", "MATCH", "ORDER", "CONTENT", "FLASHCARD"),
             SCIENCE, Set.of("MCQ", "NUMERIC", "FILL_BLANK", "MATCH", "ORDER", "PASSAGE", "FLASHCARD", "CONTENT"),
             CODING, Set.of("CODE_GRID", "CODE_TEXT", "APP_BUILDER", "BLOCK_STAGE", "BLOCK_JR", "MCQ", "ORDER", "FILL_BLANK", "CONTENT"),
             BUSINESS, Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "NUMERIC", "PASSAGE", "DIALOGUE", "WRITING", "FLASHCARD", "CONTENT"),
-            SKILLS, Set.of("MCQ", "MATCH", "ORDER", "PASSAGE", "DIALOGUE", "WRITING", "SPEAKING", "FLASHCARD", "CONTENT"),
+            SKILLS, Set.of("MCQ", "MATCH", "ORDER", "PASSAGE", "DIALOGUE", "WRITING", "SPEAKING", "TALK", "FLASHCARD", "CONTENT"),
             SPORTS, Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT"),
             GENERAL, EVERY_TYPE);
 

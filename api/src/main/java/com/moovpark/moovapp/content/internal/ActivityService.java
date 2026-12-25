@@ -268,6 +268,10 @@ class ActivityService {
         if (exam && type == ActivityType.CODE_TEXT) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình bằng chữ không dùng trong đề thi.");
         }
+        // Nói tự do (Nhóm 15) không chấm được và bản ghi không rời máy em: đề thi không có gì để tính điểm hay để giáo viên chấm.
+        if (exam && type == ActivityType.TALK) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài nói tự do không dùng trong đề thi.");
+        }
         // Phần thực hành của đề chứng chỉ (Nhóm 11, K5c phần B): Xưởng App, Sân khấu Khối và Sân khấu Bé CHỈ có trong đề vai trò CERT. Đặt vai trò của đề trước khi thêm bài dự án.
         if (exam && PROJECT_TYPES.contains(type)
                 && !"CERT".equals(jdbc.sql("SELECT exam_role FROM lessons WHERE id = :id").param("id", lessonId).query(String.class).optional().orElse(null))) {

@@ -60,9 +60,17 @@ public final class CourseImports {
     public record ActivityImport(StudioDrafts.ActivityDraft activity, String tag, JsonNode meta) {
     }
 
-    /** @param teacherNote markdown cho giáo viên ({@code lessons.teacher_note}), KHÔNG phát cho học sinh; @param exam null: đề không có cấu hình riêng */
+    /**
+     * @param teacherNote markdown cho giáo viên ({@code lessons.teacher_note}), KHÔNG phát cho học sinh; @param exam null: đề không có cấu hình riêng
+     * @param practiceSet hệ thi của bài (Nhóm 15), tuỳ chọn
+     */
     public record LessonImport(String title, String kind, Integer timeLimitMinutes, JsonNode plan, String examRole, boolean capstone, String teacherNote, ExamSpec exam,
-                               List<ActivityImport> activities) {
+                               List<ActivityImport> activities, PracticeSet practiceSet) {
+
+        public LessonImport(String title, String kind, Integer timeLimitMinutes, JsonNode plan, String examRole, boolean capstone, String teacherNote, ExamSpec exam,
+                            List<ActivityImport> activities) {
+            this(title, kind, timeLimitMinutes, plan, examRole, capstone, teacherNote, exam, activities, null);
+        }
     }
 
     public record ModuleImport(String title, List<LessonImport> lessons) {

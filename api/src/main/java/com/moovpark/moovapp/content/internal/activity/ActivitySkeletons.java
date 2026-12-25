@@ -22,13 +22,13 @@ public final class ActivitySkeletons {
     private static final Set<String> TEXT = Set.of("markdown", "text", "front", "back", "left", "right", "partnerName", "prompt", "say");
 
     /** Trường chữ tuỳ chọn: có hay không, dài ngắn thế nào cũng không tính. */
-    private static final Set<String> OPTIONAL = Set.of("explanation", "phonetic", "example", "alt", "unit", "aiGuide");
+    private static final Set<String> OPTIONAL = Set.of("explanation", "phonetic", "example", "alt", "unit", "aiGuide", "visualFacts");
 
     /** Danh sách chữ chấp nhận được (đáp án điền từ): số lượng đáp án đổi theo ngôn ngữ nên chỉ còn "có đáp án". */
     private static final Set<String> ANSWER_LISTS = Set.of("answers");
 
-    /** Danh sách chữ cùng số phần tử ở hai bản (gợi ý của Bí kíp, Nhóm 13): từng phần tử bị che. */
-    private static final Set<String> TEXT_LISTS = Set.of("hints");
+    /** Danh sách chữ cùng số phần tử ở hai bản (gợi ý của Bí kíp, Nhóm 13; ý gợi của thẻ đề nói, Nhóm 15): từng phần tử bị che. */
+    private static final Set<String> TEXT_LISTS = Set.of("hints", "cues");
 
     /** Thuộc tính thành phần App Inventor là chữ hiện cho người học. */
     private static final Set<String> APP_PROPS = Set.of("Text", "Hint");

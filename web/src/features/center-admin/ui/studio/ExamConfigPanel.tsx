@@ -11,8 +11,10 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type Config = components['schemas']['Config'];
 type Row = { min: number; score: number };
-const SCALES = ['NONE', 'IELTS_BAND', 'TOEIC_SCALED'] as const;
+const SCALES = ['NONE', 'IELTS_BAND', 'TOEIC_SCALED', 'TOEIC_RAW'] as const;
 type Scale = (typeof SCALES)[number];
+/** `TOEIC_RAW` (TOEIC Viết) cộng điểm thô giáo viên chấm, không có bảng quy đổi (api từ chối bảng khác rỗng). */
+const hasTables = (scale: Scale) => scale === 'IELTS_BAND' || scale === 'TOEIC_SCALED';
 
 export const examConfigKey = (courseId: string, lessonId: string) => ['admin', 'exam-config', courseId, lessonId] as const;
 
@@ -85,7 +87,7 @@ function ConfigForm({ courseId, lessonId, sectionNames, hasGeneralActivities, co
       if (sections.reduce((sum, section) => sum + section.minutes, 0) > 300) return setProblem(t('totalTooLong'));
     }
     const scoreTable: Record<string, Row[]> = {};
-    if (scale !== 'NONE') {
+    if (hasTables(scale)) {
       for (const name of sectionNames) {
         const text = tables[name] ?? '';
         if (text.trim() === '') continue;
@@ -154,7 +156,7 @@ function ConfigForm({ courseId, lessonId, sectionNames, hasGeneralActivities, co
                 </option>
               ))}
             </select>
-            {scale !== 'NONE' ? (
+            {hasTables(scale) ? (
               <div className="mt-3 flex flex-col gap-3">
                 <p className="text-xs text-muted">{t(scale === 'IELTS_BAND' ? 'tableHintIelts' : 'tableHintToeic')}</p>
                 {sectionNames.map((name, index) => (

@@ -23,6 +23,7 @@ export function FormDialog({
   cancelLabel,
   pending,
   submitDisabled = false,
+  wide = false,
   error,
   onSubmit,
   onCancel,
@@ -38,6 +39,8 @@ export function FormDialog({
   pending: boolean;
   /** Chưa cho gửi (ví dụ chưa chọn gì); nút vẫn hiện. */
   submitDisabled?: boolean;
+  /** Hộp rộng cho biểu mẫu hai cột (chọn mẫu đề); thân hộp tự cuộn khi cao hơn màn hình. */
+  wide?: boolean;
   error?: string | null;
   onSubmit: (data: FormData) => void;
   onCancel: () => void;
@@ -74,7 +77,7 @@ export function FormDialog({
         if (event.target === ref.current && pressedOnBackdrop.current && !pending) onCancel();
         pressedOnBackdrop.current = false;
       }}
-      className="m-auto w-[min(92vw,500px)] rounded-[var(--radius-card)] border border-border bg-surface p-0 text-ink shadow-xl backdrop:bg-[rgba(11,22,52,0.5)]"
+      className={`m-auto ${wide ? 'w-[min(94vw,820px)]' : 'w-[min(92vw,500px)]'} rounded-[var(--radius-card)] border border-border bg-surface p-0 text-ink shadow-xl backdrop:bg-[rgba(11,22,52,0.5)]`}
     >
       <form onSubmit={submit}>
         <div className="flex gap-4 px-6 pt-6">

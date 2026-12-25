@@ -401,6 +401,8 @@
     "WRITING_DRAFT_INVALID": "AI không chấm được bài này. Kiểm tra dạng đề, ý bắt buộc (tối đa 6 ý, mỗi ý 300 ký tự), đề phải có chữ (trừ đề có hình) và không quá 4000 ký tự, bài không quá 6000 ký tự.",
     "SPEECH_RECORD_AGAIN": "Bản ghi chưa dùng được, có thể dài quá. Em ghi lại ngắn hơn nhé. Kim cương đã được hoàn.",
     "WRITING_TEXT_INVALID": "Bài viết đang trống hoặc quá dài.",
+    "PRACTICE_INCOMPLETE": "Chưa xuất bản được: còn đề chưa soạn xong.",
+    "TALK_INCOMPLETE": "Chưa xuất bản được: còn câu nói thiếu hình, mô tả tranh hoặc thông tin cho sẵn.",
     "INVALID_APP_LAYOUT": "Bố cục app không hợp lệ."
   },
   "platform": {
@@ -742,6 +744,7 @@
         "DIALOGUE": "Hội thoại",
         "WRITING": "Bài viết",
         "SPEAKING": "Luyện nói",
+        "TALK": "Nói tự do",
         "CODE_GRID": "Lập trình Robot",
         "PASSAGE": "Bài đọc",
         "CODE_TEXT": "Lập trình Python, JavaScript",
@@ -795,10 +798,17 @@
         "noVoice": "Chưa nghe được câu mẫu. Em thử lại nhé.",
         "score": "Điểm: {score}/100",
         "best": "Cao nhất: {best}/100",
-        "parts": { "accuracy": "Đúng âm: {score}/100", "fluency": "Trôi chảy: {score}/100", "completeness": "Đủ từ: {score}/100" },
+        "parts": {
+          "accuracy": "Đúng âm: {score}/100",
+          "fluency": "Trôi chảy: {score}/100",
+          "completeness": "Đủ từ: {score}/100"
+        },
         "allWords": "Điểm từng từ và từng âm",
         "scale": "Điểm từng từ, từng âm cũng tính trên 100: từ 80 là tốt (xanh), 60–79 là tạm (cam), dưới 60 là chưa tốt (đỏ).",
-        "phone": { "fair": "tạm", "poor": "chưa tốt" },
+        "phone": {
+          "fair": "tạm",
+          "poor": "chưa tốt"
+        },
         "allGood": "Em đọc rất rõ từng từ.",
         "missed": "đọc thiếu"
       },
@@ -1944,6 +1954,7 @@
       "sectionCurrent": "đang làm",
       "sectionUpcoming": "chưa tới",
       "bandTitle": "Band tổng",
+      "rawTitle": "Điểm Writing",
       "scaledTitle": "Điểm tổng",
       "skills": "Điểm từng kỹ năng",
       "pendingSkill": "Chờ chấm",
@@ -2523,6 +2534,276 @@
         "toLobby": "Về sảnh"
       }
     },
+    "speakingRoom": {
+      "previous": "Câu trước",
+      "exit": "Thoát",
+      "result": "Kết quả",
+      "progress": "Tiến độ của đề",
+      "system": {
+        "IELTS": "IELTS Speaking",
+        "TOEIC": "TOEIC Nói",
+        "STARTERS": "Starters Nói",
+        "MOVERS": "Movers Nói",
+        "FLYERS": "Flyers Nói",
+        "KET": "KET Nói",
+        "PET": "PET Nói"
+      },
+      "partName": {
+        "IELTS_1": "Phần 1",
+        "IELTS_2": "Phần 2",
+        "IELTS_3": "Phần 3",
+        "ALOUD": "Đọc to",
+        "PICTURE": "Tả tranh",
+        "STORY": "Kể chuyện",
+        "ANSWER": "Trả lời câu hỏi",
+        "DISCUSS": "Thảo luận",
+        "INFO": "Theo thông tin",
+        "OPINION": "Nêu ý kiến"
+      },
+      "ieltsPart": {
+        "IELTS_1": "Phần 1",
+        "IELTS_2": "Phần 2",
+        "IELTS_3": "Phần 3",
+        "ALOUD": "Đọc to",
+        "PICTURE": "Tả tranh",
+        "STORY": "Kể chuyện",
+        "ANSWER": "Trả lời",
+        "DISCUSS": "Thảo luận",
+        "INFO": "Thông tin",
+        "OPINION": "Ý kiến"
+      },
+      "partChip": {
+        "IELTS_1": "Phần 1 · Hỏi đáp",
+        "IELTS_2": "Phần 2 · Thẻ đề",
+        "IELTS_3": "Phần 3 · Thảo luận",
+        "ALOUD": "Đọc to",
+        "PICTURE": "Tả tranh",
+        "STORY": "Kể chuyện",
+        "ANSWER": "Trả lời câu hỏi",
+        "DISCUSS": "Thảo luận",
+        "INFO": "Theo thông tin",
+        "OPINION": "Nêu ý kiến"
+      },
+      "partDone": {
+        "IELTS_1": "Phần 1 xong",
+        "IELTS_2": "Phần 2 xong",
+        "IELTS_3": "Phần 3 xong",
+        "ALOUD": "Đọc to xong",
+        "PICTURE": "Tả tranh xong",
+        "STORY": "Kể chuyện xong",
+        "ANSWER": "Trả lời xong",
+        "DISCUSS": "Thảo luận xong",
+        "INFO": "Thông tin xong",
+        "OPINION": "Ý kiến xong"
+      },
+      "partTitle": {
+        "IELTS_1": "Phần 1: Hỏi đáp ngắn",
+        "IELTS_2": "Phần 2: Nói theo thẻ đề",
+        "IELTS_3": "Phần 3: Thảo luận",
+        "ALOUD": "Đọc to",
+        "PICTURE": "Tả tranh",
+        "STORY": "Kể chuyện",
+        "ANSWER": "Trả lời câu hỏi",
+        "DISCUSS": "Thảo luận",
+        "INFO": "Trả lời theo thông tin",
+        "OPINION": "Nêu ý kiến"
+      },
+      "partAbout": {
+        "IELTS_1": "Trả lời từng câu hỏi về em",
+        "IELTS_2": "Chuẩn bị rồi nói dài theo thẻ",
+        "IELTS_3": "Nói ý kiến, giải thích lý do",
+        "ALOUD": "Đọc từng câu ngắn, có điểm ước lượng",
+        "PICTURE": "Nói về người, đồ vật, việc đang làm",
+        "STORY": "Kể theo tranh",
+        "ANSWER": "Trả lời từng câu hỏi",
+        "DISCUSS": "Nói ý kiến của em",
+        "INFO": "Xem bảng thông tin rồi trả lời",
+        "OPINION": "Nêu ý kiến và lý do"
+      },
+      "questionOf": "Câu {n}/{total}",
+      "questionName": "Câu {n}",
+      "aloudName": "Câu {n} · Đọc to",
+      "step": "Câu {n}",
+      "stepDone": "Câu {n}, đã làm",
+      "stepLabel": "Câu {n}",
+      "localOnly": "Bản ghi chỉ ở máy em",
+      "localOnlyShort": "Chỉ ở máy em",
+      "sentForGrading": "Gửi đi chấm, không lưu lại",
+      "sentNotKept": "Đã gửi đi chấm, không lưu lại",
+      "minutes": "{count} phút",
+      "seconds": "{count} giây",
+      "aboutMinutes": "Khoảng {count} phút",
+      "practiceTitle": "Luyện nói",
+      "micTitle": "Thử micro trước nhé",
+      "micIntro": "Em đọc to câu bên dưới, rồi nghe lại.",
+      "level": "Âm lượng micro",
+      "startTest": "Thử micro (3 giây)",
+      "testing": "Đang nghe em nói…",
+      "heard": "Nghe rõ giọng em",
+      "tooQuiet": "Nghe hơi nhỏ. Em nghe lại xem nhé.",
+      "micTip": "Nghe nhỏ hoặc rè? Ngồi gần máy hơn và thử lại.",
+      "retry": "Thử lại",
+      "begin": "Bắt đầu",
+      "lookFirst": "Xem đề trước",
+      "today": "Đề hôm nay",
+      "todaySummary": "{parts} phần, {questions} câu, khoảng {minutes} phút",
+      "stays": "Bản ghi chỉ nằm trên máy em và mất khi rời trang.",
+      "unscoredShort": "Phần nói tự do chưa có điểm, em nghe lại và tự kiểm.",
+      "aloudSent": "Câu đọc to được gửi đi chấm, không lưu lại.",
+      "blockedTitle": "Trình duyệt đang chặn micro",
+      "blockedText": "Em cần cho phép micro thì mới ghi âm được.",
+      "noMicTitle": "Máy chưa có micro",
+      "noMicText": "Em cắm tai nghe có micro, hoặc dùng máy khác nhé.",
+      "unsupportedTitle": "Trình duyệt này chưa thu âm được",
+      "unsupported": "Em thử trình duyệt khác, ví dụ Chrome hoặc Safari bản mới.",
+      "micSteps": {
+        "chrome": {
+          "title1": "Bấm biểu tượng cạnh địa chỉ trang",
+          "text1": "Thường là hình ổ khoá hoặc nút cài đặt, ở đầu màn hình.",
+          "title2": "Tìm mục Micro",
+          "text2": "Chọn Cho phép. Máy hỏi lại thì cũng chọn Cho phép."
+        },
+        "android": {
+          "title1": "Bấm biểu tượng cạnh địa chỉ trang",
+          "text1": "Trong Chrome, bấm ổ khoá hoặc nút cài đặt ở đầu màn hình.",
+          "title2": "Mở mục Quyền",
+          "text2": "Bật Micro. Chưa thấy thì vào Cài đặt của máy, cho Chrome dùng micro."
+        },
+        "ios": {
+          "title1": "Mở Cài đặt của máy",
+          "text1": "Tìm trình duyệt em đang dùng (Safari hoặc Chrome).",
+          "title2": "Bật Micro",
+          "text2": "Với Safari: chọn Micro, rồi Cho phép."
+        },
+        "safari": {
+          "title1": "Mở menu Safari",
+          "text1": "Chọn Cài đặt cho trang web này.",
+          "title2": "Tìm mục Micro",
+          "text2": "Chọn Cho phép."
+        },
+        "firefox": {
+          "title1": "Bấm biểu tượng cạnh địa chỉ trang",
+          "text1": "Hình micro có gạch chéo, hoặc ổ khoá.",
+          "title2": "Bỏ chặn micro",
+          "text2": "Xoá quyền đang chặn, rồi chọn Cho phép khi máy hỏi."
+        },
+        "backTitle": "Quay lại đây",
+        "backText": "Bấm Thử lại bên dưới. Nếu vẫn chặn, tải lại trang.",
+        "help": "Không thấy mục Micro? Em nhờ bố mẹ hoặc thầy cô giúp nhé."
+      },
+      "cueCard": "Thẻ đề",
+      "info": "Thông tin cho sẵn",
+      "zoom": "Xem to",
+      "close": "Đóng",
+      "prepStep": "Chuẩn bị {time}",
+      "talkStep": "Nói {time}",
+      "running": "Đang chạy",
+      "over": "Hết giờ",
+      "upNext": "Tiếp theo",
+      "preparing": "Em đang chuẩn bị",
+      "prepDone": "Hết giờ chuẩn bị",
+      "prepOver": "Hết giờ chuẩn bị. Em bấm Nói luôn khi sẵn sàng.",
+      "prepLeft": "còn lại trong {time}",
+      "prepNote": "Sẵn sàng thì bấm Nói luôn. Hết giờ máy không tự ghi âm.",
+      "ready": "Sẵn sàng thì bấm Nói luôn",
+      "readyNote": "Em nói tối đa {time}.",
+      "speakNow": "Nói luôn",
+      "finishTalk": "Xong",
+      "recording": "Đang ghi âm",
+      "recorded": "Đã ghi âm {time}.",
+      "spoken": "đã nói, tối đa {max}",
+      "autoStop": "Đến {time} máy tự dừng và giữ lại phần em đã nói.",
+      "emptyTake": "Chưa thu được gì. Em thử ghi lại nhé.",
+      "micLost": "Chưa dùng được micro. Em cho phép micro trong trình duyệt rồi thử lại.",
+      "retryMic": "Thử lại micro",
+      "skip": "Bỏ qua câu này",
+      "notes": "Ghi nháp của em",
+      "notesHint": "Chỉ em thấy, không chấm",
+      "pictureTitle": "Gợi ý khi nhìn tranh",
+      "pictureHint": "Đây là đâu? Có những ai? Họ đang làm gì? Em thấy đồ vật gì?",
+      "playBack": "Nghe lại bản ghi",
+      "pause": "Tạm dừng",
+      "replay": "Nghe lại",
+      "again": "Ghi lại",
+      "nextQuestion": "Câu tiếp",
+      "toPart": "Sang phần {n}",
+      "finishSet": "Xong đề",
+      "inPart": "Câu {n} trên {total}",
+      "partQuestions": "Các câu cùng phần",
+      "saved": "Đã ghi",
+      "notYet": "Chưa nói",
+      "unscored": "Phần nói tự do chưa có điểm.",
+      "unscoredDetail": "Bản ghi chỉ ở máy em, rời trang là mất.",
+      "selfCheck": "Em tự kiểm",
+      "yes": "Rồi",
+      "no": "Chưa",
+      "tryAgain": "Câu nào em chọn Chưa, hãy ghi lại và thử nói thêm một ý.",
+      "checks": {
+        "answer": {
+          "q1": "Em đã trả lời đúng câu hỏi chưa?",
+          "q2": "Em có lý do hay ví dụ chưa?",
+          "q3": "Em đã nói đủ to và rõ chưa?"
+        },
+        "card": {
+          "q1": "Em đã nói đủ {count} ý trên thẻ chưa?",
+          "q2": "Em có lý do hay ví dụ chưa?",
+          "q3": "Em đã nói liền, ít dừng lâu chưa?"
+        },
+        "picture": {
+          "q1": "Em đã nói về người, đồ vật và việc đang làm chưa?",
+          "q2": "Em đã nói thành câu đầy đủ chưa?",
+          "q3": "Em đã nói đủ to và rõ chưa?"
+        },
+        "story": {
+          "q1": "Em đã kể đủ các tranh theo thứ tự chưa?",
+          "q2": "Em có dùng từ nối như then, after that chưa?",
+          "q3": "Em đã nói đủ to và rõ chưa?"
+        },
+        "info": {
+          "q1": "Em đã dùng đúng thông tin cho sẵn chưa?",
+          "q2": "Em đã trả lời đủ ý câu hỏi chưa?",
+          "q3": "Em đã nói đủ to và rõ chưa?"
+        },
+        "opinion": {
+          "q1": "Em đã nêu rõ ý kiến chưa?",
+          "q2": "Em có lý do hay ví dụ chưa?",
+          "q3": "Em đã nói liền, ít dừng lâu chưa?"
+        }
+      },
+      "aloudTitle": "Câu {n}: đọc to {count, plural, other {# câu ngắn}}",
+      "aloudHint": "Mỗi lần ghi một câu, tối đa {seconds} giây.",
+      "readSentence": "Đọc câu {label}",
+      "rereadSentence": "Đọc lại câu {label}",
+      "chipRead": "Đã đọc · Ước lượng {score}/100",
+      "chipFresh": "Vừa đọc · Ước lượng {score}/100",
+      "yourTurn": "Đến lượt câu này",
+      "unread": "Chưa đọc",
+      "detailTitle": "Chi tiết câu {label}",
+      "estimate": "Ước lượng",
+      "noDetail": "Em đọc một câu để xem điểm ước lượng.",
+      "sample": "Nghe mẫu",
+      "scored": "Câu {label}: ước lượng {score} trên 100.",
+      "doneTitle": "Em đã nói xong {count} câu",
+      "doneNone": "Em đã xem hết đề",
+      "doneSub": "Nghe lại xem em nói thế nào nhé.",
+      "doneNoneSub": "Lượt này em chưa ghi âm câu nào.",
+      "totalTime": "Tổng thời gian nói: {time}.",
+      "lostTitle": "Bản ghi mất khi em rời trang.",
+      "lostText": "Muốn nghe lại thì nghe ngay bây giờ.",
+      "aloudScored": "Đọc to: có điểm",
+      "noScore": "Chưa có điểm trong lượt này",
+      "average": "Trung bình của {count} câu đã đọc.",
+      "freeTalk": "Nói tự do: nghe lại và tự kiểm",
+      "teacherNone": "Phần này chưa có điểm. Thầy cô không nhận được bản ghi.",
+      "recordedNoScore": "Đã ghi âm, chưa có máy chấm",
+      "notRecorded": "Chưa ghi âm trong lượt này",
+      "speakIt": "Nói câu này",
+      "practiseMore": "Luyện tiếp",
+      "retrySentence": "Đọc lại câu {label} ({score}/100), chú ý từ em đọc chưa rõ.",
+      "relisten": "Nghe lại câu {n}: {question}",
+      "xpGained": "+{xp} XP",
+      "toPractice": "Về trang luyện nói"
+    },
     "vocab": {
       "title": "Sổ tay từ vựng",
       "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
@@ -2613,6 +2894,10 @@
         "STREAK_REMINDER": {
           "title": "Chuỗi {streak} ngày của em đang chờ",
           "body": "{days, plural, =0 {Học một bài để giữ chuỗi nhé.} =1 {Hôm nay là ngày cuối để giữ chuỗi. Học một bài nhé!} other {Còn # ngày để giữ chuỗi. Học một bài nhé!}}"
+        },
+        "WRITING_GRADED": {
+          "title": "Đã chấm bài viết: {lesson}",
+          "body": "Bấm để xem điểm và nhận xét."
         },
         "OTHER": "Thông báo mới",
         "CAPSTONE_SUBMITTED": {
@@ -2946,26 +3231,14 @@
         "grading": "Đang chấm…",
         "note": "Điểm của AI chỉ để tham khảo, không tính vào điểm của em.",
         "writeFirst": "Em viết bài trước rồi bấm chấm nhé.",
-        "total": "Điểm AI: {score}/{max}",
         "cefr": "ước lượng {level}",
-        "corrections": "Chỗ nên sửa",
         "strengths": "Làm tốt",
-        "nextSteps": "Nên luyện thêm",
         "notRateable": "AI không chấm được bài này. Kim cương của em đã được hoàn lại.",
         "reason": {
           "NO_CONTENT": "Bài chưa đủ nội dung để chấm. Kim cương của em đã được hoàn lại.",
           "WRONG_LANGUAGE": "Bài chưa viết bằng tiếng Anh. Kim cương của em đã được hoàn lại.",
           "COPIED_PROMPT": "Bài đang chép lại đề. Kim cương của em đã được hoàn lại.",
           "CONTENT_BLOCKED": "AI không chấm được bài này. Kim cương của em đã được hoàn lại."
-        },
-        "criterion": {
-          "CONTENT": "Nội dung",
-          "COMMUNICATIVE_ACHIEVEMENT": "Hiệu quả giao tiếp",
-          "ORGANISATION": "Bố cục",
-          "LANGUAGE": "Ngôn ngữ",
-          "COMPREHENSIBLE": "Hiểu được ý",
-          "ACCURACY": "Đúng chính tả, ngữ pháp",
-          "HOLISTIC": "Điểm chung"
         }
       }
     },
@@ -3007,6 +3280,7 @@
       "band": "Band {score}",
       "scaled": "{score} điểm",
       "pendingWriting": "Chờ giáo viên chấm Writing",
+      "raw": "{score}/{max} điểm",
       "points": "{earned}/{total} điểm",
       "neverTaken": "Em chưa làm đề này.",
       "open": "Xem đề",
@@ -3049,29 +3323,239 @@
       "toShop": "Xem ở cửa hàng",
       "close": "Tiếp tục học"
     },
+    "practiceHub": {
+      "tabs": {
+        "label": "Loại bài luyện",
+        "SPEAKING": "Nói",
+        "WRITING": "Viết"
+      },
+      "skill": {
+        "SPEAKING": "Nói",
+        "WRITING": "Viết"
+      },
+      "systems": {
+        "label": "Hệ thi",
+        "course": "Bài trong khoá học",
+        "count": "{n} đề"
+      },
+      "summary": {
+        "graded": "đã chấm {n} đề",
+        "done": "đã làm {n} đề",
+        "waiting": "đang chờ chấm {n} đề",
+        "doing": "đang làm dở {n} đề",
+        "new": "chưa làm {n} đề"
+      },
+      "number": "Đề",
+      "variant": {
+        "ACADEMIC": "Academic",
+        "GENERAL": "General"
+      },
+      "sections": "{n} phần",
+      "minutes": "{n} phút",
+      "questions": "{n} câu",
+      "speakingProgress": "{done}/{total} bài nói",
+      "task": {
+        "EMAIL": "Email",
+        "PICTURE_STORY": "Kể chuyện theo tranh",
+        "ARTICLE": "Bài báo",
+        "STORY": "Viết truyện",
+        "MOVERS_COMPLETE_SENTENCE": "Hoàn thành câu",
+        "MOVERS_ANSWER_QUESTION": "Trả lời câu hỏi",
+        "MOVERS_WRITE_SENTENCE": "Viết câu",
+        "IELTS_TASK_1": "Task 1",
+        "IELTS_TASK_2": "Task 2",
+        "TOEIC_W_PICTURE_SENTENCE": "Tả tranh",
+        "TOEIC_W_WRITTEN_REQUEST": "Trả lời email",
+        "TOEIC_W_OPINION_ESSAY": "Bài nêu ý kiến"
+      },
+      "state": {
+        "NEW": "Chưa làm",
+        "DOING": "Đang làm dở",
+        "WAITING": "Chờ giáo viên chấm",
+        "DONE": "Đã làm",
+        "GRADED": "Đã chấm"
+      },
+      "best": "Điểm cao nhất:",
+      "value": {
+        "BAND": "Band {value}",
+        "PERCENT": "{value}/{max}",
+        "RAW": "{value}/{max}"
+      },
+      "action": {
+        "start": "Làm đề này",
+        "resume": "Làm tiếp đề {n}",
+        "waiting": "Xem bài đã nộp",
+        "result": "Xem kết quả",
+        "review": "Xem bài",
+        "again": "Làm lại"
+      },
+      "actionFor": "{action}: {title}",
+      "pages": {
+        "label": "Chuyển trang",
+        "previous": "Trang trước",
+        "next": "Trang sau",
+        "of": "Trang {page} / {pages}"
+      }
+    },
+    "writingRoom": {
+      "tabs": {
+        "label": "Đề và bài viết",
+        "prompt": "Đề bài",
+        "write": "Bài viết"
+      },
+      "writeNow": "Viết bài",
+      "answerLabel": "Bài viết của em",
+      "placeholder": "Viết bài của em ở đây.",
+      "words": "chữ",
+      "min": "tối thiểu {n}",
+      "max": "gợi ý tối đa {n}",
+      "over": "dài hơn gợi ý {n} chữ",
+      "short": "thiếu {n} chữ",
+      "enough": "đủ chữ rồi",
+      "progress": "Số chữ so với tối thiểu",
+      "promptLabel": "Đề bài",
+      "exit": "Thoát",
+      "questionsLabel": "Các câu viết",
+      "status": {
+        "empty": "Chưa viết",
+        "doing": "Đang viết",
+        "enough": "Đủ chữ",
+        "written": "Đã viết"
+      },
+      "chip": "{title} · {status}",
+      "pick": "Chọn câu",
+      "position": "Câu {n} trong {total}",
+      "next": "Sang {title}",
+      "savedAt": "Đã lưu lúc {time}",
+      "autosave": "Bài tự lưu khi em gõ",
+      "fullscreen": "Toàn màn hình",
+      "exitFullscreen": "Thoát toàn màn hình",
+      "suggested": "Em nên dành khoảng {n} phút cho bài này.",
+      "weight": "Điểm {second} tính gấp đôi {first}. Muốn sửa {first}, em bấm lại ô {first} ở trên.",
+      "dialog": {
+        "titleShort": "{title} còn thiếu {n} chữ",
+        "titleBlank": "{title} chưa viết",
+        "titleMany": "Còn {n} bài chưa đủ",
+        "written": "Em mới viết <b>{words} / {min}</b> chữ.",
+        "itemShort": "{title}: thiếu {n} chữ ({words} / {min})",
+        "itemBlank": "{title}: chưa viết",
+        "others": "Còn {n} câu khác chưa làm.",
+        "final": "Nộp rồi thì em không sửa được nữa.",
+        "locked": "Sang phần sau rồi thì em không quay lại được.",
+        "time": "Đồng hồ còn <b>{time}</b>, em vẫn kịp viết thêm.",
+        "lesson": "Em vẫn nộp được, nhưng nên viết cho đủ.",
+        "keep": "Viết tiếp",
+        "submit": "Vẫn nộp",
+        "goNext": "Vẫn sang phần kế"
+      },
+      "result": {
+        "back": "Chọn đề",
+        "subtitle": "Bài viết",
+        "submittedTitle": "Em đã nộp bài rồi!",
+        "submittedText": "Giáo viên sẽ đọc và chấm bài viết của em, nên em chờ một chút nhé.",
+        "stepSubmitted": "Đã nộp",
+        "stepSubmittedAt": "Đã nộp lúc {time}",
+        "stepWaiting": "Chờ giáo viên chấm",
+        "stepScore": "Có điểm",
+        "steps": "Tiến trình chấm bài",
+        "currentStep": "đang ở bước này",
+        "tasks": "Bài đã nộp",
+        "task": "Bài {n}",
+        "wordCount": "{n} chữ",
+        "minimum": "/ tối thiểu {n}",
+        "blank": "Bỏ trống",
+        "sent": "Đã nộp",
+        "bell": "Khi giáo viên chấm xong, chuông thông báo sẽ báo cho em.",
+        "view": "Xem bài đã nộp",
+        "viewShort": "Xem bài viết",
+        "hide": "Ẩn bài viết",
+        "other": "Chọn đề khác",
+        "retake": "Làm lại đề này",
+        "yourWriting": "Bài em viết",
+        "bandTitle": "Band Writing",
+        "scoreTitle": "Điểm Writing",
+        "marked": "Giáo viên đã chấm",
+        "formula": "({first} + {second} × 2) : 3 = {mean}",
+        "rounded": "Làm tròn tới 0.5 gần nhất: {band}",
+        "criteria": "Điểm từng tiêu chí",
+        "criterion": "Tiêu chí",
+        "perTask": "Band từng Task",
+        "total": "Tổng",
+        "noMark": "Không có điểm",
+        "comment": "Giáo viên nhận xét",
+        "opening": "Đang mở kết quả…",
+        "lobby": "Về trang đề"
+      },
+      "ai": {
+        "estimate": "AI chấm, điểm ước lượng",
+        "total": "Tổng ước lượng",
+        "tryNext": "Lần sau em thử nhé:",
+        "corrections": "{n} chỗ sửa để bài hay hơn",
+        "instead": "Nên viết:"
+      },
+      "criteria": {
+        "TASK_ACHIEVEMENT": {
+          "name": "Task Achievement",
+          "hint": "làm đúng yêu cầu đề"
+        },
+        "TASK_RESPONSE": {
+          "name": "Task Response",
+          "hint": "trả lời đúng câu hỏi"
+        },
+        "COHERENCE_COHESION": {
+          "name": "Coherence and Cohesion",
+          "hint": "ý mạch lạc, nối nhau"
+        },
+        "LEXICAL_RESOURCE": {
+          "name": "Lexical Resource",
+          "hint": "vốn từ"
+        },
+        "GRAMMAR": {
+          "name": "Grammar",
+          "hint": "ngữ pháp"
+        },
+        "CONTENT": {
+          "name": "Content",
+          "hint": "đủ ý"
+        },
+        "COMMUNICATIVE_ACHIEVEMENT": {
+          "name": "Communicative Achievement",
+          "hint": "viết đúng kiểu, đúng người đọc"
+        },
+        "ORGANISATION": {
+          "name": "Organisation",
+          "hint": "sắp xếp ý"
+        },
+        "LANGUAGE": {
+          "name": "Language",
+          "hint": "từ và ngữ pháp"
+        },
+        "HOLISTIC": {
+          "name": "Điểm cả bài",
+          "hint": "chấm chung một điểm"
+        },
+        "COMPREHENSIBLE": {
+          "name": "Dễ hiểu",
+          "hint": "đọc là hiểu ý"
+        },
+        "ACCURACY": {
+          "name": "Viết đúng",
+          "hint": "chính tả và ngữ pháp"
+        }
+      }
+    },
     "practice": {
       "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
       "signIn": "Đăng nhập",
       "SPEAKING": {
         "title": "Luyện nói",
-        "hint": "Đọc to từng câu, Moov AI chấm phát âm từng từ. Chọn một bài để bắt đầu.",
         "emptyTitle": "Chưa có bài luyện nói",
-        "emptyText": "Các khoá còn hạn của em chưa có bài luyện nói. Hỏi thầy cô nhé.",
-        "progress": "{done}/{total} bài nói",
-        "start": "Luyện",
-        "resume": "Luyện tiếp",
-        "again": "Luyện lại"
+        "emptyText": "Các khoá còn hạn của em chưa có bài luyện nói. Hỏi thầy cô nhé."
       },
       "WRITING": {
         "title": "Luyện viết",
-        "hint": "Viết bài tiếng Anh theo đề trong khoá của em.",
         "emptyTitle": "Chưa có bài viết",
-        "emptyText": "Các khoá còn hạn của em chưa có bài viết nào. Hỏi thầy cô nhé.",
-        "progress": "{done}/{total} bài viết",
-        "start": "Vào thi",
-        "resume": "Làm tiếp",
-        "again": "Làm lại",
-        "startLesson": "Vào viết"
+        "emptyText": "Các khoá còn hạn của em chưa có bài viết nào. Hỏi thầy cô nhé."
       }
     },
     "game": {
@@ -5607,7 +6091,8 @@
       "CODE_TEXT": "Lập trình Python, JavaScript",
       "APP_BUILDER": "Xưởng App",
       "BLOCK_STAGE": "Sân khấu Khối",
-      "BLOCK_JR": "Sân khấu Bé"
+      "BLOCK_JR": "Sân khấu Bé",
+      "TALK": "Nói tự do"
     },
     "activityEditor": {
       "guideProblem": {
@@ -5675,7 +6160,12 @@
         "jrMinSprites": "Số nhân vật tối thiểu phải từ 0 đến {n}.",
         "jrMinPages": "Số trang tối thiểu phải từ 0 đến {n}.",
         "jrMinBlocks": "Số khối tối thiểu phải từ 0 đến {n}.",
-        "jrOpcodes": "Tối đa {n} khối bắt buộc."
+        "jrOpcodes": "Tối đa {n} khối bắt buộc.",
+        "talkTask": "Chọn hệ thi và dạng đề của câu nói.",
+        "talkPrompt": "Đề bài cần ít nhất một khối.",
+        "talkPrep": "Giây chuẩn bị là số nguyên từ 0 đến 180.",
+        "talkSeconds": "Giây nói là số nguyên từ 5 đến 180.",
+        "talkCues": "Tối đa 6 ý gợi, mỗi ý không quá 200 ký tự."
       },
       "back": "← Về khoá học",
       "unreadable": "Không đọc được nội dung bài tập này. Hãy tải lại trang.",
@@ -6427,7 +6917,8 @@
         "scales": {
           "NONE": "Chỉ điểm thô",
           "IELTS_BAND": "IELTS (band 0 đến 9)",
-          "TOEIC_SCALED": "TOEIC (điểm thang)"
+          "TOEIC_SCALED": "TOEIC (điểm thang)",
+          "TOEIC_RAW": "TOEIC Viết, điểm thô"
         },
         "tableHintIelts": "Mỗi dòng: điểm thô, band. Dòng đầu phải bắt đầu từ 0. Điểm thô nhận band của dòng có điểm thô lớn nhất không vượt nó. Phần Writing không cần bảng: giáo viên chấm band. Phần không có bảng và không có bài viết (ví dụ Speaking) không quy điểm. Phần Writing có đúng hai bài: bài đầu là Task 1, bài sau là Task 2 (tính hệ số 2).",
         "tableHintToeic": "Mỗi dòng: điểm thô, điểm thang (0 đến 495, bội của 5). Dòng đầu phải bắt đầu từ 0. Phần Writing không cần bảng: giáo viên chấm từ 0 đến 200.",
@@ -6877,7 +7368,7 @@
     },
     "writings": {
       "title": "Chấm bài viết",
-      "subtitle": "Bài viết học sinh đã nộp trong đề thi (IELTS, TOEIC...). Chấm điểm theo thang của đề; học sinh thấy điểm và nhận xét, điểm tổng của đề tính lại sau khi chấm.",
+      "subtitle": "Chấm theo từng tiêu chí của hệ thi. Học sinh chỉ thấy điểm sau khi bạn lưu; điểm tổng của đề được tính lại.",
       "status": {
         "PENDING": "Chờ chấm",
         "GRADED": "Đã chấm"
@@ -6897,19 +7388,20 @@
       "scale": {
         "NONE": "0 đến 100",
         "IELTS_BAND": "band IELTS",
-        "TOEIC_SCALED": "điểm TOEIC"
+        "TOEIC_SCALED": "điểm TOEIC",
+        "TOEIC_RAW": "điểm thô"
       },
       "scaleHint": {
         "NONE": "Số nguyên từ 0 đến 100.",
         "IELTS_BAND": "Từ 0 đến 9, bước 0,5 (ví dụ 6,5). Phần có hai bài viết: bài sau là Task 2, tính hệ số 2.",
-        "TOEIC_SCALED": "Từ 0 đến 200, bội của 10."
+        "TOEIC_SCALED": "Từ 0 đến 200, bội của 10.",
+        "TOEIC_RAW": "Số nguyên từ 0 đến 100."
       },
       "scoreInvalid": "Điểm không hợp lệ cho thang này.",
       "comment": "Nhận xét cho học sinh (tuỳ chọn)",
       "grade": "Lưu điểm",
       "regrade": "Lưu điểm mới",
       "ai": {
-        "open": "AI chấm nháp",
         "title": "AI chấm nháp",
         "note": "Điểm ước lượng để tham khảo. Học sinh không thấy bản này. Điểm chính thức là điểm thầy cô lưu.",
         "task": "Dạng đề",
@@ -7900,6 +8392,205 @@
       "start": "AI soạn đề",
       "starting": "Đang gửi…",
       "startHint": "Thường mất vài phút. Mỗi lượt tính vào hạn mức AI tạo khoá trong ngày."
+    },
+    "writingDesk": {
+      "startOldest": "Chấm lần lượt từ bài cũ nhất",
+      "allDone": "Đã chấm hết bài đang chờ.",
+      "systemFilter": "Lọc theo hệ thi",
+      "all": "Tất cả",
+      "system": {
+        "MOVERS": "Movers",
+        "FLYERS": "Flyers",
+        "KET": "KET",
+        "PET": "PET",
+        "IELTS": "IELTS",
+        "TOEIC": "TOEIC"
+      },
+      "list": {
+        "student": "Học sinh · Khoá",
+        "exam": "Đề · Phần",
+        "words": "Số chữ / tối thiểu",
+        "submitted": "Nộp lúc",
+        "draft": "AI chấm nháp",
+        "wordsOf": "{n} / {min}",
+        "short": "Thiếu {n} chữ",
+        "enough": "Đủ chữ",
+        "hasDraft": "Có bản nháp",
+        "noDraft": "Chưa có",
+        "grade": "Chấm",
+        "review": "Xem lại",
+        "gradeLabel": "Chấm bài của {name}, {exam}",
+        "reviewLabel": "Xem lại bài của {name}, {exam}",
+        "keys": "Phím ↑ ↓ chọn bài, Enter chấm bài đang chọn.",
+        "oldestFirst": "Cũ nhất xếp trên",
+        "newestFirst": "Mới nhất xếp trên",
+        "wordCount": "{n} chữ"
+      },
+      "back": "Danh sách",
+      "notFound": "Không tìm thấy bài viết này.",
+      "submittedAt": "nộp {at}",
+      "position": "{n} / {total}",
+      "previous": "Bài trước",
+      "next": "Bài sau",
+      "siblings": "Các bài viết của lần thi này",
+      "question": "Câu {n}",
+      "piece": "Bài {n}",
+      "state": {
+        "current": "đang chấm",
+        "graded": "đã lưu",
+        "pending": "chưa chấm"
+      },
+      "discard": "Điểm chưa lưu sẽ mất. Vẫn rời bài này?",
+      "saved": "Đã lưu {name}: {score}.",
+      "saveNext": "Lưu, sang bài kế",
+      "saveNextSibling": "Lưu, sang {name}",
+      "wordsEnough": "{n} / {min} chữ, đủ",
+      "wordsShort": "{n} / {min} chữ, còn thiếu",
+      "aiWarning": "AI cảnh báo: {flag}",
+      "sheet": "Phiếu chấm",
+      "tab": {
+        "mine": "Điểm của bạn",
+        "ai": "AI chấm nháp"
+      },
+      "aiEstimate": "AI ước lượng: {score}",
+      "aiSettings": "Cài đặt chấm nháp",
+      "useOne": "Dùng điểm này",
+      "useOneLabel": "Dùng điểm này cho {name}: {score}",
+      "useAll": "Dùng cả {n} điểm",
+      "outOf": "trên {max}",
+      "markAi": "{value}, AI gợi ý",
+      "oldScore": "Bài này đã chấm kiểu cũ: {score} điểm. Muốn đổi điểm thì chấm lại theo từng tiêu chí.",
+      "holistic": "Điểm của bài",
+      "computed": "Điểm tính sẵn",
+      "total": {
+        "band": "Band của bài",
+        "sum": "Tổng",
+        "raw": "Điểm thô các câu em đã làm"
+      },
+      "formula": {
+        "band": "({marks}) : {n} = {average}, làm tròn tới 0,5",
+        "percent": "{marks} = {sum}, quy ra {percent}/100"
+      },
+      "progress": "Đã chọn {done} / {total} tiêu chí",
+      "rawProgress": "Đã chấm {done} / {total} câu",
+      "noScaled": "Chưa quy ra thang 0–200",
+      "writingBand": "Band Viết khi lưu: ({task1} + 2 × {task2}) : 3 = {raw}, làm tròn {band}",
+      "writingBandLater": "Band Viết có sau khi lưu cả hai Task",
+      "onlySaved": "Điểm chỉ thành của em khi bạn lưu.",
+      "keys": "Phím tắt chỉ chạy khi con trỏ đang ở trong phiếu chấm: {letters} chọn tiêu chí rồi bấm 0 đến {max}; C nhận xét, S lưu, Ctrl + Enter lưu rồi sang bài kế."
+    },
+    "practice": {
+      "create": {
+        "open": "Tạo đề từ mẫu",
+        "submit": "Tạo đề",
+        "locked": "Số phần, thời gian và thang điểm theo mẫu, sửa được sau khi tạo.",
+        "skillLabel": "Kỹ năng",
+        "skill": {
+          "WRITING": "Viết",
+          "SPEAKING": "Nói"
+        },
+        "systemLabel": "Hệ thi",
+        "name": "Tên đề",
+        "defaultName": "{system} {skill}",
+        "numbered": "{name} · Đề số {n}",
+        "preview": "Đề sẽ có",
+        "will": "Đề sẽ có: {system}, {skill}",
+        "questions": "{count, plural, other {# câu}}",
+        "question": "Câu {n}",
+        "minutes": "{n} phút",
+        "suggested": "gợi ý {n} phút",
+        "untimed": "Không tính giờ",
+        "minWords": "tối thiểu {n} chữ",
+        "weight": "hệ số {n}",
+        "timing": "chuẩn bị {prep} giây, nói {talk} giây",
+        "needsImage": "Cần hình: {n} câu",
+        "readAloud": "Đọc to",
+        "scale": {
+          "IELTS_BAND": "Band 0 đến 9",
+          "TOEIC_RAW": "Điểm thô từng câu",
+          "CAMBRIDGE": "Chấm theo tiêu chí Cambridge",
+          "NONE": "Luyện nói, không có điểm"
+        },
+        "ieltsBand": "Band Viết = (Task 1 + 2 × Task 2) : 3, làm tròn tới 0,5. Bạn chấm bốn tiêu chí cho mỗi Task.",
+        "toeicRaw": "Kết quả là tổng điểm thô bạn chấm, không quy ra thang 0 đến 200.",
+        "empty": "Đề tạo ra còn trống. Bạn soạn câu hỏi và tải hình rồi mới xuất bản được.",
+        "cancel": "Huỷ"
+      },
+      "gaps": {
+        "missing": {
+          "PROMPT": "Chưa có đề",
+          "IMAGE": "Thiếu hình",
+          "INFO": "Thiếu thông tin"
+        },
+        "done": "Đủ",
+        "banner": "Còn {count} câu chưa soạn đủ, chưa xuất bản được. Câu tả tranh cần cả hình và mô tả tranh bằng chữ.",
+        "lessonLink": "Mở bài “{title}” (thiếu {count} câu)"
+      },
+      "set": {
+        "title": "Hệ thi ở trang Luyện",
+        "none": "Không thuộc hệ thi nào",
+        "skill": "Kỹ năng",
+        "variant": "Loại đề Viết",
+        "hint": "Bài học hiện theo hệ này ở trang Luyện nói, Luyện viết của học sinh. Xuất bản lại để em thấy thay đổi."
+      },
+      "compose": {
+        "open": "AI soạn giúp",
+        "title": "AI soạn giúp · {task}",
+        "noPicture": "AI chỉ soạn được đề không có hình. Câu có hình bạn tự soạn. Số chữ tối thiểu và dạng đề giữ nguyên.",
+        "topic": "Chủ đề",
+        "difficulty": "Độ khó",
+        "level": {
+          "EASY": "Dễ",
+          "MEDIUM": "Vừa",
+          "HARD": "Khó"
+        },
+        "run": "Soạn đề nháp",
+        "again": "Soạn lại",
+        "running": "AI đang soạn, thường mất chưa tới một phút.",
+        "empty": "Nhập chủ đề rồi bấm “Soạn đề nháp”.",
+        "draft": "Đề nháp {n}",
+        "draftOnly": "Đề do AI soạn nháp. Bạn đọc lại trước khi xuất bản.",
+        "insert": "Chèn vào đề",
+        "cancel": "Huỷ"
+      }
+    },
+    "talk": {
+      "rubric": "Hệ thi",
+      "rubricNames": {
+        "CAMBRIDGE_PRE_A1_STARTERS": "Cambridge Pre A1 Starters",
+        "CAMBRIDGE_A1_MOVERS": "Cambridge A1 Movers",
+        "CAMBRIDGE_A2_FLYERS": "Cambridge A2 Flyers",
+        "CAMBRIDGE_A2_KEY": "Cambridge A2 Key",
+        "CAMBRIDGE_B1_PRELIMINARY": "Cambridge B1 Preliminary",
+        "IELTS_ACADEMIC": "IELTS",
+        "TOEIC_SW": "TOEIC Speaking"
+      },
+      "task": "Dạng đề",
+      "taskType": {
+        "ANSWER_QUESTION": "Trả lời câu hỏi",
+        "DESCRIBE_PICTURE": "Tả tranh",
+        "TELL_STORY": "Kể chuyện theo tranh",
+        "DISCUSSION": "Thảo luận",
+        "IELTS_PART_1": "Phần 1: hỏi đáp",
+        "IELTS_PART_2": "Phần 2: nói dài theo thẻ",
+        "IELTS_PART_3": "Phần 3: thảo luận",
+        "TOEIC_S_DESCRIBE_PICTURE": "Tả tranh",
+        "TOEIC_S_RESPOND": "Trả lời câu hỏi",
+        "TOEIC_S_RESPOND_WITH_INFO": "Trả lời theo thông tin cho sẵn",
+        "TOEIC_S_OPINION": "Nêu ý kiến"
+      },
+      "prompt": "Đề bài",
+      "cues": "Ý gợi trên thẻ đề (tối đa 6)",
+      "info": "Thông tin cho sẵn (câu 8–10)",
+      "prep": "Giây chuẩn bị",
+      "prepHint": "Từ 0 đến {max}.",
+      "talk": "Giây nói",
+      "talkHint": "Từ 5 đến {max}.",
+      "facts": "Mô tả tranh bằng chữ",
+      "factsHint": "Học sinh không thấy. Ghi trong tranh có gì: người, vật, việc đang làm.",
+      "pictureNote": "Đề tả tranh cần một khối ảnh trong đề bài.",
+      "noMachine": "Nói tự do chưa có máy chấm: em chỉ ghi âm và nghe lại trên máy của em, không có điểm, bản ghi không gửi đi đâu.",
+      "cuesHint": "Mỗi dòng một ý, tối đa 6 ý, mỗi ý 200 ký tự."
     }
   },
   "site": {

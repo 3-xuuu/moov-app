@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.content.JrInspector;
+import com.moovpark.moovapp.content.TalkTasks;
 import com.moovpark.moovapp.content.WritingGuide;
 import com.moovpark.moovapp.shared.error.ApiException;
 import jakarta.validation.ConstraintViolation;
@@ -80,6 +81,7 @@ public class ActivityCodec {
             case ActivityContent.Order order -> checkOrder(order);
             case ActivityContent.Dialogue dialogue -> checkDialogue(dialogue);
             case ActivityContent.Writing writing -> new ActivityContent.Writing(canonicalBlocks(writing.prompt()), writing.maxWords(), checkGuide(writing.aiGuide()));
+            case ActivityContent.Talk talk -> checkTalk(talk);
             case ActivityContent.Flashcards flashcards -> checkFlashcards(flashcards);
             case ActivityContent.Speaking speaking -> checkSpeaking(speaking);
             case ActivityContent.CodeGrid grid -> checkCodeGrid(grid);
@@ -156,6 +158,19 @@ public class ActivityCodec {
     /** Đề bài tuỳ chọn của Điền chỗ trống, Nối cặp, Sắp xếp (thường chỉ là một ảnh): không có hay rỗng thì bỏ hẳn trường. */
     private List<Block> optionalBlocks(List<Block> blocks) {
         return blocks == null || blocks.isEmpty() ? null : canonicalBlocks(blocks);
+    }
+
+    /** Nói tự do (Nhóm 15). Thiếu ảnh, mô tả tranh hay thông tin cho sẵn KHÔNG chặn ở đây (bản nháp còn soạn tiếp): {@code CoursePublishService} kiểm lúc xuất bản. */
+    private ActivityContent.Talk checkTalk(ActivityContent.Talk talk) {
+        if (TalkTasks.picture(talk.rubric(), talk.taskType()) == null) {
+            throw invalid("dạng đề nói không hợp lệ");
+        }
+        List<String> cues = talk.cues() == null ? List.of() : talk.cues().stream().map(String::strip).filter(c -> !c.isEmpty()).toList();
+        if (!cues.isEmpty() && !TalkTasks.IELTS_PART_2.equals(talk.taskType())) {
+            throw invalid("ý gợi chỉ có ở thẻ đề IELTS phần 2");
+        }
+        return new ActivityContent.Talk(talk.rubric(), talk.taskType(), canonicalBlocks(talk.prompt()), cues.isEmpty() ? null : cues, optionalBlocks(talk.info()),
+                talk.prepSeconds(), talk.talkSeconds(), blankToNull(talk.visualFacts()));
     }
 
     private ActivityContent.Dialogue checkDialogue(ActivityContent.Dialogue dialogue) {

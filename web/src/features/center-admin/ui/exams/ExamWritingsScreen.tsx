@@ -1,80 +1,164 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useFormatter, useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
-import { BlockView } from '@/features/activities/BlockView';
-import { isRecord, parseActivity, type Block } from '@/features/activities/types';
+import { useTranslations } from 'next-intl';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
-import { StatusPill } from '@/shared/ui/StatusPill';
-import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { AiAgreementPanel } from './AiAgreementPanel';
-import { AiDraftPanel } from './AiDraftPanel';
+import { GradingView, type Queue } from './GradingView';
+import { PAGE_SIZE, QUEUE_KEY, SYSTEMS, fetchQueue, refOf, type Ref, type System, type WritingItem } from './grading';
+import { WritingList } from './WritingList';
 
-type Item = components['schemas']['WritingItem'];
-type Page = components['schemas']['PageResponseWritingItem'];
-const STATUSES = ['PENDING', 'GRADED'] as const;
-type Status = (typeof STATUSES)[number];
-const PAGE_SIZE = 10;
-const KEY = ['admin', 'exam-writings'] as const;
-
-/** Đề bài của bài viết (khối chữ, ảnh, audio, đã bỏ đáp án): đọc bằng type guard của `parseActivity`; sai hình dạng thì không hiện đề (vẫn chấm được). */
-function promptBlocks(prompt: unknown): Block[] {
-  if (!isRecord(prompt)) return [];
-  const parsed = parseActivity('WRITING', prompt);
-  return parsed && parsed.type === 'WRITING' ? parsed.prompt : [];
-}
+const SEGMENT = 'flex min-h-11 items-center gap-2 rounded-[6px] px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent';
+const segment = (on: boolean) => `${SEGMENT} ${on ? 'bg-primary text-white' : 'text-ink hover:bg-raised'}`;
 
 /**
- * Chấm bài viết của đề thi (B25, A12; chưa có frame Figma): các bài viết học sinh đã nộp trong đề thi, chờ chấm hay đã chấm. Giáo viên đọc đề bài cạnh bài làm, nhập điểm
- * theo thang của đề (IELTS band 0 đến 9 bước 0,5; TOEIC Writing 0 đến 200 bội của 10; đề không có thang: 0 đến 100) và nhận xét. Học sinh chỉ thấy biệt danh. Chấm xong học sinh
- * thấy điểm và nhận xét, điểm tổng của đề tính lại. Chấm lại thì ghi đè.
+ * Chấm bài viết của đề thi (B25, mockup 82): hàng chờ lọc theo trạng thái và hệ thi, rồi màn chấm theo tiêu chí. Bộ lọc, trang và bài đang chấm nằm trên URL nên tải lại hay bấm Back vẫn đúng chỗ.
+ * Học sinh chỉ hiện bằng biệt danh.
  */
 export function ExamWritingsScreen() {
   const t = useTranslations('centerAdmin.writings');
+  const tDesk = useTranslations('centerAdmin.writingDesk');
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
-  const [status, setStatus] = useState<Status>('PENDING');
-  const [page, setPage] = useState(0);
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const status = params.get('status') === 'GRADED' ? 'GRADED' : 'PENDING';
+  const system = SYSTEMS.find((item) => item === params.get('system')) ?? null;
+  const page = Math.max(0, Number(params.get('page') ?? 1) - 1) || 0;
+  const attemptId = params.get('attempt');
+  const activityId = params.get('activity');
+
   const list = useQuery({
-    queryKey: [...KEY, status, page],
-    queryFn: () => api.get<Page>('/api/admin/reports/exam-writings', { status, page, size: PAGE_SIZE }),
+    queryKey: [...QUEUE_KEY, 'queue', status, system, page],
+    queryFn: () => fetchQueue(status, system, page),
     staleTime: 0,
     placeholderData: (previous) => previous,
   });
   const ai = useQuery({ queryKey: ['admin', 'exam-writing-draft', 'status'], queryFn: () => api.get<components['schemas']['WritingDraftStatus']>('/api/admin/ai/exam-writings/status') });
+  const aiOn = ai.data?.enabled === true;
+  const [agreement, setAgreement] = useState(false);
+  // Hàng bài lúc mở màn chấm: lưu điểm xong bài rời khỏi hàng chờ nhưng nút trước, sau vẫn đi đúng thứ tự cũ.
+  const [snapshot, setSnapshot] = useState<Queue | null>(null);
+  const [done, setDone] = useState(false);
+  const oldest = useMutation({
+    mutationFn: () => queryClient.fetchQuery({ queryKey: [...QUEUE_KEY, 'queue', 'PENDING', system, 0], queryFn: () => fetchQueue('PENDING', system, 0), staleTime: 0 }),
+    onSuccess: (queue) => {
+      const first = queue.items?.[0];
+      if (!first) return;
+      setDone(false);
+      setSnapshot(null);
+      go({ status: 'PENDING', page: 0, ref: refOf(first) }, 'push');
+    },
+  });
+  // Bấm "Chấm lần lượt" mà không còn bài nào chờ.
+  const nothingWaiting = oldest.isSuccess && !oldest.data.items?.length;
+
+  function go(next: { status?: string; system?: System | null; page?: number; ref?: Ref | null }, how: 'push' | 'replace' = 'replace') {
+    oldest.reset();
+    const query = new URLSearchParams();
+    const nextStatus = next.status ?? status;
+    const nextSystem = next.system === undefined ? system : next.system;
+    const nextPage = next.page ?? page;
+    if (nextStatus !== 'PENDING') query.set('status', nextStatus);
+    if (nextSystem) query.set('system', nextSystem);
+    if (nextPage > 0) query.set('page', String(nextPage + 1));
+    if (next.ref) {
+      query.set('attempt', next.ref.attemptId);
+      query.set('activity', next.ref.activityId);
+    }
+    router[how](query.size > 0 ? `${pathname}?${query.toString()}` : pathname, { scroll: false });
+  }
+
+  const items = list.data?.items ?? [];
+  const current: Queue = { refs: items.map(refOf), offset: page * PAGE_SIZE, total: list.data?.total ?? 0 };
+
+  function open(item: WritingItem) {
+    setDone(false);
+    setSnapshot(current);
+    go({ ref: refOf(item) }, 'push');
+  }
+
+  if (attemptId && activityId) {
+    return (
+      <GradingView
+        attemptId={attemptId}
+        activityId={activityId}
+        system={system}
+        aiOn={aiOn}
+        queue={snapshot ?? current}
+        onOpen={(ref) => go({ ref })}
+        onBack={() => go({ ref: null }, 'push')}
+        onAllDone={() => {
+          setDone(true);
+          go({ status: 'PENDING', page: 0, ref: null });
+        }}
+      />
+    );
+  }
+
+  const counts = list.data?.systemCounts ?? {};
+  const chips = SYSTEMS.filter((item) => (counts[item] ?? 0) > 0 || item === system);
   const total = list.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
-        <p className="mt-1 max-w-[720px] text-sm text-muted">{t('subtitle')}</p>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1 basis-72">
+          <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
+          <p className="mt-1 max-w-[720px] text-sm text-muted">{t('subtitle')}</p>
+        </div>
+        {aiOn ? (
+          <Button className="h-11" aria-expanded={agreement} onClick={() => setAgreement((open) => !open)}>
+            {t('ai.agreement.open')}
+          </Button>
+        ) : null}
+        <Button variant="primary" className="h-11" pending={oldest.isPending} onClick={() => oldest.mutate()}>
+          {tDesk('startOldest')}
+        </Button>
       </div>
-      {ai.data?.enabled === true ? <AiAgreementPanel /> : null}
-      <div role="tablist" aria-label={t('title')} className="mt-5 flex gap-1 border-b border-border">
-        {STATUSES.map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            aria-selected={status === item}
-            onClick={() => {
-              setStatus(item);
-              setPage(0);
-            }}
-            className={`-mb-px h-10 border-b-2 px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${status === item ? 'border-primary text-ink' : 'border-transparent text-muted hover:text-ink'}`}
-          >
-            {t(`status.${item}`)}
+      {agreement && aiOn ? <AiAgreementPanel /> : null}
+      <div aria-live="polite" className="empty:hidden">
+        {done ? (
+          <div className="mt-4">
+            <Notice tone="success">{tDesk('allDone')}</Notice>
+          </div>
+        ) : null}
+        {nothingWaiting || oldest.isError ? (
+          <div className="mt-4">
+            <Notice tone={oldest.isError ? 'error' : 'info'}>{oldest.isError ? errorText(oldest.error) : t('emptyPending')}</Notice>
+          </div>
+        ) : null}
+      </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+        <div role="group" aria-label={tDesk('systemFilter')} className="flex flex-wrap gap-1 rounded-[var(--radius-control)] border border-control bg-surface p-0.5">
+          <button type="button" aria-pressed={system === null} onClick={() => go({ system: null, page: 0 })} className={segment(system === null)}>
+            {tDesk('all')} <span className="num text-xs">{list.data?.allCount ?? 0}</span>
           </button>
-        ))}
+          {chips.map((item) => (
+            <button key={item} type="button" aria-pressed={system === item} onClick={() => go({ system: item, page: 0 })} className={segment(system === item)}>
+              {tDesk(`system.${item}`)} <span className="num text-xs">{counts[item] ?? 0}</span>
+            </button>
+          ))}
+        </div>
+        <div role="tablist" aria-label={t('title')} className="flex gap-1 rounded-[var(--radius-control)] border border-control bg-surface p-0.5">
+          {(['PENDING', 'GRADED'] as const).map((item) => (
+            <button key={item} type="button" role="tab" aria-selected={status === item} onClick={() => go({ status: item, page: 0 })} className={segment(status === item)}>
+              {t(`status.${item}`)}
+              {status === item && list.data ? <span className="num text-xs">{list.data.allCount}</span> : null}
+            </button>
+          ))}
+        </div>
       </div>
-      <div className="mt-5" role="tabpanel">
+      <div className="mt-4" role="tabpanel">
         {list.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : list.isError ? (
@@ -82,123 +166,29 @@ export function ExamWritingsScreen() {
             <Notice tone="error">{errorText(list.error)}</Notice>
             <Button onClick={() => list.refetch()}>{tCommon('retry')}</Button>
           </div>
-        ) : (list.data.items ?? []).length === 0 ? (
-          <Notice tone="info">{t(status === 'PENDING' ? 'emptyPending' : 'emptyGraded')}</Notice>
+        ) : items.length === 0 ? (
+          nothingWaiting && status === 'PENDING' ? null : <Notice tone="info">{t(status === 'PENDING' ? 'emptyPending' : 'emptyGraded')}</Notice>
         ) : (
-          <ul aria-label={t(`status.${status}`)} className="flex flex-col gap-4">
-            {(list.data.items ?? []).map((item) => (
-              <WritingCard key={`${item.attemptId}-${item.activityId}`} item={item} aiOn={ai.data?.enabled === true} />
-            ))}
-          </ul>
+          <>
+            <WritingList items={items} label={t(`status.${status}`)} showDraft={aiOn} onOpen={open} />
+            <p className="mt-2 flex flex-wrap justify-between gap-2 text-[13px] text-muted">
+              <span className="hidden lg:inline">{tDesk('list.keys')}</span>
+              <span className="ml-auto">{tDesk(status === 'PENDING' ? 'list.oldestFirst' : 'list.newestFirst')}</span>
+            </p>
+          </>
         )}
       </div>
       {total > PAGE_SIZE ? (
         <nav aria-label={t('pages')} className="mt-4 flex items-center justify-between gap-3">
-          <Button disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+          <Button className="h-11" disabled={page === 0} onClick={() => go({ page: page - 1 })}>
             {t('previous')}
           </Button>
           <span className="num text-sm text-muted">{t('pageOf', { page: page + 1, pages })}</span>
-          <Button disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
+          <Button className="h-11" disabled={page + 1 >= pages} onClick={() => go({ page: page + 1 })}>
             {t('next')}
           </Button>
         </nav>
       ) : null}
     </>
-  );
-}
-
-function WritingCard({ item, aiOn }: { item: Item; aiOn: boolean }) {
-  const t = useTranslations('centerAdmin.writings');
-  const format = useFormatter();
-  const errorText = useErrorMessage();
-  const queryClient = useQueryClient();
-  const id = useId();
-  const [score, setScore] = useState(item.score === undefined || item.score === null ? '' : String(item.score));
-  const [comment, setComment] = useState(item.comment ?? '');
-  const [invalid, setInvalid] = useState(false);
-  const scale = item.scoreScale ?? 'NONE';
-  const save = useMutation({
-    mutationFn: (body: { score: number; comment: string }) => api.put<Item>(`/api/admin/reports/exam-writings/${item.attemptId}/${item.activityId}`, body),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: KEY });
-    },
-  });
-
-  function submit() {
-    const value = Number(score.trim().replace(',', '.'));
-    const ok = score.trim() !== '' && Number.isFinite(value) && (scale === 'IELTS_BAND' ? value >= 0 && value <= 9 && value * 2 === Math.round(value * 2) : scale === 'TOEIC_SCALED' ? value >= 0 && value <= 200 && value % 10 === 0 : value >= 0 && value <= 100 && Number.isInteger(value));
-    setInvalid(!ok);
-    if (ok) save.mutate({ score: value, comment: comment.trim() });
-  }
-
-  return (
-    <li className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">
-          {item.lessonTitle ?? t('unknownExam')}
-          {item.section ? <span className="font-normal text-muted"> · {item.section}</span> : null}
-        </h2>
-        <StatusPill tone={item.status === 'GRADED' ? 'positive' : 'warning'}>{t(`status.${item.status === 'GRADED' ? 'GRADED' : 'PENDING'}`)}</StatusPill>
-      </div>
-      <p className="mt-0.5 text-[13px] text-muted">
-        {item.student ?? t('noNickname')} · {item.submittedAt ? format.dateTime(new Date(item.submittedAt), { dateStyle: 'medium', timeStyle: 'short' }) : ''}
-      </p>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <section aria-label={t('prompt')} className="rounded-md bg-raised/60 p-3">
-          <h3 className="mb-2 text-xs font-semibold text-muted uppercase">{t('prompt')}</h3>
-          <BlockView blocks={promptBlocks(item.prompt)} />
-        </section>
-        <section aria-label={t('answer')} className="rounded-md border border-border p-3">
-          <h3 className="mb-2 text-xs font-semibold text-muted uppercase">{t('answer')}</h3>
-          <p className="text-[15px] whitespace-pre-wrap">{item.text ?? ''}</p>
-          <p className="num mt-2 text-xs text-muted">{t('words', { n: (item.text ?? '').trim().split(/\s+/).filter(Boolean).length })}</p>
-        </section>
-      </div>
-      {aiOn && item.attemptId && item.activityId ? (
-        <AiDraftPanel
-          attemptId={item.attemptId}
-          activityId={item.activityId}
-          onUse={
-            scale === 'NONE'
-              ? (value, note) => {
-                  setScore(String(value));
-                  setComment((current) => current || note);
-                  setInvalid(false);
-                }
-              : null
-          }
-        />
-      ) : null}
-      <div className="mt-4 grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
-        <TextField
-          label={t('score', { scale: t(`scale.${scale}`) })}
-          hint={t(`scaleHint.${scale}`)}
-          inputMode="decimal"
-          value={score}
-          maxLength={5}
-          error={invalid ? t('scoreInvalid') : undefined}
-          onChange={(event) => setScore(event.target.value)}
-        />
-        <div>
-          <label htmlFor={`${id}-comment`} className="mb-2 block text-sm font-medium">
-            {t('comment')}
-          </label>
-          <textarea
-            id={`${id}-comment`}
-            rows={3}
-            maxLength={2000}
-            value={comment}
-            onChange={(event) => setComment(event.target.value)}
-            className="block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track"
-          />
-        </div>
-      </div>
-      {save.isError ? <div className="mt-3"><Notice tone="error">{errorText(save.error)}</Notice></div> : null}
-      <div className="mt-3">
-        <Button variant="primary" pending={save.isPending} onClick={submit}>
-          {item.status === 'GRADED' ? t('regrade') : t('grade')}
-        </Button>
-      </div>
-    </li>
   );
 }

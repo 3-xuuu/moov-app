@@ -67,13 +67,15 @@ export function parseResult(value: unknown): ExamResult | null {
 
 /** Điểm thang của một phần (B25): `score` null khi phần không quy ra điểm thang (ví dụ Speaking) hoặc còn chờ chấm (`pending`); `max` chỉ có ở phần giáo viên chấm mà thang khác mặc định (TOEIC Writing: 200). */
 export type ScaleSection = { name: string; raw: number; possible: number; score: number | null; pending: boolean; max: number | null };
-export type ExamScale = { kind: 'IELTS_BAND' | 'TOEIC_SCALED'; sections: ScaleSection[]; overall: number | null; pendingWriting: boolean };
-/** Điểm và nhận xét của giáo viên cho một bài viết. */
-export type WritingGrade = { activityId: string; score: number; comment: string | null };
+/** `TOEIC_RAW` (TOEIC Viết): tổng điểm thô giáo viên chấm, kèm `max` là tổng điểm tối đa (28 với đủ 8 câu). */
+export type ExamScale = { kind: 'IELTS_BAND' | 'TOEIC_SCALED' | 'TOEIC_RAW'; sections: ScaleSection[]; overall: number | null; pendingWriting: boolean; max: number | null };
+export type Criterion = { code: string; max: number; score: number };
+/** Điểm và nhận xét của giáo viên cho một bài viết; `criteria` rỗng với bài chấm bằng một điểm số. */
+export type WritingGrade = { activityId: string; score: number; comment: string | null; criteria: Criterion[] };
 
 /** Khối `scale` của kết quả (`ExamScoring.scale`; schema khai `JsonNode`): sai hình dạng thì null, màn hình chỉ hiện điểm thô. */
 export function parseScale(value: unknown): ExamScale | null {
-  if (!isRecord(value) || (value.kind !== 'IELTS_BAND' && value.kind !== 'TOEIC_SCALED') || !Array.isArray(value.sections)) return null;
+  if (!isRecord(value) || (value.kind !== 'IELTS_BAND' && value.kind !== 'TOEIC_SCALED' && value.kind !== 'TOEIC_RAW') || !Array.isArray(value.sections)) return null;
   const sections: ScaleSection[] = value.sections.filter(isRecord).map((section) => ({
     name: text(section.name) ?? '',
     raw: num(section.raw),
@@ -82,10 +84,15 @@ export function parseScale(value: unknown): ExamScale | null {
     pending: section.pending === true,
     max: typeof section.max === 'number' ? section.max : null,
   }));
-  return { kind: value.kind, sections, overall: typeof value.overall === 'number' ? value.overall : null, pendingWriting: value.pendingWriting === true };
+  return { kind: value.kind, sections, overall: typeof value.overall === 'number' ? value.overall : null, pendingWriting: value.pendingWriting === true, max: typeof value.max === 'number' ? value.max : null };
 }
 
 export function parseWriting(value: unknown): WritingGrade[] {
   if (!Array.isArray(value)) return [];
-  return value.filter(isRecord).map((grade) => ({ activityId: text(grade.activityId) ?? '', score: num(grade.score), comment: text(grade.comment) }));
+  return value.filter(isRecord).map((grade) => ({
+    activityId: text(grade.activityId) ?? '',
+    score: num(grade.score),
+    comment: text(grade.comment),
+    criteria: (Array.isArray(grade.criteria) ? grade.criteria : []).filter(isRecord).map((criterion) => ({ code: text(criterion.code) ?? '', max: num(criterion.max), score: num(criterion.score) })),
+  }));
 }

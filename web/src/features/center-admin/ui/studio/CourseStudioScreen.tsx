@@ -28,6 +28,7 @@ import { InlineForm } from './InlineForm';
 import { CourseVoicePanel } from './CourseVoicePanel';
 import { courseStatus, useCourseEdit, useCourseTree, type CourseTree } from './courseTree';
 import { ModuleCard } from './ModuleCard';
+import { PublishError } from './PublishError';
 import { SortableItem, SortableList } from './SortableList';
 
 const TITLE_MAX = 200;
@@ -196,7 +197,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
 
       <div className="mt-4 flex flex-col gap-4">
         {publishedVersion != null ? <Notice tone="success">{t('published', { version: publishedVersion })}</Notice> : null}
-        {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
+        {error ? <PublishError error={error} courseId={courseId} tree={tree} /> : null}
       </div>
 
       <div className="mt-4 grid items-start gap-6 lg:grid-cols-2">

@@ -16,7 +16,7 @@ public record WritingGuide(@NotBlank @Size(max = 40) String rubric, @NotBlank @S
                            @JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 2000) String visualFacts) {
 
     /** Các dạng đề ai-service chấm được (Cambridge W1, IELTS W2, TOEIC Writing W3). Giá trị: đề có hình, bắt buộc có mô tả tranh. Web có bản sao ở {@code features/activities/writing/aiTasks.ts}. */
-    private static final Map<String, Boolean> TASKS = Map.ofEntries(
+    static final Map<String, Boolean> TASKS = Map.ofEntries(
             Map.entry("CAMBRIDGE_A1_MOVERS/MOVERS_COMPLETE_SENTENCE", true), Map.entry("CAMBRIDGE_A1_MOVERS/MOVERS_ANSWER_QUESTION", true),
             Map.entry("CAMBRIDGE_A1_MOVERS/MOVERS_WRITE_SENTENCE", true), Map.entry("CAMBRIDGE_A2_FLYERS/PICTURE_STORY", true),
             Map.entry("CAMBRIDGE_A2_KEY/EMAIL", false), Map.entry("CAMBRIDGE_A2_KEY/PICTURE_STORY", true),

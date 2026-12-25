@@ -40,6 +40,9 @@ test('đề IELTS: danh sách đề, làm từng phần có đồng hồ riêng,
   await student.getByRole('button', { name: 'Nộp phần này, sang phần kế' }).click();
   await student.getByRole('button', { name: 'Sang phần kế', exact: true }).click();
   await expect(student.getByText('Describe your city.')).toBeVisible();
+  // Phần chỉ có bài viết là phòng viết: điện thoại chuyển sang tab "Bài viết".
+  const writeTab = student.getByRole('tab', { name: 'Bài viết' });
+  if (await writeTab.isVisible()) await writeTab.click();
   await student.getByRole('textbox').first().fill('My city is lovely and big.');
   await expect(student.getByText('đã lưu').first()).toBeVisible();
 
@@ -53,14 +56,20 @@ test('đề IELTS: danh sách đề, làm từng phần có đồng hồ riêng,
   const teacher = page;
   await teacher.goto(`http://${center.slug}.app.localhost:3000/admin/exam-writings`);
   await expect(teacher.getByRole('heading', { level: 1, name: 'Chấm bài viết' })).toBeVisible();
-  const writing = teacher.getByRole('listitem').filter({ hasText: 'My city is lovely and big.' });
-  await expect(writing).toContainText('Describe your city.');
-  await writing.getByLabel(/Điểm \(band IELTS\)/).fill('6.5');
-  await writing.getByLabel('Nhận xét cho học sinh (tuỳ chọn)').fill('Good ideas, fix the grammar.');
-  await writing.getByRole('button', { name: 'Lưu điểm' }).click();
+  const writing = teacher.getByRole('listitem').filter({ hasText: 'IELTS mock' });
+  await expect(writing).toContainText('Writing');
+  await writing.getByRole('button', { name: /^Chấm bài của/ }).click();
+  // Đề soạn tay không chọn dạng đề nên không có bộ tiêu chí: một ô điểm theo thang của đề.
+  await expect(teacher.getByRole('region', { name: 'Đề bài' })).toContainText('Describe your city.');
+  await expect(teacher.getByRole('region', { name: 'Bài làm' })).toContainText('My city is lovely and big.');
+  await teacher.getByLabel(/Điểm \(band IELTS\)/).fill('6.5');
+  await teacher.getByLabel('Nhận xét cho học sinh (tuỳ chọn)').fill('Good ideas, fix the grammar.');
+  await teacher.getByRole('button', { name: 'Lưu điểm' }).click();
+  await expect(teacher.getByText('Đã lưu Bài 1: 6,5.')).toBeVisible();
+  await teacher.getByRole('button', { name: 'Danh sách' }).click();
   await expect(teacher.getByText('Không có bài viết nào chờ chấm.')).toBeVisible();
   await teacher.getByRole('tab', { name: 'Đã chấm' }).click();
-  await expect(teacher.getByRole('listitem').filter({ hasText: 'My city is lovely and big.' })).toContainText('Đã chấm');
+  await expect(teacher.getByRole('listitem').filter({ hasText: 'IELTS mock' }).getByRole('button', { name: /^Xem lại bài của/ })).toBeVisible();
 
   // Học sinh mở lại kết quả: band tổng = (7.0 + 6.0 + 6.5) / 3 = 6.5 và nhận xét.
   await student.goto(`${home}/exams`);

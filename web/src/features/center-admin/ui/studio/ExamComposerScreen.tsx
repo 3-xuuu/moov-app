@@ -19,6 +19,9 @@ import { PublishCourseButton } from './CourseCountries';
 import { ExamConfigPanel, examConfigKey } from './ExamConfigPanel';
 import { ExamRulesPanel } from './ExamRulesPanel';
 import { LessonActions } from './LessonActions';
+import { PracticeSetSetting } from './PracticeSetSetting';
+import { PublishError } from './PublishError';
+import { PracticeGapsBanner } from './practiceGaps';
 import { InlineForm } from './InlineForm';
 import { useIsCertExam } from './useExamRole';
 import { SortableItem, SortableList } from './SortableList';
@@ -195,10 +198,12 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
         </div>
         <PublishCourseButton courseId={courseId} published={tree.publishedAt != null} label={t('publish')} pending={publishing} disabled={busy || status === 'published'} onPublish={startPublish} />
       </div>
+      <PracticeSetSetting courseId={courseId} lessonId={lessonId} />
 
       <div className="mt-4 flex flex-col gap-4">
         {publishedVersion != null ? <Notice tone="success">{tStudio('published', { version: publishedVersion })}</Notice> : null}
-        {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
+        {error ? <PublishError error={error} courseId={courseId} tree={tree} /> : null}
+        <PracticeGapsBanner courseId={courseId} lessonId={lessonId} />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <TimeCard key={lesson.timeLimitMinutes ?? 0} minutes={lesson.timeLimitMinutes ?? null} pending={editing} disabled={busy} onSave={saveMinutes} />

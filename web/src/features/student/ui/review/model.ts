@@ -20,10 +20,10 @@ export type ReviewStatus = 'right' | 'partial' | 'wrong' | 'seen' | 'todo';
  * Loại bài KHÔNG chấm điểm (đối chiếu `ActivityType.scored()` của api: CONTENT, FLASHCARD, WRITING). Api vẫn trả `fraction` = 1 cho bài đã nộp của các loại này ("nộp nghĩa là đã xem xong"),
  * nên trạng thái "Đã xem" và việc ẩn dấu % quyết theo loại bài, KHÔNG theo `fraction`.
  */
-export const UNGRADED = new Set(['CONTENT', 'FLASHCARD', 'WRITING']);
+export const UNGRADED = new Set(['CONTENT', 'FLASHCARD', 'WRITING', 'TALK']);
 
 /** Loại bài không có câu trả lời để xem lại (đọc và thẻ từ); bài viết không chấm nhưng có bài làm để xem. */
-export const NO_ANSWER = new Set(['CONTENT', 'FLASHCARD']);
+export const NO_ANSWER = new Set(['CONTENT', 'FLASHCARD', 'TALK']);
 
 /**
  * Câu trả lời đã lưu còn khớp với các mục đang hiện không. MATCH và ORDER lưu id mục là token HMAC theo phiên bản xuất bản: giáo viên xuất bản lại thì id lưu không còn khớp id đang hiện, và

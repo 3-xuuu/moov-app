@@ -51,8 +51,18 @@ public class PublishedCourses {
     public record ActivityOutline(UUID id, String type, String title, int points) {
     }
 
-    /** @param timeLimitMinutes giờ làm bài của đề thi (kind EXAM); null với bài học thường */
-    public record LessonOutline(UUID id, String title, String kind, Integer timeLimitMinutes, List<ActivityOutline> activities, ExamConfig examConfig, boolean capstone) {
+    /**
+     * @param timeLimitMinutes giờ làm bài của đề thi (kind EXAM); null với bài học thường
+     * @param practiceSet hệ thi của bài (snapshot schema 18); bài chưa đặt thì suy từ rubric của bài viết, không suy được thì null
+     * @param sections số phần của đề; bài không chia phần là 1
+     * @param writingTasks {@code taskType} của các bài viết có cài AI, theo thứ tự soạn. Chỉ tên dạng đề: phần còn lại của {@code aiGuide} không ra ngoài
+     */
+    public record LessonOutline(UUID id, String title, String kind, Integer timeLimitMinutes, List<ActivityOutline> activities, ExamConfig examConfig, boolean capstone,
+                                PracticeSet practiceSet, int sections, List<String> writingTasks) {
+
+        public LessonOutline(UUID id, String title, String kind, Integer timeLimitMinutes, List<ActivityOutline> activities, ExamConfig examConfig, boolean capstone) {
+            this(id, title, kind, timeLimitMinutes, activities, examConfig, capstone, null, 1, List.of());
+        }
     }
 
     public record ModuleOutline(UUID id, String title, List<LessonOutline> lessons) {
@@ -709,7 +719,7 @@ public class PublishedCourses {
 
     /**
      * Cấu hình đề thi (B25), chụp trong bản xuất bản. {@code sections} là các phần theo thứ tự làm bài kèm giờ (rỗng: đề một đồng hồ chung); {@code scoreScale} là
-     * {@code IELTS_BAND}, {@code TOEIC_SCALED} hoặc {@code NONE}; {@code scoreTable} theo tên phần (tăng dần theo {@code min}, dòng đầu {@code min = 0}).
+     * {@code IELTS_BAND}, {@code TOEIC_SCALED}, {@code TOEIC_RAW} hoặc {@code NONE}; {@code scoreTable} theo tên phần (tăng dần theo {@code min}, dòng đầu {@code min = 0}).
      */
     public record ExamConfig(List<SectionTime> sections, String scoreScale, Map<String, List<ScoreRow>> scoreTable, String role, ExamRules rules, ExamDraw draw) {
 
@@ -927,6 +937,26 @@ public class PublishedCourses {
         return activity != null && activity.content() instanceof ActivityContent.Writing writing ? Optional.ofNullable(writing.aiGuide()) : Optional.empty();
     }
 
+    /** Bộ chấm của một bài viết trong một bản xuất bản (chỉ bài có cài đặt AI chấm). */
+    public record VersionWriting(UUID versionId, UUID activityId, String rubric, String taskType) {
+    }
+
+    /**
+     * Bộ chấm của mọi bài viết trong các bản {@code versionIds}, MỘT câu SELECT đọc thẳng snapshot: danh sách chờ chấm lọc và đếm theo hệ thi trên nhiều bản cùng lúc, đọc từng bản qua cache thì số
+     * câu tăng theo số bản.
+     */
+    public List<VersionWriting> writingRubrics(java.util.Collection<UUID> versionIds) {
+        if (versionIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql("""
+                        SELECT v.id AS version_id, a ->> 'id' AS activity_id, a #>> '{content,aiGuide,rubric}' AS rubric, a #>> '{content,aiGuide,taskType}' AS task_type
+                          FROM course_versions v, jsonb_array_elements(v.snapshot -> 'modules') m, jsonb_array_elements(m -> 'lessons') l, jsonb_array_elements(l -> 'activities') a
+                         WHERE v.id IN (:versions) AND a ->> 'type' = 'WRITING' AND a #>> '{content,aiGuide,rubric}' IS NOT NULL""")
+                .param("versions", versionIds)
+                .query((rs, i) -> new VersionWriting(rs.getObject("version_id", UUID.class), UUID.fromString(rs.getString("activity_id")), rs.getString("rubric"), rs.getString("task_type"))).list();
+    }
+
     /** Id mọi bài tập của đề theo thứ tự đề, trong bản {@code versionId}: nguồn để bốc câu cho một lần thi (K5b). */
     public List<UUID> examActivityIds(UUID versionId, UUID courseId, UUID lessonId) {
         return examLesson(snapshot(versionId, courseId, null), lessonId).map(l -> l.activities().stream().map(ActivityOutline::id).toList()).orElse(List.of());
@@ -1036,6 +1066,10 @@ public class PublishedCourses {
                 UUID lessonId = UUID.fromString(lesson.path("id").asText());
                 String lessonKind = lesson.path("kind").asText();
                 List<ActivityOutline> outlines = new ArrayList<>();
+                Set<String> sections = new HashSet<>();
+                List<String> rubrics = new ArrayList<>();
+                List<String> talkRubrics = new ArrayList<>();
+                List<String> writingTasks = new ArrayList<>();
                 // Bản schema 1 (trước khi có bài tập) không có "activities": coi là rỗng.
                 for (JsonNode node : lesson.path("activities")) {
                     ActivityType type = ActivityType.valueOf(node.path("type").asText());
@@ -1050,6 +1084,16 @@ public class PublishedCourses {
                             node.path("section").isTextual() ? node.path("section").asText() : null, codec.read(type, useText ? translated.path("content") : node.path("content")),
                             node.path("hintEnabled").asBoolean(false), lang != null && !useText));
                     outlines.add(new ActivityOutline(id, type.name(), title, points));
+                    sections.add(node.path("section").asText(""));
+                    // Đọc từ nội dung GỐC: bản dịch không bắt buộc mang theo aiGuide.
+                    JsonNode guide = node.path("content").path("aiGuide");
+                    if (type == ActivityType.WRITING && guide.isObject()) {
+                        rubrics.add(guide.path("rubric").asText());
+                        writingTasks.add(guide.path("taskType").asText());
+                    }
+                    if (type == ActivityType.TALK) {
+                        talkRubrics.add(node.path("content").path("rubric").asText());
+                    }
                 }
                 // Bản xuất bản trước V14 (schema 1 và 2) chưa có giờ làm bài: bài EXAM của nó lấy giờ mặc định thay vì bị khoá.
                 // Integer tường minh: một ba ngôi trộn int với Integer null sẽ unbox và ném NullPointerException.
@@ -1060,7 +1104,7 @@ public class PublishedCourses {
                     timeLimit = settings.getInt("exam.default_minutes");
                 }
                 lessons.add(new LessonOutline(lessonId, textOr(texts(lesson, lang), "title", lesson.path("title").asText()), lessonKind, timeLimit, List.copyOf(outlines), "EXAM".equals(lessonKind) ? examConfig(lesson) : null,
-                        lesson.path("capstone").asBoolean(false)));
+                        lesson.path("capstone").asBoolean(false), practiceSet(lesson.path("practiceSet"), rubrics, talkRubrics), Math.max(1, sections.size()), List.copyOf(writingTasks)));
             }
             modules.add(new ModuleOutline(UUID.fromString(module.path("id").asText()), textOr(texts(module, lang), "title", module.path("title").asText()), List.copyOf(lessons)));
         }
@@ -1100,6 +1144,41 @@ public class PublishedCourses {
 
     private static String textOr(JsonNode texts, String field, String fallback) {
         return texts.path(field).isTextual() && !texts.path(field).asText().isBlank() ? texts.path(field).asText() : fallback;
+    }
+
+    private static PracticeSet practiceSet(JsonNode set, List<String> rubrics, List<String> talkRubrics) {
+        return set.isObject() ? new PracticeSet(set.path("skill").asText(null), set.path("system").asText(null), set.path("variant").asText(null)) : PracticeSet.fromRubrics(rubrics, talkRubrics);
+    }
+
+    /** Một đề trong một bản xuất bản. */
+    public record ExamRef(UUID versionId, UUID lessonId) {
+    }
+
+    /**
+     * Cấu hình của nhiều đề, ở nhiều bản, trong MỘT câu (danh sách đề luyện cần thang điểm của mọi lần thi cũ). Chỉ đọc nút bài học trong snapshot: không parse cả bản cũ và không đẩy
+     * bài đang học ra khỏi cache. Người gọi lấy {@code versionId} từ lần thi của chính học sinh, không từ client.
+     */
+    public Map<ExamRef, ExamConfig> examConfigs(Collection<ExamRef> refs) {
+        Map<ExamRef, ExamConfig> out = new HashMap<>();
+        if (refs.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("""
+                        SELECT v.id, (l.lesson - 'activities' - 'texts')::text AS lesson
+                          FROM course_versions v CROSS JOIN LATERAL jsonb_path_query(v.snapshot, '$.modules[*].lessons[*]') AS l(lesson)
+                         WHERE v.id IN (:versions) AND l.lesson ->> 'id' IN (:lessons)""")
+                .param("versions", refs.stream().map(ExamRef::versionId).distinct().toList())
+                .param("lessons", refs.stream().map(r -> r.lessonId().toString()).distinct().toList())
+                .query((rs, i) -> {
+                    try {
+                        JsonNode lesson = json.readTree(rs.getString("lesson"));
+                        out.put(new ExamRef(rs.getObject("id", UUID.class), UUID.fromString(lesson.path("id").asText())), examConfig(lesson));
+                    } catch (JsonProcessingException e) {
+                        throw new IllegalStateException("Cấu hình đề trong snapshot không phải JSON", e);
+                    }
+                    return null;
+                }).list();
+        return out;
     }
 
     /** Cấu hình đề thi từ snapshot (schema 8). Bản cũ không có các trường này: đề một đồng hồ chung, không thang điểm. */

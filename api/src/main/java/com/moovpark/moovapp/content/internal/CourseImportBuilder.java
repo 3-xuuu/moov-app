@@ -44,9 +44,11 @@ class CourseImportBuilder {
     private final ExamConfigService examConfigs;
     private final CapstoneFlagService capstones;
     private final CoursePublishService publish;
+    private final PracticeSetService practiceSets;
 
     CourseImportBuilder(JdbcClient jdbc, CourseService courses, CourseTreeService tree, ActivityService activities, ExamConfigService examConfigs, CapstoneFlagService capstones,
-                        CoursePublishService publish) {
+                        CoursePublishService publish, PracticeSetService practiceSets) {
+        this.practiceSets = practiceSets;
         this.jdbc = jdbc;
         this.courses = courses;
         this.tree = tree;
@@ -159,6 +161,9 @@ class CourseImportBuilder {
         }
         if (l.teacherNote() != null) {
             jdbc.sql("UPDATE lessons SET teacher_note = :note WHERE id = :id").param("note", l.teacherNote()).param("id", lessonId).update();
+        }
+        if (l.practiceSet() != null) {
+            practiceSets.write(lessonId, l.practiceSet());
         }
         // Vai trò TRƯỚC bài tập: bài dự án chỉ vào được đề đã là CERT (ActivityService.checkExamRules).
         if (exam && l.examRole() != null) {

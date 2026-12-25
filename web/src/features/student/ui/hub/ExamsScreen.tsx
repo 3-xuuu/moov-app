@@ -132,7 +132,7 @@ function ExamCard({ exam }: { exam: ExamItem }) {
             ? t('inProgress')
             : [
                 last.submittedAt ? t('lastAt', { date: format.dateTime(new Date(last.submittedAt), { dateStyle: 'medium' }) }) : null,
-                overall !== undefined && overall !== null ? t(exam.scoreScale === 'IELTS_BAND' ? 'band' : 'scaled', { score: overall }) : last.pendingWriting ? t('pendingWriting') : t('points', { earned: last.pointsEarned ?? 0, total: last.pointsPossible ?? 0 }),
+                overall !== undefined && overall !== null ? (last.overallMax != null ? t('raw', { score: overall, max: last.overallMax }) : t(exam.scoreScale === 'IELTS_BAND' ? 'band' : 'scaled', { score: overall })) : last.pendingWriting ? t('pendingWriting') : t('points', { earned: last.pointsEarned ?? 0, total: last.pointsPossible ?? 0 }),
               ]
                 .filter(Boolean)
                 .join(' · ')}

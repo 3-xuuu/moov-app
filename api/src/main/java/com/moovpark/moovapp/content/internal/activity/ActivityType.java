@@ -17,6 +17,8 @@ public enum ActivityType {
     DIALOGUE(ActivityContent.Dialogue.class, true),
     /** Bài viết: không chấm điểm. Trong đề thi giáo viên chấm; trong bài học là luyện tập, em tự bấm cho AI chấm tham khảo. */
     WRITING(ActivityContent.Writing.class, false),
+    /** Nói tự do (Nhóm 15): không chấm điểm. Bản ghi chỉ ở máy em, server chỉ nhận "đã nói bao lâu"; chỉ có ở bài học thường. */
+    TALK(ActivityContent.Talk.class, false),
     /** Luyện nói (B18): danh sách câu em đọc, mỗi câu chấm qua AI; nộp bài đọc điểm đã lưu ở {@code speaking_scores}. */
     SPEAKING(ActivityContent.Speaking.class, true),
     /** Lập trình Robot trên lưới bằng khối lệnh (B24): server chạy chương trình của em bằng {@link GridRunner}, không tin kết quả của client. */

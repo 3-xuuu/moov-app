@@ -317,7 +317,11 @@ class ExamIeltsIT {
             staff(post(base("/lessons/" + lesson + "/activities")), Map.of("type", "WRITING", "title", "Sai", "content",
                     json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"x\"}],\"aiGuide\":" + bad + "}"))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_INVALID"));
         }
-        configure();
+        // Bài Cambridge chỉ xuất bản được ở đề không thang (luật V171), vẫn chia phần có giờ như đề IELTS ở trên.
+        mvc.perform(put(base("/lessons/" + lesson + "/exam-config")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"sections\":[{\"name\":\"Listening\",\"minutes\":10},{\"name\":\"Reading\",\"minutes\":10},{\"name\":\"Writing\",\"minutes\":10}],\"scoreScale\":\"NONE\"}"))
+                .andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
         String started = start().andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         UUID attempt = UUID.fromString(json.readTree(started).get("attemptId").asText());
         String reading = mvc.perform(next(attempt)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

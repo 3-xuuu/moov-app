@@ -220,6 +220,27 @@ public sealed interface ActivityContent {
     }
 
     /**
+     * Nói tự do (Nhóm 15): em đọc đề hay xem tranh, chuẩn bị rồi nói. Bản ghi chỉ nằm trên máy em: server không nhận âm thanh, không chấm, không điểm. Dữ liệu đủ cho hợp đồng chấm nói mục 4.3
+     * của ai-service để sau này gắn máy chấm vào đúng loại bài này.
+     *
+     * @param rubric, taskType cặp hợp lệ ở {@link com.moovpark.moovapp.content.TalkTasks}
+     * @param cues ý gợi trên thẻ đề (chỉ IELTS_PART_2); @param info thông tin cho sẵn (TOEIC câu 8 đến 10)
+     * @param visualFacts mô tả tranh: CHỈ giáo viên và server thấy ({@code ActivityDelivery} không gửi)
+     */
+    record Talk(@NotBlank @Size(max = 40) String rubric, @NotBlank @Size(max = 40) String taskType,
+                @NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
+                @JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 6) List<@NotNull @Size(max = 200) String> cues,
+                @JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 10) List<@NotNull @Valid Block> info,
+                @NotNull @Min(0) @Max(180) Integer prepSeconds,
+                @NotNull @Min(5) @Max(180) Integer talkSeconds,
+                @JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 2000) String visualFacts) implements ActivityContent {
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return Stream.concat(refsOf(prompt), refsOf(info)).toList();
+        }
+    }
+
+    /**
      * Luyện nói (B18): danh sách câu em đọc thành tiếng, mỗi câu chấm qua AI (điểm lưu ở {@code speaking_scores}, nộp bài đọc điểm đã lưu, không tin client).
      * Câu là CÔNG KHAI cho học sinh (em phải đọc nó), nên không có đáp án nào để giấu. {@code audioMediaId} là giọng mẫu tuỳ chọn của giáo viên.
      */

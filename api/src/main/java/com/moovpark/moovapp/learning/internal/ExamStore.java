@@ -166,16 +166,18 @@ class ExamStore {
     @Transactional(readOnly = true)
     Map<UUID, Grade> grades(UUID attemptId) {
         Map<UUID, Grade> grades = new LinkedHashMap<>();
-        jdbc.sql("SELECT activity_id, score, comment, graded_at FROM exam_writing_grades WHERE attempt_id = :id ORDER BY graded_at")
+        jdbc.sql("SELECT activity_id, score, comment, graded_at, criteria::text AS criteria FROM exam_writing_grades WHERE attempt_id = :id ORDER BY graded_at")
                 .param("id", attemptId)
                 .query((rs, i) -> {
-                    grades.put(rs.getObject("activity_id", UUID.class), new Grade(rs.getBigDecimal("score").doubleValue(), rs.getString("comment"), rs.getObject("graded_at", OffsetDateTime.class).toInstant()));
+                    grades.put(rs.getObject("activity_id", UUID.class), new Grade(rs.getBigDecimal("score").doubleValue(), rs.getString("comment"), rs.getObject("graded_at", OffsetDateTime.class).toInstant(),
+                            rs.getString("criteria") == null ? null : read(rs.getString("criteria"))));
                     return null;
                 }).list();
         return grades;
     }
 
-    record Grade(double score, String comment, Instant gradedAt) {
+    /** @param criteria điểm từng tiêu chí; null nếu chấm bằng một điểm số */
+    record Grade(double score, String comment, Instant gradedAt, JsonNode criteria) {
     }
 
     /**

@@ -19,9 +19,9 @@ export function ChestOpenCard({ moduleId, energy }: { moduleId: string; energy: 
 
   return (
     <div className="mt-5 rounded-2xl border-2 border-site-reward bg-site-reward-soft p-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <img src="/site/chest.webp" alt="" width={64} height={64} className="size-16 shrink-0" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-32 flex-1">
           <p className="font-display text-lg font-bold text-site-ink">{t('chapterDone')}</p>
           <p className="num flex items-center gap-1 font-display text-[15px] font-bold text-site-orange-ink">
             <img src="/site/icon-energy.webp" alt="" width={20} height={20} className="size-5" />+{energy} {t('energy')}

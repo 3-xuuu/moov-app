@@ -25,7 +25,7 @@ class ExamConfigService {
     static final int MAX_SECTIONS = 10;
     static final int MAX_ROWS = 200;
     static final int MAX_MINUTES = 300;
-    static final List<String> SCALES = List.of("NONE", "IELTS_BAND", "TOEIC_SCALED");
+    static final List<String> SCALES = List.of("NONE", "IELTS_BAND", "TOEIC_SCALED", "TOEIC_RAW");
 
     record Row(int min, double score) {
     }
@@ -172,6 +172,9 @@ class ExamConfigService {
         Map<String, List<Row>> rawTable = config.scoreTable() == null ? Map.of() : config.scoreTable();
         if ("NONE".equals(scale) && !rawTable.isEmpty()) {
             throw invalid("không có thang điểm thì không có bảng quy đổi");
+        }
+        if ("TOEIC_RAW".equals(scale) && !rawTable.isEmpty()) {
+            throw invalid("thang TOEIC Viết điểm thô không quy đổi nên không có bảng quy đổi");
         }
         if (rawTable.size() > MAX_SECTIONS) {
             throw invalid("bảng quy đổi tối đa " + MAX_SECTIONS + " phần");

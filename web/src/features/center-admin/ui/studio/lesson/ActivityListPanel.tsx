@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { isActivityType } from '@/features/activities/editor/model';
 import type { ActivityNode } from '../courseTree';
+import { GapPills } from '../practiceGaps';
 import { SortableItem, SortableList } from '../SortableList';
 import { BlockIcon } from './blockIcons';
 
@@ -11,12 +12,16 @@ import { BlockIcon } from './blockIcons';
  * Bấm một dòng để sửa bài đó ở cột phải và xem trước ở giữa.
  */
 export function ActivityListPanel({
+  courseId,
+  lessonId,
   activities,
   selectedId,
   disabled,
   onSelect,
   onReorder,
 }: {
+  courseId: string;
+  lessonId: string;
   activities: ActivityNode[];
   selectedId: string | null;
   disabled: boolean;
@@ -51,6 +56,9 @@ export function ActivityListPanel({
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-semibold">{tType(activity.type ?? 'CONTENT')}</span>
                         <span className="block truncate text-xs text-muted">{activity.section ? `${activity.section} · ${activity.title}` : activity.title}</span>
+                        <span className="mt-1 flex empty:hidden">
+                          <GapPills courseId={courseId} lessonId={lessonId} activityId={id} type={activity.type} />
+                        </span>
                       </span>
                     </button>
                   </div>

@@ -32,7 +32,9 @@ import { NumericPlayer } from './numeric/Player';
 import { OrderPlayer } from './order/Player';
 import { PassagePlayer } from './passage/Player';
 import { SpeakingPlayer } from './speaking/Player';
+import { TalkPlayer } from './talk/Player';
 import { WritingPlayer } from './writing/Player';
+import { WritingSubmit } from './writing/WritingSubmit';
 import { WritingGradePanel } from '@/features/student/ui/ai/WritingGradePanel';
 import { defaultAnswer } from './player';
 import { isStory } from './story/scenes';
@@ -154,7 +156,7 @@ function Attempt({
   const attemptId = useRef<string | null>(null);
   // Sân khấu Khối và Sân khấu Bé: player đăng ký hàm "lưu nốt" ở đây; nộp bài lưu dự án rồi mới nộp (server chấm trên file đã lưu, không nhận gì từ trình duyệt).
   const flushStage = useRef<(() => Promise<void>) | null>(null);
-  const graded = activity.type !== 'CONTENT' && activity.type !== 'FLASHCARD' && activity.type !== 'WRITING';
+  const graded = activity.type !== 'CONTENT' && activity.type !== 'FLASHCARD' && activity.type !== 'WRITING' && activity.type !== 'TALK';
   // Bài dẫn chuyện (CONTENT có SAY, STEP): nút ở màn cuối của truyện là nút "xong" (không chấm), nên không có thanh Xong ghim đáy cho tới khi nộp.
   const story = activity.type === 'CONTENT' && isStory(activity.blocks);
   const online = useOnline();
@@ -263,11 +265,12 @@ function Attempt({
       {activity.type === 'DIALOGUE' ? <DialoguePlayer {...props} activity={activity} /> : null}
       {activity.type === 'WRITING' ? (
         <>
-          <WritingPlayer {...props} activity={activity} />
+          <WritingPlayer {...props} activity={activity} room />
           <WritingGradePanel courseId={courseId} activityId={activityId} text={answer && 'text' in answer ? answer.text : ''} />
         </>
       ) : null}
       {activity.type === 'SPEAKING' ? <SpeakingPlayer {...props} activity={activity} speaking={{ courseId, activityId }} /> : null}
+      {activity.type === 'TALK' ? <TalkPlayer {...props} activity={activity} activityId={activityId} submitting={submit.isPending} submitted={!!result || queued} isLast={isLast} onFinish={(body) => submit.mutate(body, { onSuccess: onNext })} onSkip={onNext} /> : null}
       {activity.type === 'CODE_GRID' ? <CodeGridPlayer {...props} activity={activity} /> : null}
       {activity.type === 'PASSAGE' ? <PassagePlayer {...props} activity={activity} /> : null}
       {activity.type === 'APP_BUILDER' ? <AppBuilderPlayer {...props} activity={activity} context={{ courseId, activityId }} fill={fullHeight} /> : null}
@@ -332,7 +335,11 @@ function Attempt({
             {isLast ? t('finish') : t('next')}
           </button>
         </ActionBar>
-      ) : story ? null : (
+      ) : story || activity.type === 'TALK' ? null : activity.type === 'WRITING' ? (
+        <ActionBar>
+          <WritingSubmit text={current && 'text' in current ? current.text : ''} minWords={activity.minWords} label={online ? t('done') : t('submitOffline')} disabled={current === null || submit.isPending} onSubmit={() => (current ? submit.mutate(current) : undefined)} />
+        </ActionBar>
+      ) : (
         <ActionBar>
           {/* Mất mạng (U17): vẫn nộp được. Lần nộp được giữ trên máy và gửi lại với cùng `clientAttemptId` khi có mạng; nút không chặn nữa. */}
           <button

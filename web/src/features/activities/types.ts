@@ -35,8 +35,10 @@ export type Activity =
   | { type: 'ORDER'; prompt?: Block[]; items: { id: string; text: string }[] }
   | { type: 'NUMERIC'; prompt: Block[]; unit: string | null }
   | { type: 'DIALOGUE'; partnerName: string; turns: DialogueTurn[] }
-  | { type: 'WRITING'; prompt: Block[]; maxWords: number | null }
+  | { type: 'WRITING'; prompt: Block[]; maxWords: number | null; minWords: number | null }
   | { type: 'SPEAKING'; prompt: Block[]; sentences: { id: string; text: string; audioUrl: string | null }[] }
+  // Nói tự do (Nhóm 15): không chấm. `cues` là thẻ ý gợi (IELTS phần 2), `info` là khối thông tin cho sẵn (TOEIC câu 8–10); giây chuẩn bị 0 là không có bước chuẩn bị.
+  | { type: 'TALK'; rubric: string; taskType: string; prompt: Block[]; cues: string[]; info: Block[]; prepSeconds: number; talkSeconds: number }
   | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number; guide?: Guide }
   | { type: 'PASSAGE'; blocks: Block[]; questions: PassageQuestion[] }
   | { type: 'APP_BUILDER'; prompt: Block[]; template: Project; rubric: AppRubric; assets: AppAsset[]; guide?: Guide }
@@ -88,6 +90,7 @@ export type Answer =
   | { value: number }
   | { choices: Record<string, string> }
   | { text: string }
+  | { done: true; seconds: number }
   | { program: ProgramNode[] }
   | { answers: Record<string, PassagePick> }
   | { code: string; outputs: (string | null)[] }
@@ -307,7 +310,7 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
     }
     case 'WRITING': {
       const prompt = list(content.prompt, parseBlock);
-      return prompt ? { type, prompt, maxWords: typeof content.maxWords === 'number' ? content.maxWords : null } : null;
+      return prompt ? { type, prompt, maxWords: typeof content.maxWords === 'number' ? content.maxWords : null, minWords: typeof content.minWords === 'number' ? content.minWords : null } : null;
     }
     case 'SPEAKING': {
       const prompt = content.prompt === undefined ? [] : list(content.prompt, parseBlock);
@@ -316,6 +319,16 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
         return base && isRecord(entry) ? { id: base.id, text: base.text, audioUrl: str(entry.audioUrl) } : null;
       });
       return prompt && sentences ? { type, prompt, sentences } : null;
+    }
+    case 'TALK': {
+      const rubric = str(content.rubric);
+      const taskType = str(content.taskType);
+      const prompt = list(content.prompt, parseBlock);
+      const cues = content.cues === undefined ? [] : list(content.cues, str);
+      const info = content.info === undefined ? [] : list(content.info, parseBlock);
+      return rubric !== null && taskType !== null && prompt && cues && info && typeof content.prepSeconds === 'number' && typeof content.talkSeconds === 'number'
+        ? { type, rubric, taskType, prompt, cues, info, prepSeconds: content.prepSeconds, talkSeconds: content.talkSeconds }
+        : null;
     }
     case 'CODE_GRID': {
       const prompt = list(content.prompt, parseBlock);

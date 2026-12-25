@@ -284,6 +284,18 @@ class CourseImportIT {
         }
     }
 
+    @Test
+    void theOptionalPracticeSetOfALessonIsImportedAndABadOneIsReportedByPath() throws Exception {
+        ObjectNode draft = (ObjectNode) JSON.readTree(ImportValidatorIT.VALID);
+        ObjectNode lesson = (ObjectNode) draft.at("/modules/0/lessons/0");
+        lesson.putObject("practiceSet").put("skill", "WRITING").put("system", "IELTS");
+        call("/api/admin/course-imports?dryRun=true", teacherA, "a", draft.toString()).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("DRAFT_INVALID"))
+                .andExpect(jsonPath("$.details.errors[0].code").value("PRACTICE_SET_INVALID")).andExpect(jsonPath("$.details.errors[0].path").value("modules[0].lessons[0].practiceSet"));
+        lesson.putObject("practiceSet").put("skill", "WRITING").put("system", "KET");
+        call("/api/admin/course-imports", teacherA, "a", draft.toString()).andExpect(status().isCreated());
+        assertThat(jdbc.queryForList("SELECT practice_set ->> 'system' FROM lessons WHERE center_id = ? AND practice_set IS NOT NULL", String.class, centerA)).containsExactly("KET");
+    }
+
     // ── Dựng dữ liệu ─────────────────────────────────────────────────────────
 
     private org.springframework.test.web.servlet.ResultActions call(String url, Cookie by, String suffix, String body) throws Exception {
