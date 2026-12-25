@@ -220,10 +220,16 @@ class ArenaAdminIT {
 
         send(post(BASE + "/topics/" + topic + "/questions/import"), csv("")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CSV_EMPTY"));
         StringBuilder many = new StringBuilder();
-        for (int i = 0; i <= ArenaAdminService.MAX_IMPORT_ROWS; i++) {
+        for (int i = 0; i <= 20; i++) {
             many.append("Question ").append(i).append(",a,b,c,d,A\n");
         }
-        send(post(BASE + "/topics/" + topic + "/questions/import"), csv(many.toString())).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CSV_TOO_MANY_ROWS"));
+        // Trần là setting: hạ xuống là lần nhập kế tiếp theo số mới.
+        try {
+            jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'arena.import_max_rows'");
+            send(post(BASE + "/topics/" + topic + "/questions/import"), csv(many.toString())).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("CSV_TOO_MANY_ROWS"));
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '500' WHERE key = 'arena.import_max_rows'");
+        }
         send(post(BASE + "/topics/" + UUID.randomUUID() + "/questions/import"), csv(good)).andExpect(status().isNotFound());
         assertThat(count("audit_log WHERE action = 'arena.question_import'")).isEqualTo(2);
     }

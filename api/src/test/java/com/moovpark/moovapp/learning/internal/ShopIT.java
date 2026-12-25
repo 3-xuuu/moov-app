@@ -135,6 +135,20 @@ class ShopIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM energy_ledger WHERE student_id = ?", Long.class, anna.studentId())).isEqualTo(1);
     }
 
+    /** Moov admin tăng giá khi màn cửa hàng của em còn mở: không trừ nhiều hơn giá em đang thấy. Giảm giá thì bán theo giá mới. */
+    @Test
+    void aPriceRaisedWhileTheShopIsOpenIsNotChargedSilently() throws Exception {
+        jdbc.update("UPDATE shop_items SET price_energy = 700 WHERE key = 'outfit-knight'");
+        try {
+            buyAt(anna, "outfit-knight", 600).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ITEM_PRICE_CHANGED"));
+            assertThat(balance(anna, centerA)).isEqualTo(1000);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM student_items WHERE student_id = ?", Long.class, anna.studentId())).isZero();
+            buyAt(anna, "outfit-knight", 800).andExpect(status().isOk()).andExpect(jsonPath("$.price").value(700)).andExpect(jsonPath("$.energyBalance").value(300));
+        } finally {
+            jdbc.update("UPDATE shop_items SET price_energy = 600 WHERE key = 'outfit-knight'");
+        }
+    }
+
     @Test
     void notEnoughEnergyRefusesAndLeavesNothingBehind() throws Exception {
         jdbc.update("UPDATE student_stats SET energy_balance = 100 WHERE student_id = ?", anna.studentId());
@@ -451,6 +465,10 @@ class ShopIT {
 
     private int balance(StudentFixtures.Browser student, UUID center) {
         return jdbc.queryForObject("SELECT energy_balance FROM student_stats WHERE student_id = ? AND center_id = ?", Integer.class, student.studentId(), center);
+    }
+
+    private ResultActions buyAt(StudentFixtures.Browser by, String key, int seenPrice) throws Exception {
+        return mvc.perform(post("/api/student/shop/items/" + key + "/buy").param("price", String.valueOf(seenPrice)).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(by.cookies()));
     }
 
     private List<String> equipped(StudentFixtures.Browser student) {

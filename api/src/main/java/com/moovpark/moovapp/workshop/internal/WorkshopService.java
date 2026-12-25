@@ -30,9 +30,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 class WorkshopService {
 
-    /** Số mã chạy thử còn sống tối đa của một em, và thời gian sống của một mã. */
-    static final int MAX_ACTIVE_CODES = 5;
-    static final Duration CODE_TTL = Duration.ofMinutes(10);
     /** Bảng chữ cái của mã: bỏ chữ dễ nhầm (0 O, 1 I L). */
     private static final String ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -118,15 +115,15 @@ class WorkshopService {
         return saved;
     }
 
-    /** Cấp mã chạy thử {@code MV-XXXX} (sống 10 phút). Tối đa {@link #MAX_ACTIVE_CODES} mã còn sống mỗi em. */
+    /** Cấp mã chạy thử {@code MV-XXXX} sống {@code workshop.preview_code_minutes} phút. Tối đa {@code workshop.preview_active_codes} mã còn sống mỗi em. */
     AppPreviewCodeView createCode(UUID studentId, UUID centerId, UUID courseId, UUID activityId) {
         context(studentId, centerId, courseId, activityId);
         limiter.check(RateLimiter.key("app-code:student", studentId.toString()), settings.getInt("workshop.preview_codes_per_hour"), Duration.ofHours(1));
         store.purgeExpired();
-        if (store.activeCodes(studentId, centerId) >= MAX_ACTIVE_CODES) {
+        if (store.activeCodes(studentId, centerId) >= settings.getInt("workshop.preview_active_codes")) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "PREVIEW_CODE_LIMIT", "Em đang có quá nhiều mã chạy thử. Đợi mã cũ hết hạn nhé.");
         }
-        Instant expires = Instant.now().plus(CODE_TTL);
+        Instant expires = Instant.now().plus(Duration.ofMinutes(settings.getInt("workshop.preview_code_minutes")));
         for (int attempt = 0; attempt < 10; attempt++) {
             StringBuilder code = new StringBuilder("MV-");
             for (int i = 0; i < 4; i++) {

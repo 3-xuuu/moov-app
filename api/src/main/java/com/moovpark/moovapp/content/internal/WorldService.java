@@ -20,7 +20,6 @@ import java.util.UUID;
 @Service
 class WorldService implements WorldPrintImages {
 
-    static final int MAX_IMAGE_BYTES = 2 * 1024 * 1024;
     static final long MAX_IMAGE_PIXELS = 16_000_000L;
 
     record World(String slug, String nameVi, String nameEn, String descriptionVi, String descriptionEn,
@@ -111,7 +110,6 @@ class WorldService implements WorldPrintImages {
     }
 
     private static ImageDimensions.Size detectImage(byte[] bytes) {
-        if (bytes.length > MAX_IMAGE_BYTES) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh tối đa 2 MB.");
         MediaSniffer.Detected detected = MediaSniffer.detect(bytes, bytes.length).filter(d -> MediaSniffer.IMAGE.equals(d.kind()))
                 .orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "INVALID_IMAGE", "Chỉ nhận ảnh PNG, JPEG hoặc WebP."));
         return ImageDimensions.read(bytes, Math.min(bytes.length, ImageDimensions.HEAD_BYTES), detected.contentType())

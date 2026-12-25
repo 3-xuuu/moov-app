@@ -50,6 +50,7 @@ class PasswordService {
                     String token = tokens.issue(user.getId(), StaffTokenService.Purpose.RESET_PASSWORD);
                     outbox.enqueue(user.getEmail(), "password-reset", user.getLocale(), Map.of(
                             "fullName", user.getFullName(),
+                            "hours", tokens.linkHours(),
                             "resetUrl", urls.platform("/set-password?token=" + token)));
                 }));
     }

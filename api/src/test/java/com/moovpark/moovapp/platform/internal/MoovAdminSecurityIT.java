@@ -58,6 +58,11 @@ class MoovAdminSecurityIT {
             c -> withCookie(get("/api/moov-admin/settings"), c),
             c -> withCookie(put("/api/moov-admin/settings/device.max_active").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"value\":3}"), c),
+            c -> withCookie(get("/api/moov-admin/rewards"), c),
+            c -> withCookie(put("/api/moov-admin/rewards/quests/lessons-2").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"target\":2,\"rewardEnergy\":20,\"enabled\":true}"), c),
+            c -> withCookie(put("/api/moov-admin/rewards/items/outfit-dj").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"price\":250,\"requiredLevel\":2,\"enabled\":true}"), c),
             c -> withCookie(get("/api/moov-admin/audit-log"), c),
             c -> withCookie(get("/api/moov-admin/overview"), c),
             c -> withCookie(get("/api/moov-admin/topups"), c),

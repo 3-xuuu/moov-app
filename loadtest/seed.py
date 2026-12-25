@@ -4,8 +4,8 @@
 Chỉ dùng thư viện chuẩn của Python 3. Chạy trên VM load test (hoặc máy dev) khi api chạy với `moovapp.email.sender=log`:
 OTP (học sinh chỉ đăng nhập bằng email) và link đặt mật khẩu được đọc từ LOG của api, không đọc DB. Không bao giờ chạy với prod.
 
-Api phải khởi động với hạn mức theo IP đã nâng (một máy dựng hàng trăm học sinh), xem loadtest/README.md:
-  MOOVAPP_STUDENT_AUTH_OTP_PER_IP_PER_DAY, MOOVAPP_STUDENT_AUTH_OTP_VERIFY_PER_IP_PER_QUARTER_HOUR
+Phải nâng hạn mức OTP theo IP trong DB trước (một máy dựng hàng trăm học sinh), xem loadtest/README.md:
+  platform_settings student.otp_per_ip_per_day, student.otp_verify_per_ip_per_quarter_hour
 Đăng ký trung tâm tối đa 5 lần mỗi giờ mỗi IP (qua Caddy): --centers không quá 5.
 
 Ví dụ trên VM (qua Caddy, TLS thật):

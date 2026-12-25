@@ -44,7 +44,6 @@ import java.util.UUID;
 class AiOrderService {
 
     /** Link thanh toán VNPAY sống 15 phút, như đơn nạp credit. */
-    private static final Duration PAYMENT_WINDOW = TopupService.PAYMENT_WINDOW;
 
     /**
      * @param provider VNPAY (trung tâm ở Việt Nam, VND) hay PAYPAL (nước khác, USD)
@@ -284,7 +283,7 @@ class AiOrderService {
         Price price = price(provider, amountVnd, amountUsdCents);
         limiter.check("ai-order:" + studentId, settings.getInt("ai.orders_per_hour"), Duration.ofHours(1));
         UUID id = UUID.randomUUID();
-        Instant expiresAt = Instant.now().plus(PAYMENT_WINDOW);
+        Instant expiresAt = Instant.now().plus(Duration.ofMinutes(settings.getInt(TopupService.CHECKOUT_MINUTES)));
         AiOrder order = jdbc.sql("""
                         INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, kind, student_id, center_share_percent,
                                                   pay_link_id, expires_at)

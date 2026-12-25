@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.platform.internal;
 
+import com.moovpark.moovapp.platform.ImageLimits;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
@@ -214,6 +215,31 @@ final class SettingValidator {
             case "notification.new_content_days" -> integer(key, value, 1, 30);
             case "leaderboard.rank_up_min" -> integer(key, value, 1, 100);
             case "enrollment.expiry_reminder_days" -> reminderDays(value);
+            // Ảnh tải lên (V165): dưới 100 KB thì ảnh thường không lọt; trần theo Caddy (ImageLimits.CEILING_BYTES).
+            case "image.logo_max_bytes", "image.cover_max_bytes", "image.landing_max_bytes", "image.certificate_max_bytes",
+                 "image.world_max_bytes", "image.world_room_max_bytes", "image.world_sticker_max_bytes", "image.world_tile_max_bytes" ->
+                    integer(key, value, 102_400, ImageLimits.CEILING_BYTES);
+            // OTP đăng nhập của học sinh và phụ huynh (V165). Trần theo IP là 100: cao hơn thì dò mã và rải thư rác được. VM load test nâng thẳng trong DB (loadtest/README.md).
+            case "student.otp_minutes" -> integer(key, value, 1, 30);
+            case "student.otp_max_attempts" -> integer(key, value, 3, 10);
+            case "student.otp_resend_seconds" -> integer(key, value, 30, 600);
+            case "student.otp_per_email_per_day" -> integer(key, value, 1, 50);
+            case "student.otp_per_ip_per_day", "student.otp_verify_per_ip_per_quarter_hour" -> integer(key, value, 5, 100);
+            case "auth.reset_link_hours" -> integer(key, value, 1, 72);
+            case "auth.invite_link_days" -> integer(key, value, 1, 30);
+            case "notification.push_browsers_per_student" -> integer(key, value, 1, 50);
+            case "parent.strong_percent" -> integer(key, value, 1, 100);
+            case "parent.insight_min_scored" -> integer(key, value, 1, 50);
+            case "workshop.preview_code_minutes" -> integer(key, value, 1, 60);
+            case "workshop.preview_active_codes" -> integer(key, value, 1, 20);
+            case "ai.lookup_ip_max_per_minute" -> integer(key, value, 1, 100_000);
+            case "ai.pay_link_keep_days" -> integer(key, value, 1, 365);
+            case "arena.max_questions_per_topic" -> integer(key, value, 1, 20_000);
+            case "arena.import_max_rows" -> integer(key, value, 1, 2_000);
+            case "leaderboard.top_size" -> integer(key, value, 3, 100);
+            // Dưới 10 phút khách nhập thẻ không kịp; quá 60 phút thì giá đã chụp vào đơn giữ quá lâu.
+            case "payment.checkout_minutes" -> integer(key, value, 10, 60);
+            case "payment.ipn_log_keep_days" -> integer(key, value, 30, 3_650);
             case "exam.default_minutes" -> integer(key, value, 1, 300);
             case "report.exports_per_hour" -> integer(key, value, 1, 1_000);
             case "report.max_export_rows" -> integer(key, value, 1, 1_000_000);

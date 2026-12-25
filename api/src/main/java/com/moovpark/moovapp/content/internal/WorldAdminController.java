@@ -1,8 +1,8 @@
 package com.moovpark.moovapp.content.internal;
 
+import com.moovpark.moovapp.platform.ImageLimits;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.center.CenterAccess;
-import com.moovpark.moovapp.content.internal.world.WorldArtProcessor;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -46,8 +46,10 @@ class WorldAdminController {
     private final WorldAdminService service;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
+    private final ImageLimits imageLimits;
 
-    WorldAdminController(CenterAccess access, WorldAdminService service, RateLimiter limiter, PlatformSettings settings) {
+    WorldAdminController(CenterAccess access, WorldAdminService service, RateLimiter limiter, PlatformSettings settings, ImageLimits imageLimits) {
+        this.imageLimits = imageLimits;
         this.access = access;
         this.service = service;
         this.limiter = limiter;
@@ -122,7 +124,7 @@ class WorldAdminController {
 
     /**
      * Tải ảnh phòng ({@code room}) hay đồ vật ({@code sticker}). Luật multipart của AGENTS.md: không khai {@code @RequestParam}, lấy file SAU quyền và hạn mức, đo kích thước trước khi {@code getBytes}.
-     * Caddy cho phép thân tới 5 MB ở đường dẫn này (ảnh phòng tối đa 4 MB).
+     * Giới hạn là setting ({@link ImageLimits}); Caddy cho phép thân tới 11 MB ở đường dẫn này.
      */
     @PostMapping("/assets/{kind}")
     @ResponseStatus(HttpStatus.CREATED)
@@ -136,14 +138,11 @@ class WorldAdminController {
         };
         limiter.check(RateLimiter.key("world-asset:center", context.centerId().toString()), settings.getInt(UPLOADS_PER_HOUR), Duration.ofHours(1));
         MultipartFile file = UploadedFile.require(request, "file");
-        int max = switch (assetKind) {
-            case "ROOM" -> WorldArtProcessor.ROOM_MAX_BYTES;
-            case "TILE" -> WorldArtProcessor.TILE_MAX_BYTES;
-            default -> WorldArtProcessor.STICKER_MAX_BYTES;
-        };
-        if (file.getSize() > max) {
-            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh tối đa " + max / (1024 * 1024) + " MB.");
-        }
+        imageLimits.check(switch (assetKind) {
+            case "ROOM" -> ImageLimits.Kind.WORLD_ROOM;
+            case "TILE" -> ImageLimits.Kind.WORLD_TILE;
+            default -> ImageLimits.Kind.WORLD_STICKER;
+        }, file.getSize());
         try {
             // Hướng của ảnh tile đọc tay từ query (`?dir=h`): endpoint multipart không được khai @RequestParam (xem AGENTS.md).
             boolean horizontal = "TILE".equals(assetKind) && request.getQueryString() != null && java.util.Arrays.asList(request.getQueryString().split("&")).contains("dir=h");

@@ -132,7 +132,10 @@ class EnrollmentExpiryReminder {
     private record Due(UUID studentId, UUID centerId, UUID courseId, Instant accessEnd) {
     }
 
-    /** Chiếm một lô quyền học có hạn trong {@code (lower, days]} ngày tới và chưa nhắc ở mốc này, rồi thông báo và gửi thư cho lô đó. */
+    /**
+     * Chiếm một lô quyền học có hạn trong {@code (lower, days]} ngày tới và chưa nhắc ở mốc này, rồi thông báo và gửi thư cho lô đó. Đã nhắc TRONG cửa sổ này
+     * ở một mốc khác cũng tính là đã nhắc: Moov đổi mốc từ 7 thành 10 thì em vừa được nhắc lúc còn 5 ngày không bị nhắc lại.
+     */
     private int remind(int days, int lower) {
         List<Due> due = jdbc.sql("""
                         WITH due AS (
@@ -140,7 +143,8 @@ class EnrollmentExpiryReminder {
                              WHERE e.access_end > now() + make_interval(days => :lower) AND e.access_end <= now() + make_interval(days => :days)
                                AND NOT EXISTS (SELECT 1 FROM enrollment_expiry_reminders r
                                                 WHERE r.student_id = e.student_id AND r.center_id = e.center_id AND r.course_id = e.course_id
-                                                  AND r.access_end = e.access_end AND r.days_before = :days)
+                                                  AND r.access_end = e.access_end
+                                                  AND (r.days_before = :days OR r.sent_at >= e.access_end - make_interval(days => :days)))
                              ORDER BY e.access_end, e.id LIMIT :batch)
                         INSERT INTO enrollment_expiry_reminders (student_id, center_id, course_id, access_end, days_before)
                         SELECT student_id, center_id, course_id, access_end, :days FROM due

@@ -86,18 +86,6 @@ class ProductionConfigGuardTest {
         }
     }
 
-    /** Hạn mức OTP theo IP nâng lên cho VM load test: cùng cờ với sender log, không lọt vào prod. */
-    @Test
-    void raisedOtpIpLimitsAreRefusedUnlessTheLoadTestFlagIsSet() {
-        MockEnvironment env = prod().withProperty("moovapp.student-auth.otp-per-ip-per-day", "100000")
-                .withProperty("moovapp.student-auth.otp-verify-per-ip-per-quarter-hour", "100000");
-
-        assertThat(new ProductionConfigGuard(env).problems()).hasSize(2);
-        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.student-auth.otp-per-ip-per-day", "30")).problems()).isEmpty();
-        assertThat(new ProductionConfigGuard(prod().withProperty("moovapp.student-auth.otp-per-ip-per-day", "50")).problems()).as("trong trần cho prod").isEmpty();
-        assertThat(new ProductionConfigGuard(env.withProperty("moovapp.allow-log-senders", "true")).problems()).isEmpty();
-    }
-
     /** Deploy tạo lại container api: file ở ổ đĩa container mất, URL ảnh và audio chết mà không có lỗi nào. */
     @Test
     void localStorageIsRefusedUnlessTheLoadTestFlagIsSet() {

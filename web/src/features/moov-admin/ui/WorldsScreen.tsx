@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useId, useState, type ChangeEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { useImageLimit } from '@/shared/api/useImageLimit';
 import { Button } from '@/shared/ui/Button';
 import { FormDialog } from '@/shared/ui/FormDialog';
 import { Notice } from '@/shared/ui/Notice';
@@ -19,8 +20,6 @@ type World = components['schemas']['World'];
 const KEY = ['moov-admin', 'worlds'] as const;
 const KINDS = ['planet', 'map', 'print'] as const;
 type Kind = (typeof KINDS)[number];
-/** Khớp `WorldService.MAX_IMAGE_BYTES`: api từ chối ảnh lớn hơn, nên báo ngay ở trình duyệt. */
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const URL_OF: Record<Kind, (world: World) => string | undefined> = { planet: (w) => w.planetImageUrl, map: (w) => w.mapImageUrl, print: (w) => w.printImageUrl };
 
 /**
@@ -114,6 +113,7 @@ function ImageSlot({ slug, kind, url, name }: { slug: string; kind: Kind; url: s
   const queryClient = useQueryClient();
   const inputId = useId();
   const [tooLarge, setTooLarge] = useState(false);
+  const limit = useImageLimit('world');
   const upload = useMutation({
     mutationFn: (file: File) => {
       const form = new FormData();
@@ -128,8 +128,9 @@ function ImageSlot({ slug, kind, url, name }: { slug: string; kind: Kind; url: s
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    setTooLarge(file.size > MAX_IMAGE_BYTES);
-    if (file.size <= MAX_IMAGE_BYTES) upload.mutate(file);
+    const rejected = limit.tooLarge(file);
+    setTooLarge(rejected);
+    if (!rejected) upload.mutate(file);
   }
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -142,7 +143,7 @@ function ImageSlot({ slug, kind, url, name }: { slug: string; kind: Kind; url: s
       <label htmlFor={inputId} className="inline-flex h-9 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border border-control bg-surface px-2 text-center text-xs font-medium hover:bg-raised peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
         {upload.isPending ? t('uploading') : t('upload', { kind: t(`kind.${kind}`) })}
       </label>
-      {tooLarge ? <p role="alert" className="text-xs text-negative">{t('tooLarge')}</p> : null}
+      {tooLarge ? <p role="alert" className="text-xs text-negative">{t('tooLarge', { size: limit.size })}</p> : null}
       {upload.isError ? <p role="alert" className="text-xs text-negative">{errorText(upload.error)}</p> : null}
     </div>
   );

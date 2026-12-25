@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { api, apiBytes } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { useImageLimit } from '@/shared/api/useImageLimit';
 import { contrast, WHITE } from '@/shared/brand';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
@@ -152,6 +153,7 @@ function ColorField({ label, value, fallback, onChange }: { label: string; value
 /** Ảnh lưu ở kho riêng tư và được tải lên ngay khi chọn; muốn xem thì bấm "Xem thử PDF". */
 function ImageSlot({ slot, uploaded }: { slot: 'signature' | 'stamp'; uploaded: boolean }) {
   const t = useTranslations('centerAdmin.certificates.template');
+  const limit = useImageLimit('certificate');
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
@@ -183,7 +185,7 @@ function ImageSlot({ slot, uploaded }: { slot: 'signature' | 'stamp'; uploaded: 
         <span className="text-sm text-muted">{uploaded ? t('uploaded') : t('missing')}</span>
         {uploaded ? <Button variant="ghost" pending={change.isPending} onClick={() => change.mutate(null)}>{t('remove')}</Button> : null}
       </div>
-      <p className="mt-1.5 text-xs text-muted">{t('imageHint')}</p>
+      <p className="mt-1.5 text-xs text-muted">{t('imageHint', { size: limit.size })}</p>
       {change.isError ? <Notice tone="error">{errorText(change.error)}</Notice> : null}
     </div>
   );

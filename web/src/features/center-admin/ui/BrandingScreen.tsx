@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useId, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
 import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { useImageLimit } from '@/shared/api/useImageLimit';
 import { Button } from '@/shared/ui/Button';
 import { CountrySelect } from '@/shared/ui/CountrySelect';
 import { appInitial, shortAppName } from '@/shared/appName';
@@ -31,10 +32,6 @@ const BRANDING_KEY = ['admin', 'branding'] as const;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 /** Màu mặc định của app khi trung tâm chưa chọn: xanh MoovPark (globals.css). */
 const DEFAULT_COLOR = '#074694';
-/** Giới hạn của api (LogoProcessor): kiểm tra trước để không tải 2 MB lên chỉ để bị từ chối. */
-const MAX_LOGO_BYTES = 2 * 1024 * 1024;
-/** Giới hạn của api (`CoverProcessor.MAX_BYTES`). */
-const MAX_COVER_BYTES = 4 * 1024 * 1024;
 /** Màu gợi ý (Figma V5-14): màu Moov, cam, xanh lá, đỏ, tím, xanh da trời, gần đen. Gõ mã khác vẫn được. */
 const SWATCHES = ['#074694', '#F5A524', '#1FA055', '#E84A4A', '#7B61FF', '#0EA5E9', '#111827'] as const;
 const FORM_ID = 'branding-form';
@@ -426,6 +423,7 @@ function coverUploadError(error: unknown, invalid: string, tooLarge: string, fal
 /** Ảnh bìa trang chủ học sinh: tải lên và gỡ có hiệu lực ngay (như logo), không chờ "Lưu thay đổi". */
 function CoverPanel({ saved }: { saved: Branding }) {
   const t = useTranslations('centerAdmin.branding');
+  const limit = useImageLimit('cover');
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -455,8 +453,9 @@ function CoverPanel({ saved }: { saved: Branding }) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    setTooLarge(file.size > MAX_COVER_BYTES);
-    if (file.size <= MAX_COVER_BYTES) upload.mutate(file);
+    const rejected = limit.tooLarge(file);
+    setTooLarge(rejected);
+    if (!rejected) upload.mutate(file);
   }
 
   const coverUrl = saved.coverUrl;
@@ -465,9 +464,9 @@ function CoverPanel({ saved }: { saved: Branding }) {
       <h2 id={`${inputId}-title`} className="mb-3 text-sm font-medium">
         {t('cover.title')}
       </h2>
-      {upload.isError ? <div className="mb-3"><Notice tone="error">{coverUploadError(upload.error, t('cover.invalid'), t('cover.tooLarge'), errorText)}</Notice></div> : null}
+      {upload.isError ? <div className="mb-3"><Notice tone="error">{coverUploadError(upload.error, t('cover.invalid'), t('cover.tooLarge', { size: limit.size }), errorText)}</Notice></div> : null}
       {remove.isError ? <div className="mb-3"><Notice tone="error">{errorText(remove.error)}</Notice></div> : null}
-      {tooLarge ? <div className="mb-3"><Notice tone="error">{t('cover.tooLarge')}</Notice></div> : null}
+      {tooLarge ? <div className="mb-3"><Notice tone="error">{t('cover.tooLarge', { size: limit.size })}</Notice></div> : null}
       <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-control p-4">
         {coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- ảnh ở bucket công khai, không qua image optimizer (AGENTS.md)
@@ -476,7 +475,7 @@ function CoverPanel({ saved }: { saved: Branding }) {
         <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
           {coverUrl ? null : <p className="text-sm text-muted">{t('cover.none')}</p>}
           <p id={hintId} className="text-xs text-muted">
-            {t('cover.hint')}
+            {t('cover.hint', { size: limit.size })}
           </p>
           <div className="flex flex-wrap gap-2">
             <label
@@ -538,6 +537,7 @@ function LanguageCountryCard(props: { locale: 'vi' | 'en'; country: string; onLo
 
 function LogoPanel({ saved }: { saved: Branding }) {
   const t = useTranslations('centerAdmin.branding');
+  const limit = useImageLimit('logo');
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -564,8 +564,9 @@ function LogoPanel({ saved }: { saved: Branding }) {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    setTooLarge(file.size > MAX_LOGO_BYTES);
-    if (file.size <= MAX_LOGO_BYTES) upload.mutate(file);
+    const rejected = limit.tooLarge(file);
+    setTooLarge(rejected);
+    if (!rejected) upload.mutate(file);
   }
 
   const logoUrl = saved.logoUrl;
@@ -575,7 +576,7 @@ function LogoPanel({ saved }: { saved: Branding }) {
         {t('logoSection')}
       </h2>
       {upload.isError ? <div className="mb-3"><Notice tone="error">{errorText(upload.error)}</Notice></div> : null}
-      {tooLarge ? <div className="mb-3"><Notice tone="error">{t('logoHint')}</Notice></div> : null}
+      {tooLarge ? <div className="mb-3"><Notice tone="error">{t('logoHint', { size: limit.size })}</Notice></div> : null}
       {upload.isSuccess ? <div className="mb-3"><Notice tone="success">{t('uploaded')}</Notice></div> : null}
 
       <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-control p-4">
@@ -590,7 +591,7 @@ function LogoPanel({ saved }: { saved: Branding }) {
             <p className="text-sm text-muted">{t('noLogo')}</p>
           )}
           <p id={hintId} className="text-xs text-muted">
-            {t('logoHint')}
+            {t('logoHint', { size: limit.size })}
           </p>
           <label
             htmlFor={inputId}

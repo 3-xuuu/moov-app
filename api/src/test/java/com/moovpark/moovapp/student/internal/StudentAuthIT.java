@@ -223,6 +223,39 @@ class StudentAuthIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM otp_challenges", Long.class)).isEqualTo(1);
     }
 
+    /** Các con số OTP là setting (V165): Moov admin đổi là lần gửi và lần nhập kế tiếp theo số mới. */
+    @Test
+    void otpLimitsFollowThePlatformSettings() throws Exception {
+        try {
+            setting("student.otp_minutes", 12);
+            setting("student.otp_resend_seconds", 90);
+            setting("student.otp_max_attempts", 3);
+            setting("student.otp_per_email_per_day", 1);
+            requestOtp(EMAIL).andExpect(status().isAccepted()).andExpect(jsonPath("$.expiresInSeconds").value(720)).andExpect(jsonPath("$.resendAfterSeconds").value(90));
+            assertThat(jdbc.queryForObject("SELECT payload ->> 'minutes' FROM email_outbox WHERE template = 'student-otp'", String.class)).isEqualTo("12");
+            String code = students.lastOtp(EMAIL);
+            for (int i = 0; i < 3; i++) {
+                verify(EMAIL, code.equals("000000") ? "111111" : "000000", null).andExpect(jsonPath("$.code").value("OTP_INVALID"));
+            }
+            verify(EMAIL, code, null).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("OTP_TOO_MANY_ATTEMPTS"));
+            jdbc.update("DELETE FROM rate_limits WHERE limit_key LIKE 'student-otp:resend:%'");
+            requestOtp(EMAIL).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+            // Thời gian chờ gửi lại đặt dài hơn tuổi thọ của mã: chỉ phải chờ tới lúc mã hết hạn.
+            setting("student.otp_minutes", 1);
+            setting("student.otp_resend_seconds", 600);
+            requestOtp("resend@example.com").andExpect(status().isAccepted()).andExpect(jsonPath("$.expiresInSeconds").value(60)).andExpect(jsonPath("$.resendAfterSeconds").value(60));
+        } finally {
+            setting("student.otp_minutes", 5);
+            setting("student.otp_resend_seconds", 60);
+            setting("student.otp_max_attempts", 5);
+            setting("student.otp_per_email_per_day", 5);
+        }
+    }
+
+    private void setting(String key, int value) {
+        assertThat(jdbc.update("UPDATE platform_settings SET value = to_jsonb(?::int) WHERE key = ?", value, key)).isOne();
+    }
+
     @Test
     void anEmailGetsAtMostFiveOtpsPerDayAndAnIpAtMostThirty() throws Exception {
         for (int i = 0; i < 5; i++) {

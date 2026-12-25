@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.payment.internal;
 
+import java.time.Duration;
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.payment.CoursePayments;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -30,12 +32,14 @@ class CoursePaymentsService implements CoursePayments {
     private final PaymentGateway gateway;
     private final PaypalGateway paypal;
     private final AppUrls urls;
+    private final PlatformSettings settings;
 
-    CoursePaymentsService(JdbcClient jdbc, PaymentGateway gateway, PaypalGateway paypal, AppUrls urls) {
+    CoursePaymentsService(JdbcClient jdbc, PaymentGateway gateway, PaypalGateway paypal, AppUrls urls, PlatformSettings settings) {
         this.jdbc = jdbc;
         this.gateway = gateway;
         this.paypal = paypal;
         this.urls = urls;
+        this.settings = settings;
     }
 
     @Override
@@ -79,7 +83,7 @@ class CoursePaymentsService implements CoursePayments {
                 .param("amountVnd", "VND".equals(r.currency()) ? r.amountMinor() / 100 : 0L)
                 .param("provider", r.provider()).param("currency", r.currency()).param("minor", r.amountMinor())
                 .param("ref", id.toString().replace("-", "")).param("course", r.courseOrderId())
-                .param("expires", Instant.now().plus(TopupService.PAYMENT_WINDOW).atOffset(ZoneOffset.UTC))
+                .param("expires", Instant.now().plus(Duration.ofMinutes(settings.getInt(TopupService.CHECKOUT_MINUTES))).atOffset(ZoneOffset.UTC))
                 .update();
     }
 

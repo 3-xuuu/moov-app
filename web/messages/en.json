@@ -32,7 +32,7 @@
     "CERT_EXAM_EXISTS": "This course already has a certificate exam. Delete it or remove its role first.",
     "REVENUE_RANGE_INVALID": "Choose dates from the year 2000 onwards and not after today.",
     "REVENUE_RANGE_TOO_LONG": "This period is too long to group by day or month. Choose a larger group.",
-    "CERTIFICATE_IMAGE_TOO_LARGE": "Image too large: 2 MB and 4096 px per side at most.",
+    "CERTIFICATE_IMAGE_TOO_LARGE": "Image too large. Choose a smaller file, 4096 px per side at most.",
     "CERTIFICATE_IMAGE_INVALID": "Only PNG or JPG images, at least 40 px on each side.",
     "NAME_NOT_CONFIRMED": "Please confirm this is your child's real full name.",
     "generic": "Something went wrong. Please try again in a few minutes.",
@@ -53,7 +53,7 @@
     "CANNOT_REMOVE_OWNER": "The center owner cannot be removed.",
     "MEMBER_NOT_FOUND": "This person is not in the center.",
     "INVALID_IMAGE": "Only PNG or JPG images, at least 128 px on each side.",
-    "IMAGE_TOO_LARGE": "The image is too large: 2 MB and 4096 px per side at most.",
+    "IMAGE_TOO_LARGE": "The image is too large. Choose a smaller file, 4096 px per side at most.",
     "HTTP_413": "The file is larger than the allowed limit.",
     "READ_ALOUD_OFF": "AI voice is off.",
     "READ_ALOUD_NOT_APPLICABLE": "This centre cannot use the AI voice paid with codes yet.",
@@ -184,6 +184,7 @@
     "CHEST_NOT_READY": "This chest cannot be opened yet.",
     "ENERGY_INSUFFICIENT": "You do not have enough energy.",
     "ITEM_OWNED": "You already have this item.",
+    "ITEM_PRICE_CHANGED": "The price just changed. Check the new price before you buy.",
     "ITEM_LOCKED": "You cannot unlock this item yet.",
     "ITEM_NOT_OWNED": "You do not have this item.",
     "ITEM_NOT_FOUND": "Item not found.",
@@ -259,7 +260,7 @@
     "QUESTION_OPTIONS_DUPLICATE": "Two answers are the same. Each answer must be different.",
     "CSV_EMPTY": "The file has no questions.",
     "CSV_TOO_LARGE": "The file is too large.",
-    "CSV_TOO_MANY_ROWS": "You can import at most 500 questions at a time.",
+    "CSV_TOO_MANY_ROWS": "The file has too many questions for one import. Split it and try again.",
     "EXAM_SECTION_LOCKED": "This section is locked or hasn't started yet.",
     "EXAM_NOT_SECTIONED": "This exam has no sections.",
     "EXAM_LAST_SECTION": "This is the last section. Submit the exam.",
@@ -442,7 +443,7 @@
       "done": {
         "title": "Check your email",
         "lead": "We just sent a link to set your password to",
-        "rowExpiry": "The link works once and expires after 24 hours.",
+        "rowExpiry": "The link works once. The email says how long it works.",
         "rowSpam": "Can't find it? Check Spam or Promotions.",
         "rowReady": "After setting your password, you manage your center at {url}",
         "openMail": "Open mail",
@@ -456,7 +457,7 @@
       "subtitle": "Enter your sign-in email and Moov will send a link to reset your password.",
       "email": "Email",
       "submit": "Send link",
-      "done": "If {email} has an account, a reset link has been sent to it. The link works once, for 24 hours."
+      "done": "If {email} has an account, a reset link has been sent to it. The link works once. The email says how long it works."
     },
     "setPassword": {
       "title": "Set your password",
@@ -1019,7 +1020,7 @@
         "phone": "Run on a phone",
         "phoneButton": "Run on a phone",
         "phoneCode": "Your code:",
-        "phoneHow": "Open the preview page on the other device (signed in to the same account) and enter the code within 10 minutes.",
+        "phoneHow": "Open the preview page on the other device (signed in to the same account) and enter the code before it expires.",
         "phoneOpen": "Open the preview page",
         "codeFailed": "Could not make a code. Try again later.",
         "loadFailed": "Could not open the project. Check your connection and reload.",
@@ -1988,7 +1989,7 @@
       "wholeCenter": "Whole center",
       "podium": "Top three",
       "weekUntil": "This week counts until the end of {date}",
-      "top": "Top 20 · {scope}",
+      "top": "Top {top} · {scope}",
       "nicknamesOnly": "Nicknames only",
       "empty": "Nobody is on the board this week yet. Do an activity to join!",
       "onlyPodium": "Nobody else is on the board this week yet.",
@@ -3285,7 +3286,7 @@
       "defaultImage": "Default image",
       "upload": "Upload {kind}",
       "uploading": "Uploading…",
-      "tooLarge": "Images can be at most 2 MB.",
+      "tooLarge": "Images can be at most {size}.",
       "dialog": {
         "createTitle": "Add a world",
         "createDescription": "After adding, upload the three images on the world's card.",
@@ -3692,6 +3693,22 @@
         "hint": "Moov pays for AI, so each center has a quota.",
         "maxItems": "Max activities per run (1 to 20)",
         "jobsPerDay": "Runs per day for one center (1 to 1,000)"
+      },
+      "rewardsInvalid": "A field is empty or out of range. Each field is a whole number from 1.",
+      "quests": {
+        "title": "Daily quests",
+        "hint": "Goals and energy rewards for students. A quest already started today keeps its old goal until the day ends. Turning one off hides it.",
+        "target": "Goal",
+        "reward": "Reward (energy)",
+        "threshold": "Pass score per sentence (%)"
+      },
+      "shopItems": {
+        "title": "Shop items",
+        "hint": "Price and unlock rules for each item. Students keep what they already bought. Turning one off stops selling it.",
+        "price": "Price (energy)",
+        "level": "Unlocks at level",
+        "badge": "Badge needed",
+        "noBadge": "None"
       }
     },
     "audit": {
@@ -3708,6 +3725,8 @@
         "center_status_change": "Center status changed",
         "credit_manual_adjust": "Manual code adjustment",
         "setting_update": "Setting changed",
+        "reward_quest_update": "Edit daily quest",
+        "reward_item_update": "Edit shop item",
         "member_invite": "Teacher invited",
         "member_accept": "Invitation accepted",
         "member_remove": "Teacher removed",
@@ -3858,7 +3877,7 @@
         "importDialog": {
           "title": "Import questions from CSV",
           "description": "One question per line: the question, four answers A to D, then the correct answer (A to D or 1 to 4). If any line is wrong, nothing is imported.",
-          "template": "Format: question,A,B,C,D,correct. A header row is skipped. At most 500 questions at a time. A question that already exists is reported as an error.",
+          "template": "Format: question,A,B,C,D,correct. A header row is skipped. A question that already exists is reported as an error.",
           "file": "Choose a CSV file",
           "paste": "Or paste the CSV text",
           "tooLarge": "The file is too large (about 200,000 characters at most).",
@@ -4001,6 +4020,16 @@
         "kb": "KB"
       },
       "items": {
+        "image": {
+          "logo_max_bytes": "Largest center logo",
+          "cover_max_bytes": "Largest center cover image",
+          "landing_max_bytes": "Largest course landing page image",
+          "certificate_max_bytes": "Largest certificate signature or stamp image",
+          "world_max_bytes": "Largest Moov world image",
+          "world_room_max_bytes": "Largest room image",
+          "world_sticker_max_bytes": "Largest object image",
+          "world_tile_max_bytes": "Largest trail map image"
+        },
         "ai": {
           "audio_max_bytes": "Max size of a pronunciation audio file",
           "blocked_log_per_hour": "Blocked-AI log rows per student per hour",
@@ -4023,7 +4052,10 @@
           "studio_source_max_chars": "Max source length given to AI generation",
           "studio_source_refunds_per_day": "Failed sources refunded per center per day",
           "studio_source_max_files": "Max source files per AI outline or exam",
-          "writing_grade_daily_cap": "AI writing drafts per center"
+          "writing_grade_daily_cap": "AI writing drafts per center",
+          "lookup_ip_max_per_minute": "Word lookups and listens per IP",
+          "pay_link_keep_days": "Days to keep expired diamond payment links",
+          "daily_cap_zone": "Time zone that defines a day for AI caps (for example Asia/Ho_Chi_Minh)"
         },
         "arena": {
           "answers_per_minute": "Answers per student per minute",
@@ -4061,7 +4093,14 @@
           "result_keep_seconds": "Match result screen retention",
           "reveal_seconds": "Answer reveal time after each question",
           "tier_points": "Rating points per tier",
-          "widen_after_seconds": "Time before widening the matchmaking range"
+          "widen_after_seconds": "Time before widening the matchmaking range",
+          "max_questions_per_topic": "Questions per topic",
+          "import_max_rows": "Questions per file import",
+          "rating_deltas": {
+            "2": "Rating points, 2-player match, first place first (for example 25, -15)",
+            "3": "Rating points, 3-player match, first place first",
+            "4": "Rating points, 4-player match, first place first"
+          }
         },
         "branding": {
           "uploads_per_hour": "Logo or cover uploads per center per hour"
@@ -4147,7 +4186,8 @@
         "leaderboard": {
           "keep_weeks": "Weeks of leaderboard history",
           "rank_up_min": "Min rank gain to notify",
-          "week_top_count": "Weekly top students awarded"
+          "week_top_count": "Weekly top students awarded",
+          "top_size": "Ranks shown on the weekly leaderboard"
         },
         "learning": {
           "attempts_per_hour": "Activity submissions per student per hour",
@@ -4166,7 +4206,8 @@
         },
         "notification": {
           "keep_days": "Days to keep notifications",
-          "new_content_days": "Days content counts as new"
+          "new_content_days": "Days content counts as new",
+          "push_browsers_per_student": "Browsers that can receive push notifications per student"
         },
         "parent": {
           "contact_changes_per_hour": "Parent email changes per student per hour",
@@ -4178,7 +4219,9 @@
           "pulse_max_events": "Max events in one Parent Pulse email",
           "pulse_min_interval_hours": "Min hours between Parent Pulse emails",
           "session_minutes": "Parent mode session lifetime",
-          "weekly_report_hour": "Hour to send weekly reports"
+          "weekly_report_hour": "Hour to send weekly reports",
+          "strong_percent": "Parent report: percent correct that counts as a strength",
+          "insight_min_scored": "Parent report: scored activities needed before judging strengths"
         },
         "payment": {
           "bank_account_changes_per_hour": "Bank account changes per hour",
@@ -4190,7 +4233,9 @@
           "center_gateway_window_minutes": "Customer window to pay via an own gateway",
           "center_webhooks_per_minute": "Own-gateway webhooks per IP per minute",
           "paypal_webhooks_per_minute": "PayPal webhooks per IP per minute",
-          "stripe_webhook_tolerance_seconds": "Stripe webhook signature tolerance"
+          "stripe_webhook_tolerance_seconds": "Stripe webhook signature tolerance",
+          "checkout_minutes": "How long a Moov payment link works",
+          "ipn_log_keep_days": "Days to keep the payment notification log"
         },
         "quest": {
           "keep_days": "Days to keep daily quests"
@@ -4254,7 +4299,8 @@
           "ip_per_minute": "Stage speech or translate calls per IP per minute",
           "max_chars": "Max length per speech or translate call",
           "per_day": "Stage speech or translate calls per student per day",
-          "per_minute": "Stage speech or translate calls per student per minute"
+          "per_minute": "Stage speech or translate calls per student per minute",
+          "languages": "Languages for translate and speech in Block Stage, comma-separated codes (for example vi,en,ja)"
         },
         "topup": {
           "country_lock_grace_minutes": "Minutes billing country stays locked after a top-up",
@@ -4271,7 +4317,9 @@
           "shares_per_student": "Max live preview links per student",
           "app_saves_per_minute": "App Workshop autosaves per student per minute",
           "preview_codes_per_hour": "App Workshop preview codes per student per hour",
-          "preview_opens_per_10_minutes": "Second-device preview opens per 10 minutes"
+          "preview_opens_per_10_minutes": "Second-device preview opens per 10 minutes",
+          "preview_code_minutes": "How long an app preview code works",
+          "preview_active_codes": "Active app preview codes per student"
         },
         "world": {
           "max_assets_per_center": "Max custom-world images per center",
@@ -4286,7 +4334,9 @@
           "forgot_per_ip_per_hour": "Forgot-password requests per IP per hour",
           "forgot_per_email_per_hour": "Forgot-password emails per address per hour",
           "set_password_per_ip_per_hour": "Set-password attempts per IP per hour",
-          "accept_invite_per_ip_per_hour": "Accept-invite attempts per IP per hour"
+          "accept_invite_per_ip_per_hour": "Accept-invite attempts per IP per hour",
+          "reset_link_hours": "How long a set or forgot password link works",
+          "invite_link_days": "How long a teacher invite link works"
         },
         "center": {
           "register_per_ip_per_hour": "Center registrations per IP per hour",
@@ -4304,6 +4354,17 @@
           "storage_pack_months": "Storage pack: months valid",
           "storage_reminder_first_days": "Storage pack: first reminder email, days before expiry",
           "storage_reminder_last_days": "Storage pack: last reminder email, days before expiry"
+        },
+        "student": {
+          "otp_minutes": "How long a one-time code works",
+          "otp_max_attempts": "Wrong attempts allowed per one-time code",
+          "otp_resend_seconds": "Wait before a one-time code can be resent",
+          "otp_per_email_per_day": "One-time codes sent to one email per day",
+          "otp_per_ip_per_day": "One-time codes sent from one IP per day",
+          "otp_verify_per_ip_per_quarter_hour": "One-time code or parent PIN entries from one IP"
+        },
+        "enrollment": {
+          "expiry_reminder_days": "Course expiry reminders: days left when sent, descending, up to 4 (for example 7, 1)"
         }
       }
     }
@@ -4452,7 +4513,7 @@
       "fullName": "Full name",
       "fullNameHint": "Used when this person has no Moov App account yet.",
       "subtitle": "Teachers write lessons, view reports, and view batches and codes. Only the owner tops up codes and creates activation codes.",
-      "inviteDescription": "The recipient opens the link in the email to join the center. The link expires after 7 days.",
+      "inviteDescription": "The recipient opens the link in the email to join the center. The email says how long the link works.",
       "inviteLimit": "Up to 20 invitations per hour.",
       "role": "Role",
       "actions": "Actions",
@@ -4462,7 +4523,7 @@
       "cannotRemove": "Cannot be removed",
       "send": "Send invitation",
       "cancel": "Cancel",
-      "sent": "Invitation sent to {email}. The link works for 7 days.",
+      "sent": "Invitation sent to {email}. The email says how long the link works.",
       "person": "Member",
       "state": "Status",
       "status": {
@@ -4498,7 +4559,7 @@
       "save": "Save changes",
       "saved": "Changes saved.",
       "logoSection": "Logo",
-      "logoHint": "PNG or JPG, 2 MB at most, 128 to 4096 px on each side. A square logo on a transparent background makes the best icon.",
+      "logoHint": "PNG or JPG, {size} at most, 128 to 4096 px on each side. A square logo on a transparent background makes the best icon.",
       "appNameHintNamed": "Up to 12 characters show under the icon: \"{name}\".",
       "address": "App address",
       "addressLocked": "Cannot be changed",
@@ -4589,11 +4650,11 @@
         "title": "Home cover image",
         "none": "No cover image yet.",
         "alt": "Current cover image",
-        "hint": "PNG or JPG, up to 4 MB, at least 600×200 px. Cropped to a wide frame.",
+        "hint": "PNG or JPG, up to {size}, at least 600×200 px. Cropped to a wide frame.",
         "upload": "Upload cover",
         "replace": "Replace cover",
         "remove": "Remove cover",
-        "tooLarge": "Cover image is too large: up to 4 MB and 4096 px per side.",
+        "tooLarge": "Cover image is too large: up to {size} and 4096 px per side.",
         "invalid": "Cover images must be PNG or JPG, at least 600×200 px."
       }
     },
@@ -6086,7 +6147,7 @@
         "balanceAfter": "Balance after top-up",
         "total": "Total",
         "pay": "Pay {amount}",
-        "redirectHint": "You will be sent to VNPAY. The payment link is valid for 15 minutes.",
+        "redirectHint": "You will be sent to VNPAY. The payment link only works for a short time.",
         "paypalHint": "PayPal account or international card",
         "redirectHintPaypal": "You will be sent to PayPal to pay and brought back here when done.",
         "once": "Each order is credited only once, even if the gateway confirms it several times.",
@@ -7026,8 +7087,8 @@
         "stickerTitle": "Object art",
         "close": "Close",
         "upload": "Upload image",
-        "roomHint": "PNG or JPG, at least 360×540 px, up to 4MB. The image is center-cropped to 2:3. Photos taken on a phone must already be the right way up (the rotation flag in the file is ignored).",
-        "stickerHint": "A PNG with a transparent background works best, up to 2MB; it is scaled down to 256 px.",
+        "roomHint": "PNG or JPG, at least 360×540 px, up to {size}. The image is center-cropped to 2:3. Photos taken on a phone must already be the right way up (the rotation flag in the file is ignored).",
+        "stickerHint": "A PNG with a transparent background works best, up to {size}; it is scaled down to 256 px.",
         "privacy": "Uploaded images have a public address: don't use images of students or personal details.",
         "own": "Your center's images",
         "ownItem": "Center image {n}",
@@ -7066,7 +7127,7 @@
         "artTitle": "Background image",
         "moovArt": "Moov sample image",
         "upload": "Upload your own image",
-        "uploadHint": "PNG or JPEG, up to 5MB, height 0.9 to 1.6 times the width (for example 1024×1280). Keep the road in the middle and in the same place at the top and bottom edges. Moov blends the bottom strip so the edges join; do not use photos of students.",
+        "uploadHint": "PNG or JPEG, up to {size}, height 0.9 to 1.6 times the width (for example 1024×1280). Keep the road in the middle and in the same place at the top and bottom edges. Moov blends the bottom strip so the edges join; do not use photos of students.",
         "own": "Uploaded images",
         "ownItem": "Image {n}",
         "seamWarn": "The top and bottom edges of this image differ quite a lot (difference {n}): the join may be visible when it repeats. Make the road sit in the same place and width at both edges.",
@@ -7268,7 +7329,7 @@
         "enabled": "Show a page for this course",
         "blocked": "Moov has taken this page down. {reason}",
         "images": "Images",
-        "imagesHint": "PNG or JPG, up to 4MB, at least 200px on each side. Choosing a file uploads it right away.",
+        "imagesHint": "PNG or JPG, up to {size}, at least 200px on each side. Choosing a file uploads it right away.",
         "slot": {
           "hero": "Top image",
           "activity1": "Activity image 1",
@@ -7529,7 +7590,7 @@
         "signerTitle": "Job title",
         "signature": "Signature image",
         "stamp": "Stamp",
-        "imageHint": "Uploading or removing applies at once, without Save design. A transparent PNG looks best, 2 MB at most.",
+        "imageHint": "Uploading or removing applies at once, without Save design. A transparent PNG looks best, {size} at most.",
         "uploaded": "Uploaded",
         "missing": "None",
         "remove": "Remove image",
@@ -8301,7 +8362,7 @@
         "s1List": "An email used to sign in with a one-time code|A nickname (optional) shown on leaderboards|Progress, scores, badges and learning streak|A device ID stored in a cookie to apply the 2-device limit|The activated card code and its learning period",
         "s1Body2": "Center staff: email, name and role. Parents who receive a code by email: the email address is only used to send the message and is removed from the sending queue once it has been sent.",
         "s2Title": "2. How we protect it",
-        "s2List": "Students’ emails are encrypted at rest; teachers only see a masked form (for example a•••@gmail.com)|One-time codes are stored only as hashes and expire after 5 minutes|Answers are never sent to the student’s device; scoring happens on the server|Leaderboards show a nickname, never a real name or phone number|Images and audio in lessons play through links that expire after 1 hour|Each center can only read its own center’s data",
+        "s2List": "Students’ emails are encrypted at rest; teachers only see a masked form (for example a•••@gmail.com)|One-time codes are stored only as hashes and expire after a few minutes|Answers are never sent to the student’s device; scoring happens on the server|Leaderboards show a nickname, never a real name or phone number|Images and audio in lessons play through links that expire after 1 hour|Each center can only read its own center’s data",
         "s3Title": "3. What we use it for",
         "s3Body": "Data is only used to provide the learning service: signing in, opening courses, scoring, streaks and rankings, progress reports for the student’s center, and preventing account sharing.",
         "s4Title": "4. Cookies and tracking",

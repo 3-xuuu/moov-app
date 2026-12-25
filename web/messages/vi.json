@@ -32,7 +32,7 @@
     "CERT_EXAM_EXISTS": "Khoá đã có đề thi chứng chỉ. Xoá đề cũ hoặc bỏ vai trò của nó trước.",
     "REVENUE_RANGE_INVALID": "Chọn khoảng ngày từ năm 2000 và không sau hôm nay.",
     "REVENUE_RANGE_TOO_LONG": "Khoảng quá dài để xem theo ngày hay tháng. Hãy chọn nhóm lớn hơn.",
-    "CERTIFICATE_IMAGE_TOO_LARGE": "Ảnh quá lớn: tối đa 2 MB và 4096 px mỗi cạnh.",
+    "CERTIFICATE_IMAGE_TOO_LARGE": "Ảnh quá lớn. Chọn ảnh nhẹ hơn, mỗi cạnh tối đa 4096 px.",
     "CERTIFICATE_IMAGE_INVALID": "Chỉ nhận ảnh PNG hoặc JPG, mỗi cạnh từ 40 px.",
     "NAME_NOT_CONFIRMED": "Hãy xác nhận đây là họ và tên thật của bé.",
     "generic": "Có lỗi xảy ra. Hãy thử lại sau ít phút.",
@@ -53,7 +53,7 @@
     "CANNOT_REMOVE_OWNER": "Không gỡ được chủ trung tâm.",
     "MEMBER_NOT_FOUND": "Không tìm thấy người này trong trung tâm.",
     "INVALID_IMAGE": "Chỉ nhận ảnh PNG hoặc JPG, mỗi cạnh từ 128 px.",
-    "IMAGE_TOO_LARGE": "Ảnh quá lớn: tối đa 2 MB và 4096 px mỗi cạnh.",
+    "IMAGE_TOO_LARGE": "Ảnh quá lớn. Chọn ảnh nhẹ hơn, mỗi cạnh tối đa 4096 px.",
     "HTTP_413": "File quá lớn so với giới hạn cho phép.",
     "READ_ALOUD_OFF": "Giọng đọc AI đang tắt.",
     "READ_ALOUD_NOT_APPLICABLE": "Trung tâm này chưa dùng được giọng đọc AI trả bằng code.",
@@ -184,6 +184,7 @@
     "CHEST_NOT_READY": "Rương này chưa mở được.",
     "ENERGY_INSUFFICIENT": "Em chưa đủ năng lượng.",
     "ITEM_OWNED": "Em đã có vật phẩm này.",
+    "ITEM_PRICE_CHANGED": "Giá vật phẩm vừa đổi. Em xem lại giá rồi mua nhé.",
     "ITEM_LOCKED": "Em chưa mở được vật phẩm này.",
     "ITEM_NOT_OWNED": "Em chưa có vật phẩm này.",
     "ITEM_NOT_FOUND": "Không tìm thấy vật phẩm này.",
@@ -259,7 +260,7 @@
     "QUESTION_OPTIONS_DUPLICATE": "Hai đáp án giống nhau. Mỗi đáp án phải khác nhau.",
     "CSV_EMPTY": "File không có câu hỏi nào.",
     "CSV_TOO_LARGE": "File quá lớn.",
-    "CSV_TOO_MANY_ROWS": "Mỗi lần nhập tối đa 500 câu.",
+    "CSV_TOO_MANY_ROWS": "File có quá nhiều câu cho một lần nhập. Hãy chia nhỏ rồi nhập lại.",
     "EXAM_SECTION_LOCKED": "Phần này đã khoá hoặc chưa tới giờ làm.",
     "EXAM_NOT_SECTIONED": "Đề này không chia phần.",
     "EXAM_LAST_SECTION": "Đây là phần cuối. Hãy nộp bài.",
@@ -442,7 +443,7 @@
       "done": {
         "title": "Kiểm tra email của bạn",
         "lead": "Chúng tôi vừa gửi link đặt mật khẩu tới",
-        "rowExpiry": "Link dùng một lần, hết hạn sau 24 giờ.",
+        "rowExpiry": "Link dùng một lần, hạn dùng ghi trong email.",
         "rowSpam": "Không thấy thư? Xem mục Spam hoặc Quảng cáo.",
         "rowReady": "Đặt mật khẩu xong, bạn quản trị trung tâm tại {url}",
         "openMail": "Mở hộp thư",
@@ -456,7 +457,7 @@
       "subtitle": "Nhập email đăng nhập, Moov gửi link đặt lại mật khẩu.",
       "email": "Email",
       "submit": "Gửi link",
-      "done": "Nếu {email} có tài khoản, link đặt lại mật khẩu đã được gửi tới đó. Link dùng được một lần, trong 24 giờ."
+      "done": "Nếu {email} có tài khoản, link đặt lại mật khẩu đã được gửi tới đó. Link dùng được một lần, hạn dùng ghi trong email."
     },
     "setPassword": {
       "title": "Đặt mật khẩu",
@@ -1019,7 +1020,7 @@
         "phone": "Chạy trên điện thoại",
         "phoneButton": "Chạy trên điện thoại",
         "phoneCode": "Mã của em:",
-        "phoneHow": "Mở trang chạy thử trên máy kia (đăng nhập cùng tài khoản), nhập mã trong 10 phút.",
+        "phoneHow": "Mở trang chạy thử trên máy kia (đăng nhập cùng tài khoản), nhập mã trước khi mã hết hạn.",
         "phoneOpen": "Mở trang chạy thử",
         "codeFailed": "Chưa tạo được mã. Thử lại sau nhé.",
         "loadFailed": "Chưa mở được dự án. Kiểm tra mạng rồi tải lại trang.",
@@ -1988,7 +1989,7 @@
       "wholeCenter": "Cả trung tâm",
       "podium": "Ba bạn dẫn đầu",
       "weekUntil": "Tuần này tính đến hết {date}",
-      "top": "Top 20 · {scope}",
+      "top": "Top {top} · {scope}",
       "nicknamesOnly": "Chỉ hiện biệt danh",
       "empty": "Tuần này chưa có ai trên bảng. Làm bài để lên bảng nhé!",
       "onlyPodium": "Chưa có thêm bạn nào trên bảng tuần này.",
@@ -3285,7 +3286,7 @@
       "defaultImage": "Ảnh mặc định",
       "upload": "Tải {kind}",
       "uploading": "Đang tải…",
-      "tooLarge": "Ảnh tối đa 2 MB.",
+      "tooLarge": "Ảnh tối đa {size}.",
       "dialog": {
         "createTitle": "Thêm thế giới",
         "createDescription": "Thêm xong, tải ba ảnh ở thẻ của thế giới.",
@@ -3692,6 +3693,22 @@
         "hint": "Moov trả phí AI nên có hạn mức cho mỗi trung tâm.",
         "maxItems": "Số bài tối đa mỗi lượt (1 đến 20)",
         "jobsPerDay": "Số lượt mỗi ngày của một trung tâm (1 đến 1.000)"
+      },
+      "rewardsInvalid": "Có ô còn trống hoặc ngoài khoảng cho phép. Mỗi ô là số nguyên từ 1.",
+      "quests": {
+        "title": "Nhiệm vụ mỗi ngày",
+        "hint": "Mục tiêu và năng lượng thưởng của học sinh. Em đang làm dở nhiệm vụ hôm nay giữ mục tiêu cũ tới hết ngày. Tắt là ẩn khỏi màn nhiệm vụ.",
+        "target": "Mục tiêu",
+        "reward": "Thưởng (năng lượng)",
+        "threshold": "Điểm đạt mỗi câu (%)"
+      },
+      "shopItems": {
+        "title": "Vật phẩm cửa hàng",
+        "hint": "Giá và điều kiện mở của từng món. Món em đã mua vẫn là của em. Tắt là ngừng bán.",
+        "price": "Giá (năng lượng)",
+        "level": "Mở ở cấp",
+        "badge": "Cần huy hiệu",
+        "noBadge": "Không cần"
       }
     },
     "audit": {
@@ -3708,6 +3725,8 @@
         "center_status_change": "Đổi trạng thái trung tâm",
         "credit_manual_adjust": "Cộng trừ code tay",
         "setting_update": "Sửa cài đặt",
+        "reward_quest_update": "Sửa nhiệm vụ mỗi ngày",
+        "reward_item_update": "Sửa vật phẩm cửa hàng",
         "member_invite": "Mời giáo viên",
         "member_accept": "Nhận lời mời",
         "member_remove": "Gỡ giáo viên",
@@ -3858,7 +3877,7 @@
         "importDialog": {
           "title": "Nhập câu hỏi từ CSV",
           "description": "Mỗi dòng một câu: câu hỏi, bốn đáp án A đến D, rồi đáp án đúng (A đến D hoặc 1 đến 4). Có dòng sai thì không nhập câu nào.",
-          "template": "Mẫu: câu hỏi,A,B,C,D,đáp án đúng. Dòng đầu là tiêu đề thì bỏ qua. Tối đa 500 câu mỗi lần. Câu trùng nội dung với câu đã có bị báo lỗi.",
+          "template": "Mẫu: câu hỏi,A,B,C,D,đáp án đúng. Dòng đầu là tiêu đề thì bỏ qua. Câu trùng nội dung với câu đã có bị báo lỗi.",
           "file": "Chọn file CSV",
           "paste": "Hoặc dán nội dung CSV",
           "tooLarge": "File quá lớn (tối đa khoảng 200.000 ký tự).",
@@ -4001,6 +4020,16 @@
         "kb": "KB"
       },
       "items": {
+        "image": {
+          "logo_max_bytes": "Dung lượng tối đa logo trung tâm",
+          "cover_max_bytes": "Dung lượng tối đa ảnh bìa trung tâm",
+          "landing_max_bytes": "Dung lượng tối đa ảnh trang giới thiệu khoá",
+          "certificate_max_bytes": "Dung lượng tối đa ảnh chữ ký, con dấu chứng chỉ",
+          "world_max_bytes": "Dung lượng tối đa ảnh thế giới của Moov",
+          "world_room_max_bytes": "Dung lượng tối đa ảnh phòng",
+          "world_sticker_max_bytes": "Dung lượng tối đa ảnh đồ vật",
+          "world_tile_max_bytes": "Dung lượng tối đa ảnh bản đồ đường mòn"
+        },
         "ai": {
           "audio_max_bytes": "Dung lượng tối đa file giọng nói chấm phát âm",
           "blocked_log_per_hour": "Số dòng nhật ký lượt AI bị chặn mỗi em mỗi giờ",
@@ -4023,7 +4052,10 @@
           "studio_source_max_chars": "Độ dài tối đa nguồn đưa cho AI sinh bài",
           "studio_source_refunds_per_day": "Số lần trả lại lượt khi nguồn hỏng, mỗi trung tâm mỗi ngày",
           "studio_source_max_files": "Số file tài liệu tối đa mỗi lần AI lập dàn bài hay tạo đề",
-          "writing_grade_daily_cap": "Lượt AI chấm nháp bài viết mỗi trung tâm"
+          "writing_grade_daily_cap": "Lượt AI chấm nháp bài viết mỗi trung tâm",
+          "lookup_ip_max_per_minute": "Số lượt tra từ, nghe từ tối đa mỗi IP",
+          "pay_link_keep_days": "Số ngày giữ link trả tiền Kim cương đã hết hạn",
+          "daily_cap_zone": "Múi giờ tính ngày của hạn mức AI (ví dụ Asia/Ho_Chi_Minh)"
         },
         "arena": {
           "answers_per_minute": "Số câu trả lời mỗi em mỗi phút",
@@ -4061,7 +4093,14 @@
           "result_keep_seconds": "Thời gian giữ màn kết quả trận",
           "reveal_seconds": "Thời gian hiện đáp án sau mỗi câu",
           "tier_points": "Điểm mỗi hạng",
-          "widen_after_seconds": "Sau bao lâu mở rộng khoảng điểm ghép trận"
+          "widen_after_seconds": "Sau bao lâu mở rộng khoảng điểm ghép trận",
+          "max_questions_per_topic": "Số câu hỏi tối đa mỗi chủ đề",
+          "import_max_rows": "Số câu hỏi tối đa mỗi lần nhập file",
+          "rating_deltas": {
+            "2": "Điểm hạng trận 2 người, từ hạng nhất (ví dụ 25, -15)",
+            "3": "Điểm hạng trận 3 người, từ hạng nhất",
+            "4": "Điểm hạng trận 4 người, từ hạng nhất"
+          }
         },
         "branding": {
           "uploads_per_hour": "Số lần tải logo hay ảnh bìa mỗi trung tâm mỗi giờ"
@@ -4147,7 +4186,8 @@
         "leaderboard": {
           "keep_weeks": "Số tuần giữ bảng xếp hạng",
           "rank_up_min": "Số bậc tăng tối thiểu để báo lên hạng",
-          "week_top_count": "Số em đứng đầu tuần được trao thưởng"
+          "week_top_count": "Số em đứng đầu tuần được trao thưởng",
+          "top_size": "Số hạng hiện trên bảng xếp hạng tuần"
         },
         "learning": {
           "attempts_per_hour": "Số lần nộp bài mỗi em mỗi giờ",
@@ -4166,7 +4206,8 @@
         },
         "notification": {
           "keep_days": "Số ngày giữ thông báo",
-          "new_content_days": "Số ngày coi nội dung là mới"
+          "new_content_days": "Số ngày coi nội dung là mới",
+          "push_browsers_per_student": "Số trình duyệt nhận thông báo đẩy tối đa mỗi em"
         },
         "parent": {
           "contact_changes_per_hour": "Số lần đổi email phụ huynh mỗi em mỗi giờ",
@@ -4178,7 +4219,9 @@
           "pulse_max_events": "Số sự kiện tối đa trong một thư Parent Pulse",
           "pulse_min_interval_hours": "Giờ tối thiểu giữa hai thư Parent Pulse",
           "session_minutes": "Hạn phiên chế độ phụ huynh",
-          "weekly_report_hour": "Giờ gửi báo cáo tuần"
+          "weekly_report_hour": "Giờ gửi báo cáo tuần",
+          "strong_percent": "Báo cáo phụ huynh: từ bao nhiêu phần trăm đúng là điểm mạnh",
+          "insight_min_scored": "Báo cáo phụ huynh: số bài có điểm tối thiểu để xét điểm mạnh, yếu"
         },
         "payment": {
           "bank_account_changes_per_hour": "Số lần đổi tài khoản ngân hàng mỗi giờ",
@@ -4190,7 +4233,9 @@
           "center_gateway_window_minutes": "Thời gian khách có để trả qua cổng riêng",
           "center_webhooks_per_minute": "Số webhook cổng riêng mỗi IP mỗi phút",
           "paypal_webhooks_per_minute": "Số webhook PayPal mỗi IP mỗi phút",
-          "stripe_webhook_tolerance_seconds": "Dung sai thời gian chữ ký webhook Stripe"
+          "stripe_webhook_tolerance_seconds": "Dung sai thời gian chữ ký webhook Stripe",
+          "checkout_minutes": "Link thanh toán của Moov dùng được bao lâu",
+          "ipn_log_keep_days": "Số ngày giữ nhật ký thông báo thanh toán"
         },
         "quest": {
           "keep_days": "Số ngày giữ nhiệm vụ ngày"
@@ -4254,7 +4299,8 @@
           "ip_per_minute": "Số lần đọc to hay dịch trong Sân khấu mỗi IP mỗi phút",
           "max_chars": "Độ dài tối đa một lần đọc to hay dịch",
           "per_day": "Số lần đọc to hay dịch mỗi em mỗi ngày",
-          "per_minute": "Số lần đọc to hay dịch mỗi em mỗi phút"
+          "per_minute": "Số lần đọc to hay dịch mỗi em mỗi phút",
+          "languages": "Ngôn ngữ dịch và đọc trong Sân khấu Khối, mã cách nhau dấu phẩy (ví dụ vi,en,ja)"
         },
         "topup": {
           "country_lock_grace_minutes": "Phút khoá đổi nước thanh toán sau đơn nạp",
@@ -4271,7 +4317,9 @@
           "shares_per_student": "Số link chạy thử còn sống tối đa mỗi em",
           "app_saves_per_minute": "Số lần tự lưu Xưởng App mỗi em mỗi phút",
           "preview_codes_per_hour": "Số mã chạy thử Xưởng App mỗi em mỗi giờ",
-          "preview_opens_per_10_minutes": "Số lần mở chạy thử trên máy thứ hai mỗi 10 phút"
+          "preview_opens_per_10_minutes": "Số lần mở chạy thử trên máy thứ hai mỗi 10 phút",
+          "preview_code_minutes": "Mã chạy thử App dùng được bao lâu",
+          "preview_active_codes": "Số mã chạy thử App còn hạn tối đa mỗi em"
         },
         "world": {
           "max_assets_per_center": "Số ảnh tối đa của thế giới riêng mỗi trung tâm",
@@ -4286,7 +4334,9 @@
           "forgot_per_ip_per_hour": "Số lần quên mật khẩu mỗi IP mỗi giờ",
           "forgot_per_email_per_hour": "Số thư quên mật khẩu mỗi email mỗi giờ",
           "set_password_per_ip_per_hour": "Số lần đặt mật khẩu mỗi IP mỗi giờ",
-          "accept_invite_per_ip_per_hour": "Số lần nhận lời mời mỗi IP mỗi giờ"
+          "accept_invite_per_ip_per_hour": "Số lần nhận lời mời mỗi IP mỗi giờ",
+          "reset_link_hours": "Link đặt hoặc quên mật khẩu dùng được bao lâu",
+          "invite_link_days": "Link mời giáo viên dùng được bao lâu"
         },
         "center": {
           "register_per_ip_per_hour": "Số lần đăng ký trung tâm mỗi IP mỗi giờ",
@@ -4304,6 +4354,17 @@
           "storage_pack_months": "Gói dung lượng: số tháng dùng",
           "storage_reminder_first_days": "Gói dung lượng: email nhắc lần đầu, số ngày trước khi hết hạn",
           "storage_reminder_last_days": "Gói dung lượng: email nhắc lần cuối, số ngày trước khi hết hạn"
+        },
+        "student": {
+          "otp_minutes": "Mã OTP dùng được bao lâu",
+          "otp_max_attempts": "Số lần nhập sai tối đa cho một mã OTP",
+          "otp_resend_seconds": "Chờ bao lâu mới gửi lại được mã OTP",
+          "otp_per_email_per_day": "Số mã OTP gửi tới một email mỗi ngày",
+          "otp_per_ip_per_day": "Số mã OTP gửi từ một IP mỗi ngày",
+          "otp_verify_per_ip_per_quarter_hour": "Số lần nhập OTP hoặc PIN phụ huynh từ một IP"
+        },
+        "enrollment": {
+          "expiry_reminder_days": "Nhắc sắp hết hạn khoá: còn bao nhiêu ngày thì gửi, giảm dần, tối đa 4 mốc (ví dụ 7, 1)"
         }
       }
     }
@@ -4452,7 +4513,7 @@
       "fullName": "Họ tên",
       "fullNameHint": "Dùng khi người này chưa có tài khoản Moov App.",
       "subtitle": "Giáo viên soạn bài, xem báo cáo, xem lô và mã. Chỉ chủ trung tâm nạp code và tạo mã.",
-      "inviteDescription": "Người nhận mở link trong email để tham gia trung tâm. Link hết hạn sau 7 ngày.",
+      "inviteDescription": "Người nhận mở link trong email để tham gia trung tâm. Hạn dùng của link ghi trong email.",
       "inviteLimit": "Tối đa 20 lời mời mỗi giờ.",
       "role": "Vai trò",
       "actions": "Thao tác",
@@ -4462,7 +4523,7 @@
       "cannotRemove": "Không gỡ được",
       "send": "Gửi lời mời",
       "cancel": "Huỷ",
-      "sent": "Đã gửi lời mời tới {email}. Link dùng được trong 7 ngày.",
+      "sent": "Đã gửi lời mời tới {email}. Hạn dùng của link ghi trong email.",
       "person": "Thành viên",
       "state": "Trạng thái",
       "status": {
@@ -4498,7 +4559,7 @@
       "save": "Lưu thay đổi",
       "saved": "Đã lưu thay đổi.",
       "logoSection": "Logo",
-      "logoHint": "PNG hoặc JPG, tối đa 2 MB, mỗi cạnh từ 128 đến 4096 px. Logo vuông trên nền trong suốt cho icon đẹp nhất.",
+      "logoHint": "PNG hoặc JPG, tối đa {size}, mỗi cạnh từ 128 đến 4096 px. Logo vuông trên nền trong suốt cho icon đẹp nhất.",
       "appNameHintNamed": "Tối đa 12 ký tự hiện dưới icon: \"{name}\".",
       "address": "Địa chỉ app",
       "addressLocked": "Không đổi được",
@@ -4589,11 +4650,11 @@
         "title": "Ảnh bìa trang chủ",
         "none": "Chưa có ảnh bìa.",
         "alt": "Ảnh bìa hiện tại",
-        "hint": "PNG hoặc JPG, tối đa 4 MB, tối thiểu 600×200 px. Ảnh được cắt theo khung ngang.",
+        "hint": "PNG hoặc JPG, tối đa {size}, tối thiểu 600×200 px. Ảnh được cắt theo khung ngang.",
         "upload": "Tải ảnh bìa",
         "replace": "Đổi ảnh bìa",
         "remove": "Gỡ ảnh bìa",
-        "tooLarge": "Ảnh bìa quá lớn: tối đa 4 MB và 4096 px mỗi cạnh.",
+        "tooLarge": "Ảnh bìa quá lớn: tối đa {size} và 4096 px mỗi cạnh.",
         "invalid": "Chỉ nhận ảnh bìa PNG hoặc JPG, tối thiểu 600×200 px."
       }
     },
@@ -6086,7 +6147,7 @@
         "balanceAfter": "Số dư sau khi nạp",
         "total": "Thanh toán",
         "pay": "Thanh toán {amount}",
-        "redirectHint": "Bạn sẽ được chuyển sang trang VNPAY. Link thanh toán có hạn 15 phút.",
+        "redirectHint": "Bạn sẽ được chuyển sang trang VNPAY. Link thanh toán chỉ dùng được trong thời gian ngắn.",
         "paypalHint": "Tài khoản PayPal hoặc thẻ quốc tế",
         "redirectHintPaypal": "Bạn sẽ được chuyển sang trang PayPal để thanh toán và quay lại đây sau khi xong.",
         "once": "Mỗi đơn chỉ được cộng code một lần, kể cả khi cổng thanh toán gửi xác nhận nhiều lần.",
@@ -7026,8 +7087,8 @@
         "stickerTitle": "Ảnh đồ vật",
         "close": "Đóng",
         "upload": "Tải ảnh lên",
-        "roomHint": "Ảnh PNG hay JPG, tối thiểu 360×540 px, tối đa 4MB. Ảnh được cắt giữa theo tỉ lệ 2:3. Ảnh chụp bằng điện thoại phải đã xoay đúng chiều (hệ thống không đọc cờ xoay của ảnh).",
-        "stickerHint": "Ảnh PNG nền trong suốt hợp nhất, tối đa 2MB; ảnh được thu nhỏ còn 256 px.",
+        "roomHint": "Ảnh PNG hay JPG, tối thiểu 360×540 px, tối đa {size}. Ảnh được cắt giữa theo tỉ lệ 2:3. Ảnh chụp bằng điện thoại phải đã xoay đúng chiều (hệ thống không đọc cờ xoay của ảnh).",
+        "stickerHint": "Ảnh PNG nền trong suốt hợp nhất, tối đa {size}; ảnh được thu nhỏ còn 256 px.",
         "privacy": "Ảnh tải lên có địa chỉ công khai: đừng dùng ảnh có học sinh hay thông tin cá nhân.",
         "own": "Ảnh của trung tâm",
         "ownItem": "Ảnh của trung tâm {n}",
@@ -7066,7 +7127,7 @@
         "artTitle": "Ảnh nền",
         "moovArt": "Ảnh mẫu của Moov",
         "upload": "Tải ảnh của trung tâm",
-        "uploadHint": "PNG hoặc JPEG, tối đa 5MB, cao 0,9 đến 1,6 lần rộng (ví dụ 1024×1280). Con đường nên nằm giữa ảnh và cùng chỗ ở mép trên và mép dưới. Moov làm mờ dải đáy để nối liền mép; không dùng ảnh có học sinh.",
+        "uploadHint": "PNG hoặc JPEG, tối đa {size}, cao 0,9 đến 1,6 lần rộng (ví dụ 1024×1280). Con đường nên nằm giữa ảnh và cùng chỗ ở mép trên và mép dưới. Moov làm mờ dải đáy để nối liền mép; không dùng ảnh có học sinh.",
         "own": "Ảnh đã tải lên",
         "ownItem": "Ảnh {n}",
         "seamWarn": "Mép trên và mép dưới của ảnh này khác nhau khá nhiều (độ lệch {n}): chỗ nối khi lặp có thể thấy rõ. Nên chỉnh để con đường ở hai mép cùng vị trí, cùng bề rộng.",
@@ -7268,7 +7329,7 @@
         "enabled": "Bật trang giới thiệu của khoá này",
         "blocked": "Trang đã bị Moov gỡ khỏi công khai. {reason}",
         "images": "Ảnh",
-        "imagesHint": "PNG hoặc JPG, tối đa 4MB, mỗi cạnh từ 200px. Chọn ảnh là tải lên ngay.",
+        "imagesHint": "PNG hoặc JPG, tối đa {size}, mỗi cạnh từ 200px. Chọn ảnh là tải lên ngay.",
         "slot": {
           "hero": "Ảnh đầu trang",
           "activity1": "Ảnh hoạt động 1",
@@ -7529,7 +7590,7 @@
         "signerTitle": "Chức danh",
         "signature": "Ảnh chữ ký",
         "stamp": "Con dấu",
-        "imageHint": "Tải lên hay gỡ là áp dụng ngay, không cần bấm Lưu mẫu. PNG nền trong là đẹp nhất, tối đa 2 MB.",
+        "imageHint": "Tải lên hay gỡ là áp dụng ngay, không cần bấm Lưu mẫu. PNG nền trong là đẹp nhất, tối đa {size}.",
         "uploaded": "Đã tải lên",
         "missing": "Chưa có",
         "remove": "Gỡ ảnh",
@@ -8301,7 +8362,7 @@
         "s1List": "Email dùng để đăng nhập bằng OTP|Biệt danh (tuỳ chọn) để hiện trên bảng xếp hạng|Tiến độ, điểm, huy hiệu và chuỗi ngày học|Mã thiết bị lưu trong cookie để áp dụng giới hạn 2 thiết bị|Mã thẻ đã kích hoạt và thời hạn học",
         "s1Body2": "Nhân sự trung tâm: email, họ tên và vai trò. Phụ huynh nhận mã qua email: địa chỉ email chỉ dùng để gửi thư và bị xoá khỏi hàng đợi gửi sau khi gửi xong.",
         "s2Title": "2. Chúng tôi bảo vệ dữ liệu thế nào",
-        "s2List": "Email của học sinh được mã hoá khi lưu; giáo viên chỉ thấy dạng che (ví dụ a•••@gmail.com)|Mã OTP chỉ lưu dạng băm, hết hạn sau 5 phút|Đáp án không bao giờ được gửi xuống máy học sinh, việc chấm điểm làm trên máy chủ|Bảng xếp hạng chỉ hiện biệt danh, không hiện tên thật hay số điện thoại|Ảnh và âm thanh của bài học phát qua đường dẫn có hạn 1 giờ|Mỗi trung tâm chỉ đọc được dữ liệu của chính trung tâm đó",
+        "s2List": "Email của học sinh được mã hoá khi lưu; giáo viên chỉ thấy dạng che (ví dụ a•••@gmail.com)|Mã OTP chỉ lưu dạng băm, hết hạn sau ít phút|Đáp án không bao giờ được gửi xuống máy học sinh, việc chấm điểm làm trên máy chủ|Bảng xếp hạng chỉ hiện biệt danh, không hiện tên thật hay số điện thoại|Ảnh và âm thanh của bài học phát qua đường dẫn có hạn 1 giờ|Mỗi trung tâm chỉ đọc được dữ liệu của chính trung tâm đó",
         "s3Title": "3. Mục đích sử dụng",
         "s3Body": "Dữ liệu chỉ dùng để cung cấp dịch vụ học: đăng nhập, mở khoá học, chấm điểm, tính chuỗi ngày và xếp hạng, báo cáo tiến độ cho trung tâm của học sinh, và chống chia sẻ tài khoản.",
         "s4Title": "4. Cookie và theo dõi",

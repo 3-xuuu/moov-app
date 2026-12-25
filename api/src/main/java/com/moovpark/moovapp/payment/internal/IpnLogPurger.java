@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.payment.internal;
 
+import com.moovpark.moovapp.platform.PlatformSettings;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -10,13 +11,15 @@ import org.springframework.stereotype.Component;
 @Component
 class IpnLogPurger {
 
-    static final int KEEP_DAYS = 180;
+    /** Dòng từ IP lạ (đã bị chặn) chỉ là rác dò cổng: giữ ngắn, không theo {@code payment.ipn_log_keep_days}. */
     static final int KEEP_BLOCKED_DAYS = 7;
 
     private final JdbcClient jdbc;
+    private final PlatformSettings settings;
 
-    IpnLogPurger(JdbcClient jdbc) {
+    IpnLogPurger(JdbcClient jdbc, PlatformSettings settings) {
         this.jdbc = jdbc;
+        this.settings = settings;
     }
 
     /** @return số dòng đã xoá */
@@ -25,6 +28,6 @@ class IpnLogPurger {
                         DELETE FROM payment_ipn_log
                          WHERE received_at < now() - make_interval(days => :keep)
                             OR (NOT ip_allowed AND received_at < now() - make_interval(days => :keepBlocked))""")
-                .param("keep", KEEP_DAYS).param("keepBlocked", KEEP_BLOCKED_DAYS).update();
+                .param("keep", settings.getInt("payment.ipn_log_keep_days")).param("keepBlocked", KEEP_BLOCKED_DAYS).update();
     }
 }

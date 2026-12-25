@@ -100,13 +100,13 @@ class Gamification {
 
     /**
      * @param enabled false: trung tâm tắt bảng xếp hạng, không có danh sách
-     * @param entries tối đa 20, XP cao nhất trước, chỉ học sinh đã đặt biệt danh
-     * @param me dòng của chính học sinh (kể cả ngoài top 20); null nếu chưa đặt biệt danh hoặc tuần này chưa có XP
+     * @param top số hạng hiện trên bảng ({@code leaderboard.top_size})
+     * @param entries tối đa {@code top} dòng, XP cao nhất trước, chỉ học sinh đã đặt biệt danh
+     * @param me dòng của chính học sinh (kể cả ngoài bảng); null nếu chưa đặt biệt danh hoặc tuần này chưa có XP
      */
-    record Leaderboard(boolean enabled, LocalDate weekStart, List<LeaderboardEntry> entries, LeaderboardEntry me) {
+    record Leaderboard(boolean enabled, LocalDate weekStart, int top, List<LeaderboardEntry> entries, LeaderboardEntry me) {
     }
 
-    private static final int TOP = 20;
     private static final int STREAK_3 = 3;
     private static final int STREAK_7 = 7;
     private static final int STREAK_30 = 30;
@@ -369,7 +369,7 @@ class Gamification {
         CenterLookup.LearningSettings settings = settings(centerId);
         LocalDate week = weekStart(LocalDate.now(settings.zone()));
         if (!settings.leaderboardEnabled()) {
-            return new Leaderboard(false, week, List.of(), null);
+            return new Leaderboard(false, week, 0, List.of(), null);
         }
         // Chỉ học sinh của trung tâm này xem được bảng của nó (biệt danh của trẻ em): không có khoá nào ở đây thì như chưa vào trung tâm.
         if (enrollments.list(studentId, centerId).isEmpty()) {
@@ -378,7 +378,8 @@ class Gamification {
         if (courseId != null && enrollments.find(studentId, centerId, courseId).isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học.");
         }
-        // Hạng đánh theo XP giảm dần, cùng XP thì theo biệt danh: ổn định giữa các lần tải. Lấy top 20 và dòng của chính học sinh trong một câu.
+        // Hạng đánh theo XP giảm dần, cùng XP thì theo biệt danh: ổn định giữa các lần tải. Lấy các hạng đầu và dòng của chính học sinh trong một câu.
+        int top = platform.getInt("leaderboard.top_size");
         List<LeaderboardEntry> rows = jdbc.sql("""
                         SELECT r.student_id, r.nickname, r.xp, r.rnk, o.item_key AS outfit, f.item_key AS frame, st.avatar AS avatar FROM (
                             SELECT student_id, nickname, xp, rnk FROM (
@@ -396,11 +397,11 @@ class Gamification {
                           LEFT JOIN student_items o ON o.student_id = r.student_id AND o.center_id = :center AND o.category = 'OUTFIT' AND o.equipped
                           LEFT JOIN student_items f ON f.student_id = r.student_id AND f.center_id = :center AND f.category = 'FRAME' AND f.equipped
                          ORDER BY r.rnk""")
-                .param("center", centerId).param("week", week).param("course", courseId).param("top", TOP).param("me", studentId)
+                .param("center", centerId).param("week", week).param("course", courseId).param("top", top).param("me", studentId)
                 .query((rs, i) -> new LeaderboardEntry(rs.getInt("rnk"), rs.getString("nickname"), rs.getLong("xp"), rs.getObject("student_id", UUID.class).equals(studentId),
                         rs.getString("outfit"), rs.getString("frame"), rs.getString("avatar")))
                 .list();
-        return new Leaderboard(true, week, rows.stream().filter(e -> e.rank() <= TOP).toList(), rows.stream().filter(LeaderboardEntry::me).findFirst().orElse(null));
+        return new Leaderboard(true, week, top, rows.stream().filter(e -> e.rank() <= top).toList(), rows.stream().filter(LeaderboardEntry::me).findFirst().orElse(null));
     }
 
     // ── Biệt danh ─────────────────────────────────────────────────────────────

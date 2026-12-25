@@ -271,7 +271,7 @@ class BrandingIT {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
         uploadLogo(ownerA, HOST_A, "logo.png nhưng là chữ".getBytes(StandardCharsets.UTF_8)).andExpect(status().isBadRequest());
         uploadLogo(ownerA, HOST_A, png(100, 100, Color.RED)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
-        uploadLogo(ownerA, HOST_A, new byte[LogoProcessor.MAX_BYTES + 1])
+        uploadLogo(ownerA, HOST_A, new byte[2 * 1024 * 1024 + 1])
                 .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("IMAGE_TOO_LARGE"));
 
         assertThat(jdbc.queryForObject("SELECT logo_url FROM centers WHERE id = ?", String.class, centerA)).isEqualTo(logo);
@@ -455,6 +455,24 @@ class BrandingIT {
         mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/api/admin/branding/cover").header("X-Forwarded-Host", HOST_A).header("Origin", ORIGIN).cookie(ownerA))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.coverUrl").doesNotExist());
         assertThat(jdbc.queryForObject("SELECT cover_url IS NULL FROM centers WHERE id = ?", Boolean.class, centerA)).isTrue();
+    }
+
+    /** Trần dung lượng là setting (V165): đổi là lần tải kế tiếp theo số mới, và web đọc được cùng con số đó. */
+    @Test
+    void imageSizeLimitsFollowThePlatformSettings() throws Exception {
+        try {
+            jdbc.update("UPDATE platform_settings SET value = '102400' WHERE key = 'image.logo_max_bytes'");
+            jdbc.update("UPDATE platform_settings SET value = '5242880' WHERE key = 'image.cover_max_bytes'");
+            uploadLogo(ownerA, HOST_A, new byte[102_401]).andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("IMAGE_TOO_LARGE"));
+            // Trên 4 MB (mặc định cũ) nhưng trong giới hạn mới: qua được bước dung lượng, chỉ còn bị chê không phải ảnh.
+            uploadCover(ownerA, HOST_A, new byte[4 * 1024 * 1024 + 1]).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_IMAGE"));
+            mvc.perform(get("/api/admin/image-limits").header("X-Forwarded-Host", HOST_A).cookie(ownerA)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.logo").value(102_400)).andExpect(jsonPath("$.cover").value(5_242_880)).andExpect(jsonPath("$.worldTile").value(5_242_880));
+            mvc.perform(get("/api/admin/image-limits").header("X-Forwarded-Host", HOST_A)).andExpect(status().isUnauthorized());
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '2097152' WHERE key = 'image.logo_max_bytes'");
+            jdbc.update("UPDATE platform_settings SET value = '4194304' WHERE key = 'image.cover_max_bytes'");
+        }
     }
 
     @Test

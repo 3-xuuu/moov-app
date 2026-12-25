@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.center.internal;
 
+import com.moovpark.moovapp.platform.ImageLimits;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 
@@ -29,7 +30,8 @@ import java.util.Iterator;
  */
 final class LogoProcessor {
 
-    static final int MAX_BYTES = 2 * 1024 * 1024;
+    /** Trần cứng; giới hạn thật là setting, controller kiểm trước ({@link ImageLimits}). */
+    static final int MAX_BYTES = ImageLimits.CEILING_BYTES;
     static final int MIN_SIDE = 128;
     static final int MAX_SIDE = 4096;
     static final long MAX_PIXELS = 16_000_000L;
@@ -197,6 +199,6 @@ final class LogoProcessor {
 
     static ApiException tooLarge() {
         return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE",
-                "Ảnh tối đa " + MAX_BYTES / (1024 * 1024) + " MB và " + MAX_SIDE + " px mỗi cạnh.");
+                "Ảnh quá lớn: mỗi cạnh tối đa " + MAX_SIDE + " px.");
     }
 }

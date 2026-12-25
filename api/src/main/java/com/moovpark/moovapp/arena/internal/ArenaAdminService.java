@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.arena.internal;
 
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.platform.AuditLog;
@@ -34,10 +35,7 @@ import java.util.UUID;
 @Service
 class ArenaAdminService {
 
-    static final int MAX_IMPORT_ROWS = 500;
     static final int MAX_CSV_CHARS = 200_000;
-    /** Trần số câu của một chủ đề: cỡ này đủ cho mọi bộ câu thật, và chặn nhập tràn làm phình bảng. */
-    static final int MAX_QUESTIONS_PER_TOPIC = 5_000;
     static final int PROMPT_MAX = 300;
     static final int OPTION_MAX = 100;
 
@@ -62,11 +60,13 @@ class ArenaAdminService {
     private final JdbcClient jdbc;
     private final ObjectMapper json;
     private final AuditLog audit;
+    private final PlatformSettings settings;
 
-    ArenaAdminService(JdbcClient jdbc, ObjectMapper json, AuditLog audit) {
+    ArenaAdminService(JdbcClient jdbc, ObjectMapper json, AuditLog audit, PlatformSettings settings) {
         this.jdbc = jdbc;
         this.json = json;
         this.audit = audit;
+        this.settings = settings;
     }
 
     // ── Mùa ──────────────────────────────────────────────────────────────────
@@ -183,7 +183,7 @@ class ArenaAdminService {
     QuestionAdmin createQuestion(UUID topicId, String kind, String prompt, List<String> options, int correctIndex, List<String> lefts, Integer slots, UUID actor) {
         TopicAdmin topic = bankTopicForUpdate(topicId);
         ValidQuestion question = validate(kind, prompt, options, correctIndex, lefts, slots);
-        if (topic.questions() >= MAX_QUESTIONS_PER_TOPIC) {
+        if (topic.questions() >= settings.getInt("arena.max_questions_per_topic")) {
             throw new ApiException(HttpStatus.CONFLICT, "TOPIC_FULL", "Chủ đề đã đủ số câu tối đa.");
         }
         UUID id = jdbc.sql("INSERT INTO arena_questions (topic_id, prompt, options, correct_index, kind, lefts, slots) VALUES (:topic, :prompt, CAST(:options AS jsonb), :correct, :kind, CAST(:lefts AS jsonb), :slots) RETURNING id")
@@ -230,8 +230,9 @@ class ArenaAdminService {
         if (rows.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "CSV_EMPTY", "File không có câu hỏi nào.");
         }
-        if (rows.size() > MAX_IMPORT_ROWS) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "CSV_TOO_MANY_ROWS", "Mỗi lần nhập tối đa " + MAX_IMPORT_ROWS + " câu.");
+        int maxRows = settings.getInt("arena.import_max_rows");
+        if (rows.size() > maxRows) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "CSV_TOO_MANY_ROWS", "Mỗi lần nhập tối đa " + maxRows + " câu.");
         }
         Set<String> seen = new HashSet<>(jdbc.sql("SELECT prompt FROM arena_questions WHERE topic_id = :topic").param("topic", topicId).query(String.class).list().stream().map(ArenaAdminService::fold).toList());
         List<QuestionImportError> errors = new ArrayList<>();
@@ -266,7 +267,7 @@ class ArenaAdminService {
         if (!errors.isEmpty()) {
             return new QuestionImportResult(0, errors);
         }
-        if (topic.questions() + valid.size() > MAX_QUESTIONS_PER_TOPIC) {
+        if (topic.questions() + valid.size() > settings.getInt("arena.max_questions_per_topic")) {
             throw new ApiException(HttpStatus.CONFLICT, "TOPIC_FULL", "Chủ đề sẽ vượt số câu tối đa.");
         }
         for (ValidQuestion question : valid) {

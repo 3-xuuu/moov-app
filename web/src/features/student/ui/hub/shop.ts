@@ -56,9 +56,10 @@ export function useShop(options: { enabled?: boolean; fresh?: boolean } = {}) {
 export function useShopAction() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (action: { kind: 'buy' | 'equip' | 'unequip'; key: string }) => {
+    // `price`: giá em đang thấy. Moov tăng giá trong lúc màn còn mở thì api trả ITEM_PRICE_CHANGED chứ không trừ nhiều hơn.
+    mutationFn: (action: { kind: 'buy' | 'equip' | 'unequip'; key: string; price: number }) => {
       const base = `/api/student/shop/items/${encodeURIComponent(action.key)}`;
-      if (action.kind === 'buy') return api.post<unknown>(`${base}/buy`);
+      if (action.kind === 'buy') return api.post<unknown>(`${base}/buy?price=${action.price}`);
       if (action.kind === 'equip') return api.put<unknown>(`${base}/equip`);
       return api.del<unknown>(`${base}/equip`);
     },

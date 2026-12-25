@@ -203,6 +203,14 @@ class EmailOutboxIT {
         assertThat(jdbc.queryForObject("SELECT payload->>'code' FROM email_outbox WHERE to_email = 'a@example.com'", String.class)).startsWith("enc:"); // mã đặt PIN được mã hoá
         jdbc.update("UPDATE email_outbox SET created_at = now() - interval '11 minutes' WHERE to_email = 'a@example.com'"); // quá 10 phút: xoá như OTP đăng nhập
         jdbc.update("UPDATE email_outbox SET status = 'SENT', sent_at = now() - interval '2 hours' WHERE to_email = 'b@example.com'"); // báo cáo đã gửi từ 2 giờ trước
+        // Mã được đặt sống 20 phút thì thư 11 phút tuổi vẫn còn việc: SMTP lỗi vài phút đầu thì còn gửi lại được.
+        try {
+            jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'student.otp_minutes'");
+            purger.purge();
+            assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox ORDER BY to_email", String.class)).containsExactly("a@example.com", "c@example.com");
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '5' WHERE key = 'student.otp_minutes'");
+        }
         purger.purge();
         assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox", String.class)).containsExactly("c@example.com");
     }

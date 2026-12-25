@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content.internal.world;
 
+import com.moovpark.moovapp.platform.ImageLimits;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 
@@ -36,8 +37,8 @@ import java.util.Locale;
  */
 public final class WorldArtProcessor {
 
-    public static final int ROOM_MAX_BYTES = 4 * 1024 * 1024;
-    public static final int STICKER_MAX_BYTES = 2 * 1024 * 1024;
+    /** Trần cứng của mọi loại ảnh; giới hạn thật là setting, controller kiểm trước ({@link ImageLimits}). */
+    private static final int MAX_BYTES = ImageLimits.CEILING_BYTES;
     static final int MAX_SIDE = 4096;
     static final long MAX_PIXELS = 16_000_000L;
     static final int ROOM_MIN_W = 360;
@@ -58,7 +59,6 @@ public final class WorldArtProcessor {
     public record TileResult(String sha256, byte[] main, byte[] small, int width, int height, int seamScore) {
     }
 
-    public static final int TILE_MAX_BYTES = 5 * 1024 * 1024;
     static final int TILE_MIN_W = 720;
     static final int TILE_MIN_H = 576;
     static final int TILE_MAX_W = 2048;
@@ -78,10 +78,7 @@ public final class WorldArtProcessor {
 
     /** @throws ApiException 400 {@code INVALID_IMAGE}, 413 {@code IMAGE_TOO_LARGE} */
     public static Result room(byte[] upload) {
-        if (upload.length > ROOM_MAX_BYTES) {
-            throw tooLarge(ROOM_MAX_BYTES);
-        }
-        BufferedImage source = decode(upload, ROOM_MIN_W, ROOM_MIN_H, ROOM_MAX_BYTES);
+        BufferedImage source = decode(upload, ROOM_MIN_W, ROOM_MIN_H);
         BufferedImage cropped = cropToRoom(source);
         return new Result(sha256(upload), jpeg(flatten(scale(cropped, 720, 1080))), jpeg(flatten(scale(cropped, 360, 540))));
     }
@@ -101,10 +98,7 @@ public final class WorldArtProcessor {
      * 0,9 đến 1,6 lần cao) và dải bị cắt là dải bên phải. Khoá chống trùng của ảnh ngang có thêm hậu tố, để cùng một file tải lên theo hai hướng ra hai ảnh khác nhau.
      */
     public static TileResult tile(byte[] upload, boolean horizontal) {
-        if (upload.length > TILE_MAX_BYTES) {
-            throw tooLarge(TILE_MAX_BYTES);
-        }
-        BufferedImage decoded = decode(upload, horizontal ? TILE_MIN_H : TILE_MIN_W, horizontal ? TILE_MIN_W : TILE_MIN_H, TILE_MAX_BYTES);
+        BufferedImage decoded = decode(upload, horizontal ? TILE_MIN_H : TILE_MIN_W, horizontal ? TILE_MIN_W : TILE_MIN_H);
         BufferedImage source = horizontal ? transpose(decoded) : decoded;
         double sourceAspect = source.getHeight() * 100.0 / source.getWidth();
         // Nguồn phải cao ít nhất 0,9 lần rộng: dải đáy bị cắt để nối mép nên ảnh lưu mới còn qua mức 0,8 của cảnh.
@@ -157,16 +151,16 @@ public final class WorldArtProcessor {
 
     /** @throws ApiException 400 {@code INVALID_IMAGE}, 413 {@code IMAGE_TOO_LARGE} */
     public static Result sticker(byte[] upload) {
-        if (upload.length > STICKER_MAX_BYTES) {
-            throw tooLarge(STICKER_MAX_BYTES);
-        }
-        BufferedImage source = decode(upload, STICKER_MIN_SIDE, STICKER_MIN_SIDE, STICKER_MAX_BYTES);
+        BufferedImage source = decode(upload, STICKER_MIN_SIDE, STICKER_MIN_SIDE);
         double factor = Math.min(1.0, (double) STICKER_MAX_SIDE / Math.max(source.getWidth(), source.getHeight()));
         BufferedImage fitted = factor >= 1.0 ? toArgb(source) : scale(source, Math.max(1, (int) Math.round(source.getWidth() * factor)), Math.max(1, (int) Math.round(source.getHeight() * factor)));
         return new Result(sha256(upload), png(fitted), null);
     }
 
-    private static BufferedImage decode(byte[] bytes, int minW, int minH, int maxBytes) {
+    private static BufferedImage decode(byte[] bytes, int minW, int minH) {
+        if (bytes.length > MAX_BYTES) {
+            throw tooLarge();
+        }
         try {
             // MemoryCache thay vì ImageIO.createImageInputStream: bản mặc định ghi file tạm vào ổ đĩa.
             try (ImageInputStream in = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
@@ -187,7 +181,7 @@ public final class WorldArtProcessor {
                         throw invalid(minW, minH);
                     }
                     if (width > MAX_SIDE || height > MAX_SIDE || (long) width * height > MAX_PIXELS) {
-                        throw tooLarge(maxBytes);
+                        throw tooLarge();
                     }
                     return reader.read(0);
                 } finally {
@@ -301,7 +295,7 @@ public final class WorldArtProcessor {
         return new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Chỉ nhận ảnh PNG hoặc JPG, tối thiểu " + minW + "×" + minH + " px.");
     }
 
-    private static ApiException tooLarge(int maxBytes) {
-        return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh tối đa " + maxBytes / (1024 * 1024) + " MB và " + MAX_SIDE + " px mỗi cạnh.");
+    private static ApiException tooLarge() {
+        return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh quá lớn: mỗi cạnh tối đa " + MAX_SIDE + " px.");
     }
 }

@@ -54,8 +54,8 @@ class TopupService {
 
     private static final Logger log = LoggerFactory.getLogger(TopupService.class);
 
-    /** Link thanh toán sống 15 phút (VNPAY). */
-    static final Duration PAYMENT_WINDOW = Duration.ofMinutes(15);
+    /** Số phút link thanh toán của Moov (nạp credit, Kim cương, khoá học) còn trả được; chụp vào đơn lúc tạo nên đổi setting không đụng đơn cũ. */
+    static final String CHECKOUT_MINUTES = "payment.checkout_minutes";
     /** Đơn không ai trả: sau hạn thanh toán cộng chừng này, nếu VNPAY nói không có giao dịch thì đóng (EXPIRED). */
     private static final Duration EXPIRE_GRACE = Duration.ofMinutes(30);
     /** Hỏi mãi mà VNPAY không trả lời rõ thì sau chừng này bỏ đơn (EXPIRED); IPN thành công đến trễ vẫn cộng được. */
@@ -193,7 +193,7 @@ class TopupService {
         limiter.check("topup-create:" + context.centerId(), settings.getInt("topup.orders_per_hour"), Duration.ofHours(1));
 
         UUID id = UUID.randomUUID();
-        Instant expiresAt = Instant.now().plus(PAYMENT_WINDOW);
+        Instant expiresAt = Instant.now().plus(Duration.ofMinutes(settings.getInt(CHECKOUT_MINUTES)));
         Row row = jdbc.sql("""
                         INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, created_by, expires_at)
                         VALUES (:id, :center, :request, :credits, :amount, :provider, :currency, :minor, :providerRef, :staff, :expires)

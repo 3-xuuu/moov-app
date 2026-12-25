@@ -21,7 +21,6 @@ import java.io.IOException;
  */
 final class CoverProcessor {
 
-    static final int MAX_BYTES = 4 * 1024 * 1024;
     /** Nhỏ hơn thì kéo giãn lên banner sẽ vỡ hạt. */
     static final int MIN_WIDTH = 600;
     static final int MIN_HEIGHT = 200;
@@ -37,16 +36,13 @@ final class CoverProcessor {
 
     /** @throws ApiException 400 {@code INVALID_IMAGE}, 413 {@code IMAGE_TOO_LARGE} */
     static Result process(byte[] upload) {
-        if (upload.length > MAX_BYTES) {
-            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh bìa tối đa " + MAX_BYTES / (1024 * 1024) + " MB.");
-        }
         BufferedImage source;
         try {
             source = LogoProcessor.decode(upload);
         } catch (ApiException e) {
-            // Dùng chung bộ giải mã với logo, nhưng câu báo lỗi của logo (2 MB, 128 px) sai với ảnh bìa: cùng mã lỗi, câu của ảnh bìa.
+            // Dùng chung bộ giải mã với logo, nhưng câu báo lỗi của logo (128 px) sai với ảnh bìa: cùng mã lỗi, câu của ảnh bìa.
             throw "IMAGE_TOO_LARGE".equals(e.code())
-                    ? new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh bìa tối đa " + MAX_BYTES / (1024 * 1024) + " MB và " + LogoProcessor.MAX_SIDE + " px mỗi cạnh.")
+                    ? new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh bìa quá lớn: mỗi cạnh tối đa " + LogoProcessor.MAX_SIDE + " px.")
                     : new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Chỉ nhận ảnh bìa PNG hoặc JPG, tối thiểu " + MIN_WIDTH + "×" + MIN_HEIGHT + " px.");
         }
         if (source.getWidth() < MIN_WIDTH || source.getHeight() < MIN_HEIGHT) {

@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content.internal;
 
+import com.moovpark.moovapp.platform.ImageLimits;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.security.CurrentStaff;
 import com.moovpark.moovapp.shared.web.UploadedFile;
@@ -33,7 +34,13 @@ class WorldController {
     private final WorldService worlds;
     private final CurrentStaff staff;
 
-    WorldController(WorldService worlds, CurrentStaff staff) { this.worlds = worlds; this.staff = staff; }
+    private final ImageLimits imageLimits;
+
+    WorldController(WorldService worlds, CurrentStaff staff, ImageLimits imageLimits) {
+        this.worlds = worlds;
+        this.staff = staff;
+        this.imageLimits = imageLimits;
+    }
 
     record CreateRequest(@NotBlank @Pattern(regexp = "[a-z][a-z0-9-]{1,19}") String slug, @NotBlank @Size(max = 100) String nameVi,
                          @NotBlank @Size(max = 100) String nameEn, @Size(max = 2000) String descriptionVi, @Size(max = 2000) String descriptionEn,
@@ -63,7 +70,7 @@ class WorldController {
     @PostMapping("/api/moov-admin/worlds/{slug}/images/{kind}")
     WorldService.World upload(@PathVariable String slug, @PathVariable String kind, HttpServletRequest request) {
         MultipartFile file = UploadedFile.require(request, "file");
-        if (file.getSize() > WorldService.MAX_IMAGE_BYTES) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh tối đa 2 MB.");
+        imageLimits.check(ImageLimits.Kind.WORLD, file.getSize());
         try { return worlds.replaceImage(slug, kind, file.getBytes(), staff.requireId()); }
         catch (IOException e) { throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_IMAGE", "Không đọc được ảnh tải lên."); }
     }

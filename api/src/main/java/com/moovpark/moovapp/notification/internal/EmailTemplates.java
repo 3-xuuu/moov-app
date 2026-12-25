@@ -39,35 +39,35 @@ class EmailTemplates {
                     "Hello " + e(p, "fullName") + ",",
                     "Your center <b>" + e(p, "centerName") + "</b> is ready. Set your password to start:",
                     p, "setPasswordUrl", "Set password",
-                    "This link works once and expires in 24 hours. After that, manage your center at " + e(p, "centerUrl") + ".")
+                    "This link works once and expires in " + count(p, "hours", 24) + " hours. After that, manage your center at " + e(p, "centerUrl") + ".")
                     : layout("Chào mừng đến Moov App: đặt mật khẩu của bạn",
                     "Xin chào " + e(p, "fullName") + ",",
                     "Trung tâm <b>" + e(p, "centerName") + "</b> đã được tạo. Hãy đặt mật khẩu để bắt đầu:",
                     p, "setPasswordUrl", "Đặt mật khẩu",
-                    "Link chỉ dùng được một lần và hết hạn sau 24 giờ. Sau đó bạn quản trị trung tâm tại " + e(p, "centerUrl") + ".");
+                    "Link chỉ dùng được một lần và hết hạn sau " + count(p, "hours", 24) + " giờ. Sau đó bạn quản trị trung tâm tại " + e(p, "centerUrl") + ".");
             case "admin-welcome" -> en
                     ? layout("Moov App admin account: set your password",
                     "Hello " + e(p, "fullName") + ",",
                     "An administrator account was created for you on Moov App. Set your password to sign in:",
                     p, "setPasswordUrl", "Set password",
-                    "This link works once and expires in 24 hours. If it expires, use \"Forgot password\" on the sign-in page.")
+                    "This link works once and expires in " + count(p, "hours", 24) + " hours. If it expires, use \"Forgot password\" on the sign-in page.")
                     : layout("Tài khoản quản trị Moov App: đặt mật khẩu",
                     "Xin chào " + e(p, "fullName") + ",",
                     "Một tài khoản quản trị Moov App đã được tạo cho bạn. Hãy đặt mật khẩu để đăng nhập:",
                     p, "setPasswordUrl", "Đặt mật khẩu",
-                    "Link chỉ dùng được một lần và hết hạn sau 24 giờ. Hết hạn thì dùng \"Quên mật khẩu\" ở trang đăng nhập.");
+                    "Link chỉ dùng được một lần và hết hạn sau " + count(p, "hours", 24) + " giờ. Hết hạn thì dùng \"Quên mật khẩu\" ở trang đăng nhập.");
             // Tiêu đề không chèn tên trung tâm hay tên người mời: hai giá trị đó do người dùng nhập, và tiêu đề là header thư.
             case "teacher-invite" -> en
                     ? layout("You are invited to join a center on Moov App",
                     "Hello " + e(p, "fullName") + ",",
                     e(p, "inviterName") + " invited you to teach at <b>" + e(p, "centerName") + "</b> on Moov App. Accept the invitation to join:",
                     p, "acceptUrl", "Accept invitation",
-                    "This link works once and expires in 7 days. After that, sign in at " + e(p, "centerUrl") + ". If you do not know the sender, ignore this email. " + INVITE_NAMES_NOTE_EN)
+                    "This link works once and expires in " + count(p, "days", 7) + " days. After that, sign in at " + e(p, "centerUrl") + ". If you do not know the sender, ignore this email. " + INVITE_NAMES_NOTE_EN)
                     : layout("Lời mời tham gia một trung tâm trên Moov App",
                     "Xin chào " + e(p, "fullName") + ",",
                     e(p, "inviterName") + " mời bạn làm giáo viên tại <b>" + e(p, "centerName") + "</b> trên Moov App. Hãy nhận lời mời để tham gia:",
                     p, "acceptUrl", "Nhận lời mời",
-                    "Link chỉ dùng được một lần và hết hạn sau 7 ngày. Sau đó bạn đăng nhập tại " + e(p, "centerUrl") + ". Nếu bạn không biết người gửi, hãy bỏ qua email này. " + INVITE_NAMES_NOTE_VI);
+                    "Link chỉ dùng được một lần và hết hạn sau " + count(p, "days", 7) + " ngày. Sau đó bạn đăng nhập tại " + e(p, "centerUrl") + ". Nếu bạn không biết người gửi, hãy bỏ qua email này. " + INVITE_NAMES_NOTE_VI);
             // Gửi khi có người đăng ký trung tâm bằng email này mà email đã có tài khoản. Không chứa dữ liệu người dùng nhập.
             case "register-existing" -> en
                     ? layout("Someone tried to register a center with your email",
@@ -85,12 +85,12 @@ class EmailTemplates {
                     "Hello " + e(p, "fullName") + ",",
                     "We received a request to reset your password:",
                     p, "resetUrl", "Reset password",
-                    "This link works once and expires in 24 hours. If you did not ask for this, ignore this email.")
+                    "This link works once and expires in " + count(p, "hours", 24) + " hours. If you did not ask for this, ignore this email.")
                     : layout("Đặt lại mật khẩu Moov App",
                     "Xin chào " + e(p, "fullName") + ",",
                     "Chúng tôi nhận được yêu cầu đặt lại mật khẩu của bạn:",
                     p, "resetUrl", "Đặt lại mật khẩu",
-                    "Link chỉ dùng được một lần và hết hạn sau 24 giờ. Nếu bạn không yêu cầu, hãy bỏ qua email này.");
+                    "Link chỉ dùng được một lần và hết hạn sau " + count(p, "hours", 24) + " giờ. Nếu bạn không yêu cầu, hãy bỏ qua email này.");
             // Email OTP của học sinh. Mã là số 6 chữ số do api sinh, nhưng vẫn qua e() như mọi giá trị khác.
             case "student-otp" -> en
                     ? otp("Your Moov App code: " + e(p, "code"),
@@ -467,6 +467,11 @@ class EmailTemplates {
             return e(params, "price");
         }
         return e(params, "amountVnd") + (en ? " VND" : " đồng");
+    }
+
+    /** Số giờ hay ngày còn hiệu lực của link. Thư xếp hàng trước khi có tham số này thì dùng {@code fallback} (đúng bằng hạn của link lúc đó). */
+    private static String count(Map<String, Object> params, String key, int fallback) {
+        return params.get(key) instanceof Number number ? String.valueOf(number.intValue()) : String.valueOf(fallback);
     }
 
     private static String e(Map<String, Object> params, String key) {

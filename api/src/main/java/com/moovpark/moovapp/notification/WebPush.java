@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.notification;
 
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.internal.WebPushCrypto;
@@ -44,12 +45,14 @@ public class WebPush {
     private final PiiCipher cipher;
     private final PushProperties properties;
     private final ObjectMapper json;
+    private final PlatformSettings settings;
 
-    WebPush(JdbcClient jdbc, PiiCipher cipher, PushProperties properties, ObjectMapper json) {
+    WebPush(JdbcClient jdbc, PiiCipher cipher, PushProperties properties, ObjectMapper json, PlatformSettings settings) {
         this.jdbc = jdbc;
         this.cipher = cipher;
         this.properties = properties;
         this.json = json;
+        this.settings = settings;
     }
 
     public Config config() {
@@ -92,7 +95,7 @@ public class WebPush {
         }
         String hash = cipher.blindIndex(CTX_ENDPOINT, endpoint);
         boolean exists = owns(studentId, centerId, endpoint);
-        if (!exists && subscriptions(studentId, centerId) >= properties.maxPerStudent()) {
+        if (!exists && subscriptions(studentId, centerId) >= settings.getInt("notification.push_browsers_per_student")) {
             throw new ApiException(HttpStatus.CONFLICT, "PUSH_LIMIT", "Em đã bật thông báo trên quá nhiều trình duyệt.");
         }
         try {

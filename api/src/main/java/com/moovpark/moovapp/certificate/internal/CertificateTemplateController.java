@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.certificate.internal;
 
+import com.moovpark.moovapp.platform.ImageLimits;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.staff.CenterRole;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -46,8 +47,10 @@ class CertificateTemplateController {
     private final RateLimiter limiter;
     private final PlatformSettings settings;
     private final AppUrls urls;
+    private final ImageLimits imageLimits;
 
-    CertificateTemplateController(CertificateTemplateService templates, CenterAccess access, RateLimiter limiter, PlatformSettings settings, AppUrls urls) {
+    CertificateTemplateController(CertificateTemplateService templates, CenterAccess access, RateLimiter limiter, PlatformSettings settings, AppUrls urls, ImageLimits imageLimits) {
+        this.imageLimits = imageLimits;
         this.templates = templates;
         this.access = access;
         this.limiter = limiter;
@@ -73,9 +76,7 @@ class CertificateTemplateController {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
         limiter.check(RateLimiter.key("certificate-image:center", context.centerId().toString()), settings.getInt("branding.uploads_per_hour"), Duration.ofHours(1));
         MultipartFile file = UploadedFile.require(request, "file");
-        if (file.getSize() > CertificateImageProcessor.MAX_BYTES) {
-            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "CERTIFICATE_IMAGE_TOO_LARGE", "Ảnh tối đa 2MB.");
-        }
+        imageLimits.check(ImageLimits.Kind.CERTIFICATE, file.getSize(), "CERTIFICATE_IMAGE_TOO_LARGE");
         try {
             templates.setImage(context.centerId(), context.staffId(), slot, file.getBytes());
         } catch (IOException e) {

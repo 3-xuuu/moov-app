@@ -39,6 +39,7 @@ class StaffOnboardingService implements StaffOnboarding {
                 "fullName", owner.getFullName(),
                 "centerName", r.centerName(),
                 "centerUrl", urls.center(r.centerSlug(), "/admin"),
+                "hours", tokens.linkHours(),
                 "setPasswordUrl", setPasswordUrl));
     }
 
@@ -63,6 +64,7 @@ class StaffOnboardingService implements StaffOnboarding {
         String setPasswordUrl = addOwnerAndIssueSetPasswordLink(r.moovCenterId(), admin);
         outbox.enqueue(email, "admin-welcome", r.locale(), Map.of(
                 "fullName", admin.getFullName(),
+                "hours", tokens.linkHours(),
                 "setPasswordUrl", setPasswordUrl));
     }
 

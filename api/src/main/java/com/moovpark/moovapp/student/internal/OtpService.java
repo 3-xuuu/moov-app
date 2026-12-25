@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.student.internal;
 
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
@@ -58,13 +59,13 @@ class OtpService {
     private final PiiCipher pii;
     private final StudentAccounts accounts;
     private final EmailOutbox emailOutbox;
-    private final StudentProperties properties;
+    private final PlatformSettings settings;
 
     private final CenterLookup centers;
     private final CurrentTenant tenant;
 
     OtpService(JdbcClient jdbc, TransactionTemplate tx, RateLimiter limiter, PiiCipher pii, StudentAccounts accounts,
-               EmailOutbox emailOutbox, StudentProperties properties, CenterLookup centers, CurrentTenant tenant) {
+               EmailOutbox emailOutbox, PlatformSettings settings, CenterLookup centers, CurrentTenant tenant) {
         this.centers = centers;
         this.tenant = tenant;
         this.jdbc = jdbc;
@@ -73,7 +74,7 @@ class OtpService {
         this.pii = pii;
         this.accounts = accounts;
         this.emailOutbox = emailOutbox;
-        this.properties = properties;
+        this.settings = settings;
     }
 
     /** @param locale ngôn ngữ của email: vi hoặc en */
@@ -84,11 +85,14 @@ class OtpService {
     Sent request(Purpose purpose, Identifier identifier, String locale, String clientIp) {
         String idx = accounts.index(identifier);
         // Các bộ đếm chạy NGOÀI transaction (RateLimiter): lượt bị từ chối vẫn được tính, nên không né được bằng cách lặp.
-        limiter.check(RateLimiter.key(purpose.keyPrefix + ":ip", clientIp), properties.otpPerIpPerDay(), Duration.ofDays(1));
-        if (!limiter.tryAcquire(purpose.keyPrefix + ":resend:" + idx, 1, properties.otpResend())) {
+        limiter.check(RateLimiter.key(purpose.keyPrefix + ":ip", clientIp), settings.getInt("student.otp_per_ip_per_day"), Duration.ofDays(1));
+        int minutes = settings.getInt("student.otp_minutes");
+        // Hai setting đặt riêng: mã đã hết hạn thì luôn xin được mã mới, không bắt em đợi thêm.
+        int resendSeconds = Math.min(settings.getInt("student.otp_resend_seconds"), minutes * 60);
+        if (!limiter.tryAcquire(purpose.keyPrefix + ":resend:" + idx, 1, Duration.ofSeconds(resendSeconds))) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "OTP_RESEND_TOO_SOON", "Hãy đợi một lát rồi gửi lại mã.");
         }
-        limiter.check(purpose.keyPrefix + ":target:" + idx, properties.otpPerTargetPerDay(), Duration.ofDays(1));
+        limiter.check(purpose.keyPrefix + ":target:" + idx, settings.getInt("student.otp_per_email_per_day"), Duration.ofDays(1));
 
         String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
         UUID challengeId = UUID.randomUUID();
@@ -100,12 +104,12 @@ class OtpService {
                     .param("channel", identifier.channel().name())
                     .param("idx", idx)
                     .param("hash", pii.otpHash(challengeId.toString(), code))
-                    .param("ttl", properties.otpTtl().toSeconds())
+                    .param("ttl", minutes * 60)
                     .update();
             // Email đi qua hàng đợi trong cùng transaction: worker gửi sau commit, lỗi SMTP thì thử lại (module notification).
-            emailOutbox.enqueue(identifier.value(), purpose.template, locale, EmailOutbox.branded(Map.of("code", code, "minutes", properties.otpTtl().toMinutes()), hidesMoovBadge()));
+            emailOutbox.enqueue(identifier.value(), purpose.template, locale, EmailOutbox.branded(Map.of("code", code, "minutes", minutes), hidesMoovBadge()));
         });
-        return new Sent((int) properties.otpResend().toSeconds(), (int) properties.otpTtl().toSeconds());
+        return new Sent(resendSeconds, minutes * 60);
     }
 
     /**
@@ -119,8 +123,8 @@ class OtpService {
     }
 
     void verify(Purpose purpose, Identifier identifier, String code, String clientIp) {
-        // Mỗi IP thử OTP tối đa N lần trong 15 phút (mặc định 30), ngoài giới hạn 5 lần của từng OTP.
-        limiter.check(RateLimiter.key(purpose.keyPrefix + "-verify:ip", clientIp), properties.otpVerifyPerIpPerQuarterHour(), Duration.ofMinutes(15));
+        // Mỗi IP thử OTP tối đa N lần trong 15 phút, ngoài giới hạn số lần nhập sai của từng OTP (student.otp_max_attempts).
+        limiter.check(RateLimiter.key(purpose.keyPrefix + "-verify:ip", clientIp), settings.getInt("student.otp_verify_per_ip_per_quarter_hour"), Duration.ofMinutes(15));
         String idx = accounts.index(identifier);
 
         Outcome outcome = tx.execute(status -> check(purpose, idx, code));
@@ -151,7 +155,7 @@ class OtpService {
                         UPDATE otp_challenges SET attempts = attempts + 1
                          WHERE id = :id AND consumed_at IS NULL AND expires_at > now() AND attempts < :max
                         RETURNING id, code_hash""")
-                .param("id", latest.get()).param("max", properties.otpMaxAttempts())
+                .param("id", latest.get()).param("max", settings.getInt("student.otp_max_attempts"))
                 .query((rs, i) -> new Challenge(rs.getObject("id", UUID.class), rs.getString("code_hash")))
                 .optional();
         if (attempt.isEmpty()) {

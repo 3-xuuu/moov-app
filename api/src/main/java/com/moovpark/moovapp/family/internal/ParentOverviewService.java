@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.family.internal;
 
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.code.StudentEnrollments;
@@ -38,10 +39,6 @@ class ParentOverviewService {
 
     /** Số khoá tối đa xét điểm mạnh, yếu và kỹ năng: một em thật chỉ có vài khoá, và mỗi khoá thêm hai câu SQL. */
     static final int MAX_COURSES = 20;
-    /** Bài học cần ít nhất chừng này bài có điểm mới đưa vào điểm mạnh, yếu (ít hơn thì chưa đủ để nói). Ngưỡng trình bày, không phải luật nghiệp vụ. */
-    private static final int MIN_SCORED = 3;
-    /** Từ chừng này % đúng lần đầu là "điểm mạnh", dưới là "cần luyện". */
-    private static final int STRONG_PERCENT = 70;
     private static final int INSIGHTS = 3;
 
     record DayMinutes(LocalDate day, int minutes) {
@@ -80,15 +77,17 @@ class ParentOverviewService {
     private final StudentEnrollments enrollments;
     private final CourseCatalog catalog;
     private final PublishedCourses published;
+    private final PlatformSettings settings;
 
     ParentOverviewService(CenterLookup centers, StudentReports reports, ParentReports parentReports, StudentEnrollments enrollments, CourseCatalog catalog,
-                          PublishedCourses published) {
+                          PublishedCourses published, PlatformSettings settings) {
         this.centers = centers;
         this.reports = reports;
         this.parentReports = parentReports;
         this.enrollments = enrollments;
         this.catalog = catalog;
         this.published = published;
+        this.settings = settings;
     }
 
     /**
@@ -171,10 +170,12 @@ class ParentOverviewService {
         List<ParentCourse> detailed = courses.stream().limit(MAX_COURSES).toList();
         List<SkillScore> skills = skills(studentId, centerId, detailed);
         List<LessonInsight> insights = insights(studentId, centerId, detailed);
-        List<LessonInsight> strengths = insights.stream().filter(i -> i.percent() >= STRONG_PERCENT)
+        // Từ chừng này % đúng lần đầu là "điểm mạnh", dưới là "cần luyện".
+        int strongPercent = settings.getInt("parent.strong_percent");
+        List<LessonInsight> strengths = insights.stream().filter(i -> i.percent() >= strongPercent)
                 .sorted(Comparator.comparingInt(LessonInsight::percent).reversed().thenComparing(Comparator.comparingInt(LessonInsight::scored).reversed()))
                 .limit(INSIGHTS).toList();
-        List<LessonInsight> needsWork = insights.stream().filter(i -> i.percent() < STRONG_PERCENT)
+        List<LessonInsight> needsWork = insights.stream().filter(i -> i.percent() < strongPercent)
                 .sorted(Comparator.comparingInt(LessonInsight::percent).thenComparing(Comparator.comparingInt(LessonInsight::scored).reversed()))
                 .limit(INSIGHTS).toList();
 
@@ -220,6 +221,8 @@ class ParentOverviewService {
     private List<LessonInsight> insights(UUID studentId, UUID centerId, Collection<ParentCourse> courses) {
         Map<UUID, PublishedCourses.Outline> outlines = published.outlines(centerId, courses.stream().map(ParentCourse::courseId).toList());
         Map<UUID, List<StudentReports.LessonAccuracy>> accuracies = reports.lessonAccuracyByCourse(studentId, centerId, courses.stream().map(ParentCourse::courseId).toList());
+        // Bài học cần ít nhất chừng này bài có điểm mới đưa vào điểm mạnh, yếu (ít hơn thì chưa đủ để nói).
+        int minScored = settings.getInt("parent.insight_min_scored");
         List<LessonInsight> out = new ArrayList<>();
         for (ParentCourse course : courses) {
             PublishedCourses.Outline outline = outlines.get(course.courseId());
@@ -230,7 +233,7 @@ class ParentOverviewService {
             outline.modules().forEach(m -> m.lessons().forEach(l -> titles.put(l.id(), l.title())));
             for (StudentReports.LessonAccuracy accuracy : accuracies.getOrDefault(course.courseId(), List.of())) {
                 String title = titles.get(accuracy.lessonId());
-                if (title == null || accuracy.scored() < MIN_SCORED) {
+                if (title == null || accuracy.scored() < minScored) {
                     continue;
                 }
                 out.add(new LessonInsight(course.courseId(), accuracy.lessonId(), title, course.title(), accuracy.scored(), accuracy.correct(),

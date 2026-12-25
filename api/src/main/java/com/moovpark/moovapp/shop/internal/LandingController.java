@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.shop.internal;
 
+import com.moovpark.moovapp.platform.ImageLimits;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
@@ -35,8 +36,10 @@ class LandingController {
     private final CurrentStaff currentStaff;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
+    private final ImageLimits imageLimits;
 
-    LandingController(LandingService landings, CenterAccess access, CurrentStaff currentStaff, RateLimiter limiter, PlatformSettings settings) {
+    LandingController(LandingService landings, CenterAccess access, CurrentStaff currentStaff, RateLimiter limiter, PlatformSettings settings, ImageLimits imageLimits) {
+        this.imageLimits = imageLimits;
         this.landings = landings;
         this.access = access;
         this.currentStaff = currentStaff;
@@ -61,9 +64,7 @@ class LandingController {
         CenterAccess.Context context = access.require(CenterRole.OWNER);
         limiter.check(RateLimiter.key("shop-landing:image", context.centerId().toString()), settings.getInt("shop.landing_uploads_per_hour"), Duration.ofHours(1));
         MultipartFile file = UploadedFile.require(request, "file");
-        if (file.getSize() > LandingImageProcessor.MAX_BYTES) {
-            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh tối đa " + LandingImageProcessor.MAX_BYTES / (1024 * 1024) + " MB.");
-        }
+        imageLimits.check(ImageLimits.Kind.LANDING, file.getSize());
         try {
             return landings.putImage(context.centerId(), courseId, slot, file.getBytes(), currentStaff.requireId());
         } catch (IOException e) {

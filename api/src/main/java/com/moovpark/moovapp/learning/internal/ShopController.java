@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -41,9 +42,10 @@ class ShopController {
         return shop.catalog(student.requireId(), centerId());
     }
 
+    /** @param price giá em đang thấy trên màn; bản web cũ không gửi thì bỏ qua bước so giá */
     @PostMapping("/items/{key}/buy")
-    Shop.ShopPurchase buy(@PathVariable String key) {
-        return shop.buy(student.requireId(), centerId(), key);
+    Shop.ShopPurchase buy(@PathVariable String key, @RequestParam(required = false) Integer price) {
+        return shop.buy(student.requireId(), centerId(), key, price);
     }
 
     @PutMapping("/items/{key}/equip")

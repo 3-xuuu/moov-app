@@ -29,13 +29,21 @@ Cùng loại với prod (e2-medium), dựng bằng chính `infra/docker-compose.
 MOOVAPP_EMAIL_SENDER=log
 MOOVAPP_STORAGE_TYPE=local
 MOOVAPP_ALLOW_LOG_SENDERS=true
-MOOVAPP_STUDENT_AUTH_OTP_PER_IP_PER_DAY=100000
-MOOVAPP_STUDENT_AUTH_OTP_VERIFY_PER_IP_PER_QUARTER_HOUR=100000
 MOOV_BOOTSTRAP_ADMIN_EMAIL=admin@loadtest.example.com
 ```
 
 OTP (gửi qua email) và link đặt mật khẩu in ra log api: `seed.py` đọc chúng ở đó (không đọc DB). `ProductionConfigGuard` chỉ cho các dòng trên
-khi có `MOOVAPP_ALLOW_LOG_SENDERS=true`. Hạn mức theo IP nâng vì cả 300 học sinh được dựng từ một máy.
+khi có `MOOVAPP_ALLOW_LOG_SENDERS=true`.
+
+Api chạy lần đầu xong thì nâng hạn mức OTP theo IP thẳng trong DB, vì cả 300 học sinh được dựng từ một máy (Moov admin chỉ đặt được
+tới 100). Có hiệu lực ngay, không cần chạy lại api. KHÔNG BAO GIỜ làm việc này ở prod:
+
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+UPDATE platform_settings SET value = '100000'
+ WHERE key IN ('student.otp_per_ip_per_day', 'student.otp_verify_per_ip_per_quarter_hour');
+SQL
+```
 
 ## 2. Seed (trên VM)
 

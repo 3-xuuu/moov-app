@@ -30,8 +30,6 @@ class ProductionConfigGuard {
     /** Cặp khoá VAPID dev công khai (application-dev.yml). Khoá VAPID là base64url nên không mang được {@link #DEV_MARKER}: so thẳng giá trị. */
     private static final String DEV_VAPID_PUBLIC = "BKazDLMQqIenKE0ThE0avgdPiB3NxSTDCtoSAmd_NZ9UB6ywgx6mUV-rlBKB1krh1yg80-ridm5kdiQVqVwz9T8";
     private static final String DEV_VAPID_PRIVATE = "i336GMng9MVQPEjUvs0C1ZUzawm8plobpWn1imvUiAg";
-    /** Trần hạn mức OTP theo IP ở prod (mặc định là 30): chỉ để bắt giá trị cỡ load test, không phải giá trị khuyến nghị. */
-    private static final int MAX_OTP_PER_IP_IN_PROD = 100;
 
     private final Environment env;
 
@@ -118,14 +116,6 @@ class ProductionConfigGuard {
             // bật bản in ra log.
             if ("log".equalsIgnoreCase(value("moovapp.email.sender"))) {
                 problems.add("moovapp.email.sender=log sẽ in link đặt mật khẩu và token ra log");
-            }
-            // Hạn mức OTP theo IP chỉ được nâng ở VM load test (một máy dựng hàng trăm học sinh), cùng cờ với sender log. So với
-            // một TRẦN cho prod, không so với mặc định của StudentProperties: đổi mặc định không làm hở guard.
-            if (env.getProperty("moovapp.student-auth.otp-per-ip-per-day", Integer.class, 0) > MAX_OTP_PER_IP_IN_PROD) {
-                problems.add("moovapp.student-auth.otp-per-ip-per-day quá " + MAX_OTP_PER_IP_IN_PROD + ": chỉ cho VM load test");
-            }
-            if (env.getProperty("moovapp.student-auth.otp-verify-per-ip-per-quarter-hour", Integer.class, 0) > MAX_OTP_PER_IP_IN_PROD) {
-                problems.add("moovapp.student-auth.otp-verify-per-ip-per-quarter-hour quá " + MAX_OTP_PER_IP_IN_PROD + ": chỉ cho VM load test");
             }
             // File vào ổ đĩa của container: mất ở lần deploy kế (deploy tạo lại container api), URL ảnh và audio chết mà không
             // có lỗi nào. Chỉ VM load test (không có media thật) được dùng.

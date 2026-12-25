@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.staff.internal;
 
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.crypto.TokenCodec;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -14,18 +15,26 @@ class StaffTokenService {
 
     enum Purpose { SET_PASSWORD, RESET_PASSWORD, INVITE }
 
-    static final Duration TTL = Duration.ofHours(24);
-    /** Giáo viên có thể mở email muộn hơn người vừa đăng ký: lời mời sống lâu hơn link đặt mật khẩu. */
-    static final Duration INVITE_TTL = Duration.ofDays(7);
-
     /** Trung tâm mà lời mời dẫn vào. */
     record Invite(UUID staffUserId, UUID centerId) {
     }
 
     private final JdbcClient jdbc;
+    private final PlatformSettings settings;
 
-    StaffTokenService(JdbcClient jdbc) {
+    StaffTokenService(JdbcClient jdbc, PlatformSettings settings) {
         this.jdbc = jdbc;
+        this.settings = settings;
+    }
+
+    /** Số giờ link đặt hay quên mật khẩu còn dùng được: cũng là con số ghi trong email. */
+    int linkHours() {
+        return settings.getInt("auth.reset_link_hours");
+    }
+
+    /** Số ngày lời mời giáo viên còn dùng được. Giáo viên có thể mở email muộn hơn người vừa đăng ký nên mặc định dài hơn link đặt mật khẩu. */
+    int inviteDays() {
+        return settings.getInt("auth.invite_link_days");
     }
 
     /** Token đặt mật khẩu hoặc quên mật khẩu; token cũ cùng loại của người này hết hiệu lực. Gọi trong transaction của việc gửi. @return token gốc, chỉ để đưa vào email. Trong DB chỉ có hash. */
@@ -39,7 +48,7 @@ class StaffTokenService {
                          WHERE staff_user_id = :staff AND purpose IN ('SET_PASSWORD', 'RESET_PASSWORD') AND used_at IS NULL""")
                 .param("staff", staffUserId)
                 .update();
-        return insert(staffUserId, purpose, null, TTL);
+        return insert(staffUserId, purpose, null, Duration.ofHours(linkHours()));
     }
 
     /**
@@ -53,7 +62,7 @@ class StaffTokenService {
                 .param("staff", staffUserId)
                 .param("center", centerId)
                 .update();
-        return insert(staffUserId, Purpose.INVITE, centerId, INVITE_TTL);
+        return insert(staffUserId, Purpose.INVITE, centerId, Duration.ofDays(inviteDays()));
     }
 
     private String insert(UUID staffUserId, Purpose purpose, UUID centerId, Duration ttl) {

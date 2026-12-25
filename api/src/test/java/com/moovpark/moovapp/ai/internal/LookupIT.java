@@ -49,7 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class LookupIT {
 
     private static final Map<String, String> DEFAULTS = Map.of("ai.enabled", "false", "ai.lookup_enabled", "false", "ai.lookup_free_daily", "30", "ai.lookup_daily_cap", "100", "ai.lookup_speech_daily_cap", "100", "ai.cost_lookup", "1",
-            "ai.cooldown_seconds", "5", "ai.daily_cap", "50", "ai.ip_max_per_minute", "120");
+            "ai.cooldown_seconds", "5", "ai.daily_cap", "50", "ai.ip_max_per_minute", "120", "ai.lookup_ip_max_per_minute", "600");
 
     @Autowired
     MockMvc mvc;
@@ -308,6 +308,7 @@ class LookupIT {
     @Test
     void aBusyClassroomDoesNotBlockTheOtherAiFeatures() throws Exception {
         set("ai.ip_max_per_minute", "1");
+        set("ai.lookup_ip_max_per_minute", "5");
         for (int i = 0; i < 5; i++) {
             lookup("a", UUID.randomUUID(), "cat", "word", false).andExpect(status().isOk());
         }

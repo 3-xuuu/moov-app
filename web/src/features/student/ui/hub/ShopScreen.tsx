@@ -170,7 +170,7 @@ function Preview({ item, balance, level }: { item: ShopEntry; balance: number; l
   const price = item.price ?? 0;
   const missing = Math.max(0, price - balance);
   const theme = item.category === 'THEME';
-  const run = (kind: 'buy' | 'equip' | 'unequip') => key && action.mutate({ kind, key });
+  const run = (kind: 'buy' | 'equip' | 'unequip') => key && action.mutate({ kind, key, price });
 
   let control;
   if (item.owned) {

@@ -219,6 +219,7 @@ class StaffMembersService implements StaffMembers {
                     "inviterName", inviterName,
                     "centerName", centerName,
                     "centerUrl", urls.center(centerSlug, "/admin"),
+                    "days", tokens.inviteDays(),
                     "acceptUrl", acceptUrl));
         }
 

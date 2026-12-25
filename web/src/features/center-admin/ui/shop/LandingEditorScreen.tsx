@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { api, ApiError } from '@/shared/api/http';
+import { useImageLimit } from '@/shared/api/useImageLimit';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
@@ -40,6 +41,7 @@ export function LandingSection({ courseId }: { courseId: string }) {
 
 function Editor({ courseId, view, origin }: { courseId: string; view: View; origin: string | null }) {
   const t = useTranslations('centerAdmin.shop.landings');
+  const limit = useImageLimit('landing');
   const errorText = useErrorMessage();
   const client = useQueryClient();
   const c = view.content;
@@ -105,7 +107,7 @@ function Editor({ courseId, view, origin }: { courseId: string; view: View; orig
 
       <section className="flex flex-col gap-3" aria-labelledby="landing-images">
         <h3 id="landing-images" className="text-lg font-semibold">{t('images')}</h3>
-        <p className="text-sm text-muted">{t('imagesHint')}</p>
+        <p className="text-sm text-muted">{t('imagesHint', { size: limit.size })}</p>
         <ul className="grid gap-3 sm:grid-cols-2">
           {SLOTS.map((slot) => (
             <li key={slot}>

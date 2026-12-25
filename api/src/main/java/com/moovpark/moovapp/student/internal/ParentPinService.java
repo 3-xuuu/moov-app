@@ -60,11 +60,10 @@ class ParentPinService implements ParentMode {
     private final StudentAccounts accounts;
     private final CurrentStudent currentStudent;
     private final StudentCookies cookies;
-    private final StudentProperties properties;
     private final EmailOutbox outbox;
 
     ParentPinService(JdbcClient jdbc, TransactionTemplate tx, PiiCipher pii, PlatformSettings settings, RateLimiter limiter, OtpService otp,
-                     StudentAccounts accounts, CurrentStudent currentStudent, StudentCookies cookies, StudentProperties properties, EmailOutbox outbox) {
+                     StudentAccounts accounts, CurrentStudent currentStudent, StudentCookies cookies, EmailOutbox outbox) {
         this.outbox = outbox;
         this.jdbc = jdbc;
         this.tx = tx;
@@ -75,7 +74,6 @@ class ParentPinService implements ParentMode {
         this.accounts = accounts;
         this.currentStudent = currentStudent;
         this.cookies = cookies;
-        this.properties = properties;
     }
 
     // ── Trạng thái ────────────────────────────────────────────────────────────
@@ -148,7 +146,7 @@ class ParentPinService implements ParentMode {
             throw new ApiException(HttpStatus.BAD_REQUEST, "PIN_INVALID_FORMAT", "PIN gồm đúng 4 chữ số.");
         }
         // Chặn quét nhiều tài khoản từ một IP, ngoài bộ đếm theo từng tài khoản.
-        limiter.check(RateLimiter.key("parent-unlock:ip", clientIp), properties.otpVerifyPerIpPerQuarterHour(), Duration.ofMinutes(15));
+        limiter.check(RateLimiter.key("parent-unlock:ip", clientIp), settings.getInt("student.otp_verify_per_ip_per_quarter_hour"), Duration.ofMinutes(15));
         if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM devices WHERE student_id = :id AND device_uid = :device AND removed_at IS NULL)")
                 .param("id", studentId).param("device", deviceUid).query(Boolean.class).single()) {
             throw new ApiException(HttpStatus.CONFLICT, "DEVICE_NOT_REGISTERED", "Thiết bị này chưa được đăng ký.");
@@ -176,7 +174,7 @@ class ParentPinService implements ParentMode {
         if (!PinPolicy.isFormatValid(pin)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "PIN_INVALID_FORMAT", "PIN gồm đúng 4 chữ số.");
         }
-        limiter.check(RateLimiter.key("parent-unlock:ip", clientIp), properties.otpVerifyPerIpPerQuarterHour(), Duration.ofMinutes(15));
+        limiter.check(RateLimiter.key("parent-unlock:ip", clientIp), settings.getInt("student.otp_verify_per_ip_per_quarter_hour"), Duration.ofMinutes(15));
         UUID owner = jdbc.sql("SELECT owner_student_id FROM family_accounts WHERE id = :id").param("id", familyId).query(UUID.class).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "PIN_NOT_SET", "Chưa đặt PIN phụ huynh."));
         verifyPinOf(owner, pin);

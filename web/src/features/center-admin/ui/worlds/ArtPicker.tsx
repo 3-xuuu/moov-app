@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { api } from '@/shared/api/http';
+import { useImageLimit } from '@/shared/api/useImageLimit';
 import { MOOV_OBJECT_ART, MOOV_ROOM_ART, type WorldArt } from '@/shared/worldScene';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
@@ -34,6 +35,7 @@ export function ArtPicker({
   const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const room = kind === 'ROOM';
+  const limit = useImageLimit(room ? 'worldRoom' : 'worldSticker');
   const moov = [...(room ? MOOV_ROOM_ART : MOOV_OBJECT_ART)].sort();
   const own = assets.filter((asset) => asset.kind === kind);
 
@@ -95,7 +97,7 @@ export function ArtPicker({
         <Button onClick={() => input.current?.click()} pending={upload.isPending}>
           {t('upload')}
         </Button>
-        <p className="mt-2 text-xs text-muted">{t(room ? 'roomHint' : 'stickerHint')}</p>
+        <p className="mt-2 text-xs text-muted">{t(room ? 'roomHint' : 'stickerHint', { size: limit.size })}</p>
         <p className="mt-1 text-xs font-medium text-pill-warning-ink">{t('privacy')}</p>
         {upload.isError ? (
           <div className="mt-2">

@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.notification.internal;
 
+import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,16 +14,21 @@ import org.springframework.stereotype.Component;
 @Component
 class EmailOutboxPurger {
 
-    private final JdbcClient jdbc;
+    private static final int OTP_KEEP_MINUTES = 10;
 
-    EmailOutboxPurger(JdbcClient jdbc) {
+    private final JdbcClient jdbc;
+    private final PlatformSettings settings;
+
+    EmailOutboxPurger(JdbcClient jdbc, PlatformSettings settings) {
         this.jdbc = jdbc;
+        this.settings = settings;
     }
 
     @Scheduled(fixedDelayString = "PT2M", initialDelayString = "PT3M")
     void purge() {
-        jdbc.sql("DELETE FROM email_outbox WHERE template IN (:otp) AND created_at < now() - interval '10 minutes'")
-                .param("otp", EmailOutbox.OTP_TEMPLATES).update();
+        // Mã còn hạn thì thư còn phải nằm lại để gửi lại khi SMTP lỗi: không dọn sớm hơn tuổi thọ của mã.
+        jdbc.sql("DELETE FROM email_outbox WHERE template IN (:otp) AND created_at < now() - make_interval(mins => :minutes)")
+                .param("otp", EmailOutbox.OTP_TEMPLATES).param("minutes", Math.max(OTP_KEEP_MINUTES, settings.getInt("student.otp_minutes"))).update();
         // Email mã kích hoạt gửi cho phụ huynh (B7) và nhắc khoá sắp hết hạn (B15): địa chỉ nhận là của gia đình học sinh. Gửi xong thì giữ 1 giờ cho dễ điều
         // tra rồi xoá. Chưa gửi được sau 1 ngày (SMTP hỏng lâu; quá 6 lần thử là FAILED sau chừng một giờ) thì bỏ để địa chỉ
         // không nằm lại mãi: `activation_codes.sent_at` nghĩa là "đã xếp hàng gửi", không phải "đã tới hộp thư"; trung tâm

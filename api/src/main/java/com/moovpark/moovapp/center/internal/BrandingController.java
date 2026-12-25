@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.center.internal;
 
+import com.moovpark.moovapp.platform.ImageLimits;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
@@ -35,8 +36,10 @@ class BrandingController {
     private final BrandingService branding;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
+    private final ImageLimits imageLimits;
 
-    BrandingController(CenterAccess access, BrandingService branding, RateLimiter limiter, PlatformSettings settings) {
+    BrandingController(CenterAccess access, BrandingService branding, RateLimiter limiter, PlatformSettings settings, ImageLimits imageLimits) {
+        this.imageLimits = imageLimits;
         this.access = access;
         this.branding = branding;
         this.limiter = limiter;
@@ -90,7 +93,7 @@ class BrandingController {
                 request.cornerStyle(), request.font(), request.greeting(), request.mascot(), request.hideMoovBadge(), request.billingCountry(), request.locale())));
     }
 
-    /** File lớn hơn 2MB bị chặn ở đây (413 {@code IMAGE_TOO_LARGE}); {@link LogoProcessor} kiểm tra lại cùng giới hạn đó. */
+    /** File lớn hơn setting {@code image.logo_max_bytes} bị chặn ở đây (413 {@code IMAGE_TOO_LARGE}); {@link LogoProcessor} kiểm số điểm ảnh. */
     @PutMapping("/logo")
     BrandingResponse uploadLogo(HttpServletRequest request) {
         CenterAccess.Context center = access.require(CenterRole.OWNER);
@@ -98,9 +101,7 @@ class BrandingController {
         // Lấy file sau quyền và hạn mức: multipart phân tích lười (xem UploadedFile).
         MultipartFile file = UploadedFile.require(request, "file");
         // Spring chỉ chặn từ 20MB (giới hạn chung với audio): kiểm tra trước khi getBytes() để file lớn không vào heap.
-        if (file.getSize() > LogoProcessor.MAX_BYTES) {
-            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh tối đa " + LogoProcessor.MAX_BYTES / (1024 * 1024) + " MB.");
-        }
+        imageLimits.check(ImageLimits.Kind.LOGO, file.getSize());
         try {
             return BrandingResponse.of(branding.replaceLogo(center, file.getBytes()));
         } catch (IOException e) {
@@ -114,9 +115,7 @@ class BrandingController {
         CenterAccess.Context center = access.require(CenterRole.OWNER);
         limiter.check(RateLimiter.key("cover:center", center.centerId().toString()), settings.getInt(UPLOADS_PER_HOUR), Duration.ofHours(1));
         MultipartFile file = UploadedFile.require(request, "file");
-        if (file.getSize() > CoverProcessor.MAX_BYTES) {
-            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "IMAGE_TOO_LARGE", "Ảnh bìa tối đa " + CoverProcessor.MAX_BYTES / (1024 * 1024) + " MB.");
-        }
+        imageLimits.check(ImageLimits.Kind.COVER, file.getSize());
         try {
             return BrandingResponse.of(branding.replaceCover(center, file.getBytes()));
         } catch (IOException e) {

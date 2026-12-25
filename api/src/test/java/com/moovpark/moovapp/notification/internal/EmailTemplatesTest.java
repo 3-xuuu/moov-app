@@ -33,6 +33,22 @@ class EmailTemplatesTest {
         assertThat(en.html()).contains("Set password").contains("Hello Nguyễn Văn A");
     }
 
+    /** Hạn của link là setting (V165): thư ghi đúng số lúc gửi. Thư xếp hàng từ bản cũ chưa có tham số thì ghi hạn cũ. */
+    @Test
+    void linkLifetimesInStaffEmailsComeFromTheParameters() {
+        Map<String, Object> custom = new java.util.HashMap<>(WELCOME);
+        custom.put("hours", 48);
+        assertThat(templates.render(email("owner-welcome", "vi", custom)).html()).contains("hết hạn sau 48 giờ");
+        assertThat(templates.render(email("owner-welcome", "en", custom)).html()).contains("expires in 48 hours");
+        assertThat(templates.render(email("owner-welcome", "vi", WELCOME)).html()).contains("hết hạn sau 24 giờ");
+
+        Map<String, Object> invite = new java.util.HashMap<>(Map.of("fullName", "Lan", "inviterName", "An", "centerName", "Bee", "centerUrl", "https://bee.app.moovpark.com/admin",
+                "acceptUrl", "https://app.moovpark.com/accept-invite?token=x"));
+        assertThat(templates.render(email("teacher-invite", "en", invite)).html()).contains("expires in 7 days");
+        invite.put("days", 3);
+        assertThat(templates.render(email("teacher-invite", "vi", invite)).html()).contains("hết hạn sau 3 ngày");
+    }
+
     /** C4: trung tâm ẩn "Moov App": thư gửi học sinh và phụ huynh bỏ thanh tên, chân thư và chữ Moov App ở tiêu đề; vẫn giữ dòng chống mạo danh. */
     @Test
     void whenTheCenterHidesTheMoovBadgeTheStudentAndParentEmailsDropTheMoovNameButKeepTheDisclaimers() {

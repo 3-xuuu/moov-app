@@ -110,9 +110,24 @@ class EnrollmentExpiryReminderIT {
     @Test
     void aReminderAtAnEarlierMilestoneDoesNotBlockTheLaterOne() {
         enroll(anna, "now() + interval '20 hours'");
-        jdbc.update("INSERT INTO enrollment_expiry_reminders (student_id, center_id, course_id, access_end, days_before) SELECT student_id, center_id, course_id, access_end, 7 FROM enrollments");
+        jdbc.update("INSERT INTO enrollment_expiry_reminders (student_id, center_id, course_id, access_end, days_before, sent_at) SELECT student_id, center_id, course_id, access_end, 7, now() - interval '5 days' FROM enrollments");
         assertThat(reminder.runOnce()).isEqualTo(1);
         assertThat(jdbc.queryForList("SELECT days_before FROM enrollment_expiry_reminders ORDER BY days_before", Integer.class)).containsExactly(1, 7);
+    }
+
+    /** Moov admin đổi mốc ở màn Giới hạn: em đã được nhắc trong cửa sổ của mốc mới thì không nhận thêm thông báo và thư lần nữa. */
+    @Test
+    void changingTheMilestonesDoesNotRemindTheSameStudentAgain() {
+        enroll(anna, "now() + interval '5 days'");
+        assertThat(reminder.runOnce()).isEqualTo(1);
+        jdbc.update("UPDATE platform_settings SET value = '[10, 1]' WHERE key = 'enrollment.expiry_reminder_days'");
+        try {
+            enroll(student("bob"), "now() + interval '9 days'");
+            assertThat(reminder.runOnce()).as("chỉ Bob, em chưa được nhắc lần nào").isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM student_notifications WHERE student_id = ?", Long.class, anna)).isEqualTo(1);
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '[7, 1]' WHERE key = 'enrollment.expiry_reminder_days'");
+        }
     }
 
     @Test

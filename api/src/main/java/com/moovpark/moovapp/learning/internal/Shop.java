@@ -78,15 +78,19 @@ class Shop {
 
     /**
      * @throws ApiException 404 {@code ITEM_NOT_FOUND} (không có hoặc đã ngừng bán), 409 {@code ITEM_LOCKED} (thiếu huy hiệu hay chưa đủ cấp; thông báo nói rõ cấp cần),
-     *                      409 {@code ITEM_OWNED}, 409 {@code ENERGY_INSUFFICIENT}
+     *                      409 {@code ITEM_OWNED}, 409 {@code ENERGY_INSUFFICIENT}, 409 {@code ITEM_PRICE_CHANGED} (Moov vừa tăng giá: không trừ
+     *                      nhiều hơn {@code seenPrice} là giá em đang thấy; giảm giá thì bán theo giá mới)
      */
     @Transactional
-    ShopPurchase buy(UUID studentId, UUID centerId, String key) {
+    ShopPurchase buy(UUID studentId, UUID centerId, String key, Integer seenPrice) {
         record Item(String category, int price, String requiredBadge, int requiredLevel) {
         }
         Item item = jdbc.sql("SELECT category, price_energy, required_badge, required_level FROM shop_items WHERE key = :key AND enabled")
                 .param("key", key).query((rs, n) -> new Item(rs.getString("category"), rs.getInt("price_energy"), rs.getString("required_badge"), rs.getInt("required_level")))
                 .optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "ITEM_NOT_FOUND", "Không tìm thấy vật phẩm."));
+        if (seenPrice != null && item.price() > seenPrice) {
+            throw new ApiException(HttpStatus.CONFLICT, "ITEM_PRICE_CHANGED", "Giá vật phẩm vừa đổi. Em xem lại giá rồi mua nhé.");
+        }
         if (item.requiredBadge() != null && !jdbc.sql("SELECT EXISTS (SELECT 1 FROM student_badges WHERE student_id = :student AND center_id = :center AND badge = :badge)")
                 .param("student", studentId).param("center", centerId).param("badge", item.requiredBadge()).query(Boolean.class).single()) {
             throw new ApiException(HttpStatus.CONFLICT, "ITEM_LOCKED", "Em chưa mở được vật phẩm này.");

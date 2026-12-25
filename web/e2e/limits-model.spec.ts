@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import en from '../messages/en.json';
 import vi from '../messages/vi.json';
-import { LIMITS, LIMIT_GROUPS } from '../src/features/moov-admin/limits';
+import { LIMITS, LIMIT_GROUPS, limitId } from '../src/features/moov-admin/limits';
 
 // Danh sách LIMITS và chữ trên màn "Giới hạn và hạn mức" phải khớp nhau: thiếu nhãn thì màn hiện khoá thô hay lỗi dịch.
 type Tree = { [key: string]: string | Tree };
@@ -13,7 +13,7 @@ for (const [locale, messages] of [['vi', vi], ['en', en]] as const) {
   test(`mọi giới hạn có nhãn, nhóm và đơn vị (${locale})`, () => {
     const limits = (messages as unknown as { moovAdmin: { limits: Tree } }).moovAdmin.limits;
     for (const item of LIMITS) {
-      expect(typeof lookup(limits, `items.${item.key}`), `thiếu nhãn ${item.key}`).toBe('string');
+      expect(typeof lookup(limits, `items.${limitId(item)}`), `thiếu nhãn ${limitId(item)}`).toBe('string');
       if (item.unit) expect(typeof lookup(limits, `units.${item.unit}`), `thiếu đơn vị ${item.unit}`).toBe('string');
     }
     for (const group of LIMIT_GROUPS) {
@@ -24,7 +24,7 @@ for (const [locale, messages] of [['vi', vi], ['en', en]] as const) {
 }
 
 test('khoá không trùng, mọi khoá thuộc một nhóm có thật, hệ số hợp lệ', () => {
-  const keys = LIMITS.map((item) => item.key);
+  const keys = LIMITS.map(limitId);
   expect(new Set(keys).size).toBe(keys.length);
   for (const item of LIMITS) {
     expect(LIMIT_GROUPS).toContain(item.group);

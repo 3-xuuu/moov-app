@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '@/shared/api/http';
+import { useImageLimit } from '@/shared/api/useImageLimit';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
@@ -24,6 +25,7 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
   const t = useTranslations('centerAdmin.worlds');
   const tEditor = useTranslations('centerAdmin.worlds.editor');
   const tTrail = useTranslations('centerAdmin.worlds.trail');
+  const limit = useImageLimit('worldTile');
   const errorText = useWorldError();
   const queryClient = useQueryClient();
 
@@ -307,7 +309,7 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
             <Button onClick={() => fileInput.current?.click()} pending={upload.isPending} className={SECONDARY_BUTTON}>
               {tTrail('upload')}
             </Button>
-            <p className="text-xs text-muted">{tTrail('uploadHint')}</p>
+            <p className="text-xs text-muted">{tTrail('uploadHint', { size: limit.size })}</p>
             {upload.isError ? <Notice tone="error">{errorText(upload.error)}</Notice> : null}
           </section>
         </div>

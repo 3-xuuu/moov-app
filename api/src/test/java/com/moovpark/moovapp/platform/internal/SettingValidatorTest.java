@@ -115,6 +115,22 @@ class SettingValidatorTest {
         }
     }
 
+    /** Hạn mức chuyển từ hằng số trong code sang setting (V165). */
+    @Test
+    void limitsMovedFromCodeAreBounded() {
+        for (String[] rule : new String[][]{{"student.otp_minutes", "1", "30"}, {"student.otp_max_attempts", "3", "10"}, {"student.otp_resend_seconds", "30", "600"}, {"student.otp_per_email_per_day", "1", "50"},
+                {"student.otp_per_ip_per_day", "5", "100"}, {"student.otp_verify_per_ip_per_quarter_hour", "5", "100"}, {"auth.reset_link_hours", "1", "72"}, {"auth.invite_link_days", "1", "30"},
+                {"notification.push_browsers_per_student", "1", "50"}, {"parent.strong_percent", "1", "100"}, {"parent.insight_min_scored", "1", "50"}, {"workshop.preview_code_minutes", "1", "60"},
+                {"workshop.preview_active_codes", "1", "20"}, {"ai.lookup_ip_max_per_minute", "1", "100000"}, {"ai.pay_link_keep_days", "1", "365"}, {"arena.max_questions_per_topic", "1", "20000"},
+                {"arena.import_max_rows", "1", "2000"}, {"leaderboard.top_size", "3", "100"}, {"payment.checkout_minutes", "10", "60"}, {"payment.ipn_log_keep_days", "30", "3650"}, {"image.logo_max_bytes", "102400", "10485760"}, {"image.world_tile_max_bytes", "102400", "10485760"}}) {
+            assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[1]))).doesNotThrowAnyException();
+            assertThatCode(() -> SettingValidator.validate(rule[0], json(rule[2]))).doesNotThrowAnyException();
+            assertRejected(rule[0], String.valueOf(Long.parseLong(rule[1]) - 1));
+            assertRejected(rule[0], String.valueOf(Long.parseLong(rule[2]) + 1));
+            assertRejected(rule[0], "\"5\"");
+        }
+    }
+
     @Test
     void readAloudSettingsAreBoundedSoACarelessEditCannotBlowUpTheTtsBillOrTheStorage() {
         for (String key : new String[]{"read_aloud.enabled", "read_aloud.autoplay_enabled"}) {

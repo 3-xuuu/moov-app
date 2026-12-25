@@ -17,7 +17,7 @@ import { CARD, FOCUS, H2 } from './styles';
 const CENTER = 'center';
 
 /**
- * Bảng xếp hạng tuần (V2-02): chọn khoá hoặc cả trung tâm, bục top 3, danh sách tới hạng 20, dòng của em nếu ngoài top 20.
+ * Bảng xếp hạng tuần (V2-02): chọn khoá hoặc cả trung tâm, bục top 3, danh sách tới hạng `top` (Moov admin đặt), dòng của em nếu ở ngoài.
  * Chỉ biệt danh, hạng, XP (api không trả gì khác). Khác Figma: không có tab "Lớp" (api chưa có lớp), không có mũi tên lên/xuống
  * hạng (api không giữ hạng tuần trước), avatar là Moov AI mặc trang phục và khung đã mua của chính em đó, chưa mua gì thì chữ đầu của biệt danh (`AvatarFace`).
  */
@@ -83,6 +83,7 @@ function Board({ scope, scopeName, nickname }: { scope: string; scopeName: strin
   if (board.data.enabled === false) return <Card><p className="text-base text-site-text-2">{t('disabled')}</p></Card>;
 
   const entries = board.data.entries ?? [];
+  const top = board.data.top ?? 20;
   const mine = board.data.me ?? null;
   const podium = entries.slice(0, 3);
   const rest = entries.slice(3);
@@ -113,7 +114,7 @@ function Board({ scope, scopeName, nickname }: { scope: string; scopeName: strin
       <section aria-labelledby="ranking-title" className={`p-4 lg:p-6 ${CARD}`}>
         <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
           <h2 id="ranking-title" className="font-display text-lg font-bold text-site-ink">
-            {t('top', { scope: scopeName })}
+            {t('top', { top, scope: scopeName })}
           </h2>
           <p className="flex items-center gap-1.5 text-sm text-site-muted">
             <ShieldIcon size={16} />
@@ -129,7 +130,7 @@ function Board({ scope, scopeName, nickname }: { scope: string; scopeName: strin
         ) : (
           <p className="text-[15px] text-site-muted">{podium.length > 0 ? t('onlyPodium') : t('empty')}</p>
         )}
-        {mine && (mine.rank ?? 0) > 20 ? (
+        {mine && (mine.rank ?? 0) > top ? (
           <>
             <div aria-hidden="true" className="my-3.5 border-t-2 border-dashed border-site-line-2" />
             <ol>

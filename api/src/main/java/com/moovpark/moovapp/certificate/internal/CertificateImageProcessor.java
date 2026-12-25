@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.certificate.internal;
 
+import com.moovpark.moovapp.platform.ImageLimits;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 
@@ -29,7 +30,8 @@ import java.util.Locale;
  */
 final class CertificateImageProcessor {
 
-    static final int MAX_BYTES = 2 * 1024 * 1024;
+    /** Trần cứng; giới hạn thật là setting, controller kiểm trước ({@link ImageLimits}). */
+    static final int MAX_BYTES = ImageLimits.CEILING_BYTES;
     private static final int MIN_SIDE = 40;
     private static final int MAX_SIDE = 4096;
     private static final long MAX_PIXELS = 16_000_000L;
@@ -175,6 +177,6 @@ final class CertificateImageProcessor {
     }
 
     private static ApiException tooLarge() {
-        return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "CERTIFICATE_IMAGE_TOO_LARGE", "Ảnh tối đa 2MB và 16 triệu điểm ảnh.");
+        return new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "CERTIFICATE_IMAGE_TOO_LARGE", "Ảnh quá lớn: mỗi cạnh tối đa " + MAX_SIDE + " px, tổng tối đa 16 triệu điểm ảnh.");
     }
 }

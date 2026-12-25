@@ -10,6 +10,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { RewardsPanels } from './RewardsPanels';
 
 /** Thời hạn mã có giá (C1): đúng 5 khoá của setting `code.credit_cost` (`SettingValidator`). */
 const CREDIT_MONTHS = ['1', '3', '6', '9', '12'] as const;
@@ -404,6 +405,8 @@ export function SettingsScreen() {
                 </div>
               </SettingForm>
             </SettingsRow>
+
+            <RewardsPanels />
           </>
         )}
       </div>

@@ -4,12 +4,17 @@ export type LimitGroup = 'access' | 'codes' | 'parent' | 'media' | 'projects' | 
 export type LimitUnit = 'perHour' | 'perMinute' | 'perDay' | 'per10Minutes' | 'perYear' | 'perMonth' | 'perWeek' | 'perQuarterHour' | 'seconds' | 'minutes' | 'hours' | 'days' | 'weeks' | 'percent' | 'hourOfDay' | 'mb' | 'kb';
 export interface LimitItem {
   key: string;
+  /** Setting dạng object (`arena.rating_deltas`): mỗi trường là một ô, lưu thì gộp lại thành cả object. */
+  part?: string;
   group: LimitGroup;
-  kind: 'int' | 'bool';
+  /** `list`: dãy số nguyên cách nhau dấu phẩy, lưu thành mảng. `text`: chữ lưu nguyên. Api kiểm lại cả hai. */
+  kind: 'int' | 'bool' | 'list' | 'text';
   unit?: LimitUnit;
   /** Giá trị lưu = giá trị hiện trên màn nhân với số này (byte sang MB, mili giây sang phút). */
   factor?: number;
 }
+/** Khoá của ô trên màn và của nhãn: setting dạng object có thêm tên trường. */
+export const limitId = (item: LimitItem): string => (item.part ? `${item.key}.${item.part}` : item.key);
 export const LIMIT_GROUPS: LimitGroup[] = ['access', 'codes', 'parent', 'media', 'projects', 'ai', 'arena', 'learning', 'shop', 'ops'];
 export const LIMITS: LimitItem[] = [
   { key: 'auth.accept_invite_per_ip_per_hour', group: 'access', kind: 'int', unit: 'perHour' },
@@ -19,6 +24,8 @@ export const LIMITS: LimitItem[] = [
   { key: 'auth.login_per_ip', group: 'access', kind: 'int' },
   { key: 'auth.login_window_minutes', group: 'access', kind: 'int', unit: 'minutes' },
   { key: 'auth.set_password_per_ip_per_hour', group: 'access', kind: 'int', unit: 'perHour' },
+  { key: 'auth.reset_link_hours', group: 'access', kind: 'int', unit: 'hours' },
+  { key: 'auth.invite_link_days', group: 'access', kind: 'int', unit: 'days' },
   { key: 'center.invites_per_center_per_hour', group: 'access', kind: 'int', unit: 'perHour' },
   { key: 'center.invites_per_recipient_per_day', group: 'access', kind: 'int', unit: 'perDay' },
   { key: 'center.register_per_email_per_day', group: 'access', kind: 'int', unit: 'perDay' },
@@ -29,6 +36,13 @@ export const LIMITS: LimitItem[] = [
   { key: 'family.max_children', group: 'access', kind: 'int' },
   { key: 'family.pick_without_pin_minutes', group: 'access', kind: 'int', unit: 'minutes' },
   { key: 'family.session_days', group: 'access', kind: 'int', unit: 'days' },
+  { key: 'student.otp_minutes', group: 'access', kind: 'int', unit: 'minutes' },
+  { key: 'student.otp_max_attempts', group: 'access', kind: 'int' },
+  { key: 'student.otp_resend_seconds', group: 'access', kind: 'int', unit: 'seconds' },
+  { key: 'student.otp_per_email_per_day', group: 'access', kind: 'int', unit: 'perDay' },
+  { key: 'student.otp_per_ip_per_day', group: 'access', kind: 'int', unit: 'perDay' },
+  { key: 'student.otp_verify_per_ip_per_quarter_hour', group: 'access', kind: 'int', unit: 'perQuarterHour' },
+  { key: 'notification.push_browsers_per_student', group: 'access', kind: 'int' },
   { key: 'code.activation_failure_window_minutes', group: 'codes', kind: 'int', unit: 'minutes' },
   { key: 'code.activation_max_failures', group: 'codes', kind: 'int' },
   { key: 'code.exports_per_center_per_hour', group: 'codes', kind: 'int', unit: 'perHour' },
@@ -37,6 +51,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'code.send_max_per_request', group: 'codes', kind: 'int' },
   { key: 'code.sends_per_hour', group: 'codes', kind: 'int', unit: 'perHour' },
   { key: 'code.sends_per_recipient_per_day', group: 'codes', kind: 'int', unit: 'perDay' },
+  { key: 'enrollment.expiry_reminder_days', group: 'codes', kind: 'list', unit: 'days' },
   { key: 'parent.contact_changes_per_hour', group: 'parent', kind: 'int', unit: 'perHour' },
   { key: 'parent.contacts_per_email', group: 'parent', kind: 'int' },
   { key: 'parent.curfew_until_hour', group: 'parent', kind: 'int', unit: 'hourOfDay' },
@@ -47,6 +62,8 @@ export const LIMITS: LimitItem[] = [
   { key: 'parent.pulse_min_interval_hours', group: 'parent', kind: 'int', unit: 'hours' },
   { key: 'parent.session_minutes', group: 'parent', kind: 'int', unit: 'minutes' },
   { key: 'parent.weekly_report_hour', group: 'parent', kind: 'int', unit: 'hourOfDay' },
+  { key: 'parent.strong_percent', group: 'parent', kind: 'int', unit: 'percent' },
+  { key: 'parent.insight_min_scored', group: 'parent', kind: 'int' },
   { key: 'branding.uploads_per_hour', group: 'media', kind: 'int', unit: 'perHour' },
   { key: 'content.default_activity_points', group: 'media', kind: 'int' },
   { key: 'content.import_checks_per_hour', group: 'media', kind: 'int', unit: 'perHour' },
@@ -59,6 +76,14 @@ export const LIMITS: LimitItem[] = [
   { key: 'content.max_modules_per_course', group: 'media', kind: 'int' },
   { key: 'media.max_audio_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
   { key: 'media.max_image_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
+  { key: 'image.logo_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
+  { key: 'image.cover_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
+  { key: 'image.landing_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
+  { key: 'image.certificate_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
+  { key: 'image.world_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
+  { key: 'image.world_room_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
+  { key: 'image.world_sticker_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
+  { key: 'image.world_tile_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
   { key: 'media.max_image_pixels', group: 'media', kind: 'int' },
   { key: 'media.stock_searches_per_hour', group: 'media', kind: 'int', unit: 'perHour' },
   { key: 'media.uploads_per_hour', group: 'media', kind: 'int', unit: 'perHour' },
@@ -103,6 +128,8 @@ export const LIMITS: LimitItem[] = [
   { key: 'workshop.app_saves_per_minute', group: 'projects', kind: 'int', unit: 'perMinute' },
   { key: 'workshop.preview_codes_per_hour', group: 'projects', kind: 'int', unit: 'perHour' },
   { key: 'workshop.preview_opens_per_10_minutes', group: 'projects', kind: 'int', unit: 'minutes' },
+  { key: 'workshop.preview_code_minutes', group: 'projects', kind: 'int', unit: 'minutes' },
+  { key: 'workshop.preview_active_codes', group: 'projects', kind: 'int' },
   { key: 'workshop.share_days', group: 'projects', kind: 'int', unit: 'days' },
   { key: 'workshop.share_reads_per_minute', group: 'projects', kind: 'int', unit: 'perMinute' },
   { key: 'workshop.shares_per_student', group: 'projects', kind: 'int' },
@@ -116,6 +143,9 @@ export const LIMITS: LimitItem[] = [
   { key: 'ai.checkouts_per_hour', group: 'ai', kind: 'int', unit: 'perHour' },
   { key: 'ai.ip_block_minutes', group: 'ai', kind: 'int', unit: 'minutes' },
   { key: 'ai.ip_max_per_minute', group: 'ai', kind: 'int', unit: 'perMinute' },
+  { key: 'ai.lookup_ip_max_per_minute', group: 'ai', kind: 'int', unit: 'perMinute' },
+  { key: 'ai.pay_link_keep_days', group: 'ai', kind: 'int', unit: 'days' },
+  { key: 'ai.daily_cap_zone', group: 'ai', kind: 'text' },
   { key: 'ai.log_keep_days', group: 'ai', kind: 'int', unit: 'days' },
   { key: 'ai.orders_per_hour', group: 'ai', kind: 'int', unit: 'perHour' },
   { key: 'ai.pending_timeout_minutes', group: 'ai', kind: 'int', unit: 'minutes' },
@@ -135,6 +165,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'stage_ai.max_chars', group: 'ai', kind: 'int' },
   { key: 'stage_ai.per_day', group: 'ai', kind: 'int', unit: 'perDay' },
   { key: 'stage_ai.per_minute', group: 'ai', kind: 'int', unit: 'perMinute' },
+  { key: 'stage_ai.languages', group: 'ai', kind: 'text' },
   { key: 'arena.answers_per_minute', group: 'arena', kind: 'int', unit: 'perMinute' },
   { key: 'arena.badge_wins', group: 'arena', kind: 'int' },
   { key: 'arena.band_points', group: 'arena', kind: 'int' },
@@ -171,6 +202,11 @@ export const LIMITS: LimitItem[] = [
   { key: 'arena.reveal_seconds', group: 'arena', kind: 'int', unit: 'seconds' },
   { key: 'arena.tier_points', group: 'arena', kind: 'int' },
   { key: 'arena.widen_after_seconds', group: 'arena', kind: 'int', unit: 'seconds' },
+  { key: 'arena.max_questions_per_topic', group: 'arena', kind: 'int' },
+  { key: 'arena.import_max_rows', group: 'arena', kind: 'int' },
+  { key: 'arena.rating_deltas', part: '2', group: 'arena', kind: 'list' },
+  { key: 'arena.rating_deltas', part: '3', group: 'arena', kind: 'list' },
+  { key: 'arena.rating_deltas', part: '4', group: 'arena', kind: 'list' },
   { key: 'capstone.pass_total', group: 'learning', kind: 'int' },
   { key: 'capstone.submits_per_hour', group: 'learning', kind: 'int', unit: 'perHour' },
   { key: 'capstone.unlock_percent', group: 'learning', kind: 'int', unit: 'percent' },
@@ -199,6 +235,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'leaderboard.keep_weeks', group: 'learning', kind: 'int', unit: 'weeks' },
   { key: 'leaderboard.rank_up_min', group: 'learning', kind: 'int' },
   { key: 'leaderboard.week_top_count', group: 'learning', kind: 'int' },
+  { key: 'leaderboard.top_size', group: 'learning', kind: 'int' },
   { key: 'learning.attempts_per_hour', group: 'learning', kind: 'int', unit: 'perHour' },
   { key: 'learning.big_answers_per_hour', group: 'learning', kind: 'int', unit: 'perHour' },
   { key: 'learning.history_max_days', group: 'learning', kind: 'int', unit: 'days' },
@@ -222,6 +259,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'payment.center_webhooks_per_minute', group: 'shop', kind: 'int', unit: 'perMinute' },
   { key: 'payment.paypal_webhooks_per_minute', group: 'shop', kind: 'int', unit: 'perMinute' },
   { key: 'payment.stripe_webhook_tolerance_seconds', group: 'shop', kind: 'int', unit: 'seconds' },
+  { key: 'payment.checkout_minutes', group: 'shop', kind: 'int', unit: 'minutes' },
   { key: 'shop.inquiries_keep_days', group: 'shop', kind: 'int', unit: 'days' },
   { key: 'shop.inquiries_per_day_per_phone', group: 'shop', kind: 'int', unit: 'perDay' },
   { key: 'shop.inquiries_per_hour_per_ip', group: 'shop', kind: 'int', unit: 'perHour' },
@@ -241,6 +279,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'directory.searches_per_minute', group: 'ops', kind: 'int', unit: 'perMinute' },
   { key: 'notification.keep_days', group: 'ops', kind: 'int', unit: 'days' },
   { key: 'notification.new_content_days', group: 'ops', kind: 'int', unit: 'days' },
+  { key: 'payment.ipn_log_keep_days', group: 'ops', kind: 'int', unit: 'days' },
   { key: 'report.export_ttl_hours', group: 'ops', kind: 'int', unit: 'hours' },
   { key: 'report.exports_per_hour', group: 'ops', kind: 'int', unit: 'perHour' },
   { key: 'report.max_export_rows', group: 'ops', kind: 'int' },

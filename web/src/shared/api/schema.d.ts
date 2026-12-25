@@ -2180,6 +2180,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/image-limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["imageLimits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["rewardCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/rewards/quests/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateRewardQuest"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moov-admin/rewards/items/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateRewardItem"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/moov-admin/arena/seasons": {
         parameters: {
             query?: never;
@@ -6413,6 +6477,67 @@ export interface components {
             /** Format: date-time */
             endsAt: string;
         };
+        ImageLimitsView: {
+            /** Format: int32 */
+            logo?: number;
+            /** Format: int32 */
+            cover?: number;
+            /** Format: int32 */
+            landing?: number;
+            /** Format: int32 */
+            certificate?: number;
+            /** Format: int32 */
+            world?: number;
+            /** Format: int32 */
+            worldRoom?: number;
+            /** Format: int32 */
+            worldSticker?: number;
+            /** Format: int32 */
+            worldTile?: number;
+        };
+        RewardsAdmin: {
+            quests?: components["schemas"]["QuestAdmin"][];
+            items?: components["schemas"]["ItemAdmin"][];
+            badges?: string[];
+        };
+        QuestAdmin: {
+            key?: string;
+            kind?: string;
+            /** Format: int32 */
+            target?: number;
+            /** Format: int32 */
+            thresholdPct?: number;
+            /** Format: int32 */
+            rewardEnergy?: number;
+            enabled?: boolean;
+        };
+        ItemAdmin: {
+            key?: string;
+            category?: string;
+            /** Format: int32 */
+            price?: number;
+            requiredBadge?: string;
+            /** Format: int32 */
+            requiredLevel?: number;
+            enabled?: boolean;
+        };
+        QuestUpdateRequest: {
+            /** Format: int32 */
+            target: number;
+            /** Format: int32 */
+            thresholdPct?: number;
+            /** Format: int32 */
+            rewardEnergy: number;
+            enabled: boolean;
+        };
+        ItemUpdateRequest: {
+            /** Format: int32 */
+            price: number;
+            requiredBadge?: string;
+            /** Format: int32 */
+            requiredLevel: number;
+            enabled: boolean;
+        };
         SeasonAdmin: {
             /** Format: uuid */
             id?: string;
@@ -9296,6 +9421,8 @@ export interface components {
             enabled?: boolean;
             /** Format: date */
             weekStart?: string;
+            /** Format: int32 */
+            top?: number;
             entries?: components["schemas"]["LeaderboardEntry"][];
             me?: components["schemas"]["LeaderboardEntry"];
         };
@@ -13747,7 +13874,9 @@ export interface operations {
     };
     buy: {
         parameters: {
-            query?: never;
+            query?: {
+                price?: number;
+            };
             header?: never;
             path: {
                 key: string;
@@ -15746,6 +15875,98 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["QuestionImportResult"];
+                };
+            };
+        };
+    };
+    imageLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImageLimitsView"];
+                };
+            };
+        };
+    };
+    rewardCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RewardsAdmin"];
+                };
+            };
+        };
+    };
+    updateRewardQuest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuestAdmin"];
+                };
+            };
+        };
+    };
+    updateRewardItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ItemUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemAdmin"];
                 };
             };
         };
