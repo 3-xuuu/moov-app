@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>v8 · 70 Giao diện học sinh: map, làm bài, thi, thương hiệu (Nhóm 14, U2)</title>
+<!--FONTS:lexend,inter-->
+<!--CSS:v3/kit.css-->
+<style>
+/*
+ * v8 · 70: plan docs/MOOV_APP_NHOM_14_GIAO_DIEN_HOC_SINH.md. Thế giới mẫu: Thành Phố Robot.
+ * Đường trên map ở đây vẽ bằng SVG làm CHỖ GIỮ (ảnh map AI duyệt riêng); nền làm bài là ảnh mẫu thật (scene-robot.jpg).
+ * Nút map: clamp(64px, 15% bề rộng map, 150px), bảng tên tối đa 2 dòng. Cam là đang học, xám là khoá: cố định ở mọi trung tâm.
+ */
+body{padding:60px;display:flex;flex-wrap:wrap;gap:60px;align-items:flex-start}
+.frame{position:relative;overflow:hidden;font-family:Lexend,Inter,sans-serif;color:#0b2551;background:#eaf3fb;flex:none}
+.m{width:390px;height:844px}.t{width:820px;height:1100px}.w{width:1440px;height:900px}
+.ground{position:absolute;inset:0;background:#a9cdf0;background-image:linear-gradient(#ffffff55 2px,transparent 2px),linear-gradient(90deg,#ffffff55 2px,transparent 2px);background-size:130px 130px}
+.road{position:absolute;inset:0;width:100%;height:100%}
+.top{position:absolute;inset:0 0 auto;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 12px}
+.w .top,.t .top{padding:14px 28px}
+.ib{height:48px;min-width:48px;padding:0 12px;border-radius:16px;background:#fff;box-shadow:0 3px 0 #c9dbec;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 15px Lexend;color:#0b2551;white-space:nowrap}
+.plate{flex:1;min-width:0;height:52px;border-radius:18px;background:#0a4a9c;color:#fff;box-shadow:0 4px 0 #052c5f;padding:0 16px;display:flex;flex-direction:column;justify-content:center}
+.w .plate,.t .plate{flex:0 1 460px;margin:0 auto;text-align:center}
+.plate small{font:600 12px Lexend;opacity:.85}.plate b{font:700 16px/1.15 Lexend;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nd{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:max-content}
+.nd i{font-style:normal;width:var(--s);height:var(--s);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);display:grid;place-items:center;font:800 calc(var(--s)*.4) Lexend;color:#fff;background:linear-gradient(#5db4f5,#1f7fd1)}
+.nd.cur i{background:linear-gradient(#ffb07a,#f0762e)}.nd.lock i{background:linear-gradient(#c5ced9,#94a1b1)}.nd.done i{background:linear-gradient(#4a9be8,#0d55ad)}
+.nd span{position:relative;z-index:1;margin-top:-8px;max-width:calc(var(--s)*1.75);min-width:92px;padding:5px 10px;border-radius:12px;background:#fff;box-shadow:0 3px 0 #b8cee3;font:700 13px/1.2 Lexend;text-align:center}
+.w .nd span,.t .nd span{font-size:16px;padding:7px 14px;border-radius:14px}
+.nd.cur span{background:#fff0e6;color:#8a3d0c;box-shadow:0 3px 0 #ff924e}.nd.lock span{color:#5a6b80}
+.nd em{position:absolute;top:-14px;font:700 15px Lexend;color:#ffb21c;letter-spacing:2px;-webkit-text-stroke:3px #fff;paint-order:stroke}
+.bot{position:absolute;z-index:6;left:50%;bottom:22px;transform:translateX(-50%);height:60px;padding:0 28px;border-radius:22px;background:#ff924e;color:#3b1a05;box-shadow:0 5px 0 #d9601c;display:flex;align-items:center;gap:10px;font:800 18px Lexend;white-space:nowrap}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.head{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 14px}.w .head,.t .head{padding:16px 28px}
+.bar{flex:1;height:16px;border-radius:9px;background:#ffffffd9;overflow:hidden;box-shadow:0 0 0 2px #0b255122}.bar u{display:block;height:100%;width:40%;background:#19b5d1;border-radius:9px}
+.qc{position:relative;z-index:2;margin:10px 14px;background:#fff;border-radius:26px;box-shadow:0 5px 0 #c9dbec;padding:20px}
+.w .qc{width:920px;margin:28px auto;padding:34px 40px}.t .qc{margin:24px 28px;padding:30px}
+.qh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.qh b{font:700 22px/1.2 Lexend}.w .qh b,.t .qh b{font-size:28px}
+.bulb{height:48px;padding:0 14px;border-radius:16px;border:2px solid #ff924e;background:#fff0e6;color:#8a3d0c;display:inline-flex;align-items:center;gap:8px;font:700 16px Lexend;white-space:nowrap}
+.op{height:58px;border:2px solid #d8e5f2;border-radius:16px;display:flex;align-items:center;gap:12px;padding:0 14px;font:600 17px Lexend;margin-top:10px}.op s{text-decoration:none;width:30px;height:30px;border-radius:9px;background:#eef4fa;display:grid;place-items:center;font-size:14px}
+.op.on{border-color:#0a4a9c;background:#e9f2fd}.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.act{position:absolute;z-index:3;inset:auto 0 0;background:#fff;padding:14px 16px 18px;display:flex;justify-content:flex-end;border-top:2px solid #d8e5f2}
+.go{height:54px;border-radius:18px;background:#ff924e;color:#3b1a05;box-shadow:0 5px 0 #d9601c;padding:0 40px;display:grid;place-items:center;font:800 17px Lexend}.m .go{width:100%}
+.pick{position:absolute;z-index:6;right:28px;top:78px;width:430px;background:#fff;border-radius:24px;padding:18px;box-shadow:0 14px 40px #0b255140}
+.pick b{font:700 18px Lexend}.pg{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}.pg div{font:600 13px Lexend;text-align:center}.pg div p{height:66px;border-radius:12px;margin:0 0 5px;border:3px solid transparent;background-size:cover;background-position:center}.pg .on p{border-color:#ff924e}
+.exam{position:relative;z-index:2;margin:18px auto;width:1180px;height:690px;background:#fff;border-radius:26px;box-shadow:0 5px 0 #c9dbec;display:grid;grid-template-columns:1fr 1fr}.exam>div{padding:30px 34px;font:400 17px/1.65 Inter}.exam>div+div{border-left:2px solid #d8e5f2}
+h3{font:700 20px Lexend;margin:0 0 10px}h4{font:700 16px Lexend;margin:0 0 10px}
+.adm{display:grid;grid-template-columns:230px 1fr 380px;height:100%;background:#f5f8fb}.side{background:#063a7a;color:#fff;padding:24px;font:600 15px/2.6 Lexend}.main{padding:26px;display:flex;flex-direction:column;gap:14px}.box{background:#fff;border:1px solid #d8e5f2;border-radius:18px;padding:16px 18px}
+.tabs{display:flex;gap:8px}.tabs a{padding:10px 18px;border-radius:12px;background:#fff;border:1px solid #d8e5f2;font:600 15px Lexend}.tabs .on{background:#0a4a9c;color:#fff}
+.pre{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.pre div{border:2px solid #d8e5f2;border-radius:14px;padding:8px;font:600 12px Lexend;text-align:center}.pre .on{border-color:#ff924e}.pre p{height:44px;border-radius:9px;margin:0 0 6px;display:flex;overflow:hidden}.pre p k{flex:1}
+.shp{display:flex;gap:10px;align-items:center}.shp k{width:52px;height:52px;background:#1f7fd1;display:block}
+.row{display:flex;align-items:center;gap:12px;height:44px;border-bottom:1px solid #e8eff6;font:500 15px Inter}.row b{flex:1;font:600 15px Lexend}.sw{width:44px;height:26px;border-radius:13px;background:#1f9d57;position:relative}.sw:after{content:"";position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff}.sw.off{background:#b8c5d3}.sw.off:after{right:auto;left:3px}.lk{color:#5a6b80;font:500 13px Inter}.mv{letter-spacing:3px;color:#5a6b80}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ph{margin:26px auto;width:300px;height:620px;border-radius:38px;border:9px solid #0b2551;overflow:hidden;position:relative}
+</style></head><body>
+<script>
+const names=['Chào Robot','Bật đèn','Rẽ trái, rẽ phải','Nhặt linh kiện','Vòng lặp nhỏ','Đi theo vạch','Giao hàng nhanh','Thử thách chặng 1'];
+const X=[76,50,24,50,76,50,28,60];
+function map(n,w,h,o={}){const s=Math.max(64,Math.min(150,w*(w>900?.1:.155))),step=o.step,y0=o.y0;const mw=w>900?900:w,off=(w-mw)/2;
+ const P=names.map((_,i)=>[off+mw*X[i]/100,y0+i*step]);let d=`M${w/2},-60 C${w/2},${y0/2} ${P[0][0]},${y0/3} ${P[0][0]},${P[0][1]}`;
+ for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],m=X[i]==50;d+=m?` C${a[0]},${a[1]+step*.6} ${(a[0]+b[0])/2},${b[1]} ${b[0]},${b[1]}`:` C${(a[0]+b[0])/2+(b[0]-a[0])*.1},${a[1]} ${b[0]},${b[1]-step*.6} ${b[0]},${b[1]}`}
+ const rw=s*1.1;const st=i=>i<2?'done':i==2?'cur':i==3?'':'lock';
+ return `<div class="ground"></div><svg class="road" viewBox="0 0 ${w} ${h}"><path d="${d}" fill="none" stroke="#fff" stroke-width="${rw+12}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#8b98a8" stroke-width="${rw}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#ffd45c" stroke-width="5" stroke-dasharray="22 20"/></svg>
+ <div class="top"><span class="ib">←</span><span class="plate"><small>Chặng 1 · 2/8 bài</small><b>Làm quen với Robot</b></span><span class="ib" aria-label="Khoá học">☰${w>700?' Khoá học':''}</span></div>`+
+ P.map((p,i)=>`<div class="nd ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--s:${s}px">${i<2?'<em>★★★</em>':''}<i>${i+1}</i>${o.plain?'':`<span>${names[i]}</span>`}</div>`).join('')+`<div class="bot">▶ Học tiếp · Bài 3</div>`}
+const F=(c,n,h)=>document.write(`<div class="frame ${c}" data-name="${n}">${h}</div>`);
+const ops=(two)=>`<div class="${two?'two':''}">`+['Robot rẽ trái','Robot rẽ phải','Robot đứng yên','Robot quay đầu'].map((o,i)=>`<div class="op ${i==1?'on':''}"><s>${'ABCD'[i]}</s>${o}</div>`).join('')+'</div>';
+const bg='<img class="bg" src="{{img:scene-robot.jpg@1920}}">';
+const lesson=(w,two,pick)=>`${bg}<div class="head"><span class="ib">✕</span><span class="bar"><u></u></span><span class="ib">▣${w>700?' Chọn hình nền':''}</span><span class="ib">◆ 12</span></div>
+<div class="qc"><div class="qh"><b>Rẽ hướng nào?</b><span class="bulb">✦ Gợi ý</span></div><p style="font:400 18px/1.5 Inter;margin:0 0 6px">Robot đang nhìn lên phía bắc. Em muốn Robot đi về phía đông thì dùng khối nào?</p>${ops(two)}</div><div class="act"><span class="go">Kiểm tra đáp án</span></div>`+(pick?`<div class="pick"><b>Chọn hình nền</b><div class="pg">${[['Theo khoá','',1],['Robot',''],['Rừng','#7cc46b'],['Đại dương','#3aa5d8'],['Vũ trụ','#3a3f86'],['Kim tự tháp','#f0c06a'],['Băng','#bfe6f7'],['Lâu đài','#c9a7e0'],['Bầu trời','#9fd8ff'],['Nền trơn','#f2f7fc']].map(a=>`<div class="${a[2]?'on':''}"><p class="${a[1]?'':'sc'}" style="background-color:${a[1]||'#9cc8f0'}"></p>${a[0]}</div>`).join('')}</div></div>`:'');
+F('m','map-390',map('',390,844,{y0:150,step:148}));
+F('t','map-820',map('',820,1100,{y0:180,step:205}));
+F('w','map-1440',map('',1440,900,{y0:190,step:205}));
+F('m','map-390-chi-so',map('',390,844,{y0:150,step:148,plain:1}));
+F('m','lam-bai-390',lesson(390));
+F('t','lam-bai-820',lesson(820));
+F('w','lam-bai-1440-the-gon',lesson(1440,0,1));
+F('w','lam-bai-1440-the-rong',lesson(1440,1).replace('class="qc"','class="qc" style="width:1180px"'));
+F('w','thi-1440',`${bg}<div class="head"><span class="ib">Phần 1 · Đọc</span><span class="bar"><u></u></span><span class="ib">⏱ 18:42</span><span class="ib">▣ Chọn hình nền</span><span class="ib">Nộp bài</span></div><div class="exam"><div><h3>Một ngày của Robot Bi</h3>Mỗi sáng, Bi sạc pin ở trạm trung tâm rồi đi giao hàng. Hôm nay Bi có ba gói hàng cho ba toà nhà khác nhau. Toà nhà đầu tiên có mái vòm bằng kính, bên trong là một cái cây phát sáng.<br><br>Bi đi thẳng qua hai ngã tư, rẽ phải ở nhà máy, rồi dừng lại trước cửa kính.</div><div><h3>Câu 3 / 10</h3>Bi giao gói hàng đầu tiên ở đâu?${ops(0)}</div></div>`);
+F('m','thi-390',`${bg}<div class="head"><span class="ib">⏱ 18:42</span><span class="bar"><u></u></span><span class="ib">▣</span></div><div class="qc"><div class="qh"><b>Câu 3 / 10</b></div><p style="font:400 17px/1.5 Inter;margin:0">Bi giao gói hàng đầu tiên ở đâu?</p>${ops(0)}</div><div class="act"><span class="go">Câu tiếp</span></div>`);
+const side='<div class="side"><b>MOOV APP</b><br>Tổng quan<br>Khoá học<br>Học sinh<br>Mã kích hoạt<br><b style="color:#ff924e">Thương hiệu</b></div>';
+const tab=n=>`<div class="tabs"><a class="${n==0?'on':''}">Giao diện</a><a class="${n==1?'on':''}">Bố cục app</a></div>`;
+const cs=['Moov,#0a4a9c,#ff924e,#19b5d1','Rừng xanh,#1f7a4d,#f2b134,#a8d86e','Kẹo ngọt,#b0317a,#ff9fc2,#ffd45c','Biển sâu,#0b6b8f,#2ec4b6,#cbf3f0','Hoàng hôn,#8a3b12,#f0762e,#ffd9a0','Gọn gàng,#24324a,#5a6b80,#d8e5f2'];
+const clip=['circle(50%)','polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)','polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)','polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)','inset(4% round 22%)'];
+const ph=`<div class="ph"><div style="position:absolute;width:390px;height:790px;transform:scale(.77);transform-origin:0 0">${map('',390,790,{y0:150,step:148})}</div></div>`;
+F('w','thuong-hieu-giao-dien',`<div class="adm">${side}<div class="main"><h3>Thương hiệu</h3>${tab(0)}<div class="box"><h4>Bộ giao diện sẵn</h4><div class="pre">${cs.map((c,i)=>{const[a,...k]=c.split(',');return`<div class="${i?'':'on'}"><p>${k.map(x=>`<k style="background:${x}"></k>`).join('')}</p>${a}</div>`}).join('')}</div><p class="lk">Bấm để điền vào form bên dưới. Bấm Lưu mới áp dụng cho học sinh.</p></div><div class="box"><h4>Nút trên map</h4><div class="shp"><span class="lk">Theo thế giới</span>${clip.map(c=>`<k style="clip-path:${c}"></k>`).join('')}<span class="ib" style="margin-left:auto">Màu nút ● #1F7FD1</span></div><p class="lk">Màu cam (đang học) và xám (khoá) giữ nguyên ở mọi trung tâm.</p></div><div class="box"><h4>Màu, chữ, bo góc</h4><span class="lk">Các ô đang có, không đổi.</span></div></div><div>${ph}</div></div>`);
+const row=(n,on,l)=>`<div class="row"><span class="mv">↑↓</span><b>${n}</b>${l?`<span class="lk">${l}</span>`:`<span class="sw ${on?'':'off'}"></span>`}</div>`;
+F('w','thuong-hieu-bo-cuc',`<div class="adm">${side}<div class="main"><h3>Thương hiệu</h3>${tab(1)}<div class="cols"><div class="box"><h4>Trang chủ</h4>${row('Học tiếp',1,'Luôn có')}${row('Danh sách khoá',1,'Luôn có')}${row('Chuỗi ngày',1)}${row('Nhiệm vụ',1)}${row('Ô nhập mã',1,'Luôn có')}</div><div class="box"><h4>Thanh dưới trên điện thoại</h4>${row('Trang chủ',1,'Cố định')}${row('Nhiệm vụ',1)}${row('Phòng thi',1)}${row('Cửa hàng',1)}${row('Em',1,'Cố định')}</div><div class="box"><h4>Menu</h4>${row('Đấu trường',0)}${row('Phòng trưng bày',1)}${row('Sổ từ',1)}${row('Mời bạn',0)}<p class="lk">Ẩn mục chỉ ẩn lối vào. Link trực tiếp vẫn mở được.</p></div><div class="box"><h4>Map và màn làm bài</h4><div class="tabs"><a class="on">Có tên bài</a><a>Chỉ có số</a></div><br><div class="tabs"><a class="on">Thẻ gọn</a><a>Thẻ rộng, 2 cột</a></div></div></div></div><div>${ph}</div></div>`);
+document.querySelectorAll('.sc').forEach(e=>e.style.backgroundImage=`url(${document.querySelector('.bg').src})`);
+</script>
+</body></html>
