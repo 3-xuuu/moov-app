@@ -31,6 +31,8 @@ class BrandingService {
     /** Font app học sinh chọn được (đều có tiếng Việt); trùng {@code ck_centers_font}. NULL là font mặc định của Moov. */
     static final java.util.Set<String> FONTS = java.util.Set.of("Lexend", "Be Vietnam Pro", "Nunito", "Quicksand", "Baloo 2");
     static final java.util.Set<String> CORNER_STYLES = java.util.Set.of("ROUNDED", "SOFT", "SQUARE");
+    /** Hình nút bài trên bản đồ; trùng {@code ck_centers_map_node_shape} và `NODE_SHAPES` của web. NULL là nhân vật của từng thế giới. */
+    static final java.util.Set<String> MAP_NODE_SHAPES = java.util.Set.of("ROUND", "HEX", "KEY");
     /** Linh vật mặc định: robot Moov (ngoài ra là slug của một thế giới). */
     static final String MASCOT_ROBOT = "robot";
     static final int GREETING_MAX = 80;
@@ -41,14 +43,15 @@ class BrandingService {
      * @param cornerStyle luôn có (mặc định ROUNDED); @param hideMoovBadge ẩn "Chạy trên Moov App" và dòng nhắc Moov trong email gửi học sinh, phụ huynh
      */
     record Branding(String appName, String primaryColor, String accentColor, String backgroundColor, String cornerStyle, String font, String coverUrl, String greeting, String mascot,
-                    boolean hideMoovBadge, String logoUrl, String billingCountry, String locale) {
+                    boolean hideMoovBadge, String logoUrl, String billingCountry, String locale, String mapNodeShape, String mapNodeColor) {
     }
 
     /**
      * Một lần sửa từ màn Thương hiệu: các trường trang trí là TOÀN BỘ trạng thái mong muốn (null là về mặc định); nước thanh toán và ngôn ngữ null là giữ nguyên.
+     * Hai trường nút bản đồ (V169): null là GIỮ NGUYÊN, chuỗi rỗng là về mặc định, để tab mở từ trước khi có hai trường này lưu thì không xoá lựa chọn của trung tâm.
      */
     record Update(String appName, String primaryColor, String accentColor, String backgroundColor, String cornerStyle, String font, String greeting, String mascot, boolean hideMoovBadge,
-                  String billingCountry, String locale) {
+                  String billingCountry, String locale, String mapNodeShape, String mapNodeColor) {
     }
 
     private final JdbcClient jdbc;
@@ -68,17 +71,18 @@ class BrandingService {
     Branding get(UUID centerId) {
         return jdbc.sql("""
                         SELECT app_name, primary_color, accent_color, background_color, corner_style, font, cover_url, greeting, mascot, hide_moov_badge,
-                               logo_url, billing_country, locale
+                               logo_url, billing_country, locale, map_node_shape, map_node_color
                           FROM centers WHERE id = :id""")
                 .param("id", centerId)
                 .query((rs, i) -> new Branding(rs.getString("app_name"), rs.getString("primary_color"), rs.getString("accent_color"), rs.getString("background_color"),
                         rs.getString("corner_style"), rs.getString("font"), rs.getString("cover_url"), rs.getString("greeting"), rs.getString("mascot"),
-                        rs.getBoolean("hide_moov_badge"), rs.getString("logo_url"), rs.getString("billing_country"), rs.getString("locale")))
+                        rs.getBoolean("hide_moov_badge"), rs.getString("logo_url"), rs.getString("billing_country"), rs.getString("locale"), rs.getString("map_node_shape"), rs.getString("map_node_color")))
                 .single();
     }
 
     /**
-     * @throws ApiException 400 {@code INVALID_COUNTRY}, {@code INVALID_LOCALE}, {@code INVALID_FONT}, {@code INVALID_CORNER_STYLE}, {@code GREETING_INVALID}, {@code MASCOT_INVALID};
+     * @throws ApiException 400 {@code INVALID_COUNTRY}, {@code INVALID_LOCALE}, {@code INVALID_FONT}, {@code INVALID_CORNER_STYLE}, {@code GREETING_INVALID}, {@code MASCOT_INVALID},
+     *                      {@code INVALID_MAP_NODE_SHAPE};
      *                      409 {@code BILLING_COUNTRY_LOCKED}
      */
     Branding update(CenterAccess.Context center, Update in) {
@@ -109,6 +113,9 @@ class BrandingService {
                 && !Boolean.TRUE.equals(jdbc.sql("SELECT EXISTS (SELECT 1 FROM worlds WHERE slug = :slug)").param("slug", mascot).query(Boolean.class).single())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "MASCOT_INVALID", "Linh vật không có trong danh sách.");
         }
+        if (in.mapNodeShape() != null && !in.mapNodeShape().isBlank() && !MAP_NODE_SHAPES.contains(in.mapNodeShape())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_MAP_NODE_SHAPE", "Kiểu nút trên bản đồ không có trong danh sách.");
+        }
         String finalGreeting = greeting;
         return tx.execute(status -> {
             // Khoá dòng centers TRƯỚC khi đọc nước hiện tại, như TopupService.create: đơn đang được tạo thì chờ, đơn vừa chèn thì thấy ở bước đếm,
@@ -131,12 +138,16 @@ class BrandingService {
             if (!CenterLanguages.SUPPORTED.contains(language)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_LOCALE", "Ngôn ngữ chưa được hỗ trợ.");
             }
+            String nodeShape = in.mapNodeShape() == null ? before.mapNodeShape() : in.mapNodeShape().isBlank() ? null : in.mapNodeShape();
+            String nodeColor = in.mapNodeColor() == null ? before.mapNodeColor() : lower(in.mapNodeColor());
             jdbc.sql("""
                             UPDATE centers SET app_name = :name, primary_color = :color, accent_color = :accent, background_color = :background, corner_style = :corner, font = :font,
-                                               greeting = :greeting, mascot = :mascot, hide_moov_badge = :hide, billing_country = :country, locale = :locale, updated_at = now()
+                                               greeting = :greeting, mascot = :mascot, hide_moov_badge = :hide, billing_country = :country, locale = :locale,
+                                               map_node_shape = :nodeShape, map_node_color = :nodeColor, updated_at = now()
                              WHERE id = :id""")
                     .param("name", name).param("color", color).param("accent", accent).param("background", background).param("corner", corner).param("font", font)
                     .param("greeting", finalGreeting).param("mascot", mascot).param("hide", in.hideMoovBadge()).param("country", country).param("locale", language)
+                    .param("nodeShape", nodeShape).param("nodeColor", nodeColor)
                     .param("id", center.centerId())
                     .update();
             Map<String, Object> payload = new LinkedHashMap<>();
@@ -151,9 +162,11 @@ class BrandingService {
             payload.put("hideMoovBadge", change(String.valueOf(before.hideMoovBadge()), String.valueOf(in.hideMoovBadge())));
             payload.put("billingCountry", change(before.billingCountry(), country));
             payload.put("locale", change(before.locale(), language));
+            payload.put("mapNodeShape", change(before.mapNodeShape(), nodeShape));
+            payload.put("mapNodeColor", change(before.mapNodeColor(), nodeColor));
             audit.record(AuditLog.ACTOR_STAFF, center.staffId(), center.centerId(), "center.branding_update", "center",
                     center.centerId().toString(), payload);
-            return new Branding(name, color, accent, background, corner, font, before.coverUrl(), finalGreeting, mascot, in.hideMoovBadge(), before.logoUrl(), country, language);
+            return new Branding(name, color, accent, background, corner, font, before.coverUrl(), finalGreeting, mascot, in.hideMoovBadge(), before.logoUrl(), country, language, nodeShape, nodeColor);
         });
     }
 

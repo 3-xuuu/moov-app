@@ -284,6 +284,7 @@
     "MEDIA_SHARE_MOOV_ONLY": "Chỉ trung tâm MOOV chia sẻ ảnh vào kho ảnh chung.",
     "INVALID_FONT": "Font không có trong danh sách.",
     "INVALID_CORNER_STYLE": "Kiểu bo góc không hợp lệ.",
+    "INVALID_MAP_NODE_SHAPE": "Kiểu nút trên bản đồ không có trong danh sách.",
     "GREETING_INVALID": "Lời chào chưa hợp lệ: bỏ liên kết, số điện thoại hay nội dung không phù hợp.",
     "MASCOT_INVALID": "Linh vật không có trong danh sách.",
     "STOCK_BUSY": "Kho ảnh Pixabay đang bận. Thử lại sau một phút.",
@@ -4618,7 +4619,8 @@
       "iphone": "iPhone",
       "tab": {
         "phone": "Điện thoại",
-        "icon": "Icon"
+        "icon": "Icon",
+        "map": "Bản đồ"
       },
       "sample": {
         "course": "Cambridge Movers",
@@ -4627,7 +4629,13 @@
         "flyers": "Cambridge Flyers",
         "flyersProgress": "72% · còn 88 ngày",
         "scratch": "Lập trình Scratch",
-        "scratchProgress": "46%"
+        "scratchProgress": "46%",
+        "map": {
+          "1": "Chào Robot",
+          "2": "Rẽ trái, rẽ phải",
+          "3": "Nhặt linh kiện",
+          "4": "Thử thách"
+        }
       },
       "leaderboard": {
         "section": "Bảng xếp hạng",
@@ -4660,7 +4668,8 @@
         "title": "Cảnh báo màu",
         "primaryLowContrast": "Màu chính này quá nhạt so với nền: nút sẽ chìm vào nền và khó thấy.",
         "accentLowContrast": "Màu phụ này nhạt so với nền: thanh tiến độ và nhãn sẽ khó thấy.",
-        "backgroundDark": "Màu nền này tối nên chữ khó đọc. App sẽ bỏ qua màu nền này và dùng nền Moov."
+        "backgroundDark": "Màu nền này tối nên chữ khó đọc. App sẽ bỏ qua màu nền này và dùng nền Moov.",
+        "nodeColorClash": "Màu nút này gần với cam (bài đang học) hoặc xám (bài khoá): học sinh khó phân biệt các bài trên bản đồ."
       },
       "corner": {
         "label": "Kiểu bo góc",
@@ -4700,6 +4709,27 @@
         "remove": "Gỡ ảnh bìa",
         "tooLarge": "Ảnh bìa quá lớn: tối đa {size} và 4096 px mỗi cạnh.",
         "invalid": "Chỉ nhận ảnh bìa PNG hoặc JPG, tối thiểu 600×200 px."
+      },
+      "presets": {
+        "title": "Bộ giao diện sẵn",
+        "hint": "Bấm một bộ để điền màu, font, bo góc và nút bản đồ vào form. Bấm \"Lưu thay đổi\" mới áp dụng cho học sinh.",
+        "moov": "Moov",
+        "forest": "Rừng xanh",
+        "candy": "Kẹo ngọt",
+        "ocean": "Biển sâu",
+        "sunset": "Hoàng hôn",
+        "neat": "Gọn gàng"
+      },
+      "node": {
+        "title": "Nút trên bản đồ",
+        "shape": "Kiểu nút",
+        "world": "Theo thế giới",
+        "ROUND": "Tròn",
+        "HEX": "Lục giác",
+        "KEY": "Phím vuông",
+        "color": "Màu nút",
+        "code": "Mã màu nút",
+        "hint": "Màu của bài đã xong và bài chưa học. Để trống thì dùng xanh Moov. Bài đang học (cam) và bài khoá (xám) giữ nguyên ở mọi trung tâm."
       }
     },
     "metaTitle": "{name} · Quản trị",

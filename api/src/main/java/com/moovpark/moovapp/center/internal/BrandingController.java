@@ -49,19 +49,21 @@ class BrandingController {
     /**
      * @param appName null = chưa đặt, app dùng tên trung tâm. @param icons null nếu chưa có logo
      * @param accentColor, backgroundColor, font, coverUrl, greeting, mascot null = mặc định của Moov. @param cornerStyle ROUNDED, SOFT hoặc SQUARE
+     * @param mapNodeShape ROUND, HEX, KEY, hoặc null là nhân vật của từng thế giới. @param mapNodeColor null = xanh Moov
      */
     record BrandingResponse(String appName, String primaryColor, String accentColor, String backgroundColor, String cornerStyle, String font, String coverUrl, String greeting, String mascot,
                             // Bắt buộc: PUT này ghi đè TOÀN BỘ trường trang trí, nên thân thiếu trường này là client cũ (tab mở từ trước khi deploy) hay thân đơn lẻ: từ chối (400) thay vì lặng lẽ xoá sạch thương hiệu.
-            @jakarta.validation.constraints.NotNull(message = "Gửi đủ các trường thương hiệu (hideMoovBadge).") Boolean hideMoovBadge, String logoUrl, IconUrls icons, String billingCountry, String locale) {
+            @jakarta.validation.constraints.NotNull(message = "Gửi đủ các trường thương hiệu (hideMoovBadge).") Boolean hideMoovBadge, String logoUrl, IconUrls icons, String billingCountry, String locale, String mapNodeShape, String mapNodeColor) {
 
         static BrandingResponse of(BrandingService.Branding b) {
             return new BrandingResponse(b.appName(), b.primaryColor(), b.accentColor(), b.backgroundColor(), b.cornerStyle(), b.font(), b.coverUrl(), b.greeting(), b.mascot(),
-                    b.hideMoovBadge(), b.logoUrl(), IconUrls.of(b.logoUrl()), b.billingCountry(), b.locale());
+                    b.hideMoovBadge(), b.logoUrl(), IconUrls.of(b.logoUrl()), b.billingCountry(), b.locale(), b.mapNodeShape(), b.mapNodeColor());
         }
     }
 
     /**
-     * Gửi TOÀN BỘ các trường trang trí mỗi lần: trường để trống là về mặc định. Nước thanh toán và ngôn ngữ để trống là giữ nguyên. Danh sách giá trị cho phép nằm ở
+     * Gửi TOÀN BỘ các trường trang trí mỗi lần: trường để trống là về mặc định. Nước thanh toán và ngôn ngữ để trống là giữ nguyên.
+     * {@code mapNodeShape}, {@code mapNodeColor}: VẮNG là giữ nguyên, chuỗi rỗng là về mặc định. Danh sách giá trị cho phép nằm ở
      * {@link BrandingService} (một chỗ, trùng CHECK của bảng); controller chỉ chặn dạng sai.
      */
     record UpdateBrandingRequest(
@@ -77,7 +79,9 @@ class BrandingController {
             @jakarta.validation.constraints.NotNull(message = "Gửi đủ các trường thương hiệu (hideMoovBadge).") Boolean hideMoovBadge,
             @Pattern(regexp = "[A-Z]{2}", message = "Quốc gia dùng mã ISO 3166-1 alpha-2 viết hoa.") String billingCountry,
             // Không kiểm bằng regexp ở đây: BrandingService kiểm theo CenterLanguages.SUPPORTED (một chỗ duy nhất, B29 chỉ thêm ở đó).
-            @Size(max = 5) String locale) {
+            @Size(max = 5) String locale,
+            @Size(max = 8) String mapNodeShape,
+            @Pattern(regexp = "(#[0-9a-fA-F]{6})?", message = "Màu dạng #rrggbb.") String mapNodeColor) {
     }
 
     @GetMapping
@@ -90,7 +94,8 @@ class BrandingController {
     BrandingResponse update(@Valid @RequestBody UpdateBrandingRequest request) {
         CenterAccess.Context center = access.require(CenterRole.OWNER);
         return BrandingResponse.of(branding.update(center, new BrandingService.Update(request.appName(), request.primaryColor(), request.accentColor(), request.backgroundColor(),
-                request.cornerStyle(), request.font(), request.greeting(), request.mascot(), request.hideMoovBadge(), request.billingCountry(), request.locale())));
+                request.cornerStyle(), request.font(), request.greeting(), request.mascot(), request.hideMoovBadge(), request.billingCountry(), request.locale(),
+                request.mapNodeShape(), request.mapNodeColor())));
     }
 
     /** File lớn hơn setting {@code image.logo_max_bytes} bị chặn ở đây (413 {@code IMAGE_TOO_LARGE}); {@link LogoProcessor} kiểm số điểm ảnh. */

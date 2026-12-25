@@ -1,27 +1,30 @@
 import { useId, type ReactNode } from 'react';
+import { nodeTones, type NodeShape, type NodeTone } from '@/shared/brand';
 import type { WorldSlug } from '@/shared/worlds';
 import type { NodeState } from './layout';
 
 /**
  * Hình nút bài trên bản đồ (Nhóm 14, mockup `docs/design/v8/70-giao-dien-hoc-sinh.html`). `SignNode`: đầu nhân vật của thế giới mang SỐ bài, hai tay ôm tấm bảng để nút viết TÊN bài đè lên. `RoundNode`: nút tròn
  * chỉ có số, dùng khi các chấm quá sát nhau. Tự vẽ bằng SVG, không dùng ảnh. Màu trạng thái giống nhau ở mọi thế giới để em luôn nhận ra bài đang học (cam) và bài khoá (xám); ý nghĩa đã có trong
- * tên truy cập của nút nên hình là trang trí.
+ * tên truy cập của nút nên hình là trang trí. Trung tâm đổi được hình (`shape`: thay đầu nhân vật bằng nút tròn, lục giác hay phím) và màu của bài đã xong, bài chưa học (`color`, U5).
  */
-type Tone = { face: [string, string]; edge: string; ink: string; plate: [string, string] };
-
 // Chữ trắng trên `plate` đạt từ 4,5:1.
-const TONE: Record<NodeState, Tone> = {
+const TONE: Record<NodeState, NodeTone> = {
   done: { face: ['#5cb8ff', '#1668cf'], edge: '#0a3f8a', ink: '#0a3f8a', plate: ['#1b63bd', '#0f4a99'] },
   open: { face: ['#7fd6ff', '#1f9be6'], edge: '#0e62a3', ink: '#0e62a3', plate: ['#0f74b8', '#0b5a94'] },
   current: { face: ['#ffc26b', '#f8761f'], edge: '#b8460a', ink: '#a83c05', plate: ['#c9500a', '#a83f05'] },
   locked: { face: ['#b4bfcc', '#7f8c9e'], edge: '#475467', ink: '#475467', plate: ['#647184', '#505c6e'] },
 };
 
-type Art = { state: NodeState; number: number; exam: boolean; /** Số sao của bài đã xong (1 đến 3). */ stars: number; selected: boolean };
+function toneOf(state: NodeState, color: string | null): NodeTone {
+  return color && (state === 'done' || state === 'open') ? nodeTones(color)[state] : TONE[state];
+}
 
-export function SignNode({ state, number, exam, stars, selected, world }: Art & { world: WorldSlug }) {
+type Art = { state: NodeState; number: number; exam: boolean; /** Số sao của bài đã xong (1 đến 3). */ stars: number; selected: boolean; /** Hình trung tâm chọn; null là mặc định. */ shape: NodeShape | null; /** Màu trung tâm chọn (#rrggbb); null là xanh Moov. */ color: string | null };
+
+export function SignNode({ state, number, exam, stars, selected, shape, color, world }: Art & { world: WorldSlug }) {
   const id = useId();
-  const tone = TONE[state];
+  const tone = toneOf(state, color);
   const locked = state === 'locked';
   const face = `url(#${id}f)`;
   const shell = `url(#${id}h)`;
@@ -42,13 +45,27 @@ export function SignNode({ state, number, exam, stars, selected, world }: Art & 
         </g>
       ) : null}
       <ellipse cx="120" cy="192" rx="98" ry="11" fill="#0b2551" opacity="0.3" />
-      <Head world={world} face={face} shell={shell} edge={tone.edge} lit={!locked} />
-      <rect x="58" y="21" width="124" height="108" rx="52" fill={shell} stroke={tone.edge} strokeWidth="4" />
-      <rect x="75" y="37" width="90" height="82" rx="32" fill={face} stroke={tone.edge} strokeWidth="4" />
-      <g clipPath={`url(#${id}c)`}>
-        <ellipse cx="112" cy="40" rx="58" ry="24" fill="#ffffff" opacity="0.28" />
-      </g>
-      <Mark exam={exam} number={number} x={120} y={96} size={62} ink={tone.ink} />
+      {shape ? (
+        <>
+          <Badge shape={shape} x={120} y={70} r={58} fill={tone.edge} />
+          <Badge shape={shape} x={120} y={64} r={60} fill={tone.edge} />
+          <Badge shape={shape} x={120} y={64} r={56} fill={shell} />
+          <Badge shape={shape} x={120} y={64} r={47} fill={tone.edge} />
+          <Badge shape={shape} x={120} y={62} r={45} fill={face} />
+          <ellipse cx="120" cy="36" rx="27" ry="9" fill="#ffffff" opacity="0.34" />
+          <Mark exam={exam} number={number} x={120} y={83} size={56} ink={tone.ink} />
+        </>
+      ) : (
+        <>
+          <Head world={world} face={face} shell={shell} edge={tone.edge} lit={!locked} />
+          <rect x="58" y="21" width="124" height="108" rx="52" fill={shell} stroke={tone.edge} strokeWidth="4" />
+          <rect x="75" y="37" width="90" height="82" rx="32" fill={face} stroke={tone.edge} strokeWidth="4" />
+          <g clipPath={`url(#${id}c)`}>
+            <ellipse cx="112" cy="40" rx="58" ry="24" fill="#ffffff" opacity="0.28" />
+          </g>
+          <Mark exam={exam} number={number} x={120} y={96} size={62} ink={tone.ink} />
+        </>
+      )}
       <rect x="8" y="112" width="224" height="78" rx="26" fill={tone.edge} />
       <rect x="8" y="105" width="224" height="76" rx="26" fill={`url(#${id}p)`} stroke={exam && !locked ? '#ffd23f' : tone.edge} strokeWidth={exam ? 6 : 4} />
       <path d="M34 112H206" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" opacity="0.45" />
@@ -70,26 +87,23 @@ export function SignNode({ state, number, exam, stars, selected, world }: Art & 
   );
 }
 
-export function RoundNode({ state, number, exam, stars, selected }: Art) {
+export function RoundNode({ state, number, exam, stars, selected, shape, color }: Art) {
   const id = useId();
-  const tone = TONE[state];
+  const tone = toneOf(state, color);
+  const form = shape ?? 'ROUND';
   return (
     <svg viewBox="-15 -15 150 150" aria-hidden="true" className="absolute top-1/2 left-1/2 size-[150%] -translate-x-1/2 -translate-y-1/2 overflow-visible">
       <defs>
         <Fade id={`${id}f`} stops={tone.face} />
-        <clipPath id={`${id}c`}>
-          <circle cx="60" cy="56" r="35" />
-        </clipPath>
       </defs>
       {state === 'current' || selected ? <circle cx="60" cy="60" r="57" fill={state === 'current' ? '#ffe0a8' : '#ffffff'} className={state === 'current' ? 'trail-glow' : undefined} /> : null}
       <ellipse cx="60" cy="108" rx="46" ry="11" fill="#0b2551" opacity="0.28" />
-      <circle cx="60" cy="68" r="46" fill={tone.edge} />
-      <circle cx="60" cy="58" r="46" fill="#ffffff" stroke={exam ? '#ffd23f' : 'none'} strokeWidth="5" />
-      <circle cx="60" cy="59" r="37" fill={tone.edge} />
-      <circle cx="60" cy="56" r="36" fill={`url(#${id}f)`} />
-      <g clipPath={`url(#${id}c)`} fill="#ffffff">
-        <ellipse cx="60" cy="26" rx="42" ry="22" opacity="0.3" />
-      </g>
+      <Badge shape={form} x={60} y={68} r={46} fill={tone.edge} />
+      {exam ? <Badge shape={form} x={60} y={58} r={49} fill="#ffd23f" /> : null}
+      <Badge shape={form} x={60} y={58} r={46} fill="#ffffff" />
+      <Badge shape={form} x={60} y={59} r={37} fill={tone.edge} />
+      <Badge shape={form} x={60} y={56} r={36} fill={`url(#${id}f)`} />
+      <ellipse cx="60" cy="35" rx="21" ry="8" fill="#ffffff" opacity="0.32" />
       <Mark exam={exam} number={number} x={60} y={72} size={44} ink={tone.ink} />
       {state === 'done' ? (
         <>
@@ -101,6 +115,17 @@ export function RoundNode({ state, number, exam, stars, selected }: Art) {
       {state === 'locked' ? <Lock x={92} y={90} scale={1.1} /> : null}
     </svg>
   );
+}
+
+/** Một lớp của nút: tròn, lục giác nằm ngang (góc bo bằng nét dày cùng màu) hay phím vuông bo góc. `r` là nửa bề cao. */
+function Badge({ shape, x, y, r, fill }: { shape: NodeShape; x: number; y: number; r: number; fill: string }) {
+  if (shape === 'KEY') return <rect x={x - r} y={y - r} width={r * 2} height={r * 2} rx={r * 0.5} fill={fill} />;
+  if (shape === 'ROUND') return <circle cx={x} cy={y} r={r} fill={fill} />;
+  // Mặt màu là dải chuyển theo khung của hình: nét dày phải cùng `fill` thì góc bo mới liền màu.
+  const line = r * 0.32;
+  const h = r - line / 2;
+  const w = h * 1.12;
+  return <path d={`M${x - w} ${y}L${x - w / 2} ${y - h}H${x + w / 2}L${x + w} ${y}L${x + w / 2} ${y + h}H${x - w / 2}Z`} fill={fill} stroke={fill} strokeWidth={line} strokeLinejoin="round" />;
 }
 
 /** Số bài; đề thi thì lá cờ. */

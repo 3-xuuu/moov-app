@@ -12,8 +12,10 @@ import { CountrySelect } from '@/shared/ui/CountrySelect';
 import { appInitial, shortAppName } from '@/shared/appName';
 import { Notice } from '@/shared/ui/Notice';
 import { Switch } from '@/shared/ui/Switch';
-import { brandVars, brandWarnings, CORNER_RADII, CORNER_STYLES, FONT_CHOICES, isHex, usableBackground, type CornerStyle } from '@/shared/brand';
+import { brandVars, brandWarnings, CORNER_RADII, CORNER_STYLES, FONT_CHOICES, isHex, NODE_SHAPES, parseNodeShape, usableBackground, type CornerStyle, type NodeShape } from '@/shared/brand';
+import { BRAND_PRESETS, matchPreset, type BrandTheme } from '@/shared/brandPresets';
 import { tenantFont } from '@/shared/tenantFonts';
+import { SignNode } from '@/features/student/ui/map/trail/SignNode';
 import { mascotArt } from '@/features/student/ui/mascot';
 import { findWorld, planetImage, WORLDS } from '@/shared/worlds';
 import { SaveIcon, UploadIcon } from '@/shared/ui/icons';
@@ -68,6 +70,8 @@ export function BrandingScreen() {
 /** Màu gợi ý của màu phụ và màu nền (nền chỉ gợi ý màu sáng: nền tối làm chữ app không đọc được). */
 const ACCENT_SWATCHES = ['#1B9FB4', '#F5A524', '#1FA055', '#E84A4A', '#7B61FF', '#0EA5E9', '#EC4899'] as const;
 const BACKGROUND_SWATCHES = ['#F2F6FB', '#FFFFFF', '#FFF8EE', '#F1FAF4', '#FDF2F8', '#F4F1FF'] as const;
+/** Màu gợi ý của nút bản đồ: tránh cam (bài đang học) và xám (bài khoá). */
+const NODE_SWATCHES = ['#1668CF', '#2A9D5C', '#0F8A96', '#7B61FF', '#8A4FBF', '#D6438F', '#C62F3E'] as const;
 const GREETING_MAX = 80;
 const MASCOT_CHOICES = ['robot', ...WORLDS.filter((world) => world.slug !== 'robot').map((world) => world.slug)] as const;
 
@@ -87,6 +91,8 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
   const [background, setBackground] = useState(saved.backgroundColor ?? '');
   const [corner, setCorner] = useState<CornerStyle>(CORNER_STYLES.find((style) => style === saved.cornerStyle) ?? 'ROUNDED');
   const [font, setFont] = useState(saved.font ?? '');
+  const [nodeShape, setNodeShape] = useState<NodeShape | ''>(parseNodeShape(saved.mapNodeShape) ?? '');
+  const [nodeColor, setNodeColor] = useState(saved.mapNodeColor ?? '');
   const [greeting, setGreeting] = useState(saved.greeting ?? '');
   const [mascot, setMascot] = useState(saved.mascot ?? '');
   const [hideMoov, setHideMoov] = useState(saved.hideMoovBadge === true);
@@ -97,8 +103,11 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
   const colorValid = color === '' || HEX.test(color);
   const accentValid = accent === '' || HEX.test(accent);
   const backgroundValid = background === '' || HEX.test(background);
-  const valid = colorValid && accentValid && backgroundValid;
+  const nodeColorValid = nodeColor === '' || HEX.test(nodeColor);
+  const valid = colorValid && accentValid && backgroundValid && nodeColorValid;
   const warnings = brandWarnings({ primaryColor: color, accentColor: accent, backgroundColor: background });
+  const nodeWarnings = brandWarnings({ mapNodeColor: nodeColor });
+  const theme = { primaryColor: color, accentColor: accent, backgroundColor: background, cornerStyle: corner, font, mapNodeShape: nodeShape, mapNodeColor: nodeColor } as BrandTheme;
 
   const save = useMutation({
     mutationFn: () =>
@@ -114,6 +123,9 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
         hideMoovBadge: hideMoov,
         locale,
         billingCountry: country || null,
+        // Chuỗi rỗng là về mặc định; null hay vắng là giữ nguyên.
+        mapNodeShape: nodeShape,
+        mapNodeColor: nodeColor,
       }),
     onSuccess: (data) => {
       queryClient.setQueryData(BRANDING_KEY, data);
@@ -134,6 +146,18 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
       save.reset();
       setter(value);
     };
+  }
+
+  /** Bộ giao diện sẵn chỉ điền form: xem trước đổi ngay, bấm Lưu mới áp dụng. */
+  function applyTheme(next: BrandTheme) {
+    save.reset();
+    setColor(next.primaryColor);
+    setAccent(next.accentColor);
+    setBackground(next.backgroundColor);
+    setCorner(next.cornerStyle);
+    setFont(next.font);
+    setNodeShape(next.mapNodeShape);
+    setNodeColor(next.mapNodeColor);
   }
 
   return (
@@ -164,6 +188,7 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
       <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-4">
           <form id={FORM_ID} onSubmit={submit} className="flex flex-col gap-4">
+            <PresetPicker active={matchPreset(theme)} onPick={applyTheme} />
             <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
               <NameColorFields appName={appName} color={color} onAppName={touch(setAppName)} onColor={touch(setColor)} colorValid={colorValid} />
             </section>
@@ -185,6 +210,18 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
               <CornerField value={corner} onChange={touch(setCorner)} />
               <FontField value={font} onChange={touch(setFont)} />
             </section>
+            <section aria-labelledby="brand-node-title" className="flex flex-col gap-5 rounded-[var(--radius-card)] border border-border bg-surface p-5">
+              <h2 id="brand-node-title" className="text-base font-semibold">
+                {t('node.title')}
+              </h2>
+              <NodeShapeField value={nodeShape} color={isHex(nodeColor) ? nodeColor : null} onChange={touch(setNodeShape)} />
+              <ColorField id="node" label={t('node.color')} codeLabel={t('node.code')} hint={t('node.hint')} placeholder="#1668CF" swatches={NODE_SWATCHES} value={nodeColor} valid={nodeColorValid} onChange={touch(setNodeColor)} />
+              {nodeWarnings.map((warning) => (
+                <Notice key={warning} tone="warning">
+                  {t(`warnings.${warning}`)}
+                </Notice>
+              ))}
+            </section>
             <section aria-labelledby="brand-home-title" className="flex flex-col gap-5 rounded-[var(--radius-card)] border border-border bg-surface p-5">
               <h2 id="brand-home-title" className="text-base font-semibold">
                 {t('home.title')}
@@ -204,7 +241,7 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
         <Preview
           name={previewName}
           color={previewColor}
-          brand={{ primaryColor: color, accentColor: accent, backgroundColor: background, cornerStyle: corner, font, greeting: greeting.trim(), mascot, coverUrl: saved.coverUrl ?? '' }}
+          brand={{ primaryColor: color, accentColor: accent, backgroundColor: background, cornerStyle: corner, font, greeting: greeting.trim(), mascot, coverUrl: saved.coverUrl ?? '', nodeShape, nodeColor }}
           icons={saved.icons}
           logoUrl={saved.logoUrl}
         />
@@ -338,6 +375,69 @@ function CornerField({ value, onChange }: { value: CornerStyle; onChange: (value
           >
             <span aria-hidden="true" className="block size-7 border-2 border-ink/60 bg-surface" style={{ borderRadius: CORNER_RADII[style][0] / 2 }} />
             {t(`corner.${style}`)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Bộ giao diện sẵn: mỗi thẻ là ba màu và tên; bộ trùng khớp với form đang mở có dấu chọn. */
+function PresetPicker({ active, onPick }: { active: string | null; onPick: (theme: BrandTheme) => void }) {
+  const t = useTranslations('centerAdmin.branding');
+  return (
+    <section aria-labelledby="brand-presets-title" className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
+      <h2 id="brand-presets-title" className="text-base font-semibold">
+        {t('presets.title')}
+      </h2>
+      <p className="mt-1 text-sm text-muted">{t('presets.hint')}</p>
+      <div role="group" aria-labelledby="brand-presets-title" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {BRAND_PRESETS.map(({ id, theme }) => {
+          const colors = [theme.primaryColor || DEFAULT_COLOR, theme.accentColor || ACCENT_SWATCHES[0], theme.mapNodeColor || NODE_SWATCHES[0]];
+          return (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={active === id}
+              onClick={() => onPick(theme)}
+              className={`overflow-hidden rounded-[var(--radius-control)] border-2 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active === id ? 'border-accent' : 'border-border hover:border-control'}`}
+            >
+              <span aria-hidden="true" className="flex h-12">
+                {colors.map((shade, i) => (
+                  <span key={i} className={i === 0 ? 'flex-[2]' : 'flex-1'} style={{ background: shade }} />
+                ))}
+              </span>
+              <span className="block px-3 py-2.5">{t(`presets.${id}`)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+/** Hình nút bài trên bản đồ: nhân vật của từng thế giới (mặc định) hoặc một hình chung. Mỗi lựa chọn vẽ bằng đúng nút của app, theo màu đang chọn. */
+function NodeShapeField({ value, color, onChange }: { value: NodeShape | ''; color: string | null; onChange: (value: NodeShape | '') => void }) {
+  const t = useTranslations('centerAdmin.branding');
+  const labelId = useId();
+  return (
+    <div>
+      <p id={labelId} className="mb-2 text-sm font-medium">
+        {t('node.shape')}
+      </p>
+      <div role="group" aria-labelledby={labelId} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {(['', ...NODE_SHAPES] as const).map((shape) => (
+          <button
+            key={shape}
+            type="button"
+            aria-pressed={value === shape}
+            onClick={() => onChange(shape)}
+            className={`flex flex-col items-center gap-2 rounded-[var(--radius-control)] border-2 px-2 pt-4 pb-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${value === shape ? 'border-accent bg-accent-soft' : 'border-border hover:border-control'}`}
+          >
+            <span aria-hidden="true" className="relative block aspect-[240/202] w-20">
+              <SignNode state="open" number={1} exam={false} stars={0} selected={false} world="robot" shape={shape || null} color={color} />
+            </span>
+            {t(`node.${shape || 'world'}`)}
           </button>
         ))}
       </div>
@@ -629,9 +729,9 @@ function AddressCard({ slug }: { slug: string }) {
   );
 }
 
-type PreviewTab = 'phone' | 'icon';
+type PreviewTab = 'phone' | 'map' | 'icon';
 
-type PreviewBrand = { primaryColor: string; accentColor: string; backgroundColor: string; cornerStyle: string; font: string; greeting: string; mascot: string; coverUrl: string };
+type PreviewBrand = { primaryColor: string; accentColor: string; backgroundColor: string; cornerStyle: string; font: string; greeting: string; mascot: string; coverUrl: string; nodeShape: NodeShape | ''; nodeColor: string };
 
 /**
  * Xem trước: màn hình chính học sinh trên điện thoại và icon trên màn hình chính. Mọi lựa chọn lấy từ form nên thấy NGAY khi chọn, trước khi lưu (C4). Khung điện thoại dùng đúng
@@ -647,7 +747,7 @@ function Preview({ name, color, brand, icons, logoUrl }: { name: string; color: 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <figcaption className="text-base font-semibold">{t('preview')}</figcaption>
         <div role="group" aria-label={t('previewMode')} className="inline-flex rounded-[var(--radius-control)] bg-raised p-1">
-          {(['phone', 'icon'] as const).map((value) => (
+          {(['phone', 'map', 'icon'] as const).map((value) => (
             <button
               key={value}
               type="button"
@@ -660,7 +760,7 @@ function Preview({ name, color, brand, icons, logoUrl }: { name: string; color: 
           ))}
         </div>
       </div>
-      <div className="mt-5">{tab === 'phone' ? <PhonePreview name={name} brand={brand} logoUrl={logoUrl} /> : <HomeScreenPreview name={name} icons={icons} />}</div>
+      <div className="mt-5">{tab === 'phone' ? <PhonePreview name={name} brand={brand} logoUrl={logoUrl} /> : tab === 'map' ? <MapPreview brand={brand} /> : <HomeScreenPreview name={name} icons={icons} />}</div>
       <p className="mt-4 text-xs text-muted">{t('previewSample')}</p>
     </figure>
   );
@@ -722,6 +822,35 @@ function PhonePreview({ name, brand, logoUrl }: { name: string; brand: PreviewBr
               </span>
             </div>
           </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const MAP_SAMPLE = [
+  { key: '4', state: 'locked', x: 68, y: 15 },
+  { key: '3', state: 'open', x: 32, y: 38 },
+  { key: '2', state: 'current', x: 68, y: 61 },
+  { key: '1', state: 'done', x: 32, y: 84 },
+] as const;
+
+/** Bản đồ thu nhỏ: đủ bốn trạng thái của nút trên ảnh đường mòn thật. Tên bài là dữ liệu mẫu. */
+function MapPreview({ brand }: { brand: PreviewBrand }) {
+  const t = useTranslations('centerAdmin.branding');
+  const font = tenantFont(brand.font);
+  const vars: Record<string, string> = brandVars(brand);
+  if (font) vars['--font-tenant'] = `var(${font.cssVar})`;
+  return (
+    <div className={`kid-scope mx-auto w-[260px] ${font?.className ?? ''}`} data-font={font ? '' : undefined} style={vars as CSSProperties} aria-hidden="true" data-testid="branding-map">
+      <div className="relative h-[440px] overflow-hidden rounded-[36px] border-[8px] border-site-night">
+        {/* eslint-disable-next-line @next/next/no-img-element -- ảnh tĩnh trong public, không qua image optimizer */}
+        <img src="/site/trail/robot/road-sm.webp" alt="" width={512} height={720} loading="lazy" className="absolute inset-0 size-full object-cover" />
+        {MAP_SAMPLE.map((node) => (
+          <span key={node.key} className="absolute aspect-[240/202] w-[116px] -translate-x-1/2 -translate-y-1/2" style={{ left: `${node.x}%`, top: `${node.y}%` }}>
+            <SignNode state={node.state} number={Number(node.key)} exam={false} stars={3} selected={false} world="robot" shape={brand.nodeShape || null} color={isHex(brand.nodeColor) ? brand.nodeColor : null} />
+            <span className="absolute inset-x-[6%] top-[56%] grid h-[33%] place-items-center text-center font-display text-[11px] leading-[1.15] font-bold text-white">{t(`sample.map.${node.key}`)}</span>
+          </span>
         ))}
       </div>
     </div>

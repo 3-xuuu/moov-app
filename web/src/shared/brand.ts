@@ -88,11 +88,55 @@ export function accentLadder(accent: string): { accent: string; soft: string; tr
   return { accent, soft, track, ink };
 }
 
+/** Hình nút bài trên bản đồ (api `BrandingService.MAP_NODE_SHAPES`, CHECK `ck_centers_map_node_shape`). Không chọn thì nút là nhân vật của từng thế giới. */
+export const NODE_SHAPES = ['ROUND', 'HEX', 'KEY'] as const;
+export type NodeShape = (typeof NODE_SHAPES)[number];
+
+export function parseNodeShape(value: string | null | undefined): NodeShape | null {
+  return NODE_SHAPES.find((shape) => shape === value) ?? null;
+}
+
+/** Màu một nút bản đồ: mặt [sáng, đậm], viền, nét quanh số, bảng tên [trên, dưới]. */
+export type NodeTone = { face: [string, string]; edge: string; ink: string; plate: [string, string] };
+
+/** Trộn đen dần tới khi chữ trắng trên màu đạt AA. */
+function underWhite(color: string): string {
+  let out = color;
+  for (let weight = 0.05; weight <= 0.95 && contrast(out, WHITE) < AA; weight += 0.05) out = mix(color, '#000000', weight);
+  return out;
+}
+
+/** Màu nút "đã xong" (đậm) và "chưa học" (sáng hơn) từ MỘT màu trung tâm chọn. Số và tên bài luôn là chữ trắng: viền và bảng tên tự đậm tới khi đọc được, màu nhạt cỡ nào cũng vậy. */
+export function nodeTones(color: string): { done: NodeTone; open: NodeTone } {
+  const plate = underWhite(color);
+  const deep = mix(plate, '#000000', 0.35);
+  const mid = mix(plate, '#000000', 0.15);
+  return {
+    done: { face: [mix(color, WHITE, 0.35), color], edge: deep, ink: deep, plate: [plate, mix(plate, '#000000', 0.22)] },
+    open: { face: [mix(color, WHITE, 0.6), mix(color, WHITE, 0.22)], edge: mid, ink: mid, plate: [plate, mid] },
+  };
+}
+
+/** Màu nút dễ lẫn với hai trạng thái có màu cố định: cam (đang học) và xám (khoá). */
+export function nodeColorClash(color: string): boolean {
+  const rgb = parseHex(color);
+  if (!rgb) return false;
+  const max = Math.max(...rgb);
+  const min = Math.min(...rgb);
+  const spread = max - min;
+  // Xám của bài khoá là xám ngả xanh (độ bão hoà tới 0,31), nên ngưỡng phải cao hơn xám thuần.
+  if (max === 0 || spread / max < 0.35) return true;
+  if (max !== rgb[0]) return false;
+  const hue = (60 * (rgb[1] - rgb[2])) / spread;
+  return hue >= 10 && hue <= 45 && spread / max > 0.45;
+}
+
 export type BrandInput = {
   primaryColor?: string | null;
   accentColor?: string | null;
   backgroundColor?: string | null;
   cornerStyle?: string | null;
+  mapNodeColor?: string | null;
 };
 
 /**
@@ -137,11 +181,11 @@ export function brandVars(brand: BrandInput): Record<string, string> {
   return vars;
 }
 
-export type BrandWarning = 'primaryLowContrast' | 'accentLowContrast' | 'backgroundDark';
+export type BrandWarning = 'primaryLowContrast' | 'accentLowContrast' | 'backgroundDark' | 'nodeColorClash';
 
 /**
  * Cảnh báo màu khó đọc (màn Thương hiệu): màu chính làm nền nút nên chữ tự đổi và không cần cảnh báo, nhưng màu chính quá nhạt thì nút chìm vào nền trắng; màu phụ quá nhạt thì vạch,
- * biểu tượng chìm; nền tối thì chữ app không đọc được (và bị bỏ).
+ * biểu tượng chìm; nền tối thì chữ app không đọc được (và bị bỏ); màu nút bản đồ gần cam hay xám thì em khó nhận ra bài đang học, bài khoá.
  */
 export function brandWarnings(brand: BrandInput): BrandWarning[] {
   const warnings: BrandWarning[] = [];
@@ -149,5 +193,6 @@ export function brandWarnings(brand: BrandInput): BrandWarning[] {
   if (isHex(brand.primaryColor) && contrast(brand.primaryColor, background) < AA_LARGE) warnings.push('primaryLowContrast');
   if (isHex(brand.accentColor) && contrast(brand.accentColor, background) < AA_LARGE) warnings.push('accentLowContrast');
   if (isHex(brand.backgroundColor) && !usableBackground(brand.backgroundColor)) warnings.push('backgroundDark');
+  if (isHex(brand.mapNodeColor) && nodeColorClash(brand.mapNodeColor)) warnings.push('nodeColorClash');
   return warnings;
 }

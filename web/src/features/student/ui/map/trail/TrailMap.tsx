@@ -12,6 +12,7 @@ import { scoreOf, starsOf } from '../../review/model';
 import { worldOfCourse, type WorldSlug } from '@/shared/worlds';
 import type { TrailSpec } from '../rooms/customWorld';
 import { BOTTOM_BAR, crowded, fitsZoom, layoutTrail, nameSpot, NODE_INSET, nodeState, TOP_BAR, type NodeState } from './layout';
+import { useStudentBrand } from '../../brandContext';
 import { RoundNode, SignNode } from './SignNode';
 import { TrailTopBar } from './TrailTopBar';
 
@@ -414,8 +415,9 @@ function NodeButton({
   label: string;
   onPress: () => void;
 }) {
+  const { nodeShape: shape, nodeColor: color } = useStudentBrand();
   const score = scoreOf(item.lesson);
-  const art = { state, number: item.number, exam: isExam(item.lesson), stars: score === null ? 1 : Math.max(1, starsOf(score)), selected };
+  const art = { state, number: item.number, exam: isExam(item.lesson), stars: score === null ? 1 : Math.max(1, starsOf(score)), selected, shape, color };
   const current = state === 'current';
   const size = compact
     ? 'w-[clamp(56px,calc(var(--u)*13),110px)] aspect-square -translate-y-1/2'
@@ -431,6 +433,7 @@ function NodeButton({
       data-state={state}
       className={`trail-node absolute -translate-x-1/2 touch-manipulation rounded-3xl transition-transform focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-site-navy active:scale-95 motion-reduce:transition-none ${current || selected ? 'z-[4]' : 'z-[3]'} ${size}`}
       data-lesson={item.lesson.id}
+      data-shape={shape ?? undefined}
       // Điện thoại nằm ngang: khung cao hơn màn, cuộn tới bài thì chừa phần hai thanh che.
       style={{ left: nodeLeft(x, horizontal), top: nodeTop(y, horizontal), ...(horizontal ? { scrollMarginTop: TOP_BAR, scrollMarginBottom: BOTTOM_BAR } : {}) }}
     >

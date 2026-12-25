@@ -284,6 +284,7 @@
     "MEDIA_SHARE_MOOV_ONLY": "Only the MOOV center shares images to the shared image library.",
     "INVALID_FONT": "That font is not in the list.",
     "INVALID_CORNER_STYLE": "Invalid corner style.",
+    "INVALID_MAP_NODE_SHAPE": "This map button style is not on the list.",
     "GREETING_INVALID": "The greeting is not allowed: remove links, phone numbers or unsuitable content.",
     "MASCOT_INVALID": "That mascot is not in the list.",
     "STOCK_BUSY": "The Pixabay library is busy. Try again in a minute.",
@@ -4618,7 +4619,8 @@
       "iphone": "iPhone",
       "tab": {
         "phone": "Phone",
-        "icon": "Icon"
+        "icon": "Icon",
+        "map": "Map"
       },
       "sample": {
         "course": "Cambridge Movers",
@@ -4627,7 +4629,13 @@
         "flyers": "Cambridge Flyers",
         "flyersProgress": "72% · 88 days left",
         "scratch": "Scratch coding",
-        "scratchProgress": "46%"
+        "scratchProgress": "46%",
+        "map": {
+          "1": "Hello Robot",
+          "2": "Turn left and right",
+          "3": "Pick up parts",
+          "4": "Challenge"
+        }
       },
       "leaderboard": {
         "section": "Leaderboard",
@@ -4660,7 +4668,8 @@
         "title": "Color warnings",
         "primaryLowContrast": "This main color is too pale against the background: buttons will blend in and be hard to see.",
         "accentLowContrast": "This accent color is pale on the background: progress bars and tags will be hard to see.",
-        "backgroundDark": "This background is dark, so text is hard to read. The app will ignore it and use the Moov background."
+        "backgroundDark": "This background is dark, so text is hard to read. The app will ignore it and use the Moov background.",
+        "nodeColorClash": "This button color is close to orange (current lesson) or gray (locked lesson), so students may not tell lessons apart on the map."
       },
       "corner": {
         "label": "Corner style",
@@ -4700,6 +4709,27 @@
         "remove": "Remove cover",
         "tooLarge": "Cover image is too large: up to {size} and 4096 px per side.",
         "invalid": "Cover images must be PNG or JPG, at least 600×200 px."
+      },
+      "presets": {
+        "title": "Ready-made themes",
+        "hint": "Pick a theme to fill in the colors, font, corners and map buttons. Students see it only after you select \"Save changes\".",
+        "moov": "Moov",
+        "forest": "Green forest",
+        "candy": "Candy",
+        "ocean": "Deep sea",
+        "sunset": "Sunset",
+        "neat": "Neat"
+      },
+      "node": {
+        "title": "Map buttons",
+        "shape": "Button style",
+        "world": "Match the world",
+        "ROUND": "Round",
+        "HEX": "Hexagon",
+        "KEY": "Square key",
+        "color": "Button color",
+        "code": "Button color code",
+        "hint": "Color of finished and upcoming lessons. Leave empty for Moov blue. The current lesson (orange) and locked lessons (gray) look the same in every center."
       }
     },
     "metaTitle": "{name} · Admin",

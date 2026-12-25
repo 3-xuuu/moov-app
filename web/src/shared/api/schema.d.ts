@@ -7271,6 +7271,8 @@ export interface components {
             hideMoovBadge: boolean;
             billingCountry?: string;
             locale?: string;
+            mapNodeShape?: string;
+            mapNodeColor?: string;
         };
         BrandingResponse: {
             appName?: string;
@@ -7287,6 +7289,8 @@ export interface components {
             icons?: components["schemas"]["IconUrls"];
             billingCountry?: string;
             locale?: string;
+            mapNodeShape?: string;
+            mapNodeColor?: string;
         };
         IconUrls: {
             icon192?: string;
@@ -10351,6 +10355,8 @@ export interface components {
             mascot?: string;
             hideMoovBadge?: boolean;
             timezone?: string;
+            mapNodeShape?: string;
+            mapNodeColor?: string;
         };
         AppMeta: {
             name?: string;

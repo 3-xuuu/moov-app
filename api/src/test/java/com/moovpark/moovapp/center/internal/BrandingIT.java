@@ -106,7 +106,7 @@ class BrandingIT {
 
         assertThat(json.readTree(body).fieldNames()).toIterable()
                 .containsExactlyInAnyOrder("slug", "name", "appName", "primaryColor", "locale", "logoUrl", "icons", "accentColor", "backgroundColor", "cornerStyle", "font", "coverUrl",
-                        "greeting", "mascot", "hideMoovBadge", "timezone");
+                        "greeting", "mascot", "hideMoovBadge", "timezone", "mapNodeShape", "mapNodeColor");
         assertThat(body).doesNotContain("77");
     }
 
@@ -396,6 +396,24 @@ class BrandingIT {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.primaryColor").doesNotExist()).andExpect(jsonPath("$.accentColor").doesNotExist())
                 .andExpect(jsonPath("$.backgroundColor").doesNotExist()).andExpect(jsonPath("$.font").doesNotExist()).andExpect(jsonPath("$.greeting").doesNotExist())
                 .andExpect(jsonPath("$.mascot").doesNotExist()).andExpect(jsonPath("$.cornerStyle").value("ROUNDED"));
+    }
+
+    /** Nút bản đồ (V169): tab mở từ trước deploy không gửi hai trường này, và PUT ghi đè toàn bộ: vắng phải là giữ nguyên, chỉ chuỗi rỗng mới về mặc định. */
+    @Test
+    void theMapNodeStyleIsKeptWhenAbsentAndResetByAnEmptyString() throws Exception {
+        update(ownerA, HOST_A, full(",\"mapNodeShape\":\"HEX\",\"mapNodeColor\":\"#1F9E5F\"")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mapNodeShape").value("HEX")).andExpect(jsonPath("$.mapNodeColor").value("#1f9e5f"));
+        mvc.perform(get("/api/public/centers/current").header("X-Forwarded-Host", HOST_A)).andExpect(jsonPath("$.mapNodeShape").value("HEX")).andExpect(jsonPath("$.mapNodeColor").value("#1f9e5f"));
+        mvc.perform(get("/api/public/centers/current").header("X-Forwarded-Host", HOST_B)).andExpect(jsonPath("$.mapNodeShape").doesNotExist()).andExpect(jsonPath("$.mapNodeColor").doesNotExist());
+
+        update(ownerA, HOST_A, full(",\"font\":\"Nunito\"")).andExpect(status().isOk()).andExpect(jsonPath("$.mapNodeShape").value("HEX")).andExpect(jsonPath("$.mapNodeColor").value("#1f9e5f"));
+        update(ownerA, HOST_A, full(",\"mapNodeShape\":\"\",\"mapNodeColor\":\"\"")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.mapNodeShape").doesNotExist()).andExpect(jsonPath("$.mapNodeColor").doesNotExist());
+
+        update(ownerA, HOST_A, full(",\"mapNodeShape\":\"STAR\"")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_MAP_NODE_SHAPE"));
+        update(ownerA, HOST_A, full(",\"mapNodeColor\":\"red;}\"")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        update(ownerA, HOST_B, full(",\"mapNodeShape\":\"KEY\"")).andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE map_node_shape IS NOT NULL OR map_node_color IS NOT NULL", Integer.class)).isZero();
     }
 
     /** Hạn mức tải logo và ảnh bìa là setting của Moov admin (không hằng số trong code). */
