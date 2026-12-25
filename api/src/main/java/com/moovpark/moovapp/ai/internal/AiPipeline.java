@@ -428,7 +428,7 @@ class AiPipeline {
     }
 
     private static ApiException failedError() {
-        return new ApiException(HttpStatus.BAD_GATEWAY, "AI_FAILED", "Trợ lý AI đang bận, em thử lại sau nhé. Credit của em đã được hoàn lại.");
+        return new ApiException(HttpStatus.BAD_GATEWAY, "AI_FAILED", "Trợ lý AI đang bận, em thử lại sau nhé. Kim cương của em đã được hoàn lại.");
     }
 
     private static ApiException pendingError() {

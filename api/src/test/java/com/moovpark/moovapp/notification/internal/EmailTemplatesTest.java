@@ -223,9 +223,9 @@ class EmailTemplatesTest {
 
         assertThat(vi.subject()).contains("mức nạp tối thiểu");
         assertThat(en.subject()).contains("minimum top-up");
-        assertThat(vi.html()).contains("50 credit mỗi tháng").contains("100 credit").contains("10 credit").contains("11/12/2026")
+        assertThat(vi.html()).contains("50 code mỗi tháng").contains("100 code").contains("10 code").contains("11/12/2026")
                 .contains("Bee &lt;b&gt;English&lt;/b&gt;").doesNotContain("<b>English</b>").contains("x=1&amp;y=2");
-        assertThat(en.html()).contains("50 credits per month").contains("100 credits").contains("topped up 10");
+        assertThat(en.html()).contains("50 codes per month").contains("100 codes").contains("topped up 10");
         assertThat(blocked.html()).contains("không tạo được mã mới").contains("mỗi năm");
     }
 

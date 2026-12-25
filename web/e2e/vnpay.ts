@@ -29,7 +29,7 @@ export async function payViaIpn(request: APIRequestContext, paymentUrl: string):
     vnp_TmnCode: link.searchParams.get('vnp_TmnCode') ?? '',
     vnp_Amount: link.searchParams.get('vnp_Amount') ?? '',
     vnp_BankCode: 'NCB',
-    vnp_OrderInfo: 'Nap credit',
+    vnp_OrderInfo: 'Nap code',
     vnp_PayDate: '20261115101500',
     vnp_ResponseCode: '00',
     vnp_TransactionNo: String(Date.now() % 100_000_000),

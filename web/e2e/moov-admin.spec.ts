@@ -17,13 +17,13 @@ test('Moov admin tìm trung tâm, cộng credit, số dư và sổ đúng; trừ
   await signInAsMoovAdmin(page);
   await openCenterAsMoovAdmin(page, center);
 
-  const credit = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Cộng / trừ credit tay' }) });
-  await credit.getByLabel('Số credit').fill('50');
+  const credit = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Cộng / trừ code tay' }) });
+  await credit.getByLabel('Số code').fill('50');
   // Form nói rõ trung tâm thấy lý do (chủ dự án chốt 15/11).
-  await expect(credit.getByText('Trung tâm thấy lý do này trong sổ credit của họ', { exact: false })).toBeVisible();
+  await expect(credit.getByText('Trung tâm thấy lý do này trong sổ code của họ', { exact: false })).toBeVisible();
   await credit.getByLabel('Lý do (bắt buộc, lưu vào sổ)').fill('Tặng trung tâm pilot');
-  await credit.getByRole('button', { name: 'Cộng 50 credit' }).click();
-  await expect(credit.getByText('Đã ghi +50 credit. Số dư mới: 50.')).toBeVisible();
+  await credit.getByRole('button', { name: 'Cộng 50 code' }).click();
+  await expect(credit.getByText('Đã ghi +50 code. Số dư mới: 50.')).toBeVisible();
   const ledgerRow = page.getByRole('row').filter({ hasText: 'Moov cộng tay · Tặng trung tâm pilot' });
   await expect(ledgerRow).toContainText('+50');
   // Moov admin thấy cả tên nhân sự Moov ở cột người thao tác (trung tâm thì chỉ thấy "Moov").
@@ -31,14 +31,14 @@ test('Moov admin tìm trung tâm, cộng credit, số dư và sổ đúng; trừ
 
   await credit.locator('label').filter({ hasText: 'Trừ' }).click();
   await expect(credit.getByRole('radio', { name: 'Trừ' })).toBeChecked();
-  await credit.getByLabel('Số credit').fill('80');
+  await credit.getByLabel('Số code').fill('80');
   await credit.getByLabel('Lý do (bắt buộc, lưu vào sổ)').fill('Trừ thử quá số dư');
-  await credit.getByRole('button', { name: 'Trừ 80 credit' }).click();
-  await expect(credit.getByText('Số dư không đủ để trừ chừng này credit.')).toBeVisible();
+  await credit.getByRole('button', { name: 'Trừ 80 code' }).click();
+  await expect(credit.getByText('Số dư không đủ để trừ chừng này code.')).toBeVisible();
 
   await openNav(page, isMobile, 'Nhật ký thao tác');
   await expect(page.getByRole('heading', { level: 1, name: 'Nhật ký thao tác' })).toBeVisible();
-  await expect(page.getByRole('row').filter({ hasText: 'Cộng trừ credit tay' }).first()).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'Cộng trừ code tay' }).first()).toBeVisible();
 });
 
 test('Moov admin đổi trạng thái trung tâm, bắt buộc ghi lý do', async ({ page, browser }) => {
@@ -72,7 +72,7 @@ test('Moov admin thấy trung tâm quá hạn nạp tối thiểu ở Tổng qua
     const watch = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Sắp quá hạn nạp tối thiểu' }) });
     const row = watch.getByRole('listitem').filter({ hasText: center.name });
     await expect(row).toContainText(/Quá [\d.]+ ngày/);
-    await expect(row).toContainText(/Thiếu [\d.]+ credit/);
+    await expect(row).toContainText(/Thiếu [\d.]+ code/);
     await row.getByRole('link', { name: `Mở trung tâm ${center.name}` }).click();
     await expect(page.getByRole('heading', { level: 1, name: center.name })).toBeVisible();
 

@@ -94,6 +94,11 @@ class AiTopupIT {
     StudentFixtures.Browser bob;
     Cookie annaPm;
 
+    /** Gói riêng của các test ở đây, không phụ thuộc bảng giá đang bán. */
+    private static final String TEST_PACKS = "[{\"credits\": 100, \"vnd\": 79000, \"usd_cents\": 349}, {\"credits\": 300, \"vnd\": 219000, \"usd_cents\": 899}, {\"credits\": 1000, \"vnd\": 649000, \"usd_cents\": 2599}]";
+    /** Bảng giá mặc định (V164): trả lại sau mỗi test vì các lớp test dùng chung một DB. */
+    private static final String DEFAULT_PACKS = "[{\"credits\": 2000, \"vnd\": 299000, \"usd_cents\": 1199}, {\"credits\": 5000, \"vnd\": 599000, \"usd_cents\": 2399}, {\"credits\": 10000, \"vnd\": 999000, \"usd_cents\": 3999}]";
+
     @BeforeEach
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
@@ -114,12 +119,17 @@ class AiTopupIT {
             jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')", student.studentId(), centerA, course);
         }
         jdbc.update("DELETE FROM email_outbox");
+        setPacks(TEST_PACKS);
+    }
+
+    private void setPacks(String packs) {
+        jdbc.update("UPDATE platform_settings SET value = ?::jsonb WHERE key = 'ai.packs'", packs);
     }
 
     @AfterEach
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
-        jdbc.update("UPDATE platform_settings SET value = '[{\"credits\": 100, \"vnd\": 79000, \"usd_cents\": 349}, {\"credits\": 300, \"vnd\": 219000, \"usd_cents\": 899}, {\"credits\": 1000, \"vnd\": 649000, \"usd_cents\": 2599}]' WHERE key = 'ai.packs'");
+        setPacks(DEFAULT_PACKS);
         jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'ai.checkouts_per_hour'");
         jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'ai.orders_per_hour'");
         jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'ai.public_requests_per_hour'");

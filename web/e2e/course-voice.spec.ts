@@ -13,7 +13,7 @@ test.beforeEach(() => {
 test.afterEach(() => setSetting('ai.enabled', aiEnabled));
 
 // Giọng đọc AI của khoá, trung tâm trả bằng credit (V147). Api dev dùng cổng AI giả nên không gọi TTS thật; worker nhận job mỗi 10 giây.
-test('chủ trung tâm bật giọng đọc, thấy giá, trả credit và sổ ghi đúng', async ({ page }, testInfo) => {
+test('chủ trung tâm bật giọng đọc, thấy giá, trả code và sổ ghi đúng', async ({ page }, testInfo) => {
   test.setTimeout(120_000);
   const center = await ownerOfNewCenter(page);
   const origin = new URL(page.url()).origin;
@@ -35,7 +35,7 @@ test('chủ trung tâm bật giọng đọc, thấy giá, trả credit và sổ 
   await page.goto(adminUrl(center.slug, `/courses/${course.id}`));
   const panel = page.getByRole('region', { name: 'Giọng đọc AI' });
   await expect(panel.getByRole('checkbox', { name: /Tiếng Việt/ })).toBeChecked();
-  await expect(panel).toContainText('21 ký tự chưa có giọng, khoảng 1 credit');
+  await expect(panel).toContainText('21 ký tự chưa có giọng, khoảng 1 code');
   await panel.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath('1-bat.png') });
   // File nghe thử có thật và phát được dưới CSP của trang.
@@ -45,28 +45,28 @@ test('chủ trung tâm bật giọng đọc, thấy giá, trả credit và sổ 
   await panel.getByRole('button', { name: 'Bật giọng đọc' }).click();
 
   // Chưa có credit: hộp báo thiếu, không trả được, có lối sang trang nạp.
-  await panel.getByRole('button', { name: 'Tạo giọng · 1 credit' }).click();
+  await panel.getByRole('button', { name: 'Tạo giọng · 1 code' }).click();
   const dialog = page.getByRole('dialog', { name: 'Tạo giọng đọc cho khoá này?' });
-  await expect(dialog.getByRole('button', { name: 'Trả 1 credit và tạo giọng' })).toBeDisabled();
-  await expect(dialog.getByRole('link', { name: 'Nạp credit' })).toHaveAttribute('href', '/admin/wallet/topup');
+  await expect(dialog.getByRole('button', { name: 'Trả 1 code và tạo giọng' })).toBeDisabled();
+  await expect(dialog.getByRole('link', { name: 'Nạp code' })).toHaveAttribute('href', '/admin/wallet/topup');
   await page.screenshot({ path: testInfo.outputPath('2-thieu.png') });
   await dialog.getByRole('button', { name: 'Huỷ' }).click();
 
   grantCredits(center.slug, 3);
   await page.reload();
-  await panel.getByRole('button', { name: 'Tạo giọng · 1 credit' }).click();
+  await panel.getByRole('button', { name: 'Tạo giọng · 1 code' }).click();
   await expect(dialog).toContainText('9.979');
   await page.screenshot({ path: testInfo.outputPath('3-xac-nhan.png') });
-  await dialog.getByRole('button', { name: 'Trả 1 credit và tạo giọng' }).click();
+  await dialog.getByRole('button', { name: 'Trả 1 code và tạo giọng' }).click();
   await expect(dialog).toBeHidden();
-  // Ô Credit trên thanh đầu trang theo kịp số dư mà không phải tải lại (điện thoại: nằm trong menu).
-  if (testInfo.project.name === 'desktop') await expect(page.getByRole('link', { name: /^Credit/ })).toContainText('2');
+  // Ô Code trên thanh đầu trang theo kịp số dư mà không phải tải lại (điện thoại: nằm trong menu).
+  if (testInfo.project.name === 'desktop') await expect(page.getByRole('link', { name: /^Code/ })).toContainText('2');
   await expect(panel).toContainText('Đã có giọng cho 1 đoạn.', { timeout: 60_000 });
   await expect(panel).toContainText('Ký tự dư của trung tâm: 9.979');
   await page.screenshot({ path: testInfo.outputPath('4-xong.png') });
 
   await page.goto(adminUrl(center.slug, '/wallet'));
-  const entry = page.getByRole('region', { name: 'Sổ credit' }).locator('tr:visible, li:visible').filter({ hasText: 'Tạo giọng đọc AI' });
+  const entry = page.getByRole('region', { name: 'Sổ code' }).locator('tr:visible, li:visible').filter({ hasText: 'Tạo giọng đọc AI' });
   await expect(entry).toContainText('Toán lớp 3');
 });
 
@@ -77,7 +77,7 @@ test('Moov admin đổi giá và giọng ở Cài đặt; để trống một gi
     setSetting('read_aloud.voices', '{"vi": "vi-VN-Chirp3-HD-Despina", "en": "en-US-Chirp3-HD-Aoede"}');
     await signInAsMoovAdmin(page);
     await page.goto('http://app.localhost:3000/moov-admin/settings');
-    const field = page.getByLabel('Số ký tự cho 1 credit');
+    const field = page.getByLabel('Số ký tự cho 1 code');
     const form = page.locator('form').filter({ has: field });
     await expect(form.getByLabel('Giọng tiếng Việt')).toHaveValue('vi-VN-Chirp3-HD-Despina');
     await field.fill('12000');

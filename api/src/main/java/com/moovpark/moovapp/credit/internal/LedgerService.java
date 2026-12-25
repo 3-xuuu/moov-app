@@ -65,7 +65,7 @@ class LedgerService implements CreditLedger {
      */
     Posted adjustManually(UUID centerId, int delta, String note, UUID requestId, UUID actorStaffId) {
         if (delta == 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "DELTA_ZERO", "Số credit cộng hoặc trừ phải khác 0.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "DELTA_ZERO", "Số code cộng hoặc trừ phải khác 0.");
         }
         String key = "manual:" + requestId;
         Optional<Entry> existing = findByKey(key);

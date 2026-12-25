@@ -81,7 +81,7 @@ test('trang chủ và /educators có dữ liệu FAQPage riêng của từng khu
   expect(home).toContain('Mua mã thẻ ở đâu');
   await page.goto('/educators');
   const educators = (await page.locator('script[type="application/ld+json"]').allInnerTexts()).join(' ');
-  expect(educators).toContain('Tạo dư mã thì có lấy lại credit không?');
+  expect(educators).toContain('Tạo dư mã thì có lấy lại code không?');
 });
 
 test('thế giới học: chọn một thế giới xem bản đồ và ba chặng; thế giới không có là 404', async ({ page }) => {

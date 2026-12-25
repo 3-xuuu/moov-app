@@ -86,7 +86,7 @@ test('khoá kho cũ (C2: Kho Moov đã thay bằng Mẫu khoá học, api giữ 
   await owner.getByRole('button', { name: 'Tiếp tục' }).click();
   await owner.getByRole('button', { name: 'Tiếp tục' }).click();
   // Giá theo nguồn LIBRARY của `code.credit_cost` (dev: 1 credit mỗi mã).
-  await expect(owner.getByText('−2 credit')).toBeVisible();
+  await expect(owner.getByText('−2 code')).toBeVisible();
   await expect(owner.getByText('8', { exact: true })).toBeVisible();
   await owner.getByRole('button', { name: 'Tạo 2 mã' }).click();
   await expect(owner.getByText(/Đã tạo lô #\d+/)).toBeVisible();

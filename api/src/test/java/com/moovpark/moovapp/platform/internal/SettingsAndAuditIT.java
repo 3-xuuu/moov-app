@@ -55,7 +55,7 @@ class SettingsAndAuditIT {
             Map.entry("vocab.own_writes_per_hour", "60"),
             Map.entry("auth.login_per_email", "10"),
             Map.entry("code.activation_failure_window_minutes", "15"),
-            Map.entry("ai.packs", "[{\"credits\": 100, \"vnd\": 79000}, {\"credits\": 300, \"vnd\": 219000}, {\"credits\": 1000, \"vnd\": 649000}]"),
+            Map.entry("ai.packs", "[{\"credits\": 2000, \"vnd\": 299000, \"usd_cents\": 1199}, {\"credits\": 5000, \"vnd\": 599000, \"usd_cents\": 2399}, {\"credits\": 10000, \"vnd\": 999000, \"usd_cents\": 3999}]"),
             Map.entry("ai.pay_link_hours", "24"),
             Map.entry("ai.orders_per_hour", "10"),
             Map.entry("ai.checkouts_per_hour", "20"),
@@ -148,7 +148,7 @@ class SettingsAndAuditIT {
         assertThat(byKey.get("ai.hint_enabled").asBoolean()).isTrue();
         assertThat(byKey.get("ai.pronunciation_enabled").asBoolean()).isFalse();
         assertThat(byKey.get("ai.code_debug_enabled").asBoolean()).isFalse();
-        assertThat(byKey.get("ai.packs").get(1).get("vnd").asInt()).isEqualTo(219000);
+        assertThat(byKey.get("ai.packs").get(1).get("vnd").asInt()).isEqualTo(599000);
         assertThat(byKey.get("chest.module_energy").asInt()).isEqualTo(50);
         assertThat(byKey.get("code.credit_cost").at("/OWN/12").asInt()).isEqualTo(1);
         assertThat(byKey.get("code.lookups_per_minute").asInt()).isEqualTo(10);

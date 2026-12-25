@@ -369,11 +369,11 @@ class EmailTemplates {
         String subject = en ? "Moov App: minimum top-up not reached" : "Moov App: chưa nạp đủ mức nạp tối thiểu";
         String intro = en
                 ? "<b>" + e(params, "centerName") + "</b> must top up at least " + e(params, "periodCredits")
-                + " credits per " + period + ". By the due date <b>" + e(params, "deadline") + "</b> it needs "
-                + e(params, "requiredCredits") + " credits in total and has topped up " + e(params, "toppedUpCredits") + "."
+                + " codes per " + period + ". By the due date <b>" + e(params, "deadline") + "</b> it needs "
+                + e(params, "requiredCredits") + " codes in total and has topped up " + e(params, "toppedUpCredits") + "."
                 : "<b>" + e(params, "centerName") + "</b> cần nạp tối thiểu " + e(params, "periodCredits")
-                + " credit mỗi " + period + ". Tính đến hạn <b>" + e(params, "deadline") + "</b>, trung tâm cần có "
-                + e(params, "requiredCredits") + " credit và đã nạp " + e(params, "toppedUpCredits") + " credit.";
+                + " code mỗi " + period + ". Tính đến hạn <b>" + e(params, "deadline") + "</b>, trung tâm cần có "
+                + e(params, "requiredCredits") + " code và đã nạp " + e(params, "toppedUpCredits") + " code.";
         String footer = blocked
                 ? (en ? "The center cannot issue new codes until the minimum is reached. Students can keep learning."
                 : "Trung tâm tạm thời không tạo được mã mới cho tới khi nạp đủ. Học sinh vẫn học bình thường.")

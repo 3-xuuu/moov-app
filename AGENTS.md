@@ -256,6 +256,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 
 **Gói nâng hạn mức mua bằng credit (module `quota`, `ai`, `content`, `credit`; V148; chủ dự án chốt 22/12)**
 
+- Giá từ V164 (bảng giá v5, chủ dự án chốt 25/12): gói lượt AI 10 code, gói 1 GB 20 code. Chữ hiện cho người dùng gọi đơn vị ví trung tâm là "code" (mã phát cho học sinh là "mã", tiếng Anh "activation code"); tên trong DB, API và setting vẫn là `credit`. Đơn vị của phụ huynh vẫn là Kim cương.
 - Phần miễn phí giữ nguyên: `ai.studio_jobs_per_day` (soạn lẻ, dàn bài), `ai.studio_course_jobs_per_day` (tạo khoá, dịch khoá, đề thi), `storage.quota_bytes`. Giá và cỡ gói là setting `quota.*`, sửa ở `/moov-admin/limits`.
 - `GET /api/admin/quotas` và `POST /api/admin/quotas/purchases {requestId, kind: AI|STORAGE, quantity, credits}`, chỉ OWNER. `credits` là tổng tiền chủ trung tâm đã thấy: giá đổi thì 409 `QUOTA_PRICE_CHANGED`, không tự trừ số khác. Gửi lại cùng `requestId` không trừ lần hai. Mua xong không hoàn. Sổ: `AI_PACK`, `STORAGE_PACK` (âm, khoá `quota-pack:<lần mua>`), `note` là SỐ GÓI (màn Ví đọc lại thành số).
 - Gói AI bán LƯỢT, không nâng trần mỗi ngày: chi phí AI của một gói luôn có chặn trên. Lượt mua thêm chỉ dùng khi hết lượt miễn phí của 24 giờ và không hết hạn.
