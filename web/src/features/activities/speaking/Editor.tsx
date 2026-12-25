@@ -1,6 +1,10 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { api } from '@/shared/api/http';
+import type { components } from '@/shared/api/schema';
+import { useDebounced } from '@/shared/useDebounced';
 import { Button } from '@/shared/ui/Button';
 import { BlocksEditor, ItemCard, MediaPicker, RowControls, TextInput, moved } from '../editor/fields';
 import { newSentence, SPEAKING_MAX_CHARS, SPEAKING_MAX_SENTENCES, type EditorProps } from '../editor/model';
@@ -35,7 +39,7 @@ export function SpeakingEditor({ content, onChange }: EditorProps<'SPEAKING'>) {
             }
           >
             <TextInput label={t('speaking.text')} hint={t('speaking.textHint', { max: SPEAKING_MAX_CHARS })} value={sentence.text} maxLength={SPEAKING_MAX_CHARS} onChange={(text) => patch(sentence._k, { text })} />
-            {/\d/.test(sentence.text) ? <p role="status" className="text-sm font-medium">{t('speaking.digits')}</p> : null}
+            <SentenceCheck text={sentence.text} />
             <MediaPicker kind="AUDIO" label={t('speaking.audio')} value={sentence.audioMediaId} onChange={(audioMediaId) => patch(sentence._k, { audioMediaId })} />
           </ItemCard>
         ))}
@@ -47,4 +51,29 @@ export function SpeakingEditor({ content, onChange }: EditorProps<'SPEAKING'>) {
       </div>
     </div>
   );
+}
+
+/**
+ * Máy chấm phát âm từ chối câu có chữ số hay từ nó chưa biết đọc (moov-ai-be#7): báo giáo viên ngay lúc soạn. Chữ số báo tại chỗ; từ lạ thì hỏi api
+ * sau khi gõ xong. Hỏi không được (AI tắt, máy chấm chưa nối) thì không báo gì thêm, giáo viên vẫn lưu được.
+ */
+function SentenceCheck({ text }: { text: string }) {
+  const t = useTranslations('centerAdmin.activityEditor');
+  const trimmed = text.trim();
+  const settled = useDebounced(trimmed, 800);
+  const { data } = useQuery({
+    queryKey: ['admin', 'speech-check', settled],
+    queryFn: () => api.post<components['schemas']['SpeechCheckView']>('/api/admin/ai/pronunciation/check', { text: settled }),
+    enabled: settled !== '',
+    // checked = false là chưa hỏi được (quá hạn mức, máy chấm đang lỗi): đừng nhớ, lần mở sau hỏi lại.
+    staleTime: (query) => (query.state.data?.checked ? 5 * 60_000 : 0),
+    retry: false,
+  });
+  const rejected = settled === trimmed && data?.checked && !data.supported ? (data.unsupportedWords ?? []) : null;
+  const message = rejected ? (rejected.length ? t('speaking.unsupported', { words: rejected.join(', ') }) : t('speaking.unsupportedSentence')) : /\d/.test(text) ? t('speaking.digits') : null;
+  return message ? (
+    <p role="status" className="text-sm font-medium">
+      {message}
+    </p>
+  ) : null;
 }

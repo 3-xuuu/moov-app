@@ -618,7 +618,8 @@ class AiIT {
     @Test
     void aRecordingThatCannotBeScoredTellsTheStudentWhatToDoAndRefundsTheDiamonds() throws Exception {
         byte[] audio = wavWithScore(60, 69);
-        for (Map.Entry<String, String> error : Map.of("OFF_SCRIPT", "SPEECH_OFF_SCRIPT", "NO_SPEECH", "SPEECH_NOT_HEARD", "AUDIO_UNREADABLE", "SPEECH_UNREADABLE", "INVALID_REQUEST", "SPEECH_NOT_SUPPORTED").entrySet()) {
+        for (Map.Entry<String, String> error : Map.of("OFF_SCRIPT", "SPEECH_OFF_SCRIPT", "NO_SPEECH", "SPEECH_NOT_HEARD", "AUDIO_UNREADABLE", "SPEECH_UNREADABLE", "INVALID_REQUEST", "SPEECH_RECORD_AGAIN",
+                "TEXT_NOT_SUPPORTED", "SPEECH_NOT_SUPPORTED").entrySet()) {
             doThrow(new AiGatewayException(error.getKey(), "hỏng")).when(gateway).pronounce(any(), any(), any(), any(), any());
             pronounce(anna, "a", UUID.randomUUID(), speaking, "s1", audio, null).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value(error.getValue()));
         }

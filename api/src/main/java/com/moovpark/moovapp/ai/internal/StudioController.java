@@ -49,8 +49,10 @@ class StudioController {
     private final StudioJobService jobs;
     private final ObjectMapper json;
     private final Validator validator;
+    private final SpeechCheckService speechCheck;
 
-    StudioController(CenterAccess access, StudioJobService jobs, ObjectMapper json, Validator validator) {
+    StudioController(CenterAccess access, StudioJobService jobs, ObjectMapper json, Validator validator, SpeechCheckService speechCheck) {
+        this.speechCheck = speechCheck;
         this.access = access;
         this.jobs = jobs;
         this.json = json;
@@ -90,6 +92,15 @@ class StudioController {
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
         }
+    }
+
+    record SpeechCheckRequest(@jakarta.validation.constraints.NotBlank @Size(max = 1000) String text) {
+    }
+
+    /** Câu luyện nói này máy chấm có đọc được không (báo ngay lúc soạn). */
+    @PostMapping("/pronunciation/check")
+    SpeechCheckService.SpeechCheckView checkSentence(@Valid @RequestBody SpeechCheckRequest request) {
+        return speechCheck.check(access.require(CenterRole.TEACHER).centerId(), request.text());
     }
 
     @GetMapping("/status")

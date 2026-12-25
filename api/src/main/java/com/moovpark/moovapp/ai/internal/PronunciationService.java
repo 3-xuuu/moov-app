@@ -19,7 +19,7 @@ import java.util.UUID;
 @Service
 class PronunciationService {
 
-    private static final String LANGUAGE = "en";
+    static final String LANGUAGE = "en";
     /** Trần của ai-service (API 12) là 1.000.000 byte, nhỏ hơn 1 MiB: file lớn hơn thì chặn ở đây, khỏi trừ rồi hoàn Kim cương. */
     private static final int MAX_AUDIO_BYTES = 1_000_000;
 

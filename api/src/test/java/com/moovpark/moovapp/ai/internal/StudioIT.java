@@ -547,6 +547,20 @@ class StudioIT {
         return staff(post("/api/admin/ai/generate"), by, suffix, body);
     }
 
+    @Test
+    void aSpeakingSentenceIsCheckedWhileTheTeacherWritesIt() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
+        String url = "/api/admin/ai/pronunciation/check";
+        staff(post(url), ownerA, "a", Map.of("text", "I have 3 cats")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.checked").value(true)).andExpect(jsonPath("$.supported").value(false)).andExpect(jsonPath("$.unsupportedWords[0]").value("3"));
+        // Người của trung tâm khác không dùng được cửa này ở host của A.
+        staff(post(url), ownerB, "a", Map.of("text", "I like cats")).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("NOT_A_MEMBER"));
+        staff(post(url), ownerA, "a", Map.of("text", " ")).andExpect(status().isBadRequest());
+        // Máy chấm chưa nối hay lỗi: không chặn giáo viên.
+        org.mockito.Mockito.doThrow(new AiGatewayException("NOT_CONFIGURED", "hỏng")).when(gateway).checkSentence(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString());
+        staff(post(url), ownerA, "a", Map.of("text", "I like cats")).andExpect(status().isOk()).andExpect(jsonPath("$.checked").value(false)).andExpect(jsonPath("$.supported").value(true));
+    }
+
     private String base() {
         return "/api/admin/courses" + (course == null ? "" : "/" + course);
     }

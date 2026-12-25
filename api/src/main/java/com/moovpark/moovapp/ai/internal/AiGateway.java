@@ -136,6 +136,17 @@ interface AiGateway {
      */
     PronunciationResult pronounce(UUID requestId, String text, String language, byte[] audio, String contentType);
 
+    /** @param unsupportedWords các từ máy chấm không đọc được, viết như trong câu (có thể rỗng khi cả câu bị từ chối, ví dụ quá dài) */
+    record SentenceCheck(boolean supported, List<String> unsupportedWords) {
+    }
+
+    /**
+     * Máy chấm phát âm có chấm được câu này không (API 12, `speaking/pronunciation/check`). Chỉ gửi chữ của câu giáo viên soạn; không chạy model, không tốn tiền.
+     *
+     * @throws AiGatewayException máy chấm chưa nối, lỗi hay quá giờ
+     */
+    SentenceCheck checkSentence(String text, String language);
+
     /** @return lời gợi ý (chưa qua kiểm tra lộ đáp án: việc của người gọi) */
     String hint(UUID requestId, HintInput input);
 

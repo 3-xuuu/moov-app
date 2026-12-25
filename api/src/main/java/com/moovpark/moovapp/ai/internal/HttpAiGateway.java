@@ -72,6 +72,8 @@ class HttpAiGateway implements AiGateway {
     /** Chấm đọc to: ai-service cắt ở 12 giây, moov-app chờ 15 giây (hợp đồng API 12). */
     private static final java.time.Duration PRONUNCIATION_READ_TIMEOUT = java.time.Duration.ofSeconds(15);
     private static final String PRONUNCIATION_PATH = "/api/moov-app/speaking/pronunciation";
+    private static final String PRONUNCIATION_CHECK_PATH = PRONUNCIATION_PATH + "/check";
+    private static final int MAX_UNSUPPORTED_WORDS = 20;
     private static final long PRONUNCIATION_RETRY_DELAY_MS = 2_000;
     private static final java.util.Set<String> WORD_ERRORS = java.util.Set.of("OMISSION", "MISPRONUNCIATION");
     /** Phản hồi TTS đọc tối đa ngần này byte (phản hồi là dữ liệu không tin cậy: không để một engine lỗi đổ cả file lớn vào bộ nhớ). Trần lưu thật là setting {@code read_aloud.max_audio_bytes} (tối đa 5 MiB). */
@@ -167,6 +169,23 @@ class HttpAiGateway implements AiGateway {
             tips.add(new PronunciationTip(text(tip.path("word")), text(tip.path("ipa")), text(tip.path("text"))));
         }
         return new PronunciationResult(clamp(score), words, tips);
+    }
+
+    @Override
+    public SentenceCheck checkSentence(String text, String language) {
+        JsonNode response = post(lookupClient, PRONUNCIATION_CHECK_PATH, UUID.randomUUID(), Map.of("text", text, "language", language));
+        JsonNode supported = response.path("supported");
+        if (!supported.isBoolean()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi kiểm câu thiếu supported");
+        }
+        List<String> words = new ArrayList<>();
+        for (JsonNode word : limited(response.path("unsupported_words"), MAX_UNSUPPORTED_WORDS)) {
+            String value = text(word);
+            if (!value.isBlank()) {
+                words.add(value);
+            }
+        }
+        return new SentenceCheck(supported.asBoolean(), words);
     }
 
     /** Máy chấm hết chỗ thì ai-service trả 429 {@code BUSY}: chờ một chút rồi gọi lại đúng một lần (hợp đồng API 12). Lỗi khác không gọi lại. */

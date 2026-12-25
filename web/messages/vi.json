@@ -397,7 +397,8 @@
     "WRITING_DRAFT_NOT_ALLOWED": "Phụ huynh của em này không cho dùng AI. Thầy cô chấm tay nhé.",
     "WRITING_DRAFT_CAP": "Trung tâm đã dùng hết lượt AI chấm viết hôm nay.",
     "WRITING_DRAFT_FAILED": "AI chưa chấm được. Thầy cô thử lại sau.",
-    "WRITING_DRAFT_INVALID": "AI không chấm được bài này. Kiểm tra dạng đề, ý bắt buộc (tối đa 6 ý, mỗi ý 300 ký tự), đề phải có chữ (trừ đề có hình) và không quá 4000 ký tự, bài không quá 6000 ký tự."
+    "WRITING_DRAFT_INVALID": "AI không chấm được bài này. Kiểm tra dạng đề, ý bắt buộc (tối đa 6 ý, mỗi ý 300 ký tự), đề phải có chữ (trừ đề có hình) và không quá 4000 ký tự, bài không quá 6000 ký tự.",
+    "SPEECH_RECORD_AGAIN": "Bản ghi chưa dùng được, có thể dài quá. Em ghi lại ngắn hơn nhé. Kim cương đã được hoàn."
   },
   "platform": {
     "title": "Moov App",
@@ -4061,7 +4062,8 @@
           "writing_grade_daily_cap": "Lượt AI chấm nháp bài viết mỗi trung tâm",
           "lookup_ip_max_per_minute": "Số lượt tra từ, nghe từ tối đa mỗi IP",
           "pay_link_keep_days": "Số ngày giữ link trả tiền Kim cương đã hết hạn",
-          "daily_cap_zone": "Múi giờ tính ngày của hạn mức AI (ví dụ Asia/Ho_Chi_Minh)"
+          "daily_cap_zone": "Múi giờ tính ngày của hạn mức AI (ví dụ Asia/Ho_Chi_Minh)",
+          "pronunciation_check_per_minute": "Số lần kiểm câu luyện nói lúc soạn mỗi trung tâm mỗi phút"
         },
         "arena": {
           "answers_per_minute": "Số câu trả lời mỗi em mỗi phút",
@@ -5670,7 +5672,9 @@
         "textHint": "Tối đa {max} ký tự. Học sinh thấy câu này, nên không có đáp án nào để giấu.",
         "audio": "Giọng mẫu (tuỳ chọn)",
         "add": "Thêm câu",
-        "digits": "Câu có chữ số thì AI chưa chấm được. Viết số bằng chữ, ví dụ “three” thay cho “3”."
+        "digits": "Câu có chữ số thì AI chưa chấm được. Viết số bằng chữ, ví dụ “three” thay cho “3”.",
+        "unsupported": "AI chưa đọc được: {words}. Học sinh sẽ không có điểm ở câu này, hãy đổi từ khác hoặc viết số bằng chữ.",
+        "unsupportedSentence": "AI chưa chấm được câu này. Học sinh sẽ không có điểm ở câu này, hãy sửa câu (ngắn hơn, chỉ chữ tiếng Anh)."
       },
       "autoHint": "Gợi ý AI (Auto-Hint)",
       "autoHintHint": "Khi học sinh làm sai, em có thể xin gợi ý từng bậc từ Moov AI (trừ Kim cương của em, không bao giờ nói thẳng đáp án). Chỉ có ở bài học thường, không có trong đề thi.",

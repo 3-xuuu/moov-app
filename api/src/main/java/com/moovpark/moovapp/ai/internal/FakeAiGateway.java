@@ -32,6 +32,13 @@ class FakeAiGateway implements AiGateway {
                 : new com.moovpark.moovapp.ai.ParentPulseAi.Result("Con đang tiến bộ đều.", List.of("Hoàn thành chặng"), List.of("Cùng con xem lại phần khó nhất"));
     }
 
+    /** Bản giả: chỉ từ có chữ số là không đọc được (máy thật còn từ chối từ lạ). */
+    @Override
+    public SentenceCheck checkSentence(String text, String language) {
+        List<String> digits = java.util.Arrays.stream(text.split("\\s+")).filter(word -> word.chars().anyMatch(Character::isDigit)).toList();
+        return new SentenceCheck(digits.isEmpty(), digits);
+    }
+
     @Override
     public PronunciationResult pronounce(UUID requestId, String text, String language, byte[] audio, String contentType) {
         int sum = 0;

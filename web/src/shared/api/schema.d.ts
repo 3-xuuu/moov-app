@@ -3060,6 +3060,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/ai/pronunciation/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkSentence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ai/jobs/{jobId}/saved": {
         parameters: {
             query?: never;
@@ -8660,6 +8676,14 @@ export interface components {
             /** Format: int32 */
             credits: number;
             renew?: boolean;
+        };
+        SpeechCheckRequest: {
+            text: string;
+        };
+        SpeechCheckView: {
+            checked?: boolean;
+            supported?: boolean;
+            unsupportedWords?: string[];
         };
         RetryRequest: {
             items?: number[];
@@ -17414,6 +17438,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["VoiceStatus"];
+                };
+            };
+        };
+    };
+    checkSentence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeechCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SpeechCheckView"];
                 };
             };
         };

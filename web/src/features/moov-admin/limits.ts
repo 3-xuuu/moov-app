@@ -165,6 +165,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'stage_ai.max_chars', group: 'ai', kind: 'int' },
   { key: 'stage_ai.per_day', group: 'ai', kind: 'int', unit: 'perDay' },
   { key: 'stage_ai.per_minute', group: 'ai', kind: 'int', unit: 'perMinute' },
+  { key: 'ai.pronunciation_check_per_minute', group: 'ai', kind: 'int', unit: 'perMinute' },
   { key: 'stage_ai.languages', group: 'ai', kind: 'text' },
   { key: 'arena.answers_per_minute', group: 'arena', kind: 'int', unit: 'perMinute' },
   { key: 'arena.badge_wins', group: 'arena', kind: 'int' },

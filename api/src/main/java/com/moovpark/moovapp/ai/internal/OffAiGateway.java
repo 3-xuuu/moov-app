@@ -29,6 +29,11 @@ class OffAiGateway implements AiGateway {
     }
 
     @Override
+    public SentenceCheck checkSentence(String text, String language) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
+
+    @Override
     public String hint(UUID requestId, HintInput input) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }

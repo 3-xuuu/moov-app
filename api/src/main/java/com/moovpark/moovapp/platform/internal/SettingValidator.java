@@ -150,6 +150,7 @@ final class SettingValidator {
             // K8 (V111): đọc to cho khoá Scratch Jr. 1.000 ký tự mỗi đoạn là trần của endpoint TTS đề xuất; 5 MiB mỗi file thấp hơn trần đọc phản hồi của HttpAiGateway (6 MiB).
             // Nhóm 11 (K9): proxy đọc to và dịch cho Sân khấu Khối và Xưởng App. Trần chữ 500 vì extension `translate` của Scratch nhận câu ngắn, và AI tính tiền theo ký tự.
             case "stage_ai.per_minute" -> integer(key, value, 1, 600);
+            case "ai.pronunciation_check_per_minute" -> integer(key, value, 1, 600);
             case "stage_ai.per_day" -> integer(key, value, 1, 10_000);
             case "stage_ai.ip_per_minute" -> integer(key, value, 1, 100_000);
             case "stage_ai.max_chars" -> integer(key, value, 10, 500);

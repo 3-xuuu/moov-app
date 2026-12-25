@@ -397,7 +397,8 @@
     "WRITING_DRAFT_NOT_ALLOWED": "This student's parent does not allow AI. Please grade by hand.",
     "WRITING_DRAFT_CAP": "Your center has used all AI writing drafts for today.",
     "WRITING_DRAFT_FAILED": "The AI could not grade this yet. Please try again later.",
-    "WRITING_DRAFT_INVALID": "The AI cannot grade this. Check the task type and content points (up to 6, 300 characters each). The task needs text (unless it has a picture) of at most 4000 characters, and the answer at most 6000."
+    "WRITING_DRAFT_INVALID": "The AI cannot grade this. Check the task type and content points (up to 6, 300 characters each). The task needs text (unless it has a picture) of at most 4000 characters, and the answer at most 6000.",
+    "SPEECH_RECORD_AGAIN": "This recording could not be used, it may be too long. Record a shorter one. Your Diamonds were refunded."
   },
   "platform": {
     "title": "Moov App",
@@ -4061,7 +4062,8 @@
           "writing_grade_daily_cap": "AI writing drafts per center",
           "lookup_ip_max_per_minute": "Word lookups and listens per IP",
           "pay_link_keep_days": "Days to keep expired diamond payment links",
-          "daily_cap_zone": "Time zone that defines a day for AI caps (for example Asia/Ho_Chi_Minh)"
+          "daily_cap_zone": "Time zone that defines a day for AI caps (for example Asia/Ho_Chi_Minh)",
+          "pronunciation_check_per_minute": "Speaking sentence checks while writing, per center per minute"
         },
         "arena": {
           "answers_per_minute": "Answers per student per minute",
@@ -5670,7 +5672,9 @@
         "textHint": "Up to {max} characters. Students see this sentence, so there is no answer to hide.",
         "audio": "Model voice (optional)",
         "add": "Add sentence",
-        "digits": "The AI cannot score a sentence with digits. Write numbers as words, for example “three” instead of “3”."
+        "digits": "The AI cannot score a sentence with digits. Write numbers as words, for example “three” instead of “3”.",
+        "unsupported": "The AI cannot read: {words}. Students will get no score for this sentence, so use other words or write numbers as words.",
+        "unsupportedSentence": "The AI cannot score this sentence. Students will get no score for it, so change it (shorter, English words only)."
       },
       "autoHint": "AI hints (Auto-Hint)",
       "autoHintHint": "When a student gets it wrong, they can ask Moov AI for step-by-step hints (using their Diamonds, never giving the answer away). Regular lessons only, not exams.",

@@ -372,6 +372,18 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void theSentenceCheckSendsOnlyTheSentenceAndReadsTheWordsItCannotRead() throws Exception {
+        reply.set("{\"supported\":false,\"message\":\"secret\",\"unsupported_words\":[\"3\",\"Khanh\"]}");
+        AiGateway.SentenceCheck check = gateway().checkSentence("Khanh has 3 cats", "en");
+        assertThat(check.supported()).isFalse();
+        assertThat(check.unsupportedWords()).containsExactly("3", "Khanh");
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/speaking/pronunciation/check");
+        assertThat(new String(seenBody.get(), StandardCharsets.UTF_8)).contains("Khanh has 3 cats").contains("\"language\":\"en\"");
+        reply.set("{\"ok\":true}");
+        assertThatThrownBy(() -> gateway().checkSentence("x", "en")).isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
+    }
+
+    @Test
     void aBusyScorerIsAskedOnceMoreButAStudentMistakeIsNot() throws Exception {
         replyStatus.set(429);
         reply.set("{\"error\":{\"code\":\"BUSY\",\"message\":\"secret\"}}");
