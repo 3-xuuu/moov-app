@@ -400,7 +400,8 @@
     "WRITING_DRAFT_FAILED": "The AI could not grade this yet. Please try again later.",
     "WRITING_DRAFT_INVALID": "The AI cannot grade this. Check the task type and content points (up to 6, 300 characters each). The task needs text (unless it has a picture) of at most 4000 characters, and the answer at most 6000.",
     "SPEECH_RECORD_AGAIN": "This recording could not be used, it may be too long. Record a shorter one. Your Diamonds were refunded.",
-    "WRITING_TEXT_INVALID": "The answer is empty or too long."
+    "WRITING_TEXT_INVALID": "The answer is empty or too long.",
+    "INVALID_APP_LAYOUT": "The app layout is not valid."
   },
   "platform": {
     "title": "Moov App",
@@ -1705,7 +1706,11 @@
       "practice_writing": "Writing practice",
       "practice_writingHint": "Writing tasks in your courses",
       "showcase": "Showcase",
-      "showcaseHint": "See and share what friends made"
+      "showcaseHint": "See and share what friends made",
+      "arena": "Arena",
+      "arenaHint": "Compete and practice with friends.",
+      "quests": "Quests",
+      "questsHint": "Today's tasks and rewards waiting for you."
     },
     "map": {
       "path": "Learning path",
@@ -4730,6 +4735,60 @@
         "color": "Button color",
         "code": "Button color code",
         "hint": "Color of finished and upcoming lessons. Leave empty for Moov blue. The current lesson (orange) and locked lessons (gray) look the same in every center."
+      },
+      "layout": {
+        "tabs": "Branding settings",
+        "look": "Look",
+        "layout": "App layout",
+        "subtitle": "Choose what appears in the student app and where. Hiding an item only hides its entry points: anyone with the link can still open it.",
+        "save": "Save layout",
+        "saved": "Layout saved.",
+        "reset": "Reset to default",
+        "up": "Move {name} up",
+        "down": "Move {name} down",
+        "always": "Always shown",
+        "home": {
+          "title": "Home",
+          "hint": "The Continue card and the course list always come first.",
+          "streak": "Study streak",
+          "quests": "Today's quests",
+          "code": "Code entry"
+        },
+        "bar": {
+          "title": "Bottom bar on phones",
+          "hint": "Pick 1 to {max} items. Home and Me always stay at the two ends.",
+          "hidden": "Hidden in Menu",
+          "full": "{max} items already picked"
+        },
+        "menu": {
+          "title": "Menu",
+          "hint": "Applies to the top bar on computers, the Me page and the bottom bar. Home, Map, Quests and Parents are always available."
+        },
+        "item": {
+          "quests": "Quests",
+          "arena": "Arena",
+          "shop": "Shop",
+          "exams": "Exams",
+          "map": "Map",
+          "refer": "Invite friends",
+          "vocab": "Word book",
+          "showcase": "Showcase"
+        },
+        "showcaseHint": "Appears only while the showcase is turned on.",
+        "map": {
+          "title": "Map",
+          "NAMED": "Buttons with lesson names",
+          "NUMBERS": "Buttons with numbers only"
+        },
+        "lesson": {
+          "title": "Lesson screen",
+          "NARROW": "Compact centered card",
+          "WIDE": "Wide card, answers in two columns",
+          "hint": "The wide card differs only on computers; phones always use one column."
+        },
+        "preview": "Preview",
+        "previewHome": "Home",
+        "previewMe": "Me"
       }
     },
     "metaTitle": "{name} · Admin",

@@ -1,0 +1,37 @@
+{
+  "note": "Ca mẫu chung của AppLayouts (api) và shared/appLayout.ts (web). output null là bị từ chối. 'default' là bố cục mặc định; output của ca hợp lệ chỉ ghi phần khác mặc định.",
+  "default": {
+    "home": { "order": ["streak", "quests", "code"], "hidden": [] },
+    "tabs": ["quests", "arena", "shop"],
+    "menu": { "order": ["exams", "arena", "shop", "refer", "vocab", "showcase"], "hidden": [] },
+    "map": "NAMED",
+    "lesson": "NARROW"
+  },
+  "cases": [
+    { "name": "rỗng là mặc định", "input": {}, "output": {} },
+    { "name": "đổi thứ tự, mã vắng thêm vào cuối", "input": { "home": { "order": ["code"] }, "menu": { "order": ["vocab", "arena"] } }, "output": { "home": { "order": ["code", "streak", "quests"], "hidden": [] }, "menu": { "order": ["vocab", "arena", "exams", "shop", "refer", "showcase"], "hidden": [] } } },
+    { "name": "danh sách ẩn xếp lại theo danh sách gốc", "input": { "home": { "hidden": ["quests", "streak"] } }, "output": { "home": { "order": ["streak", "quests", "code"], "hidden": ["streak", "quests"] } } },
+    { "name": "ẩn Đấu trường, thanh dưới vắng thì tự bỏ", "input": { "menu": { "hidden": ["arena"] } }, "output": { "menu": { "order": ["exams", "arena", "shop", "refer", "vocab", "showcase"], "hidden": ["arena"] }, "tabs": ["quests", "shop"] } },
+    { "name": "chọn và xếp thanh dưới", "input": { "tabs": ["map", "exams"] }, "output": { "tabs": ["map", "exams"] } },
+    { "name": "kiểu map và thẻ làm bài", "input": { "map": "NUMBERS", "lesson": "WIDE" }, "output": { "map": "NUMBERS", "lesson": "WIDE" } },
+    { "name": "không ẩn được ô nhập mã", "input": { "home": { "hidden": ["code"] } }, "output": null },
+    { "name": "mục đã ẩn không nằm ở thanh dưới", "input": { "tabs": ["quests", "arena"], "menu": { "hidden": ["arena"] } }, "output": null },
+    { "name": "thanh dưới trống", "input": { "tabs": [] }, "output": null },
+    { "name": "thanh dưới quá ba ô", "input": { "tabs": ["quests", "arena", "shop", "map"] }, "output": null },
+    { "name": "mã lạ ở thanh dưới", "input": { "tabs": ["parent"] }, "output": null },
+    { "name": "mã lạ ở menu", "input": { "menu": { "order": ["quests"] } }, "output": null },
+    { "name": "mã trùng", "input": { "home": { "order": ["streak", "streak"] } }, "output": null },
+    { "name": "mã ẩn trùng", "input": { "menu": { "hidden": ["shop", "shop"] } }, "output": null },
+    { "name": "mã không phải chữ", "input": { "tabs": [1] }, "output": null },
+    { "name": "danh sách không phải mảng", "input": { "tabs": "quests" }, "output": null },
+    { "name": "danh sách null", "input": { "tabs": null }, "output": null },
+    { "name": "khu không phải object", "input": { "home": ["streak"] }, "output": null },
+    { "name": "khu null", "input": { "menu": null }, "output": null },
+    { "name": "trường lạ", "input": { "css": "body{}" }, "output": null },
+    { "name": "trường lạ trong khu", "input": { "home": { "extra": [] } }, "output": null },
+    { "name": "kiểu map lạ", "input": { "map": "BIG" }, "output": null },
+    { "name": "kiểu thẻ null", "input": { "lesson": null }, "output": null },
+    { "name": "không phải object", "input": [], "output": null },
+    { "name": "null", "input": null, "output": null }
+  ]
+}

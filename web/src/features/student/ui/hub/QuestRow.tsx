@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { CheckIcon } from './icons';
+import { useStudentBrand } from '../brandContext';
 import { questHref, useClaim, type QuestView } from './quests';
 import { BTN_NAVY, FOCUS } from './styles';
 
@@ -33,7 +34,8 @@ export function QuestRow({ quest }: { quest: QuestView }) {
   const claim = useClaim();
   const target = quest.target ?? 0;
   const progress = Math.min(quest.progress ?? 0, target);
-  const href = questHref(quest.kind);
+  const vocabHidden = useStudentBrand().layout.menu.hidden.includes('vocab');
+  const href = questHref(quest.kind, vocabHidden);
   const key = quest.key;
 
   let action;

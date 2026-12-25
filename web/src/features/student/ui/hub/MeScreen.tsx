@@ -5,16 +5,20 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import type { ComponentType } from 'react';
 import { locales, rememberLocale, type Locale } from '@/i18n/config';
 import { api } from '@/shared/api/http';
+import { shown, type AppLayout, type MenuItem } from '@/shared/appLayout';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { InstallGuide } from '../auth/InstallGuide';
 import { DevicesPanel } from '../DevicesPanel';
 import { SwitchProfile } from '../family/SwitchProfile';
 import { setSfxEnabled, useSfxEnabled } from '../fx/sfx';
+import { useStudentBrand } from '../brandContext';
 import { STUDENT_ME_KEY, useStudentMe } from '../useStudentMe';
 import { centerName, useCenterHome } from './centerLinks';
 import { BellIcon, CheckIcon, ChevronRightIcon, ClipboardIcon, ExternalIcon, GlobeIcon, LogOutIcon, VolumeIcon } from './icons';
+import { topItems } from './HubTopBar';
 import { useUnreadCount } from './notifications';
 import { useStudentCenters, useStudentProgress, type StudentCenter } from './queries';
 import { CARD, FOCUS } from './styles';
@@ -34,6 +38,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'Engl
 export function MeScreen({ center }: { center: { name: string; logoUrl: string | null } }) {
   const t = useTranslations('student.me');
   const me = useStudentMe();
+  const { layout } = useStudentBrand();
   if (me.isPending) return null;
   if (!me.data) return <SignedOut />;
 
@@ -44,14 +49,16 @@ export function MeScreen({ center }: { center: { name: string; logoUrl: string |
       <InstallGuide center={center} />
       <NotificationsLink />
       <PushCard />
-      <ShopLink />
+      {/* Nhiệm vụ luôn có lối vào: trung tâm không để nó ở thanh dưới thì điện thoại vào từ đây (máy tính có ở thanh trên). */}
+      {layout.tabs.includes('quests') ? null : <QuestsLink />}
       <LeaderboardLink />
-      <ExamsLink />
+      {shown(layout.menu).map((code) => {
+        const where = menuPlace(layout, code);
+        const MenuLink = MENU_LINKS[code];
+        return where === null ? null : <MenuLink key={code} where={where} />;
+      })}
       <PracticeLink type="speaking" />
       <PracticeLink type="writing" />
-      <ReferLink />
-      <VocabLink />
-      <ShowcaseLink />
       <ParentLink />
       <CentersSection />
       <SettingsSection />
@@ -85,11 +92,49 @@ function NotificationsLink() {
   );
 }
 
-/** Lối vào Cửa hàng (V2-04) trên máy tính: điện thoại và tablet có tab "Cửa hàng" ở thanh dưới (Figma V3-17). : tiêu năng lượng kiếm được. Không hiện số dư ở đây: số dư chỉ có khi em đã có khoá (api nhiệm vụ), cửa hàng tự báo. */
-function ShopLink() {
+/**
+ * Mục menu hiện ở cỡ màn nào của màn Em: chỗ khác đã có lối vào thì khỏi lặp. Điện thoại: đã ở thanh dưới; máy tính: đã ở thanh trên. null là cả hai nơi đều có.
+ */
+function menuPlace(layout: AppLayout, code: MenuItem): string | null {
+  const inTabs = (layout.tabs as readonly string[]).includes(code);
+  const inTop = (topItems(layout) as readonly string[]).includes(code);
+  if (inTabs && inTop) return null;
+  return inTabs ? 'max-lg:hidden' : inTop ? 'lg:hidden' : '';
+}
+
+function QuestsLink() {
   const t = useTranslations('student.me');
   return (
-    <Link href="/shop" className={`flex items-center gap-3 p-4 max-lg:hidden ${CARD} ${FOCUS}`}>
+    <Link href="/quests" className={`flex items-center gap-3 p-4 lg:hidden ${CARD} ${FOCUS}`}>
+      <img src="/site/icon-quests.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-site-ink">{t('quests')}</span>
+        <span className="block text-sm text-site-muted">{t('questsHint')}</span>
+      </span>
+      <ChevronRightIcon size={20} />
+    </Link>
+  );
+}
+
+function ArenaLink({ where }: { where: string }) {
+  const t = useTranslations('student.me');
+  return (
+    <Link href="/arena" className={`flex items-center gap-3 p-4 ${where} ${CARD} ${FOCUS}`}>
+      <img src="/site/icon-challenge.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-base font-bold text-site-ink">{t('arena')}</span>
+        <span className="block text-sm text-site-muted">{t('arenaHint')}</span>
+      </span>
+      <ChevronRightIcon size={20} />
+    </Link>
+  );
+}
+
+/** Lối vào Cửa hàng (V2-04): tiêu năng lượng kiếm được. Không hiện số dư ở đây: số dư chỉ có khi em đã có khoá (api nhiệm vụ), cửa hàng tự báo. */
+function ShopLink({ where }: { where: string }) {
+  const t = useTranslations('student.me');
+  return (
+    <Link href="/shop" className={`flex items-center gap-3 p-4 ${where} ${CARD} ${FOCUS}`}>
       <img src="/site/icon-gift.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-bold text-site-ink">{t('shop')}</span>
@@ -117,10 +162,10 @@ function LeaderboardLink() {
   );
 }
 
-function ExamsLink() {
+function ExamsLink({ where }: { where: string }) {
   const t = useTranslations('student.me');
   return (
-    <Link href="/exams" className={`flex items-center gap-3 p-4 lg:hidden ${CARD} ${FOCUS}`}>
+    <Link href="/exams" className={`flex items-center gap-3 p-4 ${where} ${CARD} ${FOCUS}`}>
       <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-site-cyan-soft text-site-navy">
         <ClipboardIcon size={24} />
       </span>
@@ -133,10 +178,10 @@ function ExamsLink() {
   );
 }
 
-function ReferLink() {
+function ReferLink({ where }: { where: string }) {
   const t = useTranslations('student.me');
   return (
-    <Link href="/refer" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+    <Link href="/refer" className={`flex items-center gap-3 p-4 ${where} ${CARD} ${FOCUS}`}>
       <img src="/site/chest.webp" alt="" width={44} height={44} className="size-11 shrink-0 object-contain" />
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-bold text-site-ink">{t('refer')}</span>
@@ -162,10 +207,10 @@ function PracticeLink({ type }: { type: 'speaking' | 'writing' }) {
   );
 }
 
-function VocabLink() {
+function VocabLink({ where }: { where: string }) {
   const t = useTranslations('student.me');
   return (
-    <Link href="/vocab" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+    <Link href="/vocab" className={`flex items-center gap-3 p-4 ${where} ${CARD} ${FOCUS}`}>
       <img src="/site/icon-vocab.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-bold text-site-ink">{t('vocab')}</span>
@@ -177,12 +222,12 @@ function VocabLink() {
 }
 
 /** Phòng trưng bày (Nhóm 10, G2). Ẩn khi trung tâm chưa bật (công tắc `showcase.enabled`). */
-function ShowcaseLink() {
+function ShowcaseLink({ where }: { where: string }) {
   const t = useTranslations('student.me');
   const open = useShowcaseOpen();
   if (!open) return null;
   return (
-    <Link href="/showcase" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+    <Link href="/showcase" className={`flex items-center gap-3 p-4 ${where} ${CARD} ${FOCUS}`}>
       <img src="/site/icon-star.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block font-display text-base font-bold text-site-ink">{t('showcase')}</span>
@@ -192,6 +237,8 @@ function ShowcaseLink() {
     </Link>
   );
 }
+
+const MENU_LINKS: Record<MenuItem, ComponentType<{ where: string }>> = { exams: ExamsLink, arena: ArenaLink, shop: ShopLink, refer: ReferLink, vocab: VocabLink, showcase: ShowcaseLink };
 
 function ParentLink() {
   const t = useTranslations('student.me');

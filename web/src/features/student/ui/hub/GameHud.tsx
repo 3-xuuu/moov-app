@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useFormatter, useTranslations } from 'next-intl';
+import type { MenuItem } from '@/shared/appLayout';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
@@ -11,6 +12,7 @@ import { useUnreadCount } from './notifications';
 import { claimableCount, useStudentQuests } from './quests';
 import { FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
+import { useStudentBrand } from '../brandContext';
 
 type Tile = { href: string; label: string; icon: string; badge?: ReactNode };
 
@@ -23,16 +25,18 @@ export function GameHud() {
   const pathname = usePathname();
   const unread = useUnreadCount().data ?? 0;
   const claimable = claimableCount(useStudentQuests().data);
+  const { hidden } = useStudentBrand().layout.menu;
+  const has = (code: MenuItem) => !hidden.includes(code);
   const left: Tile[] = [
-    { href: '/arena', label: t('arena'), icon: 'icon-challenge' },
+    ...(has('arena') ? [{ href: '/arena', label: t('arena'), icon: 'icon-challenge' }] : []),
     { href: '/practice/speaking', label: t('speaking'), icon: 'icon-speaking' },
     { href: '/practice/writing', label: t('writing'), icon: 'icon-writing' },
-    { href: '/vocab?filter=WRONG', label: t('vocab'), icon: 'icon-vocab' },
+    ...(has('vocab') ? [{ href: '/vocab?filter=WRONG', label: t('vocab'), icon: 'icon-vocab' }] : []),
   ];
   const right: Tile[] = [
     { href: '/leaderboard', label: t('leaderboard'), icon: 'badge-trophy' },
     { href: '/quests', label: t('quests'), icon: 'icon-quests', badge: claimable > 0 ? <Count value={claimable} /> : null },
-    { href: '/vocab', label: t('notebook'), icon: 'icon-notebook' },
+    ...(has('vocab') ? [{ href: '/vocab', label: t('notebook'), icon: 'icon-notebook' }] : []),
     { href: '/notifications', label: t('notifications'), icon: 'icon-bell', badge: unread > 0 ? <Count value={unread} /> : null },
   ];
 

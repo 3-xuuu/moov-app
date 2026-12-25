@@ -7,6 +7,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { useAiStatus } from '../ai/ai';
+import { shown, type AppLayout } from '@/shared/appLayout';
+import { useStudentBrand } from '../brandContext';
 import { useStudentMe } from '../useStudentMe';
 import { CenterBrand } from './CenterBrand';
 import { BellIcon, ClipboardIcon, HomeIcon, MapIcon, QuestIcon, SwordsIcon, TrophyIcon } from './icons';
@@ -51,9 +53,15 @@ export function HubTopBar({ name, logoUrl }: { slug?: string; name: string; logo
   );
 }
 
+/** Mục trung tâm ẩn hay xếp lại được ở thanh trên (U6). Thanh này chật nên chỉ có hai; các mục khác của menu nằm ở màn Em. */
+export function topItems(layout: AppLayout): ('exams' | 'arena')[] {
+  return shown(layout.menu).filter((code) => code === 'exams' || code === 'arena');
+}
+
 function HubNavLinks() {
   const t = useTranslations('student.hub');
   const pathname = usePathname();
+  const { layout } = useStudentBrand();
   // Chỉ hiện khi đã biết trung tâm bật bảng xếp hạng (đang tải hay lỗi thì chưa): không hiện rồi rút đi ở trung tâm tắt.
   // Mở thẳng đường dẫn ở trung tâm tắt thì api trả `enabled: false` và màn báo đã tắt.
   const showLeaderboard = useStudentProgress().data?.leaderboardEnabled === true;
@@ -93,18 +101,17 @@ function HubNavLinks() {
           {t('leaderboard')}
         </Link>
       ) : null}
-      <Link href="/exams" aria-current={pathname === '/exams' ? 'page' : undefined} className={item(pathname === '/exams')}>
-        <NavIcon>
-          <ClipboardIcon size={18} />
-        </NavIcon>
-        {t('exams')}
-      </Link>
-      <Link href="/arena" className={item(pathname === '/arena')}>
-        <NavIcon>
-          <SwordsIcon size={18} />
-        </NavIcon>
-        {t('arena')}
-      </Link>
+      {topItems(layout).map((code) => {
+        const Icon = code === 'exams' ? ClipboardIcon : SwordsIcon;
+        return (
+          <Link key={code} href={`/${code}`} aria-current={pathname === `/${code}` ? 'page' : undefined} className={item(pathname === `/${code}`)}>
+            <NavIcon>
+              <Icon size={18} />
+            </NavIcon>
+            {t(code)}
+          </Link>
+        );
+      })}
     </>
   );
 }

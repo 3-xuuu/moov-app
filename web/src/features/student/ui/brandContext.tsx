@@ -1,9 +1,10 @@
 'use client';
 
 import { createContext, use, type ReactNode } from 'react';
+import { DEFAULT_LAYOUT, type AppLayout } from '@/shared/appLayout';
 import type { NodeShape } from '@/shared/brand';
 
-/** Phần thương hiệu của trung tâm mà giao diện học sinh cần ngoài màu và font (đã đi qua CSS variable): ảnh bìa, lời chào, linh vật, công tắc ẩn Moov (C4), hình và màu nút bản đồ (Nhóm 14). */
+/** Phần thương hiệu của trung tâm mà giao diện học sinh cần ngoài màu và font (đã đi qua CSS variable): ảnh bìa, lời chào, linh vật, công tắc ẩn Moov (C4), hình và màu nút bản đồ, bố cục app (Nhóm 14). */
 export type StudentBrand = {
   coverUrl: string | null;
   greeting: string | null;
@@ -13,9 +14,10 @@ export type StudentBrand = {
   nodeShape: NodeShape | null;
   /** null: xanh Moov. */
   nodeColor: string | null;
+  layout: AppLayout;
 };
 
-const DEFAULT: StudentBrand = { coverUrl: null, greeting: null, mascot: null, hideMoovBadge: false, nodeShape: null, nodeColor: null };
+const DEFAULT: StudentBrand = { coverUrl: null, greeting: null, mascot: null, hideMoovBadge: false, nodeShape: null, nodeColor: null, layout: DEFAULT_LAYOUT };
 
 const BrandContext = createContext<StudentBrand>(DEFAULT);
 

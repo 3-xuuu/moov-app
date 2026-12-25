@@ -20,7 +20,7 @@
 | U3 | Map: nút, bố cục, ảnh mới Robot và Bầu Trời | Xong 25/12, đã review và sửa |
 | U4 | Nền cảnh khi làm bài và thi, học sinh chọn nền | Xong 25/12, đã review và sửa |
 | U5 | Bộ giao diện sẵn, kiểu nút map (migration, từ V169: V168 đã dùng trên main) | Xong 25/12, đã review và sửa |
-| U6 | Tab "Bố cục app" | Chưa làm |
+| U6 | Tab "Bố cục app": trang chủ, thanh dưới, menu, kiểu map, thẻ làm bài (`centers.app_layout`, luật chung ở `AppLayouts` và `shared/appLayout.ts`) | Xong 25/12, đã review |
 | U7 | AGENTS.md, gen:api, kiểm lần cuối | Chưa làm |
 
 ## Điều phải giữ khi làm tiếp

@@ -18,7 +18,7 @@ import { TrailTopBar } from './TrailTopBar';
 
 /**
  * Bản đồ đường mòn (Nhóm 13, làm lại ở Nhóm 14): MỘT ảnh tile nhìn từ trên xuống, con đường vẽ sẵn, mép trên khớp mép dưới, lặp theo chiều dọc; nút bài đặt theo chấm (THEO THỨ TỰ, hết chấm thì ảnh lặp
- * lại). Nút là nhân vật mang số ôm bảng TÊN BÀI (`SignNode`); chấm sát nhau quá thì cả bản đồ dùng nút tròn (`crowded`). Khoá mềm: bài sau bài đang học chưa làm thì khoá, bấm chỉ báo "xong bài X là mở".
+ * lại). Nút là nhân vật mang số ôm bảng TÊN BÀI (`SignNode`); chấm sát nhau quá (`crowded`) hoặc trung tâm chọn "chỉ có số" (U6) thì cả bản đồ dùng nút tròn. Khoá mềm: bài sau bài đang học chưa làm thì khoá, bấm chỉ báo "xong bài X là mở".
  * Bản đồ trải hết màn hình, chỉ còn một thanh trên (`TrailTopBar`) và một cụm dưới (`bar`: nút "Học tiếp" hay thẻ của bài em vừa bấm). Nút cỡ theo bề rộng bản đồ (container query). Ảnh chỉ tải khi gần màn
  * hình (trừ ảnh có bài đang học). Giảm chuyển động tắt nhịp và cuộn mượt.
  */
@@ -64,7 +64,8 @@ export function TrailMap({
     observer.observe(el);
     return () => observer.disconnect();
   }, [horizontal]);
-  const compact = across > 0 && crowded(trail.pins, trail.ratio, horizontal, across);
+  const numbers = useStudentBrand().layout.map === 'NUMBERS';
+  const compact = numbers || (across > 0 && crowded(trail.pins, trail.ratio, horizontal, across));
   const current = lessons.find((item) => item.lesson.id === currentId) ?? null;
   const currentIndex = current ? lessons.indexOf(current) : -1;
   const currentNode = currentIndex >= 0 ? nodes[currentIndex] : undefined;

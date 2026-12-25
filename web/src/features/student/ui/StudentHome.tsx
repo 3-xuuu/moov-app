@@ -2,8 +2,11 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import type { ComponentType } from 'react';
+import { shown, type HomeBlock } from '@/shared/appLayout';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useStudentBrand } from './brandContext';
 import { CodeCard } from './hub/CodeCard';
 import { QuestCard } from './hub/QuestCard';
 import { useStudentEnrollments, useStudentHome } from './hub/queries';
@@ -39,9 +42,12 @@ export function StudentHome({ slug, centerName, logoUrl }: { slug: string; cente
   return <SignedInHome slug={slug} centerName={centerName} logoUrl={logoUrl} />;
 }
 
+const SIDE_BLOCKS: Record<HomeBlock, ComponentType> = { streak: StreakCard, quests: QuestCard, code: CodeCard };
+
 function SignedInHome({ slug, centerName, logoUrl }: { slug: string; centerName: string; logoUrl: string | null }) {
   const t = useTranslations('student.hub');
   const errorText = useErrorMessage();
+  const { layout } = useStudentBrand();
   const home = useStudentHome();
   const enrollments = useStudentEnrollments();
   // Không gọi /api/student/courses ở đây: mọi API học bài đi qua StudentDevices.requireActive, hàm đó giành chỗ "máy đang
@@ -60,21 +66,17 @@ function SignedInHome({ slug, centerName, logoUrl }: { slug: string; centerName:
       <div className="mb-6 empty:hidden lg:hidden">
         <InstallGuide center={{ name: centerName, logoUrl }} dismissSlug={slug} />
       </div>
-      {/* Một bản mỗi khối (ô nhập mã không bị lặp): điện thoại xếp theo thứ tự, máy tính đưa chuỗi ngày và ô nhập mã sang
-          cột phải bằng vị trí lưới. */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:items-start lg:gap-x-6 lg:gap-y-5">
-        <div className="min-w-0 lg:row-span-4">
+      {/* Điện thoại xếp từ trên xuống; máy tính đưa các khối phụ sang cột phải. Khối nào hiện, thứ tự nào do trung tâm chọn (U6); ô nhập mã luôn có. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,460px)] lg:items-start">
+        <div className="min-w-0">
           <ResumeHero home={home.data} enrollments={enrollments.data} />
           <WorldCards home={home.data} enrollments={enrollments.data} centerName={centerName} />
         </div>
-        <div className="lg:col-start-2 lg:row-start-1">
-          <StreakCard />
-        </div>
-        <div className="lg:col-start-2 lg:row-start-2">
-          <QuestCard />
-        </div>
-        <div className="lg:col-start-2 lg:row-start-3">
-          <CodeCard />
+        <div className="flex min-w-0 flex-col gap-6 lg:gap-5">
+          {shown(layout.home).map((block) => {
+            const Block = SIDE_BLOCKS[block];
+            return <Block key={block} />;
+          })}
         </div>
       </div>
     </>

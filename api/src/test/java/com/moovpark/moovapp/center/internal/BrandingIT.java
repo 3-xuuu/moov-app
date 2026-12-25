@@ -106,7 +106,7 @@ class BrandingIT {
 
         assertThat(json.readTree(body).fieldNames()).toIterable()
                 .containsExactlyInAnyOrder("slug", "name", "appName", "primaryColor", "locale", "logoUrl", "icons", "accentColor", "backgroundColor", "cornerStyle", "font", "coverUrl",
-                        "greeting", "mascot", "hideMoovBadge", "timezone", "mapNodeShape", "mapNodeColor");
+                        "greeting", "mascot", "hideMoovBadge", "timezone", "mapNodeShape", "mapNodeColor", "appLayout");
         assertThat(body).doesNotContain("77");
     }
 
@@ -414,6 +414,38 @@ class BrandingIT {
         update(ownerA, HOST_A, full(",\"mapNodeColor\":\"red;}\"")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         update(ownerA, HOST_B, full(",\"mapNodeShape\":\"KEY\"")).andExpect(status().isForbidden());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM centers WHERE map_node_shape IS NOT NULL OR map_node_color IS NOT NULL", Integer.class)).isZero();
+    }
+
+    /** Bố cục app (U6): chỉ chủ trung tâm, chỉ trung tâm của mình; sai thì 400 và giữ nguyên; trùng mặc định thì lưu NULL; đổi thương hiệu không đụng tới bố cục. */
+    @Test
+    void theOwnerArrangesTheAppLayoutOfTheirOwnCenterOnly() throws Exception {
+        layout(ownerA, HOST_A, "{\"menu\":{\"hidden\":[\"arena\"]},\"lesson\":\"WIDE\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.tabs", org.hamcrest.Matchers.contains("quests", "shop"))).andExpect(jsonPath("$.lesson").value("WIDE")).andExpect(jsonPath("$.map").value("NAMED"));
+        update(ownerA, HOST_A, full("")).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/branding/layout").header("X-Forwarded-Host", HOST_A).cookie(ownerA)).andExpect(jsonPath("$.menu.hidden[0]").value("arena"));
+        mvc.perform(get("/api/public/centers/current").header("X-Forwarded-Host", HOST_A)).andExpect(jsonPath("$.appLayout.menu.hidden[0]").value("arena"));
+        mvc.perform(get("/api/public/centers/current").header("X-Forwarded-Host", HOST_B)).andExpect(jsonPath("$.appLayout.menu.hidden").isEmpty());
+        assertThat(jdbc.queryForObject("SELECT payload->'to'->>'lesson' FROM audit_log WHERE action = 'center.app_layout_update' AND center_id = ?", String.class, centerA)).isEqualTo("WIDE");
+
+        layout(ownerA, HOST_A, "{\"tabs\":[\"parent\"]}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_APP_LAYOUT"));
+        layout(ownerA, HOST_A, "null").andExpect(status().isBadRequest());
+        layout(ownerA, HOST_B, "{}").andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("NOT_A_MEMBER"));
+        mvc.perform(get("/api/admin/branding/layout").header("X-Forwarded-Host", HOST_B).cookie(ownerA)).andExpect(status().isForbidden());
+        layout(teacherA, HOST_A, "{}").andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/branding/layout").header("X-Forwarded-Host", HOST_A).cookie(teacherA)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/branding/layout").header("X-Forwarded-Host", HOST_A)).andExpect(status().isUnauthorized());
+        assertThat(jdbc.queryForObject("SELECT app_layout->>'lesson' FROM centers WHERE id = ?", String.class, centerA)).isEqualTo("WIDE");
+        assertThat(jdbc.queryForObject("SELECT app_layout IS NULL FROM centers WHERE id = ?", Boolean.class, centerB)).isTrue();
+
+        layout(ownerA, HOST_A, "{}").andExpect(status().isOk()).andExpect(jsonPath("$.lesson").value("NARROW"));
+        assertThat(jdbc.queryForObject("SELECT app_layout IS NULL FROM centers WHERE id = ?", Boolean.class, centerA)).isTrue();
+        // Dữ liệu cũ không còn hợp lệ (mã đã bỏ khỏi app) thì app học sinh dùng mặc định, không lỗi.
+        jdbc.update("UPDATE centers SET app_layout = '{\"tabs\":[\"gone\"]}'::jsonb WHERE id = ?", centerA);
+        mvc.perform(get("/api/public/centers/current").header("X-Forwarded-Host", HOST_A)).andExpect(status().isOk()).andExpect(jsonPath("$.appLayout.tabs[1]").value("arena"));
+    }
+
+    private ResultActions layout(Cookie cookie, String host, String body) throws Exception {
+        return mvc.perform(put("/api/admin/branding/layout").header("X-Forwarded-Host", host).header("Origin", ORIGIN).cookie(cookie).contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     /** Hạn mức tải logo và ảnh bìa là setting của Moov admin (không hằng số trong code). */

@@ -5,18 +5,23 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import type { TabItem } from '@/shared/appLayout';
+import { useStudentBrand } from '../brandContext';
 import { useStudentMe } from '../useStudentMe';
 import { QuestBadge } from './HubTopBar';
 import { StudentAvatar } from './StudentAvatar';
 
+const TAB_ICON: Record<TabItem, string> = { quests: 'icon-quests', arena: 'badge-trophy', shop: 'icon-gift', exams: 'icon-writing', map: 'planet-jungle' };
+
 /**
- * Thanh dưới trên điện thoại và tablet (Figma V3-17): Thế giới (trang chủ), Nhiệm vụ, Đấu trường, Cửa hàng, Em, icon màu. Tối đa 5 mục: Xếp hạng
- * (chỉ khi trung tâm bật) nhường chỗ cho Đấu trường và nằm ở menu "Em" trên điện thoại. Bản đồ khoá không có ở đây: vào từ nút "Xem bản đồ" của thẻ
+ * Thanh dưới trên điện thoại và tablet (Figma V3-17): Thế giới (trang chủ), ba ô giữa do trung tâm chọn (U6; mặc định Nhiệm vụ, Đấu trường, Cửa hàng), Em, icon màu. Tối đa 5 mục: Xếp hạng
+ * (chỉ khi trung tâm bật) nhường chỗ cho Đấu trường và nằm ở menu "Em" trên điện thoại. Bản đồ khoá mặc định không có ở đây: vào từ nút "Xem bản đồ" của thẻ
  * Học tiếp. Máy tính dùng thanh trên. Chỉ hiện khi đã đăng nhập.
  */
 export function HubTabBar() {
   const t = useTranslations('student.hub');
   const me = useStudentMe();
+  const { layout } = useStudentBrand();
   const pathname = usePathname();
   // Chế độ phụ huynh không có thanh tab của em (C6).
   if (!me.data || pathname === '/parent' || pathname.startsWith('/parent/')) return null;
@@ -25,9 +30,9 @@ export function HubTabBar() {
     <nav aria-label={t('nav')} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-site-lift bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto flex h-[72px] max-w-xl items-stretch justify-around px-2">
         <Tab href="/" active={pathname === '/'} label={t('worlds')} icon={<TabImage name="icon-leveltest" />} />
-        <Tab href="/quests" active={pathname === '/quests'} label={t('quests')} icon={<TabImage name="icon-quests" />} badge={<QuestBadge />} />
-        <Tab href="/arena" active={pathname === '/arena'} label={t('arena')} icon={<TabImage name="badge-trophy" />} />
-        <Tab href="/shop" active={pathname === '/shop'} label={t('shop')} icon={<TabImage name="icon-gift" />} />
+        {layout.tabs.map((tab) => (
+          <Tab key={tab} href={`/${tab}`} active={pathname === `/${tab}`} label={t(tab)} icon={<TabImage name={TAB_ICON[tab]} />} badge={tab === 'quests' ? <QuestBadge /> : undefined} />
+        ))}
         <Tab href="/me" active={pathname === '/me' || pathname === '/profile'} label={t('me')} icon={<StudentAvatar size={28} />} />
       </ul>
     </nav>

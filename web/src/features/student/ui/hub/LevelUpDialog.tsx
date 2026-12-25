@@ -7,6 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Confetti } from '../fx/Confetti';
 import { sfx } from '../fx/sfx';
+import { useStudentBrand } from '../brandContext';
 import { useStudentMe } from '../useStudentMe';
 import { levelBand, levelSeenKey, newlyUnlocked } from './level';
 import { itemImage, SHOP_KEY, useShop, type ShopEntry } from './shop';
@@ -36,6 +37,7 @@ function writeSeen(key: string, level: number) {
  * (chưa nhớ cấp nào) chỉ ghi nhận, không chúc mừng: em đang ở cấp hiện tại chứ chưa "vừa lên". Nằm ở khung các màn chính nên hiện ở bất kỳ màn nào em vừa xong bài.
  */
 export function LevelUpDialog({ slug }: { slug: string }) {
+  const shopHidden = useStudentBrand().layout.menu.hidden.includes('shop');
   const t = useTranslations('student.levelUp');
   const tTitle = useTranslations('student.levelTitle');
   const tItems = useTranslations('student.shop');
@@ -109,7 +111,7 @@ export function LevelUpDialog({ slug }: { slug: string }) {
         </section>
       ) : null}
       <div className="mt-6 flex flex-col gap-2">
-        {unlocked.length > 0 ? (
+        {unlocked.length > 0 && !shopHidden ? (
           <Link href="/shop" onClick={close} className={`${BTN_ORANGE} w-full`}>
             {t('toShop')}
           </Link>

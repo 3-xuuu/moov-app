@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useStudentBrand } from '@/features/student/ui/brandContext';
 import { BlockView } from '../BlockView';
 import { Choice, type Verdict } from '../Choice';
 import type { PlayerProps } from '../player';
@@ -11,6 +12,7 @@ import { stringList } from '../types';
 export function McqPlayer({ activity, feedback, onChange, initial }: PlayerProps<'MCQ'>) {
   const t = useTranslations('student.learn.mcq');
   const name = useId();
+  const wide = useStudentBrand().layout.lesson === 'WIDE';
   const [chosen, setChosen] = useState<string[]>(() => (initial && 'optionIds' in initial ? initial.optionIds : []));
   const correct = stringList(feedback?.correct?.optionIds);
 
@@ -31,8 +33,10 @@ export function McqPlayer({ activity, feedback, onChange, initial }: PlayerProps
   return (
     <div className="flex flex-col gap-4">
       <BlockView blocks={activity.prompt} />
-      <div role={activity.multiple ? 'group' : 'radiogroup'} aria-label={t('options')} className="flex flex-col gap-2">
-        {activity.multiple ? <p className="text-sm text-muted">{t('multipleHint')}</p> : null}
+      {/* Thẻ rộng (trung tâm chọn, U6): đáp án hai cột khi chính khung này đủ rộng, nên phòng thi hai cột hay lúc mở khung gợi ý vẫn một cột. */}
+      <div role={activity.multiple ? 'group' : 'radiogroup'} aria-label={t('options')} className={wide ? '@container' : undefined}>
+        <div className={`flex flex-col gap-2 ${wide ? '@2xl:grid @2xl:grid-cols-2 @2xl:gap-3' : ''}`}>
+        {activity.multiple ? <p className="col-span-full text-sm text-muted">{t('multipleHint')}</p> : null}
         {activity.options.map((option, index) => {
           const verdict = verdictOf(option.id);
           return (
@@ -51,6 +55,7 @@ export function McqPlayer({ activity, feedback, onChange, initial }: PlayerProps
             </Choice>
           );
         })}
+        </div>
       </div>
     </div>
   );

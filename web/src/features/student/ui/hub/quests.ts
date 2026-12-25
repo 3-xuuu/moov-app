@@ -68,8 +68,8 @@ export function useClaim() {
   });
 }
 
-/** Loại nhiệm vụ có chỗ để đi làm ngay. Luyện nói: bài Nói nằm trong các bài học trên bản đồ (chưa có danh sách riêng), nên cũng về bản đồ. */
-export function questHref(kind: string | undefined): string | null {
-  if (kind === 'REVIEW_WRONG_WORDS') return '/vocab?filter=WRONG';
+/** Loại nhiệm vụ có chỗ để đi làm ngay. Luyện nói: bài Nói nằm trong các bài học trên bản đồ (chưa có danh sách riêng), nên cũng về bản đồ. Trung tâm ẩn Sổ từ (U6) thì không dẫn vào đó. */
+export function questHref(kind: string | undefined, vocabHidden: boolean): string | null {
+  if (kind === 'REVIEW_WRONG_WORDS') return vocabHidden ? null : '/vocab?filter=WRONG';
   return kind === 'LESSONS_DONE' || kind === 'CORRECT_STREAK' || kind === 'SPEAKING' ? '/map' : null;
 }

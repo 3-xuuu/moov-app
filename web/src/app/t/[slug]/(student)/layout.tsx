@@ -7,6 +7,7 @@ import { PwaRuntime } from '@/features/student/ui/pwa/PwaRuntime';
 import { OfflineRuntime } from '@/features/student/offline/OfflineRuntime';
 import { ReferralClaimer } from '@/features/student/ui/ReferralClaimer';
 import { StudentBrandProvider } from '@/features/student/ui/brandContext';
+import { layoutOf } from '@/shared/appLayout';
 import { brandVars, parseNodeShape, usableBackground } from '@/shared/brand';
 import { BRAND_FONTS } from '@/shared/fonts';
 import { tenantFont } from '@/shared/tenantFonts';
@@ -75,7 +76,7 @@ export default async function StudentLayout({ children, params }: Props) {
       style={style}
       className={`${BRAND_FONTS} ${font?.className ?? ''} kid-scope min-h-dvh overscroll-y-contain bg-[var(--tenant-bg,var(--site-paper))] pb-[env(safe-area-inset-bottom)] font-body text-site-text`}
     >
-      <StudentBrandProvider value={{ coverUrl: center.coverUrl ?? null, greeting: center.greeting ?? null, mascot: center.mascot ?? null, hideMoovBadge: center.hideMoovBadge === true, nodeShape: parseNodeShape(center.mapNodeShape), nodeColor: safeColor(center.mapNodeColor) ?? null }}>
+      <StudentBrandProvider value={{ coverUrl: center.coverUrl ?? null, greeting: center.greeting ?? null, mascot: center.mascot ?? null, hideMoovBadge: center.hideMoovBadge === true, nodeShape: parseNodeShape(center.mapNodeShape), nodeColor: safeColor(center.mapNodeColor) ?? null, layout: layoutOf(center.appLayout) }}>
         <PwaRuntime />
         <SfxRuntime />
         <ReferralClaimer />

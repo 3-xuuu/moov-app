@@ -400,7 +400,8 @@
     "WRITING_DRAFT_FAILED": "AI chưa chấm được. Thầy cô thử lại sau.",
     "WRITING_DRAFT_INVALID": "AI không chấm được bài này. Kiểm tra dạng đề, ý bắt buộc (tối đa 6 ý, mỗi ý 300 ký tự), đề phải có chữ (trừ đề có hình) và không quá 4000 ký tự, bài không quá 6000 ký tự.",
     "SPEECH_RECORD_AGAIN": "Bản ghi chưa dùng được, có thể dài quá. Em ghi lại ngắn hơn nhé. Kim cương đã được hoàn.",
-    "WRITING_TEXT_INVALID": "Bài viết đang trống hoặc quá dài."
+    "WRITING_TEXT_INVALID": "Bài viết đang trống hoặc quá dài.",
+    "INVALID_APP_LAYOUT": "Bố cục app không hợp lệ."
   },
   "platform": {
     "title": "Moov App",
@@ -1705,7 +1706,11 @@
       "practice_writing": "Luyện viết",
       "practice_writingHint": "Các bài viết trong khoá",
       "showcase": "Phòng trưng bày",
-      "showcaseHint": "Xem và chia sẻ tác phẩm của các bạn"
+      "showcaseHint": "Xem và chia sẻ tác phẩm của các bạn",
+      "arena": "Đấu trường",
+      "arenaHint": "Thi đấu và luyện tập cùng các bạn.",
+      "quests": "Nhiệm vụ",
+      "questsHint": "Việc hôm nay và phần thưởng đang chờ em."
     },
     "map": {
       "path": "Đường học",
@@ -4730,6 +4735,60 @@
         "color": "Màu nút",
         "code": "Mã màu nút",
         "hint": "Màu của bài đã xong và bài chưa học. Để trống thì dùng xanh Moov. Bài đang học (cam) và bài khoá (xám) giữ nguyên ở mọi trung tâm."
+      },
+      "layout": {
+        "tabs": "Phần cài đặt thương hiệu",
+        "look": "Giao diện",
+        "layout": "Bố cục app",
+        "subtitle": "Chọn khu nào hiện và nằm ở đâu trong app học sinh. Ẩn một mục chỉ ẩn lối vào: ai có đường dẫn vẫn mở được.",
+        "save": "Lưu bố cục",
+        "saved": "Đã lưu bố cục.",
+        "reset": "Về mặc định",
+        "up": "Đưa {name} lên",
+        "down": "Đưa {name} xuống",
+        "always": "Luôn có",
+        "home": {
+          "title": "Trang chủ",
+          "hint": "Thẻ Học tiếp và danh sách khoá luôn ở đầu trang.",
+          "streak": "Chuỗi ngày học",
+          "quests": "Nhiệm vụ hôm nay",
+          "code": "Ô nhập mã"
+        },
+        "bar": {
+          "title": "Thanh dưới trên điện thoại",
+          "hint": "Chọn từ 1 đến {max} mục. Trang chủ và Em luôn ở hai đầu.",
+          "hidden": "Đang ẩn ở phần Menu",
+          "full": "Đã đủ {max} mục"
+        },
+        "menu": {
+          "title": "Menu",
+          "hint": "Áp dụng cho thanh trên ở máy tính, mục Em và thanh dưới. Trang chủ, Bản đồ, Nhiệm vụ, Phụ huynh luôn có."
+        },
+        "item": {
+          "quests": "Nhiệm vụ",
+          "arena": "Đấu trường",
+          "shop": "Cửa hàng",
+          "exams": "Phòng thi",
+          "map": "Bản đồ",
+          "refer": "Mời bạn",
+          "vocab": "Sổ từ",
+          "showcase": "Phòng trưng bày"
+        },
+        "showcaseHint": "Chỉ hiện khi phòng trưng bày đang bật.",
+        "map": {
+          "title": "Bản đồ",
+          "NAMED": "Nút có tên bài",
+          "NUMBERS": "Nút chỉ có số"
+        },
+        "lesson": {
+          "title": "Màn làm bài",
+          "NARROW": "Thẻ gọn giữa màn",
+          "WIDE": "Thẻ rộng, đáp án hai cột",
+          "hint": "Thẻ rộng chỉ khác trên máy tính; điện thoại luôn một cột."
+        },
+        "preview": "Xem trước",
+        "previewHome": "Trang chủ",
+        "previewMe": "Em"
       }
     },
     "metaTitle": "{name} · Quản trị",

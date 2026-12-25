@@ -10,6 +10,7 @@ import { useStudentMe } from '../useStudentMe';
 import { useStudentQuests } from './quests';
 import { QuestRow } from './QuestRow';
 import { BTN_ORANGE, CARD, FOCUS } from './styles';
+import { useStudentBrand } from '../brandContext';
 
 /**
  * Nhiệm vụ hằng ngày và rương (Figma V2-01). Figma vẽ một hộp thoại phủ bản đồ; app làm thành trang riêng có đường dẫn
@@ -22,6 +23,7 @@ export function QuestsScreen() {
   const errorText = useErrorMessage();
   const me = useStudentMe();
   const board = useStudentQuests();
+  const shopHidden = useStudentBrand().layout.menu.hidden.includes('shop');
 
   // Chưa đăng nhập thì truy vấn nhiệm vụ không chạy (`enabled: false`) và mãi ở trạng thái `isPending`: phải xét đăng nhập TRƯỚC,
   // nếu không em mở link `/quests` đã lưu lúc hết phiên sẽ thấy khung xám nhấp nháy mãi.
@@ -68,9 +70,11 @@ export function QuestsScreen() {
             <img src="/site/icon-energy.webp" alt="" width={28} height={28} className="size-7" />
             {format.number(data.energyBalance ?? 0)}
             <span className="font-semibold text-site-text-2">{t('energy')}</span>
-            <Link href="/shop" className={`ml-2 inline-flex h-11 items-center rounded-lg border-2 border-site-lift px-3 text-sm font-bold text-site-navy hover:bg-site-paper ${FOCUS}`}>
-              {t('shop')}
-            </Link>
+            {shopHidden ? null : (
+              <Link href="/shop" className={`ml-2 inline-flex h-11 items-center rounded-lg border-2 border-site-lift px-3 text-sm font-bold text-site-navy hover:bg-site-paper ${FOCUS}`}>
+                {t('shop')}
+              </Link>
+            )}
           </p>
         </div>
         <p className="mt-1 text-[15px] text-site-text-2">

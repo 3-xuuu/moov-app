@@ -21,6 +21,7 @@ import { findWorld, planetImage, WORLDS } from '@/shared/worlds';
 import { SaveIcon, UploadIcon } from '@/shared/ui/icons';
 import { useOrigin } from '@/shared/useOrigin';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
+import { AppLayoutEditor } from './AppLayoutEditor';
 import { CustomDomainCard } from './CustomDomainCard';
 import { DIRECTORY_KEY } from './directoryKey';
 import { LeaderboardSetting } from './LeaderboardSetting';
@@ -46,7 +47,8 @@ export function BrandingScreen() {
   const branding = useQuery({ queryKey: BRANDING_KEY, queryFn: () => api.get<Branding>('/api/admin/branding') });
 
   // Đang tải hay lỗi vẫn có tiêu đề trang: người đọc màn hình và bố cục không thấy trang "mất" rồi "hiện".
-  if (branding.isPending || branding.isError) {
+  // Xét `data` chứ không xét `isError`: tải lại ngầm mà lỗi thì vẫn còn dữ liệu cũ, gỡ form ra là mất bản nháp.
+  if (!branding.data) {
     return (
       <>
         <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{t('title')}</h1>
@@ -64,7 +66,45 @@ export function BrandingScreen() {
       </>
     );
   }
-  return <BrandingEditor saved={branding.data} title={t('title')} subtitle={t('subtitle')} />;
+  return <BrandingTabs saved={branding.data} />;
+}
+
+/**
+ * Hai phần của màn: giao diện (màu, logo, nút) và bố cục app (U6). Phần không chọn chỉ bị ẩn: gỡ ra là mất bản nháp chưa lưu. Trung tâm MOOV không có app học sinh nên không có bố cục.
+ */
+function BrandingTabs({ saved }: { saved: Branding }) {
+  const t = useTranslations('centerAdmin.branding');
+  const session = useAdminSession();
+  const [part, setPart] = useState<'look' | 'layout'>('look');
+  const [opened, setOpened] = useState(false);
+  const look = <BrandingEditor saved={saved} title={t('title')} subtitle={t('subtitle')} />;
+  if (session.isMoov) return look;
+  return (
+    <>
+      <div role="group" aria-label={t('layout.tabs')} className="mb-6 inline-flex rounded-[var(--radius-control)] bg-raised p-1">
+        {(['look', 'layout'] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={part === value}
+            onClick={() => {
+              setPart(value);
+              if (value === 'layout') setOpened(true);
+            }}
+            className={`h-11 rounded-[6px] px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent ${part === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+          >
+            {t(`layout.${value}`)}
+          </button>
+        ))}
+      </div>
+      <div hidden={part !== 'look'}>{look}</div>
+      {opened ? (
+        <div hidden={part !== 'layout'}>
+          <AppLayoutEditor />
+        </div>
+      ) : null}
+    </>
+  );
 }
 
 /** Màu gợi ý của màu phụ và màu nền (nền chỉ gợi ý màu sáng: nền tối làm chữ app không đọc được). */

@@ -27,6 +27,7 @@ import { StudentError } from './StudentError';
 import { useAiStatus } from './ai/ai';
 import { SelectionLookup } from './lookup/SelectionLookup';
 import { PracticeRaceBar } from './arena/PracticeRaceBar';
+import { useStudentBrand } from './brandContext';
 import { SceneBackdrop, ScenePicker } from './scene/SceneBackdrop';
 import { useStudentMe } from './useStudentMe';
 
@@ -223,6 +224,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
   useEffect(() => {
     if (headerRef.current) setHeaderH(headerRef.current.getBoundingClientRect().height);
   }, [theoryOpen, project]);
+  const wide = useStudentBrand().layout.lesson === 'WIDE';
   const showTheory = project && theoryOpen && theory.length > 0;
   return (
     <div
@@ -320,7 +322,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
         className={
           project
             ? `mx-auto flex min-h-0 w-full flex-1 flex-col overflow-x-hidden overflow-y-auto px-3 pt-2 mb-[var(--action-bar,0px)] sm:px-4 ${showTheory ? 'xl:pr-[436px]' : ''}`
-            : `mx-auto w-full flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] lg:pt-8 ${hintColumn ? 'max-w-[920px] lg:max-w-[1180px]' : 'max-w-[920px]'}`
+            : `mx-auto w-full flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] lg:pt-8 ${hintColumn || wide ? 'max-w-[920px] lg:max-w-[1180px]' : 'max-w-[920px]'}`
         }
       >
         {total === 0 ? <p className={`p-5 ${CARD}`}>{t('emptyLesson')}</p> : null}
