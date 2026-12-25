@@ -168,7 +168,13 @@ class HttpAiGateway implements AiGateway {
         for (JsonNode tip : limited(response.path("tips"), MAX_TIPS)) {
             tips.add(new PronunciationTip(text(tip.path("word")), text(tip.path("ipa")), text(tip.path("text"))));
         }
-        return new PronunciationResult(clamp(score), words, tips);
+        return new PronunciationResult(clamp(score), partScore(response, "accuracy"), partScore(response, "fluency"), partScore(response, "completeness"), words, tips);
+    }
+
+    /** Điểm phụ: thiếu hay không phải số thì null (web ẩn đi), không phải 0. */
+    private static Integer partScore(JsonNode response, String field) {
+        JsonNode value = response.path(field);
+        return value.isNumber() ? clamp(value) : null;
     }
 
     @Override

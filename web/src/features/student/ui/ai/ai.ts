@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
-import { api } from '@/shared/api/http';
+import { api, apiRequest } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { AI_KEY } from '../hub/keys';
 import { useStudentMe } from '../useStudentMe';
@@ -139,6 +139,17 @@ export function useAiPronunciation(context: SpeakingContext) {
       void queryClient.invalidateQueries({ queryKey: AI_KEY });
     },
   });
+}
+
+/** Giọng mẫu Google của một câu (api dựng ở lần bấm đầu tiên rồi lưu lại). Quá giờ thì bỏ chờ và dùng giọng của máy: api vẫn dựng xong, lần bấm sau có ngay. */
+const SAMPLE_TIMEOUT_MS = 10_000;
+
+export async function loadSpeakingSample(context: SpeakingContext, itemId: string): Promise<Blob> {
+  const signal = AbortSignal.timeout(SAMPLE_TIMEOUT_MS);
+  const { audioUrl } = await apiRequest<components['schemas']['AiSpeakingSampleView']>('/api/student/ai/speaking/sample', { method: 'POST', json: { ...context, itemId }, signal });
+  const response = await fetch(audioUrl!, { credentials: 'same-origin', signal });
+  if (!response.ok) throw new Error(`audio ${response.status}`);
+  return response.blob();
 }
 
 /** Em nhờ bố mẹ nạp: api tạo link trả tiền công khai (và gửi email nếu phụ huynh có email); app cho em sao chép link gửi bố mẹ. */

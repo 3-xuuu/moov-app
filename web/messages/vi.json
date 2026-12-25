@@ -790,9 +790,13 @@
         "recording": "Đang thu âm",
         "denied": "Chưa dùng được micro. Em hãy cho phép micro trong trình duyệt rồi thử lại.",
         "unsupported": "Trình duyệt này chưa thu âm được. Em thử trình duyệt khác nhé.",
-        "score": "Điểm: {score}",
-        "best": "Cao nhất: {best}",
-        "weakWords": "Từ cần luyện thêm",
+        "noVoice": "Chưa nghe được câu mẫu. Em thử lại nhé.",
+        "score": "Điểm: {score}/100",
+        "best": "Cao nhất: {best}/100",
+        "parts": { "accuracy": "Đúng âm: {score}/100", "fluency": "Trôi chảy: {score}/100", "completeness": "Đủ từ: {score}/100" },
+        "allWords": "Điểm từng từ và từng âm",
+        "scale": "Điểm từng từ, từng âm cũng tính trên 100: từ 80 là tốt (xanh), 60–79 là tạm (cam), dưới 60 là chưa tốt (đỏ).",
+        "phone": { "fair": "tạm", "poor": "chưa tốt" },
         "allGood": "Em đọc rất rõ từng từ.",
         "missed": "đọc thiếu"
       },
@@ -3658,7 +3662,7 @@
         "lookupCap": "Tối đa lượt tra từ mỗi em mỗi ngày",
         "lookupCapHint": "Gồm cả lượt trả bằng Kim cương. Không tính vào trần lượt AI chung.",
         "lookupSpeechCap": "Tối đa lượt Nghe trong popup tra từ mỗi em mỗi ngày",
-        "lookupSpeechCapHint": "Miễn phí cho em. Quá trần thì đọc bằng giọng của máy.",
+        "lookupSpeechCapHint": "Miễn phí cho em. Quá trần thì đọc bằng giọng của máy. Trần này cũng áp cho câu mẫu luyện nói chưa có giọng (đếm riêng).",
         "costWriting": "Giá AI chấm bài viết (Kim cương)"
       },
       "aiRevenue": {

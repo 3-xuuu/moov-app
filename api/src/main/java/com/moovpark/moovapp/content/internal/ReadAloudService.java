@@ -202,6 +202,36 @@ public class ReadAloudService {
         return media.storeSpeech(centerId, staffId, language, hash, bytes, voice, renew).created();
     }
 
+    /**
+     * Câu mẫu của bài luyện nói (moov-ai-be#11): audio nằm ở trung tâm CHỦ khoá, cùng kho và cùng khoá tra với audio đọc to, nên cả trung tâm chỉ tốn một lượt TTS cho mỗi câu.
+     *
+     * @param staffId người xuất bản khoá, đứng tên dòng media; @param audioId audio đã có, null là chưa dựng
+     */
+    public record Sample(UUID centerId, UUID staffId, String language, String hash, String plain, UUID audioId) {
+    }
+
+    /** Rỗng nếu khoá chưa xuất bản hay câu không có chữ nào để đọc. */
+    public Optional<Sample> sample(UUID courseId, String language, String sentence) {
+        String plain = ReadAloudText.plain(sentence);
+        if (plain.isEmpty()) {
+            return Optional.empty();
+        }
+        String hash = ReadAloudText.hash(plain);
+        return jdbc.sql("SELECT center_id, published_by FROM course_versions WHERE course_id = :course ORDER BY version DESC LIMIT 1").param("course", courseId)
+                .query((rs, i) -> new Sample(rs.getObject("center_id", UUID.class), rs.getObject("published_by", UUID.class), language, hash, plain, null)).optional()
+                .map(s -> new Sample(s.centerId(), s.staffId(), language, hash, plain, audioIds(s.centerId(), language, List.of(hash)).get(hash)));
+    }
+
+    /** Trung tâm bị khoá thì không lưu được audio: hỏi TRƯỚC khi gọi TTS, để không trả tiền cho file sẽ bị bỏ. */
+    public void requireEditable(UUID centerId) {
+        centerStatus.checkEditable(centerId);
+    }
+
+    /** Lưu audio của câu mẫu; hai em bấm cùng lúc thì cả hai nhận cùng một file. */
+    public UUID saveSample(Sample sample, byte[] bytes, String voice) {
+        return media.storeSpeech(sample.centerId(), sample.staffId(), sample.language(), sample.hash(), bytes, voice, false).media().id();
+    }
+
     /** Id media audio theo hash chữ ở ngôn ngữ {@code language}, cho {@link ActivityDelivery}; chữ chưa có audio vắng. */
     Map<String, UUID> audioIds(UUID centerId, String language, Collection<String> hashes) {
         Map<String, String> byRef = new HashMap<>();

@@ -2,15 +2,16 @@
 
 import { GemCost } from '@/features/student/ui/ai/GemCost';
 import { useTranslations } from 'next-intl';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isApiError } from '@/shared/api/http';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { useAiPronunciation, useAiStatus, type AiPronunciation } from '@/features/student/ui/ai/ai';
+import { loadSpeakingSample, useAiPronunciation, useAiStatus, type AiPronunciation } from '@/features/student/ui/ai/ai';
 import { NoCredit } from '@/features/student/ui/ai/HintPanel';
 import { MicIcon, StopIcon, Volume2Icon } from '@/features/student/ui/hub/icons';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS } from '@/features/student/ui/hub/styles';
 import { BlockView } from '../BlockView';
 import type { PlayerProps } from '../player';
+import { speak, stop, stopIf, usePlayingId } from '../readAloud/readAloud';
 import { recordLimitMs, useRecorder } from './recorder';
 import { bandOf, isMissed, wordBand, type Band } from './score';
 
@@ -25,9 +26,10 @@ const BAND_CHIP: Record<Band, string> = { good: 'border-positive bg-pill-positiv
 
 /**
  * SPEAKING (V2-07, V1-16, V1-17): danh sách câu em đọc thành tiếng. Mỗi lần đọc là một lượt chấm của Moov AI (trừ AI Credit); api giữ điểm tốt
- * nhất của từng câu và nộp bài đọc điểm đã lưu (nộp `{}`), nên player không bao giờ gửi điểm. Hiện từng từ theo điểm (xanh, vàng, đỏ có gạch chân:
- * không chỉ màu) và mẹo đọc cho từ yếu. AI tắt, phụ huynh không cho dùng hay hết credit thì em vẫn nghe mẫu và đọc luyện, chỉ không có điểm.
- * Không có `speaking` (xem trước ở Studio) thì chỉ nghe mẫu.
+ * nhất của từng câu và nộp bài đọc điểm đã lưu (nộp `{}`), nên player không bao giờ gửi điểm. Hiện điểm MỌI từ và mọi âm, kể cả khi đọc tốt (xanh, cam,
+ * đỏ; âm chưa tốt có thêm chữ, không chỉ có màu) và mẹo đọc cho từ yếu. AI tắt, phụ huynh không cho dùng hay hết credit thì em vẫn nghe mẫu và đọc luyện,
+ * chỉ không có điểm. Giọng mẫu: file của giáo viên, không có thì giọng Google (moov-ai-be#11), lỗi thì giọng của máy. Không có `speaking` (xem trước ở
+ * Studio) thì chỉ nghe mẫu, bằng file giáo viên hoặc giọng của máy.
  */
 export function SpeakingPlayer({ activity, feedback, onChange, speaking }: PlayerProps<'SPEAKING'>) {
   const t = useTranslations('student.learn.speaking');
@@ -96,20 +98,28 @@ function SentenceCard({
   const recorder = useRecorder();
   const score = useAiPronunciation(speaking ?? { courseId: '', activityId: '' });
   const sample = useRef<HTMLAudioElement | null>(null);
+  const sampleId = `speaking:${speaking?.activityId ?? ''}:${sentence.id}`;
+  const samplePlaying = usePlayingId() === sampleId;
+  const [silent, setSilent] = useState(false);
+  // Rời bài thì câu mẫu đang đọc (hay đang tải) dừng theo.
+  useEffect(() => () => stopIf(sampleId), [sampleId]);
   const recording = recorder.status === 'recording';
   // Từ lúc bấm tới khi micro mở (có thể chờ người dùng cho phép): chặn bấm đúp mở hai lần thu và nhả khoá của câu khác.
   const [opening, setOpening] = useState(false);
 
   function listen() {
     if (sample.current) sample.current.pause();
-    if (sentence.audioUrl) {
+    setSilent(false);
+    if (samplePlaying) {
+      stop();
+    } else if (sentence.audioUrl) {
+      // File của giáo viên là URL ký ở kho file: phát thẳng, bộ phát chung tải bằng fetch nên bị CSP chặn.
+      stop();
       sample.current = new Audio(sentence.audioUrl);
       void sample.current.play().catch(() => undefined);
-    } else if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(sentence.text);
-      utterance.lang = 'en-US';
-      window.speechSynthesis.speak(utterance);
+    } else {
+      const audio = speaking ? { key: `speaking:${sentence.text}`, load: () => loadSpeakingSample(speaking, sentence.id) } : undefined;
+      void speak({ id: sampleId, markdown: sentence.text, lang: 'en', audio, onSilent: () => setSilent(true) });
     }
   }
 
@@ -117,7 +127,7 @@ function SentenceCard({
     if (opening) return;
     // Đang phát mẫu thì dừng trước khi thu: micro không được thu giọng mẫu rồi chấm như giọng của em.
     sample.current?.pause();
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    stop();
     setOpening(true);
     onActive(sentence.id);
     score.reset();
@@ -141,6 +151,8 @@ function SentenceCard({
 
   const words = result?.words ?? [];
   const weak = words.filter((word) => wordBand(word) !== 'good');
+  // Điểm phụ giúp em hiểu vì sao đọc đúng hết các âm mà tổng chưa cao (thường do đọc chưa trôi). Máy chấm không trả thì ẩn.
+  const parts = (['accuracy', 'fluency', 'completeness'] as const).flatMap((part) => (typeof result?.[part] === 'number' ? [[part, result[part]] as const] : []));
   const creditLow = score.isError && isApiError(score.error, 'AI_CREDIT_INSUFFICIENT');
   // Hết credit giữa chừng: `useAiPronunciation` làm mới số dư nên phần "hết AI Credit" ở đầu bài hiện (một bảng cho cả bài, không lặp ở từng câu).
   return (
@@ -157,10 +169,11 @@ function SentenceCard({
               ))
             : sentence.text}
         </p>
-        <button type="button" onClick={listen} aria-label={t('listen', { n: number })} className={`grid size-11 shrink-0 touch-manipulation place-items-center rounded-xl border-2 border-site-lift bg-white text-site-ink ${FOCUS}`}>
-          <Volume2Icon />
+        <button type="button" onClick={listen} aria-label={t('listen', { n: number })} aria-pressed={samplePlaying} className={`grid size-11 shrink-0 touch-manipulation place-items-center rounded-xl border-2 border-site-lift bg-white text-site-ink ${FOCUS}`}>
+          {samplePlaying ? <StopIcon /> : <Volume2Icon />}
         </button>
       </div>
+      {silent ? <p role="alert" className="text-sm text-site-red-ink">{t('noVoice')}</p> : null}
 
       {speaking && canRecord ? (
         <div className="flex flex-wrap items-center gap-3">
@@ -195,26 +208,41 @@ function SentenceCard({
             <span className={BAND_INK[bandOf(result.score ?? 0)]}>{t('score', { score: result.score ?? 0 })}</span>
             <span className="text-sm font-semibold text-site-text-2">{t('best', { best: result.best ?? 0 })}</span>
           </p>
-          {weak.length > 0 ? (
-            <ul className="flex flex-wrap gap-2" aria-label={t('weakWords')}>
-              {weak.map((word, index) => (
-                <li key={`${word.text}-${index}`} className={`rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${BAND_CHIP[wordBand(word)]}`}>
-                  <span lang="en">{word.text}</span> {isMissed(word) ? t('missed') : <span className="num">{word.score ?? 0}</span>}
-                  {(word.phonemes ?? []).length > 0 ? (
-                    <span className="ml-2 inline-flex gap-1.5 font-normal">
-                      {(word.phonemes ?? []).map((phoneme, i) => (
-                        <span key={`${phoneme.ipa}-${i}`} className={`num ${bandOf(phoneme.score ?? 0) === 'good' ? '' : 'font-bold'}`}>
-                          {slashed(phoneme.ipa)} {phoneme.score ?? 0}
-                        </span>
-                      ))}
-                    </span>
-                  ) : null}
-                </li>
+          {parts.length > 0 ? (
+            <ul className="num flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold">
+              {parts.map(([part, value]) => (
+                <li key={part} className={BAND_INK[bandOf(value)]}>{t(`parts.${part}`, { score: value })}</li>
               ))}
             </ul>
-          ) : (
-            <p className="text-[15px] text-pill-positive-ink">{t('allGood')}</p>
-          )}
+          ) : null}
+          {words.length > 0 && weak.length === 0 ? <p className="text-[15px] text-pill-positive-ink">{t('allGood')}</p> : null}
+          {words.length > 0 ? (
+            <>
+              <p className="text-sm text-site-text-2">{t('scale')}</p>
+              <ul className="flex flex-wrap gap-2" aria-label={t('allWords')}>
+                {words.map((word, index) => (
+                  <li key={`${word.text}-${index}`} className={`flex flex-wrap items-baseline gap-x-2 rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${BAND_CHIP[wordBand(word)]}`}>
+                    <span>
+                      <span lang="en">{word.text}</span> {isMissed(word) ? t('missed') : <span className="num">{word.score ?? 0}</span>}
+                    </span>
+                    {(word.phonemes ?? []).length > 0 ? (
+                      <span className="inline-flex flex-wrap gap-x-2 gap-y-0.5 font-normal">
+                        {(word.phonemes ?? []).map((phoneme, i) => {
+                          const band = bandOf(phoneme.score ?? 0);
+                          return (
+                            <span key={`${phoneme.ipa}-${i}`} className={`num ${BAND_INK[band]} ${band === 'good' ? '' : 'font-bold'}`}>
+                              {slashed(phoneme.ipa)} {phoneme.score ?? 0}
+                              {band === 'good' ? '' : ` ${t(`phone.${band}`)}`}
+                            </span>
+                          );
+                        })}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
           {(result.tips ?? []).length > 0 ? (
             <ul className="flex flex-col gap-1.5 text-[15px] text-site-text">
               {(result.tips ?? []).map((tip, index) => (
