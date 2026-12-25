@@ -28,6 +28,7 @@
 - U1 (`student/ui/ai/HintToggle.tsx`): `LessonScreen` giữ trạng thái mở vì cột phải chỉ có khi khung mở; sang câu khác thì đóng. Sau lần mở đầu, đóng chỉ là ẩn, không gỡ `HintPanel` (lượt đang xin và đồng hồ chờ nằm trong đó).
 - U3: không ghi đè ảnh map cũ. Trung tâm đã chép mẫu trỏ tới `<slug>/tile` với chấm cũ. Ảnh mới dùng khoá `<slug>/road`; khoá cũ giữ trong danh sách cho phép ở cả api và web.
 - U3: Bầu Trời chuyển sang đường mòn thì mất đồ sưu tầm ẩn trên map; đồ em đã nhặt vẫn còn.
+- U3: nút bát giác phẳng bị chủ dự án chê xấu (25/12). Vẽ lại bằng SVG có bề dày, viền trắng, vệt sáng (`node()` trong mockup v8), ba kiểu: tròn, lục giác, phím vuông. Chờ chọn kiểu mặc định; ba kiểu này cũng là danh sách cho trung tâm chọn ở U5.
 - U5: `PUT /api/admin/branding` ghi đè toàn bộ. Hai trường nút map vắng là GIỮ NGUYÊN, chuỗi rỗng là về mặc định.
 
 ## Ảnh AI

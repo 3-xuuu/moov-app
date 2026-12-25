@@ -19,13 +19,13 @@ body{padding:60px;display:flex;flex-wrap:wrap;gap:60px;align-items:flex-start}
 .plate{flex:1;min-width:0;height:52px;border-radius:18px;background:#0a4a9c;color:#fff;box-shadow:0 4px 0 #052c5f;padding:0 16px;display:flex;flex-direction:column;justify-content:center}
 .w .plate,.t .plate{flex:0 1 460px;margin:0 auto;text-align:center}
 .plate small{font:600 12px Lexend;opacity:.85}.plate b{font:700 16px/1.15 Lexend;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nd{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:max-content}
-.nd i{font-style:normal;width:var(--s);height:var(--s);clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);display:grid;place-items:center;font:800 calc(var(--s)*.4) Lexend;color:#fff;background:linear-gradient(#5db4f5,#1f7fd1)}
-.nd.cur i{background:linear-gradient(#ffb07a,#f0762e)}.nd.lock i{background:linear-gradient(#c5ced9,#94a1b1)}.nd.done i{background:linear-gradient(#4a9be8,#0d55ad)}
-.nd span{position:relative;z-index:1;margin-top:-8px;max-width:calc(var(--s)*1.75);min-width:92px;padding:5px 10px;border-radius:12px;background:#fff;box-shadow:0 3px 0 #b8cee3;font:700 13px/1.2 Lexend;text-align:center}
-.w .nd span,.t .nd span{font-size:16px;padding:7px 14px;border-radius:14px}
-.nd.cur span{background:#fff0e6;color:#8a3d0c;box-shadow:0 3px 0 #ff924e}.nd.lock span{color:#5a6b80}
-.nd em{position:absolute;top:-14px;font:700 15px Lexend;color:#ffb21c;letter-spacing:2px;-webkit-text-stroke:3px #fff;paint-order:stroke}
+.nd{position:absolute;z-index:2;transform:translate(-50%,-50%);width:var(--s);height:var(--s)}
+.nd.cur{z-index:4;--k:1.22}.nd svg{position:absolute;left:50%;top:50%;width:calc(var(--s)*1.5*var(--k,1));height:calc(var(--s)*1.5*var(--k,1));transform:translate(-50%,-50%);overflow:visible}
+.nd text{font:800 44px Lexend;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}
+.nd span{position:absolute;left:50%;top:calc(50% + var(--s)*.56*var(--k,1));transform:translateX(-50%);z-index:1;width:max-content;max-width:calc(var(--s)*1.9);padding:4px 11px;border-radius:99px;background:#0b2551e0;color:#fff;font:700 13px/1.2 Lexend;text-align:center;text-wrap:balance}
+.w .nd span,.t .nd span{font-size:16px;padding:6px 15px}
+.nd.cur span{background:#fff;color:#8a3d0c;box-shadow:0 0 0 3px #ff924e,0 5px 0 3px #d9601c}.nd.lock span{background:#4b5b70d9}
+.nd-pick svg{width:100%;height:100%}.nd-pick text{font:800 44px Lexend;text-anchor:middle;paint-order:stroke;stroke-linejoin:round}
 .bot{position:absolute;z-index:6;left:50%;bottom:22px;transform:translateX(-50%);height:60px;padding:0 28px;border-radius:22px;background:#ff924e;color:#3b1a05;box-shadow:0 5px 0 #d9601c;display:flex;align-items:center;gap:10px;font:800 18px Lexend;white-space:nowrap}
 .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .head{position:relative;z-index:2;display:flex;align-items:center;gap:12px;padding:12px 14px}.w .head,.t .head{padding:16px 28px}
@@ -53,11 +53,26 @@ h3{font:700 20px Lexend;margin:0 0 10px}h4{font:700 16px Lexend;margin:0 0 10px}
 const names=['Chào Robot','Bật đèn','Rẽ trái, rẽ phải','Nhặt linh kiện','Vòng lặp nhỏ','Đi theo vạch','Giao hàng nhanh','Thử thách chặng 1'];
 // Ảnh map mẫu MỚI của Robot (AI vẽ theo khuôn đường `web/scripts/trail-road-guide.mjs`), 6 bài mỗi ảnh.
 const PINS=[[725,111],[500,250],[275,389],[275,611],[500,750],[725,889]]; // in ra từ web/scripts/trail-road-guide.mjs
+// Nút map: đế có bề dày, viền trắng, mặt màu có vệt sáng. `kind`: round | hex | key. Màu [sáng, đậm, đế, nét chữ].
+const TONE={done:['#5cb8ff','#1668cf','#0a3f8a','#0a3f8a'],'':['#7fd6ff','#1f9be6','#0e62a3','#0e62a3'],cur:['#ffc26b','#f8761f','#b8460a','#a83c05'],lock:['#e3e9f0','#a9b5c4','#76849a','#6b7a90']};
+const SH={round:(y,r,f)=>`<circle cx="60" cy="${y}" r="${r}" fill="${f}"/>`,
+ key:(y,r,f)=>`<rect x="${60-r}" y="${y-r}" width="${2*r}" height="${2*r}" rx="${r*.52}" fill="${f}"/>`,
+ hex:(y,r,f)=>{const q=r-9;return `<polygon points="${[0,1,2,3,4,5].map(i=>[60+q*1.04*Math.cos(Math.PI/3*i),y+q*1.04*Math.sin(Math.PI/3*i)].map(v=>v.toFixed(1))).join(' ')}" fill="${f}" stroke="${f}" stroke-width="18" stroke-linejoin="round"/>`}};
+const star=(x,y,k,on)=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0-11 3.2-3.8 11-3 5.2 2.2 6.8 10 0 6-6.8 10-5.2 2.2-11-3-3.2-3.8Z" fill="${on?'#ffce2e':'#d5deea'}" stroke="${on?'#a85f00':'#8593a8'}" stroke-width="4.5" stroke-linejoin="round" paint-order="stroke"/>`;
+let gid=0;
+function node(st,n,kind){const [l,d,e,k]=TONE[st],f=SH[kind],id='g'+gid++;
+ return `<svg viewBox="-15 -15 150 150" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${l}"/><stop offset="1" stop-color="${d}"/></linearGradient><linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="${st=='lock'?'#d3dbe5':'#d9e8f7'}"/></linearGradient><clipPath id="${id}c">${f(56,35,'#000')}</clipPath></defs>`+
+ (st=='cur'?`<g opacity=".35">${f(60,64,'#fff')}</g><g opacity=".75">${f(60,56,'#ffe0a8')}</g>`:'')+
+ `<ellipse cx="60" cy="108" rx="46" ry="11" fill="#0b2551" opacity=".28"/>`+[14,10,6,2].map(o=>f(58+o,46,e)).join('')+f(58,46,`url(#${id}r)`)+f(59,37,e)+f(56,36,`url(#${id})`)+
+ `<g clip-path="url(#${id}c)"><ellipse cx="60" cy="26" rx="42" ry="22" fill="#fff" opacity=".3"/><ellipse cx="60" cy="98" rx="34" ry="14" fill="#fff" opacity=".16"/></g>`+
+ `<text x="60" y="72" fill="#fff" stroke="${k}" stroke-width="8">${n}</text>`+
+ (st=='done'?star(30,14,1.05,1)+star(90,14,1.05,1)+star(60,5,1.4,1):'')+
+ (st=='lock'?`<g transform="translate(92 88)"><circle r="17" fill="#fff" stroke="#76849a" stroke-width="3"/><path d="M-5-1v-4a5 5 0 0 1 10 0v4" fill="none" stroke="#5a6b80" stroke-width="3.4"/><rect x="-8" y="-2" width="16" height="11" rx="3" fill="#5a6b80"/></g>`:'')+`</svg>`}
 function map(n,w,h,o={}){const s=Math.max(64,Math.min(150,w*.15)),th=w*1440/1024,dy=o.dy||0;
  const P=names.map((_,i)=>[w*PINS[i%6][0]/1000,th*(Math.floor(i/6)+PINS[i%6][1]/1000)+dy]);const st=i=>i<2?'done':i==2?'cur':i==3?'':'lock';
  const art=[-1,0,1,2].map(k=>`<img src="{{img:trail-robot-road.jpg@1440}}" style="position:absolute;left:0;top:${k*th+dy}px;width:${w}px;height:${th+1}px">`).join('');
  return art+`<div class="top"><span class="ib">←</span><span class="plate"><small>Chặng 1 · 2/8 bài</small><b>Làm quen với Robot</b></span><span class="ib" aria-label="Khoá học">☰${w>700?' Khoá học':''}</span></div>`+
- P.map((p,i)=>`<div class="nd ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--s:${s}px">${i<2?'<em>★★★</em>':''}<i>${i+1}</i>${o.plain?'':`<span>${names[i]}</span>`}</div>`).join('')+`<div class="bot">▶ Học tiếp · Bài 3</div>`}
+ P.map((p,i)=>`<div class="nd ${st(i)}" style="left:${p[0]}px;top:${p[1]}px;--s:${s}px">${node(st(i),i+1,o.kind||'round')}${o.plain?'':`<span>${names[i]}</span>`}</div>`).join('')+`<div class="bot">▶ Học tiếp · Bài 3</div>`}
 const F=(c,n,h)=>document.write(`<div class="frame ${c}" data-name="${n}">${h}</div>`);
 const ops=(two)=>`<div class="${two?'two':''}">`+['Robot rẽ trái','Robot rẽ phải','Robot đứng yên','Robot quay đầu'].map((o,i)=>`<div class="op ${i==1?'on':''}"><s>${'ABCD'[i]}</s>${o}</div>`).join('')+'</div>';
 const bg='<img class="bg" src="{{img:scene-robot.jpg@1920}}">';
@@ -65,7 +80,8 @@ const lesson=(w,two,pick)=>`${bg}<div class="head"><span class="ib">✕</span><s
 <div class="qc"><div class="qh"><b>Rẽ hướng nào?</b><span class="bulb">✦ Gợi ý</span></div><p style="font:400 18px/1.5 Inter;margin:0 0 6px">Robot đang nhìn lên phía bắc. Em muốn Robot đi về phía đông thì dùng khối nào?</p>${ops(two)}</div><div class="act"><span class="go">Kiểm tra đáp án</span></div>`+(pick?`<div class="pick"><b>Chọn hình nền</b><div class="pg">${[['Theo khoá','',1],['Robot',''],['Rừng','#7cc46b'],['Đại dương','#3aa5d8'],['Vũ trụ','#3a3f86'],['Kim tự tháp','#f0c06a'],['Băng','#bfe6f7'],['Lâu đài','#c9a7e0'],['Bầu trời','#9fd8ff'],['Nền trơn','#f2f7fc']].map(a=>`<div class="${a[2]?'on':''}"><p class="${a[1]?'':'sc'}" style="background-color:${a[1]||'#9cc8f0'}"></p>${a[0]}</div>`).join('')}</div></div>`:'');
 F('m','map-390',map('',390,844,{dy:90}));
 F('t','map-820',map('',820,1100,{dy:60}));
-F('w','map-1440',map('',1440,900,{dy:-20}));
+F('w','map-1440',map('',1440,900,{dy:10}));
+F('t','nut-a-tron',map('',820,760,{dy:50}));F('t','nut-b-luc-giac',map('',820,760,{dy:50,kind:'hex'}));F('t','nut-c-phim-vuong',map('',820,760,{dy:50,kind:'key'}));
 F('m','map-390-chi-so',map('',390,844,{dy:90,plain:1}));
 F('m','lam-bai-390',lesson(390));
 F('t','lam-bai-820',lesson(820));
@@ -78,7 +94,7 @@ const tab=n=>`<div class="tabs"><a class="${n==0?'on':''}">Giao diện</a><a cla
 const cs=['Moov,#0a4a9c,#ff924e,#19b5d1','Rừng xanh,#1f7a4d,#f2b134,#a8d86e','Kẹo ngọt,#b0317a,#ff9fc2,#ffd45c','Biển sâu,#0b6b8f,#2ec4b6,#cbf3f0','Hoàng hôn,#8a3b12,#f0762e,#ffd9a0','Gọn gàng,#24324a,#5a6b80,#d8e5f2'];
 const clip=['circle(50%)','polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)','polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)','polygon(0 0,100% 0,100% 60%,50% 100%,0 60%)','inset(4% round 22%)'];
 const ph=`<div class="ph"><div style="position:absolute;width:390px;height:790px;transform:scale(.77);transform-origin:0 0">${map('',390,790,{dy:90})}</div></div>`;
-F('w','thuong-hieu-giao-dien',`<div class="adm">${side}<div class="main"><h3>Thương hiệu</h3>${tab(0)}<div class="box"><h4>Bộ giao diện sẵn</h4><div class="pre">${cs.map((c,i)=>{const[a,...k]=c.split(',');return`<div class="${i?'':'on'}"><p>${k.map(x=>`<k style="background:${x}"></k>`).join('')}</p>${a}</div>`}).join('')}</div><p class="lk">Bấm để điền vào form bên dưới. Bấm Lưu mới áp dụng cho học sinh.</p></div><div class="box"><h4>Nút trên map</h4><div class="shp"><span class="lk">Theo thế giới</span>${clip.map(c=>`<k style="clip-path:${c}"></k>`).join('')}<span class="ib" style="margin-left:auto">Màu nút ● #1F7FD1</span></div><p class="lk">Màu cam (đang học) và xám (khoá) giữ nguyên ở mọi trung tâm.</p></div><div class="box"><h4>Màu, chữ, bo góc</h4><span class="lk">Các ô đang có, không đổi.</span></div></div><div>${ph}</div></div>`);
+F('w','thuong-hieu-giao-dien',`<div class="adm">${side}<div class="main"><h3>Thương hiệu</h3>${tab(0)}<div class="box"><h4>Bộ giao diện sẵn</h4><div class="pre">${cs.map((c,i)=>{const[a,...k]=c.split(',');return`<div class="${i?'':'on'}"><p>${k.map(x=>`<k style="background:${x}"></k>`).join('')}</p>${a}</div>`}).join('')}</div><p class="lk">Bấm để điền vào form bên dưới. Bấm Lưu mới áp dụng cho học sinh.</p></div><div class="box"><h4>Nút trên map</h4><div class="shp"><span class="lk">Theo thế giới</span>${['round','hex','key'].map(k=>`<div style="position:relative;width:76px;height:76px" class="nd-pick">${node('',1,k)}</div>`).join('')}<span class="ib" style="margin-left:auto">Màu nút ● #1F7FD1</span></div><p class="lk">Màu cam (đang học) và xám (khoá) giữ nguyên ở mọi trung tâm.</p></div><div class="box"><h4>Màu, chữ, bo góc</h4><span class="lk">Các ô đang có, không đổi.</span></div></div><div>${ph}</div></div>`);
 const row=(n,on,l)=>`<div class="row"><span class="mv">↑↓</span><b>${n}</b>${l?`<span class="lk">${l}</span>`:`<span class="sw ${on?'':'off'}"></span>`}</div>`;
 F('w','thuong-hieu-bo-cuc',`<div class="adm">${side}<div class="main"><h3>Thương hiệu</h3>${tab(1)}<div class="cols"><div class="box"><h4>Trang chủ</h4>${row('Học tiếp',1,'Luôn có')}${row('Danh sách khoá',1,'Luôn có')}${row('Chuỗi ngày',1)}${row('Nhiệm vụ',1)}${row('Ô nhập mã',1,'Luôn có')}</div><div class="box"><h4>Thanh dưới trên điện thoại</h4>${row('Trang chủ',1,'Cố định')}${row('Nhiệm vụ',1)}${row('Phòng thi',1)}${row('Cửa hàng',1)}${row('Em',1,'Cố định')}</div><div class="box"><h4>Menu</h4>${row('Đấu trường',0)}${row('Phòng trưng bày',1)}${row('Sổ từ',1)}${row('Mời bạn',0)}<p class="lk">Ẩn mục chỉ ẩn lối vào. Link trực tiếp vẫn mở được.</p></div><div class="box"><h4>Map và màn làm bài</h4><div class="tabs"><a class="on">Có tên bài</a><a>Chỉ có số</a></div><br><div class="tabs"><a class="on">Thẻ gọn</a><a>Thẻ rộng, 2 cột</a></div></div></div></div><div>${ph}</div></div>`);
 document.querySelectorAll('.sc').forEach(e=>e.style.backgroundImage=`url(${document.querySelector('.bg').src})`);
