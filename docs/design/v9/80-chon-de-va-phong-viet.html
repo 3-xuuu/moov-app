@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>v9 · 80 Chọn đề và phòng viết</title>
+<!--FONTS:lexend,inter-->
+<!--CSS:v3/kit.css-->
+<!--CSS:v9/luyen.css-->
+<style>
+/* Riêng của file 80. Nền cảnh chỉ thấp thoáng: ảnh đã mờ sẵn, hạ thêm bằng opacity. */
+.frame p{margin:0}.frame h1,.frame h2,.frame h3{margin:0}
+.bg.faint{opacity:.34}
+.w .wrap{position:relative;z-index:2;width:1248px;margin:0 auto}
+.ib svg,.bt svg,.go svg,.tag svg{flex:none}
+
+/* Tab Nói | Viết: icon đặt trên ô trắng vì ảnh icon có lỗ trong suốt */
+.tile{width:36px;height:36px;border-radius:11px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.tile img{width:30px;height:30px;object-fit:contain}
+.big.seg a{height:52px;padding:0 34px 0 10px;font-size:19px}
+.chips{display:flex;gap:10px}
+
+/* Thẻ đề */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:18px}
+.de{height:232px;display:flex;flex-direction:column;padding:20px 22px}
+.de .top{display:flex;gap:14px;align-items:center}
+.no{width:56px;height:56px;border-radius:16px;background:#e3f0ff;color:#0b3d91;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none;font:700 12px/1.1 Lexend,sans-serif}
+.no b{font-size:22px;line-height:1.1}
+.de h3{font-size:18px}
+.meta{display:flex;align-items:center;gap:6px;color:#4a5d78;font-size:14px;margin-top:2px}
+.meta svg{flex:none}
+.kind{color:#4a5d78;font-size:14px;margin-top:14px}
+.state{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:#4a5d78}
+.de .act{margin-top:auto}
+.de .bt,.de .go{width:100%}
+.de .go{height:48px}
+.de.next{box-shadow:0 0 0 3px #e8772f,0 8px 0 3px #c9dbec}
+.pager{display:flex;justify-content:center;align-items:center;gap:16px;margin-top:30px;font:700 16px Lexend,sans-serif}
+
+.frame p.sum{margin-top:24px;font-size:17px}
+
+/* Điện thoại: thẻ đề một dòng */
+.mseg{display:flex;width:100%}.mseg a{flex:1;justify-content:center;padding:0}
+.hscroll{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.row{background:#fff;border-radius:18px;box-shadow:0 4px 0 #c9dbec;padding:8px 12px;display:grid;grid-template-columns:46px 1fr 20px;gap:12px;align-items:center;min-height:74px}
+.row .no{width:46px;height:52px;border-radius:14px}.row .no b{font-size:19px}
+.row h3{font-size:16px;line-height:1.3}
+.row .sub{display:flex;align-items:center;gap:8px;margin-top:3px;font-size:13px;color:#4a5d78;white-space:nowrap}
+.row .tag{height:26px}
+.row.next{box-shadow:0 0 0 3px #e8772f,0 6px 0 3px #c9dbec}
+.row.next .go{grid-column:1/-1;height:48px;margin-bottom:6px}
+
+/* Phòng viết */
+.left{display:flex;flex-direction:column;gap:16px}
+.left .en{font-size:18px;line-height:1.65}
+.left .topic{font-size:19px;line-height:1.65;background:#f2f7fc;border-radius:18px;padding:18px 20px}
+.right{display:flex;flex-direction:column;gap:14px}
+.write{flex:1;min-height:0;border:2px solid #0a4a9c;border-radius:18px;padding:20px 24px;font-size:17px;line-height:1.75;color:#0f172a;background:#fff;overflow:hidden}
+.write p+p{margin-top:14px}
+.caret{display:inline-block;width:2px;height:21px;background:#0a4a9c;vertical-align:-4px;margin-left:1px}
+.ph{color:#4a5d78}
+.foot{display:flex;align-items:center;gap:14px;min-height:30px;font-size:15px}
+.foot .bar{width:170px;height:10px;border-radius:6px;background:#e1ebf5;overflow:hidden}
+.foot .bar u{display:block;height:100%;background:#0a4a9c;border-radius:6px}
+.saved{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:#14532d;font-weight:600}
+.saved.idle{color:#4a5d78;font-weight:500}
+.timer{font-size:19px}
+.lbl{font:700 14px Lexend,sans-serif;color:#0b3d91}
+
+/* TOEIC */
+.pic{border-radius:20px;overflow:hidden;background:#cfe9fb;line-height:0}
+.words{display:flex;gap:12px;align-items:center}
+.word{height:52px;padding:0 24px;border-radius:14px;background:#e3f0ff;color:#0b3d91;display:inline-flex;align-items:center;font:700 22px Lexend,sans-serif}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.nums span{height:62px;border-radius:16px;border:2px solid #c5d6ea;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 19px/1.2 Lexend,sans-serif}
+.nums small{font:600 13px Inter,sans-serif;color:#4a5d78}
+.nums .on{background:#0a4a9c;border-color:#0a4a9c;color:#fff}.nums .on small{color:#fff}
+
+/* Điện thoại: phòng viết */
+.mbar{position:absolute;z-index:3;left:0;right:0;bottom:0;background:#fff;border-top:2px solid #d8e5f2;padding:12px 14px 18px}
+.mbar .go{width:100%}
+.mtabs{position:relative;z-index:2;margin:0 14px}
+.mcard{position:absolute;z-index:2;left:14px;right:14px;top:144px}
+.m .head .ib{padding:0 12px}
+.m .step{padding:0 12px;gap:6px}
+.m .left .en,.m .mcard .en{font-size:16px;line-height:1.6}
+
+/* Hỏi lại trước khi nộp: lớp phủ màu, không filter */
+.veil{position:absolute;z-index:5;inset:0;background:rgba(5,44,95,.62)}
+.ask{position:absolute;z-index:6;background:#fff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.ask .ico{width:60px;height:60px;border-radius:20px;background:#fff4d6;color:#7a4f00;display:flex;align-items:center;justify-content:center}
+.ask.wide{width:520px;left:460px;top:250px;border-radius:26px;padding:30px 36px 34px}
+.ask.sheet{left:0;right:0;bottom:0;border-radius:26px 26px 0 0;padding:24px 20px 26px}
+.ask .acts{display:flex;gap:12px;margin-top:12px}
+.ask.wide .bt{height:52px;padding:0 24px}
+.ask.sheet .acts{flex-direction:column;align-self:stretch}.ask.sheet .bt{height:52px}
+
+/* Kết quả */
+.res{position:relative;z-index:2;display:grid;grid-template-columns:600px 1fr;gap:22px;margin:8px 28px 0}
+.res .card{display:flex;flex-direction:column;gap:18px;padding:28px}
+.praise{display:flex;gap:16px;align-items:center;background:#dcfce7;color:#14532d;border-radius:18px;padding:22px 18px}
+.praise img{width:64px;height:92px;object-fit:contain;flex:none}
+.mail{font-size:17px;line-height:1.85;background:#f2f7fc;border-radius:18px;padding:14px 20px}
+.mail mark{background:#fff0c2;color:inherit;border-radius:4px;padding:1px 2px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:#a85b00}
+.mk{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#0a4a9c;color:#fff;align-items:center;justify-content:center;font:700 12px Lexend,sans-serif;margin-left:4px;vertical-align:2px}
+.fix{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:18px 0;border-top:1px solid #e1ebf5}
+.fix .mk{width:26px;height:26px;margin:2px 0 0;font-size:14px}
+.fix .old{color:#831c1e;text-decoration:line-through}
+.fix .new{color:#14532d;font-weight:700}
+.fix .why{font-size:14px;color:#4a5d78}
+.cr.ket{row-gap:4px;padding:16px 0}.cr.ket p{grid-column:1/-1;font-size:15px;color:#4a5d78}
+.disc{display:flex;gap:8px;align-items:center;font-size:14px;color:#4a5d78}
+
+/* Chờ chấm */
+.wait-card{width:860px;margin:18px auto 0;text-align:center;padding:32px 48px 34px}
+.steps3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+.steps3 div{border-radius:16px;padding:14px 10px;font:700 15px Lexend,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px;background:#eef4fa;color:#4a5d78}
+.steps3 .ok{background:#dcfce7;color:#14532d}.steps3 .now{background:#fff4d6;color:#7a4f00}
+.sent{text-align:left;border:2px solid #d8e5f2;border-radius:18px;padding:4px 20px}
+.sent>div{display:flex;align-items:center;gap:16px;padding:14px 0}
+.sent>div+div{border-top:1px solid #e1ebf5}
+.sent b{font:700 17px Lexend,sans-serif;width:70px}
+.sent .n{margin-left:auto;font:700 20px Lexend,sans-serif;white-space:nowrap}
+.sent .n small{font:500 14px Inter,sans-serif;color:#4a5d78}
+
+/* Đã chấm trên điện thoại */
+.band{display:flex;align-items:center;gap:16px}
+.band .big-n{width:88px;height:88px;border-radius:22px;background:#0a4a9c;color:#fff;display:flex;align-items:center;justify-content:center;font:800 34px Lexend,sans-serif;flex:none}
+table.bd{width:100%;border-collapse:collapse;font-size:14px}
+.bd th{font:700 14px Lexend,sans-serif;text-align:right;padding:0 0 6px;width:58px}
+.bd th:first-child{text-align:left;width:auto}
+.bd td{border-top:1px solid #e1ebf5;padding:8px 0;text-align:right;font:700 17px Lexend,sans-serif}
+.bd td:first-child{text-align:left;font:500 14px Inter,sans-serif}
+.bd tr.sum td{border-top:2px solid #0a4a9c;color:#0a4a9c}
+.bd tr.sum td:first-child{font:700 14px Lexend,sans-serif}
+</style></head><body>
+
+<!-- 1. Chọn đề, máy tính -->
+<section class="frame w" data-name="chon-de-1440">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <div class="wrap">
+    <div class="head" style="padding:26px 0 18px">
+      <a class="ib">{{i:arrow-left:20}} Trang chủ</a>
+      <h1 style="margin-left:8px">Luyện nói và viết</h1>
+      <span class="sp"></span>
+      <a class="ib" aria-label="Thông báo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></a>
+    </div>
+    <div style="display:flex;align-items:center;gap:24px">
+      <nav class="seg big">
+        <a><span class="tile"><img src="{{img:icon-speaking.png@96}}" alt=""></span>Nói</a>
+        <a class="on"><span class="tile"><img src="{{img:icon-writing.png@96}}" alt=""></span>Viết</a>
+      </nav>
+      <span class="sp"></span>
+      <div class="chips">
+        <a class="chip">Movers <small>A1</small></a>
+        <a class="chip">Flyers <small>A2</small></a>
+        <a class="chip">KET <small>A2</small></a>
+        <a class="chip">PET <small>B1</small></a>
+        <a class="chip on">{{i:check:18}} IELTS</a>
+        <a class="chip">TOEIC</a>
+      </div>
+    </div>
+
+    <p class="sum"><b>IELTS Viết:</b> đã chấm 1 đề, đang chờ chấm 1 đề, đang làm dở 1 đề.</p>
+
+    <div class="grid">
+      <article class="card de">
+        <div class="top"><span class="no">Đề<b>1</b></span><div><h3>City life and green spaces</h3><div class="meta">{{i:list:16}} 2 phần {{i:clock:16}} 60 phút</div></div></div>
+        <p class="kind">Task 1: biểu đồ đường · Task 2: nêu ý kiến</p>
+        <div class="state"><span class="tag ok">{{i:check:14}} Đã chấm</span><span>Điểm cao nhất: <b class="num" style="color:#0b2551">band 6.0</b></span></div>
+        <div class="act"><a class="bt">Xem kết quả</a></div>
+      </article>
+      <article class="card de">
+        <div class="top"><span class="no">Đề<b>2</b></span><div><h3>Screens and sleep</h3><div class="meta">{{i:list:16}} 2 phần {{i:clock:16}} 60 phút</div></div></div>
+        <p class="kind">Task 1: bảng số liệu · Task 2: hai quan điểm</p>
+        <div class="state"><span class="tag wait">{{i:hourglass:14}} Chờ giáo viên chấm</span></div>
+        <div class="act"><a class="bt">Xem bài đã nộp</a></div>
+      </article>
+      <article class="card de next">
+        <div class="top"><span class="no">Đề<b>3</b></span><div><h3>Learning outside school</h3><div class="meta">{{i:list:16}} 2 phần {{i:clock:16}} 60 phút</div></div></div>
+        <p class="kind">Task 1: biểu đồ tròn · Task 2: nêu ý kiến</p>
+        <div class="state"><span class="tag ai">{{i:type:14}} Đang làm dở</span><span>Đã viết xong Task 1</span></div>
+        <div class="act"><a class="go">{{i:play:18}} Làm tiếp đề 3</a></div>
+      </article>
+      <article class="card de">
+        <div class="top"><span class="no">Đề<b>4</b></span><div><h3>Getting to school</h3><div class="meta">{{i:list:16}} 2 phần {{i:clock:16}} 60 phút</div></div></div>
+        <p class="kind">Task 1: biểu đồ cột · Task 2: lợi và hại</p>
+        <div class="state"><span class="tag">Chưa làm</span></div>
+        <div class="act"><a class="bt">Làm đề này</a></div>
+      </article>
+      <article class="card de">
+        <div class="top"><span class="no">Đề<b>5</b></span><div><h3>Food we throw away</h3><div class="meta">{{i:list:16}} 2 phần {{i:clock:16}} 60 phút</div></div></div>
+        <p class="kind">Task 1: sơ đồ quy trình · Task 2: giải pháp</p>
+        <div class="state"><span class="tag">Chưa làm</span></div>
+        <div class="act"><a class="bt">Làm đề này</a></div>
+      </article>
+      <article class="card de">
+        <div class="top"><span class="no">Đề<b>6</b></span><div><h3>Working from home</h3><div class="meta">{{i:list:16}} 2 phần {{i:clock:16}} 60 phút</div></div></div>
+        <p class="kind">Task 1: hai bản đồ · Task 2: hai quan điểm</p>
+        <div class="state"><span class="tag">Chưa làm</span></div>
+        <div class="act"><a class="bt">Làm đề này</a></div>
+      </article>
+    </div>
+
+    <nav class="pager">
+      <a class="ib off" aria-label="Trang trước"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
+      <span class="num">Trang 1 / 3</span>
+      <a class="ib" aria-label="Trang sau"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+    </nav>
+  </div>
+</section>
+
+<!-- 2. Chọn đề, điện thoại -->
+<section class="frame m" data-name="chon-de-390">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <div class="head">
+    <a class="ib" aria-label="Trang chủ">{{i:arrow-left:20}}</a>
+    <h1 style="font-size:21px">Luyện nói và viết</h1>
+  </div>
+  <div style="position:relative;z-index:2;padding:0 14px">
+    <nav class="seg mseg">
+      <a><span class="tile"><img src="{{img:icon-speaking.png@96}}" alt=""></span>Nói</a>
+      <a class="on"><span class="tile"><img src="{{img:icon-writing.png@96}}" alt=""></span>Viết</a>
+    </nav>
+  </div>
+  <div class="hscroll" style="position:relative;z-index:2;padding:10px 0">
+    <div class="chips" style="width:max-content;margin-left:-62px;padding-right:14px">
+      <a class="chip">KET <small>A2</small></a>
+      <a class="chip">PET <small>B1</small></a>
+      <a class="chip on">{{i:check:18}} IELTS</a>
+      <a class="chip">TOEIC</a>
+    </div>
+  </div>
+  <div style="position:relative;z-index:2;display:flex;flex-direction:column;gap:10px;padding:2px 14px 0">
+    <div class="row"><span class="no">Đề<b>1</b></span><div><h3>City life and green spaces</h3><div class="sub"><span class="tag ok">{{i:check:14}} Đã chấm band 6.0</span> 60 phút</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></div>
+    <div class="row"><span class="no">Đề<b>2</b></span><div><h3>Screens and sleep</h3><div class="sub"><span class="tag wait">{{i:hourglass:14}} Chờ giáo viên chấm</span> 60 phút</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></div>
+    <div class="row next"><span class="no">Đề<b>3</b></span><div><h3>Learning outside school</h3><div class="sub"><span class="tag ai">{{i:type:14}} Đang làm dở</span> xong Task 1</div></div><span></span><a class="go">{{i:play:18}} Làm tiếp đề 3</a></div>
+    <div class="row"><span class="no">Đề<b>4</b></span><div><h3>Getting to school</h3><div class="sub"><span class="tag">Chưa làm</span> 2 phần · 60 phút</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></div>
+    <div class="row"><span class="no">Đề<b>5</b></span><div><h3>Food we throw away</h3><div class="sub"><span class="tag">Chưa làm</span> 2 phần · 60 phút</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></div>
+    <div class="row"><span class="no">Đề<b>6</b></span><div><h3>Working from home</h3><div class="sub"><span class="tag">Chưa làm</span> 2 phần · 60 phút</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></div>
+    <nav class="pager" style="margin-top:4px">
+      <a class="ib off" aria-label="Trang trước"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
+      <span class="num">Trang 1 / 3</span>
+      <a class="ib" aria-label="Trang sau"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+    </nav>
+  </div>
+</section>
+
+<!-- 3. Phòng viết IELTS Task 2 -->
+<section class="frame w" data-name="phong-viet-ielts-1440">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <header class="head">
+    <a class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Thoát</a>
+    <span class="lx" style="font-weight:700;margin:0 8px">Đề 3 · IELTS Writing</span>
+    <a class="step ok">{{i:check:18}} Task 1 · đã viết</a>
+    <a class="step on">{{i:type:18}} Task 2 · đang làm</a>
+    <span class="sp"></span>
+    <span class="ib num timer" aria-label="Thời gian còn lại">{{i:clock:20}} 31:24</span>
+    <a class="ib" aria-label="Toàn màn hình"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></a>
+    <a class="go">Nộp bài</a>
+  </header>
+  <main class="split">
+    <div class="left">
+      <span class="lbl">Task 2</span>
+      <p class="en">You should spend about 40 minutes on this task.</p>
+      <div class="topic">
+        <p>Many teenagers now learn useful skills outside school, for example in clubs, on online courses or in part-time jobs. Some people believe these activities matter just as much as school lessons.</p>
+        <p style="margin-top:12px"><b>To what extent do you agree or disagree?</b></p>
+      </div>
+      <p class="en">Explain your view and support it with reasons and examples from your own life or reading.</p>
+      <p class="en"><b>Write at least 250 words.</b></p>
+      <div class="note" style="margin-top:auto">{{i:info:20}}<span>Điểm Task 2 tính gấp đôi Task 1. Muốn sửa Task 1, em bấm lại ô Task 1 ở trên.</span></div>
+    </div>
+    <div class="right">
+      <div class="write" data-words="t2">
+        <p>Many teenagers today spend their free time in clubs, on online courses or in small jobs. Some people think this is as important as school, and I mostly agree with this view, although lessons at school should still come first.</p>
+        <p>Firstly, activities outside class teach skills that are hard to learn from a textbook. For example, when my cousin worked at a bookshop last summer, she had to talk to strangers, count money and stay calm when the shop was busy. These things made her much more confident than before. Clubs can do the same, because members need to plan events and solve problems together.</p>
+        <p>Secondly, online courses let students follow their own interests. A school cannot offer every subject, but a teenager who loves photography or coding can study it at home and may even discover a future career. However, school still gives students the basic<span class="caret"></span></p>
+      </div>
+      <div class="foot">
+        <span><b class="num" style="font-size:18px">147</b> chữ</span>
+        <span class="bar"><u style="width:59%"></u></span>
+        <span class="mut">tối thiểu 250</span>
+        <span class="saved">{{i:check:18}} Đã lưu lúc 14:32</span>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- 4. Phòng viết IELTS Task 1 Academic -->
+<section class="frame w" data-name="phong-viet-ielts-task1-1440">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <header class="head">
+    <a class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Thoát</a>
+    <span class="lx" style="font-weight:700;margin:0 8px">Đề 4 · IELTS Writing</span>
+    <a class="step on">{{i:type:18}} Task 1 · đang làm</a>
+    <a class="step">Task 2 · chưa viết</a>
+    <span class="sp"></span>
+    <span class="ib num timer" aria-label="Thời gian còn lại">{{i:clock:20}} 59:48</span>
+    <a class="ib" aria-label="Toàn màn hình"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></a>
+    <a class="bt" style="height:52px">Nộp bài</a>
+  </header>
+  <main class="split">
+    <div class="left" style="gap:12px">
+      <span class="lbl">Task 1</span>
+      <p class="en">You should spend about 20 minutes on this task.</p>
+      <p class="en">The chart shows how students at one secondary school travelled to school in 2015 and in 2025.</p>
+      <svg width="628" height="380" viewBox="0 38 628 364" role="img" aria-label="Biểu đồ cột: cách học sinh đi học, 2015 và 2025" style="display:block;flex:none;font-family:Inter,sans-serif" fill="#0b2551">
+        <g transform="translate(0 34)"><text x="0" y="18" font-size="15" font-weight="700">Students travelling to school (%)</text>
+        <rect x="426" y="6" width="14" height="14" rx="3" fill="#0a4a9c"/><text x="446" y="18" font-size="14">2015</text>
+        <rect x="508" y="6" width="14" height="14" rx="3" fill="#e8772f"/><text x="528" y="18" font-size="14">2025</text></g>
+        <g stroke="#d8e5f2" stroke-width="1"><path d="M40 300H628M40 230H628M40 160H628M40 90H628" fill="none"/></g>
+        <g font-size="13" fill="#4a5d78" text-anchor="end"><text x="30" y="375">0</text><text x="30" y="305">10</text><text x="30" y="235">20</text><text x="30" y="165">30</text><text x="30" y="95">40</text></g>
+        <path d="M40 370H628" stroke="#4a5d78" stroke-width="2"/>
+        <!-- 1% = 7px, đáy y=370 -->
+        <g fill="#0a4a9c">
+          <rect x="66" y="160" width="36" height="210" rx="4"/>
+          <rect x="182" y="174" width="36" height="196" rx="4"/>
+          <rect x="298" y="286" width="36" height="84" rx="4"/>
+          <rect x="414" y="216" width="36" height="154" rx="4"/>
+          <rect x="530" y="314" width="36" height="56" rx="4"/>
+        </g>
+        <g fill="#e8772f">
+          <rect x="106" y="244" width="36" height="126" rx="4"/>
+          <rect x="222" y="272" width="36" height="98" rx="4"/>
+          <rect x="338" y="195" width="36" height="175" rx="4"/>
+          <rect x="454" y="153" width="36" height="217" rx="4"/>
+          <rect x="570" y="286" width="36" height="84" rx="4"/>
+        </g>
+        <g font-size="14" font-weight="700" text-anchor="middle">
+          <text x="84" y="152">30</text><text x="124" y="236">18</text>
+          <text x="200" y="166">28</text><text x="240" y="264">14</text>
+          <text x="316" y="278">12</text><text x="356" y="187">25</text>
+          <text x="432" y="208">22</text><text x="472" y="145">31</text>
+          <text x="548" y="306">8</text><text x="588" y="278">12</text>
+        </g>
+        <g font-size="14" text-anchor="middle">
+          <text x="104" y="394">Walking</text><text x="220" y="394">Bicycle</text><text x="336" y="394">Bus</text><text x="452" y="394">Motorbike</text><text x="568" y="394">Car</text>
+        </g>
+      </svg>
+      <p class="en">Describe the main features and compare the two years. <b>Write at least 150 words.</b></p>
+    </div>
+    <div class="right">
+      <div class="write">
+        <p><span class="caret"></span><span class="ph">Bắt đầu bằng một câu nói biểu đồ cho biết điều gì.</span></p>
+      </div>
+      <div class="foot">
+        <span><b class="num" style="font-size:18px">0</b> chữ</span>
+        <span class="bar"><u style="width:0"></u></span>
+        <span class="mut">tối thiểu 150</span>
+        <span class="saved idle">Bài tự lưu khi em gõ</span>
+      </div>
+      <a class="go" style="flex:none">Sang Task 2 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </main>
+</section>
+
+<!-- 5. TOEIC câu 1 -->
+<section class="frame w" data-name="phong-viet-toeic-1440">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <header class="head">
+    <a class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Thoát</a>
+    <span class="lx" style="font-weight:700;margin:0 8px">Đề 1 · TOEIC Writing</span>
+    <a class="step on">{{i:image:18}} Câu 1–5 · tả tranh</a>
+    <a class="step">Câu 6–7 · email</a>
+    <a class="step">Câu 8 · ý kiến</a>
+    <span class="sp"></span>
+    <span class="ib num timer" aria-label="Thời gian còn lại của câu 1 đến 5">{{i:clock:20}} 07:02</span>
+    <a class="ib" aria-label="Toàn màn hình"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></a>
+    <a class="bt" style="height:52px">Nộp bài</a>
+  </header>
+  <main class="split" style="grid-template-columns:764px 1fr">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <span class="lbl">Câu 1 trong 5</span>
+      <div class="pic">
+        <svg width="700" height="670" viewBox="0 0 700 670" role="img" aria-label="Một cậu bé ngồi đọc sách trên ghế dài trong công viên, bên cạnh có một chú chó">
+          <rect width="700" height="670" fill="#cfe9fb"/>
+          <circle cx="600" cy="92" r="46" fill="#ffd35c"/>
+          <g fill="#fff"><ellipse cx="330" cy="90" rx="66" ry="24"/><ellipse cx="370" cy="74" rx="44" ry="26"/><ellipse cx="520" cy="196" rx="54" ry="18"/><ellipse cx="548" cy="184" rx="32" ry="20"/></g>
+          <path d="M0 380Q150 290 330 350T700 330V670H0Z" fill="#a8d99a"/>
+          <path d="M0 440Q250 400 460 430T700 420V670H0Z" fill="#7fc46f"/>
+          <path d="M0 586Q300 540 700 580V670H0Z" fill="#ecd9b4"/>
+          <rect x="88" y="270" width="42" height="286" rx="14" fill="#8a5a3b"/>
+          <g fill="#3f9b52"><circle cx="108" cy="190" r="100"/><circle cx="40" cy="250" r="70"/><circle cx="188" cy="244" r="74"/><circle cx="116" cy="270" r="68"/></g>
+          <!-- ghế -->
+          <g fill="#c9803f"><rect x="212" y="348" width="330" height="30" rx="10"/><rect x="212" y="392" width="330" height="30" rx="10"/><rect x="198" y="462" width="358" height="34" rx="12"/></g>
+          <g fill="#5b4636"><rect x="232" y="344" width="14" height="124"/><rect x="508" y="344" width="14" height="124"/><rect x="222" y="494" width="20" height="92" rx="6"/><rect x="512" y="494" width="20" height="92" rx="6"/></g>
+          <!-- cậu bé -->
+          <rect x="326" y="462" width="40" height="112" rx="18" fill="#2c4f86"/><rect x="390" y="462" width="40" height="112" rx="18" fill="#2c4f86"/>
+          <rect x="314" y="558" width="62" height="30" rx="15" fill="#c8402f"/><rect x="380" y="558" width="62" height="30" rx="15" fill="#c8402f"/>
+          <rect x="318" y="446" width="120" height="48" rx="22" fill="#2c4f86"/>
+          <rect x="322" y="332" width="112" height="136" rx="40" fill="#f08a3c"/>
+          <rect x="362" y="306" width="32" height="34" fill="#e2ab84"/>
+          <circle cx="378" cy="264" r="56" fill="#f1c19c"/>
+          <path d="M320 262C312 204 352 186 388 192C430 192 446 226 436 262C420 236 392 232 376 222C362 244 340 246 320 262Z" fill="#4a2f22"/>
+          <g stroke="#3b2a20" stroke-width="5" stroke-linecap="round" fill="none"><path d="M350 272q9 6 18 0M392 272q9 6 18 0"/><path d="M368 296q11 7 22 0"/></g>
+          <!-- sách và tay -->
+          <path d="M280 370L378 392L476 370V452L378 476L280 452Z" fill="#0a4a9c"/>
+          <path d="M292 364L378 386V462L292 440Z" fill="#fff"/><path d="M464 364L378 386V462L464 440Z" fill="#eef4fa"/>
+          <g stroke="#9bb4d1" stroke-width="4" stroke-linecap="round"><path d="M308 388l54 14M308 406l54 14M308 424l38 10M394 402l54-14M394 420l54-14M394 438l38-10"/></g>
+          <circle cx="290" cy="432" r="20" fill="#f1c19c"/><circle cx="466" cy="432" r="20" fill="#f1c19c"/>
+          <!-- chó -->
+          <g>
+            <ellipse cx="612" cy="552" rx="46" ry="58" fill="#b9773f"/>
+            <rect x="580" y="556" width="22" height="58" rx="11" fill="#c9884c"/><rect x="622" y="556" width="22" height="58" rx="11" fill="#c9884c"/>
+            <path d="M652 576q42-6 34-50" stroke="#b9773f" stroke-width="18" fill="none" stroke-linecap="round"/>
+            <circle cx="606" cy="480" r="42" fill="#c9884c"/>
+            <ellipse cx="568" cy="476" rx="16" ry="34" fill="#7d4a26" transform="rotate(18 568 476)"/><ellipse cx="644" cy="476" rx="16" ry="34" fill="#7d4a26" transform="rotate(-18 644 476)"/>
+            <ellipse cx="606" cy="498" rx="22" ry="16" fill="#f3dcc0"/><circle cx="606" cy="491" r="7" fill="#2b1a10"/>
+            <circle cx="592" cy="470" r="5" fill="#2b1a10"/><circle cx="620" cy="470" r="5" fill="#2b1a10"/>
+          </g>
+          <!-- hoa -->
+          <g fill="#e2574c"><circle cx="40" cy="548" r="10"/><circle cx="68" cy="566" r="10"/><circle cx="186" cy="548" r="10"/><circle cx="668" cy="432" r="9"/></g>
+          <g fill="#ffd35c"><circle cx="160" cy="574" r="9"/><circle cx="24" cy="590" r="9"/><circle cx="640" cy="414" r="9"/></g>
+        </svg>
+      </div>
+    </div>
+    <div class="right" style="gap:18px">
+      <p class="en" style="font-size:18px;line-height:1.6">Write <b>one sentence</b> about the picture. Use <b>both words</b> below. You may change their forms and put them in any order.</p>
+      <div class="words"><span class="word">read</span><span class="word">bench</span></div>
+      <div class="write" style="flex:none;height:220px;font-size:20px"><p>A boy is reading a book on a bench next to his dog.<span class="caret"></span></p></div>
+      <div class="foot"><span class="mut">Một câu cho mỗi tranh</span><span class="saved">{{i:check:18}} Đã lưu lúc 09:16</span></div>
+      <div style="margin-top:auto">
+        <p class="lbl" style="margin-bottom:10px">Chọn câu</p>
+        <nav class="nums">
+          <span class="on">1<small>Đang viết</small></span>
+          <span>2<small>Chưa viết</small></span>
+          <span>3<small>Chưa viết</small></span>
+          <span>4<small>Chưa viết</small></span>
+          <span>5<small>Chưa viết</small></span>
+        </nav>
+      </div>
+      <p class="mut sm">5 câu dùng chung 8 phút. Giáo viên chấm mỗi câu từ 0 đến 3 điểm.</p>
+      <a class="go">Sang câu 2 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </main>
+</section>
+
+<!-- 6. Điện thoại: đề bài -->
+<section class="frame m" data-name="phong-viet-390-de">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <header class="head">
+    <a class="ib" aria-label="Thoát"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></a>
+    <a class="step ok" aria-label="Task 1 đã viết">{{i:check:16}} Task 1</a>
+    <a class="step on">Task 2</a>
+    <span class="sp"></span>
+    <span class="ib num" style="font-size:17px">{{i:clock:18}} 38:10</span>
+  </header>
+  <nav class="seg mseg mtabs" style="width:auto"><a class="on">{{i:book:20}} Đề bài</a><a>{{i:type:20}} Bài viết</a></nav>
+  <div class="card mcard left" style="gap:12px">
+    <span class="lbl">Task 2</span>
+    <p class="en">You should spend about 40 minutes on this task.</p>
+    <div class="topic" style="font-size:17px;line-height:1.6;padding:14px 16px">
+      <p>Many teenagers now learn useful skills outside school, for example in clubs, on online courses or in part-time jobs. Some people believe these activities matter just as much as school lessons.</p>
+      <p style="margin-top:10px"><b>To what extent do you agree or disagree?</b></p>
+    </div>
+    <p class="en">Explain your view and support it with reasons and examples from your own life or reading.</p>
+    <p class="en"><b>Write at least 250 words.</b></p>
+  </div>
+  <div class="mbar"><a class="go">{{i:type:20}} Viết bài</a></div>
+</section>
+
+<!-- 7. Điện thoại: bài viết -->
+<section class="frame m" data-name="phong-viet-390-bai">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <header class="head">
+    <a class="ib" aria-label="Thoát"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></a>
+    <a class="step ok" aria-label="Task 1 đã viết">{{i:check:16}} Task 1</a>
+    <a class="step on">Task 2</a>
+    <span class="sp"></span>
+    <span class="ib num" style="font-size:17px">{{i:clock:18}} 36:45</span>
+  </header>
+  <nav class="seg mseg mtabs" style="width:auto"><a>{{i:book:20}} Đề bài</a><a class="on">{{i:type:20}} Bài viết</a></nav>
+  <div class="write mcard" data-words="m" style="bottom:148px;font-size:16px;line-height:1.65;padding:14px 16px">
+    <p>Many teenagers today spend their free time in clubs, on online courses or in small jobs. Some people think this is as important as school, and I mostly agree with this view, although lessons at school should still come first.</p>
+    <p>Firstly, activities outside class teach skills that are hard to learn from a textbook. For example, when my cousin worked at a bookshop last summer, she had to talk to strangers, count money and stay calm<span class="caret"></span></p>
+  </div>
+  <div class="mbar">
+    <div class="foot" style="margin-bottom:10px;gap:10px;font-size:14px">
+      <span><b class="num" style="font-size:17px">76</b> / tối thiểu 250 chữ</span>
+      <span class="saved">{{i:check:16}} Đã lưu 14:27</span>
+    </div>
+    <a class="go">Nộp bài</a>
+  </div>
+</section>
+
+<!-- 11. Nộp khi chưa đủ chữ, điện thoại -->
+<section class="frame m" data-name="nop-bai-chua-du-390">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <header class="head">
+    <a class="ib" aria-label="Thoát"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></a>
+    <a class="step ok" aria-label="Task 1 đã viết">{{i:check:16}} Task 1</a>
+    <a class="step on">Task 2</a>
+    <span class="sp"></span>
+    <span class="ib num" style="font-size:17px">{{i:clock:18}} 31:24</span>
+  </header>
+  <nav class="seg mseg mtabs" style="width:auto"><a>{{i:book:20}} Đề bài</a><a class="on">{{i:type:20}} Bài viết</a></nav>
+  <div class="write mcard" style="bottom:148px;font-size:16px;line-height:1.65;padding:14px 16px">
+    <p>Many teenagers today spend their free time in clubs, on online courses or in small jobs. Some people think this is as important as school, and I mostly agree with this view, although lessons at school should still come first.</p>
+    <p>Firstly, activities outside class teach skills that are hard to learn from a textbook. For example, when my cousin worked at a bookshop last summer, she had to talk to strangers, count money and stay calm when the shop was busy. These things made her much more confident than before. Clubs can do the same, because members need to plan events and solve problems together.</p>
+    <p>Secondly, online courses let students follow their own interests. A school cannot offer every subject, but a teenager who loves photography or coding can study it at home and may even discover a future career. However, school still gives students the basic<span class="caret"></span></p>
+  </div>
+  <div class="mbar">
+    <div class="foot" style="margin-bottom:10px;gap:10px;font-size:14px">
+      <span><b class="num" style="font-size:17px">147</b> / tối thiểu 250 chữ</span>
+      <span class="saved">{{i:check:16}} Đã lưu 14:32</span>
+    </div>
+    <a class="bt" style="height:52px;width:100%">Nộp bài</a>
+  </div>
+  <div class="veil"></div>
+  <div class="ask sheet" role="dialog" aria-label="Hỏi lại trước khi nộp">
+    <span class="ico">{{i:alert:30}}</span>
+    <h2>Task 2 còn thiếu 103 chữ</h2>
+    <p>Em mới viết <b class="num">147 / 250</b> chữ.<br>Nộp rồi thì em không sửa được nữa.</p>
+    <p class="mut">Đồng hồ còn <b class="num">31:24</b>, em vẫn kịp viết thêm.</p>
+    <div class="acts"><a class="go">{{i:type:20}} Viết tiếp</a><a class="bt">Vẫn nộp</a></div>
+  </div>
+</section>
+
+<!-- 12. Nộp khi chưa đủ chữ, máy tính -->
+<section class="frame w" data-name="nop-bai-chua-du-1440">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <header class="head">
+    <a class="ib"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg> Thoát</a>
+    <span class="lx" style="font-weight:700;margin:0 8px">Đề 3 · IELTS Writing</span>
+    <a class="step ok">{{i:check:18}} Task 1 · đã viết</a>
+    <a class="step on">{{i:type:18}} Task 2 · đang làm</a>
+    <span class="sp"></span>
+    <span class="ib num timer" aria-label="Thời gian còn lại">{{i:clock:20}} 31:24</span>
+    <a class="ib" aria-label="Toàn màn hình"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></a>
+    <a class="bt" style="height:52px">Nộp bài</a>
+  </header>
+  <main class="split">
+    <div class="left">
+      <span class="lbl">Task 2</span>
+      <p class="en">You should spend about 40 minutes on this task.</p>
+      <div class="topic">
+        <p>Many teenagers now learn useful skills outside school, for example in clubs, on online courses or in part-time jobs. Some people believe these activities matter just as much as school lessons.</p>
+        <p style="margin-top:12px"><b>To what extent do you agree or disagree?</b></p>
+      </div>
+      <p class="en">Explain your view and support it with reasons and examples from your own life or reading.</p>
+      <p class="en"><b>Write at least 250 words.</b></p>
+      <div class="note" style="margin-top:auto">{{i:info:20}}<span>Điểm Task 2 tính gấp đôi Task 1. Muốn sửa Task 1, em bấm lại ô Task 1 ở trên.</span></div>
+    </div>
+    <div class="right">
+      <div class="write">
+        <p>Many teenagers today spend their free time in clubs, on online courses or in small jobs. Some people think this is as important as school, and I mostly agree with this view, although lessons at school should still come first.</p>
+        <p>Firstly, activities outside class teach skills that are hard to learn from a textbook. For example, when my cousin worked at a bookshop last summer, she had to talk to strangers, count money and stay calm when the shop was busy. These things made her much more confident than before. Clubs can do the same, because members need to plan events and solve problems together.</p>
+        <p>Secondly, online courses let students follow their own interests. A school cannot offer every subject, but a teenager who loves photography or coding can study it at home and may even discover a future career. However, school still gives students the basic<span class="caret"></span></p>
+      </div>
+      <div class="foot">
+        <span><b class="num" style="font-size:18px">147</b> chữ</span>
+        <span class="bar"><u style="width:59%"></u></span>
+        <span class="mut">tối thiểu 250</span>
+        <span class="saved">{{i:check:18}} Đã lưu lúc 14:32</span>
+      </div>
+    </div>
+  </main>
+  <div class="veil"></div>
+  <div class="ask wide" role="dialog" aria-label="Hỏi lại trước khi nộp">
+    <span class="ico">{{i:alert:30}}</span>
+    <h2>Task 2 còn thiếu 103 chữ</h2>
+    <p>Em mới viết <b class="num">147 / 250</b> chữ.<br>Nộp rồi thì em không sửa được nữa.</p>
+    <p class="mut">Đồng hồ còn <b class="num">31:24</b>, em vẫn kịp viết thêm.</p>
+    <div class="acts"><a class="bt">Vẫn nộp</a><a class="go">{{i:type:20}} Viết tiếp</a></div>
+  </div>
+</section>
+
+<!-- 8. Kết quả KET, AI chấm -->
+<section class="frame w" data-name="ket-qua-ket-1440">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <header class="head">
+    <a class="ib">{{i:arrow-left:20}} Chọn đề</a>
+    <h2 style="margin-left:8px">Kết quả: Email gửi Sam · KET</h2>
+    <span class="sp"></span>
+    <span class="tag ai">{{i:sparkles:14}} AI chấm, điểm ước lượng</span>
+  </header>
+  <main class="res">
+    <section class="card">
+      <div class="praise">
+        <img src="{{img:mascot-celebrate.png@200}}" alt="">
+        <div><h3>Em viết đủ cả 3 ý, giỏi lắm!</h3><p style="font-size:15px">Em chọn ngày rõ ràng, còn nói được lý do. Lời hẹn cuối thư rất thân thiện.</p></div>
+      </div>
+      <div>
+        <div class="cr ket"><b>Content <span class="mut sm" style="font:500 14px Inter,sans-serif">· đủ ý</span></b><i><u style="width:100%"></u></i><span class="num">5/5</span><p>Đủ 3 ý đề hỏi: ngày nào, làm gì, mang gì.</p></div>
+        <div class="cr ket"><b>Organisation <span class="mut sm" style="font:500 14px Inter,sans-serif">· sắp xếp</span></b><i><u style="width:80%"></u></i><span class="num">4/5</span><p>Có lời chào và lời kết. Các ý còn hơi rời.</p></div>
+        <div class="cr ket"><b>Language <span class="mut sm" style="font:500 14px Inter,sans-serif">· từ và ngữ pháp</span></b><i><u style="width:60%"></u></i><span class="num">3/5</span><p>Từ đúng chủ đề, còn 3 lỗi ngữ pháp.</p></div>
+        <div style="display:flex;justify-content:space-between;padding-top:10px"><b class="lx">Tổng ước lượng</b><b class="lx num" style="font-size:20px">12/15</b></div>
+      </div>
+      <div class="note">{{i:target:20}}<div><b>Lần sau em thử nhé:</b> đọc lại từng động từ trước khi nộp. Thêm một từ nối như <b>also</b> hoặc <b>then</b> để các ý liền nhau hơn.</div></div>
+      <p class="disc" style="margin-top:auto;padding-top:4px">{{i:info:18}} Điểm AI ước lượng để em luyện, không phải điểm thi.</p>
+      <div style="display:flex;gap:12px"><a class="go" style="flex:1">{{i:refresh:20}} Viết lại</a><a class="bt" style="height:52px">Đề tiếp theo</a></div>
+    </section>
+    <section class="card" style="gap:12px">
+      <div style="display:flex;align-items:baseline;gap:12px"><h3>Bài em viết</h3><span class="mut sm">47 chữ, tối thiểu 25</span></div>
+      <p class="mut sm">Đề: Sam muốn đến thị trấn của em cuối tuần sau. Trả lời email: ngày nào tiện hơn, rủ Sam làm gì, Sam nên mang gì.</p>
+      <div class="mail" data-words="k">
+        <p>Hi Sam,</p>
+        <p><mark>I am very happy you come to my town.</mark><span class="mk">1</span> <mark>Saturday is more better for me</mark><span class="mk">2</span> because I don't have class. <mark>We can to ride bikes</mark><span class="mk">3</span> around the lake and eat ice cream after. Please bring your bike and a raincoat.</p>
+        <p>See you soon,<br> Mây Xanh</p>
+      </div>
+      <h3 style="margin-top:8px">3 chỗ sửa để thư hay hơn</h3>
+      <div>
+        <div class="fix"><span class="mk">1</span><div><p><span class="old">I am very happy you come to my town.</span></p><p class="new">I'm very happy that you're coming to my town.</p><p class="why">Kế hoạch đã hẹn thì dùng thì hiện tại tiếp diễn.</p></div></div>
+        <div class="fix"><span class="mk">2</span><div><p><span class="old">Saturday is more better for me</span></p><p class="new">Saturday is better for me</p><p class="why">"Better" đã là so sánh hơn, không thêm "more".</p></div></div>
+        <div class="fix"><span class="mk">3</span><div><p><span class="old">We can to ride bikes</span></p><p class="new">We can ride bikes</p><p class="why">Sau "can" là động từ nguyên mẫu, không có "to".</p></div></div>
+      </div>
+    </section>
+  </main>
+</section>
+
+<!-- 9. IELTS đã nộp, chờ chấm -->
+<section class="frame w" data-name="ket-qua-ielts-cho-cham-1440">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <header class="head">
+    <a class="ib">{{i:arrow-left:20}} Chọn đề</a>
+    <h2 style="margin-left:8px">Đề 2 · Screens and sleep · IELTS</h2>
+    <span class="sp"></span>
+    <a class="ib" aria-label="Thông báo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></a>
+  </header>
+  <main class="card wait-card" style="position:relative;z-index:2">
+    <img src="{{img:mascot-wave.png@300}}" alt="" style="height:150px;display:block;margin:0 auto 8px">
+    <h1>Em đã nộp bài rồi!</h1>
+    <p class="mut" style="margin-top:6px">Bài viết IELTS do giáo viên đọc và chấm, nên em chờ một chút nhé.</p>
+    <div class="steps3">
+      <div class="ok">{{i:check:24}} Đã nộp lúc 15:05</div>
+      <div class="now">{{i:hourglass:24}} Chờ giáo viên chấm</div>
+      <div>{{i:trophy:24}} Có điểm</div>
+    </div>
+    <div class="sent">
+      <div><b>Task 1</b><span class="mut">Bảng số liệu</span><span class="n num">168 chữ <small>/ tối thiểu 150</small></span></div>
+      <div><b>Task 2</b><span class="mut">Hai quan điểm</span><span class="n num">271 chữ <small>/ tối thiểu 250</small></span></div>
+    </div>
+    <div class="note" style="margin-top:18px;text-align:left"><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>Khi giáo viên chấm xong, chuông thông báo ở góc trên sẽ báo cho em.</span></div>
+    <div style="display:flex;justify-content:center;gap:14px;margin-top:24px"><a class="bt" style="height:52px">Xem bài đã nộp</a><a class="go">Chọn đề khác</a></div>
+  </main>
+</section>
+
+<!-- 10. IELTS đã chấm, điện thoại -->
+<section class="frame m" data-name="ket-qua-ielts-da-cham-390">
+  <img class="bg faint" src="{{img:scene-sky.jpg@1440}}" alt="">
+  <header class="head">
+    <a class="ib" aria-label="Chọn đề">{{i:arrow-left:20}}</a>
+    <div><h2 style="font-size:17px">City life and green spaces</h2><p class="mut sm">Đề 1 · IELTS Writing</p></div>
+  </header>
+  <div style="position:relative;z-index:2;padding:2px 14px 0;display:flex;flex-direction:column;gap:14px">
+    <section class="card band" style="padding:14px 16px">
+      <span class="big-n num">6.0</span>
+      <div><h3>Band Writing</h3><span class="tag ok" style="margin:4px 0">{{i:check:14}} Giáo viên đã chấm</span><p class="mut" style="font-size:13px;line-height:1.45">(5.5 + 6.5 × 2) : 3 = 6.17<br>Làm tròn tới 0.5 gần nhất: 6.0</p></div>
+    </section>
+    <section class="card" style="padding:14px 16px 8px">
+      <table class="bd num">
+        <tr><th>Tiêu chí</th><th>Task 1</th><th>Task 2</th></tr>
+        <tr><td>Task Achievement / Response</td><td>6</td><td>7</td></tr>
+        <tr><td>Coherence and Cohesion</td><td>6</td><td>7</td></tr>
+        <tr><td>Lexical Resource</td><td>5</td><td>6</td></tr>
+        <tr><td>Grammar</td><td>5</td><td>6</td></tr>
+        <tr class="sum"><td>Band từng Task</td><td>5.5</td><td>6.5</td></tr>
+      </table>
+    </section>
+    <section class="card" style="padding:14px 16px">
+      <h3 style="font-size:16px;margin-bottom:6px">Giáo viên nhận xét</h3>
+      <p style="font-size:16px;line-height:1.55">Task 2 em trả lời đúng câu hỏi và có ví dụ rõ. Task 1 cần thêm một câu tổng quan về xu hướng chính. Khi tả số liệu năm cũ, em nhớ dùng thì quá khứ.</p>
+    </section>
+  </div>
+  <div class="mbar" style="display:flex;gap:10px">
+    <a class="bt" style="height:52px;padding:0 14px">Xem bài viết</a>
+    <a class="go" style="flex:1;padding:0 12px">Làm đề tiếp</a>
+  </div>
+</section>
+</body></html>
