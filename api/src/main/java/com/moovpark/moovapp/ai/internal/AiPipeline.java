@@ -72,7 +72,7 @@ class AiPipeline {
     }
 
     /**
-     * @param feature HINT, PRONUNCIATION, CODE_DEBUG, BUDDY hoặc LOOKUP; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc, câu hỏi Buddy), không có câu trả lời hay giọng nói của em
+     * @param feature HINT, PRONUNCIATION, CODE_DEBUG, BUDDY, LOOKUP hoặc WRITING_PRACTICE; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc, câu hỏi Buddy), không có câu trả lời hay giọng nói của em
      * @param cost credit mỗi lượt (0 là miễn phí); @param clientIp IP người dùng ({@code ClientIp.of}, đã gộp IPv6 về /64)
      * @param uses số lượt hạn mức lượt này tính (1; ảnh chụp của Buddy là {@code ai.buddy_image_uses})
      */
@@ -166,6 +166,7 @@ class AiPipeline {
             case "LOOKUP" -> "ai.lookup_enabled";
             // Giáo viên bấm, không trừ Kim cương: {@link WritingDraftService} không đi qua run().
             case "WRITING_GRADE" -> "ai.writing_grade_enabled";
+            case "WRITING_PRACTICE" -> "ai.writing_practice_enabled";
             // K9: proxy cho Sân khấu Khối và Xưởng App ({@link StageAiService}): không đi qua run() (không trừ credit, không ghi ai_requests) nhưng cùng công tắc tổng và cổng.
             case "STAGE_SPEECH" -> "ai.stage_speech_enabled";
             case "STAGE_TRANSLATE" -> "ai.stage_translate_enabled";

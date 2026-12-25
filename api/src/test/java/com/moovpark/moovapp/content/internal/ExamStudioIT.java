@@ -123,14 +123,15 @@ class ExamStudioIT {
     }
 
     @Test
-    void sectionsAndWritingBelongToExamLessonsOnly() throws Exception {
+    void sectionsBelongToExamLessonsAndWritingToBothKinds() throws Exception {
         UUID standard = addLesson("Thường", "STANDARD");
         UUID exam = addLesson("Thi", "EXAM");
         String writing = "{\"prompt\":" + PROMPT + ",\"maxWords\":40}";
 
-        addActivity(standard, "WRITING", writing, null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_INVALID"));
         addActivity(standard, "MCQ", MCQ, "Listening").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_INVALID"));
         addActivity(standard, "MCQ", MCQ, null).andExpect(status().isCreated());
+        // Bài viết luyện tập ở bài học thường: không chấm nên điểm 0.
+        addActivity(standard, "WRITING", writing, null).andExpect(status().isCreated()).andExpect(jsonPath("$.modules[0].lessons[0].activities[1].points").value(0));
 
         addActivity(exam, "MCQ", MCQ, " Listening ").andExpect(status().isCreated())
                 .andExpect(jsonPath("$.modules[0].lessons[1].activities[0].section").value("Listening"));

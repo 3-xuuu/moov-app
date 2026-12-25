@@ -603,9 +603,6 @@ class ImportValidator {
 
         /** Luật loại bài theo bài học: các câu và mã lỗi của {@code ActivityService.checkExamRules} và {@code checkHint}, để dev AI thấy đúng lỗi của Studio. */
         private void typeRules(String path, ActivityType type, boolean exam, String examRole, String section, boolean hint) {
-            if (!exam && type == ActivityType.WRITING) {
-                err(path + ".type", "ACTIVITY_INVALID", "Bài viết (WRITING) chỉ dùng trong đề thi.");
-            }
             if (exam && type == ActivityType.CODE_GRID) {
                 err(path + ".type", "ACTIVITY_INVALID", "Bài lập trình Robot không dùng trong đề thi.");
             }

@@ -50,6 +50,20 @@ class AiRequestStore implements AiRequestLog {
                 .optional();
     }
 
+    /**
+     * Kết quả CÓ ĐIỂM ({@code GRADED}) gần nhất của em cho một bài viết: mở lại bài vẫn thấy thứ đã trả Kim cương, lượt không chấm được (đã hoàn) sau đó không che mất.
+     * Chỉ còn trong thời hạn giữ nhật ký AI ({@code ai.log_keep_days}).
+     */
+    @Transactional(readOnly = true)
+    Optional<JsonNode> latestGraded(UUID studentId, UUID centerId, String feature, UUID activityId) {
+        return jdbc.sql("""
+                        SELECT result::text FROM ai_requests
+                         WHERE student_id = :student AND center_id = :center AND feature = :feature AND activity_id = :activity AND status = 'DONE' AND result ->> 'status' = 'GRADED'
+                         ORDER BY created_at DESC LIMIT 1""")
+                .param("student", studentId).param("center", centerId).param("feature", feature).param("activity", activityId)
+                .query(String.class).optional().map(this::read);
+    }
+
     /** Ghi lượt PENDING (câu CHIẾM mã yêu cầu). @return rỗng nếu mã này đã có dòng (hai request cùng mã chạy song song: chỉ một bên đi tiếp) */
     @Transactional(propagation = Propagation.MANDATORY)
     Optional<UUID> claim(UUID studentId, UUID centerId, UUID requestId, String feature, String summary, UUID activityId, int credits) {

@@ -26,6 +26,15 @@ export function aiConvertsToPercent(rubric: string | undefined): boolean {
   return rubric?.startsWith('CAMBRIDGE_') ?? false;
 }
 
+export function aiIsIelts(rubric: string | undefined): boolean {
+  return rubric?.startsWith('IELTS_') ?? false;
+}
+
+/** Điểm IELTS một bài là trung bình bốn tiêu chí (ai-service trả chưa làm tròn): hiện theo nấc nửa band, .25 và .75 làm tròn lên. Dạng khác giữ nguyên. */
+export function aiShownTotal(rubric: string | undefined, total: number): number {
+  return aiIsIelts(rubric) ? Math.round(total * 2) / 2 : total;
+}
+
 export const AI_MAX_POINTS = 6;
 export const AI_MAX_POINT_LENGTH = 300;
 /** Trần của ô gõ: rộng hơn 6 ý đủ dài để không cắt ngầm; `aiPointsValid` mới là luật. */

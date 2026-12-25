@@ -185,6 +185,7 @@ export function SettingsScreen() {
                   'ai.stage_translate_enabled',
                   'ai.lookup_enabled',
                   'ai.writing_grade_enabled',
+                  'ai.writing_practice_enabled',
                 )}
                 // Chỉ gửi công tắc admin vừa đổi (so với giá trị đang lưu): lưu một công tắc không ghi đè công tắc tổng mà admin khác vừa tắt để cắt chi phí AI, và
                 // nhật ký không có thêm dòng "đổi" giữa hai giá trị giống nhau.
@@ -202,6 +203,7 @@ export function SettingsScreen() {
                       ['ai.stage_translate_enabled', form.get('stageTranslate') === 'true'],
                       ['ai.lookup_enabled', form.get('lookup') === 'true'],
                       ['ai.writing_grade_enabled', form.get('writingGrade') === 'true'],
+                      ['ai.writing_practice_enabled', form.get('writingPractice') === 'true'],
                     ] satisfies Array<[string, boolean]>
                   ).filter(([key, next]) => next !== (value(key) === true))
                 }
@@ -220,6 +222,7 @@ export function SettingsScreen() {
                     'ai.stage_translate_enabled',
                     'ai.lookup_enabled',
                     'ai.writing_grade_enabled',
+                    'ai.writing_practice_enabled',
                   )}
                   className="grid gap-4 sm:grid-cols-2"
                 >
@@ -234,6 +237,7 @@ export function SettingsScreen() {
                   <SwitchSelect name="stageTranslate" label={t('aiSwitches.stageTranslate')} hint={t('aiSwitches.stageTranslateHint')} defaultValue={value('ai.stage_translate_enabled') === true} />
                   <SwitchSelect name="lookup" label={t('aiSwitches.lookup')} hint={t('aiSwitches.lookupHint')} defaultValue={value('ai.lookup_enabled') === true} />
                   <SwitchSelect name="writingGrade" label={t('aiSwitches.writingGrade')} hint={t('aiSwitches.writingGradeHint')} defaultValue={value('ai.writing_grade_enabled') === true} />
+                  <SwitchSelect name="writingPractice" label={t('aiSwitches.writingPractice')} hint={t('aiSwitches.writingPracticeHint')} defaultValue={value('ai.writing_practice_enabled') === true} />
                 </div>
               </SettingForm>
             </SettingsRow>
@@ -303,10 +307,11 @@ export function SettingsScreen() {
 
             <SettingsRow title={t('aiStudent.title')} hint={t('aiStudent.hint')}>
               <SettingForm
-                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.cost_code_debug', 'ai.cost_buddy', 'ai.cost_lookup', 'ai.lookup_free_daily', 'ai.lookup_daily_cap', 'ai.lookup_speech_daily_cap', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
+                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.cost_writing', 'ai.cost_code_debug', 'ai.cost_buddy', 'ai.cost_lookup', 'ai.lookup_free_daily', 'ai.lookup_daily_cap', 'ai.lookup_speech_daily_cap', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
                 save={(form) => [
                   ['ai.cost_hint', int(form, 'costHint')],
                   ['ai.cost_pronunciation', int(form, 'costPronunciation')],
+                  ['ai.cost_writing', int(form, 'costWriting')],
                   ['ai.cost_code_debug', int(form, 'costCodeDebug')],
                   ['ai.cost_buddy', int(form, 'costBuddy')],
                   ['ai.cost_lookup', int(form, 'costLookup')],
@@ -322,6 +327,7 @@ export function SettingsScreen() {
                 <div className="grid gap-4 sm:grid-cols-3">
                   <TextField label={t('aiStudent.costHint')} name="costHint" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_hint'))} className="num" />
                   <TextField label={t('aiStudent.costPronunciation')} name="costPronunciation" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_pronunciation'))} className="num" />
+                  <TextField label={t('aiStudent.costWriting')} name="costWriting" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_writing'))} className="num" />
                   <TextField label={t('aiStudent.costCodeDebug')} name="costCodeDebug" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_code_debug'))} className="num" />
                   <TextField label={t('aiStudent.costBuddy')} name="costBuddy" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_buddy'))} className="num" />
                   <TextField label={t('aiStudent.costLookup')} name="costLookup" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_lookup'))} className="num" />

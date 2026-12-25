@@ -94,7 +94,7 @@ class PracticeIT {
     }
 
     @Test
-    void writingListsOnlyExamsThatHaveAWritingSection() throws Exception {
+    void writingListsTheLessonsThatHaveAWritingActivity() throws Exception {
         practice("WRITING", "a").andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].lessonTitle").value("Đề thi")).andExpect(jsonPath("$.items[0].lessonKind").value("EXAM"))
                 .andExpect(jsonPath("$.items[0].timeLimitMinutes").exists()).andExpect(jsonPath("$.items[0].activities").value(1));

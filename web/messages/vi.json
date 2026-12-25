@@ -148,7 +148,7 @@
     "EXAM_TIME_UP": "Hết giờ làm bài. Phần đã lưu được nộp tự động.",
     "EXPORT_IN_PROGRESS": "Đang có một báo cáo được dựng. Đợi nó xong rồi xuất tiếp.",
     "EXPORT_NOT_FOUND": "Không tìm thấy báo cáo.",
-    "LESSON_INVALID": "Bài học chưa hợp lệ: chỉ đề thi mới có giờ làm bài, bài viết và phần.",
+    "LESSON_INVALID": "Bài học chưa hợp lệ: chỉ đề thi mới có giờ làm bài và phần.",
     "LESSON_NOT_EMPTY": "Bài học đã có bài tập nên không đổi loại được. Xoá bài tập trước.",
     "LIBRARY_MOOV_ONLY": "Chỉ trung tâm Moov được đưa khoá vào kho.",
     "LIBRARY_OWN_CENTER": "Trung tâm Moov là chủ kho, không thêm khoá kho vào app.",
@@ -398,7 +398,8 @@
     "WRITING_DRAFT_CAP": "Trung tâm đã dùng hết lượt AI chấm viết hôm nay.",
     "WRITING_DRAFT_FAILED": "AI chưa chấm được. Thầy cô thử lại sau.",
     "WRITING_DRAFT_INVALID": "AI không chấm được bài này. Kiểm tra dạng đề, ý bắt buộc (tối đa 6 ý, mỗi ý 300 ký tự), đề phải có chữ (trừ đề có hình) và không quá 4000 ký tự, bài không quá 6000 ký tự.",
-    "SPEECH_RECORD_AGAIN": "Bản ghi chưa dùng được, có thể dài quá. Em ghi lại ngắn hơn nhé. Kim cương đã được hoàn."
+    "SPEECH_RECORD_AGAIN": "Bản ghi chưa dùng được, có thể dài quá. Em ghi lại ngắn hơn nhé. Kim cương đã được hoàn.",
+    "WRITING_TEXT_INVALID": "Bài viết đang trống hoặc quá dài."
   },
   "platform": {
     "title": "Moov App",
@@ -1701,7 +1702,7 @@
       "practice_speaking": "Luyện nói",
       "practice_speakingHint": "Đọc to từng câu, Moov AI chấm phát âm",
       "practice_writing": "Luyện viết",
-      "practice_writingHint": "Các đề thi có phần Viết",
+      "practice_writingHint": "Các bài viết trong khoá",
       "showcase": "Phòng trưng bày",
       "showcaseHint": "Xem và chia sẻ tác phẩm của các bạn"
     },
@@ -2774,7 +2775,8 @@
           "PRONUNCIATION": "Luyện nói",
           "CODE_DEBUG": "Tìm lỗi mã",
           "LOOKUP": "Tra từ/dịch",
-          "BUDDY": "AI Buddy"
+          "BUDDY": "AI Buddy",
+          "WRITING_PRACTICE": "AI chấm bài viết"
         },
         "blocked": "bị chặn",
         "refunded": "đã hoàn Kim cương",
@@ -2927,7 +2929,35 @@
         "qrError": "Chưa tạo được mã QR. Em bấm Gửi cho bố mẹ hoặc Sao chép link nhé."
       },
       "plus": "Xin bố mẹ nạp Kim cương",
-      "close": "Đóng"
+      "close": "Đóng",
+      "writing": {
+        "title": "AI chấm bài",
+        "button": "AI chấm bài",
+        "grading": "Đang chấm…",
+        "note": "Điểm của AI chỉ để tham khảo, không tính vào điểm của em.",
+        "writeFirst": "Em viết bài trước rồi bấm chấm nhé.",
+        "total": "Điểm AI: {score}/{max}",
+        "cefr": "ước lượng {level}",
+        "corrections": "Chỗ nên sửa",
+        "strengths": "Làm tốt",
+        "nextSteps": "Nên luyện thêm",
+        "notRateable": "AI không chấm được bài này. Kim cương của em đã được hoàn lại.",
+        "reason": {
+          "NO_CONTENT": "Bài chưa đủ nội dung để chấm. Kim cương của em đã được hoàn lại.",
+          "WRONG_LANGUAGE": "Bài chưa viết bằng tiếng Anh. Kim cương của em đã được hoàn lại.",
+          "COPIED_PROMPT": "Bài đang chép lại đề. Kim cương của em đã được hoàn lại.",
+          "CONTENT_BLOCKED": "AI không chấm được bài này. Kim cương của em đã được hoàn lại."
+        },
+        "criterion": {
+          "CONTENT": "Nội dung",
+          "COMMUNICATIVE_ACHIEVEMENT": "Hiệu quả giao tiếp",
+          "ORGANISATION": "Bố cục",
+          "LANGUAGE": "Ngôn ngữ",
+          "COMPREHENSIBLE": "Hiểu được ý",
+          "ACCURACY": "Đúng chính tả, ngữ pháp",
+          "HOLISTIC": "Điểm chung"
+        }
+      }
     },
     "refer": {
       "title": "Rủ bạn cùng học",
@@ -3024,13 +3054,14 @@
       },
       "WRITING": {
         "title": "Luyện viết",
-        "hint": "Các đề thi có phần Viết. Viết bài, nộp cho thầy cô chấm.",
-        "emptyTitle": "Chưa có đề có phần Viết",
-        "emptyText": "Các khoá còn hạn của em chưa có đề thi nào có phần Viết. Hỏi thầy cô nhé.",
+        "hint": "Viết bài tiếng Anh theo đề trong khoá của em.",
+        "emptyTitle": "Chưa có bài viết",
+        "emptyText": "Các khoá còn hạn của em chưa có bài viết nào. Hỏi thầy cô nhé.",
         "progress": "{done}/{total} bài viết",
         "start": "Vào thi",
         "resume": "Làm tiếp",
-        "again": "Làm lại"
+        "again": "Làm lại",
+        "startLesson": "Vào viết"
       }
     },
     "game": {
@@ -3622,7 +3653,8 @@
         "lookupCap": "Tối đa lượt tra từ mỗi em mỗi ngày",
         "lookupCapHint": "Gồm cả lượt trả bằng Kim cương. Không tính vào trần lượt AI chung.",
         "lookupSpeechCap": "Tối đa lượt Nghe trong popup tra từ mỗi em mỗi ngày",
-        "lookupSpeechCapHint": "Miễn phí cho em. Quá trần thì đọc bằng giọng của máy."
+        "lookupSpeechCapHint": "Miễn phí cho em. Quá trần thì đọc bằng giọng của máy.",
+        "costWriting": "Giá AI chấm bài viết (Kim cương)"
       },
       "aiRevenue": {
         "title": "Gói Kim cương",
@@ -3664,7 +3696,9 @@
         "lookup": "Tra từ khi bôi đen",
         "lookupHint": "Học sinh bôi đen chữ trong bài học (không có ở bài thi) để xem nghĩa hoặc bản dịch. Chữ em chọn được gửi tới AI và bị xoá sau vài phút.",
         "writingGrade": "AI chấm nháp bài viết",
-        "writingGradeHint": "Giáo viên bấm trong màn chấm bài viết của đề thi. Đề bài và bài em viết (không kèm tên) được gửi tới AI. Học sinh không thấy điểm AI."
+        "writingGradeHint": "Giáo viên bấm trong màn chấm bài viết của đề thi. Đề bài và bài em viết (không kèm tên) được gửi tới AI. Học sinh không thấy điểm AI.",
+        "writingPractice": "Học sinh bấm AI chấm bài viết",
+        "writingPracticeHint": "Nút ở bài viết luyện tập (đề Cambridge). Bài em viết (không kèm tên) được gửi tới AI, mỗi lượt trừ Kim cương. Bật sau khi đã báo phụ huynh."
       },
       "workshopLink": {
         "title": "Xưởng App: link công khai",
@@ -5675,11 +5709,11 @@
       "autoHintHint": "Khi học sinh làm sai, em có thể xin gợi ý từng bậc từ Moov AI (trừ Kim cương của em, không bao giờ nói thẳng đáp án). Chỉ có ở bài học thường, không có trong đề thi.",
       "autoHintProjectHint": "Gợi ý theo tiêu chí còn thiếu của dự án, chỉ sau lần nộp chưa đạt (trừ Kim cương của em). Chỉ chạy khi Moov đã bật \"Gợi ý cho bài dự án\" ở cấp nền tảng; nếu chưa, học sinh không thấy khung gợi ý dù đã bật ở đây.",
       "writing": {
-        "notGraded": "Bài viết không chấm tự động và không có điểm. Bài của học sinh được lưu để giáo viên đọc ở màn Học sinh.",
+        "notGraded": "Bài viết không tự chấm điểm. Trong đề thi giáo viên chấm; trong bài học em có thể bấm \"AI chấm bài\" nếu chọn dạng đề Cambridge ở dưới.",
         "maxWords": "Số từ tối đa",
         "maxWordsHint": "Chỉ để nhắc học sinh, không chặn. Để trống nếu không giới hạn.",
         "maxWordsInvalid": "Số từ tối đa phải là số nguyên từ 1 đến 2.000.",
-        "aiTask": "AI chấm nháp (không bắt buộc)",
+        "aiTask": "Dạng đề cho AI chấm (không bắt buộc)",
         "aiNone": "Không cài sẵn",
         "aiHint": "Chỉ giáo viên thấy điểm AI. Cài sẵn để lúc chấm khỏi phải gõ lại. Có hiệu lực với lần thi sau khi xuất bản lại.",
         "aiPointsInvalid": "Ý bắt buộc: tối đa 6 ý, mỗi ý 300 ký tự.",
@@ -6786,6 +6820,7 @@
         "use": "Dùng điểm này (điền nhận xét nếu ô đang trống)",
         "total": "Điểm AI: {score}/{max}",
         "cefr": "ước lượng {level}",
+        "noCefr": "chưa xếp cấp",
         "lowConfidence": "AI không chắc chắn, thầy cô xem kỹ.",
         "notRateable": "AI không chấm được bài này.",
         "reason": {

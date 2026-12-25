@@ -13,6 +13,7 @@ export type AiHintsGiven = components['schemas']['AiHintsGivenView'];
 export type AiCodeDebug = components['schemas']['AiCodeDebugView'];
 export type AiBuddy = components['schemas']['AiBuddyView'];
 export type AiPronunciation = components['schemas']['AiPronunciationView'];
+export type AiWritingPractice = components['schemas']['AiWritingPracticeView'];
 export type AiCredit = components['schemas']['AiCreditView'];
 export type AiPack = components['schemas']['Pack'];
 export type PayLinkCreated = components['schemas']['PayLinkCreated'];
@@ -71,6 +72,25 @@ export function useAiCodeDebug(courseId: string, activityId: string) {
     mutationFn: (input: { requestId: string; code: string; error: string; failedTests?: { testId: string; output: string }[] }) => api.post<AiCodeDebug>(`/api/student/courses/${courseId}/activities/${activityId}/debug`, input),
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
   });
+}
+
+/**
+ * "AI chấm bài" ở bài viết luyện tập: nút có hiện không (`available`), giá, số dư và kết quả lần chấm gần nhất. `requestId` MỚI mỗi lần bấm.
+ */
+export function useAiWriting(courseId: string, activityId: string) {
+  const me = useStudentMe();
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const key = [...AI_KEY, 'writing', activityId];
+  const path = `/api/student/courses/${courseId}/activities/${activityId}/writing-grade`;
+  const state = useQuery({ queryKey: key, queryFn: () => api.get<AiWritingPractice>(path), enabled: !!me.data, staleTime: 30_000, retry: false });
+  const grade = useMutation({
+    mutationFn: (input: { requestId: string; text: string }) => api.post<AiWritingPractice>(path, { ...input, language: locale }),
+    onSuccess: (data) => queryClient.setQueryData(key, data),
+    // Trừ (hay hoàn) Kim cương: số dư ở mọi nơi đổi.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
+  });
+  return { state, grade };
 }
 
 /** Thứ em gửi kèm câu hỏi Buddy: file làm ngoài app (`.sb3`, `.aia`) hay ảnh chụp màn hình. Không có thì Buddy đọc bản dự án em ĐÃ LƯU trong app. */

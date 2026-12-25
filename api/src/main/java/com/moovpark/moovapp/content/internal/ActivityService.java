@@ -260,9 +260,6 @@ class ActivityService {
 
     private void checkExamRules(UUID lessonId, ActivityType type, String section) {
         boolean exam = "EXAM".equals(jdbc.sql("SELECT kind FROM lessons WHERE id = :id").param("id", lessonId).query(String.class).single());
-        if (!exam && type == ActivityType.WRITING) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài viết (WRITING) chỉ dùng trong đề thi.");
-        }
         // Bài lập trình Robot (B24) chạy từng bước trên lưới và có kỷ lục: không có trong đề thi (đề thi chấm một lần, không có chạy thử).
         if (exam && type == ActivityType.CODE_GRID) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Bài lập trình Robot không dùng trong đề thi.");

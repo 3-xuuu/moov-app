@@ -18,7 +18,7 @@ import java.util.UUID;
  * Màn Luyện nói và Luyện viết (C6): các bài có loại bài tập đó trong BẢN XUẤT BẢN mới nhất của các khoá CÒN HẠN của học sinh ở một trung tâm. Lấy từ {@link PublishedCourses#outlines}
  * (cache), nên số câu SQL cố định: một câu quyền học, một câu (hoặc cache) các dàn bài, một câu bài đã làm (không phụ thuộc số khoá).
  *
- * <p>SPEAKING là bài tập trong bài học thường (hoặc đề); WRITING chỉ có trong đề thi (V70), nên Luyện viết là danh sách ĐỀ có phần Viết. Chỉ liệt kê và dẫn vào bài/đề: làm bài, chấm và
+ * <p>SPEAKING và WRITING nằm trong bài học thường hoặc trong đề thi. Chỉ liệt kê và dẫn vào bài/đề: làm bài, chấm và
  * lưu điểm vẫn do các endpoint hiện có (bài học, đề thi), không thêm đường chấm mới.</p>
  */
 @Service
@@ -67,10 +67,6 @@ class PracticeService {
             }
             for (PublishedCourses.ModuleOutline module : outline.modules()) {
                 for (PublishedCourses.LessonOutline lesson : module.lessons()) {
-                    // Viết chỉ có trong đề thi; nói thì ở bài nào cũng được.
-                    if (WRITING.equals(type) && !"EXAM".equals(lesson.kind())) {
-                        continue;
-                    }
                     List<PublishedCourses.ActivityOutline> matching = lesson.activities().stream().filter(activity -> type.equals(activity.type())).toList();
                     if (matching.isEmpty()) {
                         continue;

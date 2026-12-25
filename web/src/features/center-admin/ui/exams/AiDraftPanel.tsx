@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS as TASKS, aiConvertsToPercent, aiPointLines, aiPointsValid, aiTaskIndex } from '@/features/activities/writing/aiTasks';
+import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS as TASKS, aiConvertsToPercent, aiPointLines, aiPointsValid, aiTaskIndex, aiIsIelts, aiShownTotal } from '@/features/activities/writing/aiTasks';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
@@ -106,12 +106,12 @@ export function AiDraftPanel({ attemptId, activityId, onUse }: { attemptId: stri
       {grade && savedTask >= 0 ? (
         <p className="mt-3 text-[13px] text-muted">{t('gradedAs', { task: `${t(`rubric.${TASKS[savedTask].rubric}`)} · ${t(`taskType.${TASKS[savedTask].taskType}`)}` })}</p>
       ) : null}
-      {grade ? <GradeView grade={grade} onUse={aiConvertsToPercent(draft?.rubric) ? onUse : null} /> : null}
+      {grade ? <GradeView grade={grade} rubric={draft?.rubric} onUse={aiConvertsToPercent(draft?.rubric) ? onUse : null} /> : null}
     </section>
   );
 }
 
-function GradeView({ grade, onUse }: { grade: Grade; onUse: ((score: number, comment: string) => void) | null }) {
+function GradeView({ grade, rubric, onUse }: { grade: Grade; rubric: string | undefined; onUse: ((score: number, comment: string) => void) | null }) {
   const t = useTranslations('centerAdmin.writings.ai');
   const flags = (grade.flags ?? []).filter((flag): flag is (typeof FLAGS)[number] => (FLAGS as readonly string[]).includes(flag));
   const reason = REASONS.find((item) => item === grade.notRateableReason);
@@ -129,8 +129,8 @@ function GradeView({ grade, onUse }: { grade: Grade; onUse: ((score: number, com
       {grade.confidence === 'LOW' ? <p className="mt-2 font-medium">{t('lowConfidence')}</p> : null}
       {scored ? (
         <p className="num mt-2 font-semibold">
-          {t('total', { score: grade.total!, max: grade.totalMax! })}
-          {grade.cefr ? ` · ${t('cefr', { level: grade.cefr })}` : ''}
+          {t('total', { score: aiShownTotal(rubric, grade.total!), max: grade.totalMax! })}
+          {grade.cefr ? ` · ${t('cefr', { level: grade.cefr })}` : aiIsIelts(rubric) ? ` · ${t('noCefr')}` : ''}
         </p>
       ) : null}
       <ul className="mt-2 flex flex-col gap-1">

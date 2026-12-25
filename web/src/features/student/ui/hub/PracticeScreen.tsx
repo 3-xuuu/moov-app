@@ -13,7 +13,7 @@ import { BTN_ORANGE, CARD, FOCUS, H2 } from './styles';
 
 /**
  * Luyện nói và Luyện viết (C6; chưa có frame Figma, dựng theo ngôn ngữ của các màn game): danh sách bài có bài tập loại đó trong khoá còn hạn, mỗi dòng có khoá, tiến độ và nút vào luyện. Luyện nói
- * cần Moov AI (api chấm phát âm) nên bài vẫn mở được khi AI tắt: em nghe mẫu và nộp, chỉ không có điểm. Luyện viết là danh sách ĐỀ THI có phần Viết (bài viết chỉ có trong đề).
+ * cần Moov AI (api chấm phát âm) nên bài vẫn mở được khi AI tắt: em nghe mẫu và nộp, chỉ không có điểm. Luyện viết gồm bài viết trong bài học và đề thi có phần Viết.
  */
 export function PracticeScreen({ type }: { type: PracticeType }) {
   const t = useTranslations(`student.practice.${type}`);
@@ -60,6 +60,7 @@ export function PracticeScreen({ type }: { type: PracticeType }) {
 
 function PracticeRow({ item, type }: { item: PracticeItem; type: PracticeType }) {
   const t = useTranslations(`student.practice.${type}`);
+  const tCommon = useTranslations('student.practice');
   const total = item.activities ?? 0;
   const done = item.activitiesDone ?? 0;
   const finished = total > 0 && done >= total;
@@ -75,7 +76,7 @@ function PracticeRow({ item, type }: { item: PracticeItem; type: PracticeType })
         </div>
       </div>
       <Link href={practiceHref(item)} className={`${BTN_ORANGE} w-full sm:w-auto ${FOCUS}`}>
-        {finished ? t('again') : done > 0 ? t('resume') : t('start')}
+        {finished ? t('again') : done > 0 ? t('resume') : type === 'WRITING' && item.lessonKind !== 'EXAM' ? tCommon('WRITING.startLesson') : t('start')}
       </Link>
     </li>
   );

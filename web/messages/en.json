@@ -148,7 +148,7 @@
     "EXAM_TIME_UP": "Time is up. Your saved answers were submitted.",
     "EXPORT_IN_PROGRESS": "A report is already being prepared. Wait for it to finish, then export again.",
     "EXPORT_NOT_FOUND": "Report not found.",
-    "LESSON_INVALID": "This lesson is not valid: only exams have a time limit, writing tasks and sections.",
+    "LESSON_INVALID": "This lesson is not valid: only exams have a time limit and sections.",
     "LESSON_NOT_EMPTY": "This lesson already has activities, so its type cannot change. Remove them first.",
     "LIBRARY_MOOV_ONLY": "Only Moov can add courses to the library.",
     "LIBRARY_OWN_CENTER": "Moov owns the library and does not add library courses to an app.",
@@ -398,7 +398,8 @@
     "WRITING_DRAFT_CAP": "Your center has used all AI writing drafts for today.",
     "WRITING_DRAFT_FAILED": "The AI could not grade this yet. Please try again later.",
     "WRITING_DRAFT_INVALID": "The AI cannot grade this. Check the task type and content points (up to 6, 300 characters each). The task needs text (unless it has a picture) of at most 4000 characters, and the answer at most 6000.",
-    "SPEECH_RECORD_AGAIN": "This recording could not be used, it may be too long. Record a shorter one. Your Diamonds were refunded."
+    "SPEECH_RECORD_AGAIN": "This recording could not be used, it may be too long. Record a shorter one. Your Diamonds were refunded.",
+    "WRITING_TEXT_INVALID": "The answer is empty or too long."
   },
   "platform": {
     "title": "Moov App",
@@ -1701,7 +1702,7 @@
       "practice_speaking": "Speaking practice",
       "practice_speakingHint": "Read aloud and Moov AI scores your pronunciation",
       "practice_writing": "Writing practice",
-      "practice_writingHint": "Exams with a Writing section",
+      "practice_writingHint": "Writing tasks in your courses",
       "showcase": "Showcase",
       "showcaseHint": "See and share what friends made"
     },
@@ -2774,7 +2775,8 @@
           "PRONUNCIATION": "Speaking",
           "CODE_DEBUG": "Code debugger",
           "LOOKUP": "Look up / translate",
-          "BUDDY": "AI Buddy"
+          "BUDDY": "AI Buddy",
+          "WRITING_PRACTICE": "AI writing marking"
         },
         "blocked": "blocked",
         "refunded": "Diamonds refunded",
@@ -2927,7 +2929,35 @@
         "qrError": "Could not make the QR code. Use Send to my parents or Copy link instead."
       },
       "plus": "Ask a parent for Diamonds",
-      "close": "Close"
+      "close": "Close",
+      "writing": {
+        "title": "AI marking",
+        "button": "Mark with AI",
+        "grading": "Marking…",
+        "note": "The AI score is only a guide. It does not count towards your results.",
+        "writeFirst": "Write your answer first, then ask for marking.",
+        "total": "AI score: {score}/{max}",
+        "cefr": "estimated {level}",
+        "corrections": "Things to fix",
+        "strengths": "Done well",
+        "nextSteps": "Practise next",
+        "notRateable": "The AI could not mark this answer. Your gems have been refunded.",
+        "reason": {
+          "NO_CONTENT": "There is not enough to mark yet. Your gems have been refunded.",
+          "WRONG_LANGUAGE": "The answer is not in English. Your gems have been refunded.",
+          "COPIED_PROMPT": "The answer copies the task. Your gems have been refunded.",
+          "CONTENT_BLOCKED": "The AI could not mark this answer. Your gems have been refunded."
+        },
+        "criterion": {
+          "CONTENT": "Content",
+          "COMMUNICATIVE_ACHIEVEMENT": "Communicative achievement",
+          "ORGANISATION": "Organisation",
+          "LANGUAGE": "Language",
+          "COMPREHENSIBLE": "Comprehensible",
+          "ACCURACY": "Spelling and grammar",
+          "HOLISTIC": "Overall"
+        }
+      }
     },
     "refer": {
       "title": "Invite a friend to learn",
@@ -3024,13 +3054,14 @@
       },
       "WRITING": {
         "title": "Writing practice",
-        "hint": "Exams that have a Writing section. Write your answer and send it to your teacher for marking.",
-        "emptyTitle": "No exam with a Writing section yet",
-        "emptyText": "Your active courses have no exam with a Writing section yet. Ask your teacher.",
+        "hint": "Practise writing in English with the tasks in your courses.",
+        "emptyTitle": "No writing tasks yet",
+        "emptyText": "Your active courses have no writing tasks yet. Ask your teacher.",
         "progress": "{done}/{total} writing",
         "start": "Take the exam",
         "resume": "Keep going",
-        "again": "Retake"
+        "again": "Retake",
+        "startLesson": "Start writing"
       }
     },
     "game": {
@@ -3622,7 +3653,8 @@
         "lookupCap": "Maximum lookups per student per day",
         "lookupCapHint": "Includes lookups paid with Diamonds. Not counted in the shared AI limit.",
         "lookupSpeechCap": "Maximum listens in the lookup popup per student per day",
-        "lookupSpeechCapHint": "Free for students. Past the limit, the device voice is used."
+        "lookupSpeechCapHint": "Free for students. Past the limit, the device voice is used.",
+        "costWriting": "AI writing marking price (gems)"
       },
       "aiRevenue": {
         "title": "Diamond packs",
@@ -3664,7 +3696,9 @@
         "lookup": "Look up selected text",
         "lookupHint": "Students select text in a lesson (not in exams) to see its meaning or a translation. The selected text is sent to the AI and deleted a few minutes later.",
         "writingGrade": "AI draft grading for writing",
-        "writingGradeHint": "Teachers run it from the exam writing screen. The task and the answer (no name) are sent to the AI. Students never see the AI score."
+        "writingGradeHint": "Teachers run it from the exam writing screen. The task and the answer (no name) are sent to the AI. Students never see the AI score.",
+        "writingPractice": "Students can ask AI to mark writing",
+        "writingPracticeHint": "Button on practice writing tasks (Cambridge formats). The answer (without the name) is sent to the AI and costs gems. Turn on after parents have been told."
       },
       "workshopLink": {
         "title": "App Workshop: public links",
@@ -5675,11 +5709,11 @@
       "autoHintHint": "When a student gets it wrong, they can ask Moov AI for step-by-step hints (using their Diamonds, never giving the answer away). Regular lessons only, not exams.",
       "autoHintProjectHint": "Hints follow the project criteria still missing, only after a failed submission (costs the student Diamonds). Works only when Moov has switched on \"Hints for project activities\" platform-wide; until then students see no hint box even if you turn it on here.",
       "writing": {
-        "notGraded": "Writing is not marked automatically and scores no points. Student answers are saved for teachers to read on the Students screen.",
+        "notGraded": "Writing is not scored automatically. In exams a teacher marks it; in lessons students can ask AI to mark it if you pick a Cambridge format below.",
         "maxWords": "Maximum words",
         "maxWordsHint": "Only a reminder for students, not enforced. Leave empty for no limit.",
         "maxWordsInvalid": "Maximum words must be a whole number from 1 to 2,000.",
-        "aiTask": "AI draft grading (optional)",
+        "aiTask": "Format for AI marking (optional)",
         "aiNone": "Not set",
         "aiHint": "Only teachers see the AI score. Set it here so you do not have to retype it when grading. Applies to attempts taken after you publish again.",
         "aiPointsInvalid": "Content points: up to 6, 300 characters each.",
@@ -6786,6 +6820,7 @@
         "use": "Use this score (fills the comment if empty)",
         "total": "AI score: {score}/{max}",
         "cefr": "estimated {level}",
+        "noCefr": "no CEFR level yet",
         "lowConfidence": "The AI is unsure. Please check carefully.",
         "notRateable": "The AI could not grade this answer.",
         "reason": {
