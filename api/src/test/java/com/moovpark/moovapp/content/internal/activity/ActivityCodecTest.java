@@ -331,7 +331,11 @@ class ActivityCodecTest {
         // Câu có chữ số không chấm được: cả bài đều vậy thì chặn, còn một câu chấm được thì cho lưu.
         assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"I have 3 cats\"}]}", "chữ số");
         parse(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"I have 3 cats\"},{\"id\":\"s2\",\"text\":\"I like cats\"}]}");
-        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"" + "x".repeat(201) + "\"}]}", "text");
+        // Đoạn dài: tới 1000 ký tự và 150 từ (trần của máy chấm).
+        parse(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"" + "x".repeat(1000) + "\"}]}");
+        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"" + "x".repeat(1001) + "\"}]}", "text");
+        parse(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"" + "cat ".repeat(150) + "\"}]}");
+        assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"s1\",\"text\":\"" + "cat ".repeat(151) + "\"}]}", "150 từ");
         assertInvalid(ActivityType.SPEAKING, "{\"sentences\":[{\"id\":\"S 1\",\"text\":\"Hi\"}]}", "id");
         StringBuilder many = new StringBuilder("{\"sentences\":[");
         for (int i = 0; i < 21; i++) {

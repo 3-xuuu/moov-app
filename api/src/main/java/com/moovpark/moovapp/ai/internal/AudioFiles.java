@@ -13,8 +13,8 @@ import java.nio.ByteOrder;
  * Kiểm tra file giọng nói của lượt chấm phát âm. Loại file nhận từ NỘI DUNG (chữ ký đầu file), không tin tên file hay Content-Type client gửi: webm/opus
  * (Matroska), m4a (ISO base media, "ftyp") và wav ("RIFF...WAVE"). Giọng nói của trẻ không bao giờ được lưu: file chỉ nằm trong bộ nhớ đến khi gửi cho AI.
  *
- * <p>Độ dài: wav đọc được chính xác từ header; webm và m4a không đọc được nếu không giải mã, nên với hai loại này server dựa vào trần dung lượng (1MB, quá đủ cho
- * 15 giây opus) và {@code durationMs} app đo (chỉ để từ chối sớm, không tin tuyệt đối). Engine AI có thêm giới hạn của nó.</p>
+ * <p>Độ dài: wav đọc được chính xác từ header; webm và m4a không đọc được nếu không giải mã, nên với hai loại này server dựa vào trần dung lượng (1MB cho
+ * câu ngắn, 2MB cho đoạn dài) và {@code durationMs} app đo (chỉ để từ chối sớm, không tin tuyệt đối). Engine AI có thêm giới hạn của nó.</p>
  */
 final class AudioFiles {
 

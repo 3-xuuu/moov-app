@@ -6,6 +6,7 @@ import { isRecord, MOODS, PHASES, type Mood, type Phase } from '../types';
 import { guideProblem, isGuideBlank, type GuideProblem } from '../story/guide';
 import { storyProblem, type StoryCode } from './storyRules';
 import { ALL_BLOCKS, countBlocks, countCoins, runGrid, type BlockType, type ProgramNode } from '../code-grid/gridRunner';
+import { READING_MAX_WORDS, readingWords } from '../speaking/reading';
 
 /**
  * Mô hình dữ liệu của trình soạn bài tập (bản CÓ ĐÁP ÁN, chỉ giáo viên thấy). Hình dạng khớp `ActivityContent` ở api; api vẫn
@@ -144,7 +145,6 @@ export const DIALOGUE_MAX_OPTIONS = 4;
 export const WRITING_MAX_WORDS = 2000;
 /** Khớp `ActivityContent.Speaking`: tối đa 20 câu, mỗi câu tối đa 200 ký tự. */
 export const SPEAKING_MAX_SENTENCES = 20;
-export const SPEAKING_MAX_CHARS = 200;
 /** Khớp `GridPrograms`: lưới tối đa 10 cột 8 hàng, chương trình tối đa 50 khối. */
 export const GRID_MAX_WIDTH = 10;
 export const GRID_MAX_HEIGHT = 8;
@@ -850,7 +850,7 @@ export function maxWordsValid(raw: string): boolean {
  * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
  * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
  */
-export type IncompleteProblem = { code: 'stageMinSprites' | 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingAllDigits' | 'speakingCount' | 'talkTask' | 'talkPrompt' | 'talkPrep' | 'talkSeconds' | 'talkCues' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'listeningLines' | 'listeningLineEmpty' | 'listeningChars' | 'listeningSpeaker' | 'listeningSameName' | 'listeningCount' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes' | StoryCode | GuideCode; n?: number };
+export type IncompleteProblem = { code: 'stageMinSprites' | 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingAllDigits' | 'speakingWords' | 'speakingCount' | 'talkTask' | 'talkPrompt' | 'talkPrep' | 'talkSeconds' | 'talkCues' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'listeningLines' | 'listeningLineEmpty' | 'listeningChars' | 'listeningSpeaker' | 'listeningSameName' | 'listeningCount' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes' | StoryCode | GuideCode; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
 /** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
@@ -914,6 +914,8 @@ function loadProblem(content: EContent): IncompleteProblem | null {
       if (content.sentences.length < 1 || content.sentences.length > SPEAKING_MAX_SENTENCES) return { code: 'speakingCount' };
       const empty = content.sentences.findIndex((sentence) => blank(sentence.text));
       if (empty >= 0) return { code: 'speakingEmpty', n: empty + 1 };
+      const long = content.sentences.findIndex((sentence) => readingWords(sentence.text) > READING_MAX_WORDS);
+      if (long >= 0) return { code: 'speakingWords', n: long + 1 };
       // Cùng luật với `ActivityCodec.checkSpeaking`: máy chấm từ chối câu có chữ số, cả bài đều vậy thì không em nào có điểm.
       return content.sentences.every((sentence) => /\p{Nd}/u.test(sentence.text)) ? { code: 'speakingAllDigits' } : null;
     }

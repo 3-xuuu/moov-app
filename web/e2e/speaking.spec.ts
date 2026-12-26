@@ -103,3 +103,61 @@ test('khi AI chưa bật: vẫn nộp được, không có nút thu âm; chưa c
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByRole('status').filter({ hasText: /Chính xác|Gần đúng|Chưa đúng/ })).toBeVisible();
 });
+
+test('đoạn dài: ghi quá 15 giây vẫn chấm được; máy chấm bận hay mất mạng thì gửi lại đúng bản ghi cũ', async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const passage = 'The town library opens at nine every morning and closes at six in the evening. '.repeat(5).trim();
+  const words = 75;
+  const enabled = settingValue('ai.enabled');
+  const pronunciation = settingValue('ai.pronunciation_enabled');
+  setSetting('ai.enabled', 'true');
+  setSetting('ai.pronunciation_enabled', 'true');
+  try {
+    const { student, home } = await studentWithCourse(page, browser, 0, false, false, passage);
+    await student.goto(`${home}/map`);
+    const intro = student.getByRole('dialog', { name: 'Truyện mở đầu của khoá học' });
+    await student.addLocatorHandler(intro, () => intro.getByRole('button', { name: 'Bỏ qua' }).click());
+    await skipIntro(student);
+    await student.getByRole('link', { name: 'Bắt đầu học' }).click();
+    await expect(student.getByText(/^The town library/)).toBeVisible();
+
+    // Lần gửi thứ nhất máy chấm bận, lần thứ hai mất mạng, lần thứ ba tới api thật.
+    const sent: string[] = [];
+    await student.route('**/api/student/ai/pronunciation?*', async (route) => {
+      const url = new URL(route.request().url());
+      sent.push(url.searchParams.get('requestId') ?? '');
+      expect(Number(url.searchParams.get('durationMs'))).toBeGreaterThan(16_000);
+      if (sent.length === 1) await route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'SPEECH_BUSY', message: 'busy' }) });
+      else if (sent.length === 2) await route.abort();
+      else await route.continue();
+    });
+    await student.getByRole('button', { name: 'Đọc câu này' }).click();
+    await expect(student.getByRole('button', { name: /^Dừng \(\d+\/59 giây\)$/ })).toBeVisible();
+    await student.waitForTimeout(16_500);
+    await student.getByRole('button', { name: /^Dừng/ }).click();
+
+    const resend = student.getByRole('button', { name: 'Gửi lại bản ghi này' });
+    await expect(student.getByRole('alert').filter({ hasText: 'Đang có nhiều bạn được chấm cùng lúc' })).toBeVisible();
+    await resend.click();
+    await expect.poll(() => sent.length).toBe(2);
+    await expect(resend).toBeEnabled();
+    await resend.click();
+    await expect(student.getByText(/^Điểm: \d+\/100$/)).toBeVisible({ timeout: 15_000 });
+    await expect(resend).toHaveCount(0);
+    // Api báo hỏng thì gửi mã mới; mất mạng thì giữ mã cũ để không bị tính hai lần.
+    expect(sent).toHaveLength(3);
+    expect(sent[1]).not.toBe(sent[0]);
+    expect(sent[2]).toBe(sent[1]);
+
+    // Đoạn dài chỉ bày từ cần luyện, bấm mới bày đủ từng từ.
+    expect(await student.getByRole('list', { name: 'Từ cần luyện thêm' }).getByRole('listitem').count()).toBeLessThanOrEqual(12);
+    await student.getByRole('button', { name: `Xem điểm cả ${words} từ` }).click();
+    await expect(student.getByRole('list', { name: 'Điểm từng từ và từng âm' }).getByRole('listitem')).toHaveCount(words);
+    expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await student.getByRole('button', { name: 'Chỉ xem từ cần luyện' }).click();
+    await expect(student.getByRole('button', { name: `Xem điểm cả ${words} từ` })).toBeVisible();
+  } finally {
+    setSetting('ai.enabled', enabled);
+    setSetting('ai.pronunciation_enabled', pronunciation);
+  }
+});

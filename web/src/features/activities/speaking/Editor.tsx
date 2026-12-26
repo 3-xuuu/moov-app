@@ -7,9 +7,13 @@ import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useDebounced } from '@/shared/useDebounced';
 import { Button } from '@/shared/ui/Button';
-import { BlocksEditor, ItemCard, MediaPicker, RowControls, TextInput, moved } from '../editor/fields';
-import { newSentence, SPEAKING_MAX_CHARS, SPEAKING_MAX_SENTENCES, type EditorProps } from '../editor/model';
+import { BlocksEditor, ItemCard, MediaPicker, RowControls, TextArea, moved } from '../editor/fields';
+import { newSentence, SPEAKING_MAX_SENTENCES, type EditorProps } from '../editor/model';
+import { isLongReading, READING_MAX_CHARS, READING_MAX_WORDS, readingWords } from './reading';
 import { SampleRecorder } from './SampleRecorder';
+
+/** Giọng mẫu của đoạn dài: giáo viên đọc thong thả hơn trần 60 giây của em một chút. */
+const LONG_SAMPLE_SECONDS = 90;
 
 /**
  * SPEAKING: danh sách câu em đọc thành tiếng, mỗi câu chấm qua Moov AI (V6-06). Câu là công khai với học sinh (em phải đọc nó), nên không có đáp án nào
@@ -43,12 +47,22 @@ export function SpeakingEditor({ content, onChange }: EditorProps<'SPEAKING'>) {
               />
             }
           >
-            <TextInput label={t('speaking.text')} hint={t('speaking.textHint', { max: SPEAKING_MAX_CHARS })} value={sentence.text} maxLength={SPEAKING_MAX_CHARS} onChange={(text) => patch(sentence._k, { text })} />
+            {/* Dán một đoạn từ sách thường có xuống dòng: đổi thành dấu cách, vì em đọc liền một mạch và app dựng lại câu từ danh sách từ. */}
+            <TextArea
+              label={t('speaking.text')}
+              hint={t('speaking.textHint', { max: READING_MAX_CHARS, words: READING_MAX_WORDS })}
+              value={sentence.text}
+              maxLength={READING_MAX_CHARS}
+              rows={isLongReading(sentence.text) ? 6 : 2}
+              onChange={(text) => patch(sentence._k, { text: text.replace(/\s*\n\s*/g, ' ') })}
+            />
+            {isLongReading(sentence.text) ? <LongNote words={readingWords(sentence.text)} /> : null}
             <SentenceCheck text={sentence.text} />
             <MediaPicker kind="AUDIO" label={t('speaking.audio')} value={sentence.audioMediaId} onChange={(audioMediaId) => patch(sentence._k, { audioMediaId })} />
             <SampleRecorder
               number={index + 1}
               text={sentence.text}
+              maxSeconds={isLongReading(sentence.text) ? LONG_SAMPLE_SECONDS : undefined}
               locked={micBusy && micKey !== sentence._k}
               onMic={(on) => setMicKey(on ? sentence._k : null)}
               onSaved={(audioMediaId) => patch(sentence._k, { audioMediaId })}
@@ -63,6 +77,13 @@ export function SpeakingEditor({ content, onChange }: EditorProps<'SPEAKING'>) {
       </div>
     </div>
   );
+}
+
+/** Đoạn dài: báo số từ (quá trần thì không lưu được) và việc em được ghi âm lâu hơn. */
+function LongNote({ words }: { words: number }) {
+  const t = useTranslations('centerAdmin.activityEditor.speaking');
+  const over = words > READING_MAX_WORDS;
+  return <p className={`num text-sm ${over ? 'font-medium text-negative' : 'text-muted'}`}>{over ? t('tooManyWords', { words, max: READING_MAX_WORDS }) : t('long', { words, max: READING_MAX_WORDS })}</p>;
 }
 
 /**

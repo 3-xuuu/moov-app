@@ -5,7 +5,7 @@ import { GemCost } from '@/features/student/ui/ai/GemCost';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { isApiError } from '@/shared/api/http';
+import { ApiError, isApiError } from '@/shared/api/http';
 import { useAiPronunciation, useAiStatus, useSpeakingReads, type AiPronunciation } from '@/features/student/ui/ai/ai';
 import { NoCredit } from '@/features/student/ui/ai/HintPanel';
 import { CheckIcon, MicIcon, StopIcon, Volume2Icon } from '@/features/student/ui/hub/icons';
@@ -14,6 +14,7 @@ import { BlockView } from '../BlockView';
 import type { PlayerProps } from '../player';
 import { useSpeakingSession } from '../talk/session';
 import { fetchAudio, speak, stop, stopIf, usePlayingId } from '../readAloud/readAloud';
+import { isLongReading } from './reading';
 import { recordLimitMs, useRecorder, type Recording } from './recorder';
 import { bandOf, isMissed, wordBand, type Band } from './score';
 
@@ -38,6 +39,20 @@ type RoomSlot = {
 
 /** "Đọc lại": nút viền, để câu chưa đọc nổi hơn (mockup 90). */
 const BTN_PLAIN = `inline-flex touch-manipulation justify-center border-2 border-site-lift bg-white font-display font-bold text-site-ink ${FOCUS}`;
+
+/** Lỗi do chính bản ghi hay câu đọc: gửi lại bản ghi cũ cũng vô ích, em phải ghi lại (hay câu không chấm được). Lỗi khác thì bản ghi còn tốt, cho gửi lại. */
+const RECORD_AGAIN = new Set(['SPEECH_OFF_SCRIPT', 'SPEECH_NOT_HEARD', 'SPEECH_UNREADABLE', 'SPEECH_RECORD_AGAIN', 'SPEECH_NOT_SUPPORTED', 'AUDIO_INVALID', 'AUDIO_TOO_LONG', 'AUDIO_TOO_LARGE', 'AI_CREDIT_INSUFFICIENT']);
+
+/** Api đã kết luận lượt này hỏng. Mất mạng (`status` 0), cổng web báo lỗi thay api (`HTTP_5xx`) hay lượt còn đang chấm thì chưa biết. */
+const settled = (error: unknown) => error instanceof ApiError && error.status !== 0 && !error.code.startsWith('HTTP_5') && error.code !== 'AI_REQUEST_PENDING';
+
+/** Đoạn dài đọc yếu có thể cả trăm từ chưa tốt: chỉ bày các từ thấp điểm nhất, giữ thứ tự trong đoạn. */
+const WEAKEST_SHOWN = 12;
+function weakest<T extends { score?: number }>(words: T[]): T[] {
+  if (words.length <= WEAKEST_SHOWN) return words;
+  const chosen = new Set([...words].sort((a, b) => (a.score ?? 0) - (b.score ?? 0)).slice(0, WEAKEST_SHOWN));
+  return words.filter((word) => chosen.has(word));
+}
 
 const BAND_TEXT: Record<Band, string> = { good: 'text-pill-positive-ink', fair: 'text-site-orange-ink', poor: 'text-pill-negative-ink underline decoration-4 underline-offset-8' };
 const BAND_INK: Record<Band, string> = { good: 'text-pill-positive-ink', fair: 'text-site-orange-ink', poor: 'text-pill-negative-ink' };
@@ -68,6 +83,10 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
   const live = !!speaking && !!status.data?.pronunciationEnabled && !!status.data.parentAllowed;
   const cost = status.data?.pronunciationCost ?? 0;
   const maxSeconds = status.data?.audioMaxSeconds ?? 0;
+  // Đoạn dài (trên 200 ký tự hay 60 từ) được ghi lâu hơn câu ngắn.
+  const secondsFor = (text: string) => (isLongReading(text) ? (status.data?.audioLongMaxSeconds ?? maxSeconds) : maxSeconds);
+  const longest = Math.max(0, ...activity.sentences.map((sentence) => secondsFor(sentence.text)));
+  const hasLong = activity.sentences.some((sentence) => isLongReading(sentence.text));
   const turn = useAiTurn();
   const rereadView = turn.view({ what: 'reread', cost });
   // Công tắc lượt miễn phí bật thì không chặn thu: lần đầu luôn miễn phí, đọc lại mà hết Kim cương đã có hộp hỏi.
@@ -95,7 +114,7 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
       result={scores[sentence.id] ?? null}
       // Chưa biết câu nào đã có điểm thì chưa mời thu: không để em tưởng miễn phí rồi bị hỏi giá sau khi đọc xong.
       canRecord={live && !noCredit && !feedback && maxSeconds > 0 && !reads.isLoading}
-      limitMs={recordLimitMs(maxSeconds)}
+      limitMs={recordLimitMs(secondsFor(sentence.text))}
       busy={active !== null && active !== sentence.id}
       onActive={setActive}
       speaking={speaking}
@@ -125,11 +144,11 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
   return (
     <div className={`flex flex-col gap-3 pb-24 lg:items-stretch lg:gap-6 lg:pb-0 ${side ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]' : ''}`}>
       <section className={`flex min-w-0 flex-col gap-3 p-4 lg:p-6 ${CARD}`}>
-        <h3 className="font-display text-xl font-bold text-site-ink">{tRoom('aloudTitle', { n: no, count: ids.length })}</h3>
+        <h3 className="font-display text-xl font-bold text-site-ink">{tRoom(hasLong ? 'aloudTitleLong' : 'aloudTitle', { n: no, count: ids.length })}</h3>
         {notices}
         <ol className="flex flex-col gap-3">{cards}</ol>
         <div className="lg:sticky lg:bottom-[var(--action-bar,0px)] lg:mt-auto lg:flex lg:flex-wrap lg:items-center lg:justify-between lg:gap-3 lg:bg-white lg:py-2">
-          {live && maxSeconds > 0 ? <p className="text-sm text-site-text-2">{tRoom('aloudHint', { seconds: Math.round(recordLimitMs(maxSeconds) / 1000) })}</p> : null}
+          {live && maxSeconds > 0 ? <p className="text-sm text-site-text-2">{tRoom('aloudHint', { seconds: Math.round(recordLimitMs(longest) / 1000) })}</p> : null}
           <div ref={setDock} className="fixed inset-x-0 bottom-[var(--action-bar,0px)] z-10 px-4 py-3 empty:hidden lg:static lg:ml-auto lg:p-0" />
         </div>
       </section>
@@ -213,13 +232,18 @@ function SentenceCard({
     }
   }
 
+  const long = isLongReading(sentence.text);
+  // Đoạn dài có tới 150 từ: mặc định chỉ bày từ cần luyện, em bấm mới bày hết.
+  const [showAll, setShowAll] = useState(false);
+  // Bản ghi vừa gửi mà chưa có điểm (máy chấm bận, mất mạng): giữ trong bộ nhớ để em gửi lại, khỏi đọc lại cả đoạn.
+  const [kept, setKept] = useState<{ taken: Recording; requestId: string } | null>(null);
   const spec = { what: 'reread', cost, first } as const;
   const view = turn.view(spec);
   const wasPaid = turn.paid(score.variables?.acceptedCost, cost);
 
   /** Gửi bản ghi đi chấm. Api đòi trả Kim cương thì `useAiTurn` hỏi rồi gọi lại: cùng bản ghi, cùng mã, em không phải đọc lại. */
-  function grade(taken: Recording, gate: Turn) {
-    const requestId = crypto.randomUUID();
+  function grade(taken: Recording, gate: Turn, requestId: string = crypto.randomUUID()) {
+    setKept({ taken, requestId });
     void turn
       .send(spec, gate, (acceptedCost) =>
         score.mutateAsync(
@@ -227,12 +251,28 @@ function SentenceCard({
           {
             onSuccess: (scored) => {
               focusScore.current = true;
+              setKept(null);
+              setShowAll(false);
               onScored(scored, taken);
             },
           },
         ),
       )
       .finally(() => onActive(null));
+  }
+
+  async function resend() {
+    if (opening || !kept) return;
+    setOpening(true);
+    onActive(sentence.id);
+    const gate = await turn.confirm(spec);
+    setOpening(false);
+    if (!gate) {
+      onActive(null);
+      return;
+    }
+    // Mã cũ của lượt đã hỏng chỉ cho lại đúng lỗi đó: cần mã mới. Chưa biết kết quả thì giữ mã cũ, lượt đã chấm xong ở máy chủ không bị tính hai lần.
+    grade(kept.taken, gate, settled(score.error) ? undefined : kept.requestId);
   }
 
   async function record() {
@@ -243,6 +283,7 @@ function SentenceCard({
     setOpening(true);
     onActive(sentence.id);
     score.reset();
+    setKept(null);
     // Hỏi dùng Kim cương TRƯỚC khi bật micro, không hỏi sau khi em đã đọc xong.
     const gate = await turn.confirm(spec);
     if (!gate) {
@@ -268,6 +309,7 @@ function SentenceCard({
   const parts = (['accuracy', 'fluency', 'completeness'] as const).flatMap((part) => (typeof result?.[part] === 'number' ? [[part, result[part]] as const] : []));
   const creditLow = !view.on && score.isError && isApiError(score.error, 'AI_CREDIT_INSUFFICIENT');
   const failure = score.isError && !creditLow ? turn.failure(score.error, wasPaid) : null;
+  const canResend = canRecord && kept !== null && !(score.error instanceof ApiError && RECORD_AGAIN.has(score.error.code));
   // Hết credit giữa chừng: `useAiPronunciation` làm mới số dư nên phần "hết AI Credit" ở đầu bài hiện (một bảng cho cả bài, không lặp ở từng câu).
   const colored =
     words.length > 0
@@ -296,13 +338,13 @@ function SentenceCard({
     ) : (
       <button type="button" disabled={busy || opening || score.isPending} onClick={() => void record()} className={`${className} disabled:opacity-60`}>
         <MicIcon />
-        {score.isPending ? t('scoring') : view.price === null ? recordLabel : <GemCost label={recordLabel} cost={view.price} />}
+        {score.isPending ? t(long ? 'scoringLong' : 'scoring') : view.price === null ? recordLabel : <GemCost label={recordLabel} cost={view.price} />}
       </button>
     );
   const firstChip = first ? <span className="shrink-0 rounded-lg bg-site-cyan-soft px-2.5 py-1 font-display text-[13px] font-bold text-site-navy">{t('firstFree')}</span> : null;
   const announce = (
     <p role="status" className="sr-only">
-      {recording ? t('recording') : score.isPending ? t('scoring') : ''}
+      {recording ? t('recording') : score.isPending ? t(long ? 'scoringLong' : 'scoring') : ''}
     </p>
   );
   const silentNote = silent ? <p role="alert" className="text-sm text-site-red-ink">{t('noVoice')}</p> : null;
@@ -315,8 +357,14 @@ function SentenceCard({
           {failure}
         </p>
       ) : null}
+      {failure && canResend ? (
+        <button type="button" disabled={busy || opening || recording} onClick={() => void resend()} className={`${BTN_PLAIN} h-12 items-center self-start rounded-xl px-5 text-[15px] disabled:opacity-60`}>
+          {t('resend')}
+        </button>
+      ) : null}
     </>
   );
+  const listed = long && !showAll ? weakest(weak) : words;
   const scoreCard = result ? (
     <div className="flex flex-col gap-3 rounded-xl bg-site-paper-2 p-3">
       <p className="num flex flex-wrap items-baseline gap-x-3 font-display text-lg font-bold text-site-ink">
@@ -334,8 +382,16 @@ function SentenceCard({
       {words.length > 0 ? (
         <>
           <p className="text-sm text-site-text-2">{t('scale')}</p>
-          <ul className="flex flex-wrap gap-2" aria-label={t('allWords')}>
-            {words.map((word, index) => (
+          {long ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="num text-[15px] font-semibold text-site-ink">{showAll ? t('allWords') : weak.length > listed.length ? t('weakTop', { shown: listed.length, count: weak.length }) : t('weakCount', { count: weak.length })}</p>
+              <button type="button" aria-expanded={showAll} onClick={() => setShowAll((shown) => !shown)} className={`num ${BTN_PLAIN} min-h-11 items-center rounded-xl px-4 text-sm`}>
+                {showAll ? t('showWeak') : t('showAll', { count: words.length })}
+              </button>
+            </div>
+          ) : null}
+          <ul className="flex flex-wrap gap-2 empty:hidden" aria-label={long && !showAll ? t('weakWords') : t('allWords')}>
+            {listed.map((word, index) => (
               <li key={`${word.text}-${index}`} className={`flex flex-wrap items-baseline gap-x-2 rounded-xl border-2 px-3 py-1.5 text-sm font-semibold ${BAND_CHIP[wordBand(word)]}`}>
                 <span>
                   <span lang="en">{word.text}</span> {isMissed(word) ? t('missed') : <span className="num">{word.score ?? 0}</span>}
@@ -385,7 +441,7 @@ function SentenceCard({
           <button type="button" aria-pressed={marked} disabled={busy} onClick={room.select} className={`flex min-h-11 min-w-0 flex-1 touch-manipulation items-start gap-3 rounded-xl text-left ${FOCUS}`}>
             <span className={`num grid h-8 min-w-9 shrink-0 place-items-center rounded-lg px-1.5 font-display text-sm font-bold ${marked ? 'bg-site-navy text-white' : 'bg-site-paper-2 text-site-ink'}`}>{room.label}</span>
             <span className={`min-w-0 flex-1 gap-2 lg:flex lg:flex-col lg:items-start ${room.target ? 'flex flex-col items-start' : 'flex items-center'}`}>
-              <span lang="en" className={`block min-w-0 pt-0.5 font-display text-lg leading-snug font-bold text-site-ink lg:text-xl ${room.target ? '' : 'max-lg:flex-1 max-lg:truncate max-lg:font-body max-lg:text-base max-lg:font-normal'}`}>
+              <span lang="en" className={`block min-w-0 pt-0.5 text-site-ink ${long ? 'text-base leading-relaxed font-semibold lg:text-lg' : 'font-display text-lg leading-snug font-bold lg:text-xl'} ${room.target ? '' : 'max-lg:flex-1 max-lg:truncate max-lg:font-body max-lg:text-base max-lg:font-normal'}`}>
                 {colored}
               </span>
               {result ? (
@@ -444,7 +500,7 @@ function SentenceCard({
     <li className={`flex flex-col gap-3 p-4 lg:p-5 ${CARD}`}>
       <div className="flex items-start gap-3">
         <span className="num grid size-8 shrink-0 place-items-center rounded-lg bg-site-paper-2 font-display text-sm font-bold text-site-text-2">{number}</span>
-        <p className="min-w-0 flex-1 font-display text-2xl leading-snug font-bold text-site-ink" lang="en">
+        <p className={`min-w-0 flex-1 text-site-ink ${long ? 'text-lg leading-relaxed font-semibold' : 'font-display text-2xl leading-snug font-bold'}`} lang="en">
           {colored}
         </p>
         {listenButton}
