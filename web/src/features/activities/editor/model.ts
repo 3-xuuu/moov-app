@@ -15,7 +15,7 @@ import { ALL_BLOCKS, countBlocks, countCoins, runGrid, type BlockType, type Prog
  * gửi lên (`serialize` bỏ đi): api từ chối trường lạ. Số (đáp số, sai số) giữ dạng chuỗi lúc sửa để gõ dở "1," hay "-" không mất.
  */
 
-export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'TALK', 'CODE_GRID', 'PASSAGE', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'] as const;
+export const ACTIVITY_TYPES = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'TALK', 'CODE_GRID', 'PASSAGE', 'LISTENING', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 
 /** Loại không có trong đề thi (api `ActivityService.checkExamRules`): nói tự do, lập trình Robot, lập trình bằng chữ, Xưởng App, Sân khấu Khối, Sân khấu Bé. */
@@ -70,6 +70,17 @@ export type EPassageQuestion = Keyed & {
   caseSensitive: boolean;
 };
 
+export type ListeningVoice = 'female' | 'male';
+/** Một dòng lời băng lúc sửa; `who` là người nói thứ mấy (độc thoại thì không dùng). */
+export type EListeningLine = Keyed & { id: string; who: 0 | 1; text: string };
+/** Khớp giới hạn của bài nghe ở api: lời băng tối đa 20 dòng, tổng 1.500 ký tự; 1 đến 10 câu hỏi. */
+export const LISTENING_MAX_LINES = 20;
+export const LISTENING_MAX_CHARS = 1500;
+export const LISTENING_MAX_QUESTIONS = 10;
+export const LISTENING_DEFAULT_PLAYS = 2;
+export const newListeningLine = (who: 0 | 1 = 0): EListeningLine => ({ _k: newKey(), id: newId(), who, text: '' });
+export const otherVoice = (voice: ListeningVoice): ListeningVoice => (voice === 'female' ? 'male' : 'female');
+
 export type EBlock = Keyed &
   (
     | { type: 'TEXT'; markdown: string }
@@ -108,6 +119,9 @@ export type EContent =
   // Bài đọc kèm câu con (B25): phần đề (khối chữ, ảnh, audio) và tối đa 15 câu con. Đáp án điền từ giữ mỗi dòng một đáp án chấp nhận được lúc gõ.
   | { type: 'TALK'; /** `rubric/taskType`, trống khi chưa chọn. */ task: string; prompt: EBlock[]; /** Ý gợi IELTS phần 2, mỗi dòng một ý. */ cues: string; info: EBlock[]; prepSeconds: string; talkSeconds: string; visualFacts: string }
   | { type: 'PASSAGE'; blocks: EBlock[]; questions: EPassageQuestion[]; explanation: string }
+  // Bài nghe: lời băng (độc thoại hay hội thoại hai người, mỗi người một giọng), một file âm thanh cho cả bài (id media, trống là chưa có), số lần nghe (0 là không giới hạn),
+  // câu con như PASSAGE. `audioScriptHash` là băm lời băng lúc tạo bằng AI; null khi file là của giáo viên. Khác băm của lời băng đang sửa thì âm thanh đã cũ.
+  | { type: 'LISTENING'; dialogue: boolean; speakers: [{ name: string; voice: ListeningVoice }, { name: string; voice: ListeningVoice }]; lines: EListeningLine[]; audioMediaId: string; audioScriptHash: string | null; maxPlays: number; questions: EPassageQuestion[]; explanation: string }
   // Lập trình bằng chữ (B27): đề, ngôn ngữ, mã khởi đầu, giờ mỗi test (chuỗi lúc gõ), bộ test (đầu vào, đầu ra mong đợi, ẩn), lời giải mẫu (ĐÁP ÁN, chỉ Studio thấy).
   // `verified`: lời giải mẫu đã chạy ĐÚNG hết bộ test ở trình duyệt này (server không chạy mã nên không kiểm được); chỉ ở editor, không gửi lên api; sửa bất cứ gì liên quan thì về false.
   // Xưởng App (B28, A14): dự án mẫu (điểm xuất phát của học sinh), rubric (thành phần, sự kiện bắt buộc, số khối tối thiểu giữ dạng chuỗi lúc gõ) và media của bài (id; học sinh chỉ chọn được những media này).
@@ -233,6 +247,8 @@ export function blankContent(type: ActivityType): EContent {
       return { type, task: '', prompt: [newTextBlock()], cues: '', info: [], prepSeconds: '30', talkSeconds: '60', visualFacts: '' };
     case 'PASSAGE':
       return { type, blocks: [newTextBlock()], questions: [newPassageQuestion('MCQ')], explanation: '' };
+    case 'LISTENING':
+      return { type, dialogue: false, speakers: [{ name: '', voice: 'female' }, { name: '', voice: 'male' }], lines: [newListeningLine()], audioMediaId: '', audioScriptHash: null, maxPlays: LISTENING_DEFAULT_PLAYS, questions: [newPassageQuestion('MCQ')], explanation: '' };
     case 'BLOCK_STAGE':
       return { type, prompt: [newTextBlock()], starterMediaId: '', requiredSprites: '', requiredOpcodes: [], requiredEvents: ['event_whenflagclicked'], minBlocks: '2', minSprites: '0', explanation: '', guide: blankGuide() };
     // Bài mẫu: một nhân vật, bấm cờ xanh cho nó đi (giáo viên sửa theo bài).
@@ -399,15 +415,28 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
     }
     case 'PASSAGE': {
       const blocks = items(raw.blocks, parseBlock);
-      const questions = items(raw.questions, (q): EPassageQuestion | null => {
-        if (q.kind !== 'MCQ' && q.kind !== 'TFNG' && q.kind !== 'FILL') return null;
-        const options = q.options === undefined || q.options === null ? [] : items(q.options, (o) => ({ _k: newKey(), id: str(o.id), text: str(o.text), correct: o.correct === true }));
-        if (!options) return null;
-        const tfng: PassageTfng = q.answer === 'FALSE' || q.answer === 'NOT_GIVEN' ? q.answer : 'TRUE';
-        const fill = Array.isArray(q.answers) ? q.answers.filter((a): a is string => typeof a === 'string').join('\n') : '';
-        return { _k: newKey(), id: str(q.id), kind: q.kind, prompt: str(q.prompt), options, multiple: q.multiple === true, tfng, fillAnswers: fill, caseSensitive: q.caseSensitive === true };
-      });
+      const questions = items(raw.questions, parseQuestion);
       return blocks && questions ? { type, blocks, questions, explanation } : null;
+    }
+    case 'LISTENING': {
+      const script = items(raw.script ?? [], (line) => ({ id: str(line.id), speaker: str(line.speaker), voice: line.voice === 'male' ? ('male' as const) : ('female' as const), text: str(line.text) }));
+      const questions = items(raw.questions, parseQuestion);
+      if (!script || !questions) return null;
+      const names = [...new Set(script.map((line) => line.speaker).filter((name) => name !== ''))];
+      const dialogue = names.length > 0;
+      const first = script.find((line) => line.speaker === (names[0] ?? ''))?.voice ?? 'female';
+      const second = script.find((line) => dialogue && line.speaker === names[1])?.voice ?? otherVoice(first);
+      return {
+        type,
+        dialogue,
+        speakers: [{ name: names[0] ?? '', voice: first }, { name: names[1] ?? '', voice: second }],
+        lines: script.map((line): EListeningLine => ({ _k: newKey(), id: line.id || newId(), who: dialogue && line.speaker === names[1] ? 1 : 0, text: line.text })),
+        audioMediaId: str(raw.audioMediaId),
+        audioScriptHash: typeof raw.audioScriptHash === 'string' && raw.audioScriptHash !== '' ? raw.audioScriptHash : null,
+        maxPlays: typeof raw.maxPlays === 'number' ? raw.maxPlays : LISTENING_DEFAULT_PLAYS,
+        questions,
+        explanation,
+      };
     }
     case 'APP_BUILDER': {
       const prompt = items(raw.prompt, parseBlock);
@@ -477,6 +506,16 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
       return prompt && rows && rows.length > 0 && allowed && sample ? { type, prompt, rows, allowedBlocks: allowed, maxBlocks: num(raw.maxBlocks), starBlocks: num(raw.starBlocks), sampleSolution: sample, explanation, guide: readGuide(raw.guide) } : null;
     }
   }
+}
+
+/** Một câu con của PASSAGE hay LISTENING đã lưu. */
+function parseQuestion(q: Record<string, unknown>): EPassageQuestion | null {
+  if (q.kind !== 'MCQ' && q.kind !== 'TFNG' && q.kind !== 'FILL') return null;
+  const options = q.options === undefined || q.options === null ? [] : items(q.options, (o) => ({ _k: newKey(), id: str(o.id), text: str(o.text), correct: o.correct === true }));
+  if (!options) return null;
+  const tfng: PassageTfng = q.answer === 'FALSE' || q.answer === 'NOT_GIVEN' ? q.answer : 'TRUE';
+  const fill = Array.isArray(q.answers) ? q.answers.filter((a): a is string => typeof a === 'string').join('\n') : '';
+  return { _k: newKey(), id: str(q.id), kind: q.kind, prompt: str(q.prompt), options, multiple: q.multiple === true, tfng, fillAnswers: fill, caseSensitive: q.caseSensitive === true };
 }
 
 /** Cây khối của api (`GridRunner.Node`): chỉ giữ trường biết, sai hình dạng thì null (màn hình báo lỗi, không sửa nhầm). */
@@ -631,13 +670,17 @@ export function serialize(content: EContent): Record<string, unknown> {
     case 'PASSAGE':
       return {
         blocks: wireBlocks(content.blocks),
-        questions: content.questions.map((q) =>
-          q.kind === 'MCQ'
-            ? { id: q.id, kind: q.kind, prompt: q.prompt.trim(), options: q.options.map((o) => ({ id: o.id, text: o.text, correct: o.correct })), multiple: q.multiple }
-            : q.kind === 'TFNG'
-              ? { id: q.id, kind: q.kind, prompt: q.prompt.trim(), answer: q.tfng }
-              : { id: q.id, kind: q.kind, prompt: q.prompt.trim(), answers: fillList(q.fillAnswers), caseSensitive: q.caseSensitive },
-        ),
+        questions: content.questions.map(wireQuestion),
+        explanation: orUndefined(content.explanation),
+      };
+    case 'LISTENING':
+      return {
+        script: spokenLines(content).map((line) => ({ id: line.id, speaker: line.speaker, voice: line.voice, text: line.text })),
+        audioMediaId: orUndefined(content.audioMediaId),
+        // Bỏ file thì bỏ luôn băm: băm chỉ có nghĩa với file AI đã tạo.
+        audioScriptHash: content.audioMediaId ? (content.audioScriptHash ?? undefined) : undefined,
+        maxPlays: content.maxPlays,
+        questions: content.questions.map(wireQuestion),
         explanation: orUndefined(content.explanation),
       };
     case 'APP_BUILDER':
@@ -689,6 +732,23 @@ export function serialize(content: EContent): Record<string, unknown> {
         guide: wireGuide(content.guide),
       };
   }
+}
+
+function wireQuestion(q: EPassageQuestion): Record<string, unknown> {
+  return q.kind === 'MCQ'
+    ? { id: q.id, kind: q.kind, prompt: q.prompt.trim(), options: q.options.map((o) => ({ id: o.id, text: o.text, correct: o.correct })), multiple: q.multiple }
+    : q.kind === 'TFNG'
+      ? { id: q.id, kind: q.kind, prompt: q.prompt.trim(), answer: q.tfng }
+      : { id: q.id, kind: q.kind, prompt: q.prompt.trim(), answers: fillList(q.fillAnswers), caseSensitive: q.caseSensitive };
+}
+
+/** Dòng lời băng như sẽ lưu và đọc thành tiếng: người nói, giọng, chữ. Mọi dòng đều trống (giáo viên dùng file riêng, không chép lời) thì lời băng rỗng. */
+export function spokenLines(content: Extract<EContent, { type: 'LISTENING' }>): { id: string; speaker: string | null; voice: ListeningVoice; text: string }[] {
+  if (content.lines.every((line) => line.text.trim() === '')) return [];
+  return content.lines.map((line) => {
+    const speaker = content.speakers[content.dialogue ? line.who : 0];
+    return { id: line.id, speaker: content.dialogue ? speaker.name.trim() : null, voice: speaker.voice, text: line.text.trim() };
+  });
 }
 
 /** Props chung của editor từng loại: nhận nội dung của đúng loại đó và trả nội dung mới. */
@@ -790,7 +850,7 @@ export function maxWordsValid(raw: string): boolean {
  * empty"). Cùng luật với `ActivityCodec` và Bean Validation ở api (api vẫn kiểm tra lại); đổi luật ở đó thì sửa cả hàm này.
  * Trả mã lỗi và số thứ tự (từ 1) của mục sai, nếu có.
  */
-export type IncompleteProblem = { code: 'stageMinSprites' | 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingAllDigits' | 'speakingCount' | 'talkTask' | 'talkPrompt' | 'talkPrep' | 'talkSeconds' | 'talkCues' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes' | StoryCode | GuideCode; n?: number };
+export type IncompleteProblem = { code: 'stageMinSprites' | 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingAllDigits' | 'speakingCount' | 'talkTask' | 'talkPrompt' | 'talkPrep' | 'talkSeconds' | 'talkCues' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'listeningLines' | 'listeningLineEmpty' | 'listeningChars' | 'listeningSpeaker' | 'listeningSameName' | 'listeningCount' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes' | StoryCode | GuideCode; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
 /** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
@@ -869,6 +929,8 @@ function loadProblem(content: EContent): IncompleteProblem | null {
       return jrProblem(content);
     case 'PASSAGE':
       return passageProblem(content);
+    case 'LISTENING':
+      return listeningProblem(content);
     default:
       return null;
   }
@@ -893,9 +955,29 @@ function talkProblem(content: Extract<EContent, { type: 'TALK' }>): IncompletePr
   return talkHasCues(taskType) && (cues.length > TALK_CUES_MAX || cues.some((cue) => cue.length > TALK_CUE_LENGTH)) ? { code: 'talkCues' } : null;
 }
 
+/** Cùng luật với api cho bài nghe (chưa có âm thanh vẫn lưu được, chỉ không xuất bản được). */
+function listeningProblem(content: Extract<EContent, { type: 'LISTENING' }>): IncompleteProblem | null {
+  const lines = spokenLines(content);
+  if (lines.length > LISTENING_MAX_LINES) return { code: 'listeningLines' };
+  const empty = lines.findIndex((line) => line.text === '');
+  if (empty >= 0) return { code: 'listeningLineEmpty', n: empty + 1 };
+  if (lines.reduce((sum, line) => sum + line.text.length, 0) > LISTENING_MAX_CHARS) return { code: 'listeningChars' };
+  if (content.dialogue && lines.length > 0) {
+    const unnamed = lines.findIndex((line) => !line.speaker);
+    if (unnamed >= 0) return { code: 'listeningSpeaker', n: unnamed + 1 };
+    if (new Set(lines.map((line) => line.speaker)).size > 1 && sameKey(content.speakers[0].name) === sameKey(content.speakers[1].name)) return { code: 'listeningSameName' };
+  }
+  if (content.questions.length < 1 || content.questions.length > LISTENING_MAX_QUESTIONS) return { code: 'listeningCount' };
+  return questionProblem(content.questions);
+}
+
 function passageProblem(content: Extract<EContent, { type: 'PASSAGE' }>): IncompleteProblem | null {
   if (content.questions.length < 1 || content.questions.length > PASSAGE_MAX_QUESTIONS) return { code: 'passageCount' };
-  for (const [index, q] of content.questions.entries()) {
+  return questionProblem(content.questions);
+}
+
+function questionProblem(questions: EPassageQuestion[]): IncompleteProblem | null {
+  for (const [index, q] of questions.entries()) {
     const n = index + 1;
     if (blank(q.prompt)) return { code: 'passagePrompt', n };
     if (q.kind === 'FILL' && fillList(q.fillAnswers).length === 0) return { code: 'passageFill', n };

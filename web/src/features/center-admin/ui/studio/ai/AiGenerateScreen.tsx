@@ -67,7 +67,11 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const [section, setSection] = useState('');
   const [writingTask, setWritingTask] = useState('');
   const [language, setLanguage] = useState<ContentLanguage>('auto');
-  const [counts, setCounts] = useState<Record<AiType, number>>({ MCQ: 2, FILL_BLANK: 1, MATCH: 0, ORDER: 0, FLASHCARD: 0, CONTENT: 0, NUMERIC: 0, PASSAGE: 0, DIALOGUE: 0, WRITING: 0, CODE_GRID: 0, CODE_TEXT: 0, APP_BUILDER: 0, BLOCK_STAGE: 0, BLOCK_JR: 0 });
+  // Đi từ nút "AI soạn bài nghe" (`?type=LISTENING`) thì chọn sẵn đúng một bài nghe.
+  const [counts, setCounts] = useState<Record<AiType, number>>(() => {
+    const listening = params.get('type') === 'LISTENING';
+    return { MCQ: listening ? 0 : 2, FILL_BLANK: listening ? 0 : 1, MATCH: 0, ORDER: 0, FLASHCARD: 0, CONTENT: 0, NUMERIC: 0, PASSAGE: 0, LISTENING: listening ? 1 : 0, DIALOGUE: 0, WRITING: 0, CODE_GRID: 0, CODE_TEXT: 0, APP_BUILDER: 0, BLOCK_STAGE: 0, BLOCK_JR: 0 };
+  });
   // Bản nháp bị bỏ chọn (mặc định chọn hết); lưu theo chỉ số nên không mất khi job hỏi lại.
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
   // Tiêu đề giáo viên sửa tại chỗ (theo chỉ số bản nháp) và bản nháp đang mở ô sửa. Nội dung bài sửa ở trình soạn bài sau khi lưu.

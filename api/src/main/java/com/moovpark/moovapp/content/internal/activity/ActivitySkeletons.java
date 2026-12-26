@@ -38,7 +38,16 @@ public final class ActivitySkeletons {
 
     /** {@code true} nếu hai nội dung (đã qua {@code ActivityCodec}) cùng khung. */
     public static boolean sameAs(JsonNode base, JsonNode variant) {
-        return same(mask(base, ""), mask(variant, ""));
+        return same(withoutListeningAudio(mask(base, "")), withoutListeningAudio(mask(variant, "")));
+    }
+
+    /** Bài nghe: mỗi ngôn ngữ một file đọc đúng lời băng của nó, nên file và băm không thuộc khung ({@code ListeningScripts.alignAudio} lo phần khớp). */
+    private static JsonNode withoutListeningAudio(JsonNode masked) {
+        if (masked instanceof ObjectNode object && object.has("maxPlays")) {
+            object.remove("audioMediaId");
+            object.remove("audioScriptHash");
+        }
+        return masked;
     }
 
     private static JsonNode mask(JsonNode node, String parentKey) {

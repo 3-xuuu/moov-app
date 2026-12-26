@@ -330,9 +330,9 @@ class ExamStore {
                 allGradedRight = false;
             }
             if (score.graded()) {
-                // "Câu đúng" (E1): bài chấm tự động đạt điểm tối đa; bài PASSAGE tính TỪNG CÂU CON (đề IELTS/TOEIC đếm câu con, không đếm bài đọc).
+                // "Câu đúng" (E1): bài chấm tự động đạt điểm tối đa; bài PASSAGE và LISTENING tính TỪNG CÂU CON (đề IELTS/TOEIC đếm câu con, không đếm bài đọc).
                 JsonNode results = node.path("feedback").path("results");
-                if ("PASSAGE".equals(score.scored().type()) && results.isObject() && results.size() > 0) {
+                if (("PASSAGE".equals(score.scored().type()) || "LISTENING".equals(score.scored().type())) && results.isObject() && results.size() > 0) {
                     gradableCount += results.size();
                     for (JsonNode sub : results) {
                         if (sub.asBoolean()) {

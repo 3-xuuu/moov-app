@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.moovpark.moovapp.content.ListeningScripts;
 import com.moovpark.moovapp.content.CourseOutlines;
 import com.moovpark.moovapp.content.ProjectTexts;
 import com.moovpark.moovapp.content.StudioDrafts;
@@ -461,7 +462,7 @@ class CourseJobRunner {
             try {
                 // Bài dự án (K9b): CHỈ đề bài và lời giải thích rời khỏi server; dự án mẫu, rubric, id, media ở lại.
                 translated = gateway.translateActivity(UUID.randomUUID(), target, type, source.path("title").asText(),
-                        project ? ProjectTexts.projection(source.path("content")) : withoutAiGuide(source.path("content")));
+                        project ? ProjectTexts.projection(source.path("content")) : forTranslation(source.path("content")));
             } catch (AiGatewayException e) {
                 error = e.code();
                 detail = e.detail();
@@ -472,8 +473,10 @@ class CourseJobRunner {
             if (translated != null) {
                 // Bài dự án: ghép chữ dịch vào BẢN GỐC (ProjectTexts.overlay bỏ mọi trường khác AI trả) rồi mới qua codec; đề lệch cấu trúc thì từ chối.
                 boolean shapeOk = !project || ProjectTexts.sameShape(source.path("content").path("prompt"), translated.content().path("prompt"));
-                Optional<JsonNode> content = !shapeOk ? Optional.empty()
-                        : drafts.normalize(type, project ? ProjectTexts.overlay(source.path("content"), translated.content()) : translated.content());
+                JsonNode raw = project ? ProjectTexts.overlay(source.path("content"), translated.content()) : translated.content().deepCopy();
+                // Bài nghe: lời băng dịch rồi thì file cũ đọc sai chữ.
+                ListeningScripts.alignAudio(source.path("content"), raw);
+                Optional<JsonNode> content = !shapeOk ? Optional.empty() : drafts.normalize(type, raw);
                 if (content.isEmpty() || !type.equals(translated.type())) {
                     error = "INVALID_OUTPUT";
                 } else {
@@ -550,13 +553,14 @@ class CourseJobRunner {
         return node.path(field).isTextual() ? node.path(field).asText() : null;
     }
 
-    /** Cài đặt AI chấm bài viết là của giáo viên, không phải chữ để dịch: không gửi ra ngoài. Bản gốc vẫn giữ. */
-    private static JsonNode withoutAiGuide(JsonNode content) {
-        if (!content.has("aiGuide")) {
+    /** Cài đặt AI chấm bài viết là của giáo viên, băm lời băng là của moov-app: không phải chữ để dịch nên không gửi ra ngoài. Bản gốc vẫn giữ. */
+    private static JsonNode forTranslation(JsonNode content) {
+        if (!content.has("aiGuide") && !content.has("audioScriptHash")) {
             return content;
         }
         ObjectNode copy = content.deepCopy();
         copy.remove("aiGuide");
+        copy.remove("audioScriptHash");
         return copy;
     }
 }

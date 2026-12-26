@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.content.JrInspector;
 import com.moovpark.moovapp.content.Sb3Inspector;
 import com.moovpark.moovapp.content.WritingGuide;
+import com.moovpark.moovapp.content.ListeningScripts;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -437,6 +438,29 @@ public sealed interface ActivityContent {
         @Override
         public List<MediaRef> mediaRefs() {
             return refsOf(blocks).toList();
+        }
+    }
+
+    /**
+     * Bài nghe: {@code script} là lời băng (rỗng được khi giáo viên tải file riêng), {@code audioMediaId} là file phát cho em, {@code maxPlays} số lượt nghe (0 không giới hạn),
+     * {@code questions} dùng lại câu con của {@link Passage}. {@code audioScriptHash} là băm lời băng lúc tạo file bằng AI ({@code ListeningScripts.hash}), null khi file của giáo viên.
+     * Học sinh chỉ nhận {@code audioUrl}, {@code maxPlays} và câu hỏi đã bỏ đáp án.
+     */
+    record Listening(@Size(max = ListeningScripts.MAX_LINES) List<@NotNull @Valid Line> script,
+                     UUID audioMediaId,
+                     @Min(0) @Max(3) Integer maxPlays,
+                     @NotEmpty @Size(max = 10) List<Passage.@NotNull @Valid Question> questions,
+                     @Size(max = 1000) String explanation,
+                     @Pattern(regexp = "[0-9a-f]{64}") String audioScriptHash) implements ActivityContent {
+
+        /** {@code speaker} null là độc thoại. */
+        public record Line(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @Size(max = 40) String speaker, @NotNull @Pattern(regexp = "female|male") String voice,
+                           @NotBlank @Size(max = ListeningScripts.MAX_CHARS) String text) {
+        }
+
+        @Override
+        public List<MediaRef> mediaRefs() {
+            return audioMediaId == null ? List.of() : List.of(new MediaRef(audioMediaId, "AUDIO"));
         }
     }
 

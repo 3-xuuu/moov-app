@@ -47,7 +47,7 @@ public interface CreditQuery {
     }
 
     /**
-     * @param refType {@code code_batch}, {@code activation_code}, {@code topup_order}, {@code read_aloud_order} hoặc null (Moov cộng trừ tay)
+     * @param refType {@code code_batch}, {@code activation_code}, {@code topup_order}, {@code read_aloud_order}, {@code listening_audio_order} hoặc null (Moov cộng trừ tay)
      * @param note    lý do Moov admin ghi khi cộng trừ tay; trung tâm thấy lý do này (chủ dự án chốt 15/11). Dòng Giọng đọc AI: tên khoá lúc trả tiền
      */
     record Entry(long id, EntryType type, int delta, int balanceAfter, String refType, String refId, String note,

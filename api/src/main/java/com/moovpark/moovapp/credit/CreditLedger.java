@@ -62,6 +62,18 @@ public interface CreditLedger {
      */
     int refundReadAloud(UUID centerId, UUID orderId, int credits, String courseTitle);
 
+    /**
+     * Trừ credit cho một đơn âm thanh bài nghe (cùng loại dòng {@code AI_VOICE} như Giọng đọc AI, {@code ref_type = listening_audio_order}).
+     *
+     * @param credits &gt; 0
+     * @return số dư sau khi trừ
+     * @throws com.moovpark.moovapp.shared.error.ApiException 409 {@code INSUFFICIENT_CREDIT}
+     */
+    int chargeListeningAudio(UUID centerId, UUID orderId, int credits, UUID actorStaffId);
+
+    /** Hoàn credit của một đơn âm thanh bài nghe hỏng. Khoá theo đơn nên chỉ hoàn một lần. */
+    int refundListeningAudio(UUID centerId, UUID orderId, int credits);
+
     /** Loại dòng sổ của gói nâng hạn mức. */
     enum QuotaPack { AI_PACK, STORAGE_PACK }
 

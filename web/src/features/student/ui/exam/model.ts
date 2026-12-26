@@ -1,4 +1,4 @@
-import { isRecord } from '@/features/activities/types';
+import { isRecord, parseScript, type ScriptLine } from '@/features/activities/types';
 import type { components } from '@/shared/api/schema';
 
 export type ExamState = components['schemas']['ExamState'];
@@ -15,6 +15,10 @@ export type ItemResult = {
   pointsEarned: number;
   pointsPossible: number;
   explanation: string | null;
+  /** Lời băng của bài nghe (chỉ có khi đề cho xem đáp án). */
+  script: ScriptLine[] | null;
+  /** Link nghe lại bài nghe, ký mới mỗi lần mở kết quả. */
+  audioUrl: string | null;
 };
 export type SectionResult = { name: string; pointsEarned: number; pointsPossible: number; ungradedAnswers: number };
 export type ExamResult = {
@@ -45,6 +49,8 @@ export function parseResult(value: unknown): ExamResult | null {
     pointsEarned: num(item.pointsEarned),
     pointsPossible: num(item.pointsPossible),
     explanation: isRecord(item.feedback) ? text(item.feedback.explanation) : null,
+    script: isRecord(item.feedback) ? parseScript(item.feedback.script) : null,
+    audioUrl: isRecord(item.feedback) ? text(item.feedback.audioUrl) : null,
   }));
   const sections: SectionResult[] = (Array.isArray(value.sections) ? value.sections : []).filter(isRecord).map((section) => ({
     name: text(section.name) ?? '',

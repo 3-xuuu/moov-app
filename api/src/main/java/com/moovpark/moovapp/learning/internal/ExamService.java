@@ -51,11 +51,15 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
     /**
      * Trạng thái một lần thi. {@code IN_PROGRESS}: có {@code sections} (đề đã bỏ đáp án), {@code answers} đã lưu, {@code deadlineAt}
      * và {@code serverNow} để căn đồng hồ đếm ngược. {@code SUBMITTED}: có {@code result} (điểm theo phần, kết quả từng bài kèm
-     * đáp án đúng); {@code autoSubmitted} là hết giờ mà server tự nộp.
+     * đáp án đúng); {@code autoSubmitted} là hết giờ mà server tự nộp. {@code plays} (chỉ khi đang làm): số lượt đã nghe của từng bài nghe có giới hạn.
      */
     record ExamState(UUID attemptId, String status, boolean autoSubmitted, String lessonTitle, Integer timeLimitMinutes, Instant startedAt,
                      Instant deadlineAt, Instant serverNow, List<Section> sections, Map<UUID, JsonNode> answers, JsonNode result,
-                     List<SectionPlan> plan, Integer currentSection, JsonNode scale, JsonNode writing, Verdict verdict) {
+                     List<SectionPlan> plan, Integer currentSection, JsonNode scale, JsonNode writing, Verdict verdict, Map<UUID, Integer> plays) {
+    }
+
+    /** Số lượt đã nghe và số lượt cho phép của một bài nghe trong đề ({@code max} 0: không giới hạn, không đếm). */
+    record ListeningPlayCount(int used, int max) {
     }
 
     /**
@@ -114,8 +118,11 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
 
     private final com.moovpark.moovapp.learning.ExamProjects projects;
 
+    private final ExamPlays listening;
+
     ExamService(ExamStore store, PublishedCourses published, LearningService learning, RateLimiter limiter, PlatformSettings settings, StudentEnrollments enrollments, ObjectMapper json,
-                StudentLanguages languages, com.moovpark.moovapp.learning.ExamProjects projects) {
+                StudentLanguages languages, com.moovpark.moovapp.learning.ExamProjects projects, ExamPlays listening) {
+        this.listening = listening;
         this.projects = projects;
         this.languages = languages;
         this.enrollments = enrollments;
@@ -234,6 +241,24 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
         if (!store.clearAnswer(attemptId, studentId, centerId, activityId)) {
             lostRace(attemptId, studentId, centerId);
         }
+    }
+
+    /**
+     * Một lượt nghe bài nghe: web báo lúc bắt đầu ({@code started}) và lúc nghe hết. Gọi lại cùng {@code playId} không đếm thêm.
+     *
+     * @throws ApiException 404 {@code EXAM_NOT_FOUND}, {@code ACTIVITY_NOT_FOUND}, 409 {@code EXAM_SUBMITTED}, {@code EXAM_TIME_UP}, {@code EXAM_SECTION_LOCKED}
+     */
+    ListeningPlayCount play(UUID studentId, UUID centerId, UUID attemptId, UUID activityId, UUID playId, boolean started) {
+        limiter.check(RateLimiter.key("exam-save:student", studentId.toString()), settings.getInt("exam.saves_per_hour"), WINDOW);
+        ExamStore.Attempt attempt = store.find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
+        requireOpen(attempt);
+        requireDrawn(attempt, activityId);
+        Integer max = published.examListeningLimits(attempt.versionId(), attempt.courseId(), attempt.lessonId()).get(activityId);
+        if (max == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "ACTIVITY_NOT_FOUND", "Không tìm thấy bài nghe trong đề thi.");
+        }
+        requireSectionOpen(attempt, activityId);
+        return max == 0 ? new ListeningPlayCount(0, 0) : new ListeningPlayCount(listening.record(attemptId, activityId, playId, started, max), max);
     }
 
     /** Nộp cả đề. Nộp lần hai (hay song song) trả đúng kết quả đã có; nộp sau deadline vẫn nhận phần đã lưu, đánh dấu tự nộp. */
@@ -503,10 +528,17 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
             Verdict verdict = verdict(attempt);
             // Luật showAnswers: chưa được xem đáp án thì kết quả chỉ còn điểm tổng và điểm từng phần (không đúng sai, không đáp án từng câu).
             JsonNode result = verdict != null && !verdict.answersShown() ? withoutAnswers(attempt.result()) : attempt.result();
+            // Bài nghe: URL file ký mới mỗi lần xem kết quả. Đề chưa cho xem đáp án thì phản hồi đã bị bỏ ở trên.
+            if (result != null) {
+                List<JsonNode> feedbacks = new ArrayList<>();
+                result.path("activities").forEach(activity -> feedbacks.add(activity.get("feedback")));
+                published.signListeningAudio(attempt.courseId(), feedbacks);
+            }
             return new ExamState(attempt.id(), "SUBMITTED", attempt.autoSubmitted(), null, null, attempt.startedAt(), attempt.deadlineAt(),
-                    attempt.serverNow(), null, null, result, null, null, scaleOf(attempt), writingOf(attempt), verdict);
+                    attempt.serverNow(), null, null, result, null, null, scaleOf(attempt), writingOf(attempt), verdict, null);
         }
-        PublishedCourses.DeliveredExam exam = published.deliverExam(attempt.versionId(), attempt.courseId(), attempt.lessonId(), attempt.language(), attempt.activityIds())
+        PublishedCourses.DeliveredExam exam = published.deliverExam(attempt.versionId(), attempt.courseId(), attempt.lessonId(), attempt.language(), attempt.activityIds(),
+                        java.time.Duration.between(attempt.serverNow(), attempt.deadlineAt()))
                 .orElseThrow(() -> new IllegalStateException("Bản " + attempt.versionId() + " không còn đề thi " + attempt.lessonId()));
         // Phần theo thứ tự xuất hiện đầu tiên; bài không đặt phần thuộc phần chung (tên null).
         Map<String, List<PublishedCourses.ExamActivity>> bySection = new LinkedHashMap<>();
@@ -518,6 +550,7 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
         boolean shuffleOptions = rules != null && rules.shuffleOptions();
         List<Section> sections = bySection.entrySet().stream().map(e -> new Section(e.getKey().isEmpty() ? null : e.getKey(), arrange(e.getValue(), attempt.id(), shuffleQuestions, shuffleOptions))).toList();
         Map<UUID, JsonNode> answers = attempt.answers();
+        Map<UUID, Integer> limits = new LinkedHashMap<>(published.examListeningLimits(attempt.versionId(), attempt.courseId(), attempt.lessonId()));
         List<SectionPlan> plan = null;
         Integer current = null;
         if (exam.config().sectioned()) {
@@ -531,8 +564,11 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
             sections.forEach(section -> section.activities().forEach(a -> visible.add(a.id())));
             answers = answers.entrySet().stream().filter(e -> visible.contains(e.getKey())).collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         }
+        // Chỉ bài đang phát cho em (đề chia phần, luật bốc).
+        java.util.Set<UUID> shown = sections.stream().flatMap(section -> section.activities().stream()).map(PublishedCourses.ExamActivity::id).collect(java.util.stream.Collectors.toSet());
+        limits.keySet().retainAll(shown);
         return new ExamState(attempt.id(), "IN_PROGRESS", false, exam.title(), exam.timeLimitMinutes(), attempt.startedAt(), attempt.deadlineAt(),
-                attempt.serverNow(), sections, answers, null, plan, current, null, null, null);
+                attempt.serverNow(), sections, answers, null, plan, current, null, null, null, listening.used(attempt.id(), limits));
     }
 
     /** Đảo câu và đáp án theo luật đề (E1); hạt giống là id lần thi nên mở lại ra đúng thứ tự cũ. */

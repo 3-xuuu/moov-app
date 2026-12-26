@@ -16,6 +16,8 @@ import { McqPlayer } from './mcq/Player';
 import { NumericPlayer } from './numeric/Player';
 import { OrderPlayer } from './order/Player';
 import { PassagePlayer } from './passage/Player';
+import { ListeningPlayer } from './listening/Player';
+import type { ListeningPlays } from './listening/plays';
 import { SpeakingPlayer } from './speaking/Player';
 import { TalkPreview } from './talk/Player';
 import { WritingPlayer } from './writing/Player';
@@ -33,6 +35,7 @@ export function ActivityPlayer({
   onChange,
   speaking,
   project,
+  listening,
 }: {
   activity: Activity;
   initial: Answer | null;
@@ -44,6 +47,8 @@ export function ActivityPlayer({
    * khi sang phần kế hay nộp. Không có thì là xem trước ở Studio.
    */
   project?: { courseId: string; activityId: string; flushRef: MutableRefObject<(() => Promise<void>) | null> };
+  /** Chỉ bài LISTENING ở đề thi: máy chủ đếm lượt nghe. Không có là xem trước (đếm trong player). */
+  listening?: ListeningPlays;
 }) {
   const props = { feedback: null, onChange, initial };
   switch (activity.type) {
@@ -73,6 +78,8 @@ export function ActivityPlayer({
       return <CodeGridPlayer {...props} activity={activity} />;
     case 'PASSAGE':
       return <PassagePlayer {...props} activity={activity} />;
+    case 'LISTENING':
+      return <ListeningPlayer {...props} activity={activity} plays={listening} />;
     case 'CODE_TEXT':
       return <CodeTextPlayer {...props} activity={activity} />;
     case 'BLOCK_STAGE':

@@ -304,6 +304,7 @@ function ActivityPair(props: {
           <h3 className="text-xs font-semibold tracking-[0.05em] text-muted uppercase">{t('translation')}</h3>
           <TextInput label={props.tEditor('title')} value={title} maxLength={200} onChange={(value) => { setTitle(value); setTouched(true); }} />
           <ActivityContentForm content={content} onChange={(next) => { setContent(next); setTouched(true); }} />
+          {content.type === 'LISTENING' && !content.audioMediaId ? <Notice tone="warning">{t('listeningNeedsAudio')}</Notice> : null}
         </div>
       </div>
       {problem ? <Notice tone="error">{problem}</Notice> : null}

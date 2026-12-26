@@ -18,7 +18,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Tiền của Giọng đọc AI (V147): giá, ký tự dư của trung tâm và đơn tạo giọng. Chỉ nơi này ghi {@code read_aloud_orders} và {@code read_aloud_balances}.
+ * Tiền của Giọng đọc AI (V147): giá, ký tự dư của trung tâm và đơn tạo giọng. Chỉ nơi này ghi {@code read_aloud_orders} và {@code read_aloud_balances}. Đơn âm thanh bài nghe có bảng riêng
+ * ({@code ListeningAudioService}) nhưng dùng cùng giá và cùng ký tự dư.
  *
  * <p>Một đơn đi qua hai bước. {@link #open} (cùng transaction với việc xếp job): lấy {@code leftover_used} từ ký tự dư và trừ {@code credits} của trung tâm. {@link #settleFinished} khi job của đơn
  * kết thúc dù theo đường nào (xong, lỗi, bị dừng, worker chết): cộng phần làm tròn và phần không dựng được vào ký tự dư, hoặc hoàn credit nếu không dựng được chữ nào. Phần làm tròn cố ý KHÔNG
@@ -74,6 +75,21 @@ class ReadAloudOrders {
 
     long leftover(UUID centerId) {
         return jdbc.sql("SELECT leftover_chars FROM read_aloud_balances WHERE center_id = :center").param("center", centerId).query(Long.class).optional().orElse(0L);
+    }
+
+    /** Đơn âm thanh bài nghe ({@code ListeningAudioService}) lấy và trả ký tự dư qua đây: chỉ lớp này ghi {@code read_aloud_balances}. Người gọi đã khoá dòng {@code centers} khi lấy. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void useLeftover(UUID centerId, long chars) {
+        if (chars > 0) {
+            addLeftover(centerId, -chars);
+        }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    void returnLeftover(UUID centerId, long chars) {
+        if (chars > 0) {
+            addLeftover(centerId, chars);
+        }
     }
 
     Optional<Existing> byRequest(UUID centerId, UUID requestId) {

@@ -170,6 +170,11 @@ class FakeAiGateway implements AiGateway {
             case "FLASHCARD" -> "{\"cards\":[{\"front\":\"" + esc(word) + "\",\"back\":\"nghĩa\",\"imageMediaId\":null,\"audioMediaId\":null}]}";
             case "WRITING" -> "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Write about " + esc(word) + ".\"}],\"maxWords\":null"
                     + (input.writingTask() == null ? "" : ",\"aiGuide\":{\"rubric\":\"" + input.writingTask().rubric() + "\",\"taskType\":\"" + input.writingTask().taskType() + "\",\"contentPoints\":[\"Say why\"]}") + "}";
+            case "LISTENING" -> "{\"script\":[{\"id\":\"l1\",\"speaker\":\"Mai\",\"voice\":\"female\",\"text\":\"Hi Tom, what are you doing about " + esc(word) + "?\"},"
+                    + "{\"id\":\"l2\",\"speaker\":\"Tom\",\"voice\":\"male\",\"text\":\"I am making a cake for my mum.\"}],\"audioMediaId\":null,\"maxPlays\":2,\"questions\":["
+                    + "{\"id\":\"q1\",\"kind\":\"MCQ\",\"prompt\":\"What is Tom making?\",\"options\":[{\"id\":\"a\",\"text\":\"A card\",\"correct\":false},{\"id\":\"b\",\"text\":\"A cake\",\"correct\":true}],\"multiple\":false,\"answer\":null,\"answers\":null,\"caseSensitive\":false},"
+                    + "{\"id\":\"q2\",\"kind\":\"FILL\",\"prompt\":\"The cake is for his ___.\",\"options\":null,\"multiple\":false,\"answer\":null,\"answers\":[\"mum\"],\"caseSensitive\":false}],"
+                    + "\"explanation\":\"Tom says: I am making a cake for my mum.\"}";
             default -> throw new AiGatewayException("ACTIVITY_TYPE_NOT_SUPPORTED", "Chưa hỗ trợ loại " + input.requestedType());
         };
         try {
@@ -217,7 +222,21 @@ class FakeAiGateway implements AiGateway {
         }
         String translated = "[" + targetLanguage + "] " + title;
         JsonNode out = content;
-        if (com.moovpark.moovapp.content.ProjectTexts.isProjectType(type)) {
+        if ("LISTENING".equals(type)) {
+            // Như ai-service: dịch lời băng và câu hỏi, giữ tên người nói, bỏ file. Trường riêng của moov-app (băm) không được gửi.
+            if (content.has("audioScriptHash")) {
+                throw new AiGatewayException("INVALID_REQUEST", "Giả lập: không gửi audioScriptHash");
+            }
+            com.fasterxml.jackson.databind.node.ObjectNode copy = content.deepCopy();
+            for (JsonNode line : copy.path("script")) {
+                ((com.fasterxml.jackson.databind.node.ObjectNode) line).put("text", "[" + targetLanguage + "] " + line.path("text").asText());
+            }
+            for (JsonNode question : copy.path("questions")) {
+                ((com.fasterxml.jackson.databind.node.ObjectNode) question).put("prompt", "[" + targetLanguage + "] " + question.path("prompt").asText());
+            }
+            copy.putNull("audioMediaId");
+            out = copy;
+        } else if (com.moovpark.moovapp.content.ProjectTexts.isProjectType(type)) {
             // Bài dự án (K9b): nhận CHỈ {prompt, explanation}; dịch giả thêm tiền tố vào chữ để test thấy đề bài thật sự được dịch. Có trường nào khác là lỗi hợp đồng.
             if (content.has("design") || content.has("blocks") || content.has("rubric") || content.has("starterMediaId")) {
                 throw new AiGatewayException("INVALID_REQUEST", "Giả lập: bài dự án chỉ được gửi prompt và explanation");
@@ -291,6 +310,35 @@ class FakeAiGateway implements AiGateway {
             wav.putShort((short) (Math.sin(i * 0.05 * (1 + Math.floorMod(seed, 7))) * 3000));
         }
         return new SpeechAudio(wav.array(), "audio/wav");
+    }
+
+    /**
+     * Bài nghe giả: MP3 im lặng hợp lệ (MPEG-1 Layer III, 32 kbps, 32 kHz mono, mỗi khung 36 ms), phát được trên trình duyệt. Thẻ ID3 đầu file mang băm lời băng nên lời khác thì file khác.
+     * Dòng chứa {@code fail} giả lỗi AI, chứa {@code notaudio} trả byte không phải audio.
+     */
+    @Override
+    public SpeechAudio synthesizeLines(UUID requestId, List<com.moovpark.moovapp.content.ListeningScripts.Line> lines, String language, int speedPercent, int pauseMs) {
+        String all = lines.stream().map(com.moovpark.moovapp.content.ListeningScripts.Line::text).collect(java.util.stream.Collectors.joining(" ")).toLowerCase(java.util.Locale.ROOT);
+        if (all.contains("fail")) {
+            throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
+        }
+        if (all.contains("notaudio")) {
+            return new SpeechAudio("<html>not audio</html>".getBytes(java.nio.charset.StandardCharsets.UTF_8), "audio/mpeg");
+        }
+        byte[] mark = ("fake\0" + language + ":" + com.moovpark.moovapp.content.ListeningScripts.hash(lines)).getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        int frames = Math.min(280, 28 * lines.size());
+        int frameSize = 144;
+        java.nio.ByteBuffer mp3 = java.nio.ByteBuffer.allocate(20 + mark.length + frames * frameSize);
+        // ID3v2.3: phần đầu 10 byte, một khung PRIV. Độ dài thẻ ghi 7 bit mỗi byte.
+        int tag = 10 + mark.length;
+        mp3.put(new byte[] {'I', 'D', '3', 3, 0, 0, 0, 0, (byte) (tag >> 7 & 0x7F), (byte) (tag & 0x7F)});
+        mp3.put("PRIV".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(mark.length).putShort((short) 0).put(mark);
+        for (int i = 0; i < frames; i++) {
+            int at = mp3.position();
+            mp3.put((byte) 0xFF).put((byte) 0xFB).put((byte) 0x18).put((byte) 0xC4);
+            mp3.position(at + frameSize);
+        }
+        return new SpeechAudio(mp3.array(), "audio/mpeg");
     }
 
     private static String esc(String text) {

@@ -9,6 +9,7 @@ import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useHold } from '../editor/hold';
+import { clock } from '../listening/AudioClip';
 import { useRecorder, type Recording } from './recorder';
 import { encodeWav, fileNamePart, WAV_RATE } from './wav';
 
@@ -33,11 +34,23 @@ async function toWav(recording: Blob): Promise<Blob> {
 }
 
 /**
- * Giáo viên tự thu giọng mẫu cho một câu: thu, nghe lại, rồi mới tải lên thư viện media (bản thu hỏng không vào thư viện). Nghe lại đúng
+ * Giáo viên tự thu giọng mẫu cho một câu (hay cả đoạn của bài nghe): thu, nghe lại, rồi mới tải lên thư viện media (bản thu hỏng không vào thư viện). Nghe lại đúng
  * file WAV sẽ lưu. Cả bài chỉ một câu được thu một lúc: `locked` là câu khác đang dùng micro, `onMic` báo mình đang dùng hay đã nhả.
+ * Bài nghe dùng chữ riêng (`scope`), thu dài hơn (`maxSeconds`), có nút Huỷ lúc đang thu (`cancellable`) và báo `onActive` để ẩn phần còn lại của khung âm thanh.
  */
-export function SampleRecorder({ number, text, locked, onMic, onSaved }: { number: number; text: string; locked: boolean; onMic: (on: boolean) => void; onSaved: (mediaId: string) => void }) {
-  const t = useTranslations('centerAdmin.activityEditor.speaking.record');
+export function SampleRecorder({ number, text, locked, onMic, onSaved, maxSeconds = MAX_SECONDS, scope = 'centerAdmin.activityEditor.speaking.record', cancellable = false, onActive }: {
+  number: number;
+  text: string;
+  locked: boolean;
+  onMic: (on: boolean) => void;
+  onSaved: (mediaId: string) => void;
+  maxSeconds?: number;
+  scope?: 'centerAdmin.activityEditor.speaking.record' | 'centerAdmin.activityEditor.listening.record';
+  cancellable?: boolean;
+  onActive?: (active: boolean) => void;
+}) {
+  const t = useTranslations(scope);
+  const cancelled = useRef(false);
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const recorder = useRecorder();
@@ -63,6 +76,14 @@ export function SampleRecorder({ number, text, locked, onMic, onSaved }: { numbe
   });
 
   useHold(phase !== 'idle');
+
+  const active = useRef(onActive);
+  useEffect(() => {
+    active.current = onActive;
+  });
+  useEffect(() => {
+    active.current?.(phase !== 'idle');
+  }, [phase]);
 
   useEffect(() => () => (take ? URL.revokeObjectURL(take.url) : undefined), [take]);
 
@@ -93,6 +114,7 @@ export function SampleRecorder({ number, text, locked, onMic, onSaved }: { numbe
   async function finish(taken: Recording | null) {
     onMic(false);
     moveFocus.current = true;
+    if (cancelled.current) return;
     if (!taken) {
       setProblem('empty');
       return;
@@ -111,6 +133,7 @@ export function SampleRecorder({ number, text, locked, onMic, onSaved }: { numbe
     if (busy) return;
     // Đang phát gì thì dừng: micro không thu lại tiếng đó.
     document.querySelectorAll('audio').forEach((audio) => audio.pause());
+    cancelled.current = false;
     setTake(null);
     setProblem(null);
     setDone(false);
@@ -118,7 +141,7 @@ export function SampleRecorder({ number, text, locked, onMic, onSaved }: { numbe
     setBusy('opening');
     onMic(true);
     moveFocus.current = true;
-    const started = await recorder.start((taken) => void finish(taken), MAX_SECONDS * 1000);
+    const started = await recorder.start((taken) => void finish(taken), maxSeconds * 1000);
     setBusy((now) => (now === 'opening' ? null : now));
     if (!started) onMic(false);
   }
@@ -159,7 +182,18 @@ export function SampleRecorder({ number, text, locked, onMic, onSaved }: { numbe
           <Button key="stop" ref={main} variant="primary" className="h-11" aria-label={t('stopLabel', { n: number })} onClick={recorder.stop}>
             {t('stop')}
           </Button>
-          <span className="num text-sm text-muted">{t('time', { seconds: Math.floor(recorder.elapsed / 1000), max: MAX_SECONDS })}</span>
+          <span className="num text-sm text-muted">{t('time', { seconds: Math.floor(recorder.elapsed / 1000), max: maxSeconds, elapsed: clock(recorder.elapsed / 1000), total: clock(maxSeconds) })}</span>
+          {cancellable ? (
+            <Button
+              className="h-11"
+              onClick={() => {
+                cancelled.current = true;
+                recorder.stop();
+              }}
+            >
+              {t('cancel')}
+            </Button>
+          ) : null}
         </div>
       ) : phase === 'review' && take ? (
         <>
@@ -175,7 +209,7 @@ export function SampleRecorder({ number, text, locked, onMic, onSaved }: { numbe
         </>
       ) : (
         <div>
-          <Button key="start" ref={main} className="h-11" aria-label={t('startLabel', { n: number })} pending={phase !== 'idle'} disabled={locked} onClick={() => void record()}>
+          <Button key="start" ref={main} className={cancellable ? 'h-11 w-full' : 'h-11'} aria-label={t('startLabel', { n: number })} pending={phase !== 'idle'} disabled={locked} onClick={() => void record()}>
             {t('start')}
           </Button>
         </div>

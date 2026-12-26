@@ -23,7 +23,7 @@ const SELECT =
 const TEXTAREA =
   'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none transition-colors placeholder:text-muted focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent';
 
-/** Câu AI soạn cho đề thi phải chấm tự động được: bỏ bài viết (khớp `StudioCourseService.examTypes`; `aiTypesFor('EXAM')` đã chỉ còn 7 loại của ai-service). */
+/** Câu AI soạn cho đề thi phải chấm tự động được: bỏ bài viết (khớp `StudioCourseService.examTypes`; `aiTypesFor('EXAM')` đã chỉ còn 8 loại của ai-service). */
 const NOT_FOR_EXAMS: readonly AiType[] = ['WRITING'];
 const DEFAULT_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC'];
 

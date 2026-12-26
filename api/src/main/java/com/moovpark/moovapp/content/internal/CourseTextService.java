@@ -3,7 +3,9 @@ package com.moovpark.moovapp.content.internal;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.content.ListeningScripts;
 import com.moovpark.moovapp.content.internal.activity.ActivityCodec;
+import com.moovpark.moovapp.content.internal.activity.ActivityContent;
 import com.moovpark.moovapp.content.ProjectTexts;
 import com.moovpark.moovapp.content.internal.activity.ActivitySkeletons;
 import com.moovpark.moovapp.content.internal.activity.ActivityType;
@@ -399,13 +401,14 @@ public class CourseTextService {
         }
         // Bài dự án (K9b): chỉ đề bài và lời giải thích dịch được; dự án mẫu, rubric, media luôn lấy từ bài gốc.
         ActivityCodec.Parsed parsed = codec.parse(ActivityType.valueOf(base.type()), project ? ProjectTexts.overlay(base.content(), content) : alignIds(base.type(), base.content(), content));
+        parsed = alignListeningAudio(base, parsed);
         JsonNode normalized = parsed.json();
         if (!ActivitySkeletons.sameAs(normalizedBase(base), normalized)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "TRANSLATION_SKELETON_MISMATCH",
                     "Bản dịch phải giữ nguyên cấu trúc của bài gốc (số lựa chọn, đáp án đúng, id, đáp số, lưới, test...): chỉ đổi chữ và ảnh.");
         }
-        if (!imagesBelongToCenter(centerId, parsed)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Nội dung bài không hợp lệ: ảnh không có trong thư viện media của trung tâm.");
+        if (!mediaBelongsToCenter(centerId, parsed)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID", "Nội dung bài không hợp lệ: ảnh hay âm thanh không có trong thư viện media của trung tâm.");
         }
         upsertActivity(activityId, language, cleanTitle, normalized, source, project);
         linkImages(activityId, parsed);
@@ -413,15 +416,49 @@ public class CourseTextService {
         return new ActivityText(activityId, base.type(), cleanTitle, normalized, TRANSLATED, base.title());
     }
 
-    /** Ảnh của bản dịch có thể khác ảnh bài gốc (ảnh có chữ theo ngôn ngữ), nhưng phải là ảnh của chính trung tâm chủ khoá: không dò được ảnh trung tâm khác. */
-    private boolean imagesBelongToCenter(UUID centerId, ActivityCodec.Parsed parsed) {
-        Set<UUID> ids = imageIds(parsed);
-        if (ids.isEmpty()) {
-            return true;
+    /** Bản dịch đang dùng file của bài gốc thì theo file mới của bài gốc, miễn lời băng vẫn khớp; file riêng của bản dịch giữ nguyên. */
+    private void followListeningAudio(UUID activityId, String lang, JsonNode variant, JsonNode newBase, JsonNode previousBase) {
+        if (!(variant instanceof com.fasterxml.jackson.databind.node.ObjectNode object) || !variant.path("audioMediaId").equals(previousBase.path("audioMediaId"))) {
+            return;
         }
-        long found = jdbc.sql("SELECT count(*) FROM media_assets WHERE center_id = :center AND kind = 'IMAGE' AND id IN (:ids)")
-                .param("center", centerId).param("ids", ids).query(Long.class).single();
-        return found == ids.size();
+        com.fasterxml.jackson.databind.node.ObjectNode followed = object.deepCopy();
+        followed.putNull("audioMediaId");
+        followed.putNull("audioScriptHash");
+        ListeningScripts.alignAudio(newBase, followed);
+        if (!followed.equals(variant)) {
+            jdbc.sql("UPDATE activity_texts SET content = CAST(:content AS jsonb), updated_at = now() WHERE activity_id = :id AND lang = :lang")
+                    .param("content", followed.toString()).param("id", activityId).param("lang", lang).update();
+        }
+    }
+
+    /** Bài nghe: file của bản dịch phải khớp lời băng của nó ({@link ListeningScripts#alignAudio}). */
+    private ActivityCodec.Parsed alignListeningAudio(Base base, ActivityCodec.Parsed parsed) {
+        if (!ListeningScripts.TYPE.equals(base.type())) {
+            return parsed;
+        }
+        JsonNode aligned = parsed.json().deepCopy();
+        ListeningScripts.alignAudio(normalizedBase(base), aligned);
+        return codec.parse(ActivityType.LISTENING, aligned);
+    }
+
+    /**
+     * Ảnh của bản dịch có thể khác ảnh bài gốc (ảnh có chữ theo ngôn ngữ) và file của bài nghe cũng vậy, nhưng phải là media đúng loại của chính trung tâm chủ khoá: không dò được media trung tâm khác.
+     */
+    private boolean mediaBelongsToCenter(UUID centerId, ActivityCodec.Parsed parsed) {
+        for (var ref : translatedRefs(parsed)) {
+            boolean found = jdbc.sql("SELECT EXISTS (SELECT 1 FROM media_assets WHERE center_id = :center AND id = :id AND kind = :kind)")
+                    .param("center", centerId).param("id", ref.id()).param("kind", ref.kind()).query(Boolean.class).single();
+            if (!found) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Media mà bản dịch được có riêng: ảnh, và file của bài nghe. */
+    private static Set<ActivityContent.MediaRef> translatedRefs(ActivityCodec.Parsed parsed) {
+        boolean listening = parsed.content() instanceof ActivityContent.Listening;
+        return parsed.content().mediaRefs().stream().filter(r -> listening || "IMAGE".equals(r.kind())).collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
     }
 
     /**
@@ -429,16 +466,10 @@ public class CourseTextService {
      * Chỉ thêm, không bớt: ảnh cũ của bản dịch (đã đổi đi) còn dòng liên kết tới lần lưu bài gốc kế tiếp ({@code ActivityService#saveMediaRefs} dựng lại từ đầu).
      */
     private void linkImages(UUID activityId, ActivityCodec.Parsed parsed) {
-        for (UUID mediaId : imageIds(parsed)) {
+        for (UUID mediaId : translatedRefs(parsed).stream().map(ActivityContent.MediaRef::id).toList()) {
             jdbc.sql("INSERT INTO activity_media (activity_id, media_id) VALUES (:activity, :media) ON CONFLICT DO NOTHING")
                     .param("activity", activityId).param("media", mediaId).update();
         }
-    }
-
-    private static Set<UUID> imageIds(ActivityCodec.Parsed parsed) {
-        Set<UUID> ids = new java.util.LinkedHashSet<>();
-        parsed.content().mediaRefs().stream().filter(r -> "IMAGE".equals(r.kind())).forEach(r -> ids.add(r.id()));
-        return ids;
     }
 
     /**
@@ -515,9 +546,10 @@ public class CourseTextService {
                 // Bài dự án (K9b): ghép lại chữ dịch vào bài gốc HIỆN TẠI (bỏ mọi trường khác), kể cả khi bài gốc đã đổi từ lúc job bắt đầu.
                 ActivityCodec.Parsed parsed = codec.parse(ActivityType.valueOf(base.type()),
                         project ? ProjectTexts.overlay(base.content(), item.content()) : alignIds(base.type(), base.content(), item.content()));
+                parsed = alignListeningAudio(base, parsed);
                 JsonNode normalized = parsed.json();
                 // AI trả id ảnh bừa thì không lọt qua khung (ảnh không còn bị so id): kiểm ảnh có thật của trung tâm.
-                if (!ActivitySkeletons.sameAs(normalizedBase(base), normalized) || !imagesBelongToCenter(centerId, parsed)) {
+                if (!ActivitySkeletons.sameAs(normalizedBase(base), normalized) || !mediaBelongsToCenter(centerId, parsed)) {
                     skipped++;
                     continue;
                 }
@@ -577,6 +609,9 @@ public class CourseTextService {
                 continue;
             }
             boolean stale = !ActivitySkeletons.sameAs(newBaseContent, variant.content());
+            if (ListeningScripts.TYPE.equals(type) && !stale) {
+                followListeningAudio(activityId, variant.lang(), variant.content(), newBaseContent, read(previousBaseContent));
+            }
             if (stale != variant.stale()) {
                 jdbc.sql("UPDATE activity_texts SET stale = :stale, updated_at = now() WHERE activity_id = :id AND lang = :lang").param("stale", stale).param("id", activityId).param("lang", variant.lang()).update();
             }
@@ -609,7 +644,10 @@ public class CourseTextService {
                     byKind.computeIfAbsent("lesson", k -> new LinkedHashMap<>()).computeIfAbsent(rs.getObject("lesson_id", UUID.class), k -> new LinkedHashMap<>()).put(rs.getString("lang"), Map.of("title", rs.getString("title")));
                     return null;
                 }).list();
-        jdbc.sql("SELECT t.activity_id, t.lang, t.title, t.content::text AS content FROM activity_texts t JOIN activities a ON a.id = t.activity_id WHERE a.course_id = :id AND NOT t.stale").param("id", courseId)
+        // Bài nghe: bản dịch chưa có file riêng (lời băng đã dịch) không vào bản xuất bản, em học bản gốc đủ cả lời, câu hỏi và âm thanh.
+        jdbc.sql("""
+                        SELECT t.activity_id, t.lang, t.title, t.content::text AS content FROM activity_texts t JOIN activities a ON a.id = t.activity_id
+                         WHERE a.course_id = :id AND NOT t.stale AND NOT (a.type = 'LISTENING' AND t.content ->> 'audioMediaId' IS NULL)""").param("id", courseId)
                 .query((rs, i) -> {
                     Map<String, Object> entry = new LinkedHashMap<>();
                     entry.put("title", rs.getString("title"));

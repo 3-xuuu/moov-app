@@ -10,6 +10,7 @@ import com.moovpark.moovapp.content.internal.activity.Block;
 import com.moovpark.moovapp.content.WritingRubrics;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -71,6 +72,8 @@ public class ActivityDelivery {
         this.readAloudAudio = readAloudAudio;
     }
 
+    private static final Duration LISTENING_URL_MARGIN = Duration.ofMinutes(10);
+
     /** Cả bài học: một câu SELECT lấy URL ký của mọi media trong bài. */
     public List<Delivered> deliver(UUID centerId, List<Source> sources) {
         return deliver(centerId, sources, null);
@@ -78,9 +81,23 @@ public class ActivityDelivery {
 
     /** Như {@link #deliver(UUID, List)}, kèm đọc to khi {@code readAloud} khác null (thêm MỘT câu SELECT tra audio cho cả bài học, hai câu nếu có bài chưa dịch). Giọng mẫu của câu luyện nói gắn dù {@code readAloud} null hay không ({@link #attachSentenceVoices}). */
     public List<Delivered> deliver(UUID centerId, List<Source> sources, ReadAloud readAloud) {
+        return deliver(centerId, sources, readAloud, null);
+    }
+
+    /**
+     * Đề thi: như {@link #deliver(UUID, List, ReadAloud)}, riêng file bài nghe sống đủ tới hết lần thi ({@code examTimeLeft} cộng {@link #LISTENING_URL_MARGIN}, không ngắn hơn hạn
+     * thường). Đề dài tới 300 phút mà URL ký thường chỉ sống 1 giờ, trong khi màn thi giữ URL nhận lúc mở đề. Media khác giữ hạn thường. {@code examTimeLeft} null là bài học.
+     */
+    public List<Delivered> deliver(UUID centerId, List<Source> sources, ReadAloud readAloud, Duration examTimeLeft) {
         java.util.Set<UUID> mediaIds = new java.util.LinkedHashSet<>();
         sources.forEach(source -> source.content().mediaRefs().forEach(ref -> mediaIds.add(ref.id())));
         java.util.Map<UUID, String> urls = mediaUrls.signed(centerId, mediaIds);
+        if (examTimeLeft != null && examTimeLeft.plus(LISTENING_URL_MARGIN).compareTo(MediaService.URL_TTL) > 0) {
+            List<UUID> listening = sources.stream().map(Source::content)
+                    .flatMap(content -> content instanceof ActivityContent.Listening l && l.audioMediaId() != null ? java.util.stream.Stream.of(l.audioMediaId()) : java.util.stream.Stream.empty())
+                    .toList();
+            urls.putAll(mediaUrls.signed(centerId, listening, examTimeLeft.plus(LISTENING_URL_MARGIN)));
+        }
         List<Delivered> delivered = sources.stream().map(source -> new Delivered(source.id(), source.type(), source.title(), source.points(),
                 deliver(source.content(), urls::get, (purpose, itemId) -> tokens.token(purpose, source.versionId(), source.id(), itemId)))).toList();
         attachSentenceVoices(centerId, delivered);
@@ -198,20 +215,13 @@ public class ActivityDelivery {
             // Bài đọc kèm câu con (B25): phần đề và câu hỏi công khai; đáp án đúng (correct, answer, answers), caseSensitive và lời giải thích KHÔNG đi.
             case ActivityContent.Passage passage -> {
                 out.set("blocks", blocks(passage.blocks(), urlOf));
-                ArrayNode questions = out.putArray("questions");
-                for (ActivityContent.Passage.Question q : passage.questions()) {
-                    ObjectNode node = questions.addObject();
-                    node.put("id", q.id());
-                    node.put("kind", q.kind().name());
-                    node.put("prompt", q.prompt());
-                    if (q.kind() == ActivityContent.Passage.Kind.MCQ) {
-                        node.put("multiple", q.multiple());
-                        ArrayNode options = node.putArray("options");
-                        for (ActivityContent.Passage.Option option : q.options()) {
-                            options.addObject().put("id", option.id()).put("text", option.text());
-                        }
-                    }
-                }
+                putQuestions(out, passage.questions());
+            }
+            // Bài nghe: chỉ file, số lượt và câu hỏi. Lời băng, băm của nó, lời giải thích và đáp án KHÔNG đi.
+            case ActivityContent.Listening listening -> {
+                out.put("audioUrl", listening.audioMediaId() == null ? null : urlOf.apply(listening.audioMediaId()));
+                out.put("maxPlays", listening.maxPlays());
+                putQuestions(out, listening.questions());
             }
             // Xưởng App (B28): đề, dự án mẫu (điểm xuất phát của em), rubric (tiêu chí, công khai) và ảnh, âm thanh của bài. Lời giải thích KHÔNG đi.
             case ActivityContent.AppBuilder app -> {
@@ -421,6 +431,24 @@ public class ActivityDelivery {
             }
         }
         return out;
+    }
+
+    /** Câu con của bài đọc và bài nghe, đã bỏ đáp án. */
+    private static void putQuestions(ObjectNode out, List<ActivityContent.Passage.Question> list) {
+        ArrayNode questions = out.putArray("questions");
+        for (ActivityContent.Passage.Question q : list) {
+            ObjectNode node = questions.addObject();
+            node.put("id", q.id());
+            node.put("kind", q.kind().name());
+            node.put("prompt", q.prompt());
+            if (q.kind() == ActivityContent.Passage.Kind.MCQ) {
+                node.put("multiple", q.multiple());
+                ArrayNode options = node.putArray("options");
+                for (ActivityContent.Passage.Option option : q.options()) {
+                    options.addObject().put("id", option.id()).put("text", option.text());
+                }
+            }
+        }
     }
 
     private ArrayNode blocks(List<Block> blocks, Function<UUID, String> urlOf) {

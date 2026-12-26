@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.ai.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.content.ListeningScripts;
 import com.moovpark.moovapp.ai.ParentPulseAi;
 import com.moovpark.moovapp.shared.web.OutboundHttp;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -74,6 +75,11 @@ class HttpAiGateway implements AiGateway {
     /** TTS một đoạn chữ ngắn nhưng engine có thể đọc chậm: 30 giây (hợp đồng đề xuất, plan Nhóm 11 mục 6), chỉ gọi từ job nền. */
     private static final java.time.Duration TTS_READ_TIMEOUT = java.time.Duration.ofSeconds(30);
     private static final String TTS_PATH = "/api/moov-app/tts";
+    /** Bài nghe ({@code lines}): ai-service tự dừng ở 55 giây. */
+    private static final java.time.Duration LINES_READ_TIMEOUT = java.time.Duration.ofSeconds(65);
+    private static final long LINES_RETRY_DELAY_MS = 2_000;
+    /** Chỉ gọi lại khi lượt đầu hỏng sớm: gọi lại sau một lượt dài thì giáo viên chờ quá hai phút. */
+    private static final long LINES_RETRY_WINDOW_MS = 10_000;
     /** Chấm đọc to: ai-service cắt ở 12 giây, moov-app chờ 15 giây (hợp đồng API 12). */
     private static final java.time.Duration PRONUNCIATION_READ_TIMEOUT = java.time.Duration.ofSeconds(15);
     private static final String PRONUNCIATION_PATH = "/api/moov-app/speaking/pronunciation";
@@ -90,6 +96,7 @@ class HttpAiGateway implements AiGateway {
     private final RestClient outlineClient;
     private final RestClient slowClient;
     private final RestClient speechClient;
+    private final RestClient linesClient;
     private final RestClient lookupClient;
     private final RestClient writingClient;
     private final RestClient speakingClient;
@@ -113,6 +120,8 @@ class HttpAiGateway implements AiGateway {
         this.slowClient = slow.requestFactory(OutboundHttp.requestFactory(GENERATE_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.speechClient = builder.clone().requestFactory(OutboundHttp.requestFactory(TTS_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
+        this.linesClient = builder.clone().requestFactory(OutboundHttp.requestFactory(LINES_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.lookupClient = builder.clone().requestFactory(OutboundHttp.requestFactory(LOOKUP_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
@@ -558,7 +567,7 @@ class HttpAiGateway implements AiGateway {
         // ai-service PR #43: 422 TTS_FAILED không thử lại (chữ đó hỏng, thử lại chỉ tốn tiền); 502/503 thử lại đúng 1 lần.
         java.util.concurrent.atomic.AtomicInteger lastHttp = new java.util.concurrent.atomic.AtomicInteger();
         try {
-            return speak(requestId, body, lastHttp);
+            return speak(speechClient, requestId, body, lastHttp);
         } catch (AiGatewayException e) {
             if (lastHttp.get() == 502 || lastHttp.get() == 503) {
                 try {
@@ -567,16 +576,41 @@ class HttpAiGateway implements AiGateway {
                     Thread.currentThread().interrupt();
                     throw e;
                 }
-                return speak(requestId, body, lastHttp);
+                return speak(speechClient, requestId, body, lastHttp);
             }
             throw e;
         }
     }
 
-    private SpeechAudio speak(UUID requestId, Map<String, Object> body, java.util.concurrent.atomic.AtomicInteger lastHttp) {
+    @Override
+    public SpeechAudio synthesizeLines(UUID requestId, List<ListeningScripts.Line> lines, String language, int speedPercent, int pauseMs) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("language", language);
+        body.put("speed", speedPercent / 100.0);
+        body.put("lines", lines.stream().map(line -> Map.of("voice", line.voice(), "text", line.text())).toList());
+        body.put("pause_ms", pauseMs);
+        java.util.concurrent.atomic.AtomicInteger lastHttp = new java.util.concurrent.atomic.AtomicInteger();
+        long started = System.nanoTime();
+        try {
+            return speak(linesClient, requestId, body, lastHttp);
+        } catch (AiGatewayException e) {
+            if ((lastHttp.get() == 502 || lastHttp.get() == 503) && System.nanoTime() - started < java.time.Duration.ofMillis(LINES_RETRY_WINDOW_MS).toNanos()) {
+                try {
+                    Thread.sleep(LINES_RETRY_DELAY_MS);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw e;
+                }
+                return speak(linesClient, requestId, body, lastHttp);
+            }
+            throw e;
+        }
+    }
+
+    private SpeechAudio speak(RestClient client, UUID requestId, Map<String, Object> body, java.util.concurrent.atomic.AtomicInteger lastHttp) {
         lastHttp.set(0);
         try {
-            return speechClient.post().uri(TTS_PATH).header("X-Request-Id", requestId.toString()).contentType(MediaType.APPLICATION_JSON).accept(MediaType.parseMediaType("audio/*"), MediaType.APPLICATION_JSON)
+            return client.post().uri(TTS_PATH).header("X-Request-Id", requestId.toString()).contentType(MediaType.APPLICATION_JSON).accept(MediaType.parseMediaType("audio/*"), MediaType.APPLICATION_JSON)
                     .body(body).exchange((request, response) -> {
                         int http = response.getStatusCode().value();
                         lastHttp.set(http);

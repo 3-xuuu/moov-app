@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.content.JrInspector;
 import com.moovpark.moovapp.content.TalkTasks;
 import com.moovpark.moovapp.content.WritingGuide;
+import com.moovpark.moovapp.content.ListeningScripts;
 import com.moovpark.moovapp.shared.error.ApiException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -86,6 +87,7 @@ public class ActivityCodec {
             case ActivityContent.Speaking speaking -> checkSpeaking(speaking);
             case ActivityContent.CodeGrid grid -> checkCodeGrid(grid);
             case ActivityContent.Passage passage -> checkPassage(passage);
+            case ActivityContent.Listening listening -> checkListening(listening);
             case ActivityContent.CodeText code -> checkCodeText(code);
             case ActivityContent.AppBuilder app -> checkAppBuilder(app);
             case ActivityContent.Stage stage -> checkStage(stage);
@@ -339,9 +341,41 @@ public class ActivityCodec {
 
     /** Bài đọc kèm câu con (B25): id câu con không trùng, mỗi câu con chỉ có đúng các trường của dạng của nó và đủ để chấm. */
     private ActivityContent.Passage checkPassage(ActivityContent.Passage passage) {
-        requireDistinct("id câu con", passage.questions().stream().map(ActivityContent.Passage.Question::id).toList());
+        return new ActivityContent.Passage(canonicalBlocks(passage.blocks()), checkQuestions(passage.questions()), blankToNull(passage.explanation()));
+    }
+
+    /**
+     * Bài nghe: lời băng tối đa hai người nói, mỗi người một giọng, hai người thì khác giọng (độc thoại: {@code speaker} null). Câu hỏi kiểm như bài đọc. Không có file thì không có băm.
+     */
+    private ActivityContent.Listening checkListening(ActivityContent.Listening listening) {
+        List<ActivityContent.Listening.Line> script = listening.script() == null ? List.of() : listening.script().stream()
+                .map(line -> new ActivityContent.Listening.Line(line.id(), blankToNull(line.speaker()), line.voice(), line.text().strip())).toList();
+        requireDistinct("id dòng lời băng", script.stream().map(ActivityContent.Listening.Line::id).toList());
+        if (ListeningScripts.chars(script.stream().map(line -> new ListeningScripts.Line(line.voice(), line.text())).toList()) > ListeningScripts.MAX_CHARS) {
+            throw invalid("lời băng tối đa " + ListeningScripts.MAX_CHARS + " ký tự");
+        }
+        java.util.Map<String, String> voices = new java.util.LinkedHashMap<>();
+        for (ActivityContent.Listening.Line line : script) {
+            String before = voices.putIfAbsent(line.speaker(), line.voice());
+            if (before != null && !before.equals(line.voice())) {
+                throw invalid("mỗi người nói chỉ dùng một giọng");
+            }
+        }
+        if (voices.size() > 2) {
+            throw invalid("lời băng tối đa 2 người nói");
+        }
+        if (voices.size() == 2 && new java.util.HashSet<>(voices.values()).size() == 1) {
+            throw invalid("hai người nói phải khác giọng");
+        }
+        return new ActivityContent.Listening(script, listening.audioMediaId(), listening.maxPlays() == null ? 2 : listening.maxPlays(), checkQuestions(listening.questions()),
+                blankToNull(listening.explanation()), listening.audioMediaId() == null ? null : listening.audioScriptHash());
+    }
+
+    /** Câu con của bài đọc và bài nghe: id không trùng, mỗi câu chỉ có đúng các trường của dạng của nó và đủ để chấm. */
+    private List<ActivityContent.Passage.Question> checkQuestions(List<ActivityContent.Passage.Question> raw) {
+        requireDistinct("id câu con", raw.stream().map(ActivityContent.Passage.Question::id).toList());
         List<ActivityContent.Passage.Question> questions = new java.util.ArrayList<>();
-        for (ActivityContent.Passage.Question q : passage.questions()) {
+        for (ActivityContent.Passage.Question q : raw) {
             List<ActivityContent.Passage.Option> options = q.options() == null ? List.of() : q.options();
             List<String> answers = q.answers() == null ? List.of() : q.answers().stream().map(String::strip).toList();
             switch (q.kind()) {
@@ -380,7 +414,7 @@ public class ActivityCodec {
                     q.kind() == ActivityContent.Passage.Kind.MCQ && q.multiple(), q.answer(), q.kind() == ActivityContent.Passage.Kind.FILL ? answers : null,
                     q.kind() == ActivityContent.Passage.Kind.FILL && q.caseSensitive()));
         }
-        return new ActivityContent.Passage(canonicalBlocks(passage.blocks()), List.copyOf(questions), blankToNull(passage.explanation()));
+        return List.copyOf(questions);
     }
 
     /**

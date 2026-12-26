@@ -155,7 +155,7 @@ class StudioJobProcessor {
     }
 
     /**
-     * @param passagePointsFromQuestions true khi AI vừa sinh bài: PASSAGE lấy điểm = số câu con AI thực sự trả về (mỗi câu 1 điểm; AI có thể bỏ câu đúng/sai không chắc).
+     * @param passagePointsFromQuestions true khi AI vừa sinh bài: PASSAGE và LISTENING lấy điểm = số câu con AI thực sự trả về (mỗi câu 1 điểm; AI có thể bỏ câu đúng/sai không chắc).
      *                                  false khi dịch khoá: giữ nguyên điểm của bài gốc, AI chỉ đổi chữ.
      */
     static ObjectNode savedDraft(ObjectMapper json, AiGateway.GeneratedActivity activity, JsonNode content, boolean passagePointsFromQuestions) {
@@ -163,7 +163,7 @@ class StudioJobProcessor {
         title = title.isEmpty() ? "Bài " + activity.type() : title.length() > 200 ? title.substring(0, 200).strip() : title;
         ObjectNode saved = json.createObjectNode().put("type", activity.type()).put("title", title);
         Integer points = activity.points();
-        if (passagePointsFromQuestions && "PASSAGE".equals(activity.type()) && content.path("questions").isArray() && !content.path("questions").isEmpty()) {
+        if (passagePointsFromQuestions && ("PASSAGE".equals(activity.type()) || "LISTENING".equals(activity.type())) && content.path("questions").isArray() && !content.path("questions").isEmpty()) {
             points = content.path("questions").size();
         }
         if (points == null || points < 0 || points > 1000) {

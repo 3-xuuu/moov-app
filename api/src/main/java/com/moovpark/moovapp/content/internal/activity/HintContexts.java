@@ -59,6 +59,8 @@ public final class HintContexts {
             case ActivityContent.Order order -> order(order);
             case ActivityContent.Passage passage -> passage(passage);
             case ActivityContent.Dialogue dialogue -> dialogue(dialogue);
+            // Bài nghe không có gợi ý (ai-service chưa nhận): không đưa lời băng hay đáp án đi đâu.
+            case ActivityContent.Listening listening -> new Built("", "", List.of(), "");
             // Nói tự do không có đáp án và không có gợi ý (ActivityType.hintable).
             case ActivityContent.Talk talk -> new Built("", "", List.of(), "");
             default -> new Built("", "", List.of(), "");

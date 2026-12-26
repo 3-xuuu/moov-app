@@ -33,8 +33,10 @@ class AiMaintenance {
     private final TransactionTemplate tx;
     private final AiPipeline pipeline;
     private final PlatformSettings settings;
+    private final ListeningAudioService listening;
 
-    AiMaintenance(JdbcClient jdbc, TransactionTemplate tx, AiPipeline pipeline, PlatformSettings settings) {
+    AiMaintenance(JdbcClient jdbc, TransactionTemplate tx, AiPipeline pipeline, PlatformSettings settings, ListeningAudioService listening) {
+        this.listening = listening;
         this.jdbc = jdbc;
         this.tx = tx;
         this.pipeline = pipeline;
@@ -44,6 +46,7 @@ class AiMaintenance {
     @Scheduled(fixedDelayString = "PT5M", initialDelayString = "PT2M")
     void scheduled() {
         try {
+            listening.refundStale(null);
             int[] done = runOnce();
             if (done[0] + done[1] > 0) {
                 log.info("Dọn AI: hoàn {} lượt bỏ dở, xoá {} dòng nhật ký và khoá IP", done[0], done[1]);

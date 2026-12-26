@@ -47,20 +47,20 @@ class StudioJobService {
      * đúng hay số mục, nên bản dịch qua được {@code ActivitySkeletons}. Dạng khác (CODE_GRID, CODE_TEXT) chưa có bản dịch: học sinh thấy chữ gốc.
      * K9b (10/12): thêm ba loại dự án BLOCK_STAGE, BLOCK_JR, APP_BUILDER với phạm vi CHỈ HƯỚNG DẪN ({@link ProjectTexts}: đề bài và lời giải thích; dự án mẫu, rubric, id, media KHÔNG bao giờ đi qua AI).
      */
-    static final Set<String> TRANSLATE_TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "PASSAGE", "DIALOGUE", "NUMERIC", "WRITING", "SPEAKING",
+    static final Set<String> TRANSLATE_TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "PASSAGE", "LISTENING", "DIALOGUE", "NUMERIC", "WRITING", "SPEAKING",
             "BLOCK_STAGE", "BLOCK_JR", "APP_BUILDER");
 
     /** Dạng chỉ có ở bài học đề thi (EXAM). */
     private static final Set<String> EXAM_ONLY = Set.of("WRITING");
 
-    /** Bài học EXAM chỉ nhận 7 loại này (ai-service PR #43; loại khác trả 400 {@code ACTIVITY_TYPE_NOT_SUPPORTED}). */
-    static final Set<String> EXAM_TYPES = Set.of("MCQ", "FILL_BLANK", "NUMERIC", "MATCH", "ORDER", "PASSAGE", "WRITING");
+    /** Bài học EXAM chỉ nhận 8 loại này (ai-service PR #43, #131; loại khác trả 400 {@code ACTIVITY_TYPE_NOT_SUPPORTED}). */
+    static final Set<String> EXAM_TYPES = Set.of("MCQ", "FILL_BLANK", "NUMERIC", "MATCH", "ORDER", "PASSAGE", "LISTENING", "WRITING");
 
     /**
-     * Loại bài ai-service sinh được: 15 trong 17 dạng. SPEAKING chưa mở vì chưa có máy chấm phát âm; TALK (nói tự do, Nhóm 15) chưa soạn hay dịch bằng AI, giáo viên soạn tay. Từ chối sớm để khỏi tạo job vô ích; dạng nào hợp với loại bài
+     * Loại bài ai-service sinh được: 16 trong 18 dạng. SPEAKING chưa mở vì chưa có máy chấm phát âm; TALK (nói tự do, Nhóm 15) chưa soạn hay dịch bằng AI, giáo viên soạn tay. Từ chối sớm để khỏi tạo job vô ích; dạng nào hợp với loại bài
      * học nào xem {@link #allowedFor}.
      */
-    static final Set<String> TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "NUMERIC", "PASSAGE", "DIALOGUE", "WRITING", "CODE_GRID", "CODE_TEXT",
+    static final Set<String> TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "NUMERIC", "PASSAGE", "LISTENING", "DIALOGUE", "WRITING", "CODE_GRID", "CODE_TEXT",
             "APP_BUILDER", "BLOCK_STAGE", "BLOCK_JR");
 
     /** Dạng bài AI sinh được khi tạo cả khoá: mọi bài học của khoá AI tạo đều là STANDARD. */

@@ -315,3 +315,9 @@ export const JrStageIcon = () => (
     <path d="M2.5 13.5V6.5h4l1 1 1-1h5v7h-11zM4.5 6.5V2.5M4.5 2.5l3.5 1.25L4.5 5" />
   </Icon>
 );
+
+export const VolumeIcon = () => (
+  <Icon>
+    <path d="M7.5 3 4.5 5.5H2v5h2.5L7.5 13V3ZM10 5.8a3 3 0 0 1 0 4.4M11.8 3.8a5.5 5.5 0 0 1 0 8.4" />
+  </Icon>
+);
