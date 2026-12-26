@@ -140,8 +140,8 @@ async function mockStory(student: Page, home: string, courseId: string) {
         activities: [
           content(a1!, 'Nhiệm vụ của mèo', 'OPEN', [
             { type: 'SAY', text: 'Chào cậu! Hôm nay mình cùng làm một chú mèo biết nhảy nhé.', mood: 'WAVE', speak: true, lang: 'vi', audioUrl: '/api/public/read-aloud/scene' },
-            { type: 'SAY', text: 'Cậu chỉ cần ghép ba khối là xong.', mood: 'EXCITED', speak: true, lang: 'vi', autoplay: true },
-            { type: 'TEXT', markdown: 'Khối màu vàng làm mèo nhảy lên.', speak: true, lang: 'vi', autoplay: true },
+            { type: 'SAY', text: 'Cậu chỉ cần ghép ba khối là xong.', mood: 'EXCITED', speak: true, lang: 'vi', autoplay: true, audioUrl: '/api/public/read-aloud/scene-2' },
+            { type: 'TEXT', markdown: 'Khối màu vàng làm mèo nhảy lên.', speak: true, lang: 'vi', autoplay: true, audioUrl: '/api/public/read-aloud/text-2' },
           ]),
           content(a2!, 'Khám phá khối nhảy', 'EXPLORE', [
             { type: 'SAY', text: 'Khối này làm mèo bay lên cao đó.', mood: 'CURIOUS' },

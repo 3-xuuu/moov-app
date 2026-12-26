@@ -3,7 +3,7 @@
  * Giới hạn khớp api (`LookupService`, `LookupSpeechService`): chữ 2.000 ký tự, ngữ cảnh 500, nghe 300.
  */
 export const MAX_TEXT = 2_000;
-/** Dài hơn thì nghe bằng giọng của máy: mỗi ký tự đọc ở server tính vào hạn mức Google của Moov. */
+/** Dài hơn thì không có nút nghe: mỗi ký tự đọc ở server tính vào hạn mức Google của Moov. */
 export const MAX_SPEECH = 300;
 const MAX_WORD = 40;
 const CONTEXT_SIDE = 230;
