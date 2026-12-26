@@ -44,7 +44,7 @@ const BAND_CHIP: Record<Band, string> = { good: 'border-positive bg-pill-positiv
  * SPEAKING (V2-07, V1-16, V1-17): danh sách câu em đọc thành tiếng. Mỗi lần đọc là một lượt chấm của Moov AI (trừ AI Credit); api giữ điểm tốt
  * nhất của từng câu và nộp bài đọc điểm đã lưu (nộp `{}`), nên player không bao giờ gửi điểm. Hiện điểm MỌI từ và mọi âm, kể cả khi đọc tốt (xanh, cam,
  * đỏ; âm chưa tốt có thêm chữ, không chỉ có màu) và mẹo đọc cho từ yếu. AI tắt, phụ huynh không cho dùng hay hết credit thì em vẫn nghe mẫu và đọc luyện,
- * chỉ không có điểm. Giọng mẫu: file của giáo viên, không có thì giọng AI trung tâm đã tạo (`voiceUrl`), chưa có hay lỗi thì giọng của máy. Không có
+ * chỉ không có điểm. Giọng mẫu: file của giáo viên, không có thì giọng AI trung tâm đã tạo (`voiceUrl`), chưa có thì ẩn nút nghe. Không có
  * `speaking` (xem trước ở Studio) thì chỉ nghe mẫu, giọng chọn y như trên. Trong đề nói (`useSpeakingSession`) cùng phần lõi này bày theo phòng nói và giữ bản ghi ở máy để nghe lại.
  */
 export function SpeakingPlayer({ activity, feedback, onChange, speaking }: PlayerProps<'SPEAKING'>) {
