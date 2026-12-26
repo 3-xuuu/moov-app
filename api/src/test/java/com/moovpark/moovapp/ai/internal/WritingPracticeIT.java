@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.testsupport.CodeFixtures;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -83,6 +84,10 @@ class WritingPracticeIT {
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
+        // Test này kiểm cách trừ Kim cương ngay: tắt lượt miễn phí (AiFreeTurnsIT kiểm lúc bật).
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.free_turns_enabled'");
+        // Các test trừ Kim cương của file này tính mỗi bài 2 ở mọi hệ.
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key IN ('ai.cost_writing_toeic', 'ai.cost_writing_cambridge', 'ai.cost_writing_ielts')");
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         UUID centerA = fixtures.createCenter("center-a");
         fixtures.createCenter("center-b");
@@ -108,6 +113,7 @@ class WritingPracticeIT {
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.free_turns_enabled'");
     }
 
     @Test
@@ -278,6 +284,27 @@ class WritingPracticeIT {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void onePaidCodeGivesOneFreePieceThenEachExamSystemHasItsOwnPrice() throws Exception {
+        UUID toeic = publishedExtra(TOEIC);
+        resetSettings();
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.free_turns_enabled'");
+        set("ai.writing_practice_enabled", "true");
+        set("ai.writing_practice_ielts_toeic_enabled", "true");
+        doReturn(new AiGateway.AiWritingGrade("GRADED", null, List.of(), 6.0, 9.0, null, "HIGH", List.of(), List.of(), null, List.of(), List.of()))
+                .when(gateway).gradeWriting(any(), any());
+        CodeFixtures.activated(jdbc, anna.studentId(), jdbc.queryForObject("SELECT center_id FROM courses WHERE id = ?", UUID.class, course), course, 250);
+        state(anna, "a", email).andExpect(jsonPath("$.freeLeft").value(1)).andExpect(jsonPath("$.cost").value(10));
+        state(anna, "a", ielts).andExpect(jsonPath("$.cost").value(16));
+        state(anna, "a", toeic).andExpect(jsonPath("$.cost").value(6));
+        grade(anna, email, UUID.randomUUID(), "Hi Sam").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(20)).andExpect(jsonPath("$.freeLeft").value(0));
+        for (var expected : Map.of(toeic, 6, email, 10, ielts, 16).entrySet()) {
+            grade(anna, expected.getKey(), UUID.randomUUID(), "text").andExpect(status().isPaymentRequired()).andExpect(jsonPath("$.code").value("AI_NEEDS_PAYMENT"))
+                    .andExpect(jsonPath("$.details.reason").value("WRITING")).andExpect(jsonPath("$.details.cost").value(expected.getValue()));
+        }
+        assertThat(balance()).isEqualTo(20);
+    }
+
     private ResultActions state(StudentFixtures.Browser by, String center, UUID activityId) throws Exception {
         return mvc.perform(get("/api/student/courses/" + course + "/activities/" + activityId + "/writing-grade").header("X-Forwarded-Host", host(center)).cookie(by.cookies()));
     }
@@ -301,7 +328,10 @@ class WritingPracticeIT {
         defaults.put("ai.writing_practice_enabled", "false");
         defaults.put("ai.writing_practice_ielts_toeic_enabled", "false");
         defaults.put("ai.writing_grade_enabled", "false");
-        defaults.put("ai.cost_writing", "2");
+        defaults.put("ai.cost_writing_toeic", "6");
+        defaults.put("ai.cost_writing_cambridge", "10");
+        defaults.put("ai.cost_writing_ielts", "16");
+        defaults.put("ai.free_writing_per_code", "1");
         defaults.put("ai.cooldown_seconds", "0");
         defaults.put("ai.daily_cap", "50");
         defaults.put("ai.ip_max_per_minute", "120");

@@ -83,6 +83,8 @@ class CodeDebugIT {
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
+        // Test này kiểm cách trừ Kim cương ngay: tắt lượt miễn phí (AiFreeTurnsIT kiểm lúc bật).
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.free_turns_enabled'");
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         centerB = fixtures.createCenter("center-b");
@@ -108,6 +110,7 @@ class CodeDebugIT {
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.free_turns_enabled'");
     }
 
     @Test
@@ -245,6 +248,24 @@ class CodeDebugIT {
         assertThat(CodeLeaks.leaks("Em xem lại vòng lặp và kiểu dữ liệu", solution, "x", "")).isFalse();
         // Chú thích không tính.
         assertThat(CodeLeaks.leaks("# bước một: đọc số", "# bước một: đọc số\nprint(1)", "", "")).isFalse();
+    }
+
+    @Test
+    void onceTheFreeTurnsAreGoneTheDebuggerNeedsAnAcceptedCost() throws Exception {
+        setSwitch(true);
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.free_turns_enabled'");
+        jdbc.update("UPDATE platform_settings SET value = '0' WHERE key = 'ai.free_daily'");
+        try {
+            UUID request = UUID.randomUUID();
+            debug(anna, code, request, "print(1 +)", "SyntaxError").andExpect(status().isPaymentRequired()).andExpect(jsonPath("$.code").value("AI_NEEDS_PAYMENT"))
+                    .andExpect(jsonPath("$.details.cost").value(2)).andExpect(jsonPath("$.details.balance").value(20)).andExpect(jsonPath("$.details.freeDaily").value(0));
+            verify(gateway, never()).codeDebug(any(), any());
+            mvc.perform(post("/api/student/courses/" + course + "/activities/" + code + "/debug").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
+                            .contentType(MediaType.APPLICATION_JSON).content(json.createObjectNode().put("requestId", request.toString()).put("code", "print(1 +)").put("error", "SyntaxError").put("acceptedCost", 2).toString()))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(18));
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'ai.free_daily'");
+        }
     }
 
     // ── Giúp việc ─────────────────────────────────────────────────────────────

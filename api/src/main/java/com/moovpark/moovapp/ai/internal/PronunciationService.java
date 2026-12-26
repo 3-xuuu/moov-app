@@ -6,10 +6,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.learning.SpeakingScores;
 import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.web.UploadedFile;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -50,18 +52,27 @@ class PronunciationService {
      *         {@code AUDIO_TOO_LARGE}; và các lỗi của {@link AiPipeline}
      */
     AiStudentController.AiPronunciationView pronounce(HttpServletRequest request, UUID studentId, UUID centerId, UUID requestId, UUID courseId, UUID activityId, String itemId,
-                                                      UUID examAttemptId, Integer durationMs, String clientIp) {
+                                                      UUID examAttemptId, Integer durationMs, Integer acceptedCost, String clientIp) {
         int cost = settings.getInt("ai.cost_pronunciation");
         AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "PRONUNCIATION", activityId, null, cost, clientIp);
         JsonNode stored = pipeline.replay(probe).orElse(null);
         if (stored == null) {
             SpeakingScores.Target target = speakingScores.resolve(studentId, centerId, courseId, activityId, itemId, examAttemptId);
-            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "PRONUNCIATION", activityId, target.sentence(), cost, clientIp);
+            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "PRONUNCIATION", activityId, target.sentence(), cost, clientIp).withAcceptedCost(acceptedCost);
             stored = pipeline.run(ask, new AiPipeline.Job<Prepared>() {
                 @Override
                 public Prepared prepare() {
                     // Multipart chỉ được phân tích ở đây, SAU các cổng quyền và hạn mức (UploadedFile): request bị chặn không bắt máy chủ ghi file tạm.
                     return new Prepared(AudioFiles.read(UploadedFile.require(request, "audio"), Math.min(settings.getInt("ai.audio_max_bytes"), MAX_AUDIO_BYTES), settings.getInt("ai.audio_max_seconds"), durationMs));
+                }
+
+                /** Câu chưa có điểm trong ngữ cảnh này: đọc lần đầu, miễn phí. Bản ghi hỏng không ghi điểm nên lần sau vẫn là lần đầu. */
+                @Override
+                public String alwaysFreeKey() {
+                    if (speakingScores.scoredItems(studentId, centerId, activityId, target.context()).contains(itemId)) {
+                        return null;
+                    }
+                    return RateLimiter.key("ai-first-read", studentId + ":" + centerId + ":" + activityId + ":" + target.context() + ":" + itemId);
                 }
 
                 @Override
@@ -83,5 +94,10 @@ class PronunciationService {
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("Kết quả chấm phát âm đã lưu không đọc được", e);
         }
+    }
+
+    /** Các câu đã có điểm trong ngữ cảnh đó; cùng cách kiểm quyền với chấm phát âm. */
+    List<String> reads(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID examAttemptId) {
+        return speakingScores.reads(studentId, centerId, courseId, activityId, examAttemptId);
     }
 }

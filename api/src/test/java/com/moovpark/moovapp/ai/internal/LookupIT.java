@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.testsupport.CodeFixtures;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -89,6 +90,8 @@ class LookupIT {
         UUID teacher = fixtures.createStaff("teacher@example.com", "NONE");
         enrol(centerA, teacher);
         enrol(centerB, teacher);
+        // Một mã trả tiền: tổng 250 lượt miễn phí, đủ rộng để các test ở đây chỉ chạm trần ngày của tra từ.
+        CodeFixtures.activated(jdbc, anna.studentId(), centerA, jdbc.queryForObject("SELECT id FROM courses WHERE center_id = ?", UUID.class, centerA), 250);
         tx.executeWithoutResult(s -> wallets.purchase(anna.studentId(), centerA, 5, 5_000L, UUID.randomUUID()));
     }
 
@@ -261,12 +264,14 @@ class LookupIT {
     }
 
     @Test
-    void listeningReturnsTheAudioForFreeAndLeavesNoTrace() throws Exception {
+    void listeningReturnsTheAudioForFreeAndKeepsNoText() throws Exception {
         byte[] audio = speak("a", "beautiful", "en").andExpect(status().isOk()).andExpect(header().string("Content-Type", "audio/wav")).andExpect(header().string("Cache-Control", "no-store"))
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(SpeechFiles.sniff(audio)).isEqualTo("audio/wav");
         verify(gateway).synthesizeSpeech(any(), eq("beautiful"), eq("en"), eq(AiGateway.SpeechOptions.DEFAULT));
-        assertThat(count("true")).isZero();
+        // Chỉ một dòng đếm lượt: không chữ, không Kim cương.
+        assertThat(jdbc.queryForList("SELECT feature || '|' || coalesce(summary, '-') || '|' || result::text || '|' || credits || '|' || free_turns FROM ai_requests", String.class))
+                .containsExactly("LOOKUP_SPEECH|-|{}|0|1");
         aiStatus().andExpect(jsonPath("$.lookupFreeLeft").value(30)).andExpect(jsonPath("$.balance").value(5));
     }
 
@@ -287,7 +292,7 @@ class LookupIT {
 
     @Test
     void listeningObeysTheSameSwitchesAndRefusesWhatItCannotRead() throws Exception {
-        speak("a", "a".repeat(301), "en").andExpect(status().isBadRequest());
+        speak("a", "a".repeat(41), "en").andExpect(status().isBadRequest());
         speak("a", "Hallo", "de").andExpect(status().isBadRequest());
         speak("a", "?!", "en").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
 

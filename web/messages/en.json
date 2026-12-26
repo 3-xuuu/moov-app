@@ -4140,6 +4140,18 @@
         "credits": "Codes per period",
         "graceDays": "Grace days"
       },
+      "aiFree": {
+        "title": "Free AI requests",
+        "hint": "Students use free requests first and are asked before any Diamonds are used. The first reading of each sentence is always free while the switch is on.",
+        "enabled": "Give free requests",
+        "enabledHint": "When off, every AI request uses Diamonds at once. Lookups keep their own free requests.",
+        "daily": "Free requests per student per day",
+        "dailyHint": "Shared by hints, code debug, Buddy and repeat readings.",
+        "perCode": "Total free requests per code",
+        "perCodeHint": "For the whole life of a paid code, lookups included. 250 requests cost at most about 2,000 VND of AI; a higher number can push the cost past 10% of the code price.",
+        "writing": "Free writing marks per code",
+        "writingHint": "Each one costs at most about 150 VND of AI."
+      },
       "aiStudent": {
         "title": "AI for students",
         "hint": "Price per request and limits when students ask for hints or practise pronunciation. Students pay with Diamonds topped up by their parents.",
@@ -4160,7 +4172,9 @@
         "lookupCapHint": "Includes lookups paid with Diamonds. Not counted in the shared AI limit.",
         "lookupSpeechCap": "Maximum listens in the lookup popup per student per day",
         "lookupSpeechCapHint": "Free for students. Past the limit, students cannot play new words until the next day.",
-        "costWriting": "AI writing marking price (gems)"
+        "costWritingToeic": "Price of marking one TOEIC writing question (Diamonds)",
+        "costWritingCambridge": "Price of marking one Cambridge writing (Diamonds)",
+        "costWritingIelts": "Price of marking one IELTS writing (Diamonds)"
       },
       "aiRevenue": {
         "title": "Diamond packs",

@@ -4140,6 +4140,18 @@
         "credits": "Số code mỗi kỳ",
         "graceDays": "Số ngày ân hạn"
       },
+      "aiFree": {
+        "title": "Lượt AI miễn phí",
+        "hint": "Học sinh dùng lượt miễn phí trước, hết mới được hỏi có dùng Kim cương không. Đọc to lần đầu mỗi câu luôn miễn phí khi công tắc bật.",
+        "enabled": "Cho lượt miễn phí",
+        "enabledHint": "Tắt thì mỗi lượt AI dùng Kim cương ngay. Tra từ vẫn có lượt miễn phí riêng.",
+        "daily": "Lượt miễn phí mỗi em mỗi ngày",
+        "dailyHint": "Dùng chung cho gợi ý, tìm lỗi mã, Buddy và đọc lại.",
+        "perCode": "Tổng lượt miễn phí của mỗi mã",
+        "perCodeHint": "Tính cho cả đời mã có trả tiền, gồm cả tra từ. 250 lượt tốn tối đa khoảng 2.000đ tiền AI; tăng lên thì vốn có thể vượt 10% giá mã.",
+        "writing": "Bài viết chấm miễn phí của mỗi mã",
+        "writingHint": "Mỗi bài tốn tối đa khoảng 150đ tiền AI."
+      },
       "aiStudent": {
         "title": "AI cho học sinh",
         "hint": "Giá mỗi lượt và giới hạn dùng khi học sinh xin gợi ý hay luyện phát âm. Học sinh trả bằng Kim cương do phụ huynh nạp.",
@@ -4160,7 +4172,9 @@
         "lookupCapHint": "Gồm cả lượt trả bằng Kim cương. Không tính vào trần lượt AI chung.",
         "lookupSpeechCap": "Tối đa lượt Nghe trong popup tra từ mỗi em mỗi ngày",
         "lookupSpeechCapHint": "Miễn phí cho em. Quá trần thì hôm đó em không bấm nghe từ mới được nữa.",
-        "costWriting": "Giá AI chấm bài viết (Kim cương)"
+        "costWritingToeic": "Giá AI chấm một câu viết TOEIC (Kim cương)",
+        "costWritingCambridge": "Giá AI chấm một bài viết Cambridge (Kim cương)",
+        "costWritingIelts": "Giá AI chấm một bài viết IELTS (Kim cương)"
       },
       "aiRevenue": {
         "title": "Gói Kim cương",

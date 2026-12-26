@@ -309,13 +309,34 @@ export function SettingsScreen() {
               </SettingForm>
             </SettingsRow>
 
+            <SettingsRow title={t('aiFree.title')} hint={t('aiFree.hint')}>
+              <SettingForm
+                updatedAt={updatedAt('ai.free_turns_enabled', 'ai.free_daily', 'ai.free_turns_per_code', 'ai.free_writing_per_code')}
+                save={(form) => [
+                  ['ai.free_turns_enabled', form.get('freeTurns') === 'true'],
+                  ['ai.free_daily', int(form, 'freeDaily')],
+                  ['ai.free_turns_per_code', int(form, 'freePerCode')],
+                  ['ai.free_writing_per_code', int(form, 'freeWriting')],
+                ]}
+              >
+                <div key={updatedAt('ai.free_turns_enabled')} className="grid gap-4 sm:grid-cols-2">
+                  <SwitchSelect name="freeTurns" label={t('aiFree.enabled')} hint={t('aiFree.enabledHint')} defaultValue={value('ai.free_turns_enabled') === true} />
+                  <TextField label={t('aiFree.daily')} hint={t('aiFree.dailyHint')} name="freeDaily" type="number" inputMode="numeric" min={0} max={200} step={1} required defaultValue={asInt(value('ai.free_daily'))} className="num" />
+                  <TextField label={t('aiFree.perCode')} hint={t('aiFree.perCodeHint')} name="freePerCode" type="number" inputMode="numeric" min={0} max={5000} step={1} required defaultValue={asInt(value('ai.free_turns_per_code'))} className="num" />
+                  <TextField label={t('aiFree.writing')} hint={t('aiFree.writingHint')} name="freeWriting" type="number" inputMode="numeric" min={0} max={100} step={1} required defaultValue={asInt(value('ai.free_writing_per_code'))} className="num" />
+                </div>
+              </SettingForm>
+            </SettingsRow>
+
             <SettingsRow title={t('aiStudent.title')} hint={t('aiStudent.hint')}>
               <SettingForm
-                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.cost_writing', 'ai.cost_code_debug', 'ai.cost_buddy', 'ai.cost_lookup', 'ai.lookup_free_daily', 'ai.lookup_daily_cap', 'ai.lookup_speech_daily_cap', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
+                updatedAt={updatedAt('ai.cost_hint', 'ai.cost_pronunciation', 'ai.cost_writing_toeic', 'ai.cost_writing_cambridge', 'ai.cost_writing_ielts', 'ai.cost_code_debug', 'ai.cost_buddy', 'ai.cost_lookup', 'ai.lookup_free_daily', 'ai.lookup_daily_cap', 'ai.lookup_speech_daily_cap', 'ai.hint_max_steps', 'ai.cooldown_seconds', 'ai.daily_cap', 'ai.audio_max_seconds')}
                 save={(form) => [
                   ['ai.cost_hint', int(form, 'costHint')],
                   ['ai.cost_pronunciation', int(form, 'costPronunciation')],
-                  ['ai.cost_writing', int(form, 'costWriting')],
+                  ['ai.cost_writing_toeic', int(form, 'costWritingToeic')],
+                  ['ai.cost_writing_cambridge', int(form, 'costWritingCambridge')],
+                  ['ai.cost_writing_ielts', int(form, 'costWritingIelts')],
                   ['ai.cost_code_debug', int(form, 'costCodeDebug')],
                   ['ai.cost_buddy', int(form, 'costBuddy')],
                   ['ai.cost_lookup', int(form, 'costLookup')],
@@ -331,7 +352,9 @@ export function SettingsScreen() {
                 <div className="grid gap-4 sm:grid-cols-3">
                   <TextField label={t('aiStudent.costHint')} name="costHint" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_hint'))} className="num" />
                   <TextField label={t('aiStudent.costPronunciation')} name="costPronunciation" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_pronunciation'))} className="num" />
-                  <TextField label={t('aiStudent.costWriting')} name="costWriting" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_writing'))} className="num" />
+                  <TextField label={t('aiStudent.costWritingToeic')} name="costWritingToeic" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_writing_toeic'))} className="num" />
+                  <TextField label={t('aiStudent.costWritingCambridge')} name="costWritingCambridge" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_writing_cambridge'))} className="num" />
+                  <TextField label={t('aiStudent.costWritingIelts')} name="costWritingIelts" type="number" inputMode="numeric" min={0} max={1000} step={1} required defaultValue={asInt(value('ai.cost_writing_ielts'))} className="num" />
                   <TextField label={t('aiStudent.costCodeDebug')} name="costCodeDebug" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_code_debug'))} className="num" />
                   <TextField label={t('aiStudent.costBuddy')} name="costBuddy" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_buddy'))} className="num" />
                   <TextField label={t('aiStudent.costLookup')} name="costLookup" type="number" inputMode="numeric" min={1} max={1000} step={1} required defaultValue={asInt(value('ai.cost_lookup'))} className="num" />

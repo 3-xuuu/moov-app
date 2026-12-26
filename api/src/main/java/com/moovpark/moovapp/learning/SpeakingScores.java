@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.learning;
 
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -31,6 +33,16 @@ public interface SpeakingScores {
      *         409 {@code EXAM_ONLY}, 404 {@code EXAM_NOT_FOUND}, 409 {@code EXAM_SUBMITTED}, 409 {@code EXAM_TIME_UP}
      */
     Target resolve(UUID studentId, UUID centerId, UUID courseId, UUID activityId, String itemId, UUID examAttemptId);
+
+    /**
+     * Các câu của bài đã có điểm trong ngữ cảnh đó (bài học thường, hay lần thi {@code examAttemptId}), theo thứ tự của bài.
+     *
+     * @throws com.moovpark.moovapp.shared.error.ApiException như {@link #resolve}
+     */
+    List<String> reads(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID examAttemptId);
+
+    /** Id các câu đã có điểm lưu trong {@code context}. KHÔNG kiểm quyền: chỉ dùng sau {@link #resolve}. */
+    Set<String> scoredItems(UUID studentId, UUID centerId, UUID activityId, UUID context);
 
     /**
      * Ghi điểm của một lượt chấm: giữ điểm TỐT NHẤT, đếm số lần. Bài học thường thì tính vào nhiệm vụ "luyện nói" (mỗi câu một lần mỗi ngày, từ ngưỡng của

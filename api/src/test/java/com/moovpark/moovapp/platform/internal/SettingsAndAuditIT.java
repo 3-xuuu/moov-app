@@ -135,7 +135,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(320))
+                .andExpect(jsonPath("$.length()").value(326))
                 // ai.* (B17 8 khoá, B18 13 khoá) đứng đầu theo thứ tự khoá. Tìm theo khoá, không theo chỉ số: thêm khoá không làm lệch.
                 .andExpect(jsonPath("$[0].key").value("ai.audio_max_bytes"))
                 .andExpect(jsonPath("$[0].value").value(1048576));
@@ -204,7 +204,18 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(320);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(326);
+    }
+
+    /**
+     * Khoá lời hứa với chủ dự án (26/12): vốn AI dưới 10% tiền thu kể cả khi em dùng hết mức. Đổi giá trị mặc định mà test này đỏ thì tính lại vốn trước.
+     * Một mã thu 25.000đ (trần vốn 2.500đ); một lượt chữ miễn phí tốn tối đa 8đ, một bài viết 150đ; 1 Kim cương bán thấp nhất 100đ.
+     */
+    @Test
+    void theDefaultsKeepTheAiCostUnderTenPercentOfTheRevenue() {
+        assertThat(settings.getInt("ai.free_turns_per_code") * 8 + settings.getInt("ai.free_writing_per_code") * 150).isLessThanOrEqualTo(2_500);
+        Map.of("ai.cost_hint", 8, "ai.cost_code_debug", 6, "ai.cost_buddy", 9, "ai.cost_lookup", 7, "ai.cost_writing_toeic", 50, "ai.cost_writing_cambridge", 87, "ai.cost_writing_ielts", 150)
+                .forEach((key, worstCost) -> assertThat(settings.getInt(key) * 100 / 10).as(key).isGreaterThanOrEqualTo(worstCost));
     }
 
     @Test

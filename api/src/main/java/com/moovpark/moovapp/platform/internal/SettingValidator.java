@@ -104,16 +104,19 @@ final class SettingValidator {
             case "auth.login_window_minutes", "code.activation_failure_window_minutes" -> integer(key, value, 1, 1_440);
             case "code.activation_max_failures" -> integer(key, value, 1, 1_000);
             case "ai.packs" -> aiPacks(value);
-            case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.buddy_enabled", "ai.buddy_image_enabled", "ai.project_hint_enabled", "ai.stage_speech_enabled", "ai.stage_translate_enabled", "ai.lookup_enabled", "ai.writing_grade_enabled", "ai.writing_practice_enabled", "ai.writing_practice_ielts_toeic_enabled" -> bool(key, value);
+            case "ai.enabled", "ai.hint_enabled", "ai.pronunciation_enabled", "ai.code_debug_enabled", "ai.buddy_enabled", "ai.buddy_image_enabled", "ai.project_hint_enabled", "ai.stage_speech_enabled", "ai.stage_translate_enabled", "ai.lookup_enabled", "ai.writing_grade_enabled", "ai.writing_practice_enabled", "ai.writing_practice_ielts_toeic_enabled", "ai.free_turns_enabled" -> bool(key, value);
             case "ai.cooldown_seconds" -> integer(key, value, 0, 3_600);
             case "ai.daily_cap" -> integer(key, value, 1, 10_000);
             case "ai.daily_cap_zone" -> zoneId(key, value);
             case "ai.cost_hint", "ai.cost_code_debug", "ai.cost_buddy", "ai.cost_lookup" -> integer(key, value, 1, 1_000);
             case "ai.lookup_free_daily" -> integer(key, value, 0, 1_000);
+            case "ai.free_daily" -> integer(key, value, 0, 200);
+            case "ai.free_turns_per_code" -> integer(key, value, 0, 5_000);
+            case "ai.free_writing_per_code" -> integer(key, value, 0, 100);
             case "ai.lookup_daily_cap", "ai.lookup_speech_daily_cap" -> integer(key, value, 1, 1_000);
             case "ai.writing_grade_daily_cap" -> integer(key, value, 1, 10_000);
             case "ai.writing_grade_runs_ielts", "ai.writing_grade_runs_cambridge", "ai.writing_grade_runs_toeic" -> integer(key, value, 1, 100);
-            case "ai.cost_pronunciation", "ai.cost_writing" -> integer(key, value, 0, 1_000);
+            case "ai.cost_pronunciation", "ai.cost_writing_toeic", "ai.cost_writing_cambridge", "ai.cost_writing_ielts" -> integer(key, value, 0, 1_000);
             // K4c, K12 (V113): AI Buddy. Trần ngày của gói kèm Buddy; câu hỏi của em; file tải lên (trần 10485760 byte = trần Caddy 11MB của đường /buddy/upload); ảnh chụp (trần 2,5MB dưới trần chung 3MB của Caddy).
             // Trần 300 theo hợp đồng ai-service (`BuddyRequest.question` tối đa 300 ký tự): lớn hơn thì AI từ chối cả lượt; câu hỏi nằm ở query string của đường tải file và ảnh nên cũng cần ngắn.
             case "ai.buddy_question_max_chars" -> integer(key, value, 20, 300);

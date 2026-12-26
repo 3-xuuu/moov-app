@@ -63,12 +63,12 @@ class HintService {
      *                      thuộc đề thi), 409 {@code HINT_NEEDS_WRONG_ATTEMPT}, 409 {@code HINT_LIMIT} (hết bước), 409 {@code HINT_STEP_INVALID}; và các lỗi của
      *                      {@link AiPipeline}
      */
-    AiStudentController.AiHintView hint(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, int step, String clientIp) {
+    AiStudentController.AiHintView hint(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, int step, Integer acceptedCost, String clientIp) {
         int cost = settings.getInt("ai.cost_hint");
         AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "HINT", activityId, null, cost, clientIp);
         JsonNode stored = pipeline.replay(probe).orElse(null);
         if (stored == null) {
-            stored = pipeline.run(withSummary(probe, validate(studentId, centerId, courseId, activityId, step)), job(studentId, centerId, activityId, requestId, step, courseId));
+            stored = pipeline.run(withSummary(probe, validate(studentId, centerId, courseId, activityId, step)).withAcceptedCost(acceptedCost), job(studentId, centerId, activityId, requestId, step, courseId));
         }
         int max = settings.getInt("ai.hint_max_steps");
         int given = stored.path("step").asInt();

@@ -16,8 +16,8 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 /**
- * Tra từ / dịch khi em bôi đen chữ ở trang học (V152). Mỗi ngày {@code ai.lookup_free_daily} lượt miễn phí, sau đó {@code ai.cost_lookup} Kim cương mỗi lượt và em phải
- * đồng ý ({@code allowPaid}), trần cứng {@code ai.lookup_daily_cap}. Đi qua {@link AiPipeline#runMetered}: không giờ nghỉ, không tính vào {@code ai.daily_cap}.
+ * Tra từ / dịch khi em bôi đen chữ ở trang học (V152). Mỗi ngày {@code ai.lookup_free_daily} lượt miễn phí (mỗi lượt cũng ăn một lượt của tổng theo mã, V175), sau đó
+ * {@code ai.cost_lookup} Kim cương mỗi lượt và em phải đồng ý ({@code allowPaid}), trần cứng {@code ai.lookup_daily_cap}. Đi qua {@link AiPipeline#runMetered}: không giờ nghỉ, không tính vào {@code ai.daily_cap}.
  *
  * <p>Riêng tư: chữ em chọn KHÔNG vào {@code summary} (phụ huynh chỉ thấy "Tra từ/dịch"). Kết quả nằm ở {@code result.view} vài phút để gửi lại cùng {@code requestId} không tính hai lần,
  * rồi {@link AiMaintenance} xoá; còn lại {@code mode}, {@code targetLanguage}, {@code chars}, {@code paid}.</p>
@@ -89,26 +89,28 @@ class LookupService {
         int used = store.lookupsSince(studentId, AiPipeline.dayStart(settings));
         // Trần cứng nhỏ hơn số lượt miễn phí thì trần thắng.
         int free = Math.min(settings.getInt("ai.lookup_free_daily"), settings.getInt("ai.lookup_daily_cap"));
-        return new Usage(used, Math.max(0, free - used));
+        return new Usage(used, Math.max(0, Math.min(free - used, pipeline.poolLeft(studentId))));
     }
 
     /** Giá của lượt sắp ghi, chạy TRONG transaction ghi lượt: khoá theo em trước khi đếm, để hai lượt song song không cùng nhận lượt miễn phí cuối. */
-    private int price(UUID studentId, AiStudentController.AiLookupBody body) {
+    private AiPipeline.Price price(UUID studentId, AiStudentController.AiLookupBody body) {
         store.lockLookups(studentId);
+        // Tổng theo mã dùng chung với các tính năng khác: khoá thêm khoá của chúng.
+        store.lockFreeTurns(studentId);
         Usage usage = usage(studentId);
         int cap = settings.getInt("ai.lookup_daily_cap");
         if (usage.used() >= cap) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "LOOKUP_DAILY_CAP", "Hôm nay em đã tra đủ " + cap + " lần. Mai tra tiếp nhé.", Map.of("dailyCap", cap));
         }
         if (usage.freeLeft() > 0) {
-            return 0;
+            return new AiPipeline.Price(0, 1);
         }
         int cost = settings.getInt("ai.cost_lookup");
         if (!body.allowPaid() || (body.acceptedCost() != null && cost > body.acceptedCost())) {
-            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "LOOKUP_NEEDS_PAYMENT", "Em đã dùng hết lượt tra miễn phí hôm nay.",
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "LOOKUP_NEEDS_PAYMENT", "Em đã dùng hết lượt tra miễn phí.",
                     Map.of("cost", cost, "balance", wallets.balance(studentId), "freeDaily", settings.getInt("ai.lookup_free_daily")));
         }
-        return cost;
+        return new AiPipeline.Price(cost, 0);
     }
 
     private static boolean sameRequest(JsonNode stored, AiStudentController.AiLookupBody body) {

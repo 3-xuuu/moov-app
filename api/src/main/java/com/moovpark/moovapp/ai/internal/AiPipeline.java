@@ -2,6 +2,7 @@ package com.moovpark.moovapp.ai.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.aicredit.AiWallets;
+import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -18,10 +19,11 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 /**
  * Trình tự MỖI lượt dùng AI của học sinh (plan GĐ2 B18, spec 7.1):
@@ -31,7 +33,11 @@ import java.util.function.IntSupplier;
  *   <li>Chặn IP bất thường ({@link AiIpGuard}).</li>
  *   <li>Chờ {@code ai.cooldown_seconds} giữa hai lượt của một em (chung mọi trung tâm, V114).</li>
  *   <li>Trần {@code ai.daily_cap} lượt mỗi ngày, chung mọi trung tâm (ngày theo {@code ai.daily_cap_zone}, V114).</li>
- *   <li>Transaction: ghi lượt PENDING rồi trừ Kim cương ({@code ai-use:<id dòng ai_requests>}; ví là MỘT ví chung mọi trung tâm).</li>
+ *   <li>Transaction: tính giá, ghi lượt PENDING rồi trừ Kim cương ({@code ai-use:<id dòng ai_requests>}; ví là MỘT ví chung mọi trung tâm). Khi bật
+ *       {@code ai.free_turns_enabled}: lượt đọc to đầu tiên của một câu luôn miễn phí; còn lượt miễn phí thì dùng lượt, không trừ; hết lượt thì chỉ trừ khi request
+ *       có {@code acceptedCost} đủ lớn, không thì 402 {@code AI_NEEDS_PAYMENT} và không có dòng nhật ký. Lượt miễn phí của gợi ý, tìm lỗi mã, Buddy cần còn CẢ lượt ngày
+ *       ({@code ai.free_daily}) LẪN tổng theo mã ({@code ai.free_turns_per_code} mỗi mã trả tiền); đọc lại chỉ cần lượt ngày; bài viết đếm riêng
+ *       ({@code ai.free_writing_per_code}).</li>
  *   <li>Gọi AI NGOÀI transaction (không giữ kết nối DB lúc chờ mạng).</li>
  *   <li>Transaction: ghi DONE; hoặc FAILED, hoàn credit ({@code ai-refund:<id dòng ai_requests>}) và trả lượt hạn mức ({@link RateLimiter#release}).</li>
  * </ol>
@@ -75,8 +81,13 @@ class AiPipeline {
      * @param feature HINT, PRONUNCIATION, CODE_DEBUG, BUDDY, LOOKUP hoặc WRITING_PRACTICE; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc, câu hỏi Buddy), không có câu trả lời hay giọng nói của em
      * @param cost credit mỗi lượt (0 là miễn phí); @param clientIp IP người dùng ({@code ClientIp.of}, đã gộp IPv6 về /64)
      * @param uses số lượt hạn mức lượt này tính (1; ảnh chụp của Buddy là {@code ai.buddy_image_uses})
+     * @param acceptedCost số Kim cương em đã đồng ý dùng khi hết lượt miễn phí; null là chưa đồng ý
      */
-    record Ask(UUID studentId, UUID centerId, UUID requestId, String feature, UUID activityId, String summary, int cost, String clientIp, int uses) {
+    record Ask(UUID studentId, UUID centerId, UUID requestId, String feature, UUID activityId, String summary, int cost, String clientIp, int uses, Integer acceptedCost) {
+
+        Ask(UUID studentId, UUID centerId, UUID requestId, String feature, UUID activityId, String summary, int cost, String clientIp, int uses) {
+            this(studentId, centerId, requestId, feature, activityId, summary, cost, clientIp, uses, null);
+        }
 
         /** Lượt không gắn khoá (chấm phát âm). */
         Ask(UUID studentId, UUID centerId, UUID requestId, String feature, UUID activityId, String summary, int cost, String clientIp) {
@@ -84,13 +95,20 @@ class AiPipeline {
         }
 
         Ask withSummary(String newSummary) {
-            return new Ask(studentId, centerId, requestId, feature, activityId, newSummary, cost, clientIp, uses);
+            return new Ask(studentId, centerId, requestId, feature, activityId, newSummary, cost, clientIp, uses, acceptedCost);
         }
 
+        Ask withAcceptedCost(Integer accepted) {
+            return new Ask(studentId, centerId, requestId, feature, activityId, summary, cost, clientIp, uses, accepted);
+        }
+    }
+
+    /** Giá của một lượt: Kim cương phải trừ, hoặc số lượt miễn phí bị dùng (không bao giờ cả hai). */
+    record Price(int credits, int freeTurns) {
     }
 
     /** Lượt vừa ghi PENDING và Kim cương đã trừ. */
-    private record Claim(UUID id, int cost) {
+    private record Claim(UUID id, int cost, int freeTurns) {
     }
 
     /** Một loại lượt AI. {@code prepare}: kiểm tra và đọc đầu vào sau bước 5, trước khi trừ credit. {@code finish}: trong transaction ghi DONE. */
@@ -111,7 +129,15 @@ class AiPipeline {
             return finish(prepared, result);
         }
 
-        /** Lượt xong nhưng không đáng tiền (tra chữ đã ở ngôn ngữ đích): trả lại Kim cương, vẫn tính là một lượt. */
+        /**
+         * Khác null khi lượt này luôn miễn phí và không ăn lượt ngày (đọc to lần đầu một câu): khoá giữ chỗ, để hai lượt song song chỉ một bên được tính là lần đầu.
+         * Gọi trong transaction ghi lượt, sau khi đã khoá theo em.
+         */
+        default String alwaysFreeKey() {
+            return null;
+        }
+
+        /** Lượt xong nhưng không đáng tiền (tra chữ đã ở ngôn ngữ đích): trả lại Kim cương hay lượt miễn phí, vẫn tính là một lượt của trần ngày. */
         default boolean worthless(JsonNode finished) {
             return false;
         }
@@ -125,9 +151,11 @@ class AiPipeline {
     private final AiWallets wallets;
     private final AiRequestStore store;
     private final TransactionTemplate tx;
+    private final StudentEnrollments enrollments;
 
     AiPipeline(PlatformSettings settings, ParentSettings parents, AiGateway gateway, AiIpGuard ipGuard, RateLimiter limiter, AiWallets wallets,
-               AiRequestStore store, TransactionTemplate tx) {
+               AiRequestStore store, TransactionTemplate tx, StudentEnrollments enrollments) {
+        this.enrollments = enrollments;
         this.settings = settings;
         this.parents = parents;
         this.gateway = gateway;
@@ -261,7 +289,7 @@ class AiPipeline {
             release(held);
             throw e;
         }
-        return execute(ask, job, prepared, held, ask::cost);
+        return execute(ask, job, prepared, held, () -> price(ask, job, held));
     }
 
     /**
@@ -270,9 +298,78 @@ class AiPipeline {
      * @param price chạy trong transaction ghi lượt, trước khi ghi: trả giá của lượt này, hoặc ném {@link ApiException} (hết trần, cần em đồng ý trả) và khi đó không có dòng nhật ký nào,
      *              nên cùng {@code requestId} gửi lại được. {@code ask.cost()} không dùng tới
      */
-    <P> JsonNode runMetered(Ask ask, IntSupplier price, Job<P> job) {
+    <P> JsonNode runMetered(Ask ask, Supplier<Price> price, Job<P> job) {
         gate(ask, true);
         return execute(ask, job, job.prepare(), List.of(), price);
+    }
+
+    /** Tính năng ăn lượt ngày {@code ai.free_daily}; tra từ, nút Nghe và bài viết không. */
+    private static final List<String> DAILY_FEATURES = List.of("HINT", "PRONUNCIATION", "CODE_DEBUG", "BUDDY");
+    /** Tính năng ăn tổng theo mã; đọc to (máy công ty) và bài viết không. */
+    private static final List<String> POOL_FEATURES = List.of("HINT", "CODE_DEBUG", "BUDDY", "LOOKUP", "LOOKUP_SPEECH");
+
+    /** Lượt ngày còn lại (không xét công tắc). */
+    int dailyLeft(UUID studentId) {
+        return Math.max(0, settings.getInt("ai.free_daily") - store.freeTurnsSince(studentId, dayStart(settings), DAILY_FEATURES));
+    }
+
+    /** Tổng theo mã còn lại (không xét công tắc: tra từ và nút Nghe luôn theo tổng này). */
+    int poolLeft(UUID studentId) {
+        return Math.max(0, enrollments.paidCodes(studentId) * settings.getInt("ai.free_turns_per_code") - store.freeTurnsEver(studentId, POOL_FEATURES));
+    }
+
+    /** Số bài viết được chấm miễn phí còn lại (không xét công tắc). */
+    int writingLeft(UUID studentId) {
+        return Math.max(0, enrollments.paidCodes(studentId) * settings.getInt("ai.free_writing_per_code")
+                - store.freeTurnsEver(studentId, List.of(WritingPracticeService.FEATURE)));
+    }
+
+    boolean freeTurnsOn() {
+        return settings.getBoolean("ai.free_turns_enabled");
+    }
+
+    /**
+     * Giá của lượt sắp ghi, chạy TRONG transaction ghi lượt: khoá theo em trước khi đếm, để hai lượt song song không cùng nhận lượt miễn phí cuối.
+     *
+     * @param held khoá giữ chỗ "lần đầu" được thêm vào đây, để lượt không thành thì trả lại
+     */
+    private Price price(Ask ask, Job<?> job, List<String> held) {
+        if (!freeTurnsOn()) {
+            return new Price(ask.cost(), 0);
+        }
+        store.lockFreeTurns(ask.studentId());
+        // Bấm đúp cùng mã: bên đến sau phải nhận "đang xử lý", không phải "hết lượt".
+        if (store.find(ask.studentId(), ask.centerId(), ask.requestId()).isPresent()) {
+            throw pendingError();
+        }
+        String first = job.alwaysFreeKey();
+        // Hỏi trước rồi mới tính: tryAcquire bị từ chối vẫn cộng bộ đếm, làm khoá không nhả được.
+        Duration pending = Duration.ofMinutes(settings.getInt("ai.pending_timeout_minutes"));
+        if (first != null && !limiter.isExceeded(first, 1, pending)) {
+            limiter.tryAcquire(first, 1, pending);
+            held.add(first);
+            return new Price(0, 0);
+        }
+        if (ask.cost() <= 0) {
+            return new Price(0, 0);
+        }
+        if (WritingPracticeService.FEATURE.equals(ask.feature())) {
+            return writingLeft(ask.studentId()) > 0 ? new Price(0, 1) : paid(ask, "WRITING");
+        }
+        // Không đủ cho cả lượt (ảnh chụp cần nhiều lượt) thì trả bằng Kim cương, không trừ lẻ. Hết tổng theo mã báo trước: mai cũng không có thêm.
+        if (POOL_FEATURES.contains(ask.feature()) && poolLeft(ask.studentId()) < ask.uses()) {
+            return paid(ask, "POOL");
+        }
+        return dailyLeft(ask.studentId()) >= ask.uses() ? new Price(0, ask.uses()) : paid(ask, "DAILY");
+    }
+
+    /** Hết lượt miễn phí: chỉ trừ khi em đã đồng ý đúng giá đó. @param reason DAILY (mai có lượt mới), POOL (hết lượt của mã) hay WRITING */
+    private Price paid(Ask ask, String reason) {
+        if (ask.acceptedCost() == null || ask.cost() > ask.acceptedCost()) {
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "AI_NEEDS_PAYMENT", "Em không còn đủ lượt AI miễn phí.",
+                    Map.of("cost", ask.cost(), "balance", wallets.balance(ask.studentId()), "freeDaily", settings.getInt("ai.free_daily"), "reason", reason));
+        }
+        return new Price(ask.cost(), 0);
     }
 
     /** Bước 1 đến 3: công tắc, phụ huynh, IP. {@code metered}: bộ đếm IP riêng của tra từ. */
@@ -292,13 +389,14 @@ class AiPipeline {
     }
 
     /** Bước 6 đến 8. {@code held}: các khoá hạn mức đã giữ, trả lại khi lượt không thành. */
-    private <P> JsonNode execute(Ask ask, Job<P> job, P prepared, List<String> held, IntSupplier price) {
+    private <P> JsonNode execute(Ask ask, Job<P> job, P prepared, List<String> held, Supplier<Price> price) {
         // 6. Ghi PENDING rồi trừ credit, cùng một transaction: không có lượt nào trừ tiền mà không có dòng nhật ký (hay ngược lại).
         Claim claim;
         try {
             claim = tx.execute(status -> {
-                int cost = price.getAsInt();
-                UUID claimed = store.claim(ask.studentId(), ask.centerId(), ask.requestId(), ask.feature(), ask.summary(), ask.activityId(), cost).orElse(null);
+                Price due = price.get();
+                int cost = due.credits();
+                UUID claimed = store.claim(ask.studentId(), ask.centerId(), ask.requestId(), ask.feature(), ask.summary(), ask.activityId(), cost, due.freeTurns()).orElse(null);
                 if (claimed == null) {
                     throw pendingError();
                 }
@@ -307,7 +405,7 @@ class AiPipeline {
                     // được gửi ở hai trung tâm.
                     wallets.charge(ask.studentId(), ask.centerId(), cost, "ai-use:" + claimed, "AI_REQUEST", ask.requestId().toString());
                 }
-                return new Claim(claimed, cost);
+                return new Claim(claimed, cost, due.freeTurns());
             });
         } catch (ApiException e) {
             release(held);
@@ -342,6 +440,9 @@ class AiPipeline {
                 if (charged > 0 && job.worthless(finished)) {
                     store.markRefunded(id);
                     wallets.refund(ask.studentId(), ask.centerId(), charged, "ai-refund:" + id, "AI_REQUEST", ask.requestId().toString());
+                }
+                if (claim.freeTurns() > 0 && job.worthless(finished)) {
+                    store.returnFreeTurns(id);
                 }
                 return finished;
             });

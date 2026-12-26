@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -72,6 +73,12 @@ class SpeakingScoreStore {
     }
 
     // ── Đọc điểm đã lưu để chấm ───────────────────────────────────────────────
+
+    Set<String> scoredItems(UUID studentId, UUID centerId, UUID activityId, UUID context) {
+        return jdbc.sql("SELECT item_id FROM speaking_scores WHERE student_id = :student AND center_id = :center AND activity_id = :activity AND context = :context")
+                .param("student", studentId).param("center", centerId).param("activity", activityId).param("context", context)
+                .query(String.class).set();
+    }
 
     /** Bài luyện nói trong bài học thường: kết quả chấm theo điểm đã lưu. Không phải bài SPEAKING thì trả nguyên. */
     PublishedCourses.Scored applyToLesson(PublishedCourses.Scored scored, UUID studentId, UUID centerId, UUID activityId) {

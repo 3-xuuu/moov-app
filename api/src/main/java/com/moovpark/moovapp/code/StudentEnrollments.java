@@ -83,6 +83,19 @@ public class StudentEnrollments {
     }
 
     /**
+     * Số mã có trả tiền em đã kích hoạt, ở MỌI trung tâm. Lượt AI miễn phí của em tính theo số này. Lô giá 0 credit không tính, trừ mã của đơn mua ở trung tâm
+     * bán lẻ của Moov: phụ huynh trả thẳng cho Moov nên lô ghi 0 credit; mã học thử thì không ai trả.
+     */
+    @Transactional(readOnly = true)
+    public int paidCodes(UUID studentId) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM activation_codes c JOIN code_batches b ON b.id = c.batch_id
+                         WHERE c.activated_by = :student AND c.status = 'ACTIVATED'
+                           AND (b.credit_per_code > 0 OR (b.source_ref LIKE 'shop-order:%' AND NOT b.trial))""")
+                .param("student", studentId).query(Integer.class).single();
+    }
+
+    /**
      * Các khoá em đang có mà còn hạn dài hơn cửa sổ gia hạn. Cửa sổ là mốc nhắc sớm nhất của {@code enrollment.expiry_reminder_days} (7 ngày): thư nhắc
      * mời nhập mã gia hạn, nên ai nhận được thư thì phải gia hạn được. Quyền học thử (V166) không tính: học thử xong thấy hợp là mua ngay được.
      */
