@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.content.ListeningScripts;
 import com.moovpark.moovapp.ai.ParentPulseAi;
 import com.moovpark.moovapp.shared.web.OutboundHttp;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpEntity;
@@ -110,6 +111,8 @@ class HttpAiGateway implements AiGateway {
     private final long longReadingWaitMs;
     private final long longReadingDelayMs;
 
+    /** Có hai hàm khởi tạo nên phải chỉ rõ hàm Spring dùng: thiếu {@code @Autowired} thì api không khởi động được khi {@code moovapp.ai.mode=http} (sự cố prod 26/12). */
+    @Autowired
     HttpAiGateway(AiProperties properties, RestClient.Builder builder) {
         this(properties, builder, LONG_READING_WAIT_MS, LONG_READING_RETRY_DELAY_MS);
     }

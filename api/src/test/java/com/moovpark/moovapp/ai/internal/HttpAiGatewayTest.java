@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
@@ -480,6 +481,17 @@ class HttpAiGatewayTest {
         server.stop(0);
         assertThatThrownBy(() -> gateway().hint(UUID.randomUUID(), fillHint(List.of(), 1)))
                 .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("UPSTREAM_ERROR"));
+    }
+
+    /** Test khác chạy với cổng AI giả, nên chỉ bài này dựng bean như prod (mode=http). */
+    @Test
+    void springBuildsTheGatewayInHttpMode() {
+        new ApplicationContextRunner()
+                .withPropertyValues("moovapp.ai.mode=http")
+                .withBean(AiProperties.class, () -> new AiProperties("http", "https://ai.example.com", "k"))
+                .withBean(RestClient.Builder.class, RestClient::builder)
+                .withUserConfiguration(HttpAiGateway.class)
+                .run(context -> assertThat(context).hasNotFailed().hasSingleBean(AiGateway.class));
     }
 
     @Test
