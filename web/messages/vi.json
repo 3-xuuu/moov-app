@@ -5883,6 +5883,7 @@
       "backToExam": "← Về đề thi",
       "selectHint": "Chọn một bài tập ở danh sách bên trái, hoặc bấm một khối để thêm bài mới.",
       "createWithAi": "Tạo bằng AI",
+      "listeningAudioMany": "Tạo âm thanh nhiều bài",
       "listeningWithAi": "AI soạn bài nghe",
       "templatePlan": {
         "title": "Làm theo mẫu ({done}/{total})",
@@ -6167,6 +6168,47 @@
         "hint": "Học sinh nộp dự án trong bài này kèm mô tả, giáo viên chấm bốn tiêu chí và duyệt. Chứng chỉ chỉ cấp khi dự án được duyệt. Mỗi khoá một bài; bài cần có ít nhất một bài dự án."
       },
       "aiExam": "Tạo đề thi bằng AI",
+      "listeningAudio": {
+        "open": "Tạo âm thanh bài nghe ({count})",
+        "title": "Tạo âm thanh cho bài nghe",
+        "intro": "Chọn bài rồi bấm một lần, máy tạo lần lượt từng bài. Lời băng không đổi thì không tính tiền lại.",
+        "keepOpen": "Giữ trang này mở tới khi xong. Mỗi bài thường mất vài giây, lâu nhất khoảng 1 phút.",
+        "finishedHint": "Thầy cô nghe thử từng bài trước khi xuất bản.",
+        "loading": "Đang xem các bài nghe…",
+        "all": "Chọn tất cả ({count} bài cần tạo)",
+        "nothing": "Bài nghe nào có lời băng cũng đã có âm thanh.",
+        "untitled": "Bài nghe chưa đặt tên",
+        "row": "{chars} ký tự · {state}",
+        "state": {
+          "missing": "Chưa có âm thanh",
+          "stale": "Lời băng đã sửa, cần tạo lại",
+          "ready": "Đã có âm thanh",
+          "own": "Đang dùng file của thầy cô",
+          "empty": "Chưa có lời băng, hoặc còn dòng trống"
+        },
+        "progress": {
+          "waiting": "Đang chờ",
+          "running": "Đang tạo…",
+          "done": "Xong",
+          "failed": "Chưa được",
+          "changed": "Lời băng vừa đổi",
+          "skipped": "Chưa tạo"
+        },
+        "selected": "Đã chọn {count} bài",
+        "ownerOnly": "Gói không đủ ký tự cho các bài đã chọn. Chỉ chủ trung tâm mua thêm được. Thầy cô chọn ít bài hơn, hoặc nhờ chủ trung tâm.",
+        "short": "Trung tâm còn thiếu {credits} code. Nạp thêm, hoặc chọn ít bài hơn.",
+        "create": "Tạo {count} bài",
+        "payAndCreate": "Dùng {credits} code và tạo {count} bài",
+        "running": "Đang tạo {n}/{total}: {title}",
+        "result": "Đã xong {done}/{total} bài",
+        "stop": "Dừng lại",
+        "stopping": "Dừng sau bài này…",
+        "close": "Đóng",
+        "retry": "Làm tiếp {count} bài còn lại",
+        "priceChanged": "Số ký tự trong gói vừa thay đổi nên máy dừng lại, chưa trừ thêm code. Bấm làm tiếp để xem giá mới.",
+        "hourly": "Trung tâm đã tạo tối đa số bài trong một giờ. Các bài xong vẫn giữ, lát nữa thầy cô làm tiếp nhé.",
+        "twoFailed": "Hai bài liền nhau chưa tạo được nên máy dừng lại. Bài hỏng không bị trừ ký tự. Thầy cô thử lại sau ít phút."
+      },
       "hintsAll": {
         "turnOn": "Bật gợi ý AI cho tất cả ({on}/{total} đang bật)",
         "turnOff": "Tắt gợi ý AI cho tất cả ({count} bài)",
@@ -8904,6 +8946,7 @@
         "done": "Đủ",
         "banner": "Còn {count} câu chưa soạn đủ, chưa xuất bản được. Câu tả tranh cần cả hình và mô tả tranh bằng chữ.",
         "lessonLink": "Mở bài “{title}” (thiếu {count} câu)",
+        "listeningAll": "Tạo âm thanh cho nhiều bài một lần",
         "listeningLink": "Mở bài “{title}” (thiếu {count} file nghe)"
       },
       "set": {

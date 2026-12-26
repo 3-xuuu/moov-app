@@ -5883,6 +5883,7 @@
       "backToExam": "← Back to the exam",
       "selectHint": "Select an activity on the left, or click a block to add a new one.",
       "createWithAi": "Create with AI",
+      "listeningAudioMany": "Create audio for several",
       "listeningWithAi": "Draft a listening activity with AI",
       "templatePlan": {
         "title": "Follow the template ({done}/{total})",
@@ -6167,6 +6168,47 @@
         "hint": "Students submit the project from this lesson with a short description, teachers grade four criteria and approve. The certificate is issued only after approval. One lesson per course; it needs at least one project activity."
       },
       "aiExam": "Create exam with AI",
+      "listeningAudio": {
+        "open": "Create listening audio ({count})",
+        "title": "Create audio for listening activities",
+        "intro": "Pick the activities and press once. They are created one after another. An unchanged script is never charged twice.",
+        "keepOpen": "Keep this page open until it finishes. Each one usually takes a few seconds, one minute at most.",
+        "finishedHint": "Listen to each one before you publish.",
+        "loading": "Checking the listening activities…",
+        "all": "Select all ({count} to create)",
+        "nothing": "Every listening activity with a script already has audio.",
+        "untitled": "Untitled listening activity",
+        "row": "{chars} characters · {state}",
+        "state": {
+          "missing": "No audio yet",
+          "stale": "Script changed, create again",
+          "ready": "Has audio",
+          "own": "Using your own file",
+          "empty": "No script yet, or a line is blank"
+        },
+        "progress": {
+          "waiting": "Waiting",
+          "running": "Creating…",
+          "done": "Done",
+          "failed": "Not created",
+          "changed": "Script just changed",
+          "skipped": "Not started"
+        },
+        "selected": "{count, plural, one {# activity} other {# activities}} selected",
+        "ownerOnly": "The package does not have enough characters for this selection. Only the center owner can buy more. Pick fewer activities or ask the owner.",
+        "short": "The center is {credits, plural, one {# code} other {# codes}} short. Top up or pick fewer activities.",
+        "create": "Create {count}",
+        "payAndCreate": "Use {credits, plural, one {# code} other {# codes}} and create {count}",
+        "running": "Creating {n}/{total}: {title}",
+        "result": "{done}/{total} done",
+        "stop": "Stop",
+        "stopping": "Stopping after this one…",
+        "close": "Close",
+        "retry": "Continue with the other {count}",
+        "priceChanged": "The characters left in the package just changed, so this stopped without using more codes. Continue to see the new price.",
+        "hourly": "The center has reached the hourly limit. Finished audio is kept. Continue a little later.",
+        "twoFailed": "Two in a row could not be created, so this stopped. Failed ones use no characters. Try again in a few minutes."
+      },
       "hintsAll": {
         "turnOn": "Turn on AI hints for all ({on}/{total} on)",
         "turnOff": "Turn off AI hints for all ({count})",
@@ -8904,6 +8946,7 @@
         "done": "Complete",
         "banner": "{count, plural, one {# question is incomplete} other {# questions are incomplete}}, so this cannot be published. Picture questions need both the image and its description.",
         "lessonLink": "Open “{title}” ({count} incomplete)",
+        "listeningAll": "Create audio for several at once",
         "listeningLink": "Open “{title}” ({count, plural, one {# audio file} other {# audio files}} missing)"
       },
       "set": {

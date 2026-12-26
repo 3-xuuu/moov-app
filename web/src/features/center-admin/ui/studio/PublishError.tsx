@@ -7,6 +7,7 @@ import { isRecord } from '@/features/activities/types';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { findLesson, type CourseTree } from './courseTree';
+import { listeningAudioHref } from './ListeningAudioDialog';
 
 /** Bài còn thiếu mà api kèm theo lỗi xuất bản (`PRACTICE_INCOMPLETE`, `TALK_INCOMPLETE`, `LISTENING_AUDIO_MISSING`: `details.lessons`). */
 function incompleteLessons(error: unknown): { lessonId: string; title: string; questions: number }[] {
@@ -41,6 +42,11 @@ export function PublishError({ error, courseId, tree }: { error: unknown; course
             </li>
           ))}
         </ul>
+      ) : null}
+      {linkKey === 'listeningLink' ? (
+        <Link href={listeningAudioHref(courseId)} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
+          {t('listeningAll')}
+        </Link>
       ) : null}
     </Notice>
   );

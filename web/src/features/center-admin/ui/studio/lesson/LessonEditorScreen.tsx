@@ -20,6 +20,7 @@ import { aiTypesFor, useAiStatus } from '../ai/aiGenerate';
 import { subjectOf } from '@/shared/courseSubjects';
 import { HintsAllButton } from '../HintsAllButton';
 import { PracticeSetSetting } from '../PracticeSetSetting';
+import { listeningAudioHref } from '../ListeningAudioDialog';
 import { PublishError } from '../PublishError';
 import { PracticeGapsBanner } from '../practiceGaps';
 import { ActivityListPanel } from './ActivityListPanel';
@@ -200,6 +201,11 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
         {ai.data?.available && aiTypesFor(lesson.kind, subjectOf(course.subject)).includes('LISTENING') ? (
           <Link href={`${pathname}/ai?type=LISTENING`} className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-control bg-surface px-4 text-sm font-medium text-ink hover:bg-raised">
             {t('listeningWithAi')}
+          </Link>
+        ) : null}
+        {activities.some((activity) => activity.type === 'LISTENING') ? (
+          <Link href={listeningAudioHref(courseId, lessonId)} className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-control bg-surface px-4 text-sm font-medium text-ink hover:bg-raised">
+            {t('listeningAudioMany')}
           </Link>
         ) : null}
         <StatusPill tone={status === 'published' ? 'positive' : status === 'changed' ? 'warning' : 'neutral'}>{tStudio(`status.${status}`, { version: course.publishedVersion ?? 0 })}</StatusPill>
