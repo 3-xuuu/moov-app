@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** Cửa vào công khai của điểm luyện nói cho module {@code ai}: kiểm tra em chấm được câu này không, rồi ghi điểm ({@link SpeakingScoreStore}). */
@@ -34,6 +36,30 @@ class SpeakingFacade implements SpeakingScores {
     @Override
     @Transactional(readOnly = true)
     public Target resolve(UUID studentId, UUID centerId, UUID courseId, UUID activityId, String itemId, UUID examAttemptId) {
+        Opened opened = open(studentId, centerId, courseId, activityId, examAttemptId);
+        PublishedCourses.SpeakingItem item = opened.context().items().stream().filter(i -> i.id().equals(itemId)).findFirst().orElseThrow(SpeakingFacade::activityNotFound);
+        return new Target(opened.where(), item.text(), opened.context().title());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<String> reads(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID examAttemptId) {
+        Opened opened = open(studentId, centerId, courseId, activityId, examAttemptId);
+        Set<String> scored = store.scoredItems(studentId, centerId, activityId, opened.where());
+        return opened.context().items().stream().map(PublishedCourses.SpeakingItem::id).filter(scored::contains).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<String> scoredItems(UUID studentId, UUID centerId, UUID activityId, UUID context) {
+        return store.scoredItems(studentId, centerId, activityId, context);
+    }
+
+    /** Bài nói em được mở, và ngữ cảnh ghi điểm của nó. */
+    private record Opened(PublishedCourses.SpeakingContext context, UUID where) {
+    }
+
+    private Opened open(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID examAttemptId) {
         PublishedCourses.SpeakingContext context;
         UUID where;
         if (examAttemptId == null) {
@@ -60,8 +86,7 @@ class SpeakingFacade implements SpeakingScores {
                     .filter(c -> c.lessonId().equals(attempt.lessonId()) && attempt.courseId().equals(courseId)).orElseThrow(SpeakingFacade::activityNotFound);
             where = examAttemptId;
         }
-        PublishedCourses.SpeakingItem item = context.items().stream().filter(i -> i.id().equals(itemId)).findFirst().orElseThrow(SpeakingFacade::activityNotFound);
-        return new Target(where, item.text(), context.title());
+        return new Opened(context, where);
     }
 
     @Override

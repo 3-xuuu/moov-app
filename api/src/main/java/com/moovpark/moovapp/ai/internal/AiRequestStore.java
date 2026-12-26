@@ -66,13 +66,13 @@ class AiRequestStore implements AiRequestLog {
 
     /** Ghi lượt PENDING (câu CHIẾM mã yêu cầu). @return rỗng nếu mã này đã có dòng (hai request cùng mã chạy song song: chỉ một bên đi tiếp) */
     @Transactional(propagation = Propagation.MANDATORY)
-    Optional<UUID> claim(UUID studentId, UUID centerId, UUID requestId, String feature, String summary, UUID activityId, int credits) {
+    Optional<UUID> claim(UUID studentId, UUID centerId, UUID requestId, String feature, String summary, UUID activityId, int credits, int freeTurns) {
         return jdbc.sql("""
-                        INSERT INTO ai_requests (request_id, student_id, center_id, feature, summary, status, credits, activity_id)
-                        VALUES (:request, :student, :center, :feature, :summary, 'PENDING', :credits, :activity)
+                        INSERT INTO ai_requests (request_id, student_id, center_id, feature, summary, status, credits, free_turns, activity_id)
+                        VALUES (:request, :student, :center, :feature, :summary, 'PENDING', :credits, :freeTurns, :activity)
                         ON CONFLICT (student_id, center_id, request_id) DO NOTHING RETURNING id""")
                 .param("request", requestId).param("student", studentId).param("center", centerId).param("feature", feature).param("summary", summary(summary))
-                .param("credits", credits).param("activity", activityId).query(UUID.class).optional();
+                .param("credits", credits).param("freeTurns", freeTurns).param("activity", activityId).query(UUID.class).optional();
     }
 
     /** Lượt bị chặn: 0 credit. Trùng mã thì bỏ qua (lượt đó đã có dòng). */
@@ -123,6 +123,37 @@ class AiRequestStore implements AiRequestLog {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", "ai-lookup:" + studentId).query((rs, i) -> 1).single();
     }
 
+    /** Lượt miễn phí của các tính năng {@code features} em đã dùng từ {@code since}, ở MỌI trung tâm: lượt xong và lượt đang chạy (lượt lỗi không tính). */
+    @Transactional(readOnly = true)
+    int freeTurnsSince(UUID studentId, Instant since, Collection<String> features) {
+        return jdbc.sql("""
+                        SELECT coalesce(sum(free_turns), 0) FROM ai_requests
+                         WHERE student_id = :student AND free_turns > 0 AND status IN ('PENDING', 'DONE') AND created_at >= :since AND feature IN (:features)""")
+                .param("student", studentId).param("since", OffsetDateTime.ofInstant(since, ZoneOffset.UTC)).param("features", features).query(Integer.class).single();
+    }
+
+    /** Như trên nhưng từ trước tới nay, gồm cả dòng đã bị xoá ({@code ai_free_turns_archive}). Một câu SELECT, để không đếm lệch khi job dọn đang chuyển dòng. */
+    @Transactional(readOnly = true)
+    int freeTurnsEver(UUID studentId, Collection<String> features) {
+        return jdbc.sql("""
+                        SELECT coalesce((SELECT sum(free_turns) FROM ai_requests
+                                          WHERE student_id = :student AND free_turns > 0 AND status IN ('PENDING', 'DONE') AND feature IN (:features)), 0)
+                             + coalesce((SELECT sum(turns) FROM ai_free_turns_archive WHERE student_id = :student AND feature IN (:features)), 0)""")
+                .param("student", studentId).param("features", features).query(Integer.class).single();
+    }
+
+    /** Khoá tới hết transaction: giá các lượt AI của MỘT em được tính và ghi lần lượt. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void lockFreeTurns(UUID studentId) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", "ai-free:" + studentId).query((rs, i) -> 1).single();
+    }
+
+    /** Lượt xong mà không đáng tính: trả lại lượt miễn phí. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void returnFreeTurns(UUID id) {
+        jdbc.sql("UPDATE ai_requests SET free_turns = 0 WHERE id = :id").param("id", id).update();
+    }
+
     @Transactional(readOnly = true)
     int doneHints(UUID studentId, UUID centerId, UUID activityId) {
         return jdbc.sql("SELECT count(*) FROM ai_requests WHERE student_id = :student AND center_id = :center AND activity_id = :activity AND feature = 'HINT' AND status = 'DONE'")
@@ -158,11 +189,12 @@ class AiRequestStore implements AiRequestLog {
     @Override
     @Transactional(readOnly = true)
     public PageResponse<AiLogEntry> history(UUID studentId, UUID centerId, Paging paging) {
-        long total = jdbc.sql("SELECT count(*) FROM ai_requests WHERE student_id = :student AND center_id = :center")
+        // Lượt nút Nghe chỉ để đếm tổng theo mã, không phải thứ "con hỏi": không hiện.
+        long total = jdbc.sql("SELECT count(*) FROM ai_requests WHERE student_id = :student AND center_id = :center AND feature <> 'LOOKUP_SPEECH'")
                 .param("student", studentId).param("center", centerId).query(Long.class).single();
         List<AiLogEntry> items = jdbc.sql("""
                         SELECT id, feature, summary, status, block_reason, credits, refunded, created_at FROM ai_requests
-                         WHERE student_id = :student AND center_id = :center ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset""")
+                         WHERE student_id = :student AND center_id = :center AND feature <> 'LOOKUP_SPEECH' ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset""")
                 .param("student", studentId).param("center", centerId).param("limit", paging.size()).param("offset", paging.offset())
                 .query((rs, i) -> new AiLogEntry(rs.getObject("id", UUID.class), rs.getString("feature"), rs.getString("summary"), rs.getString("status"), rs.getString("block_reason"),
                         rs.getInt("credits"), rs.getBoolean("refunded"), rs.getObject("created_at", OffsetDateTime.class).toInstant()))

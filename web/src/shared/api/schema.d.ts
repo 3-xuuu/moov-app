@@ -4180,6 +4180,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/courses/{courseId}/activities/{activityId}/speaking-reads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["speakingReads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/courses/{courseId}/activities/{activityId}/jr/project.json": {
         parameters: {
             query?: never;
@@ -7844,6 +7860,8 @@ export interface components {
             requestId: string;
             text: string;
             language?: string;
+            /** Format: int32 */
+            acceptedCost?: number;
         };
         AiStudentWriting: {
             status?: string;
@@ -7867,6 +7885,8 @@ export interface components {
             /** Format: int32 */
             balance?: number;
             result?: components["schemas"]["AiStudentWriting"];
+            /** Format: int32 */
+            freeLeft?: number;
         };
         WritingCorrection: {
             original?: string;
@@ -7918,6 +7938,8 @@ export interface components {
             requestId: string;
             /** Format: int32 */
             step?: number;
+            /** Format: int32 */
+            acceptedCost?: number;
         };
         AiHintView: {
             /** Format: uuid */
@@ -7936,6 +7958,8 @@ export interface components {
             code: string;
             error?: string;
             failedTests?: components["schemas"]["AiFailedRun"][];
+            /** Format: int32 */
+            acceptedCost?: number;
         };
         AiFailedRun: {
             testId: string;
@@ -7954,6 +7978,8 @@ export interface components {
             /** Format: uuid */
             requestId: string;
             question: string;
+            /** Format: int32 */
+            acceptedCost?: number;
         };
         AiBuddyView: {
             /** Format: uuid */
@@ -9980,6 +10006,9 @@ export interface components {
             updatedAt?: string;
             checks?: components["schemas"]["ProjectCheck"][];
         };
+        AiSpeakingReadsView: {
+            itemIds?: string[];
+        };
         AppProjectView: {
             /** Format: int32 */
             version?: number;
@@ -10266,6 +10295,15 @@ export interface components {
             lookupCost?: number;
             /** Format: int32 */
             lookupDailyCap?: number;
+            freeTurnsEnabled?: boolean;
+            /** Format: int32 */
+            freeDaily?: number;
+            /** Format: int32 */
+            freeLeft?: number;
+            /** Format: int32 */
+            rereadFreeLeft?: number;
+            /** Format: int32 */
+            freePoolLeft?: number;
         };
         AiCreditView: {
             /** Format: int32 */
@@ -15153,6 +15191,8 @@ export interface operations {
                 requestId: string;
                 /** @description Câu hỏi của em */
                 question: string;
+                /** @description Số Kim cương em đồng ý dùng khi hết lượt miễn phí */
+                acceptedCost?: number;
             };
             header?: never;
             path: {
@@ -15181,6 +15221,8 @@ export interface operations {
                 requestId: string;
                 /** @description Câu hỏi của em */
                 question: string;
+                /** @description Số Kim cương em đồng ý dùng khi hết lượt miễn phí */
+                acceptedCost?: number;
             };
             header?: never;
             path: {
@@ -15727,6 +15769,8 @@ export interface operations {
                 examAttemptId?: string;
                 /** @description Độ dài giọng nói app đo */
                 durationMs?: number;
+                /** @description Số Kim cương em đồng ý dùng khi hết lượt miễn phí */
+                acceptedCost?: number;
             };
             header?: never;
             path?: never;
@@ -19514,6 +19558,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    speakingReads: {
+        parameters: {
+            query?: {
+                attemptId?: string;
+            };
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiSpeakingReadsView"];
+                };
             };
         };
     };

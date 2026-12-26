@@ -16,7 +16,7 @@ import java.util.UUID;
  * <ul>
  *   <li>Lượt PENDING bị bỏ dở quá {@code ai.pending_timeout_minutes} (app chết giữa lúc trừ credit và ghi kết quả) thì đánh dấu FAILED và hoàn credit: không có
  *       credit nào bị trừ mà không có kết quả.</li>
- *   <li>Xoá khoá IP đã hết hạn, và nhật ký quá {@code ai.log_keep_days} ngày.</li>
+ *   <li>Xoá khoá IP đã hết hạn, và nhật ký quá {@code ai.log_keep_days} ngày (số lượt miễn phí đã dùng được giữ lại ở {@code ai_free_turns_archive}).</li>
  * </ul>
  * Một transaction giữ {@code pg_try_advisory_xact_lock}: hai instance api chạy cùng lúc thì chỉ một bên làm. Mỗi lượt hoàn bằng câu UPDATE có điều kiện
  * {@code status = 'PENDING'}, nên lượt vừa kịp ghi DONE ở request thật không bị hoàn nhầm.
@@ -72,10 +72,18 @@ class AiMaintenance {
                 pipeline.refundFailed(row.studentId(), row.centerId(), row.requestId(), row.id(), "TIMEOUT");
             }
             int deleted = jdbc.sql("DELETE FROM ai_ip_blocks WHERE blocked_until < now()").update();
+            // Lượt miễn phí đã dùng phải còn đếm được sau khi dòng nhật ký bị xoá (tổng theo mã tính từ trước tới nay): cộng vào bảng chỉ có con số, cùng một câu.
             deleted += jdbc.sql("""
-                            DELETE FROM ai_requests WHERE id IN (
-                                SELECT id FROM ai_requests WHERE created_at < now() - make_interval(days => :days) AND status <> 'PENDING' LIMIT :batch)""")
-                    .param("days", settings.getInt("ai.log_keep_days")).param("batch", BATCH * 25).update();
+                            WITH gone AS (
+                                DELETE FROM ai_requests WHERE id IN (
+                                    SELECT id FROM ai_requests WHERE created_at < now() - make_interval(days => :days) AND status <> 'PENDING' LIMIT :batch)
+                                RETURNING student_id, feature, status, free_turns),
+                            kept AS (
+                                INSERT INTO ai_free_turns_archive AS a (student_id, feature, turns)
+                                SELECT student_id, feature, sum(free_turns) FROM gone WHERE status = 'DONE' AND free_turns > 0 GROUP BY student_id, feature
+                                ON CONFLICT (student_id, feature) DO UPDATE SET turns = a.turns + EXCLUDED.turns)
+                            SELECT count(*) FROM gone""")
+                    .param("days", settings.getInt("ai.log_keep_days")).param("batch", BATCH * 25).query(Integer.class).single();
             // Job sinh bài đã xong (hay hỏng) quá hạn: bản nháp chưa lưu mất theo (B19).
             deleted += jdbc.sql("DELETE FROM ai_studio_jobs WHERE status IN ('DONE', 'FAILED') AND finished_at < now() - make_interval(days => :days)")
                     .param("days", settings.getInt("ai.studio_job_keep_days")).update();

@@ -48,14 +48,15 @@ class BuddyController {
     @PostMapping
     AiStudentController.AiBuddyView ask(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AiStudentController.AiBuddyBody body) {
         UUID studentId = devices.requireActive(request);
-        return buddy.ask(request, BuddyService.Mode.PROJECT, studentId, centerId(), courseId, activityId, body.requestId(), body.question(), clientIp.of(request));
+        return buddy.ask(request, BuddyService.Mode.PROJECT, studentId, centerId(), courseId, activityId, body.requestId(), body.question(), body.acceptedCost(), clientIp.of(request));
     }
 
     /** Hỏi Buddy về dự án làm ngoài app: thân multipart chỉ có phần {@code file} ({@code .sb3} cho Sân khấu Khối, {@code .aia} cho Xưởng App). File chỉ nằm trong bộ nhớ, không lưu. */
     @PostMapping("/upload")
     @Operation(parameters = {
             @Parameter(name = "requestId", in = ParameterIn.QUERY, required = true, description = "Mã do app sinh mỗi lần bấm (uuid)", schema = @Schema(type = "string", format = "uuid")),
-            @Parameter(name = "question", in = ParameterIn.QUERY, required = true, description = "Câu hỏi của em", schema = @Schema(type = "string"))})
+            @Parameter(name = "question", in = ParameterIn.QUERY, required = true, description = "Câu hỏi của em", schema = @Schema(type = "string")),
+            @Parameter(name = "acceptedCost", in = ParameterIn.QUERY, description = "Số Kim cương em đồng ý dùng khi hết lượt miễn phí", schema = @Schema(type = "integer", format = "int32"))})
     AiStudentController.AiBuddyView upload(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId) {
         return file(request, BuddyService.Mode.FILE, courseId, activityId);
     }
@@ -64,7 +65,8 @@ class BuddyController {
     @PostMapping("/image")
     @Operation(parameters = {
             @Parameter(name = "requestId", in = ParameterIn.QUERY, required = true, description = "Mã do app sinh mỗi lần bấm (uuid)", schema = @Schema(type = "string", format = "uuid")),
-            @Parameter(name = "question", in = ParameterIn.QUERY, required = true, description = "Câu hỏi của em", schema = @Schema(type = "string"))})
+            @Parameter(name = "question", in = ParameterIn.QUERY, required = true, description = "Câu hỏi của em", schema = @Schema(type = "string")),
+            @Parameter(name = "acceptedCost", in = ParameterIn.QUERY, description = "Số Kim cương em đồng ý dùng khi hết lượt miễn phí", schema = @Schema(type = "integer", format = "int32"))})
     AiStudentController.AiBuddyView image(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId) {
         return file(request, BuddyService.Mode.IMAGE, courseId, activityId);
     }
@@ -77,7 +79,7 @@ class BuddyController {
         if (question == null) {
             throw AiStudentController.badParam("question");
         }
-        return buddy.ask(request, mode, studentId, centerId(), courseId, activityId, requestId, question, clientIp.of(request));
+        return buddy.ask(request, mode, studentId, centerId(), courseId, activityId, requestId, question, AiStudentController.acceptedCost(query), clientIp.of(request));
     }
 
     private UUID centerId() {

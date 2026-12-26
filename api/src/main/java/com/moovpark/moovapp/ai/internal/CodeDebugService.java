@@ -63,13 +63,13 @@ class CodeDebugService {
      * @throws ApiException 404 {@code COURSE_NOT_FOUND}, 403 {@code ENROLLMENT_EXPIRED}, 404 {@code ACTIVITY_NOT_FOUND} (không phải bài lập trình bằng chữ), 400
      *                      {@code CODE_INVALID} (mã trống hay quá dài); và các lỗi của {@link AiPipeline}
      */
-    AiStudentController.AiCodeDebugView debug(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String code, String error, List<AiStudentController.AiFailedRun> failedTests, String clientIp) {
+    AiStudentController.AiCodeDebugView debug(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String code, String error, List<AiStudentController.AiFailedRun> failedTests, Integer acceptedCost, String clientIp) {
         int cost = settings.getInt("ai.cost_code_debug");
         AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "CODE_DEBUG", activityId, null, cost, clientIp);
         JsonNode stored = pipeline.replay(probe).orElse(null);
         if (stored == null) {
             String title = validate(studentId, centerId, courseId, activityId, code);
-            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "CODE_DEBUG", activityId, "Tìm lỗi mã: " + title, cost, clientIp);
+            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "CODE_DEBUG", activityId, "Tìm lỗi mã: " + title, cost, clientIp).withAcceptedCost(acceptedCost);
             stored = pipeline.run(ask, job(studentId, centerId, courseId, activityId, requestId, code, error == null ? "" : error, failedTests == null ? List.of() : failedTests));
         }
         JsonNode line = stored.path("line");

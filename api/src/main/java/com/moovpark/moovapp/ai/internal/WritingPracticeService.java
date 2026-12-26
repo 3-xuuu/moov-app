@@ -21,7 +21,8 @@ import java.util.UUID;
 
 /**
  * Em bấm "AI chấm bài" ở bài viết luyện tập: điểm chỉ để tham khảo, không ghi vào điểm hay tiến độ. Đi qua đủ các cổng của {@link AiPipeline} (công tắc riêng
- * {@code ai.writing_practice_enabled}, phụ huynh, trần ngày, trừ Kim cương {@code ai.cost_writing}). Chỉ bài có cài đặt AI của giáo viên, và không chấm bài thuộc
+ * {@code ai.writing_practice_enabled}, phụ huynh, trần ngày, giá theo hệ {@code ai.cost_writing_toeic|cambridge|ielts}, V175 tặng
+ * {@code ai.free_writing_per_code} bài mỗi mã trả tiền). Chỉ bài có cài đặt AI của giáo viên, và không chấm bài thuộc
  * đề thi (đề thi do giáo viên chấm). IELTS, TOEIC cần bật thêm {@code ai.writing_practice_ielts_toeic_enabled} (mặc định tắt) vì máy chấm chưa qua nghiệm thu.
  * Bài của em chỉ đi tới AI, không kèm tên hay mã học sinh.
  */
@@ -62,16 +63,16 @@ class WritingPracticeService {
     AiStudentController.AiWritingPracticeView view(UUID studentId, UUID centerId, UUID courseId, UUID activityId) {
         PublishedCourses.WritingPracticeContext context = context(studentId, centerId, courseId, activityId);
         boolean available = gradable(context) && pipeline.enabled(FEATURE) && parents.rules(studentId).aiEnabled();
-        return view(studentId, available, store.latestGraded(studentId, centerId, FEATURE, activityId).orElse(null));
+        String rubric = context.guide() == null ? null : context.guide().rubric();
+        return view(studentId, available, cost(rubric), store.latestGraded(studentId, centerId, FEATURE, activityId).orElse(null));
     }
 
     /**
      * @throws ApiException 404 {@code COURSE_NOT_FOUND}, {@code ACTIVITY_NOT_FOUND} (không phải bài viết luyện tập chấm được), 403 {@code ENROLLMENT_EXPIRED}, 400
      *                      {@code WRITING_TEXT_INVALID} (trống hay quá dài); và các lỗi của {@link AiPipeline}
      */
-    AiStudentController.AiWritingPracticeView grade(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String text, String language, String clientIp) {
-        int cost = settings.getInt("ai.cost_writing");
-        AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, FEATURE, activityId, null, cost, clientIp);
+    AiStudentController.AiWritingPracticeView grade(UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String text, String language, Integer acceptedCost, String clientIp) {
+        AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, FEATURE, activityId, null, 0, clientIp);
         JsonNode stored = pipeline.replay(probe).orElse(null);
         if (stored == null) {
             PublishedCourses.WritingPracticeContext context = context(studentId, centerId, courseId, activityId);
@@ -81,10 +82,11 @@ class WritingPracticeService {
             if (text == null || text.isBlank() || text.length() > WritingDraftService.MAX_ANSWER) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "WRITING_TEXT_INVALID", "Bài viết đang trống hoặc dài quá " + WritingDraftService.MAX_ANSWER + " ký tự.");
             }
-            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, FEATURE, activityId, "Chấm bài viết: " + context.title(), cost, clientIp);
+            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, FEATURE, activityId, "Chấm bài viết: " + context.title(), cost(context.guide().rubric()), clientIp).withAcceptedCost(acceptedCost);
             stored = pipeline.run(ask, job(requestId, context, text, "en".equals(language) ? "en" : "vi"));
         }
-        return view(studentId, true, stored);
+        // Kết quả lưu không ghi dạng đề là Cambridge.
+        return view(studentId, true, cost(stored.path(RUBRIC).asText(null)), stored);
     }
 
     private AiPipeline.Job<AiGateway.WritingInput> job(UUID requestId, PublishedCourses.WritingPracticeContext context, String text, String language) {
@@ -138,7 +140,12 @@ class WritingPracticeService {
         return rubric.startsWith("CAMBRIDGE_") || (IELTS_TOEIC.contains(rubric) && settings.getBoolean(IELTS_TOEIC_SWITCH));
     }
 
-    private AiStudentController.AiWritingPracticeView view(UUID studentId, boolean available, JsonNode stored) {
+    private int cost(String rubric) {
+        String system = "TOEIC_SW".equals(rubric) ? "toeic" : rubric != null && rubric.startsWith("IELTS_") ? "ielts" : "cambridge";
+        return settings.getInt("ai.cost_writing_" + system);
+    }
+
+    private AiStudentController.AiWritingPracticeView view(UUID studentId, boolean available, int cost, JsonNode stored) {
         AiStudentController.AiStudentWriting result = null;
         if (stored != null) {
             ObjectNode copy = stored.deepCopy();
@@ -150,7 +157,8 @@ class WritingPracticeService {
                 throw new IllegalStateException("Không đọc được kết quả chấm viết đã lưu", e);
             }
         }
-        return new AiStudentController.AiWritingPracticeView(available, settings.getInt("ai.cost_writing"), wallets.balance(studentId), result);
+        return new AiStudentController.AiWritingPracticeView(available, cost, wallets.balance(studentId), result,
+                pipeline.freeTurnsOn() ? pipeline.writingLeft(studentId) : 0);
     }
 
     private static ApiException notFound() {

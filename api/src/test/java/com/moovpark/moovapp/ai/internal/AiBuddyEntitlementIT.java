@@ -105,6 +105,8 @@ class AiBuddyEntitlementIT {
     void setUp() throws Exception {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
+        // Test này kiểm cách trừ Kim cương ngay: tắt lượt miễn phí (AiFreeTurnsIT kiểm lúc bật).
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.free_turns_enabled'");
         StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
         centerA = fixtures.createCenter("center-a");
         UUID owner = fixtures.createStaff("owner-a@example.com", "NONE");
@@ -129,6 +131,7 @@ class AiBuddyEntitlementIT {
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
         resetSettings();
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.free_turns_enabled'");
     }
 
     // ── Khoá thường: trừ Kim cương, trần chung ────────────────────────────────

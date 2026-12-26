@@ -93,7 +93,7 @@ class BuddyService {
      *                      {@code BUDDY_CONTACT_REFUSED}, {@code BUDDY_FILE_INVALID}, {@code BUDDY_IMAGE_INVALID}, 409 {@code BUDDY_IMAGE_OFF}, {@code BUDDY_UPLOAD_NOT_SUPPORTED}, 413
      *                      {@code BUDDY_FILE_TOO_LARGE}, {@code BUDDY_IMAGE_TOO_LARGE}, 429 {@code RATE_LIMITED}; và các lỗi của {@link AiPipeline}
      */
-    AiStudentController.AiBuddyView ask(HttpServletRequest request, Mode mode, UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String rawQuestion, String clientIp) {
+    AiStudentController.AiBuddyView ask(HttpServletRequest request, Mode mode, UUID studentId, UUID centerId, UUID courseId, UUID activityId, UUID requestId, String rawQuestion, Integer acceptedCost, String clientIp) {
         int uses = mode == Mode.IMAGE ? Math.max(1, settings.getInt("ai.buddy_image_uses")) : 1;
         int cost = settings.getInt("ai.cost_buddy") * uses;
         AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "BUDDY", activityId, null, cost, clientIp, uses);
@@ -120,7 +120,7 @@ class BuddyService {
                 case FILE -> "Hỏi Buddy (dự án tải lên): ";
                 case IMAGE -> "Hỏi Buddy (ảnh chụp): ";
             };
-            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "BUDDY", activityId, label + question, cost, clientIp, uses);
+            AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, "BUDDY", activityId, label + question, cost, clientIp, uses).withAcceptedCost(acceptedCost);
             String answerLanguage = served.code() == null ? "vi" : served.code();
             stored = pipeline.run(ask, job(request, mode, studentId, centerId, courseId, activityId, requestId, question, answerLanguage, served.lang(), context));
         }

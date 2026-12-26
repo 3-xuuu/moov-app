@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>v10 · 90 Lượt AI miễn phí trước, Kim cương sau</title>
+<!--FONTS:lexend,inter-->
+<!--CSS:v3/kit.css-->
+<!--CSS:v9/luyen.css-->
+<style>
+.col{display:flex;flex-direction:column}.row{display:flex;align-items:center}
+.go .ic,.bt .ic,.ib .ic,.tag .ic,.nv .ic,.free .ic{flex:none}
+.gem{width:22px;height:22px;flex:none;display:inline-block;vertical-align:-5px}
+.ttl{height:48px;padding:0 16px;border-radius:16px;background:#fff;box-shadow:0 3px 0 #c9dbec;display:inline-flex;align-items:center;font:700 19px Lexend,sans-serif;white-space:nowrap}.m .ttl{font-size:16px;padding:0 12px}
+/* nút dùng AI: navy như app đang chạy; cam để dành cho nút chính của hộp hỏi */
+.nv{height:48px;padding:0 18px;border-radius:16px;background:#0a4a9c;color:#fff;box-shadow:0 4px 0 #052c5f;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 15px Lexend,sans-serif;white-space:nowrap}
+.free{display:flex;align-items:center;gap:8px;font:500 14px Inter,sans-serif;color:#334155}
+
+/* bài đọc to */
+.lesson{position:relative;z-index:2;width:900px;margin:56px auto 0;padding:28px 32px 32px}
+.lesson .free{margin:4px 0 18px}
+.list{display:flex;flex-direction:column;gap:14px}
+.s{display:grid;grid-template-columns:32px 1fr 48px 176px;gap:16px;align-items:center;padding:16px 18px;border-radius:18px;border:2px solid #d8e5f2;background:#fff}
+.no{width:32px;height:32px;border-radius:10px;background:#eef4fa;display:grid;place-items:center;font:700 15px Lexend,sans-serif;flex:none}
+.s p{font:600 20px/1.4 Lexend,sans-serif;margin-bottom:8px}
+.spk{width:48px;height:48px;border-radius:14px;border:2px solid #c5d6ea;background:#fff;display:grid;place-items:center;flex:none}
+.s .nv,.s .bt{width:176px}
+.intro{position:relative;z-index:2;margin:0 14px 10px;padding:12px 16px;border-radius:18px;background:#fff;box-shadow:0 4px 0 #c9dbec}
+.intro h1{font-size:20px}.intro .free{margin-top:4px;font-size:13px;align-items:flex-start;line-height:1.45}.intro .free .ic{margin-top:2px}
+.mlist{position:relative;z-index:2;display:flex;flex-direction:column;gap:12px;padding:0 14px}
+.ms{background:#fff;border-radius:20px;box-shadow:0 4px 0 #c9dbec;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ms .top{display:flex;gap:10px;align-items:flex-start}.ms p{flex:1;min-width:0;font:600 17px/1.4 Lexend,sans-serif;padding-top:2px}
+.ms .bot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+.ms .nv,.ms .bt{width:152px;padding:0 6px;gap:6px}
+
+/* hộp hỏi */
+.scrim{position:absolute;inset:0;z-index:5;background:rgba(5,30,66,.62)}
+.dlg{position:absolute;z-index:6;left:440px;width:560px;top:276px;background:#fff;border-radius:26px;box-shadow:0 8px 0 rgba(5,30,66,.35);padding:32px;text-align:center}
+.sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:10px 20px 24px;text-align:center}
+.grab{display:block;width:44px;height:5px;border-radius:3px;background:#c5d6ea;margin:0 auto 18px}
+.dlg h2{margin-bottom:12px}.sheet h2{font-size:21px;margin-bottom:10px;text-wrap:balance}
+.dlg .say,.sheet .say{font-size:17px;text-wrap:balance}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:24px 0 18px}.pair>a{height:52px;font-size:17px;border-radius:18px}
+.stack{display:flex;flex-direction:column;gap:14px;margin:22px 0 16px}.stack>a{height:52px;font-size:17px;border-radius:18px}
+.keep{white-space:nowrap}.say+.say{margin-top:8px}
+.fine{font-size:14px;color:#4a5d78;text-wrap:balance}
+
+/* khung nhiều trạng thái */
+.state{align-self:flex-start;height:36px;padding:0 14px;border-radius:12px;background:#fff;border:2px dashed #4a5d78;color:#0b2551;display:inline-flex;align-items:center;font:700 14px Lexend,sans-serif}
+.quiz{position:relative;z-index:2;margin:64px 28px 0;padding:20px 28px;display:flex;align-items:center;gap:28px}
+.quiz .q{font:600 22px Lexend,sans-serif}
+.opt{height:48px;min-width:104px;padding:0 16px;border-radius:14px;border:2px solid #c5d6ea;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 17px Lexend,sans-serif}
+.opt.no2{background:#fff4d6;border-color:#a36a00;color:#7a4f00}
+.three{position:relative;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:40px 28px 0;align-items:start}
+.three>div,.two>div{display:flex;flex-direction:column;gap:14px;min-width:0}
+.aibox{background:#fff;border-radius:26px;box-shadow:0 5px 0 #c9dbec;margin-top:18px}
+.aibox header{position:relative;border-radius:26px 26px 0 0;background:#063a7a;color:#fff;padding:16px 130px 16px 22px;height:88px}
+.aibox header small{display:block;font:700 13px Inter,sans-serif;letter-spacing:.12em;color:#8fe3ee}
+.aibox header h3{color:#fff;font-size:21px}
+.aibox header img{position:absolute;right:16px;top:-24px;height:108px}
+.aibox .body{padding:20px 22px 22px;display:flex;flex-direction:column;gap:14px}
+.aibox .nv{width:100%;height:52px;font-size:16px}
+.cnt{text-align:center;font:600 14px Inter,sans-serif;color:#334155}
+.hint{display:flex;gap:12px;border:2px solid #9fc4ee;background:#eef6ff;border-radius:18px;padding:14px 16px}
+.hint .no{background:#0a4a9c;color:#fff}.hint b{font:700 15px Lexend,sans-serif}.hint p{text-wrap:balance}
+
+.two{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:84px 28px 0;align-items:start}
+.two .card{display:flex;flex-direction:column;gap:14px}
+.pad{border:2px solid #c5d6ea;border-radius:18px;background:#fff;padding:16px 18px;font-size:18px;line-height:32px;height:236px}
+.act{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.act .nv{height:52px;min-width:208px;font-size:16px}
+</style></head><body>
+<section class="frame w" data-name="a-doc-to-con-luot-1440">
+<img class="bg" alt="" src="{{img:scene-sky.jpg@1440}}"><header class="head"><a class="ib">{{i:arrow-left:20}}Thoát</a><span class="ttl">Unit 3 · Đọc to</span></header>
+<div class="card lesson"><h1>Đọc to từng câu</h1><p class="free">{{i:sparkles:18}}Còn 7 lượt AI miễn phí hôm nay</p>
+<div class="list">
+<div class="s"><span class="no">1</span><div><p lang="en">My brother waters the plants every evening.</p><span class="tag ok num">{{i:check:14}}86/100 · ước lượng</span></div><a class="spk" aria-label="Nghe mẫu câu 1">{{i:volume:22}}</a><a class="bt">{{i:mic:18}}Đọc lại</a></div>
+<div class="s"><span class="no">2</span><div><p lang="en">We are going to visit the science museum on Friday.</p><span class="tag wait num">{{i:check:14}}74/100 · ước lượng</span></div><a class="spk" aria-label="Nghe mẫu câu 2">{{i:volume:22}}</a><a class="bt">{{i:mic:18}}Đọc lại</a></div>
+<div class="s"><span class="no">3</span><div><p lang="en">There is a small bakery next to our school.</p><span class="tag ai">Lần đầu miễn phí</span></div><a class="spk" aria-label="Nghe mẫu câu 3">{{i:volume:22}}</a><a class="nv">{{i:mic:18}}Đọc câu này</a></div>
+<div class="s"><span class="no">4</span><div><p lang="en">Can you help me carry these books, please?</p><span class="tag ai">Lần đầu miễn phí</span></div><a class="spk" aria-label="Nghe mẫu câu 4">{{i:volume:22}}</a><a class="nv">{{i:mic:18}}Đọc câu này</a></div>
+</div></div>
+</section>
+<section class="frame m" data-name="a-doc-to-con-luot-390">
+<img class="bg" alt="" src="{{img:scene-sky.jpg@1440}}"><header class="head"><a class="ib" aria-label="Thoát">{{i:arrow-left:20}}</a><span class="ttl">Unit 3 · Đọc to</span></header>
+<div class="intro"><h1>Đọc to từng câu</h1><p class="free">{{i:sparkles:16}}<span>Còn 7 lượt AI miễn phí hôm nay</span></p></div>
+<div class="mlist">
+<div class="ms"><div class="top"><span class="no">1</span><p lang="en">My brother waters the plants every evening.</p><a class="spk" aria-label="Nghe mẫu câu 1">{{i:volume:22}}</a></div><div class="bot"><span class="tag ok num">{{i:check:14}}86/100 · ước lượng</span><a class="bt">{{i:mic:18}}Đọc lại</a></div></div>
+<div class="ms"><div class="top"><span class="no">2</span><p lang="en">We are going to visit the science museum on Friday.</p><a class="spk" aria-label="Nghe mẫu câu 2">{{i:volume:22}}</a></div><div class="bot"><span class="tag wait num">{{i:check:14}}74/100 · ước lượng</span><a class="bt">{{i:mic:18}}Đọc lại</a></div></div>
+<div class="ms"><div class="top"><span class="no">3</span><p lang="en">There is a small bakery next to our school.</p><a class="spk" aria-label="Nghe mẫu câu 3">{{i:volume:22}}</a></div><div class="bot"><span class="tag ai">Lần đầu miễn phí</span><a class="nv">{{i:mic:18}}Đọc câu này</a></div></div>
+<div class="ms"><div class="top"><span class="no">4</span><p lang="en">Can you help me carry these books, please?</p><a class="spk" aria-label="Nghe mẫu câu 4">{{i:volume:22}}</a></div><div class="bot"><span class="tag ai">Lần đầu miễn phí</span><a class="nv">{{i:mic:18}}Đọc câu này</a></div></div>
+</div>
+</section>
+<section class="frame w" data-name="b-doc-to-het-luot-1440">
+<img class="bg" alt="" src="{{img:scene-sky.jpg@1440}}"><header class="head"><a class="ib">{{i:arrow-left:20}}Thoát</a><span class="ttl">Unit 3 · Đọc to</span></header>
+<div class="card lesson"><h1>Đọc to từng câu</h1><p class="free">{{i:sparkles:18}}Hết lượt miễn phí hôm nay. Mai có 10 lượt mới.</p>
+<div class="list">
+<div class="s"><span class="no">1</span><div><p lang="en">My brother waters the plants every evening.</p><span class="tag ok num">{{i:check:14}}86/100 · ước lượng</span></div><a class="spk" aria-label="Nghe mẫu câu 1">{{i:volume:22}}</a><a class="bt">{{i:mic:18}}Đọc lại · 2 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div>
+<div class="s"><span class="no">2</span><div><p lang="en">We are going to visit the science museum on Friday.</p><span class="tag wait num">{{i:check:14}}74/100 · ước lượng</span></div><a class="spk" aria-label="Nghe mẫu câu 2">{{i:volume:22}}</a><a class="bt">{{i:mic:18}}Đọc lại · 2 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div>
+<div class="s"><span class="no">3</span><div><p lang="en">There is a small bakery next to our school.</p><span class="tag ai">Lần đầu miễn phí</span></div><a class="spk" aria-label="Nghe mẫu câu 3">{{i:volume:22}}</a><a class="nv">{{i:mic:18}}Đọc câu này</a></div>
+<div class="s"><span class="no">4</span><div><p lang="en">Can you help me carry these books, please?</p><span class="tag ai">Lần đầu miễn phí</span></div><a class="spk" aria-label="Nghe mẫu câu 4">{{i:volume:22}}</a><a class="nv">{{i:mic:18}}Đọc câu này</a></div>
+</div></div>
+</section>
+<section class="frame m" data-name="b-doc-to-het-luot-390">
+<img class="bg" alt="" src="{{img:scene-sky.jpg@1440}}"><header class="head"><a class="ib" aria-label="Thoát">{{i:arrow-left:20}}</a><span class="ttl">Unit 3 · Đọc to</span></header>
+<div class="intro"><h1>Đọc to từng câu</h1><p class="free">{{i:sparkles:16}}<span>Hết lượt miễn phí hôm nay. Mai có 10 lượt mới.</span></p></div>
+<div class="mlist">
+<div class="ms"><div class="top"><span class="no">1</span><p lang="en">My brother waters the plants every evening.</p><a class="spk" aria-label="Nghe mẫu câu 1">{{i:volume:22}}</a></div><div class="bot"><span class="tag ok num">{{i:check:14}}86/100 · ước lượng</span><a class="bt">{{i:mic:18}}Đọc lại · 2 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div></div>
+<div class="ms"><div class="top"><span class="no">2</span><p lang="en">We are going to visit the science museum on Friday.</p><a class="spk" aria-label="Nghe mẫu câu 2">{{i:volume:22}}</a></div><div class="bot"><span class="tag wait num">{{i:check:14}}74/100 · ước lượng</span><a class="bt">{{i:mic:18}}Đọc lại · 2 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div></div>
+<div class="ms"><div class="top"><span class="no">3</span><p lang="en">There is a small bakery next to our school.</p><a class="spk" aria-label="Nghe mẫu câu 3">{{i:volume:22}}</a></div><div class="bot"><span class="tag ai">Lần đầu miễn phí</span><a class="nv">{{i:mic:18}}Đọc câu này</a></div></div>
+<div class="ms"><div class="top"><span class="no">4</span><p lang="en">Can you help me carry these books, please?</p><a class="spk" aria-label="Nghe mẫu câu 4">{{i:volume:22}}</a></div><div class="bot"><span class="tag ai">Lần đầu miễn phí</span><a class="nv">{{i:mic:18}}Đọc câu này</a></div></div>
+</div>
+</section>
+<section class="frame w" data-name="c-hop-hoi-1440">
+<img class="bg" alt="" src="{{img:scene-sky.jpg@1440}}"><header class="head"><a class="ib">{{i:arrow-left:20}}Thoát</a><span class="ttl">Unit 3 · Đọc to</span></header>
+<div class="card lesson"><h1>Đọc to từng câu</h1><p class="free">{{i:sparkles:18}}Hết lượt miễn phí hôm nay. Mai có 10 lượt mới.</p>
+<div class="list">
+<div class="s"><span class="no">1</span><div><p lang="en">My brother waters the plants every evening.</p><span class="tag ok num">{{i:check:14}}86/100 · ước lượng</span></div><a class="spk" aria-label="Nghe mẫu câu 1">{{i:volume:22}}</a><a class="bt">{{i:mic:18}}Đọc lại · 2 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div>
+<div class="s"><span class="no">2</span><div><p lang="en">We are going to visit the science museum on Friday.</p><span class="tag wait num">{{i:check:14}}74/100 · ước lượng</span></div><a class="spk" aria-label="Nghe mẫu câu 2">{{i:volume:22}}</a><a class="bt">{{i:mic:18}}Đọc lại · 2 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div>
+<div class="s"><span class="no">3</span><div><p lang="en">There is a small bakery next to our school.</p><span class="tag ai">Lần đầu miễn phí</span></div><a class="spk" aria-label="Nghe mẫu câu 3">{{i:volume:22}}</a><a class="nv">{{i:mic:18}}Đọc câu này</a></div>
+<div class="s"><span class="no">4</span><div><p lang="en">Can you help me carry these books, please?</p><span class="tag ai">Lần đầu miễn phí</span></div><a class="spk" aria-label="Nghe mẫu câu 4">{{i:volume:22}}</a><a class="nv">{{i:mic:18}}Đọc câu này</a></div>
+</div></div>
+<div class="scrim"></div><div class="dlg" role="dialog"><h2>Hôm nay em đã dùng hết lượt miễn phí</h2>
+<p class="say">Đọc lại câu này dùng <span class="keep"><b>2 Kim cương</b> <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương">.</span> <span class="keep">Em đang có <b>120</b>.</span></p><div class="pair"><a class="bt">Để mai</a><a class="go">Dùng Kim cương</a></div><p class="fine">Đồng ý rồi thì hôm nay app không hỏi lại. Giá vẫn ghi trên nút.</p></div>
+</section>
+<section class="frame m" data-name="c-hop-hoi-390">
+<img class="bg" alt="" src="{{img:scene-sky.jpg@1440}}"><header class="head"><a class="ib" aria-label="Thoát">{{i:arrow-left:20}}</a><span class="ttl">Unit 3 · Đọc to</span></header>
+<div class="intro"><h1>Đọc to từng câu</h1><p class="free">{{i:sparkles:16}}<span>Hết lượt miễn phí hôm nay. Mai có 10 lượt mới.</span></p></div>
+<div class="mlist">
+<div class="ms"><div class="top"><span class="no">1</span><p lang="en">My brother waters the plants every evening.</p><a class="spk" aria-label="Nghe mẫu câu 1">{{i:volume:22}}</a></div><div class="bot"><span class="tag ok num">{{i:check:14}}86/100 · ước lượng</span><a class="bt">{{i:mic:18}}Đọc lại · 2 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div></div>
+<div class="ms"><div class="top"><span class="no">2</span><p lang="en">We are going to visit the science museum on Friday.</p><a class="spk" aria-label="Nghe mẫu câu 2">{{i:volume:22}}</a></div><div class="bot"><span class="tag wait num">{{i:check:14}}74/100 · ước lượng</span><a class="bt">{{i:mic:18}}Đọc lại · 2 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div></div>
+<div class="ms"><div class="top"><span class="no">3</span><p lang="en">There is a small bakery next to our school.</p><a class="spk" aria-label="Nghe mẫu câu 3">{{i:volume:22}}</a></div><div class="bot"><span class="tag ai">Lần đầu miễn phí</span><a class="nv">{{i:mic:18}}Đọc câu này</a></div></div>
+<div class="ms"><div class="top"><span class="no">4</span><p lang="en">Can you help me carry these books, please?</p><a class="spk" aria-label="Nghe mẫu câu 4">{{i:volume:22}}</a></div><div class="bot"><span class="tag ai">Lần đầu miễn phí</span><a class="nv">{{i:mic:18}}Đọc câu này</a></div></div>
+</div>
+<div class="scrim"></div><div class="sheet" role="dialog"><i class="grab"></i><h2>Hôm nay em đã dùng hết lượt miễn phí</h2>
+<p class="say">Đọc lại câu này dùng <span class="keep"><b>2 Kim cương</b> <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương">.</span> <span class="keep">Em đang có <b>120</b>.</span></p><div class="stack"><a class="go">Dùng Kim cương</a><a class="bt">Để mai</a></div><p class="fine">Đồng ý rồi thì hôm nay app không hỏi lại. Giá vẫn ghi trên nút.</p></div>
+</section>
+<section class="frame w" data-name="d-goi-y-3-trang-thai-1440">
+<img class="bg" alt="" src="{{img:scene-sky.jpg@1440}}"><header class="head"><a class="ib">{{i:arrow-left:20}}Thoát</a><span class="ttl">Unit 3 · Ngữ pháp</span></header>
+<div class="card quiz"><span class="q" lang="en">She ___ to school by bike every day.</span><span class="sp"></span><span class="opt no2">{{i:alert:18}}go</span><span class="opt">goes</span><span class="opt">going</span><span class="tag wait">Chưa đúng, em thử lại nhé</span></div>
+<div class="three">
+<div><span class="state">Còn lượt</span><div class="aibox"><header><small>MOOV AI</small><h3>Gợi ý từng bước</h3><img src="{{img:mascot-hint.png@240}}" alt=""></header><div class="body"><p>Moov AI gợi ý cách nghĩ, không nói thẳng đáp án.</p><a class="nv">{{i:bulb:18}}Gợi ý cho em</a><p class="cnt">Còn 7 lượt</p></div></div></div>
+<div><span class="state">Hết lượt</span><div class="aibox"><header><small>MOOV AI</small><h3>Gợi ý từng bước</h3><img src="{{img:mascot-hint.png@240}}" alt=""></header><div class="body"><p>Moov AI gợi ý cách nghĩ, không nói thẳng đáp án.</p><a class="nv">{{i:bulb:18}}Gợi ý cho em · 1 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div></div></div>
+<div><span class="state">Sau khi dùng Kim cương</span><div class="aibox"><header><small>MOOV AI</small><h3>Gợi ý từng bước</h3><img src="{{img:mascot-hint.png@240}}" alt=""></header><div class="body"><div class="hint"><span class="no">1</span><div><b>Gợi ý 1</b><p>Chủ ngữ là “She”, và câu nói về việc làm hằng ngày. Khi đó động từ thay đổi thế nào?</p></div></div><p class="cnt">Đã dùng 1 Kim cương, còn 119 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></p></div></div></div>
+</div>
+</section>
+<section class="frame m" data-name="e-het-luot-het-kim-cuong-390">
+<img class="bg" alt="" src="{{img:scene-sky.jpg@1440}}"><header class="head"><a class="ib" aria-label="Thoát">{{i:arrow-left:20}}</a><span class="ttl">Unit 3 · Đọc to</span></header>
+<div class="intro"><h1>Đọc to từng câu</h1><p class="free">{{i:sparkles:16}}<span>Hết lượt miễn phí hôm nay. Mai có 10 lượt mới.</span></p></div>
+<div class="mlist">
+<div class="ms"><div class="top"><span class="no">1</span><p lang="en">My brother waters the plants every evening.</p><a class="spk" aria-label="Nghe mẫu câu 1">{{i:volume:22}}</a></div><div class="bot"><span class="tag ok num">{{i:check:14}}86/100 · ước lượng</span><a class="bt">{{i:mic:18}}Đọc lại · 2 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div></div>
+<div class="ms"><div class="top"><span class="no">2</span><p lang="en">We are going to visit the science museum on Friday.</p><a class="spk" aria-label="Nghe mẫu câu 2">{{i:volume:22}}</a></div><div class="bot"><span class="tag wait num">{{i:check:14}}74/100 · ước lượng</span><a class="bt">{{i:mic:18}}Đọc lại · 2 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div></div>
+<div class="ms"><div class="top"><span class="no">3</span><p lang="en">There is a small bakery next to our school.</p><a class="spk" aria-label="Nghe mẫu câu 3">{{i:volume:22}}</a></div><div class="bot"><span class="tag ai">Lần đầu miễn phí</span><a class="nv">{{i:mic:18}}Đọc câu này</a></div></div>
+<div class="ms"><div class="top"><span class="no">4</span><p lang="en">Can you help me carry these books, please?</p><a class="spk" aria-label="Nghe mẫu câu 4">{{i:volume:22}}</a></div><div class="bot"><span class="tag ai">Lần đầu miễn phí</span><a class="nv">{{i:mic:18}}Đọc câu này</a></div></div>
+</div>
+<div class="scrim"></div><div class="sheet" role="dialog"><i class="grab"></i><h2>Mai em có 10 lượt mới</h2><p class="say">Hôm nay em đã dùng hết lượt miễn phí và chưa đủ Kim cương.</p><p class="say">Bài vẫn làm tiếp được bình thường.</p><div class="stack"><a class="go">Làm tiếp bài</a><a class="bt">{{i:users:18}}Nhờ bố mẹ</a></div></div>
+</section>
+<section class="frame w" data-name="f-ai-cham-bai-1440">
+<img class="bg" alt="" src="{{img:scene-sky.jpg@1440}}"><header class="head"><a class="ib">{{i:arrow-left:20}}Thoát</a><span class="ttl">Unit 3 · Viết email</span></header>
+<div class="two">
+<div><span class="state">Còn bài miễn phí</span><div class="card"><div lang="en"><h3>Write an email to your friend Sam about your weekend.</h3><p class="mut">Write 25 words or more.</p></div><div class="pad" lang="en">Hi Sam,<br>I am going to the beach on Saturday with my family. We will swim and play volleyball. Do you want to come with us?<br>Write soon,<br>Mây</div><p class="mut sm num">29 từ</p><div class="act"><a class="nv">{{i:sparkles:18}}AI chấm bài</a><span class="cnt">Còn 1 bài miễn phí</span></div><p class="mut sm">Điểm AI là ước lượng, chỉ để tham khảo.</p></div></div>
+<div><span class="state">Hết bài miễn phí</span><div class="card"><div lang="en"><h3>Write an email to your friend Sam about your weekend.</h3><p class="mut">Write 25 words or more.</p></div><div class="pad" lang="en">Hi Sam,<br>I am going to the beach on Saturday with my family. We will swim and play volleyball. Do you want to come with us?<br>Write soon,<br>Mây</div><p class="mut sm num">29 từ</p><div class="act"><a class="nv">{{i:sparkles:18}}AI chấm bài · 10 <img class="gem" src="{{img:icon-gem.png@48}}" alt="Kim cương"></a></div><p class="mut sm">Điểm AI là ước lượng, chỉ để tham khảo.</p></div></div>
+</div>
+</section>
+</body></html>

@@ -53,14 +53,15 @@ import java.util.regex.Pattern;
 @RequestMapping("/api/student")
 class AiStudentController {
 
-    /** @param enabled hệ thống đang bật AI (công tắc tổng và cổng). @param hintEnabled gợi ý đang bật (đã tính cả {@code enabled}); app ẨN nút gợi ý khi false. @param pronunciationEnabled chấm phát âm đang bật (đã tính cả {@code enabled}); app chỉ cho nghe mẫu khi false. @param parentAllowed phụ huynh cho phép; @param balance AI Credit của em ở trung tâm này; @param audioMaxSeconds độ dài tối đa một lần đọc (setting {@code ai.audio_max_seconds}), app tự dừng thu âm trước mốc này @param cooldownSeconds thời gian chờ giữa hai lượt AI của một em (`ai.cooldown_seconds`): app đếm ngược ở nút xin gợi ý */
+    /** @param enabled hệ thống đang bật AI (công tắc tổng và cổng). @param hintEnabled gợi ý đang bật (đã tính cả {@code enabled}); app ẨN nút gợi ý khi false. @param pronunciationEnabled chấm phát âm đang bật (đã tính cả {@code enabled}); app chỉ cho nghe mẫu khi false. @param parentAllowed phụ huynh cho phép; @param balance AI Credit của em ở trung tâm này; @param audioMaxSeconds độ dài tối đa một lần đọc (setting {@code ai.audio_max_seconds}), app tự dừng thu âm trước mốc này @param cooldownSeconds thời gian chờ giữa hai lượt AI của một em (`ai.cooldown_seconds`): app đếm ngược ở nút xin gợi ý @param freeTurnsEnabled đang bật "lượt miễn phí trước, Kim cương sau"; @param freeDaily lượt miễn phí mỗi ngày; @param freeLeft lượt gợi ý, tìm lỗi mã, Buddy còn dùng được (số nhỏ hơn của lượt ngày và tổng theo mã; 0 khi tắt) @param rereadFreeLeft lượt ngày còn, cho đọc lại (0 khi tắt); @param freePoolLeft tổng theo mã còn (tra từ, nút Nghe theo số này cả khi tắt) */
     record AiStatusView(boolean enabled, boolean hintEnabled, boolean pronunciationEnabled, boolean parentAllowed, int balance, int hintCost, int pronunciationCost, int hintMaxSteps, int audioMaxSeconds, boolean codeDebugEnabled, int codeDebugCost,
                          int cooldownSeconds, boolean buddyEnabled, int buddyCost, boolean buddyImageEnabled, int buddyImageUses, int buddyQuestionMaxChars, boolean buddyIncluded, Integer buddyUsesLeft,
-                         Integer buddyDailyCap, boolean lookupEnabled, int lookupFreeDaily, int lookupFreeLeft, int lookupCost, int lookupDailyCap) {
+                         Integer buddyDailyCap, boolean lookupEnabled, int lookupFreeDaily, int lookupFreeLeft, int lookupCost, int lookupDailyCap,
+                        boolean freeTurnsEnabled, int freeDaily, int freeLeft, int rereadFreeLeft, int freePoolLeft) {
     }
 
     /** @param requestId mã do app sinh mỗi lần bấm (gửi lại khi mạng lỗi thì không trừ credit lần hai); @param step bước gợi ý em xin (1 là bước đầu, kế tiếp là số bước đã nhận cộng 1) */
-    record AiHintBody(@NotNull UUID requestId, @Min(1) @Max(10) int step) {
+    record AiHintBody(@NotNull UUID requestId, @Min(1) @Max(10) int step, @Min(0) @Max(MAX_ACCEPTED_COST) Integer acceptedCost) {
     }
 
     /**
@@ -68,7 +69,7 @@ class AiStudentController {
      *                  chạy được mà đầu ra sai; @param failedTests các test không ẩn em đang trượt (tuỳ chọn, tối đa 5): chỉ mã test và đầu ra thật, đầu vào và đầu ra mong đợi do server tự tra
      */
     record AiCodeDebugBody(@NotNull UUID requestId, @NotNull @Size(max = CodeDebugService.MAX_CODE) String code, @Size(max = CodeDebugService.MAX_ERROR) String error,
-                           @Size(max = CodeDebugService.MAX_FAILED_TESTS) List<@NotNull @Valid AiFailedRun> failedTests) {
+                           @Size(max = CodeDebugService.MAX_FAILED_TESTS) List<@NotNull @Valid AiFailedRun> failedTests, @Min(0) @Max(MAX_ACCEPTED_COST) Integer acceptedCost) {
     }
 
     /** @param testId mã test của bài; @param output đầu ra thật của mã em ở test đó (server cắt còn {@link CodeDebugService#MAX_ACTUAL} ký tự) */
@@ -84,7 +85,7 @@ class AiStudentController {
     }
 
     /** @param requestId mã do app sinh mỗi lần bấm; @param question câu hỏi của em (tối đa `ai.buddy_question_max_chars` ký tự; đường tải file và ảnh chụp đưa nó ở query string) */
-    record AiBuddyBody(@NotNull UUID requestId, @NotNull @Size(max = 1_000) String question) {
+    record AiBuddyBody(@NotNull UUID requestId, @NotNull @Size(max = 1_000) String question, @Min(0) @Max(MAX_ACCEPTED_COST) Integer acceptedCost) {
     }
 
     /** @param balance AI Credit còn lại; @param usesLeft trường tương thích app cũ, luôn null vì Buddy tính Kim cương */
@@ -130,12 +131,13 @@ class AiStudentController {
         }
     }
 
-    /** @param available nút "AI chấm bài" có hiện không; @param result lượt chấm gần nhất của bài, null nếu chưa chấm lần nào */
-    record AiWritingPracticeView(boolean available, int cost, int balance, AiStudentWriting result) {
+    /** @param available nút "AI chấm bài" có hiện không; @param cost giá theo hệ của đề; @param result lượt chấm gần nhất của bài, null nếu chưa chấm lần nào; @param freeLeft số bài viết miễn phí còn */
+    record AiWritingPracticeView(boolean available, int cost, int balance, AiStudentWriting result, int freeLeft) {
     }
 
     /** @param requestId mã do app sinh mỗi lần bấm (gửi lại khi mạng lỗi thì không trừ Kim cương lần hai); @param language ngôn ngữ nhận xét: vi hay en */
-    record AiWritingPracticeRequest(@NotNull UUID requestId, @NotNull @Size(max = 6000) String text, @Size(max = 5) String language) {
+    record AiWritingPracticeRequest(@NotNull UUID requestId, @NotNull @Size(max = 6000) String text, @Size(max = 5) String language,
+                                    @Min(0) @Max(MAX_ACCEPTED_COST) Integer acceptedCost) {
     }
 
     /**
@@ -146,6 +148,13 @@ class AiStudentController {
      */
     record AiPronunciationView(UUID requestId, int score, Integer accuracy, Integer fluency, Integer completeness, int best, int attempts, List<AiGateway.WordScore> words, List<AiGateway.PronunciationTip> tips, int balance) {
     }
+
+    /** @param itemIds các câu đã có điểm trong ngữ cảnh đó: đọc lại thì không còn là lần đầu */
+    record AiSpeakingReadsView(List<String> itemIds) {
+    }
+
+    /** Trần của {@code acceptedCost}, trùng trần giá của Cài đặt. */
+    static final int MAX_ACCEPTED_COST = 1_000;
 
     /** Trùng {@code ActivityContent.Speaking.Sentence.id}. */
     private static final String ITEM_ID_REGEX = "[a-z0-9]{1,12}";
@@ -201,11 +210,14 @@ class AiStudentController {
         boolean buddyOn = master && pipeline.featureOn("BUDDY");
         boolean parentAllowed = parentSettings.rules(studentId).aiEnabled();
         boolean lookupOn = master && parentAllowed && pipeline.featureOn(LookupService.FEATURE);
+        boolean freeOn = pipeline.freeTurnsOn();
+        int reread = freeOn ? pipeline.dailyLeft(studentId) : 0;
+        int pool = pipeline.poolLeft(studentId);
         return new AiStatusView(master, master && pipeline.featureOn("HINT"), master && pipeline.featureOn("PRONUNCIATION"), parentAllowed, wallets.balance(studentId), settings.getInt("ai.cost_hint"),
                 settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"), settings.getInt("ai.audio_max_seconds"), master && pipeline.featureOn("CODE_DEBUG"), settings.getInt("ai.cost_code_debug"), settings.getInt("ai.cooldown_seconds"),
                 buddyOn, settings.getInt("ai.cost_buddy"), buddyOn && settings.getBoolean("ai.buddy_image_enabled"), settings.getInt("ai.buddy_image_uses"), settings.getInt("ai.buddy_question_max_chars"),
                 false, null, null, lookupOn, settings.getInt("ai.lookup_free_daily"), lookupOn ? lookups.usage(studentId).freeLeft() : 0, settings.getInt("ai.cost_lookup"),
-                settings.getInt("ai.lookup_daily_cap"));
+                settings.getInt("ai.lookup_daily_cap"), freeOn, settings.getInt("ai.free_daily"), Math.min(reread, pool), reread, pool);
     }
 
     /** Tra từ hoặc dịch chữ em bôi đen ở trang học (V152). */
@@ -234,14 +246,14 @@ class AiStudentController {
     @PostMapping("/courses/{courseId}/activities/{activityId}/hints")
     AiHintView hint(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AiHintBody body) {
         UUID studentId = devices.requireActive(request);
-        return hints.hint(studentId, centerId(), courseId, activityId, body.requestId(), body.step(), clientIp.of(request));
+        return hints.hint(studentId, centerId(), courseId, activityId, body.requestId(), body.step(), body.acceptedCost(), clientIp.of(request));
     }
 
     /** AI Code Debugger (B27): giải thích lỗi trong mã của em và chỉ ra dòng lỗi. Không đưa lời giải. */
     @PostMapping("/courses/{courseId}/activities/{activityId}/debug")
     AiCodeDebugView debug(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AiCodeDebugBody body) {
         UUID studentId = devices.requireActive(request);
-        return codeDebug.debug(studentId, centerId(), courseId, activityId, body.requestId(), body.code(), body.error(), body.failedTests(), clientIp.of(request));
+        return codeDebug.debug(studentId, centerId(), courseId, activityId, body.requestId(), body.code(), body.error(), body.failedTests(), body.acceptedCost(), clientIp.of(request));
     }
 
     /** Nút "AI chấm bài" của một bài viết luyện tập: có hiện không, giá, số dư và kết quả lần chấm gần nhất. */
@@ -255,7 +267,14 @@ class AiStudentController {
     @PostMapping("/courses/{courseId}/activities/{activityId}/writing-grade")
     AiWritingPracticeView writingGrade(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @Valid @RequestBody AiWritingPracticeRequest body) {
         UUID studentId = devices.requireActive(request);
-        return writingPractice.grade(studentId, centerId(), courseId, activityId, body.requestId(), body.text(), body.language(), clientIp.of(request));
+        return writingPractice.grade(studentId, centerId(), courseId, activityId, body.requestId(), body.text(), body.language(), body.acceptedCost(), clientIp.of(request));
+    }
+
+    /** Các câu của bài nói đã có điểm, để app biết câu nào còn được đọc miễn phí. */
+    @GetMapping("/courses/{courseId}/activities/{activityId}/speaking-reads")
+    AiSpeakingReadsView speakingReads(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @RequestParam(required = false) UUID attemptId) {
+        UUID studentId = devices.requireActive(request);
+        return new AiSpeakingReadsView(pronunciation.reads(studentId, centerId(), courseId, activityId, attemptId));
     }
 
     /**
@@ -270,7 +289,8 @@ class AiStudentController {
             @Parameter(name = "activityId", in = ParameterIn.QUERY, required = true, description = "Bài luyện nói", schema = @Schema(type = "string", format = "uuid")),
             @Parameter(name = "itemId", in = ParameterIn.QUERY, required = true, description = "Id câu trong bài luyện nói"),
             @Parameter(name = "examAttemptId", in = ParameterIn.QUERY, description = "Lần thi đang mở, nếu đây là câu Nói của đề thi", schema = @Schema(type = "string", format = "uuid")),
-            @Parameter(name = "durationMs", in = ParameterIn.QUERY, description = "Độ dài giọng nói app đo", schema = @Schema(type = "integer", format = "int32"))})
+            @Parameter(name = "durationMs", in = ParameterIn.QUERY, description = "Độ dài giọng nói app đo", schema = @Schema(type = "integer", format = "int32")),
+            @Parameter(name = "acceptedCost", in = ParameterIn.QUERY, description = "Số Kim cương em đồng ý dùng khi hết lượt miễn phí", schema = @Schema(type = "integer", format = "int32"))})
     AiPronunciationView pronunciation(HttpServletRequest request) {
         UUID studentId = devices.requireActive(request);
         Map<String, String> query = query(request);
@@ -290,7 +310,7 @@ class AiStudentController {
                 throw badParam("durationMs");
             }
         }
-        return pronunciation.pronounce(request, studentId, centerId(), requestId, courseId, activityId, itemId, examAttemptId, durationMs, clientIp.of(request));
+        return pronunciation.pronounce(request, studentId, centerId(), requestId, courseId, activityId, itemId, examAttemptId, durationMs, acceptedCost(query), clientIp.of(request));
     }
 
     /** Nhật ký dùng AI của con (mới nhất trước, có cả lượt bị chặn), sau khi phụ huynh mở khoá bằng PIN. */
@@ -311,6 +331,23 @@ class AiStudentController {
             }
         });
         return out;
+    }
+
+    /** {@code acceptedCost} của các lượt multipart, đọc tay từ query như mọi tham số khác. */
+    static Integer acceptedCost(Map<String, String> query) {
+        String value = query.get("acceptedCost");
+        if (value == null) {
+            return null;
+        }
+        try {
+            int cost = Integer.parseInt(value);
+            if (cost >= 0 && cost <= MAX_ACCEPTED_COST) {
+                return cost;
+            }
+        } catch (NumberFormatException e) {
+            // Rơi xuống lỗi tham số.
+        }
+        throw badParam("acceptedCost");
     }
 
     static UUID uuid(Map<String, String> query, String name, boolean required) {
