@@ -57,6 +57,10 @@ async function newStudent(page: Page, browser: Browser, center: Center, courseId
   return student;
 }
 
+const shot = async (page: Page, name: string) => {
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-${page.viewportSize()!.width}.png`, fullPage: true, animations: 'disabled' });
+};
+
 /** Bấm nghe và chờ hết đoạn (file giả dài khoảng 2 giây). */
 async function listenOnce(student: Page, button: 'Bấm để nghe' | 'Nghe lần nữa', after: string) {
   await student.getByRole('button', { name: button }).click();
@@ -105,6 +109,7 @@ test('giáo viên soạn bài nghe và tạo âm thanh; học sinh nghe hết l�
   await page.getByRole('button', { name: 'Dùng 1 code và tạo' }).click();
   await expect(page.getByText('Đã có âm thanh')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Nghe thử' })).toBeVisible();
+  await shot(page, 'giao-vien');
   await expect.poll(async () => (await activity())?.content.audioMediaId).toBeTruthy();
   // Sửa lời băng thì nhắc tạo lại; sửa về đúng chữ cũ thì hết (web và api băm giống nhau).
   await page.getByLabel('Lời của dòng 2').fill('Yes, I am.');
@@ -121,6 +126,7 @@ test('giáo viên soạn bài nghe và tạo âm thanh; học sinh nghe hết l�
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   expect(await (await lesson).text()).not.toContain(SECOND);
   await expect(student.getByText('Được nghe 2 lần')).toBeVisible();
+  await shot(student, 'hoc-sinh-truoc');
   await listenOnce(student, 'Bấm để nghe', 'Còn 1 lần nghe');
   await listenOnce(student, 'Nghe lần nữa', 'Em vẫn trả lời và nộp bài được.');
   await expect(student.getByRole('button', { name: 'Đã hết lượt nghe' })).toBeDisabled();
@@ -132,6 +138,7 @@ test('giáo viên soạn bài nghe và tạo âm thanh; học sinh nghe hết l�
   await expect(student.getByText(SECOND)).toBeVisible();
   await expect(student.getByRole('button', { name: 'Nghe lại', exact: true })).toBeVisible();
   await expect(student.getByRole('slider', { name: 'Tua đoạn nghe' })).toBeEnabled();
+  await shot(student, 'hoc-sinh-sau');
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await student.context().close();
 });
@@ -155,7 +162,8 @@ test('đề thi: máy chủ đếm lượt nghe, tải lại trang không đư�
   await post(`/courses/${courseId}/publish`, {});
 
   const student = await newStudent(page, browser, center, courseId);
-  await student.getByRole('link', { name: 'Bắt đầu học' }).click();
+  await student.goto(`${new URL(student.url()).origin}/exams`);
+  await student.getByRole('link', { name: 'Xem đề' }).click();
   await student.getByRole('button', { name: 'Bắt đầu thi' }).click();
   await expect(student.getByRole('timer')).toBeVisible();
   const finished = () => student.waitForResponse((res) => res.url().includes('/plays/') && !res.request().postDataJSON()?.started);
@@ -178,6 +186,7 @@ test('đề thi: máy chủ đếm lượt nghe, tải lại trang không đư�
   await reload();
   await expect(student.getByRole('button', { name: 'Đã hết lượt nghe' })).toBeDisabled();
   await expect(student.getByText(SECOND)).toHaveCount(0);
+  await shot(student, 'de-het-luot');
 
   // Kết quả: đề cho xem đáp án ngay sau khi nộp nên có lời băng.
   await student.getByRole('radio', { name: 'The zoo' }).check();
@@ -185,5 +194,6 @@ test('đề thi: máy chủ đếm lượt nghe, tải lại trang không đư�
   await student.getByRole('button', { name: 'Nộp bài' }).click();
   await student.getByText('Nghe lại và xem lời băng').click();
   await expect(student.getByText(SECOND)).toBeVisible();
+  await shot(student, 'de-ket-qua');
   await student.context().close();
 });

@@ -88,6 +88,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'media.stock_searches_per_hour', group: 'media', kind: 'int', unit: 'perHour' },
   { key: 'media.uploads_per_hour', group: 'media', kind: 'int', unit: 'perHour' },
   { key: 'read_aloud.autoplay_enabled', group: 'media', kind: 'bool' },
+  { key: 'listening.audio_requests_per_hour', group: 'media', kind: 'int', unit: 'perHour' },
   { key: 'read_aloud.enabled', group: 'media', kind: 'bool' },
   { key: 'read_aloud.jobs_per_day', group: 'media', kind: 'int', unit: 'perDay' },
   { key: 'read_aloud.max_audio_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
