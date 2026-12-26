@@ -4981,6 +4981,9 @@
         "quest": {
           "keep_days": "Số ngày giữ nhiệm vụ ngày"
         },
+        "listening": {
+          "audio_requests_per_hour": "Số lần tạo âm thanh bài nghe mỗi trung tâm mỗi giờ"
+        },
         "read_aloud": {
           "autoplay_enabled": "Tự đọc to khi vào bài",
           "enabled": "Bật đọc to",

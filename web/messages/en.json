@@ -4981,6 +4981,9 @@
         "quest": {
           "keep_days": "Days to keep daily quests"
         },
+        "listening": {
+          "audio_requests_per_hour": "Listening audio builds per center per hour"
+        },
         "read_aloud": {
           "autoplay_enabled": "Autoplay read-aloud",
           "enabled": "Enable read-aloud",
