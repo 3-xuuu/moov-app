@@ -1444,6 +1444,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/courses/{courseId}/activities/{activityId}/speaking-grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["speakingGradeState"];
+        put?: never;
+        post: operations["speakingGrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/courses/{courseId}/activities/{activityId}/publication/rotate": {
         parameters: {
             query?: never;
@@ -7915,6 +7931,55 @@ export interface components {
             /** Format: int32 */
             xpGained?: number;
         };
+        AiSpeakingPracticeView: {
+            available?: boolean;
+            /** Format: int32 */
+            cost?: number;
+            /** Format: int32 */
+            balance?: number;
+            result?: components["schemas"]["AiStudentSpeaking"];
+            /** Format: int32 */
+            freeLeft?: number;
+        };
+        AiStudentSpeaking: {
+            status?: string;
+            notRateableReason?: string;
+            criteria?: components["schemas"]["SpeakingCriterion"][];
+            /** Format: double */
+            total?: number;
+            /** Format: double */
+            totalMax?: number;
+            cefr?: string;
+            transcript?: string;
+            words?: components["schemas"]["SpokenWord"][];
+            corrections?: components["schemas"]["SpeakingCorrection"][];
+            summary?: string;
+            strengths?: string[];
+            nextSteps?: string[];
+            rubric?: string;
+        };
+        SpeakingCorrection: {
+            /** Format: int32 */
+            start?: number;
+            /** Format: int32 */
+            end?: number;
+            original?: string;
+            suggestion?: string;
+            explanation?: string;
+        };
+        SpeakingCriterion: {
+            code?: string;
+            /** Format: int32 */
+            score?: number;
+            /** Format: int32 */
+            max?: number;
+            reason?: string;
+        };
+        SpokenWord: {
+            text?: string;
+            /** Format: double */
+            confidence?: number;
+        };
         AppPreviewCodeView: {
             code?: string;
             /** Format: date-time */
@@ -8626,6 +8691,21 @@ export interface components {
             bytes?: number;
             /** Format: int32 */
             months?: number;
+        };
+        WritingGradeRuns: {
+            /** Format: int32 */
+            ielts?: number;
+            /** Format: int32 */
+            cambridge?: number;
+            /** Format: int32 */
+            toeic?: number;
+        };
+        WritingPack: {
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int32 */
+            runs?: number;
+            gradeRuns?: components["schemas"]["WritingGradeRuns"];
         };
         InviteTeacherRequest: {
             /** Format: email */
@@ -10304,6 +10384,8 @@ export interface components {
             rereadFreeLeft?: number;
             /** Format: int32 */
             freePoolLeft?: number;
+            speakingPracticeEnabled?: boolean;
+            speakingPracticeIeltsToeicEnabled?: boolean;
         };
         AiCreditView: {
             /** Format: int32 */
@@ -11711,21 +11793,6 @@ export interface components {
             enabled?: boolean;
             /** Format: int32 */
             runsLeft?: number;
-            gradeRuns?: components["schemas"]["WritingGradeRuns"];
-        };
-        WritingGradeRuns: {
-            /** Format: int32 */
-            ielts?: number;
-            /** Format: int32 */
-            cambridge?: number;
-            /** Format: int32 */
-            toeic?: number;
-        };
-        WritingPack: {
-            /** Format: int32 */
-            credits?: number;
-            /** Format: int32 */
-            runs?: number;
             gradeRuns?: components["schemas"]["WritingGradeRuns"];
         };
         WritingAgreement: {
@@ -15007,6 +15074,61 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StageSubmitResult"];
+                };
+            };
+        };
+    };
+    speakingGradeState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiSpeakingPracticeView"];
+                };
+            };
+        };
+    };
+    speakingGrade: {
+        parameters: {
+            query: {
+                /** @description Mã do app sinh mỗi lần bấm (uuid) */
+                requestId: string;
+                /** @description Độ dài giọng nói app đo */
+                durationMs?: number;
+                /** @description Ngôn ngữ nhận xét: vi (mặc định) hay en */
+                language?: string;
+                /** @description Số Kim cương em đồng ý dùng khi hết lượt miễn phí */
+                acceptedCost?: number;
+            };
+            header?: never;
+            path: {
+                courseId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AiSpeakingPracticeView"];
                 };
             };
         };

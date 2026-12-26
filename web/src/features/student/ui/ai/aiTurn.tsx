@@ -73,7 +73,7 @@ export function useAiTurn() {
   async function confirm(spec: TurnSpec, trigger = focused()): Promise<Turn | null> {
     const { on, price, reason } = view(spec);
     if (!on || price === null || reason === null) return {};
-    const balance = spec.what === 'writing' ? spec.balance : (status?.balance ?? 0);
+    const balance = 'balance' in spec ? spec.balance : (status?.balance ?? 0);
     const agreed = await agree({ what: spec.what, reason, cost: price, balance, freeDaily: status?.freeDaily ?? 0, trigger }, false);
     return agreed ? { acceptedCost: price } : null;
   }
@@ -86,7 +86,7 @@ export function useAiTurn() {
       const cost = Number(error.details.cost ?? spec.cost);
       const ask: Ask = {
         what: spec.what,
-        reason: (error.details.reason as Reason | undefined) ?? (spec.what === 'writing' ? 'WRITING' : 'DAILY'),
+        reason: (error.details.reason as Reason | undefined) ?? (spec.what === 'writing' ? 'WRITING' : spec.what === 'speaking' ? 'SPEAKING' : 'DAILY'),
         cost,
         balance: Number(error.details.balance ?? 0),
         freeDaily: Number(error.details.freeDaily ?? status?.freeDaily ?? 0),
@@ -122,7 +122,7 @@ export function useAiTurn() {
  * Dòng số lượt dưới nút AI hay đầu màn đọc to. Luôn nằm trong trang khi công tắc bật để trình đọc màn hình được báo lúc số đổi.
  * `quiet`: hết lượt thì chỉ trình đọc màn hình nghe (nút đã ghi giá, mockup 90 khung D và F).
  */
-export function TurnLine({ view, freeDaily, unit = 'turns', quiet = false, className = '' }: { view: TurnView; freeDaily: number; unit?: 'turns' | 'today' | 'writing'; quiet?: boolean; className?: string }) {
+export function TurnLine({ view, freeDaily, unit = 'turns', quiet = false, className = '' }: { view: TurnView; freeDaily: number; unit?: 'turns' | 'today' | 'writing' | 'speaking'; quiet?: boolean; className?: string }) {
   const t = useTranslations('student.ai.turn');
   if (!view.on) return null;
   const text = view.left !== null ? t(`left.${unit}`, { n: view.left }) : view.reason ? t(`reason.${view.reason}`, { n: freeDaily }) : '';

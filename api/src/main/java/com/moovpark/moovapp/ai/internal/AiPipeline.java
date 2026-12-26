@@ -36,8 +36,8 @@ import java.util.function.Supplier;
  *   <li>Transaction: tính giá, ghi lượt PENDING rồi trừ Kim cương ({@code ai-use:<id dòng ai_requests>}; ví là MỘT ví chung mọi trung tâm). Khi bật
  *       {@code ai.free_turns_enabled}: lượt đọc to đầu tiên của một câu luôn miễn phí; còn lượt miễn phí thì dùng lượt, không trừ; hết lượt thì chỉ trừ khi request
  *       có {@code acceptedCost} đủ lớn, không thì 402 {@code AI_NEEDS_PAYMENT} và không có dòng nhật ký. Lượt miễn phí của gợi ý, tìm lỗi mã, Buddy cần còn CẢ lượt ngày
- *       ({@code ai.free_daily}) LẪN tổng theo mã ({@code ai.free_turns_per_code} mỗi mã trả tiền); đọc lại chỉ cần lượt ngày; bài viết đếm riêng
- *       ({@code ai.free_writing_per_code}).</li>
+ *       ({@code ai.free_daily}) LẪN tổng theo mã ({@code ai.free_turns_per_code} mỗi mã trả tiền); đọc lại chỉ cần lượt ngày; bài viết và bài nói đếm riêng
+ *       ({@code ai.free_writing_per_code}, {@code ai.free_speaking_per_code}).</li>
  *   <li>Gọi AI NGOÀI transaction (không giữ kết nối DB lúc chờ mạng).</li>
  *   <li>Transaction: ghi DONE; hoặc FAILED, hoàn credit ({@code ai-refund:<id dòng ai_requests>}) và trả lượt hạn mức ({@link RateLimiter#release}).</li>
  * </ol>
@@ -78,7 +78,7 @@ class AiPipeline {
     }
 
     /**
-     * @param feature HINT, PRONUNCIATION, CODE_DEBUG, BUDDY, LOOKUP hoặc WRITING_PRACTICE; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc, câu hỏi Buddy), không có câu trả lời hay giọng nói của em
+     * @param feature HINT, PRONUNCIATION, CODE_DEBUG, BUDDY, LOOKUP, WRITING_PRACTICE hoặc SPEAKING_PRACTICE; @param summary "con hỏi gì" cho phụ huynh (tên bài, câu đọc, câu hỏi Buddy), không có câu trả lời hay giọng nói của em
      * @param cost credit mỗi lượt (0 là miễn phí); @param clientIp IP người dùng ({@code ClientIp.of}, đã gộp IPv6 về /64)
      * @param uses số lượt hạn mức lượt này tính (1; ảnh chụp của Buddy là {@code ai.buddy_image_uses})
      * @param acceptedCost số Kim cương em đã đồng ý dùng khi hết lượt miễn phí; null là chưa đồng ý
@@ -195,6 +195,7 @@ class AiPipeline {
             // Giáo viên bấm, không trừ Kim cương: {@link WritingDraftService} không đi qua run().
             case "WRITING_GRADE" -> "ai.writing_grade_enabled";
             case "WRITING_PRACTICE" -> "ai.writing_practice_enabled";
+            case "SPEAKING_PRACTICE" -> "ai.speaking_practice_enabled";
             // K9: proxy cho Sân khấu Khối và Xưởng App ({@link StageAiService}): không đi qua run() (không trừ credit, không ghi ai_requests) nhưng cùng công tắc tổng và cổng.
             case "STAGE_SPEECH" -> "ai.stage_speech_enabled";
             case "STAGE_TRANSLATE" -> "ai.stage_translate_enabled";
@@ -324,6 +325,12 @@ class AiPipeline {
                 - store.freeTurnsEver(studentId, List.of(WritingPracticeService.FEATURE)));
     }
 
+    /** Số bài nói tự do được chấm miễn phí còn lại (không xét công tắc). Đếm riêng như bài viết. */
+    int speakingLeft(UUID studentId) {
+        return Math.max(0, enrollments.paidCodes(studentId) * settings.getInt("ai.free_speaking_per_code")
+                - store.freeTurnsEver(studentId, List.of(SpeakingPracticeService.FEATURE)));
+    }
+
     boolean freeTurnsOn() {
         return settings.getBoolean("ai.free_turns_enabled");
     }
@@ -356,6 +363,9 @@ class AiPipeline {
         if (WritingPracticeService.FEATURE.equals(ask.feature())) {
             return writingLeft(ask.studentId()) > 0 ? new Price(0, 1) : paid(ask, "WRITING");
         }
+        if (SpeakingPracticeService.FEATURE.equals(ask.feature())) {
+            return speakingLeft(ask.studentId()) > 0 ? new Price(0, 1) : paid(ask, "SPEAKING");
+        }
         // Không đủ cho cả lượt (ảnh chụp cần nhiều lượt) thì trả bằng Kim cương, không trừ lẻ. Hết tổng theo mã báo trước: mai cũng không có thêm.
         if (POOL_FEATURES.contains(ask.feature()) && poolLeft(ask.studentId()) < ask.uses()) {
             return paid(ask, "POOL");
@@ -363,7 +373,7 @@ class AiPipeline {
         return dailyLeft(ask.studentId()) >= ask.uses() ? new Price(0, ask.uses()) : paid(ask, "DAILY");
     }
 
-    /** Hết lượt miễn phí: chỉ trừ khi em đã đồng ý đúng giá đó. @param reason DAILY (mai có lượt mới), POOL (hết lượt của mã) hay WRITING */
+    /** Hết lượt miễn phí: chỉ trừ khi em đã đồng ý đúng giá đó. @param reason DAILY (mai có lượt mới), POOL (hết lượt của mã), WRITING hay SPEAKING (hết bài viết, bài nói miễn phí) */
     private Price paid(Ask ask, String reason) {
         if (ask.acceptedCost() == null || ask.cost() > ask.acceptedCost()) {
             throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "AI_NEEDS_PAYMENT", "Em không còn đủ lượt AI miễn phí.",
@@ -463,7 +473,7 @@ class AiPipeline {
         log.warn("Lượt AI {} lỗi ({}): {}", ask.feature(), errorCode, cause.getMessage());
         // Máy chấm đã nghe xong rồi mới từ chối (im lặng, đọc câu khác): vẫn hoàn Kim cương và lượt trong ngày, nhưng giữ nhịp chờ giữa hai lượt.
         // Không thì gửi bản ghi im lặng liên tục chiếm hết máy chấm mà không mất gì.
-        List<String> released = "PRONUNCIATION".equals(ask.feature()) && HEARD_BUT_REFUSED.contains(errorCode)
+        List<String> released = ("PRONUNCIATION".equals(ask.feature()) || SpeakingPracticeService.FEATURE.equals(ask.feature())) && HEARD_BUT_REFUSED.contains(errorCode)
                 ? held.stream().filter(key -> !key.equals(cooldownKey(ask))).toList() : held;
         settle(ask, id, errorCode, released);
         return failure(ask.feature(), errorCode);
@@ -478,7 +488,19 @@ class AiPipeline {
 
     /** Lỗi trả cho em của một lượt FAILED: lần đầu và khi gửi lại cùng mã ({@link #replay}) phải như nhau. */
     private static ApiException failure(String feature, String errorCode) {
+        if (SpeakingPracticeService.FEATURE.equals(feature) && errorCode != null) {
+            return talkError(errorCode);
+        }
         return "PRONUNCIATION".equals(feature) && errorCode != null ? speechError(errorCode) : failedError();
+    }
+
+    /** Như {@link #speechError} cho câu nói tự do: chỉ hai lỗi em tự sửa được bằng cách ghi lại. */
+    private static ApiException talkError(String errorCode) {
+        return switch (errorCode) {
+            case "NO_SPEECH" -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "TALK_NOT_HEARD", "Moov AI chưa nghe thấy tiếng em nói. Em nói to hơn nhé.");
+            case "AUDIO_UNREADABLE" -> speechError(errorCode);
+            default -> failedError();
+        };
     }
 
     /** Bản ghi không chấm được vì chính bản ghi hay câu gốc: nói đúng việc em cần làm, thay vì "AI đang bận". Kim cương đã hoàn như mọi lượt lỗi. */

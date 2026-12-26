@@ -2,15 +2,15 @@
  * Luật "lượt AI miễn phí trước, Kim cương sau" ở phía web: phần thuần (chạy được bằng `node --test`, xem `scripts/ai-turn.test.mjs`).
  * Api mới là bên quyết định; web chỉ đoán trước để biết nút có ghi giá không và có phải hỏi em không.
  */
-export type Reason = 'DAILY' | 'POOL' | 'WRITING';
+export type Reason = 'DAILY' | 'POOL' | 'WRITING' | 'SPEAKING';
 
 /** `cost` là giá của CẢ lượt (Buddy kèm ảnh: giá một câu nhân `uses`). */
 export type TurnSpec =
   | { what: 'hint' | 'debug' | 'buddy'; cost: number; uses?: number }
   /** `first`: câu chưa có điểm, luôn miễn phí và không ăn lượt ngày. */
   | { what: 'reread'; cost: number; first?: boolean }
-  /** Bài viết đếm riêng: số bài miễn phí còn và số dư lấy từ lượt xem của bài. */
-  | { what: 'writing'; cost: number; freeLeft: number; balance: number };
+  /** Bài viết và bài nói đếm riêng: số bài miễn phí còn và số dư lấy từ lượt xem của bài. */
+  | { what: 'writing' | 'speaking'; cost: number; freeLeft: number; balance: number };
 
 export type TurnStatus = { freeTurnsEnabled?: boolean; freeLeft?: number; rereadFreeLeft?: number; freePoolLeft?: number };
 
@@ -34,9 +34,9 @@ export function turnView(spec: TurnSpec, status: TurnStatus | undefined): TurnVi
   let uses = 1;
   let left: number;
   let reason: Reason;
-  if (spec.what === 'writing') {
+  if ('freeLeft' in spec) {
     left = spec.freeLeft;
-    reason = 'WRITING';
+    reason = spec.what === 'writing' ? 'WRITING' : 'SPEAKING';
   } else if (spec.what === 'reread') {
     left = status?.rereadFreeLeft ?? 0;
     reason = 'DAILY';

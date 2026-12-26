@@ -597,6 +597,30 @@ public class PublishedCourses {
         return Optional.of(new WritingPracticeContext(activity.lessonKind(), activity.title(), prompt, writing.aiGuide()));
     }
 
+    /**
+     * @param prompt chữ của đề kèm ý gợi và thông tin cho sẵn (bỏ ảnh và audio); @param visualFacts mô tả tranh của giáo viên, null nếu chưa ghi. Chỉ server dùng: {@code visualFacts}
+     *               không bao giờ phát cho học sinh.
+     */
+    public record SpeakingPracticeContext(String lessonKind, String title, String prompt, String rubric, String taskType, int talkSeconds, String visualFacts) {
+    }
+
+    /** Câu nói tự do ({@code TALK}) của bản đang xuất bản, ngôn ngữ gốc như {@link #writingPracticeContext}. */
+    public Optional<SpeakingPracticeContext> speakingPracticeContext(UUID centerId, UUID courseId, UUID activityId) {
+        PublishedActivity activity = latest(centerId, courseId, null).map(s -> s.activities().get(activityId)).orElse(null);
+        if (activity == null || !(activity.content() instanceof ActivityContent.Talk talk)) {
+            return Optional.empty();
+        }
+        List<String> parts = new ArrayList<>();
+        talk.prompt().stream().filter(b -> b instanceof Block.Text).forEach(b -> parts.add(((Block.Text) b).markdown()));
+        if (talk.cues() != null) {
+            talk.cues().forEach(cue -> parts.add("- " + cue));
+        }
+        if (talk.info() != null) {
+            talk.info().stream().filter(b -> b instanceof Block.Text).forEach(b -> parts.add(((Block.Text) b).markdown()));
+        }
+        return Optional.of(new SpeakingPracticeContext(activity.lessonKind(), activity.title(), String.join("\n\n", parts).strip(), talk.rubric(), talk.taskType(), talk.talkSeconds(), talk.visualFacts()));
+    }
+
     /** Dự án đã kiểm và chuẩn hoá của Xưởng App (B28). */
     public record AppProject(JsonNode design, JsonNode blocks, int blockCount) {
     }

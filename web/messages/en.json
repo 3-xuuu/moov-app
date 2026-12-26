@@ -209,6 +209,10 @@
     "SPEECH_OFF_SCRIPT": "That was not quite this sentence. Read the whole sentence again. Your Diamonds were refunded.",
     "SPEECH_NOT_HEARD": "Moov AI could not hear you. Try reading louder. Your Diamonds were refunded.",
     "SPEECH_UNREADABLE": "The recording did not work. Please record again. Your Diamonds were refunded.",
+    "TALK_NOT_HEARD": "Moov AI could not hear you. Try speaking louder. Your Diamonds have been refunded.",
+    "AUDIO_TOO_LONG": "The recording is too long. Record a shorter one.",
+    "AUDIO_TOO_LARGE": "The recording is too big. Record a shorter one.",
+    "AUDIO_INVALID": "The recording did not work. Please record again.",
     "SPEECH_NOT_SUPPORTED": "Moov AI cannot score this sentence yet. You can still listen and practise. Your Diamonds were refunded.",
     "BUDDY_QUESTION_INVALID": "That question cannot be used. Try a shorter one.",
     "BUDDY_CONTACT_REFUSED": "Please do not type phone numbers, emails or links. Write block names with a space, like Button1 Click, without a dot.",
@@ -2632,6 +2636,8 @@
       "stepLabel": "Q {n}",
       "localOnly": "Recordings stay on this device",
       "localOnlyShort": "Stays on device",
+      "sendOnAsk": "Sent only when you ask AI to mark",
+      "sendOnAskShort": "Sent only if you ask",
       "sentForGrading": "Sent for scoring, not saved",
       "sentNotKept": "Sent for scoring, not saved",
       "minutes": "{count, plural, one {# minute} other {# minutes}}",
@@ -2652,6 +2658,9 @@
       "today": "Today’s set",
       "todaySummary": "{parts, plural, one {# part} other {# parts}}, {questions, plural, one {# question} other {# questions}}, about {minutes} min",
       "stays": "Recordings stay on your device and are lost when you leave.",
+      "staysAsk": "The recording is on your device.",
+      "askDetail": "If you ask AI to mark it, the recording is sent for marking and not saved.",
+      "aiShort": "Free speaking: ask AI to mark it, or listen back and check yourself.",
       "unscoredShort": "Free speaking has no score yet: listen back and check yourself.",
       "aloudSent": "Read-aloud sentences are sent for scoring and not saved.",
       "blockedTitle": "Your browser is blocking the microphone",
@@ -2799,7 +2808,10 @@
       "average": "Average of the {count} sentences you read.",
       "freeTalk": "Free speaking: listen and check",
       "teacherNone": "This part has no score yet. Your teacher does not receive the recordings.",
+      "teacherNoneAsk": "Your teacher does not receive the recordings.",
       "recordedNoScore": "Recorded, no automatic score yet",
+      "recordedOnly": "Recorded",
+      "aiGraded": "Marked by AI",
       "notRecorded": "Not recorded this time",
       "speakIt": "Speak now",
       "practiseMore": "Keep practising",
@@ -3076,7 +3088,8 @@
           "CODE_DEBUG": "Code debugger",
           "LOOKUP": "Look up / translate",
           "BUDDY": "AI Buddy",
-          "WRITING_PRACTICE": "AI writing marking"
+          "WRITING_PRACTICE": "AI writing marking",
+          "SPEAKING_PRACTICE": "AI speaking marking"
         },
         "blocked": "blocked",
         "refunded": "Diamonds refunded",
@@ -3250,28 +3263,52 @@
         "refunded": "Your Diamonds have been refunded.",
         "notCounted": "This turn does not count."
       },
+      "speaking": {
+        "title": "AI speaking marking",
+        "button": "Mark my speaking with AI",
+        "grading": "Marking…",
+        "wait": "AI is listening, please wait a moment.",
+        "note": "The AI score is only a guide. It does not count towards your results.",
+        "estimate": "Estimated score from AI",
+        "notAssessed": "Not marked",
+        "heard": "What the machine heard",
+        "instead": "Say:",
+        "unsure": "Faded words are ones the machine is not sure about.",
+        "older": "This result is for your previous recording.",
+        "notRateable": "The AI could not mark this recording.",
+        "reason": {
+          "NO_CONTENT": "There is not enough speaking to mark yet.",
+          "WRONG_LANGUAGE": "You did not speak in English.",
+          "COPIED_PROMPT": "You are reading the task back.",
+          "CONTENT_BLOCKED": "The AI could not mark this recording."
+        }
+      },
       "turn": {
         "left": {
           "turns": "{n, plural, one {# free turn} other {# free turns}} left",
           "today": "{n, plural, one {# free AI turn} other {# free AI turns}} left today",
-          "writing": "{n, plural, one {# free marking} other {# free markings}} left"
+          "writing": "{n, plural, one {# free marking} other {# free markings}} left",
+          "speaking": "{n, plural, one {# free speaking marking} other {# free speaking markings}} left"
         },
         "reason": {
           "DAILY": "{n, plural, =0 {No free turns left today.} one {No free turns left today. You get # new one tomorrow.} other {No free turns left today. You get # new ones tomorrow.}}",
           "POOL": "You have used all the free AI turns of your course.",
-          "WRITING": "You have used your free marking."
+          "WRITING": "You have used your free marking.",
+          "SPEAKING": "You have used your free speaking marking."
         },
         "title": {
           "DAILY": "You have used all your free turns today",
           "POOL": "You have used all the free AI turns of your course",
-          "WRITING": "You have used your free marking"
+          "WRITING": "You have used your free marking",
+          "SPEAKING": "You have used your free speaking marking"
         },
         "ask": {
           "hint": "This hint uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>.",
           "debug": "This bug check uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>.",
           "buddy": "This question uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>.",
           "reread": "Reading this sentence again uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>.",
-          "writing": "Marking this answer uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>."
+          "writing": "Marking this answer uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>.",
+          "speaking": "Marking this recording uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>."
         },
         "later": "Maybe tomorrow",
         "notNow": "Not now",
@@ -3282,7 +3319,8 @@
           "text": {
             "DAILY": "You have used all your free turns today and do not have enough Diamonds.",
             "POOL": "You do not have enough Diamonds to keep going.",
-            "WRITING": "You do not have enough Diamonds for another marking."
+            "WRITING": "You do not have enough Diamonds for another marking.",
+            "SPEAKING": "You do not have enough Diamonds for another marking."
           },
           "carryOn": "You can carry on with the lesson as usual.",
           "carryOnButton": "Carry on",
@@ -3295,7 +3333,8 @@
           "SPEECH_NOT_HEARD": "Moov AI could not hear you. Try reading louder. This turn does not count.",
           "SPEECH_UNREADABLE": "The recording did not work. Please record again. This turn does not count.",
           "SPEECH_NOT_SUPPORTED": "Moov AI cannot score this sentence yet. You can still listen and practise. This turn does not count.",
-          "SPEECH_RECORD_AGAIN": "This recording could not be used, it may be too long. Record a shorter one. This turn does not count."
+          "SPEECH_RECORD_AGAIN": "This recording could not be used, it may be too long. Record a shorter one. This turn does not count.",
+          "TALK_NOT_HEARD": "Moov AI could not hear you. Try speaking louder. This turn does not count."
         }
       }
     },
@@ -3598,6 +3637,42 @@
         "ACCURACY": {
           "name": "Accuracy",
           "hint": "spelling and grammar"
+        },
+        "VOCABULARY": {
+          "name": "Vocabulary",
+          "hint": "range of words"
+        },
+        "PRONUNCIATION": {
+          "name": "Pronunciation",
+          "hint": "how clear you sound"
+        },
+        "INTERACTION": {
+          "name": "Interaction",
+          "hint": "talking back and forth"
+        },
+        "VOCABULARY_GRAMMAR": {
+          "name": "Vocabulary and Grammar",
+          "hint": "words and grammar"
+        },
+        "GRAMMAR_VOCABULARY": {
+          "name": "Grammar and Vocabulary",
+          "hint": "grammar and words"
+        },
+        "INTERACTIVE_COMMUNICATION": {
+          "name": "Interactive Communication",
+          "hint": "talking back and forth"
+        },
+        "GLOBAL_ACHIEVEMENT": {
+          "name": "Global Achievement",
+          "hint": "the whole conversation"
+        },
+        "DISCOURSE_MANAGEMENT": {
+          "name": "Discourse Management",
+          "hint": "enough ideas, linked up"
+        },
+        "FLUENCY_COHERENCE": {
+          "name": "Fluency and Coherence",
+          "hint": "smooth and clear"
         }
       }
     },
@@ -4204,7 +4279,9 @@
         "perCode": "Total free requests per code",
         "perCodeHint": "For the whole life of a paid code, lookups included. 250 requests cost at most about 2,000 VND of AI; a higher number can push the cost past 10% of the code price.",
         "writing": "Free writing marks per code",
-        "writingHint": "Each one costs at most about 150 VND of AI."
+        "writingHint": "Each one costs at most about 150 VND of AI.",
+        "speaking": "Free speaking markings per code",
+        "speakingHint": "Each paid code gives this many speaking recordings marked by AI for free."
       },
       "aiStudent": {
         "title": "AI for students",
@@ -4228,7 +4305,10 @@
         "lookupSpeechCapHint": "Free for students. Past the limit, students cannot play new words until the next day.",
         "costWritingToeic": "Price of marking one TOEIC writing question (Diamonds)",
         "costWritingCambridge": "Price of marking one Cambridge writing (Diamonds)",
-        "costWritingIelts": "Price of marking one IELTS writing (Diamonds)"
+        "costWritingIelts": "Price of marking one IELTS writing (Diamonds)",
+        "costSpeakingToeic": "TOEIC speaking marking price (Diamonds)",
+        "costSpeakingCambridge": "Cambridge speaking marking price (Diamonds)",
+        "costSpeakingIelts": "IELTS speaking marking price (Diamonds)"
       },
       "aiRevenue": {
         "title": "Diamond packs",
@@ -4274,7 +4354,11 @@
         "writingPractice": "Students can ask AI to mark writing",
         "writingPracticeHint": "Button on practice writing tasks in lessons (Cambridge formats; IELTS and TOEIC need their own switch too). The answer (without the name) is sent to the AI and costs gems. Turn on after parents have been told.",
         "writingPracticeIeltsToeic": "AI marking for IELTS and TOEIC writing (trial)",
-        "writingPracticeIeltsToeicHint": "\"Students can ask AI to mark writing\" must also be on. The marker has not been checked against teachers; in tests IELTS scored about 0.5 band below examiners."
+        "writingPracticeIeltsToeicHint": "\"Students can ask AI to mark writing\" must also be on. The marker has not been checked against teachers; in tests IELTS scored about 0.5 band below examiners.",
+        "speakingPractice": "Students can ask AI to mark speaking",
+        "speakingPracticeHint": "A button on free speaking questions in the speaking room (Cambridge; IELTS and TOEIC need their own switch too). The voice recording (without a name) is sent to AI only when the student asks, and is not saved. Turn on after parents have been told.",
+        "speakingPracticeIeltsToeic": "AI marking for IELTS and TOEIC speaking",
+        "speakingPracticeIeltsToeicHint": "Also needs \"Students can ask AI to mark speaking\". Keep off until the marking engine supports these two exams."
       },
       "workshopLink": {
         "title": "App Workshop: public links",
@@ -8705,7 +8789,7 @@
       "facts": "Describe the picture in words",
       "factsHint": "Students do not see this. Say what is in the picture: people, things, what is happening.",
       "pictureNote": "A picture question needs an image block in the question.",
-      "noMachine": "Free speaking has no machine marking: students record and replay on their own device, there is no score and nothing is uploaded.",
+      "noMachine": "Free speaking has no score: students record and listen back on their own device. When Moov turns AI speaking marking on, a student can ask AI to mark it; only then is the recording sent, and it is not saved.",
       "cuesHint": "One point per line, up to 6 points of 200 characters."
     }
   },

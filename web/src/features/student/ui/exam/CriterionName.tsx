@@ -15,9 +15,18 @@ const CODES = [
   'HOLISTIC',
   'COMPREHENSIBLE',
   'ACCURACY',
+  'VOCABULARY',
+  'PRONUNCIATION',
+  'INTERACTION',
+  'VOCABULARY_GRAMMAR',
+  'GRAMMAR_VOCABULARY',
+  'INTERACTIVE_COMMUNICATION',
+  'GLOBAL_ACHIEVEMENT',
+  'DISCOURSE_MANAGEMENT',
+  'FLUENCY_COHERENCE',
 ] as const;
 
-/** Tên tiêu chí chấm viết: tên dùng trong kỳ thi kèm một câu dễ hiểu. Mã lạ (api thêm mã mới) hiện nguyên mã. */
+/** Tên tiêu chí chấm viết và chấm nói: tên dùng trong kỳ thi kèm một câu dễ hiểu. Mã lạ (api thêm mã mới) hiện nguyên mã. */
 export function CriterionName({ codes }: { codes: string[] }) {
   const t = useTranslations('student.writingRoom.criteria');
   const known = codes.map((code) => CODES.find((entry) => entry === code) ?? code);

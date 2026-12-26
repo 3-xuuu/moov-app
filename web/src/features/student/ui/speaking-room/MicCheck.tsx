@@ -3,8 +3,9 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { talkGradingOn, useAiStatus } from '../ai/ai';
 import { useRecorder } from '@/features/activities/speaking/recorder';
-import { BookOpenIcon, InfoIcon, LockIcon, MicOffIcon, RefreshIcon } from '@/features/activities/talk/icons';
+import { BookOpenIcon, InfoIcon, LockIcon, MicOffIcon, RefreshIcon, UploadIcon } from '@/features/activities/talk/icons';
 import { useMicLevels } from '@/features/activities/talk/levels';
 import type { Room } from '@/features/activities/talk/parts';
 import { ReplayBar } from '@/features/activities/talk/Replay';
@@ -58,6 +59,9 @@ export function MicCheck({ courseId, title, room, onDone }: { courseId: string; 
   const loudest = levels.length > 0 ? Math.max(...levels) : 0;
   if (loudest > peak) setPeak(loudest);
   const recording = recorder.status === 'recording';
+  // Đề có câu nói tự do và Moov mở AI chấm: bản ghi được gửi đi khi em bấm chấm, không nói "chỉ ở máy em" nữa.
+  const ai = useAiStatus().data;
+  const canAsk = talkGradingOn(ai, room.system) && room.questions.some((question) => question.type === 'TALK');
 
   async function test() {
     if (opening) return;
@@ -74,7 +78,7 @@ export function MicCheck({ courseId, title, room, onDone }: { courseId: string; 
 
   // Đề có câu đọc to thì có bản ghi được gửi đi chấm: không treo nhãn "chỉ ở máy em" cho cả đề, câu giải thích ở cuối thẻ nói rõ từng loại.
   const hasReadAloud = room.questions.some((question) => question.type === 'SPEAKING');
-  const localTag = hasReadAloud ? null : <Tag icon={<LockIcon size={16} />}>{t('localOnly')}</Tag>;
+  const localTag = hasReadAloud ? null : canAsk ? <Tag icon={<UploadIcon size={16} />}>{t('sendOnAsk')}</Tag> : <Tag icon={<LockIcon size={16} />}>{t('localOnly')}</Tag>;
 
   if (recorder.status === 'denied' || recorder.status === 'unsupported') {
     const unsupported = recorder.status === 'unsupported';
@@ -222,7 +226,7 @@ export function MicCheck({ courseId, title, room, onDone }: { courseId: string; 
           <p className="flex gap-3 rounded-2xl bg-site-cyan-soft px-4 py-3 text-[15px] text-site-cyan-ink">
             <InfoIcon className="mt-0.5 shrink-0" />
             <span>
-              <b>{t('stays')}</b> {t('unscoredShort')}
+              <b>{canAsk ? t('askDetail') : t('stays')}</b> {canAsk ? t('aiShort') : t('unscoredShort')}
               {hasReadAloud ? ` ${t('aloudSent')}` : ''}
             </span>
           </p>

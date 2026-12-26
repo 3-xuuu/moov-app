@@ -14,6 +14,7 @@ export type AiCodeDebug = components['schemas']['AiCodeDebugView'];
 export type AiBuddy = components['schemas']['AiBuddyView'];
 export type AiPronunciation = components['schemas']['AiPronunciationView'];
 export type AiWritingPractice = components['schemas']['AiWritingPracticeView'];
+export type AiSpeakingPractice = components['schemas']['AiSpeakingPracticeView'];
 export type AiSpeakingReads = components['schemas']['AiSpeakingReadsView'];
 export type AiCredit = components['schemas']['AiCreditView'];
 export type AiPack = components['schemas']['Pack'];
@@ -92,6 +93,42 @@ export function useAiWriting(courseId: string, activityId: string) {
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
   });
   return { state, grade };
+}
+
+/** Khoá mutation theo bài: sang câu khác rồi quay lại vẫn biết lượt chấm của câu đó đang chạy. */
+export const speakingGradeKey = (activityId: string) => ['speaking-grade', activityId];
+
+/**
+ * "AI chấm bài nói" ở một câu nói tự do: nút có hiện không (`available`), giá, số dư và kết quả đã chấm gần nhất. Bản ghi chỉ rời máy em khi `grade` chạy (api không lưu âm thanh).
+ * `enabled` false thì không hỏi api (câu đọc to, công tắc tắt).
+ */
+export function useAiSpeaking(courseId: string, activityId: string, enabled = true) {
+  const me = useStudentMe();
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+  const key = [...AI_KEY, 'speaking', activityId];
+  const path = `/api/student/courses/${courseId}/activities/${activityId}/speaking-grade`;
+  const state = useQuery({ queryKey: key, queryFn: () => api.get<AiSpeakingPractice>(path), enabled: enabled && !!me.data, staleTime: 30_000, retry: false });
+  const grade = useMutation({
+    mutationKey: speakingGradeKey(activityId),
+    mutationFn: ({ requestId, recording, acceptedCost }: { requestId: string; recording: { blob: Blob; durationMs: number }; acceptedCost?: number }) => {
+      const query = new URLSearchParams({ requestId, durationMs: String(recording.durationMs), language: locale });
+      if (acceptedCost !== undefined) query.set('acceptedCost', String(acceptedCost));
+      const form = new FormData();
+      form.append('audio', recording.blob, recording.blob.type.includes('mp4') ? 'speech.m4a' : 'speech.webm');
+      return api.postForm<AiSpeakingPractice>(`${path}?${query.toString()}`, form);
+    },
+    onSuccess: (data) => queryClient.setQueryData(key, data),
+    // Trừ (hay hoàn) Kim cương: số dư ở mọi nơi đổi.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
+  });
+  return { state, grade };
+}
+
+/** Phòng nói đề này có thể có nút "AI chấm bài nói" (công tắc, phụ huynh, hệ thi). Từng câu còn xét riêng ở `useAiSpeaking`. */
+export function talkGradingOn(status: AiStatus | undefined, system: string): boolean {
+  const ieltsToeic = system === 'IELTS' || system === 'TOEIC';
+  return !!status?.parentAllowed && !!status.speakingPracticeEnabled && (!ieltsToeic || !!status.speakingPracticeIeltsToeicEnabled);
 }
 
 /** Thứ em gửi kèm câu hỏi Buddy: file làm ngoài app (`.sb3`, `.aia`) hay ảnh chụp màn hình. Không có thì Buddy đọc bản dự án em ĐÃ LƯU trong app. */

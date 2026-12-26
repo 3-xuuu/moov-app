@@ -7,7 +7,7 @@ import { LockIcon, RecordIcon, UploadIcon } from '@/features/activities/talk/ico
 import type { Room, RoomQuestion } from '@/features/activities/talk/parts';
 import { SpeakingSessionProvider, useSpeakingSession } from '@/features/activities/talk/session';
 import type { components } from '@/shared/api/schema';
-import { useAiStatus } from '../ai/ai';
+import { talkGradingOn, useAiSpeaking, useAiStatus } from '../ai/ai';
 import { ArrowLeftIcon, CheckIcon } from '../hub/icons';
 import { FOCUS } from '../hub/styles';
 import type { SessionStats } from '../lesson/LessonComplete';
@@ -39,7 +39,7 @@ type Props = {
  */
 export function SpeakingRoom(props: Props) {
   return (
-    <SpeakingSessionProvider room={props.room} goTo={props.setIndex}>
+    <SpeakingSessionProvider courseId={props.courseId} room={props.room} goTo={props.setIndex}>
       <Screens {...props} />
     </SpeakingSessionProvider>
   );
@@ -66,13 +66,22 @@ function Question({ courseId, lessonId, lesson, room, index, setIndex, onNext, o
   const ai = useAiStatus().data;
   const activities = lesson.activities ?? [];
   const current = activities[index];
+  const question = room.questions.find((item) => item.activityId === current?.id);
+  // Câu nói tự do có nút "AI chấm bài nói" thì bản ghi có thể được gửi đi: không treo nhãn "chỉ ở máy em".
+  const talkAi = useAiSpeaking(courseId, current?.id ?? '', question?.type === 'TALK' && talkGradingOn(ai, room.system)).state.data;
   if (!current?.id) return null;
-  const question = room.questions.find((item) => item.activityId === current.id);
   const system = t(`system.${room.system}`);
   const part = question ? t(`partName.${question.kind}`) : null;
   const count = question ? t('questionOf', { n: question.no, total: room.questions.length }) : null;
   // Câu đọc to chỉ gửi âm thanh đi khi Moov AI chấm được; không chấm thì không nói là gửi.
   const graded = !!ai?.pronunciationEnabled && !!ai.parentAllowed;
+  const gradable = question?.type === 'TALK' && !!talkAi?.available;
+  const talkTag = (
+    <Tag icon={gradable ? <UploadIcon size={16} /> : <LockIcon size={16} />}>
+      <span className="lg:hidden">{gradable ? t('sendOnAskShort') : t('localOnlyShort')}</span>
+      <span className="hidden lg:inline">{gradable ? t('sendOnAsk') : t('localOnly')}</span>
+    </Tag>
+  );
   const tag = session?.recording ? (
     <>
       <span className="lg:hidden">
@@ -80,15 +89,10 @@ function Question({ courseId, lessonId, lesson, room, index, setIndex, onNext, o
           {t('recording')}
         </Tag>
       </span>
-      <span className="hidden lg:inline">
-        <Tag icon={<LockIcon size={16} />}>{t('localOnly')}</Tag>
-      </span>
+      <span className="hidden lg:inline">{talkTag}</span>
     </>
   ) : question?.type === 'TALK' ? (
-    <Tag icon={<LockIcon size={16} />}>
-      <span className="lg:hidden">{t('localOnlyShort')}</span>
-      <span className="hidden lg:inline">{t('localOnly')}</span>
-    </Tag>
+    talkTag
   ) : question && graded ? (
     <Tag icon={<UploadIcon size={16} />}>{t('sentForGrading')}</Tag>
   ) : null;

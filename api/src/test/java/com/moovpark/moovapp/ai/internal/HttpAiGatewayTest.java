@@ -66,6 +66,30 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void speakingGradeSendsOneAnswerAndKeepsOnlyCorrectionsThatMatchTheTranscript() throws Exception {
+        reply.set("""
+                {"status":"GRADED","criteria":[{"code":"GRAMMAR_VOCABULARY","status":"ASSESSED","score":9,"max":5,"reason":"ok"},
+                 {"code":"INTERACTIVE_COMMUNICATION","status":"NOT_ASSESSED","score":null,"max":5,"reason":"one way"}],"total":{"score":5,"max":10},"cefr":{"level":"B1"},"confidence":"SURE",
+                 "responses":[{"id":"q1","status":"GRADED","transcript":{"text":"I like go.","words":[{"text":"I","confidence":0.9},{"text":"go.","confidence":7}]},
+                   "corrections":[{"start":2,"end":9,"original":"like go","suggestion":"like going","explanation":"e"},{"start":0,"end":4,"original":"nope","suggestion":"x"},
+                                  {"start":5,"end":99,"original":"go.","suggestion":"x"}]}],
+                 "feedback":{"summary":"s","strengths":["a"],"next_steps":["b"]}}""");
+        AiGateway.AiSpeakingGrade grade = gateway().gradeSpeaking(UUID.randomUUID(),
+                new AiGateway.SpeakingInput("CAMBRIDGE_A2_KEY", "ANSWER_QUESTION", "What do you like?", null, "vi", "VOICE".getBytes(StandardCharsets.UTF_8), "audio/webm"));
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/speaking/grade");
+        String sent = new String(seenBody.get(), StandardCharsets.UTF_8);
+        assertThat(sent).contains("name=\"payload\"").contains("\"mode\":\"PRACTICE\"").contains("\"audio_field\":\"audio_q1\"").contains("name=\"audio_q1\"; filename=\"audio\"").contains("VOICE");
+        assertThat(grade.criteria()).extracting(AiGateway.SpeakingCriterion::score).containsExactly(5, null);
+        // Có tiêu chí chưa chấm thì không có tổng, dù AI trả.
+        assertThat(grade.total()).isNull();
+        assertThat(grade.cefr()).isNull();
+        assertThat(grade.confidence()).isEqualTo("LOW");
+        assertThat(grade.transcript()).isEqualTo("I like go.");
+        assertThat(grade.words()).extracting(AiGateway.SpokenWord::confidence).containsExactly(0.9, 1.0);
+        assertThat(grade.corrections()).extracting(AiGateway.SpeakingCorrection::original).containsExactly("like go");
+    }
+
+    @Test
     void writingGradeSendsOnlyWhatTheTaskNeedsAndDistrustsTheReply() throws Exception {
         reply.set("""
                 {"status":"GRADED","criteria":[{"code":"CONTENT","score":9,"max":5,"reason":"ok","evidence":[{"quote":"my city"}]}],"total":{"score":99,"max":10},
