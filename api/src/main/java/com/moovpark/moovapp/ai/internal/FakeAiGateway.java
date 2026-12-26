@@ -91,6 +91,19 @@ class FakeAiGateway implements AiGateway {
                 7.0, 10.0, "A2", "HIGH", List.of(), List.of(), "Bài giả để thử.", List.of(), List.of());
     }
 
+    /** Cambridge như ai-service thật: tiêu chí giao tiếp luôn chưa chấm nên không có tổng. Một từ máy nghe không chắc và một lỗi để màn kết quả có đủ thứ. */
+    @Override
+    public AiSpeakingGrade gradeSpeaking(UUID requestId, SpeakingInput input) {
+        String transcript = "I like go to the beach.";
+        return new AiSpeakingGrade("GRADED", null, List.of(
+                new SpeakingCriterion("GRAMMAR_VOCABULARY", 3, 5, "Còn sai dạng động từ."), new SpeakingCriterion("PRONUNCIATION", 4, 5, "Dễ nghe."),
+                new SpeakingCriterion("INTERACTIVE_COMMUNICATION", null, 5, "Ghi âm một chiều, không có người đối thoại.")),
+                null, null, null, "MEDIUM", List.of(), transcript,
+                List.of(new SpokenWord("I", 0.95), new SpokenWord("like", 0.95), new SpokenWord("go", 0.9), new SpokenWord("to", 0.9), new SpokenWord("the", 0.9), new SpokenWord("beach.", 0.3)),
+                List.of(new SpeakingCorrection(2, 9, "like go", "like going", "Sau \"like\" dùng động từ thêm -ing.")),
+                "Em nói dễ nghe.", List.of("Em trả lời đúng câu hỏi."), List.of("Tập nói like going."));
+    }
+
     /** Chữ chứa "fake-fail" thì lỗi; đích là tiếng Anh thì {@code same_language}; còn lại là mẫu của hợp đồng. */
     @Override
     public LookupResult lookup(UUID requestId, LookupInput input) {

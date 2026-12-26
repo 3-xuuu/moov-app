@@ -53,11 +53,11 @@ import java.util.regex.Pattern;
 @RequestMapping("/api/student")
 class AiStudentController {
 
-    /** @param enabled hệ thống đang bật AI (công tắc tổng và cổng). @param hintEnabled gợi ý đang bật (đã tính cả {@code enabled}); app ẨN nút gợi ý khi false. @param pronunciationEnabled chấm phát âm đang bật (đã tính cả {@code enabled}); app chỉ cho nghe mẫu khi false. @param parentAllowed phụ huynh cho phép; @param balance AI Credit của em ở trung tâm này; @param audioMaxSeconds độ dài tối đa một lần đọc (setting {@code ai.audio_max_seconds}), app tự dừng thu âm trước mốc này @param cooldownSeconds thời gian chờ giữa hai lượt AI của một em (`ai.cooldown_seconds`): app đếm ngược ở nút xin gợi ý @param freeTurnsEnabled đang bật "lượt miễn phí trước, Kim cương sau"; @param freeDaily lượt miễn phí mỗi ngày; @param freeLeft lượt gợi ý, tìm lỗi mã, Buddy còn dùng được (số nhỏ hơn của lượt ngày và tổng theo mã; 0 khi tắt) @param rereadFreeLeft lượt ngày còn, cho đọc lại (0 khi tắt); @param freePoolLeft tổng theo mã còn (tra từ, nút Nghe theo số này cả khi tắt) */
+    /** @param enabled hệ thống đang bật AI (công tắc tổng và cổng). @param hintEnabled gợi ý đang bật (đã tính cả {@code enabled}); app ẨN nút gợi ý khi false. @param pronunciationEnabled chấm phát âm đang bật (đã tính cả {@code enabled}); app chỉ cho nghe mẫu khi false. @param parentAllowed phụ huynh cho phép; @param balance AI Credit của em ở trung tâm này; @param audioMaxSeconds độ dài tối đa một lần đọc (setting {@code ai.audio_max_seconds}), app tự dừng thu âm trước mốc này @param cooldownSeconds thời gian chờ giữa hai lượt AI của một em (`ai.cooldown_seconds`): app đếm ngược ở nút xin gợi ý @param freeTurnsEnabled đang bật "lượt miễn phí trước, Kim cương sau"; @param freeDaily lượt miễn phí mỗi ngày; @param freeLeft lượt gợi ý, tìm lỗi mã, Buddy còn dùng được (số nhỏ hơn của lượt ngày và tổng theo mã; 0 khi tắt) @param rereadFreeLeft lượt ngày còn, cho đọc lại (0 khi tắt); @param freePoolLeft tổng theo mã còn (tra từ, nút Nghe theo số này cả khi tắt); @param speakingPracticeEnabled chấm nói tự do đang bật (đã tính cả {@code enabled}); @param speakingPracticeIeltsToeicEnabled bật cả cho IELTS, TOEIC */
     record AiStatusView(boolean enabled, boolean hintEnabled, boolean pronunciationEnabled, boolean parentAllowed, int balance, int hintCost, int pronunciationCost, int hintMaxSteps, int audioMaxSeconds, boolean codeDebugEnabled, int codeDebugCost,
                          int cooldownSeconds, boolean buddyEnabled, int buddyCost, boolean buddyImageEnabled, int buddyImageUses, int buddyQuestionMaxChars, boolean buddyIncluded, Integer buddyUsesLeft,
                          Integer buddyDailyCap, boolean lookupEnabled, int lookupFreeDaily, int lookupFreeLeft, int lookupCost, int lookupDailyCap,
-                        boolean freeTurnsEnabled, int freeDaily, int freeLeft, int rereadFreeLeft, int freePoolLeft) {
+                        boolean freeTurnsEnabled, int freeDaily, int freeLeft, int rereadFreeLeft, int freePoolLeft, boolean speakingPracticeEnabled, boolean speakingPracticeIeltsToeicEnabled) {
     }
 
     /** @param requestId mã do app sinh mỗi lần bấm (gửi lại khi mạng lỗi thì không trừ credit lần hai); @param step bước gợi ý em xin (1 là bước đầu, kế tiếp là số bước đã nhận cộng 1) */
@@ -141,6 +141,25 @@ class AiStudentController {
     }
 
     /**
+     * Kết quả chấm một câu nói cho em xem: không có cờ cảnh báo và độ tin cậy. {@code transcript} và {@code words} là lời của em, chỉ em nhận được.
+     *
+     * @param criteria {@code score} null là tiêu chí chưa chấm được, {@code reason} nói vì sao; khi đó {@code total} luôn null
+     */
+    record AiStudentSpeaking(String status, String notRateableReason, List<AiGateway.SpeakingCriterion> criteria, Double total, Double totalMax, String cefr,
+                             String transcript, List<AiGateway.SpokenWord> words, List<AiGateway.SpeakingCorrection> corrections, String summary, List<String> strengths,
+                             List<String> nextSteps, String rubric) {
+
+        static AiStudentSpeaking of(AiGateway.AiSpeakingGrade grade, String rubric) {
+            return new AiStudentSpeaking(grade.status(), grade.notRateableReason(), grade.criteria(), grade.total(), grade.totalMax(), grade.cefr(), grade.transcript(), grade.words(),
+                    grade.corrections(), grade.summary(), grade.strengths(), grade.nextSteps(), rubric);
+        }
+    }
+
+    /** @param available nút "AI chấm bài nói" có hiện không; @param cost giá theo hệ của đề; @param result lượt chấm được gần nhất của câu, null nếu chưa có; @param freeLeft số bài nói miễn phí còn */
+    record AiSpeakingPracticeView(boolean available, int cost, int balance, AiStudentSpeaking result, int freeLeft) {
+    }
+
+    /**
      * Mọi điểm theo thang 0 đến 100.
      *
      * @param score điểm câu vừa đọc; @param accuracy đúng âm; @param fluency trôi chảy; @param completeness đọc đủ từ (ba điểm này null khi máy chấm không trả)
@@ -169,6 +188,7 @@ class AiStudentController {
     private final PronunciationService pronunciation;
     private final CodeDebugService codeDebug;
     private final WritingPracticeService writingPractice;
+    private final SpeakingPracticeService speakingPractice;
     private final LookupService lookups;
     private final LookupSpeechService lookupSpeech;
     private final AiRequestLog log;
@@ -179,7 +199,8 @@ class AiStudentController {
     private final ClientIp clientIp;
 
     AiStudentController(StudentDevices devices, CurrentStudent currentStudent, CurrentTenant tenant, CenterLookup centers, AiPipeline pipeline, HintService hints,
-                        PronunciationService pronunciation, CodeDebugService codeDebug, WritingPracticeService writingPractice, LookupService lookups, LookupSpeechService lookupSpeech, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
+                        PronunciationService pronunciation, CodeDebugService codeDebug, WritingPracticeService writingPractice,
+                        SpeakingPracticeService speakingPractice, LookupService lookups, LookupSpeechService lookupSpeech, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
                         AiWallets wallets, ClientIp clientIp) {
         this.devices = devices;
         this.currentStudent = currentStudent;
@@ -190,6 +211,7 @@ class AiStudentController {
         this.pronunciation = pronunciation;
         this.codeDebug = codeDebug;
         this.writingPractice = writingPractice;
+        this.speakingPractice = speakingPractice;
         this.lookups = lookups;
         this.lookupSpeech = lookupSpeech;
         this.log = log;
@@ -213,11 +235,13 @@ class AiStudentController {
         boolean freeOn = pipeline.freeTurnsOn();
         int reread = freeOn ? pipeline.dailyLeft(studentId) : 0;
         int pool = pipeline.poolLeft(studentId);
+        boolean speakingOn = master && pipeline.featureOn(SpeakingPracticeService.FEATURE);
         return new AiStatusView(master, master && pipeline.featureOn("HINT"), master && pipeline.featureOn("PRONUNCIATION"), parentAllowed, wallets.balance(studentId), settings.getInt("ai.cost_hint"),
                 settings.getInt("ai.cost_pronunciation"), settings.getInt("ai.hint_max_steps"), settings.getInt("ai.audio_max_seconds"), master && pipeline.featureOn("CODE_DEBUG"), settings.getInt("ai.cost_code_debug"), settings.getInt("ai.cooldown_seconds"),
                 buddyOn, settings.getInt("ai.cost_buddy"), buddyOn && settings.getBoolean("ai.buddy_image_enabled"), settings.getInt("ai.buddy_image_uses"), settings.getInt("ai.buddy_question_max_chars"),
                 false, null, null, lookupOn, settings.getInt("ai.lookup_free_daily"), lookupOn ? lookups.usage(studentId).freeLeft() : 0, settings.getInt("ai.cost_lookup"),
-                settings.getInt("ai.lookup_daily_cap"), freeOn, settings.getInt("ai.free_daily"), Math.min(reread, pool), reread, pool);
+                settings.getInt("ai.lookup_daily_cap"), freeOn, settings.getInt("ai.free_daily"), Math.min(reread, pool), reread, pool,
+                speakingOn, speakingOn && settings.getBoolean(SpeakingPracticeService.IELTS_TOEIC_SWITCH));
     }
 
     /** Tra từ hoặc dịch chữ em bôi đen ở trang học (V152). */
@@ -270,6 +294,30 @@ class AiStudentController {
         return writingPractice.grade(studentId, centerId(), courseId, activityId, body.requestId(), body.text(), body.language(), body.acceptedCost(), clientIp.of(request));
     }
 
+    /** Nút "AI chấm bài nói" của một câu nói tự do: có hiện không, giá, số dư và kết quả lần chấm gần nhất. */
+    @GetMapping("/courses/{courseId}/activities/{activityId}/speaking-grade")
+    AiSpeakingPracticeView speakingGradeState(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId) {
+        UUID studentId = devices.requireActive(request);
+        return speakingPractice.view(studentId, centerId(), courseId, activityId);
+    }
+
+    /**
+     * AI chấm câu em vừa nói (chỉ để tham khảo, không ghi vào điểm; âm thanh không lưu). Multipart chỉ có phần {@code audio}; tham số ở QUERY và đọc tay như {@link #pronunciation},
+     * để thân request không bị phân tích trước các cổng quyền và hạn mức.
+     */
+    @PostMapping("/courses/{courseId}/activities/{activityId}/speaking-grade")
+    @Operation(parameters = {
+            @Parameter(name = "requestId", in = ParameterIn.QUERY, required = true, description = "Mã do app sinh mỗi lần bấm (uuid)", schema = @Schema(type = "string", format = "uuid")),
+            @Parameter(name = "durationMs", in = ParameterIn.QUERY, description = "Độ dài giọng nói app đo", schema = @Schema(type = "integer", format = "int32")),
+            @Parameter(name = "language", in = ParameterIn.QUERY, description = "Ngôn ngữ nhận xét: vi (mặc định) hay en"),
+            @Parameter(name = "acceptedCost", in = ParameterIn.QUERY, description = "Số Kim cương em đồng ý dùng khi hết lượt miễn phí", schema = @Schema(type = "integer", format = "int32"))})
+    AiSpeakingPracticeView speakingGrade(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId) {
+        UUID studentId = devices.requireActive(request);
+        Map<String, String> query = query(request);
+        UUID requestId = uuid(query, "requestId", true);
+        return speakingPractice.grade(request, studentId, centerId(), courseId, activityId, requestId, durationMs(query), query.get("language"), acceptedCost(query), clientIp.of(request));
+    }
+
     /** Các câu của bài nói đã có điểm, để app biết câu nào còn được đọc miễn phí. */
     @GetMapping("/courses/{courseId}/activities/{activityId}/speaking-reads")
     AiSpeakingReadsView speakingReads(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID activityId, @RequestParam(required = false) UUID attemptId) {
@@ -302,15 +350,7 @@ class AiStudentController {
             throw badParam("itemId");
         }
         UUID examAttemptId = uuid(query, "examAttemptId", false);
-        Integer durationMs = null;
-        if (query.containsKey("durationMs")) {
-            try {
-                durationMs = Integer.valueOf(query.get("durationMs"));
-            } catch (NumberFormatException e) {
-                throw badParam("durationMs");
-            }
-        }
-        return pronunciation.pronounce(request, studentId, centerId(), requestId, courseId, activityId, itemId, examAttemptId, durationMs, acceptedCost(query), clientIp.of(request));
+        return pronunciation.pronounce(request, studentId, centerId(), requestId, courseId, activityId, itemId, examAttemptId, durationMs(query), acceptedCost(query), clientIp.of(request));
     }
 
     /** Nhật ký dùng AI của con (mới nhất trước, có cả lượt bị chặn), sau khi phụ huynh mở khoá bằng PIN. */
@@ -331,6 +371,18 @@ class AiStudentController {
             }
         });
         return out;
+    }
+
+    private static Integer durationMs(Map<String, String> query) {
+        String value = query.get("durationMs");
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(value);
+        } catch (NumberFormatException e) {
+            throw badParam("durationMs");
+        }
     }
 
     /** {@code acceptedCost} của các lượt multipart, đọc tay từ query như mọi tham số khác. */

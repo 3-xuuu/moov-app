@@ -13,7 +13,8 @@ import java.util.UUID;
  * là {@link AiGatewayException}: người gọi hoàn credit.
  *
  * <p>Sinh bài (B19, Studio) đi tới {@code POST /api/moov-app/activities/generate} của {@code moovpark-ai-service}: MỘT lần gọi cho MỘT bài. Gợi ý đi tới
- * {@code POST /api/moov-app/activities/hint} (26/11). Chấm phát âm đi tới {@code POST /api/moov-app/speaking/pronunciation} (API 12, 24/12).</p>
+ * {@code POST /api/moov-app/activities/hint} (26/11). Chấm phát âm đi tới {@code POST /api/moov-app/speaking/pronunciation} (API 12, 24/12). Chấm nói tự do đi tới
+ * {@code POST /api/moov-app/speaking/grade} (26/12).</p>
  */
 interface AiGateway {
 
@@ -350,4 +351,35 @@ interface AiGateway {
 
     /** Chấm một bài viết. Ném {@link AiGatewayException} khi AI lỗi hay trả sai khuôn. */
     AiWritingGrade gradeWriting(UUID requestId, WritingInput input);
+
+    /**
+     * Một câu nói tự do cần chấm ({@code POST /api/moov-app/speaking/grade}, hợp đồng 23/12 mục 4.3). KHÔNG có tên, email hay mã học sinh.
+     *
+     * @param visualFacts giáo viên tả tranh, null nếu đề không có hình; @param audio giọng em, chỉ nằm trong bộ nhớ tới khi gửi; @param feedbackLanguage {@code vi} hoặc {@code en}
+     */
+    record SpeakingInput(String rubric, String taskType, String promptText, String visualFacts, String feedbackLanguage, byte[] audio, String contentType) {
+    }
+
+    /** @param score null khi tiêu chí không đo được ({@code NOT_ASSESSED}), lý do ở {@code reason} */
+    record SpeakingCriterion(String code, Integer score, int max, String reason) {
+    }
+
+    /** @param confidence 0 đến 1, từ 0,4 trở xuống là máy nghe không chắc; null khi máy không trả */
+    record SpokenWord(String text, Double confidence) {
+    }
+
+    /** Một lỗi trong bản chữ: {@code original} đúng bằng {@code transcript.substring(start, end)}. */
+    record SpeakingCorrection(int start, int end, String original, String suggestion, String explanation) {
+    }
+
+    /**
+     * @param status {@code GRADED} hoặc {@code NOT_RATEABLE}; @param total null khi có tiêu chí không đo được hoặc không chấm được; @param transcript lời em nói như máy nghe được
+     */
+    record AiSpeakingGrade(String status, String notRateableReason, List<SpeakingCriterion> criteria, Double total, Double totalMax, String cefr, String confidence,
+                           List<String> flags, String transcript, List<SpokenWord> words, List<SpeakingCorrection> corrections, String summary, List<String> strengths,
+                           List<String> nextSteps) {
+    }
+
+    /** Chấm một câu nói tự do (chờ tới 110 giây). Ném {@link AiGatewayException} khi AI lỗi, không nghe được tiếng hay trả sai khuôn. */
+    AiSpeakingGrade gradeSpeaking(UUID requestId, SpeakingInput input);
 }

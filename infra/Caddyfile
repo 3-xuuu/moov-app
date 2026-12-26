@@ -139,6 +139,18 @@
 		import api_proxy
 	}
 
+	# AI chấm bài nói: một câu dài tới 180 giây, api nhận tới khoảng 6 triệu byte (SpeakingPracticeService.BYTES_PER_SECOND). Chỉ POST đúng đường dẫn này nhận tới 7MB.
+	@speaking_grade {
+		method POST
+		path_regexp ^/api/student/courses/[0-9a-f-]+/activities/[0-9a-f-]+/speaking-grade$
+	}
+	handle @speaking_grade {
+		request_body {
+			max_size 7MB
+		}
+		import api_proxy
+	}
+
 	# Phải đứng TRƯỚC `handle /api/*` (các khối handle loại trừ nhau theo thứ tự).
 	handle @arena_stream {
 		import api_proxy_stream

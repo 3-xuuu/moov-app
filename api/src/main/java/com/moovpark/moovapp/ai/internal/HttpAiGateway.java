@@ -52,6 +52,11 @@ class HttpAiGateway implements AiGateway {
     /** Chấm viết: ai-service tự dừng sau 40 giây (hợp đồng 23/12). */
     private static final java.time.Duration WRITING_READ_TIMEOUT = java.time.Duration.ofSeconds(45);
     private static final String WRITING_GRADE_PATH = "/api/moov-app/writing/grade";
+    /** Chấm nói tự do: ai-service tự dừng sau 100 giây (hợp đồng 23/12 mục 4.3). */
+    private static final java.time.Duration SPEAKING_READ_TIMEOUT = java.time.Duration.ofSeconds(110);
+    private static final String SPEAKING_GRADE_PATH = "/api/moov-app/speaking/grade";
+    private static final int MAX_TRANSCRIPT = 8_000;
+    private static final int MAX_SPOKEN_WORDS = 1_500;
     private static final String PARENT_PULSE_PATH = "/api/moov-app/parent-pulse";
     /** Trần độ dài câu trả lời Buddy (ký tự): phản hồi là dữ liệu không tin cậy. Cắt ở đây là lớp thứ nhất, {@link BuddyService} cắt lớp thứ hai. */
     private static final int MAX_BUDDY_ANSWER = 1_500;
@@ -87,6 +92,7 @@ class HttpAiGateway implements AiGateway {
     private final RestClient speechClient;
     private final RestClient lookupClient;
     private final RestClient writingClient;
+    private final RestClient speakingClient;
     private final RestClient pronunciationClient;
     private final int rootId;
     private final int partnerId;
@@ -111,6 +117,8 @@ class HttpAiGateway implements AiGateway {
         this.lookupClient = builder.clone().requestFactory(OutboundHttp.requestFactory(LOOKUP_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.writingClient = builder.clone().requestFactory(OutboundHttp.requestFactory(WRITING_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
+        this.speakingClient = builder.clone().requestFactory(OutboundHttp.requestFactory(SPEAKING_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.pronunciationClient = builder.clone().requestFactory(OutboundHttp.requestFactory(PRONUNCIATION_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
@@ -150,7 +158,7 @@ class HttpAiGateway implements AiGateway {
                 return "audio";
             }
         }, audioHeaders));
-        JsonNode response = sendPronunciation(requestId, body);
+        JsonNode response = sendRetryingBusy(pronunciationClient, PRONUNCIATION_PATH, requestId, body);
         JsonNode score = response.path("score");
         if (!score.isNumber()) {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi chấm phát âm thiếu score");
@@ -194,10 +202,10 @@ class HttpAiGateway implements AiGateway {
         return new SentenceCheck(supported.asBoolean(), words);
     }
 
-    /** Máy chấm hết chỗ thì ai-service trả 429 {@code BUSY}: chờ một chút rồi gọi lại đúng một lần (hợp đồng API 12). Lỗi khác không gọi lại. */
-    private JsonNode sendPronunciation(UUID requestId, MultiValueMap<String, Object> body) {
+    /** Máy chấm hết chỗ thì ai-service trả 429 {@code BUSY}: chờ một chút rồi gọi lại đúng một lần (hợp đồng API 12 và 4.3). Lỗi khác không gọi lại. */
+    private static JsonNode sendRetryingBusy(RestClient target, String path, UUID requestId, MultiValueMap<String, Object> body) {
         try {
-            return send(pronunciationClient, PRONUNCIATION_PATH, requestId, MediaType.MULTIPART_FORM_DATA, body);
+            return send(target, path, requestId, MediaType.MULTIPART_FORM_DATA, body);
         } catch (AiGatewayException e) {
             if (!"BUSY".equals(e.code())) {
                 throw e;
@@ -207,9 +215,9 @@ class HttpAiGateway implements AiGateway {
             Thread.sleep(PRONUNCIATION_RETRY_DELAY_MS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new AiGatewayException("BUSY", "Bị ngắt khi chờ gọi lại máy chấm phát âm");
+            throw new AiGatewayException("BUSY", "Bị ngắt khi chờ gọi lại máy chấm");
         }
-        return send(pronunciationClient, PRONUNCIATION_PATH, requestId, MediaType.MULTIPART_FORM_DATA, body);
+        return send(target, path, requestId, MediaType.MULTIPART_FORM_DATA, body);
     }
 
     /**
@@ -670,6 +678,115 @@ class HttpAiGateway implements AiGateway {
         return new AiWritingGrade(status, !graded && reason.matches("[A-Z_]{1,40}") ? reason : null, criteria, score, max, cefr.matches("[ABC][12]") ? cefr : null,
                 confidence.matches("HIGH|MEDIUM|LOW") ? confidence : "LOW", flags, corrections, clip(feedback.path("summary"), 400),
                 pulseItems(feedback.path("strengths"), 3), pulseItems(feedback.path("next_steps"), 3));
+    }
+
+    @Override
+    public AiSpeakingGrade gradeSpeaking(UUID requestId, SpeakingInput input) {
+        Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("id", "q1");
+        answer.put("task_type", input.taskType());
+        answer.put("prompt_text", input.promptText());
+        answer.put("visual_facts", input.visualFacts());
+        answer.put("audio_field", "audio_q1");
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("rubric", input.rubric());
+        payload.put("mode", "PRACTICE");
+        payload.put("content_language", "en");
+        payload.put("feedback_language", input.feedbackLanguage());
+        payload.put("learner_age", null);
+        payload.put("responses", List.of(answer));
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        HttpHeaders payloadHeaders = new HttpHeaders();
+        payloadHeaders.setContentType(MediaType.APPLICATION_JSON);
+        try {
+            body.add("payload", new HttpEntity<>(new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsBytes(payload), payloadHeaders));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("Không ghi được JSON chấm nói", e);
+        }
+        HttpHeaders audioHeaders = new HttpHeaders();
+        audioHeaders.setContentType(MediaType.parseMediaType(input.contentType()));
+        body.add("audio_q1", new HttpEntity<>(new ByteArrayResource(input.audio()) {
+            @Override
+            public String getFilename() {
+                return "audio";
+            }
+        }, audioHeaders));
+        return speakingGrade(sendRetryingBusy(speakingClient, SPEAKING_GRADE_PATH, requestId, body));
+    }
+
+    /** Phản hồi là dữ liệu không tin cậy: như {@link #writingGrade}, thêm bản chữ và vị trí lỗi phải khớp đúng bản chữ. Chỉ gửi một câu nên chỉ đọc phần {@code q1}. */
+    static AiSpeakingGrade speakingGrade(JsonNode response) {
+        String status = response.path("status").asText("");
+        if (!status.equals("GRADED") && !status.equals("NOT_RATEABLE")) {
+            throw new AiGatewayException("BAD_RESPONSE", "Kết quả chấm nói thiếu status");
+        }
+        JsonNode answer = com.fasterxml.jackson.databind.node.MissingNode.getInstance();
+        for (JsonNode item : limited(response.path("responses"), 12)) {
+            if ("q1".equals(item.path("id").asText())) {
+                answer = item;
+            }
+        }
+        if (status.equals("GRADED") && answer.isMissingNode()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Kết quả chấm nói thiếu phần trả lời");
+        }
+        boolean graded = status.equals("GRADED") && !"NOT_RATEABLE".equals(answer.path("status").asText());
+        List<SpeakingCriterion> criteria = new ArrayList<>();
+        boolean complete = true;
+        for (JsonNode item : limited(response.path("criteria"), 8)) {
+            String code = item.path("code").asText("");
+            int max = item.path("max").asInt(0);
+            if (!code.matches("[A-Z_]{1,40}") || max < 1 || max > 9) {
+                throw new AiGatewayException("BAD_RESPONSE", "Tiêu chí chấm nói sai khuôn");
+            }
+            JsonNode score = item.path("score");
+            boolean assessed = !"NOT_ASSESSED".equals(item.path("status").asText()) && score.isNumber();
+            complete &= assessed;
+            criteria.add(new SpeakingCriterion(code, assessed ? Math.max(0, Math.min(max, score.asInt())) : null, max, clip(item.path("reason"), 300)));
+        }
+        if (graded && criteria.isEmpty()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Kết quả chấm nói không có tiêu chí");
+        }
+        JsonNode total = response.path("total");
+        Double score = graded && complete && total.path("score").isNumber() ? total.path("score").asDouble() : null;
+        Double max = graded && complete && total.path("max").isNumber() ? total.path("max").asDouble() : null;
+        if (score == null || max == null || max <= 0 || score < 0 || score > max) {
+            score = null;
+            max = null;
+        }
+        // Không strip: vị trí lỗi tính trên đúng chuỗi này. jsonb không lưu được U+0000, đổi thành dấu cách để vị trí không lệch.
+        String heard = answer.path("transcript").path("text").asText("").replace('\u0000', ' ');
+        String transcript = heard.length() > MAX_TRANSCRIPT ? heard.substring(0, MAX_TRANSCRIPT) : heard;
+        List<SpokenWord> words = new ArrayList<>();
+        for (JsonNode item : limited(answer.path("transcript").path("words"), MAX_SPOKEN_WORDS)) {
+            String word = clip(item.path("text"), 60).replace("\u0000", "");
+            JsonNode sure = item.path("confidence");
+            if (!word.isEmpty()) {
+                words.add(new SpokenWord(word, sure.isNumber() ? Math.max(0, Math.min(1, sure.asDouble())) : null));
+            }
+        }
+        List<SpeakingCorrection> corrections = new ArrayList<>();
+        for (JsonNode item : limited(answer.path("corrections"), 20)) {
+            int start = item.path("start").asInt(-1);
+            int end = item.path("end").asInt(-1);
+            String original = item.path("original").asText("");
+            if (graded && start >= 0 && end > start && end <= transcript.length() && end - start <= 200 && transcript.substring(start, end).equals(original)) {
+                corrections.add(new SpeakingCorrection(start, end, original, clip(item.path("suggestion"), 200), clip(item.path("explanation"), 300)));
+            }
+        }
+        List<String> flags = new ArrayList<>();
+        for (JsonNode flag : limited(response.path("flags"), 10)) {
+            if (flag.asText("").matches("[A-Z_]{1,40}")) {
+                flags.add(flag.asText());
+            }
+        }
+        JsonNode why = response.path("not_rateable_reason").isTextual() ? response.path("not_rateable_reason") : answer.path("not_rateable_reason");
+        String reason = why.asText("");
+        String cefr = response.path("cefr").path("level").asText("");
+        String confidence = response.path("confidence").asText("");
+        JsonNode feedback = response.path("feedback");
+        return new AiSpeakingGrade(graded ? "GRADED" : "NOT_RATEABLE", !graded && reason.matches("[A-Z_]{1,40}") ? reason : null, graded ? criteria : List.of(), score, max,
+                graded && complete && cefr.matches("[ABC][12]") ? cefr : null, confidence.matches("HIGH|MEDIUM|LOW") ? confidence : "LOW", flags, transcript, words, corrections,
+                clip(feedback.path("summary"), 400), pulseItems(feedback.path("strengths"), 3), pulseItems(feedback.path("next_steps"), 3));
     }
 
     @Override

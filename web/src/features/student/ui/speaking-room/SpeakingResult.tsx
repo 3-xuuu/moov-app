@@ -10,6 +10,7 @@ import { checkSetOf, type Room, type RoomQuestion } from '@/features/activities/
 import { ReplayButton } from '@/features/activities/talk/Replay';
 import { useSpeakingSession } from '@/features/activities/talk/session';
 import { parseActivity } from '@/features/activities/types';
+import { talkGradingOn, useAiStatus } from '../ai/ai';
 import { sfx } from '../fx/sfx';
 import { ChestOpenCard } from '../hub/ChestOpenCard';
 import { ArrowRightIcon, MicIcon } from '../hub/icons';
@@ -26,7 +27,7 @@ const PLAIN = `inline-flex min-h-13 items-center justify-center gap-2 rounded-2x
 const WORTH_RETRY = 80;
 
 /**
- * Màn kết thúc đề nói (khung 10, 12), thay màn "Hoàn thành bài học": số câu đã nói, thời gian nói, nghe lại những gì còn trong bộ nhớ, điểm ước lượng của câu đọc to. Câu nói tự do không có điểm và bản
+ * Màn kết thúc đề nói (khung 10, 12), thay màn "Hoàn thành bài học": số câu đã nói, thời gian nói, nghe lại những gì còn trong bộ nhớ, điểm ước lượng của câu đọc to. Câu nói tự do không có điểm vào tiến độ và bản
  * ghi không tới thầy cô: nói rõ ở đây để em không tưởng đã được chấm hay đã nộp ghi âm.
  */
 export function SpeakingResult({
@@ -47,6 +48,8 @@ export function SpeakingResult({
   const t = useTranslations('student.speakingRoom');
   const tc = useTranslations('student.learn.complete');
   const session = useSpeakingSession();
+  // Moov mở AI chấm thì bản ghi có thể đã (hay được) gửi đi khi em bấm: không nói "chỉ ở máy em" hay "chưa có máy chấm".
+  const canAsk = talkGradingOn(useAiStatus().data, room.system);
   const played = useRef(false);
   useEffect(() => {
     if (played.current) return;
@@ -188,11 +191,11 @@ export function SpeakingResult({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-bold text-site-ink">{t('freeTalk')}</h2>
                 <span className={SMALL}>
-                  <LockIcon size={15} />
-                  {t('localOnly')}
+                  {canAsk ? <UploadIcon size={15} /> : <LockIcon size={15} />}
+                  {canAsk ? t('sendOnAsk') : t('localOnly')}
                 </span>
               </div>
-              <p className="text-[15px] text-site-text-2">{t('teacherNone')}</p>
+              <p className="text-[15px] text-site-text-2">{canAsk ? t('teacherNoneAsk') : t('teacherNone')}</p>
               <ul className="lg:grid lg:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] lg:gap-3">
                 {talk.map((question) => {
                   const take = session?.talks[question.activityId];
@@ -203,7 +206,7 @@ export function SpeakingResult({
                         <p className="text-sm text-site-text-2">{t(`partName.${question.kind}`)}</p>
                         <p className="mt-1 flex items-start gap-1.5 text-sm text-site-text lg:mt-3">
                           <MicIcon size={16} />
-                          {take ? t('recordedNoScore') : t('notRecorded')}
+                          {!take ? t('notRecorded') : !canAsk ? t('recordedNoScore') : session?.graded[question.activityId] === take.url ? t('aiGraded') : t('recordedOnly')}
                         </p>
                       </div>
                       {take ? (

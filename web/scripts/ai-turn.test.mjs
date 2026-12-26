@@ -11,13 +11,15 @@ test('còn lượt thì không ghi giá; lượt nhiều phần (Buddy kèm ản
   assert.deepEqual(turnView({ what: 'buddy', cost: 6, uses: 3 }, { ...status, freeLeft: 2 }), { on: true, price: 6, left: null, reason: 'DAILY' });
 });
 
-test('hết tổng theo mã là POOL, không hứa mai có lượt; đọc lại và bài viết đếm riêng', () => {
+test('hết tổng theo mã là POOL, không hứa mai có lượt; đọc lại, bài viết và bài nói đếm riêng', () => {
   const pool = { ...status, freeLeft: 0, freePoolLeft: 0 };
   assert.equal(turnView({ what: 'debug', cost: 2 }, pool).reason, 'POOL');
   assert.equal(turnView({ what: 'reread', cost: 2 }, pool).left, 7);
   assert.equal(turnView({ what: 'reread', cost: 2 }, { ...status, rereadFreeLeft: 0 }).reason, 'DAILY');
   assert.equal(turnView({ what: 'writing', cost: 10, freeLeft: 1, balance: 0 }, pool).left, 1);
   assert.equal(turnView({ what: 'writing', cost: 10, freeLeft: 0, balance: 0 }, status).reason, 'WRITING');
+  assert.equal(turnView({ what: 'speaking', cost: 8, freeLeft: 1, balance: 0 }, pool).left, 1);
+  assert.equal(turnView({ what: 'speaking', cost: 8, freeLeft: 0, balance: 0 }, status).reason, 'SPEAKING');
 });
 
 test('đọc lần đầu và lượt giá 0 không bao giờ ghi giá', () => {

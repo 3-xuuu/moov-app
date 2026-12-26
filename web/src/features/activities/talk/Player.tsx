@@ -2,6 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useAiSpeaking, useAiStatus, talkGradingOn } from '@/features/student/ui/ai/ai';
+import { SpeakingGradePanel } from '@/features/student/ui/ai/SpeakingGradePanel';
 import { BTN_ORANGE, CARD, FOCUS } from '@/features/student/ui/hub/styles';
 import { CheckIcon, MicIcon } from '@/features/student/ui/hub/icons';
 import { stop as stopReadAloud } from '../readAloud/readAloud';
@@ -12,7 +14,7 @@ import { HourglassIcon, InfoIcon, MicOffIcon, RecordIcon, SquareIcon } from './i
 import { useMicLevels, Wave } from './levels';
 import { checkSetOf, type Room, type RoomQuestion } from './parts';
 import { ReplayBar } from './Replay';
-import { useSpeakingSession } from './session';
+import { useSpeakingSession, type TalkTake } from './session';
 import { TalkPrompt } from './TalkPrompt';
 
 type Talk = Extract<Activity, { type: 'TALK' }>;
@@ -42,7 +44,8 @@ export function TalkPreview({ activity }: { activity: Talk }) {
 
 /**
  * Một câu nói tự do (khung 01–03, 05–08): chuẩn bị (đếm ngược, bỏ qua khi 0 giây), đang nói, nghe lại và tự kiểm. Hết giờ chuẩn bị KHÔNG tự ghi âm: em phải bấm "Nói luôn". Bản ghi chỉ nằm
- * trong `SpeakingSession` (bộ nhớ trình duyệt), không gửi đi đâu; nộp bài chỉ gửi `{done, seconds}`. Không có điểm, nên không chữ nào ở đây nói như đã chấm.
+ * trong `SpeakingSession` (bộ nhớ trình duyệt); nộp bài chỉ gửi `{done, seconds}`, không có điểm vào tiến độ. Bản ghi chỉ rời máy khi em bấm "AI chấm bài nói" (`SpeakingGradePanel`,
+ * khi Moov mở); khi nút đó có hiện thì không chữ nào ở đây được nói bản ghi chỉ ở máy em.
  */
 export function TalkPlayer({
   activity,
@@ -98,6 +101,9 @@ export function TalkPlayer({
   }, [recording, setHeader]);
 
   const levels = useMicLevels(recorder.stream, 60);
+  const aiStatus = useAiStatus().data;
+  // Câu này có nút "AI chấm bài nói" không: đổi các câu nói về điểm và nơi bản ghi nằm.
+  const gradable = !!useAiSpeaking(session?.courseId ?? '', activityId, !!session && talkGradingOn(aiStatus, session.room.system)).state.data?.available;
   if (!session) return <TalkPreview activity={activity} />;
   const { room } = session;
   const question = room.questions.find((item) => item.activityId === activityId);
@@ -118,7 +124,7 @@ export function TalkPlayer({
         return;
       }
       setChecks({});
-      session.saveTalk(activityId, taken.blob, Math.min(activity.talkSeconds, Math.max(1, Math.round(taken.durationMs / 1000))));
+      session.saveTalk(activityId, taken.blob, Math.min(activity.talkSeconds, Math.max(1, Math.round(taken.durationMs / 1000))), taken.durationMs);
     }, activity.talkSeconds * 1000);
     setOpening(false);
   }
@@ -141,8 +147,9 @@ export function TalkPlayer({
           activity={activity}
           question={question}
           room={room}
-          takeUrl={take.url}
-          takeSeconds={take.seconds}
+          activityId={activityId}
+          gradable={gradable}
+          take={take}
           checks={checks}
           onCheck={(index, value) => setChecks((old) => ({ ...old, [index]: value }))}
           notice={blocked ? t('micLost') : alert}
@@ -270,7 +277,7 @@ export function TalkPlayer({
           <div className="hidden w-full text-left lg:block">
             <p className="font-display text-lg font-bold text-site-ink">{t('pictureTitle')}</p>
             <p className="text-base text-site-text-2">{t('pictureHint')}</p>
-            <p className="mt-3 text-sm text-site-text-2">{t('unscoredShort')}</p>
+            <p className="mt-3 text-sm text-site-text-2">{gradable ? t('aiShort') : t('unscoredShort')}</p>
           </div>
         ) : null}
         {alert ? (
@@ -296,6 +303,8 @@ export function TalkPlayer({
         {/* Đề dài (bảng thông tin) thì khu ghi âm đi theo khi cuộn, nút không tụt khỏi màn hình. */}
         <div className="flex flex-col items-center gap-4 text-center lg:sticky lg:top-4 lg:max-h-[calc(100dvh-12rem)] lg:flex-1 lg:gap-5 lg:overflow-y-auto lg:[justify-content:safe_center]">{panel}</div>
       </div>
+      {/* Đã chấm rồi mà tải lại trang: bản ghi mất nhưng kết quả còn. */}
+      {step === 'prep' ? <SpeakingGradePanel activityId={activityId} maxSeconds={activity.talkSeconds} className="order-4 bg-white lg:col-span-2" /> : null}
     </div>
   );
 }
@@ -327,8 +336,9 @@ function Review({
   activity,
   question,
   room,
-  takeUrl,
-  takeSeconds,
+  activityId,
+  gradable,
+  take,
   checks,
   onCheck,
   notice,
@@ -338,8 +348,9 @@ function Review({
   activity: Talk;
   question: RoomQuestion;
   room: Room;
-  takeUrl: string;
-  takeSeconds: number;
+  activityId: string;
+  gradable: boolean;
+  take: TalkTake;
   checks: Record<number, boolean>;
   onCheck: (index: number, value: boolean) => void;
   notice: string | null;
@@ -361,13 +372,14 @@ function Review({
             {question.text}
           </h3>
         </div>
-        <ReplayBar url={takeUrl} seconds={takeSeconds} />
+        <ReplayBar url={take.url} seconds={take.seconds} />
         <p className="flex gap-3 rounded-2xl bg-site-cyan-soft px-4 py-3 text-[15px] text-site-cyan-ink">
           <InfoIcon className="mt-0.5 shrink-0" />
           <span>
-            <b>{t('unscored')}</b> {t('unscoredDetail')}
+            <b>{gradable ? t('staysAsk') : t('unscored')}</b> {gradable ? t('askDetail') : t('unscoredDetail')}
           </span>
         </p>
+        <SpeakingGradePanel key={activityId} activityId={activityId} take={take} maxSeconds={activity.talkSeconds} />
         {notice ? (
           <p role="alert" className="text-sm font-semibold text-site-red-ink">
             {notice}

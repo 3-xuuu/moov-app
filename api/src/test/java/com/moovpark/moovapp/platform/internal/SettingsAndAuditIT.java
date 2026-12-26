@@ -135,7 +135,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(326))
+                .andExpect(jsonPath("$.length()").value(332))
                 // ai.* (B17 8 khoá, B18 13 khoá) đứng đầu theo thứ tự khoá. Tìm theo khoá, không theo chỉ số: thêm khoá không làm lệch.
                 .andExpect(jsonPath("$[0].key").value("ai.audio_max_bytes"))
                 .andExpect(jsonPath("$[0].value").value(1048576));
@@ -204,17 +204,19 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(326);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(332);
     }
 
     /**
      * Khoá lời hứa với chủ dự án (26/12): vốn AI dưới 10% tiền thu kể cả khi em dùng hết mức. Đổi giá trị mặc định mà test này đỏ thì tính lại vốn trước.
-     * Một mã thu 25.000đ (trần vốn 2.500đ); một lượt chữ miễn phí tốn tối đa 8đ, một bài viết 150đ; 1 Kim cương bán thấp nhất 100đ.
+     * Một mã thu 25.000đ (trần vốn 2.500đ); một lượt chữ miễn phí tốn tối đa 8đ, một bài viết 150đ, một câu nói miễn phí 120đ; 1 Kim cương bán thấp nhất 100đ.
+     * Câu nói (26/12, số đo của ai-service): câu ngắn 35 đến 60đ, lâu nhất đo được 119đ. Câu nói Cambridge là câu ngắn nên giá tính theo 60đ; IELTS, TOEIC tính theo 120đ.
      */
     @Test
     void theDefaultsKeepTheAiCostUnderTenPercentOfTheRevenue() {
-        assertThat(settings.getInt("ai.free_turns_per_code") * 8 + settings.getInt("ai.free_writing_per_code") * 150).isLessThanOrEqualTo(2_500);
-        Map.of("ai.cost_hint", 8, "ai.cost_code_debug", 6, "ai.cost_buddy", 9, "ai.cost_lookup", 7, "ai.cost_writing_toeic", 50, "ai.cost_writing_cambridge", 87, "ai.cost_writing_ielts", 150)
+        assertThat(settings.getInt("ai.free_turns_per_code") * 8 + settings.getInt("ai.free_writing_per_code") * 150 + settings.getInt("ai.free_speaking_per_code") * 120).isLessThanOrEqualTo(2_500);
+        Map.of("ai.cost_hint", 8, "ai.cost_code_debug", 6, "ai.cost_buddy", 9, "ai.cost_lookup", 7, "ai.cost_writing_toeic", 50, "ai.cost_writing_cambridge", 87, "ai.cost_writing_ielts", 150,
+                "ai.cost_speaking_cambridge", 60, "ai.cost_speaking_ielts", 120, "ai.cost_speaking_toeic", 120)
                 .forEach((key, worstCost) -> assertThat(settings.getInt(key) * 100 / 10).as(key).isGreaterThanOrEqualTo(worstCost));
     }
 

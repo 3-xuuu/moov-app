@@ -209,6 +209,10 @@
     "SPEECH_OFF_SCRIPT": "Em đọc chưa đúng câu này. Em đọc lại cả câu nhé. Kim cương đã được hoàn.",
     "SPEECH_NOT_HEARD": "Moov AI chưa nghe thấy tiếng em đọc. Em đọc to hơn nhé. Kim cương đã được hoàn.",
     "SPEECH_UNREADABLE": "Bản ghi bị lỗi. Em ghi lại nhé. Kim cương đã được hoàn.",
+    "TALK_NOT_HEARD": "Moov AI chưa nghe thấy tiếng em nói. Em nói to hơn nhé. Kim cương đã được hoàn.",
+    "AUDIO_TOO_LONG": "Bản ghi dài quá. Em ghi lại ngắn hơn nhé.",
+    "AUDIO_TOO_LARGE": "Bản ghi nặng quá. Em ghi lại ngắn hơn nhé.",
+    "AUDIO_INVALID": "Bản ghi bị lỗi. Em ghi lại nhé.",
     "SPEECH_NOT_SUPPORTED": "Moov AI chưa chấm được câu này. Em vẫn nghe mẫu và luyện đọc được. Kim cương đã được hoàn.",
     "BUDDY_QUESTION_INVALID": "Câu hỏi chưa dùng được. Em viết lại ngắn hơn nhé.",
     "BUDDY_CONTACT_REFUSED": "Em đừng ghi số điện thoại, email hay đường link nhé. Tên khối em viết cách nhau bằng dấu cách, ví dụ Button1 Click, không có dấu chấm.",
@@ -2632,6 +2636,8 @@
       "stepLabel": "Câu {n}",
       "localOnly": "Bản ghi chỉ ở máy em",
       "localOnlyShort": "Chỉ ở máy em",
+      "sendOnAsk": "Chỉ gửi khi em bấm AI chấm",
+      "sendOnAskShort": "Bấm AI chấm mới gửi",
       "sentForGrading": "Gửi đi chấm, không lưu lại",
       "sentNotKept": "Đã gửi đi chấm, không lưu lại",
       "minutes": "{count} phút",
@@ -2652,6 +2658,9 @@
       "today": "Đề hôm nay",
       "todaySummary": "{parts} phần, {questions} câu, khoảng {minutes} phút",
       "stays": "Bản ghi chỉ nằm trên máy em và mất khi rời trang.",
+      "staysAsk": "Bản ghi đang ở máy em.",
+      "askDetail": "Bấm AI chấm thì bản ghi được gửi đi chấm, không lưu lại.",
+      "aiShort": "Phần nói tự do: em nhờ AI chấm thử, hoặc nghe lại và tự kiểm.",
       "unscoredShort": "Phần nói tự do chưa có điểm, em nghe lại và tự kiểm.",
       "aloudSent": "Câu đọc to được gửi đi chấm, không lưu lại.",
       "blockedTitle": "Trình duyệt đang chặn micro",
@@ -2799,7 +2808,10 @@
       "average": "Trung bình của {count} câu đã đọc.",
       "freeTalk": "Nói tự do: nghe lại và tự kiểm",
       "teacherNone": "Phần này chưa có điểm. Thầy cô không nhận được bản ghi.",
+      "teacherNoneAsk": "Thầy cô không nhận được bản ghi của em.",
       "recordedNoScore": "Đã ghi âm, chưa có máy chấm",
+      "recordedOnly": "Đã ghi âm",
+      "aiGraded": "AI đã chấm",
       "notRecorded": "Chưa ghi âm trong lượt này",
       "speakIt": "Nói câu này",
       "practiseMore": "Luyện tiếp",
@@ -3076,7 +3088,8 @@
           "CODE_DEBUG": "Tìm lỗi mã",
           "LOOKUP": "Tra từ/dịch",
           "BUDDY": "AI Buddy",
-          "WRITING_PRACTICE": "AI chấm bài viết"
+          "WRITING_PRACTICE": "AI chấm bài viết",
+          "SPEAKING_PRACTICE": "AI chấm bài nói"
         },
         "blocked": "bị chặn",
         "refunded": "đã hoàn Kim cương",
@@ -3250,28 +3263,52 @@
         "refunded": "Kim cương của em đã được hoàn lại.",
         "notCounted": "Lượt này không tính."
       },
+      "speaking": {
+        "title": "AI chấm bài nói",
+        "button": "AI chấm bài nói",
+        "grading": "Đang chấm…",
+        "wait": "AI đang nghe em nói, em đợi một chút nhé.",
+        "note": "Điểm của AI chỉ để tham khảo, không tính vào điểm của em.",
+        "estimate": "Điểm ước lượng của AI",
+        "notAssessed": "Chưa chấm",
+        "heard": "Máy nghe em nói",
+        "instead": "Nên nói:",
+        "unsure": "Chữ mờ là chỗ máy nghe chưa chắc.",
+        "older": "Đây là kết quả của lần nói trước.",
+        "notRateable": "AI không chấm được bài nói này.",
+        "reason": {
+          "NO_CONTENT": "Em nói chưa đủ để chấm.",
+          "WRONG_LANGUAGE": "Em chưa nói bằng tiếng Anh.",
+          "COPIED_PROMPT": "Em đang đọc lại đề.",
+          "CONTENT_BLOCKED": "AI không chấm được bài nói này."
+        }
+      },
       "turn": {
         "left": {
           "turns": "Còn {n} lượt",
           "today": "Còn {n} lượt AI miễn phí hôm nay",
-          "writing": "Còn {n} bài miễn phí"
+          "writing": "Còn {n} bài miễn phí",
+          "speaking": "Còn {n} bài nói miễn phí"
         },
         "reason": {
           "DAILY": "{n, plural, =0 {Hết lượt miễn phí hôm nay.} other {Hết lượt miễn phí hôm nay. Mai có # lượt mới.}}",
           "POOL": "Em đã dùng hết lượt AI miễn phí của khoá.",
-          "WRITING": "Em đã dùng bài chấm miễn phí."
+          "WRITING": "Em đã dùng bài chấm miễn phí.",
+          "SPEAKING": "Em đã dùng bài nói miễn phí."
         },
         "title": {
           "DAILY": "Hôm nay em đã dùng hết lượt miễn phí",
           "POOL": "Em đã dùng hết lượt AI miễn phí của khoá",
-          "WRITING": "Em đã dùng bài chấm miễn phí"
+          "WRITING": "Em đã dùng bài chấm miễn phí",
+          "SPEAKING": "Em đã dùng bài nói miễn phí"
         },
         "ask": {
           "hint": "Gợi ý này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>.",
           "debug": "Tìm lỗi lần này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>.",
           "buddy": "Câu hỏi này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>.",
           "reread": "Đọc lại câu này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>.",
-          "writing": "Chấm bài này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>."
+          "writing": "Chấm bài này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>.",
+          "speaking": "Chấm bài nói này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>."
         },
         "later": "Để mai",
         "notNow": "Để sau",
@@ -3282,7 +3319,8 @@
           "text": {
             "DAILY": "Hôm nay em đã dùng hết lượt miễn phí và chưa đủ Kim cương.",
             "POOL": "Em chưa đủ Kim cương để dùng tiếp.",
-            "WRITING": "Em chưa đủ Kim cương để chấm thêm."
+            "WRITING": "Em chưa đủ Kim cương để chấm thêm.",
+            "SPEAKING": "Em chưa đủ Kim cương để chấm thêm."
           },
           "carryOn": "Bài vẫn làm tiếp được bình thường.",
           "carryOnButton": "Làm tiếp bài",
@@ -3295,7 +3333,8 @@
           "SPEECH_NOT_HEARD": "Moov AI chưa nghe thấy tiếng em đọc. Em đọc to hơn nhé. Lượt này không tính.",
           "SPEECH_UNREADABLE": "Bản ghi bị lỗi. Em ghi lại nhé. Lượt này không tính.",
           "SPEECH_NOT_SUPPORTED": "Moov AI chưa chấm được câu này. Em vẫn nghe mẫu và luyện đọc được. Lượt này không tính.",
-          "SPEECH_RECORD_AGAIN": "Bản ghi chưa dùng được, có thể dài quá. Em ghi lại ngắn hơn nhé. Lượt này không tính."
+          "SPEECH_RECORD_AGAIN": "Bản ghi chưa dùng được, có thể dài quá. Em ghi lại ngắn hơn nhé. Lượt này không tính.",
+          "TALK_NOT_HEARD": "Moov AI chưa nghe thấy tiếng em nói. Em nói to hơn nhé. Lượt này không tính."
         }
       }
     },
@@ -3598,6 +3637,42 @@
         "ACCURACY": {
           "name": "Viết đúng",
           "hint": "chính tả và ngữ pháp"
+        },
+        "VOCABULARY": {
+          "name": "Vocabulary",
+          "hint": "vốn từ"
+        },
+        "PRONUNCIATION": {
+          "name": "Pronunciation",
+          "hint": "phát âm"
+        },
+        "INTERACTION": {
+          "name": "Interaction",
+          "hint": "nói qua nói lại"
+        },
+        "VOCABULARY_GRAMMAR": {
+          "name": "Vocabulary and Grammar",
+          "hint": "từ và ngữ pháp"
+        },
+        "GRAMMAR_VOCABULARY": {
+          "name": "Grammar and Vocabulary",
+          "hint": "ngữ pháp và từ"
+        },
+        "INTERACTIVE_COMMUNICATION": {
+          "name": "Interactive Communication",
+          "hint": "nói qua nói lại"
+        },
+        "GLOBAL_ACHIEVEMENT": {
+          "name": "Global Achievement",
+          "hint": "nói chuyện chung"
+        },
+        "DISCOURSE_MANAGEMENT": {
+          "name": "Discourse Management",
+          "hint": "nói đủ ý, liền mạch"
+        },
+        "FLUENCY_COHERENCE": {
+          "name": "Fluency and Coherence",
+          "hint": "nói trôi chảy, rõ ý"
         }
       }
     },
@@ -4204,7 +4279,9 @@
         "perCode": "Tổng lượt miễn phí của mỗi mã",
         "perCodeHint": "Tính cho cả đời mã có trả tiền, gồm cả tra từ. 250 lượt tốn tối đa khoảng 2.000đ tiền AI; tăng lên thì vốn có thể vượt 10% giá mã.",
         "writing": "Bài viết chấm miễn phí của mỗi mã",
-        "writingHint": "Mỗi bài tốn tối đa khoảng 150đ tiền AI."
+        "writingHint": "Mỗi bài tốn tối đa khoảng 150đ tiền AI.",
+        "speaking": "Bài nói miễn phí mỗi mã",
+        "speakingHint": "Mỗi mã trả tiền tặng số bài nói được AI chấm miễn phí này."
       },
       "aiStudent": {
         "title": "AI cho học sinh",
@@ -4228,7 +4305,10 @@
         "lookupSpeechCapHint": "Miễn phí cho em. Quá trần thì hôm đó em không bấm nghe từ mới được nữa.",
         "costWritingToeic": "Giá AI chấm một câu viết TOEIC (Kim cương)",
         "costWritingCambridge": "Giá AI chấm một bài viết Cambridge (Kim cương)",
-        "costWritingIelts": "Giá AI chấm một bài viết IELTS (Kim cương)"
+        "costWritingIelts": "Giá AI chấm một bài viết IELTS (Kim cương)",
+        "costSpeakingToeic": "Giá chấm bài nói TOEIC (Kim cương)",
+        "costSpeakingCambridge": "Giá chấm bài nói Cambridge (Kim cương)",
+        "costSpeakingIelts": "Giá chấm bài nói IELTS (Kim cương)"
       },
       "aiRevenue": {
         "title": "Gói Kim cương",
@@ -4274,7 +4354,11 @@
         "writingPractice": "Học sinh bấm AI chấm bài viết",
         "writingPracticeHint": "Nút ở bài viết luyện tập trong bài học (đề Cambridge; IELTS, TOEIC cần bật thêm công tắc riêng). Bài em viết (không kèm tên) được gửi tới AI, mỗi lượt trừ Kim cương. Bật sau khi đã báo phụ huynh.",
         "writingPracticeIeltsToeic": "AI chấm bài viết IELTS, TOEIC (thử nghiệm)",
-        "writingPracticeIeltsToeicHint": "Cần bật cả \"Học sinh bấm AI chấm bài viết\". Máy chấm chưa đối chiếu với giáo viên; IELTS đo thử thấp hơn giám khảo khoảng 0,5 band."
+        "writingPracticeIeltsToeicHint": "Cần bật cả \"Học sinh bấm AI chấm bài viết\". Máy chấm chưa đối chiếu với giáo viên; IELTS đo thử thấp hơn giám khảo khoảng 0,5 band.",
+        "speakingPractice": "Học sinh bấm AI chấm bài nói",
+        "speakingPracticeHint": "Nút ở câu nói tự do trong phòng nói (đề Cambridge; IELTS, TOEIC cần bật thêm công tắc riêng). Giọng em (không kèm tên) được gửi tới AI khi em bấm, không lưu lại. Bật sau khi đã báo phụ huynh.",
+        "speakingPracticeIeltsToeic": "AI chấm bài nói IELTS, TOEIC",
+        "speakingPracticeIeltsToeicHint": "Cần bật cả \"Học sinh bấm AI chấm bài nói\". Để tắt tới khi máy chấm nhận hai hệ này."
       },
       "workshopLink": {
         "title": "Xưởng App: link công khai",
@@ -8705,7 +8789,7 @@
       "facts": "Mô tả tranh bằng chữ",
       "factsHint": "Học sinh không thấy. Ghi trong tranh có gì: người, vật, việc đang làm.",
       "pictureNote": "Đề tả tranh cần một khối ảnh trong đề bài.",
-      "noMachine": "Nói tự do chưa có máy chấm: em chỉ ghi âm và nghe lại trên máy của em, không có điểm, bản ghi không gửi đi đâu.",
+      "noMachine": "Nói tự do không tính điểm: em ghi âm và nghe lại trên máy của em. Khi Moov mở AI chấm bài nói, em có thể bấm để AI chấm thử; chỉ lúc đó bản ghi mới được gửi đi, không lưu lại.",
       "cuesHint": "Mỗi dòng một ý, tối đa 6 ý, mỗi ý 200 ký tự."
     }
   },
