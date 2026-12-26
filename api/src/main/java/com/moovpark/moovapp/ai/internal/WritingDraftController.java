@@ -2,6 +2,7 @@ package com.moovpark.moovapp.ai.internal;
 
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.content.WritingGuide;
+import com.moovpark.moovapp.quota.CenterQuotas;
 import com.moovpark.moovapp.staff.CenterRole;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -25,8 +26,12 @@ class WritingDraftController {
                         @Size(max = 2000) String visualFacts, @Size(max = 2) String feedbackLanguage) {
     }
 
-    /** @param enabled AI chấm viết có đang bật không: tắt thì web ẩn nút */
-    record WritingDraftStatus(boolean enabled) {
+    /**
+     * @param enabled AI chấm viết có đang bật không: tắt thì web ẩn nút
+     * @param runsLeft lượt chấm viết trung tâm còn
+     * @param gradeRuns mỗi lần chấm tốn bao nhiêu lượt, theo hệ
+     */
+    record WritingDraftStatus(boolean enabled, int runsLeft, CenterQuotas.WritingGradeRuns gradeRuns) {
     }
 
     /** @param draft bản nháp đã lưu, null nếu chưa chấm; @param guide cài đặt soạn sẵn của bài, null nếu không có */
@@ -43,8 +48,8 @@ class WritingDraftController {
 
     @GetMapping("/status")
     WritingDraftStatus status() {
-        access.require(CenterRole.TEACHER);
-        return new WritingDraftStatus(drafts.enabled());
+        UUID centerId = access.require(CenterRole.TEACHER).centerId();
+        return new WritingDraftStatus(drafts.enabled(), drafts.runsLeft(centerId), drafts.gradeRuns());
     }
 
     @GetMapping("/agreement")

@@ -112,6 +112,7 @@ final class SettingValidator {
             case "ai.lookup_free_daily" -> integer(key, value, 0, 1_000);
             case "ai.lookup_daily_cap", "ai.lookup_speech_daily_cap" -> integer(key, value, 1, 1_000);
             case "ai.writing_grade_daily_cap" -> integer(key, value, 1, 10_000);
+            case "ai.writing_grade_runs_ielts", "ai.writing_grade_runs_cambridge", "ai.writing_grade_runs_toeic" -> integer(key, value, 1, 100);
             case "ai.cost_pronunciation", "ai.cost_writing" -> integer(key, value, 0, 1_000);
             // K4c, K12 (V113): AI Buddy. Trần ngày của gói kèm Buddy; câu hỏi của em; file tải lên (trần 10485760 byte = trần Caddy 11MB của đường /buddy/upload); ảnh chụp (trần 2,5MB dưới trần chung 3MB của Caddy).
             // Trần 300 theo hợp đồng ai-service (`BuddyRequest.question` tối đa 300 ký tự): lớn hơn thì AI từ chối cả lượt; câu hỏi nằm ở query string của đường tải file và ảnh nên cũng cần ngắn.
@@ -138,8 +139,8 @@ final class SettingValidator {
             case "ai.studio_item_retries" -> integer(key, value, 0, 10);
             case "ai.studio_source_refunds_per_day" -> integer(key, value, 0, 200);
             // Gói nâng hạn mức bán bằng credit (V148).
-            case "quota.ai_pack_credits", "quota.storage_pack_credits" -> integer(key, value, 1, 1_000);
-            case "quota.ai_pack_course_runs", "quota.ai_pack_lesson_runs" -> integer(key, value, 1, 10_000);
+            case "quota.ai_pack_credits", "quota.storage_pack_credits", "quota.writing_pack_credits" -> integer(key, value, 1, 1_000);
+            case "quota.ai_pack_course_runs", "quota.ai_pack_lesson_runs", "quota.writing_pack_runs" -> integer(key, value, 1, 10_000);
             case "quota.storage_pack_bytes" -> integer(key, value, 1L << 20, MAX_QUOTA_BYTES);
             case "quota.storage_pack_months" -> integer(key, value, 1, 60);
             case "quota.max_packs_per_purchase" -> integer(key, value, 1, 100);

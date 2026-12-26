@@ -2,26 +2,35 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useId, useState } from 'react';
-import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS as TASKS, aiConvertsToPercent, aiPointLines, aiPointsValid, aiTaskIndex, aiIsIelts, aiShownTotal } from '@/features/activities/writing/aiTasks';
-import { api } from '@/shared/api/http';
+import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS as TASKS, aiConvertsToPercent, aiPointLines, aiPointsValid, aiTaskIndex, aiIsIelts, aiRunsSystem, aiShownTotal } from '@/features/activities/writing/aiTasks';
+import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Button } from '@/shared/ui/Button';
+import { Button, BUTTON_BASE, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useAdminSession } from '../AdminContext';
 import { CRITERION_NAMES } from './criteria';
 import type { Criterion, Marks, Ref } from './grading';
 
 type View = components['schemas']['WritingDraftView'];
 type Grade = components['schemas']['AiWritingGrade'];
+type Status = components['schemas']['WritingDraftStatus'];
 
 const FLAGS = ['UNDER_LENGTH', 'OFF_TOPIC', 'OFF_TOPIC_PARTIAL', 'PROMPT_PARTLY_COPIED', 'MEMORISED_SUSPECTED', 'INSTRUCTION_IN_ANSWER', 'SENSITIVE_CONTENT'] as const;
 const REASONS = ['NO_CONTENT', 'WRONG_LANGUAGE', 'COPIED_PROMPT', 'CONTENT_BLOCKED'] as const;
 
 const FIELD = 'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track';
 
+const STATUS_KEY = ['admin', 'exam-writing-draft', 'status'] as const;
 const draftKey = ({ attemptId, activityId }: Ref) => ['admin', 'exam-writing-draft', attemptId, activityId] as const;
 const draftUrl = ({ attemptId, activityId }: Ref) => `/api/admin/ai/exam-writings/${attemptId}/${activityId}/draft`;
+
+/** AI chấm nháp có bật không, lượt chấm trung tâm còn và số lượt mỗi lần chấm. Đọc lại khi quay về tab: chủ trung tâm mua thêm ở tab khác. */
+export function useWritingDraftStatus() {
+  return useQuery({ queryKey: STATUS_KEY, queryFn: () => api.get<Status>('/api/admin/ai/exam-writings/status'), staleTime: 0, refetchOnWindowFocus: true });
+}
 
 /** Bản AI chấm nháp đã lưu của một bài (đọc không tốn lượt AI) và cài đặt giáo viên soạn sẵn cho đề. */
 export function useWritingDraft(ref: Ref, enabled: boolean) {
@@ -58,6 +67,8 @@ export function AiDraftPanel({ attempt, view, criteria, onUse, onUseAll, onUseSc
   const locale = useLocale();
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
+  const session = useAdminSession();
+  const status = useWritingDraftStatus();
   const id = useId();
   // null: chưa tự sửa, theo bản nháp đã lưu rồi tới cài đặt soạn sẵn của bài.
   const [picked, setPicked] = useState<number | null>(null);
@@ -83,12 +94,19 @@ export function AiDraftPanel({ attempt, view, criteria, onUse, onUseAll, onUseSc
         feedbackLanguage: locale === 'en' ? 'en' : 'vi',
       }),
     onSuccess: (data) => queryClient.setQueryData(draftKey(attempt), data),
+    // Lượt đã trừ hay đã được trả lại: đọc lại số còn.
+    onSettled: () => queryClient.invalidateQueries({ queryKey: STATUS_KEY }),
   });
+  const needed = status.data?.gradeRuns?.[aiRunsSystem(TASKS[task].rubric)];
+  const left = status.data?.runsLeft;
+  const short = needed !== undefined && left !== undefined && left < needed;
+  // Câu "không đủ lượt" bên dưới đã nói rồi thì không báo lỗi lần nữa.
+  const saidShort = short && create.error instanceof ApiError && create.error.code === 'WRITING_DRAFT_NO_RUNS';
   const grade = draft?.grade;
   const usable = aiMarks(grade, criteria);
   const usableCount = Object.keys(usable).length;
   const run = (
-    <Button className="h-11" pending={create.isPending} disabled={view.isPending || pointsInvalid || (TASKS[task].picture && !facts.trim())} onClick={() => create.mutate()}>
+    <Button className="h-11" pending={create.isPending} disabled={view.isPending || short || pointsInvalid || (TASKS[task].picture && !facts.trim())} onClick={() => create.mutate()}>
       {grade ? t('again') : t('run')}
     </Button>
   );
@@ -134,7 +152,21 @@ export function AiDraftPanel({ attempt, view, criteria, onUse, onUseAll, onUseSc
       ) : (
         settings
       )}
-      {create.isError ? <Notice tone="error">{errorText(create.error)}</Notice> : null}
+      {create.isError && !saidShort ? <Notice tone="error">{errorText(create.error)}</Notice> : null}
+      {needed !== undefined && left !== undefined ? <p className="num text-sm">{t('runs', { needed, left })}</p> : null}
+      {short ? (
+        session.role === 'OWNER' && !session.isMoov ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm font-medium">{t('noRunsOwner')}</p>
+            {/* Tab mới: điểm đang chấm dở trên phiếu không mất. */}
+            <Link href="/admin/wallet#wallet-writing" target="_blank" className={`${BUTTON_BASE} ${SECONDARY_BUTTON} min-h-11`}>
+              {t('buyRuns')}
+            </Link>
+          </div>
+        ) : (
+          <Notice tone="info">{t('noRunsTeacher')}</Notice>
+        )
+      ) : null}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {run}
         {usableCount > 0 ? (

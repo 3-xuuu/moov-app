@@ -35,6 +35,12 @@ export function aiShownTotal(rubric: string | undefined, total: number): number 
   return aiIsIelts(rubric) ? Math.round(total * 2) / 2 : total;
 }
 
+/** Hệ tính số lượt chấm (cùng luật với `CenterQuotas.WritingGradeRuns.of` của api). */
+export function aiRunsSystem(rubric: string): 'ielts' | 'cambridge' | 'toeic' {
+  if (aiIsIelts(rubric)) return 'ielts';
+  return rubric.startsWith('CAMBRIDGE_') ? 'cambridge' : 'toeic';
+}
+
 export const AI_MAX_POINTS = 6;
 export const AI_MAX_POINT_LENGTH = 300;
 /** Trần của ô gõ: rộng hơn 6 ý đủ dài để không cắt ngầm; `aiPointsValid` mới là luật. */

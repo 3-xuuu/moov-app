@@ -22,12 +22,16 @@ import java.util.UUID;
 @Service
 class QuotaPackService {
 
-    enum Kind { AI, STORAGE }
+    enum Kind { AI, STORAGE, WRITING }
 
     record AiPack(int credits, int courseRuns, int lessonRuns) {
     }
 
     record StoragePack(int credits, long bytes, int months) {
+    }
+
+    /** Gói lượt AI chấm viết. {@code gradeRuns}: mỗi lần chấm tốn bao nhiêu lượt, để màn mua quy ra số bài. */
+    record WritingPack(int credits, int runs, CenterQuotas.WritingGradeRuns gradeRuns) {
     }
 
     record ActiveStorage(long bytes, Instant expiresAt) {
@@ -37,7 +41,8 @@ class QuotaPackService {
     record Storage(long freeBytes, long extraBytes, List<ActiveStorage> active) {
     }
 
-    record QuotaView(CenterQuotas.AiRuns courseRuns, CenterQuotas.AiRuns lessonRuns, Storage storage, AiPack aiPack, StoragePack storagePack, int maxPacksPerPurchase) {
+    record QuotaView(CenterQuotas.AiRuns courseRuns, CenterQuotas.AiRuns lessonRuns, Storage storage, AiPack aiPack, StoragePack storagePack, int writingRuns, WritingPack writingPack,
+                     int maxPacksPerPurchase) {
     }
 
     private final JdbcClient jdbc;
@@ -62,7 +67,7 @@ class QuotaPackService {
                 .param("center", centerId).query((rs, i) -> new ActiveStorage(rs.getLong("storage_bytes"), rs.getTimestamp("expires_at").toInstant())).list();
         return new QuotaView(quotas.aiRuns(centerId, AiRunKind.COURSE), quotas.aiRuns(centerId, AiRunKind.LESSON),
                 new Storage(settings.get("storage.quota_bytes").asLong(), active.stream().mapToLong(ActiveStorage::bytes).sum(), active), aiPack(), storagePack(),
-                settings.getInt("quota.max_packs_per_purchase"));
+                quotas.writingRuns(centerId), writingPack(), settings.getInt("quota.max_packs_per_purchase"));
     }
 
     /**
@@ -92,28 +97,42 @@ class QuotaPackService {
         }
         AiPack ai = aiPack();
         StoragePack storage = storagePack();
-        int credits = Math.multiplyExact(kind == Kind.AI ? ai.credits() : storage.credits(), quantity);
+        WritingPack writing = writingPack();
+        int price = switch (kind) {
+            case AI -> ai.credits();
+            case STORAGE -> storage.credits();
+            case WRITING -> writing.credits();
+        };
+        int credits = Math.multiplyExact(price, quantity);
         if (credits != expectedCredits) {
             throw new ApiException(HttpStatus.CONFLICT, "QUOTA_PRICE_CHANGED", "Giá gói vừa thay đổi, xem lại trước khi mua.");
         }
         int lessonRuns = kind == Kind.AI ? Math.multiplyExact(ai.lessonRuns(), quantity) : 0;
         int courseRuns = kind == Kind.AI ? Math.multiplyExact(ai.courseRuns(), quantity) : 0;
         long bytes = kind == Kind.STORAGE ? Math.multiplyExact(storage.bytes(), (long) quantity) : 0;
+        int writingRuns = kind == Kind.WRITING ? Math.multiplyExact(writing.runs(), quantity) : 0;
         UUID id = jdbc.sql("""
-                        INSERT INTO quota_purchases (center_id, request_id, kind, quantity, credits, lesson_runs, course_runs, storage_bytes, expires_at, purchased_by)
-                        VALUES (:center, :request, :kind, :quantity, :credits, :lesson, :course, :bytes, CASE WHEN :kind = 'STORAGE' THEN now() + make_interval(months => :months) END, :staff)
+                        INSERT INTO quota_purchases (center_id, request_id, kind, quantity, credits, lesson_runs, course_runs, writing_runs, storage_bytes, expires_at, purchased_by)
+                        VALUES (:center, :request, :kind, :quantity, :credits, :lesson, :course, :writing, :bytes, CASE WHEN :kind = 'STORAGE' THEN now() + make_interval(months => :months) END, :staff)
                         RETURNING id""")
                 .param("center", centerId).param("request", requestId).param("kind", kind.name()).param("quantity", quantity).param("credits", credits).param("lesson", lessonRuns)
-                .param("course", courseRuns).param("bytes", bytes).param("months", storage.months()).param("staff", staffId).query(UUID.class).single();
-        ledger.chargeQuotaPack(centerId, id, kind == Kind.AI ? CreditLedger.QuotaPack.AI_PACK : CreditLedger.QuotaPack.STORAGE_PACK, credits, quantity, staffId);
+                .param("course", courseRuns).param("writing", writingRuns).param("bytes", bytes).param("months", storage.months()).param("staff", staffId).query(UUID.class).single();
+        // Gói chấm viết cũng là gói lượt AI nên chung loại dòng sổ.
+        ledger.chargeQuotaPack(centerId, id, kind == Kind.STORAGE ? CreditLedger.QuotaPack.STORAGE_PACK : CreditLedger.QuotaPack.AI_PACK, credits, quantity, staffId);
         if (kind == Kind.AI) {
             quotas.add(centerId, lessonRuns, courseRuns);
+        } else if (kind == Kind.WRITING) {
+            quotas.addWritingRuns(centerId, writingRuns);
         }
         audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "quota.buy_pack", "quota_purchase", id.toString(), Map.of("kind", kind.name(), "quantity", quantity, "credits", credits));
     }
 
     private AiPack aiPack() {
         return new AiPack(settings.getInt("quota.ai_pack_credits"), settings.getInt("quota.ai_pack_course_runs"), settings.getInt("quota.ai_pack_lesson_runs"));
+    }
+
+    private WritingPack writingPack() {
+        return new WritingPack(settings.getInt("quota.writing_pack_credits"), settings.getInt("quota.writing_pack_runs"), quotas.writingGradeRuns());
     }
 
     private StoragePack storagePack() {

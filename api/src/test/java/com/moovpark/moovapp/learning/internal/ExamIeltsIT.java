@@ -72,6 +72,8 @@ class ExamIeltsIT {
         centerB = fixtures.createCenter("center-b");
         ownerA = owner(fixtures, centerA, "owner-a@example.com");
         ownerB = owner(fixtures, centerB, "owner-b@example.com");
+        // AI chấm nháp do trung tâm trả bằng lượt mua thêm (V174): cấp sẵn cho cả hai trung tâm. Luật trừ lượt test ở WritingDraftRunsIT.
+        jdbc.update("INSERT INTO quota_ai_balances (center_id, writing_runs) VALUES (?, 100), (?, 100)", centerA, centerB);
         students = new StudentFixtures(mvc, jdbc, outbox);
         anna = students.login("student1@example.com", null);
 

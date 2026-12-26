@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -36,6 +37,24 @@ public class CenterQuotas {
 
     /** @param freePerDay lượt miễn phí mỗi 24 giờ; @param usedToday đã dùng trong đó; @param extra lượt mua thêm còn lại */
     public record AiRuns(int freePerDay, int usedToday, int extra) {
+    }
+
+    /** Số lượt một lần AI chấm nháp bài viết, theo hệ ({@code ai.writing_grade_runs_*}). */
+    public record WritingGradeRuns(int ielts, int cambridge, int toeic) {
+
+        /** @param rubric thang chấm đã qua kiểm tra dạng đề: {@code IELTS_*}, {@code CAMBRIDGE_*} hoặc {@code TOEIC_*} */
+        public int of(String rubric) {
+            if (rubric.startsWith("IELTS_")) {
+                return ielts;
+            }
+            if (rubric.startsWith("CAMBRIDGE_")) {
+                return cambridge;
+            }
+            if (rubric.startsWith("TOEIC_")) {
+                return toeic;
+            }
+            throw new IllegalArgumentException("Chưa đặt số lượt chấm cho thang " + rubric);
+        }
     }
 
     /** Dung lượng mua thêm còn hạn, cộng vào {@code storage.quota_bytes}. */
@@ -97,6 +116,37 @@ public class CenterQuotas {
                         ON CONFLICT (center_id) DO UPDATE SET lesson_runs = quota_ai_balances.lesson_runs + EXCLUDED.lesson_runs,
                                course_runs = quota_ai_balances.course_runs + EXCLUDED.course_runs, updated_at = now()""")
                 .param("center", centerId).param("lesson", lessonRuns).param("course", courseRuns).update();
+    }
+
+    public WritingGradeRuns writingGradeRuns() {
+        return new WritingGradeRuns(settings.getInt("ai.writing_grade_runs_ielts"), settings.getInt("ai.writing_grade_runs_cambridge"), settings.getInt("ai.writing_grade_runs_toeic"));
+    }
+
+    /** Lượt chấm viết còn lại. Không có phần miễn phí, không hết hạn. */
+    public int writingRuns(UUID centerId) {
+        return jdbc.sql("SELECT writing_runs FROM quota_ai_balances WHERE center_id = :center").param("center", centerId).query(Integer.class).optional().orElse(0);
+    }
+
+    /**
+     * Trừ {@code runs} lượt chấm viết, đủ cả hoặc không trừ gì. Một câu UPDATE có điều kiện nên hai yêu cầu song song không làm âm số dư.
+     *
+     * @throws ApiException 402 {@code WRITING_DRAFT_NO_RUNS}, {@code details}: {@code needed}, {@code left}
+     */
+    @Transactional
+    public void spendWritingRuns(UUID centerId, int runs) {
+        if (jdbc.sql("UPDATE quota_ai_balances SET writing_runs = writing_runs - :runs, updated_at = now() WHERE center_id = :center AND writing_runs >= :runs")
+                .param("center", centerId).param("runs", runs).update() == 0) {
+            throw new ApiException(HttpStatus.PAYMENT_REQUIRED, "WRITING_DRAFT_NO_RUNS", "Trung tâm không đủ lượt chấm viết.", Map.of("needed", runs, "left", writingRuns(centerId)));
+        }
+    }
+
+    /** Cộng lượt chấm viết: mua gói, hoặc trả lại lượt đã trừ (nơi gọi bảo đảm chỉ trả một lần). */
+    @Transactional
+    public void addWritingRuns(UUID centerId, int runs) {
+        jdbc.sql("""
+                        INSERT INTO quota_ai_balances (center_id, writing_runs) VALUES (:center, :runs)
+                        ON CONFLICT (center_id) DO UPDATE SET writing_runs = quota_ai_balances.writing_runs + EXCLUDED.writing_runs, updated_at = now()""")
+                .param("center", centerId).param("runs", runs).update();
     }
 
     public AiRuns aiRuns(UUID centerId, AiRunKind kind) {

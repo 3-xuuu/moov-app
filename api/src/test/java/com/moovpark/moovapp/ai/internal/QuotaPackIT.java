@@ -213,6 +213,41 @@ class QuotaPackIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM quota_purchases", Integer.class)).isEqualTo(1);
     }
 
+    @Test
+    void aWritingPackCostsOneCodeAddsItsRunsOnceAndOnlyTheOwnerCanBuyIt() throws Exception {
+        staff(get("/api/admin/quotas"), "a", owner, null).andExpect(jsonPath("$.writingRuns").value(0)).andExpect(jsonPath("$.writingPack.credits").value(1))
+                .andExpect(jsonPath("$.writingPack.runs").value(45)).andExpect(jsonPath("$.writingPack.gradeRuns.ielts").value(3))
+                .andExpect(jsonPath("$.writingPack.gradeRuns.cambridge").value(2)).andExpect(jsonPath("$.writingPack.gradeRuns.toeic").value(1));
+        buy("a", teacher, UUID.randomUUID(), "WRITING", 1, 1).andExpect(status().isForbidden());
+        buy("a", owner, UUID.randomUUID(), "WRITING", 2, 1).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("QUOTA_PRICE_CHANGED"));
+
+        UUID request = UUID.randomUUID();
+        buy("a", owner, request, "WRITING", 2, 2).andExpect(status().isOk()).andExpect(jsonPath("$.writingRuns").value(90));
+        buy("a", owner, request, "WRITING", 2, 2).andExpect(status().isOk()).andExpect(jsonPath("$.writingRuns").value(90));
+        buy("a", owner, request, "AI", 2, 20).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("IDEMPOTENCY_KEY_REUSED"));
+        assertThat(balance(centerA)).isEqualTo(98);
+        assertThat(jdbc.queryForObject("SELECT writing_runs FROM quota_purchases", Integer.class)).isEqualTo(90);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'quota.buy_pack'", Integer.class)).isEqualTo(1);
+        staff(get("/api/admin/quotas"), "b", ownerB, null).andExpect(jsonPath("$.writingRuns").value(0));
+        // Gói chấm viết không đụng tới lượt soạn bài, và đi chung loại dòng sổ với gói lượt AI.
+        staff(get("/api/admin/quotas"), "a", owner, null).andExpect(jsonPath("$.lessonRuns.extra").value(0)).andExpect(jsonPath("$.courseRuns.extra").value(0));
+        staff(get("/api/admin/wallet/ledger?type=AI_PACK"), "a", owner, null).andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].delta").value(-2)).andExpect(jsonPath("$.items[0].quantity").value(2));
+    }
+
+    /** Chủ dự án chốt: tiền AI dưới 10% tiền thu. Đổi giá gói hay số lượt mặc định mà phá mốc này thì test đỏ. */
+    @Test
+    void withTheDefaultsTheAiCostOfOneGradeStaysUnderTenPercentOfWhatItsRunsSoldFor() {
+        double vndPerRun = (double) setting("topup.vnd_per_credit") * setting("quota.writing_pack_credits") / setting("quota.writing_pack_runs");
+        // Vốn tối đa một lần chấm (đồng), đo ở ai-service.
+        Map.of("ielts", 150, "cambridge", 87, "toeic", 50).forEach((system, cost) ->
+                assertThat((double) cost).as(system).isLessThanOrEqualTo(0.1 * vndPerRun * setting("ai.writing_grade_runs_" + system)));
+    }
+
+    private int setting(String key) {
+        return jdbc.queryForObject("SELECT value::text::int FROM platform_settings WHERE key = ?", Integer.class, key);
+    }
+
     private void run() throws Exception {
         generate().andExpect(status().isAccepted());
         assertThat(processor.runOnce()).isTrue();
