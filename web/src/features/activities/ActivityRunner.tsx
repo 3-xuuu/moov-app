@@ -36,9 +36,8 @@ import { ListeningPlayer } from './listening/Player';
 import { lessonPlays, resetLessonPlays } from './listening/plays';
 import { SpeakingPlayer } from './speaking/Player';
 import { TalkPlayer } from './talk/Player';
-import { WritingPlayer } from './writing/Player';
+import { WritingPractice } from './writing/WritingPractice';
 import { WritingSubmit } from './writing/WritingSubmit';
-import { WritingGradePanel } from '@/features/student/ui/ai/WritingGradePanel';
 import { defaultAnswer } from './player';
 import { isStory } from './story/scenes';
 import { BuddyButton } from './buddy/BuddyButton';
@@ -107,6 +106,7 @@ export function ActivityRunner({
         activity={parsed}
         points={activity.points ?? 0}
         hintAvailable={activity.hintAvailable ?? false}
+        done={activity.done ?? false}
         isLast={isLast}
         onNext={onNext}
         onRetry={() => setRound(round + 1)}
@@ -126,6 +126,7 @@ function Attempt({
   activity,
   points,
   hintAvailable,
+  done,
   isLast,
   onNext,
   onRetry,
@@ -143,6 +144,8 @@ function Attempt({
   points: number;
   /** Giáo viên bật gợi ý AI cho bài này (api chỉ bật cho trắc nghiệm, điền chỗ trống, nhập số ngoài đề thi). */
   hintAvailable: boolean;
+  /** Em đã nộp bài này ít nhất một lần. */
+  done: boolean;
   isLast: boolean;
   onNext: () => void;
   onRetry: () => void;
@@ -270,10 +273,7 @@ function Attempt({
       {activity.type === 'NUMERIC' ? <NumericPlayer {...props} activity={activity} /> : null}
       {activity.type === 'DIALOGUE' ? <DialoguePlayer {...props} activity={activity} /> : null}
       {activity.type === 'WRITING' ? (
-        <>
-          <WritingPlayer {...props} activity={activity} room />
-          <WritingGradePanel courseId={courseId} activityId={activityId} text={answer && 'text' in answer ? answer.text : ''} />
-        </>
+        <WritingPractice {...props} activity={activity} courseId={courseId} lessonId={lessonId} activityId={activityId} done={done} text={answer && 'text' in answer ? answer.text : ''} />
       ) : null}
       {activity.type === 'SPEAKING' ? <SpeakingPlayer {...props} activity={activity} speaking={{ courseId, activityId }} /> : null}
       {activity.type === 'TALK' ? <TalkPlayer {...props} activity={activity} activityId={activityId} submitting={submit.isPending} submitted={!!result || queued} isLast={isLast} onFinish={(body) => submit.mutate(body, { onSuccess: onNext })} onSkip={onNext} /> : null}

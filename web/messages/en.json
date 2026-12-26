@@ -3535,6 +3535,15 @@
       }
     },
     "writingRoom": {
+      "keep": {
+        "opening": "Opening your writing…",
+        "draft": "Here is the writing you started. Keep going!",
+        "submitted": "This is what you handed in last time. Change it, then press “Done” to hand in the new one.",
+        "kept": "Saved on this device. Press “Done” when you finish.",
+        "blocked": "This device cannot save your writing yet. Keep the page open and press “Done” when you finish.",
+        "failed": "We could not open the writing you handed in.",
+        "retry": "Try again"
+      },
       "tabs": {
         "label": "Task and answer",
         "prompt": "Task",

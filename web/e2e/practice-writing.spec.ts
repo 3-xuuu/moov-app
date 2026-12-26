@@ -218,6 +218,63 @@ test('bài viết trong bài học: phòng viết có hai tab ở điện thoạ
   }
 });
 
+test('bài viết trong bài học không mất: rời trang khi đang viết, mở lại bài đã nộp, sửa rồi nộp bài mới', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { student, home } = await studentWithWritingCourse(page, browser);
+  await student.goto(`${home}/practice/writing?system=PET`);
+  await student.getByRole('list', { name: 'Luyện viết' }).getByRole('link', { name: new RegExp(PET) }).filter({ visible: true }).first().click();
+  await student.waitForURL(/\/courses\/[^/]+\/lessons\/[^/]+$/);
+  await student.getByRole('button', { name: 'Bắt đầu làm bài' }).click();
+  const essay = student.getByRole('textbox', { name: 'Bài viết của em' });
+  const done = student.getByRole('button', { name: 'Đã xong, tiếp tục' });
+  const lesson = student.url();
+
+  // ── Đang viết dở mà tải lại trang: chữ còn nguyên, nút dùng được ngay ──
+  await openPane(student, 'Bài viết');
+  await essay.fill(words(20));
+  await expect(student.getByText('Bài đã lưu trên máy này.')).toBeVisible();
+  await student.reload();
+  await expect(essay).toHaveValue(words(20));
+  await expect(student.getByText('Bài em đang viết dở đây, em viết tiếp nhé.')).toBeVisible();
+  await expect(done).toBeEnabled();
+  expect(await noSideScroll(student)).toBe(true);
+
+  // Xoá trắng thì lần sau không hiện lại bản cũ.
+  await essay.fill('');
+  await expect(done).toBeDisabled();
+  await student.reload();
+  await expect(essay.or(student.getByRole('tab', { name: 'Bài viết' })).first()).toBeVisible();
+  await openPane(student, 'Bài viết');
+  await expect(essay).toHaveValue('');
+
+  // ── Nộp rồi mở lại: hiện bài đã nộp, lấy từ máy chủ ──
+  await essay.fill(words(100));
+  await done.click();
+  await expect(student.getByRole('button', { name: 'Bài tiếp theo' }).or(student.getByRole('button', { name: 'Tiếp tục' })).first()).toBeVisible();
+  const first = (await (await student.request.get(`${home}/api/student/courses/${lesson.split('/courses/')[1]}/review`)).json()).activities[0];
+  expect(first.answer.text).toBe(words(100));
+  await student.goto(`${lesson}?activity=${first.activityId}`);
+  await expect(essay).toHaveValue(words(100));
+  await expect(student.getByText(/Đây là bài em nộp lần trước/)).toBeVisible();
+  if (process.env.SHOTS) await student.screenshot({ path: `${process.env.SHOTS}/viet-mo-lai-${student.viewportSize()!.width}.png`, animations: 'disabled' });
+
+  // ── Sửa rồi nộp lại: lần sau hiện bài mới ──
+  await essay.fill(words(120));
+  await done.click();
+  await expect(done).toHaveCount(0);
+  await student.goto(`${lesson}?activity=${first.activityId}`);
+  await expect(essay).toHaveValue(words(120));
+
+  // ── Không đọc được bài đã nộp: nói thật và cho thử lại, không hiện ô trống như chưa từng viết ──
+  await student.route('**/lessons/*/review', (route) => route.fulfill({ status: 500, json: { code: 'INTERNAL', message: 'Lỗi' } }));
+  await student.reload();
+  await expect(student.getByText('Chưa mở được bài em đã nộp.')).toBeVisible();
+  await student.unroute('**/lessons/*/review');
+  await student.getByRole('button', { name: 'Thử lại' }).click();
+  await expect(essay).toHaveValue(words(120));
+  await student.context().close();
+});
+
 test('bài viết IELTS trong bài học: bật công tắc IELTS, TOEIC thì có nút AI chấm, kết quả ghi band ước lượng và đang thử nghiệm', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const before = ['ai.enabled', 'ai.writing_practice_enabled', 'ai.writing_practice_ielts_toeic_enabled'].map((key) => [key, settingValue(key)] as const);

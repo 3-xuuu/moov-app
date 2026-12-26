@@ -3535,6 +3535,15 @@
       }
     },
     "writingRoom": {
+      "keep": {
+        "opening": "Đang mở bài viết của em…",
+        "draft": "Bài em đang viết dở đây, em viết tiếp nhé.",
+        "submitted": "Đây là bài em nộp lần trước. Em sửa rồi bấm “Đã xong” để nộp bài mới.",
+        "kept": "Bài đã lưu trên máy này. Em viết xong nhớ bấm “Đã xong” nhé.",
+        "blocked": "Máy này chưa lưu được bài đang viết. Em đừng đóng trang, viết xong bấm “Đã xong” nhé.",
+        "failed": "Chưa mở được bài em đã nộp.",
+        "retry": "Thử lại"
+      },
       "tabs": {
         "label": "Đề và bài viết",
         "prompt": "Đề bài",
