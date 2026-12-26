@@ -2,22 +2,27 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useDebounced } from '@/shared/useDebounced';
 import { Button } from '@/shared/ui/Button';
 import { BlocksEditor, ItemCard, MediaPicker, RowControls, TextInput, moved } from '../editor/fields';
 import { newSentence, SPEAKING_MAX_CHARS, SPEAKING_MAX_SENTENCES, type EditorProps } from '../editor/model';
+import { SampleRecorder } from './SampleRecorder';
 
 /**
  * SPEAKING: danh sách câu em đọc thành tiếng, mỗi câu chấm qua Moov AI (V6-06). Câu là công khai với học sinh (em phải đọc nó), nên không có đáp án nào
- * để giấu. Đề bài là tuỳ chọn; giọng mẫu của giáo viên là tuỳ chọn (không có thì app dùng giọng đọc của trình duyệt). Em chỉ có điểm khi AI bật, phụ
- * huynh cho dùng và còn AI Credit; không thì em chỉ luyện, 0 điểm.
+ * để giấu. Đề bài là tuỳ chọn; giọng mẫu của giáo viên là tuỳ chọn, tải ở thư viện hay thu ngay tại câu (không có thì app phát giọng AI trung tâm
+ * đã tạo, chưa có nữa thì giọng đọc của trình duyệt). Em chỉ có điểm khi AI bật, phụ huynh cho dùng và còn AI Credit; không thì em chỉ luyện, 0 điểm.
  */
 export function SpeakingEditor({ content, onChange }: EditorProps<'SPEAKING'>) {
   const t = useTranslations('centerAdmin.activityEditor');
   const { sentences } = content;
   const patch = (key: string, change: Partial<(typeof sentences)[number]>) => onChange({ ...content, sentences: sentences.map((entry) => (entry._k === key ? { ...entry, ...change } : entry)) });
+  // Câu đang dùng micro. Câu đó bị xoá thì coi như đã nhả (micro tắt theo lúc gỡ ô thu).
+  const [micKey, setMicKey] = useState<string | null>(null);
+  const micBusy = sentences.some((entry) => entry._k === micKey);
 
   return (
     <div className="flex flex-col gap-4">
@@ -41,6 +46,13 @@ export function SpeakingEditor({ content, onChange }: EditorProps<'SPEAKING'>) {
             <TextInput label={t('speaking.text')} hint={t('speaking.textHint', { max: SPEAKING_MAX_CHARS })} value={sentence.text} maxLength={SPEAKING_MAX_CHARS} onChange={(text) => patch(sentence._k, { text })} />
             <SentenceCheck text={sentence.text} />
             <MediaPicker kind="AUDIO" label={t('speaking.audio')} value={sentence.audioMediaId} onChange={(audioMediaId) => patch(sentence._k, { audioMediaId })} />
+            <SampleRecorder
+              number={index + 1}
+              text={sentence.text}
+              locked={micBusy && micKey !== sentence._k}
+              onMic={(on) => setMicKey(on ? sentence._k : null)}
+              onSaved={(audioMediaId) => patch(sentence._k, { audioMediaId })}
+            />
           </ItemCard>
         ))}
       </ul>

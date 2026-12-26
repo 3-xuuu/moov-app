@@ -1,17 +1,30 @@
-import { expect, test } from '@playwright/test';
-import { grantAiCredit, resetRateLimits, setSetting, settingValue } from './devDb';
+import { expect, test, type Page } from '@playwright/test';
+import { grantAiCredit, grantCredits, resetRateLimits, setSetting, settingValue } from './devDb';
 import { skipIntro, studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
 test.beforeEach(() => resetRateLimits());
 
+/** Chủ trung tâm bật Giọng đọc AI cho tiếng Anh và trả code, qua api; chờ worker (10 giây một lượt) tạo xong. */
+async function buySentenceVoice(page: Page, origin: string, slug: string, courseId: string) {
+  grantCredits(slug, 3);
+  const path = `${origin}/api/admin/ai/read-aloud/courses/${courseId}`;
+  const settings = await page.request.put(`${path}/settings`, { headers: { Origin: origin }, data: { enabled: true, languages: ['en'] } });
+  expect(settings.ok(), `${settings.status()} ${await settings.text()}`).toBeTruthy();
+  const { missing } = await settings.json();
+  const order = await page.request.post(`${path}/orders`, { headers: { Origin: origin }, data: { requestId: crypto.randomUUID(), credits: missing.credits, renew: false } });
+  expect(order.ok(), `${order.status()} ${await order.text()}`).toBeTruthy();
+  await expect.poll(async () => (await (await page.request.get(path)).json()).missing ?? null, { timeout: 60_000 }).toBeNull();
+}
+
 test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim cương bị trừ', async ({ page, browser }) => {
+  test.setTimeout(150_000);
   const enabled = settingValue('ai.enabled');
   const pronunciation = settingValue('ai.pronunciation_enabled');
   setSetting('ai.enabled', 'true');
   setSetting('ai.pronunciation_enabled', 'true');
   try {
-    const { center, student, home } = await studentWithCourse(page, browser, 0, false, false, true);
+    const { center, student, home, courseId } = await studentWithCourse(page, browser, 0, false, false, true);
     grantAiCredit(center.slug, 5);
     await student.goto(`${home}/map`);
     // Màn giới thiệu khoá (truyện mở đầu) che nút ở lần mở bản đồ đầu tiên.
@@ -22,19 +35,25 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim
 
     await expect(student.getByText('The giraffe is tall')).toBeVisible();
     await expect(student.getByText(/Mỗi lần đọc trừ \d+ Kim cương/)).toBeVisible();
-    // Giọng mẫu: lần bấm đầu api dựng audio rồi lưu, web tải file theo đường ổn định; bấm lại không gọi api lần hai.
-    const sampleCalls: string[] = [];
+    // Giọng mẫu: câu chưa có file giáo viên và chưa có giọng AI thì không có nút nghe (không đọc thay bằng giọng của máy).
+    const voiceCalls: string[] = [];
     student.on('request', (request) => {
-      if (/\/api\/(student\/ai\/speaking\/sample|public\/read-aloud\/)/.test(request.url())) sampleCalls.push(new URL(request.url()).pathname);
+      if (request.url().includes('/api/public/read-aloud/')) voiceCalls.push(new URL(request.url()).pathname);
     });
     const listen = student.getByRole('button', { name: 'Nghe mẫu câu 1' });
+    await expect(listen).toHaveCount(0);
+
+    // Chủ trung tâm mua giọng: em mở lại bài thì nghe giọng AI, không phải xuất bản lại; bấm lại không tải lần hai.
+    await buySentenceVoice(page, home, center.slug, courseId);
+    await student.goto(`${home}/map`);
+    await student.getByRole('link', { name: 'Bắt đầu học' }).click();
     const audio = student.waitForResponse((response) => response.url().includes('/api/public/read-aloud/'));
     await listen.click();
     expect((await audio).status()).toBe(200);
     await expect(listen).toHaveAttribute('aria-pressed', 'false');
     await listen.click();
     await expect(listen).toHaveAttribute('aria-pressed', 'false');
-    expect(sampleCalls).toHaveLength(2);
+    expect(voiceCalls).toHaveLength(1);
     await expect(student.getByText('Chưa nghe được câu mẫu')).toHaveCount(0);
 
     await student.getByRole('button', { name: 'Bấm để nói' }).click();
@@ -69,7 +88,7 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim
   }
 });
 
-test('khi AI chưa bật: vẫn nghe mẫu và nộp được, không có nút thu âm', async ({ page, browser }) => {
+test('khi AI chưa bật: vẫn nộp được, không có nút thu âm; chưa có giọng thì không có nút nghe mẫu', async ({ page, browser }) => {
   const { student, home } = await studentWithCourse(page, browser, 0, false, false, true);
   await student.goto(`${home}/map`);
   // Màn giới thiệu khoá (truyện mở đầu) che nút ở lần mở bản đồ đầu tiên.
@@ -80,6 +99,7 @@ test('khi AI chưa bật: vẫn nghe mẫu và nộp được, không có nút t
   await expect(student.getByText('The giraffe is tall')).toBeVisible();
   await expect(student.getByText(/Luyện nói chưa có điểm/)).toBeVisible();
   await expect(student.getByRole('button', { name: 'Bấm để nói' })).toHaveCount(0);
+  await expect(student.getByRole('button', { name: 'Nghe mẫu câu 1' })).toHaveCount(0);
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByRole('status').filter({ hasText: /Chính xác|Gần đúng|Chưa đúng/ })).toBeVisible();
 });

@@ -74,7 +74,7 @@ Ví dụ: cần 12.500 ký tự, chưa có dư: trả 5 credit, còn dư 2.500. 
    Đoạn dài hơn 1.000 ký tự bỏ qua, không tính tiền, và báo rõ số đoạn. Kiểm `SettingValidator` có cho các giá trị này.
 
 7. **Chữ không nên đọc.** Bỏ khối mã trong dấu ``` khỏi `ReadAloudText.plain` (khoá lập trình có nhiều). Chữ có khối mã sẽ đổi hash, audio cũ của riêng các chữ đó không dùng lại được.
-8. **Bài thi.** Không tạo giọng và không hiện nút loa ở bài học `EXAM`: đọc to đề sẽ làm lộ phần cần đọc hiểu. Khoá đang có đọc to thì giữ nguyên.
+8. **Bài thi.** Không tạo giọng và không hiện nút loa ở bài học `EXAM`: đọc to đề sẽ làm lộ phần cần đọc hiểu. Khoá đang có đọc to thì giữ nguyên. Bổ sung 26/12/2026: câu đọc to của bài Luyện nói không có file giáo viên thì được tạo giọng và tính tiền ở mọi bài học, kể cả bài thi, vì em phải đọc to câu đó và đề có nút "Nghe mẫu". Trước đó Moov trả tiền phần này. Cùng ngày chốt bỏ giọng của trình duyệt ở mọi chỗ học: không có file giáo viên và chưa tạo giọng AI thì không có nút nghe.
 9. **Tự đọc.** `autoplay` chỉ giữ cho khoá thoả điều kiện cũ (`BLOCK_JR`, Bí kíp, `SAY`, lời mở đầu). Khoá khác chỉ đọc khi em bấm loa.
 
 ## Việc cần làm: web

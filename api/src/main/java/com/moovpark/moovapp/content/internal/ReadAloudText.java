@@ -18,8 +18,13 @@ import java.util.regex.Pattern;
  *
  * <p>Khối chữ nào: các khối {@code TEXT}, {@code SAY}, {@code STEP} của {@code prompt} (đề bài, câu hỏi: mọi loại bài), và của {@code blocks} ở bài đọc ({@code CONTENT}, {@code PASSAGE}). Với Xưởng App
  * {@code blocks} là chương trình khối của dự án, không phải đề bài, nên KHÔNG đọc. Không đọc đáp án, lựa chọn, hay chữ nào khác: chỉ chữ em vốn đã thấy ngay trong đề.</p>
+ *
+ * <p>Riêng câu đọc to của bài {@code SPEAKING} chỉ cần audio làm giọng mẫu ({@link #sentences}): không nằm trong {@link #speakables} nên không bao giờ mang {@code speak}, {@code lang}, {@code autoplay}.</p>
  */
 public final class ReadAloudText {
+
+    /** Câu của bài luyện nói luôn là tiếng Anh (ai-service chỉ chấm phát âm tiếng Anh), dù khoá dạy bằng ngôn ngữ nào. */
+    public static final String SENTENCE_LANGUAGE = "en";
 
     /** Loại bài có đề dạng {@code blocks} thay cho {@code prompt}. */
     private static final Set<String> BLOCKS_TYPES = Set.of("CONTENT", "PASSAGE");
@@ -79,6 +84,20 @@ public final class ReadAloudText {
         return speakables(activityType, content).stream().map(Speakable::text).toList();
     }
 
+    /** Câu của bài {@code SPEAKING} cần giọng AI: câu KHÔNG có file giáo viên ({@code audioMediaId}), theo thứ tự câu. Bài loại khác không có câu nào. */
+    public static List<String> sentences(String activityType, JsonNode content) {
+        if (!"SPEAKING".equals(activityType)) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        for (JsonNode sentence : content.path("sentences")) {
+            if (sentence.path("audioMediaId").asText("").isEmpty() && sentence.path("text").isTextual()) {
+                out.add(sentence.path("text").asText());
+            }
+        }
+        return out;
+    }
+
     /** Chữ của lời mở đầu khoá (mảng khung {@code {say}}), theo thứ tự khung. */
     public static List<String> introTexts(JsonNode intro) {
         List<String> out = new ArrayList<>();
@@ -128,7 +147,7 @@ public final class ReadAloudText {
     }
 
     /**
-     * Chữ có mã tên khối {@code {{block:opcode}}}: tên khối theo ngôn ngữ chỉ có ở danh mục của web, nên không dựng audio (TTS sẽ đọc nguyên mã) và không tính tiền; giọng của máy đọc với tên khối thật.
+     * Chữ có mã tên khối {@code {{block:opcode}}}: tên khối theo ngôn ngữ chỉ có ở danh mục của web, nên không dựng audio (TTS sẽ đọc nguyên mã) và không tính tiền: chữ này không có nút nghe.
      */
     public static boolean deviceOnly(String markdown) {
         return markdown != null && markdown.contains("{{block:");

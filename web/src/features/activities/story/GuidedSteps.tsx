@@ -19,9 +19,9 @@ export function GuidedStep({ id, step, n, of }: { id: string; step: StepBlock; n
       <div className="min-w-0 flex-1">
         <p className="num font-display text-base font-bold text-site-text-2">{t('step', { n, total: of })}</p>
         <p className="mt-1 font-display text-[22px] leading-[1.5] font-medium whitespace-pre-line text-site-ink sm:text-2xl sm:leading-[1.5]">{step.text}</p>
-        {step.speak ? (
+        {step.speak && step.audioUrl ? (
           <div className="mt-3">
-            <SpeakButton large item={{ id, markdown: step.text, lang: step.lang, audioUrl: step.audioUrl }} />
+            <SpeakButton large item={{ id, audioUrl: step.audioUrl }} />
           </div>
         ) : null}
       </div>

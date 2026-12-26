@@ -41,9 +41,10 @@ public class ReadAloudService {
      * Khoá của trung tâm nhìn từ Giọng đọc AI, theo bản xuất bản mới nhất.
      *
      * @param narrated  snapshot có {@code readAloud} (đọc to kể cả khi chưa bật); @param enabled trung tâm đã bật Giọng đọc AI; @param chosen ngôn ngữ trung tâm chọn tạo giọng
-     * @param languages ngôn ngữ của bản xuất bản, ngôn ngữ gốc đầu tiên (rỗng ở bản rất cũ: xuất bản lại mới tạo giọng được); @param texts các chữ đọc được, xem {@link #texts(UUID, UUID)}
+     * @param languages ngôn ngữ của bản xuất bản, ngôn ngữ gốc đầu tiên (rỗng ở bản rất cũ: xuất bản lại mới tạo giọng được), thêm tiếng Anh ở CUỐI khi khoá không có tiếng Anh mà có câu luyện nói
+     * @param sentencesOnly ngôn ngữ trong {@code languages} chỉ có vì câu luyện nói, null nếu không có; @param texts các chữ đọc được, xem {@link #texts(UUID, UUID)}
      */
-    public record Course(UUID versionId, boolean narrated, boolean enabled, List<String> chosen, List<String> languages, List<Text> texts) {
+    public record Course(UUID versionId, boolean narrated, boolean enabled, List<String> chosen, List<String> languages, String sentencesOnly, List<Text> texts) {
     }
 
     /** Audio của một chữ: {@code recorded} giọng thu thật; {@code voice} giọng TTS (null: dựng trước V147). */
@@ -99,7 +100,19 @@ public class ReadAloudService {
                          ORDER BY v.version DESC LIMIT 1""")
                 .param("course", courseId).param("center", centerId)
                 .query((rs, i) -> new Row(rs.getObject("id", UUID.class), rs.getBoolean("read_aloud_enabled"), List.of((String[]) rs.getArray("read_aloud_languages").getArray()))).optional()
-                .flatMap(row -> snapshot(centerId, row.versionId()).map(root -> new Course(row.versionId(), narrated(root), row.enabled(), row.chosen(), languages(root), texts(root))));
+                .flatMap(row -> snapshot(centerId, row.versionId()).map(root -> course(row.versionId(), row.enabled(), row.chosen(), root)));
+    }
+
+    private static Course course(UUID versionId, boolean enabled, List<String> chosen, JsonNode root) {
+        List<String> languages = languages(root);
+        List<Text> texts = texts(root);
+        String sentencesOnly = null;
+        // Chữ ở ngôn ngữ khoá không có thì chỉ có thể là câu luyện nói (tiếng Anh).
+        if (!languages.contains(ReadAloudText.SENTENCE_LANGUAGE) && texts.stream().anyMatch(text -> text.language().equals(ReadAloudText.SENTENCE_LANGUAGE))) {
+            sentencesOnly = ReadAloudText.SENTENCE_LANGUAGE;
+            languages.add(sentencesOnly);
+        }
+        return new Course(versionId, narrated(root), enabled, chosen, languages, sentencesOnly, texts);
     }
 
     /** Trung tâm bật Giọng đọc AI cho khoá chưa (theo dòng khoá, không theo snapshot): hỏi lúc phát bài của khoá không có cờ trong snapshot. */
@@ -123,6 +136,7 @@ public class ReadAloudService {
     /**
      * Các chữ cần đọc của bản xuất bản, theo từng ngôn ngữ của khoá, bỏ trùng (cùng ngôn ngữ, cùng chữ thuần một lần). Ngôn ngữ thêm chỉ lấy bài ĐÃ có bản dịch trong snapshot (bài chưa dịch
      * em thấy chữ gốc, nên audio của chữ gốc ở ngôn ngữ gốc là đủ). Bỏ bài học EXAM (đọc to đề làm lộ phần cần đọc hiểu), trừ khoá có cờ trong snapshot: các khoá đó vốn đọc cả đề.
+     * Sau đó là câu luyện nói không có file giáo viên, tiếng Anh, lấy từ bài GỐC của mọi bài học, gồm cả EXAM: em phải đọc to câu đó và có nút "Nghe mẫu" ngay trong đề nên đọc mẫu không lộ gì.
      */
     public List<Text> texts(UUID centerId, UUID versionId) {
         return snapshot(centerId, versionId).map(ReadAloudService::texts).orElse(List.of());
@@ -170,6 +184,16 @@ public class ReadAloudService {
                 add(out, language, ReadAloudText.introTexts(translated));
             }
         }
+        // Bản rất cũ không có danh sách ngôn ngữ thì không có chữ nào, câu luyện nói cũng vậy.
+        if (!languages.isEmpty()) {
+            for (JsonNode module : root.path("modules")) {
+                for (JsonNode lesson : module.path("lessons")) {
+                    for (JsonNode activity : lesson.path("activities")) {
+                        add(out, ReadAloudText.SENTENCE_LANGUAGE, ReadAloudText.sentences(activity.path("type").asText(), activity.path("content")));
+                    }
+                }
+            }
+        }
         return List.copyOf(out.values());
     }
 
@@ -200,36 +224,6 @@ public class ReadAloudService {
      */
     public boolean save(UUID centerId, UUID staffId, String language, String hash, byte[] bytes, String voice, boolean renew) {
         return media.storeSpeech(centerId, staffId, language, hash, bytes, voice, renew).created();
-    }
-
-    /**
-     * Câu mẫu của bài luyện nói (moov-ai-be#11): audio nằm ở trung tâm CHỦ khoá, cùng kho và cùng khoá tra với audio đọc to, nên cả trung tâm chỉ tốn một lượt TTS cho mỗi câu.
-     *
-     * @param staffId người xuất bản khoá, đứng tên dòng media; @param audioId audio đã có, null là chưa dựng
-     */
-    public record Sample(UUID centerId, UUID staffId, String language, String hash, String plain, UUID audioId) {
-    }
-
-    /** Rỗng nếu khoá chưa xuất bản hay câu không có chữ nào để đọc. */
-    public Optional<Sample> sample(UUID courseId, String language, String sentence) {
-        String plain = ReadAloudText.plain(sentence);
-        if (plain.isEmpty()) {
-            return Optional.empty();
-        }
-        String hash = ReadAloudText.hash(plain);
-        return jdbc.sql("SELECT center_id, published_by FROM course_versions WHERE course_id = :course ORDER BY version DESC LIMIT 1").param("course", courseId)
-                .query((rs, i) -> new Sample(rs.getObject("center_id", UUID.class), rs.getObject("published_by", UUID.class), language, hash, plain, null)).optional()
-                .map(s -> new Sample(s.centerId(), s.staffId(), language, hash, plain, audioIds(s.centerId(), language, List.of(hash)).get(hash)));
-    }
-
-    /** Trung tâm bị khoá thì không lưu được audio: hỏi TRƯỚC khi gọi TTS, để không trả tiền cho file sẽ bị bỏ. */
-    public void requireEditable(UUID centerId) {
-        centerStatus.checkEditable(centerId);
-    }
-
-    /** Lưu audio của câu mẫu; hai em bấm cùng lúc thì cả hai nhận cùng một file. */
-    public UUID saveSample(Sample sample, byte[] bytes, String voice) {
-        return media.storeSpeech(sample.centerId(), sample.staffId(), sample.language(), sample.hash(), bytes, voice, false).media().id();
     }
 
     /** Id media audio theo hash chữ ở ngôn ngữ {@code language}, cho {@link ActivityDelivery}; chữ chưa có audio vắng. */

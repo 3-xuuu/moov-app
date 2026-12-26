@@ -6,21 +6,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isApiError } from '@/shared/api/http';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { loadSpeakingSample, useAiPronunciation, useAiStatus, type AiPronunciation } from '@/features/student/ui/ai/ai';
+import { useAiPronunciation, useAiStatus, type AiPronunciation } from '@/features/student/ui/ai/ai';
 import { NoCredit } from '@/features/student/ui/ai/HintPanel';
 import { CheckIcon, MicIcon, StopIcon, Volume2Icon } from '@/features/student/ui/hub/icons';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS } from '@/features/student/ui/hub/styles';
 import { BlockView } from '../BlockView';
 import type { PlayerProps } from '../player';
 import { useSpeakingSession } from '../talk/session';
-import { speak, stop, stopIf, usePlayingId } from '../readAloud/readAloud';
+import { fetchAudio, speak, stop, stopIf, usePlayingId } from '../readAloud/readAloud';
 import { recordLimitMs, useRecorder, type Recording } from './recorder';
 import { bandOf, isMissed, wordBand, type Band } from './score';
 
 /** Phiên âm IPA luôn nằm giữa hai dấu gạch chéo, dù engine AI đã kèm sẵn hay chưa. */
 const slashed = (ipa: string | undefined) => (ipa ?? '').replace(/^\/?/, '/').replace(/\/?$/, '/');
 
-type Sentence = { id: string; text: string; audioUrl: string | null };
+type Sentence = { id: string; text: string; audioUrl: string | null; voiceUrl?: string };
 
 /** Một câu trong phòng nói (đề nói, khung 04, 11): danh sách câu ở một bên, nút ghi âm dùng chung và chi tiết điểm của câu đang xem. Cách chấm, tính lượt và giọng mẫu y như bài đọc to thường. */
 type RoomSlot = {
@@ -44,8 +44,8 @@ const BAND_CHIP: Record<Band, string> = { good: 'border-positive bg-pill-positiv
  * SPEAKING (V2-07, V1-16, V1-17): danh sách câu em đọc thành tiếng. Mỗi lần đọc là một lượt chấm của Moov AI (trừ AI Credit); api giữ điểm tốt
  * nhất của từng câu và nộp bài đọc điểm đã lưu (nộp `{}`), nên player không bao giờ gửi điểm. Hiện điểm MỌI từ và mọi âm, kể cả khi đọc tốt (xanh, cam,
  * đỏ; âm chưa tốt có thêm chữ, không chỉ có màu) và mẹo đọc cho từ yếu. AI tắt, phụ huynh không cho dùng hay hết credit thì em vẫn nghe mẫu và đọc luyện,
- * chỉ không có điểm. Giọng mẫu: file của giáo viên, không có thì giọng Google (moov-ai-be#11), lỗi thì giọng của máy. Không có `speaking` (xem trước ở
- * Studio) thì chỉ nghe mẫu, bằng file giáo viên hoặc giọng của máy. Trong đề nói (`useSpeakingSession`) cùng phần lõi này bày theo phòng nói và giữ bản ghi ở máy để nghe lại.
+ * chỉ không có điểm. Giọng mẫu: file của giáo viên, không có thì giọng AI trung tâm đã tạo (`voiceUrl`), chưa có hay lỗi thì giọng của máy. Không có
+ * `speaking` (xem trước ở Studio) thì chỉ nghe mẫu, giọng chọn y như trên. Trong đề nói (`useSpeakingSession`) cùng phần lõi này bày theo phòng nói và giữ bản ghi ở máy để nghe lại.
  */
 export function SpeakingPlayer({ activity, feedback, onChange, speaking }: PlayerProps<'SPEAKING'>) {
   const t = useTranslations('student.learn.speaking');
@@ -188,8 +188,10 @@ function SentenceCard({
       sample.current = new Audio(sentence.audioUrl);
       void sample.current.play().catch(() => undefined);
     } else {
-      const audio = speaking ? { key: `speaking:${sentence.text}`, load: () => loadSpeakingSample(speaking, sentence.id) } : undefined;
-      void speak({ id: sampleId, markdown: sentence.text, lang: 'en', audio, onSilent: () => setSilent(true) });
+      // `audio` chứ không phải `audioUrl`: nhánh này mồi thẻ phát ngay trong cú bấm, iPhone mới cho phát sau khi tải xong.
+      const { voiceUrl } = sentence;
+      const audio = voiceUrl ? { key: voiceUrl, load: () => fetchAudio(voiceUrl) } : undefined;
+      void speak({ id: sampleId, audio, onSilent: () => setSilent(true) });
     }
   }
 
@@ -237,11 +239,12 @@ function SentenceCard({
           </span>
         ))
       : sentence.text;
-  const listenButton = (
+  // Chỉ có nút khi có file thật (giáo viên thu, tải lên, hay giọng AI trung tâm đã tạo): không đọc thay bằng giọng của máy.
+  const listenButton = sentence.audioUrl || sentence.voiceUrl ? (
     <button type="button" onClick={listen} aria-label={t('listen', { n: number })} aria-pressed={samplePlaying} className={`grid size-11 shrink-0 touch-manipulation place-items-center rounded-xl border-2 border-site-lift bg-white text-site-ink ${FOCUS}`}>
       {samplePlaying ? <StopIcon /> : <Volume2Icon />}
     </button>
-  );
+  ) : null;
   const recordLabel = room ? tRoom(result ? 'rereadSentence' : 'readSentence', { label: room.label }) : result ? t('again') : t('record');
   const recordButton = (className: string) =>
     recording ? (

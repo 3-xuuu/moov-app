@@ -1,5 +1,5 @@
 /**
- * Phần thuần (không React, không trình duyệt) của bộ phát đọc to (K8): hàng đợi tự đọc, bộ đếm giờ canh `speechSynthesis` và bộ nhớ đệm blob có trần.
+ * Phần thuần (không React, không trình duyệt) của bộ phát đọc to (K8): hàng đợi tự đọc và bộ nhớ đệm blob có trần.
  * Tách riêng để kiểm bằng `node --test` (scripts/read-aloud.test.mjs) mà không cần trình duyệt.
  */
 
@@ -17,14 +17,6 @@ export async function playQueue<T>(items: readonly T[], play: (item: T) => Promi
     done++;
   }
   return done;
-}
-
-/**
- * Thời gian chờ tối đa cho giọng của máy đọc xong một đoạn: `speechSynthesis` ở một số trình duyệt không bắn `onend` (tab nền, giọng tải lỗi), nên nút loa kẹt "đang đọc" và hàng đợi đứng.
- * Tính theo độ dài chữ (khoảng 70 ms mỗi ký tự ở tốc độ thường, nhân 2 cho giọng chậm) cộng 4 giây khởi động; không dưới 5 giây.
- */
-export function speechWatchdogMs(text: string): number {
-  return Math.max(5_000, 4_000 + text.length * 150);
 }
 
 /**

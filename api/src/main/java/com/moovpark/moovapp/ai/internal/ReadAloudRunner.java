@@ -28,7 +28,7 @@ import java.util.UUID;
  *
  * <p><b>Lỗi và tiền.</b> Chữ lỗi KHÔNG xác định (AI quá tải, quá giờ) thì bỏ qua trong lần thử này và cả job thử lại (chờ 2, 4 phút, tối đa {@value StudioJobStore#MAX_ATTEMPTS} lần). Chữ lỗi XÁC
  * ĐỊNH ({@link #PERMANENT_TEXT}: audio quá lớn, không phải audio, phản hồi hỏng) thử lại cũng cho kết quả y vậy nhưng tốn tiền TTS mỗi lần: ghi vào {@code result.permanent}, KHÔNG thử lại, và job
- * kết thúc DONE kèm danh sách chữ hỏng (máy đọc thay). Ngoài ra tổng ký tự gửi TTS của MỘT job (cộng mọi lượt, mọi lần thử lại) bị chặn bởi {@code read_aloud.max_chars_per_job}: hết thì job dừng
+ * kết thúc DONE kèm danh sách chữ hỏng (chữ đó không có giọng). Ngoài ra tổng ký tự gửi TTS của MỘT job (cộng mọi lượt, mọi lần thử lại) bị chặn bởi {@code read_aloud.max_chars_per_job}: hết thì job dừng
  * {@code FAILED/CHAR_BUDGET}. Audio đã dựng luôn còn lại.</p>
  */
 @Component
@@ -235,7 +235,7 @@ class ReadAloudRunner {
             String top = progress.topTransientCode();
             store.retryOrFail(job, top, top, StudioJobStore.PERMANENT.contains(top));
         } else {
-            // Xong. Chữ hỏng xác định (result.permanent) không thử lại: máy đọc thay, giáo viên thấy ở "còn thiếu".
+            // Xong. Chữ hỏng xác định (result.permanent) không thử lại: chữ đó không có giọng, giáo viên thấy ở "còn thiếu".
             store.finish(job, result, "DONE", null, false);
         }
     }

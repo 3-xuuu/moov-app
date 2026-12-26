@@ -69,6 +69,19 @@ class ReadAloudTextTest {
         assertThat(ReadAloudText.texts("BLOCK_JR", json("{}"))).isEmpty();
     }
 
+    /** Câu luyện nói chỉ cần giọng AI khi giáo viên chưa có file; chúng không nằm trong chữ đọc to thường (không bao giờ mang cờ speak, autoplay). */
+    @Test
+    void onlySpeakingSentencesWithoutATeacherFileNeedAnAiVoice() {
+        JsonNode speaking = json("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Đọc to\"}],\"sentences\":["
+                + "{\"id\":\"s1\",\"text\":\"No field\"},{\"id\":\"s2\",\"text\":\"Recorded\",\"audioMediaId\":\"0b0e7a4e-1111-4222-8333-444455556666\"},"
+                + "{\"id\":\"s3\",\"text\":\"Null file\",\"audioMediaId\":null},{\"id\":\"s4\",\"text\":\"Empty file\",\"audioMediaId\":\"\"}]}");
+        assertThat(ReadAloudText.sentences("SPEAKING", speaking)).containsExactly("No field", "Null file", "Empty file");
+        assertThat(ReadAloudText.texts("SPEAKING", speaking)).containsExactly("Đọc to");
+        assertThat(ReadAloudText.sentences("MCQ", speaking)).isEmpty();
+        assertThat(ReadAloudText.sentences("DIALOGUE", speaking)).isEmpty();
+        assertThat(ReadAloudText.sentences("SPEAKING", json("{}"))).isEmpty();
+    }
+
     /** Nhóm 13: SAY, STEP, Bí kíp (lời và từng gợi ý) và lời mở đầu của khoá là chữ đọc to, theo thứ tự hiện. */
     @Test
     void sayStepGuideAndIntroTextsAreSpokenInOrder() {

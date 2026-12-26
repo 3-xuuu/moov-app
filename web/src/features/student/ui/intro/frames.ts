@@ -24,10 +24,10 @@ export function introOf(course: unknown): IntroFrame[] | null {
   return frames.length > 0 ? frames : null;
 }
 
-/** Khung chung theo thế giới (i18n `student.intro.world.<slug>`, ba câu): chỉ cho nút "Xem lại truyện" khi khoá chưa có truyện riêng. Chỉ có `speechSynthesis` của máy để đọc (không có audio dựng sẵn). */
-export function worldFrames(t: (key: string) => string, slug: string, lang: string): IntroFrame[] {
+/** Khung chung theo thế giới (i18n `student.intro.world.<slug>`, ba câu): chỉ cho nút "Xem lại truyện" khi khoá chưa có truyện riêng. Không có audio dựng sẵn nên không có nút loa. */
+export function worldFrames(t: (key: string) => string, slug: string): IntroFrame[] {
   const moods: Mood[] = ['WAVE', 'CURIOUS', 'EXCITED'];
-  return moods.map((mood, i) => ({ say: t(`${slug}.${i + 1}`), mood, speak: true, lang }));
+  return moods.map((mood, i) => ({ say: t(`${slug}.${i + 1}`), mood }));
 }
 
 /** Khoá localStorage nhớ em đã xem truyện mở đầu: theo em, khoá và nội dung truyện (đổi chữ thì xem lại một lần). */

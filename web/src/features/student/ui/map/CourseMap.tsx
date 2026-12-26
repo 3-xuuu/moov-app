@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useQuery } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useState, type CSSProperties, type ReactNode } from 'react';
@@ -98,13 +98,12 @@ function MapView({ courseId, course }: { courseId: string; course: CourseState }
   // Truyện mở đầu (Nhóm 13): CHỈ tự hiện khi khoá có truyện riêng (`course.intro`) và em chưa xem; khoá chưa có thì không chặn màn nào. Nút "Xem lại truyện" ở bảng Khoá học dùng truyện riêng, không có thì
   // truyện chung của thế giới (i18n). Đã xem nhớ ở localStorage; chặn lưu trữ thì nhớ trong phiên (`seenInSession` ở `frames.ts`).
   const tIntro = useTranslations('student.intro.world');
-  const locale = useLocale();
   const me = useStudentMe();
   const ownIntro = introOf(course);
   // Chưa có mã em thì CHƯA quyết định hiện truyện (không dựng khoá 'guest' cố định); `introOpen` suy ra từ khoá hiện có, nên khi mã tới thì tự quyết.
   const studentId = me.data?.student?.id ?? null;
   // Khoá chưa có truyện riêng thì lần đầu vào bản đồ em xem truyện chung của thế giới (cũng chỉ một lần).
-  const introFrames = ownIntro ?? worldFrames(tIntro, world.slug, locale);
+  const introFrames = ownIntro ?? worldFrames(tIntro, world.slug);
   const seenKey = studentId ? introSeenKey(studentId, courseId, introFrames) : null;
   const [replay, setReplay] = useState(false);
   const [dismissed, setDismissed] = useState(false);

@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { hasVoiceFor, speak, stopIf, subscribeVoices, usePlayingId } from '@/features/activities/readAloud/readAloud';
+import { speak, stopIf, usePlayingId } from '@/features/activities/readAloud/readAloud';
 import { ApiError, apiBytes, apiRequest } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useAiStatus } from '../ai/ai';
@@ -542,19 +542,15 @@ function Original({ text, lang }: { text: string; lang?: string }) {
   );
 }
 
-/** Nghe bằng giọng Google của server, lỗi thì giọng của máy. Đoạn dài hay ngôn ngữ server không đọc thì chỉ có giọng của máy: máy không có giọng đó thì không hiện nút. Dùng bộ phát chung nên đoạn đang đọc của bài dừng lại. */
+/** Nghe bằng giọng Google của server, lỗi thì báo. Đoạn dài hay ngôn ngữ server không đọc thì không hiện nút. Dùng bộ phát chung nên đoạn đang đọc của bài dừng lại. */
 function Listen({ text, lang }: { text: string; lang: string }) {
   const t = useTranslations('student.lookup');
-  const [voice, setVoice] = useState(() => hasVoiceFor(lang));
-  useEffect(() => subscribeVoices(() => setVoice(hasVoiceFor(lang))), [lang]);
   const [failed, setFailed] = useState(false);
   const playing = usePlayingId() === VOICE;
-  const server = isTarget(lang) && text.length <= MAX_SPEECH;
-  if (!text || (!server && !voice)) return null;
+  if (!text || !isTarget(lang) || text.length > MAX_SPEECH) return null;
   const listen = () => {
     setFailed(false);
-    const audio = server ? { key: `lookup|${lang}|${text}`, load: () => loadSpeech(text, lang) } : undefined;
-    void speak({ id: VOICE, markdown: text, lang, audio, onSilent: () => setFailed(true) });
+    void speak({ id: VOICE, audio: { key: `lookup|${lang}|${text}`, load: () => loadSpeech(text, lang) }, onSilent: () => setFailed(true) });
   };
   return (
     <span className="flex shrink-0 items-center gap-2">

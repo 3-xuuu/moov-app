@@ -1,8 +1,8 @@
-// Kiểm phần thuần của bộ phát đọc to (K8): hàng đợi tự đọc, bộ đếm giờ canh speechSynthesis, bộ nhớ đệm blob có trần.
+// Kiểm phần thuần của bộ phát đọc to (K8): hàng đợi tự đọc, bộ nhớ đệm blob có trần.
 // Chạy: npm run test:unit (Node 22, tự bỏ kiểu của file .ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BlobCache, playQueue, speechWatchdogMs } from '../src/features/activities/readAloud/playback.ts';
+import { BlobCache, playQueue } from '../src/features/activities/readAloud/playback.ts';
 
 test('the autoplay queue reads every item in order when nothing interrupts it', async () => {
   const played = [];
@@ -32,13 +32,6 @@ test('the queue stops before the next item once cancelled (leaving the lesson)',
 
 test('an empty queue does nothing', async () => {
   assert.equal(await playQueue([], async () => assert.fail('no item'), () => false), 0);
-});
-
-test('the speech watchdog scales with the text length and never drops under five seconds', () => {
-  assert.equal(speechWatchdogMs(''), 5_000);
-  assert.ok(speechWatchdogMs('Mèo đi.') >= 5_000);
-  assert.ok(speechWatchdogMs('x'.repeat(400)) > speechWatchdogMs('x'.repeat(40)));
-  assert.equal(speechWatchdogMs('x'.repeat(400)), 4_000 + 400 * 150);
 });
 
 test('the blob cache keeps at most max entries, revokes what it evicts and keeps the one in use', () => {

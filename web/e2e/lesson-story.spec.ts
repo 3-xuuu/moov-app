@@ -122,7 +122,7 @@ async function mockStory(student: Page, home: string, courseId: string) {
         ageMax: 8,
         durationWeeks: 24,
         intro: [
-          { say: 'Chào cậu! Tớ là robot dẫn đường của cậu.', mood: 'WAVE', speak: true, lang: 'vi' },
+          { say: 'Chào cậu! Tớ là robot dẫn đường của cậu.', mood: 'WAVE', speak: true, lang: 'vi', audioUrl: '/api/public/read-aloud/intro' },
           { say: 'Mình cùng đi khám phá Kim Tự Tháp nhé.', mood: 'EXCITED' },
           { say: 'Học xong mỗi bài, mình đi sâu thêm một chút.', mood: 'PROUD' },
         ],
@@ -139,7 +139,7 @@ async function mockStory(student: Page, home: string, courseId: string) {
         ...real,
         activities: [
           content(a1!, 'Nhiệm vụ của mèo', 'OPEN', [
-            { type: 'SAY', text: 'Chào cậu! Hôm nay mình cùng làm một chú mèo biết nhảy nhé.', mood: 'WAVE', speak: true, lang: 'vi' },
+            { type: 'SAY', text: 'Chào cậu! Hôm nay mình cùng làm một chú mèo biết nhảy nhé.', mood: 'WAVE', speak: true, lang: 'vi', audioUrl: '/api/public/read-aloud/scene' },
             { type: 'SAY', text: 'Cậu chỉ cần ghép ba khối là xong.', mood: 'EXCITED', speak: true, lang: 'vi', autoplay: true },
             { type: 'TEXT', markdown: 'Khối màu vàng làm mèo nhảy lên.', speak: true, lang: 'vi', autoplay: true },
           ]),
@@ -202,6 +202,8 @@ test('truyện mở đầu khoá, bài dẫn chuyện 5 chặng, thử tay, kế
   await expectComfortable(student, '[role=dialog], dialog');
   await intro.getByRole('button', { name: 'Tiếp', exact: true }).click();
   await expect(intro.getByText('Mình cùng đi khám phá Kim Tự Tháp nhé.')).toBeVisible();
+  // Chưa có file giọng thì không có nút loa (không đọc thay bằng giọng của máy).
+  await expect(intro.getByRole('button', { name: 'Nghe đọc' })).toHaveCount(0);
   await expect(intro.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
   await intro.getByRole('button', { name: 'Quay lại' }).click();
   await expect(intro.getByText('Chào cậu! Tớ là robot dẫn đường của cậu.')).toBeVisible();

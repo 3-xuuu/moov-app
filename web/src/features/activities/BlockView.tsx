@@ -1,7 +1,6 @@
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { Fragment, useEffect, useId, useMemo, useRef } from 'react';
-import { resolveBlockTokens } from './blockTokens';
 import { AutoReadToggle } from './readAloud/AutoReadToggle';
 import { playQueue } from './readAloud/playback';
 import { canAutoplay, releaseAudio, speak, stop, type Speakable } from './readAloud/readAloud';
@@ -24,17 +23,15 @@ const NEEDS_RICH = /\$\$|[*_`#>\[\]\\~|]|^\s*([-+]|\d+\.)\s/m;
 export function BlockView({ blocks, noAutoplay = false }: { blocks: Block[]; /** Trong cảnh truyện, `NarratorBubble` đã tự đọc SAY: BlockView không tự đọc (tránh hai nguồn cắt nhau) và không hiện công tắc "Tự đọc" lần hai. */ noAutoplay?: boolean }) {
   const t = useTranslations('student.learn');
   const baseId = useId();
-  // Đọc to (K8): các khối chữ có `speak`, theo thứ tự hiện. `autoKey` đổi khi bộ khối tự đọc đổi (sang bài khác), nên mỗi bài đọc lại từ đầu đúng một lần.
+  // Đọc to (K8): các khối chữ có `speak` và đã có file audio, theo thứ tự hiện. `autoKey` đổi khi bộ khối tự đọc đổi (sang bài khác), nên mỗi bài đọc lại từ đầu đúng một lần.
   const speakables = useMemo<Array<Speakable & { autoplay: boolean }>>(() => {
-    // Giọng của máy đọc tên khối em thấy trên màn, không đọc mã `{{block:...}}` (xem RichText).
-    const spoken = (markdown: string) => resolveBlockTokens(markdown, (opcode) => (t.has(`stage.opcode.${opcode}`) ? t(`stage.opcode.${opcode}`) : null));
     return blocks.flatMap((block, index) =>
-      (block.type === 'TEXT' || block.type === 'SAY' || block.type === 'STEP') && block.speak
-        ? [{ id: `${baseId}-${index}`, markdown: block.type === 'TEXT' ? spoken(block.markdown) : block.text, lang: block.lang, audioUrl: block.audioUrl, autoplay: !noAutoplay && block.type !== 'STEP' && block.autoplay === true }]
+      (block.type === 'TEXT' || block.type === 'SAY' || block.type === 'STEP') && block.speak && block.audioUrl
+        ? [{ id: `${baseId}-${index}`, audioUrl: block.audioUrl, autoplay: !noAutoplay && block.type !== 'STEP' && block.autoplay === true }]
         : [],
     );
-  }, [blocks, baseId, noAutoplay, t]);
-  const autoKey = speakables.filter((item) => item.autoplay).map((item) => `${item.id}:${item.audioUrl ?? ''}:${item.markdown}`).join('|');
+  }, [blocks, baseId, noAutoplay]);
+  const autoKey = speakables.filter((item) => item.autoplay).map((item) => `${item.id}:${item.audioUrl}`).join('|');
   const latest = useRef(speakables);
   useEffect(() => {
     latest.current = speakables;
@@ -73,9 +70,9 @@ export function BlockView({ blocks, noAutoplay = false }: { blocks: Block[]; /**
             ) : (
               <p className="whitespace-pre-line text-[length:var(--content-text)] leading-relaxed">{markdown}</p>
             );
-            return block.speak ? (
+            return block.speak && block.audioUrl ? (
               <div key={index} className="flex items-start gap-2">
-                <SpeakButton item={{ id: `${baseId}-${index}`, markdown, lang: block.lang, audioUrl: block.audioUrl }} />
+                <SpeakButton item={{ id: `${baseId}-${index}`, audioUrl: block.audioUrl }} />
                 <div className="min-w-0 flex-1 pt-1.5">{text}</div>
               </div>
             ) : (

@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -38,6 +39,7 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -405,10 +407,154 @@ class ReadAloudPaidIT {
         assertThat(started).contains("Đọc đoạn văn rồi trả lời.").doesNotContain("\"speak\"").doesNotContain("audioUrl");
     }
 
+    // ── Câu luyện nói không có file giáo viên ──────────────────────────────────
+
+    @Test
+    void aVietnameseCoursePaysForItsEnglishSentencesAndTheStudentGetsAVoiceUrlWithoutReadAloudFlags() throws Exception {
+        UUID viet = createCourse("Tiếng Anh cho bé", TEXT, "vi");
+        addSpeaking(viet, "STANDARD", sentence("s1", "I like cats"), sentence("s2", "She goes to school", teacherAudio()), sentence("s3", "We play football"));
+        publish(viet);
+        int chars = "I like cats".length() + "We play football".length();
+
+        JsonNode off = state(viet, owner);
+        assertThat(off.at("/languages/0/code").asText()).isEqualTo("vi");
+        assertThat(off.at("/languages/0/sentencesOnly").asBoolean()).isFalse();
+        assertThat(off.at("/languages/1/code").asText()).isEqualTo("en");
+        assertThat(off.at("/languages/1/sentencesOnly").asBoolean()).isTrue();
+        assertThat(off.at("/languages/1/texts").asInt()).isEqualTo(2);
+        assertThat(off.at("/languages/1/chars").asInt()).isEqualTo(chars);
+        assertThat(sentences(viet).get(0).has("voiceUrl")).as("chưa mua: máy của em đọc").isFalse();
+
+        assertThat(enable(viet).at("/missing/chars").asInt()).isEqualTo(chars);
+        confirm(viet, owner, UUID.randomUUID(), 3, false).andExpect(status().isAccepted());
+        runJobs();
+        for (String said : List.of("I like cats", "We play football")) {
+            verify(gateway).synthesizeSpeech(any(), eq(said), eq("en"), argThat(options -> "en-US-Chirp3-HD-Aoede".equals(options.voice())));
+        }
+        verify(gateway, times(2)).synthesizeSpeech(any(), anyString(), anyString(), any());
+        assertThat(balance()).isEqualTo(97);
+
+        JsonNode delivered = sentences(viet);
+        for (int i : new int[]{0, 2}) {
+            assertThat(delivered.get(i).get("voiceUrl").asText()).startsWith("/api/public/read-aloud/");
+            assertThat(delivered.get(i).has("speak") || delivered.get(i).has("lang") || delivered.get(i).has("autoplay") || delivered.get(i).has("audioUrl")).isFalse();
+        }
+        assertThat(delivered.get(1).has("audioUrl")).isTrue();
+        assertThat(delivered.get(1).has("voiceUrl")).isFalse();
+        mvc.perform(get(delivered.get(0).get("voiceUrl").asText())).andExpect(status().isOk());
+
+        // Câu mới ba ký tự nằm trong phần dư: xuất bản lại là tự tạo, không trừ credit.
+        addSpeaking(viet, "STANDARD", sentence("s1", "Go!"));
+        publish(viet);
+        runJobs();
+        verify(gateway).synthesizeSpeech(any(), eq("Go!"), eq("en"), any());
+        assertThat(leftover()).isZero();
+        assertThat(balance()).isEqualTo(97);
+
+        // Thêm tiếng Việt: chỉ còn chữ của đề phải trả.
+        JsonNode both = body(staff(put(BASE + viet + "/settings"), owner, Map.of("enabled", true, "languages", List.of("vi", "en"))).andExpect(status().isOk()));
+        assertThat(both.at("/missing/chars").asInt()).isEqualTo(CHARS);
+        confirm(viet, owner, UUID.randomUUID(), 3, false).andExpect(status().isAccepted());
+        runJobs();
+        verify(gateway).synthesizeSpeech(any(), eq(TEXT), eq("vi"), argThat(options -> "vi-VN-Chirp3-HD-Despina".equals(options.voice())));
+    }
+
+    @Test
+    void anEnglishCourseCountsASentenceOnceWhenATextBlockHasTheSameWords() throws Exception {
+        UUID english = createCourse("English", "I like cats");
+        addSpeaking(english, "STANDARD", sentence("s1", "I like cats"), sentence("s2", "She runs"));
+        publish(english);
+        JsonNode on = enable(english);
+        assertThat(on.get("languages")).hasSize(1);
+        assertThat(on.at("/languages/0/code").asText()).isEqualTo("en");
+        assertThat(on.at("/languages/0/sentencesOnly").asBoolean()).isFalse();
+        assertThat(on.at("/languages/0/texts").asInt()).isEqualTo(2);
+        assertThat(on.at("/missing/chars").asInt()).isEqualTo("I like cats".length() + "She runs".length());
+        confirm(english, owner, UUID.randomUUID(), 2, false).andExpect(status().isAccepted());
+        runJobs();
+        verify(gateway).synthesizeSpeech(any(), eq("I like cats"), eq("en"), any());
+        verify(gateway, times(2)).synthesizeSpeech(any(), anyString(), anyString(), any());
+        assertThat(sentences(english).get(0).get("voiceUrl").asText()).isEqualTo(prompt(english).get("audioUrl").asText());
+    }
+
+    @Test
+    void aSentenceInsideAnExamIsPricedAndSpokenWhileTheExamTextStaysSilent() throws Exception {
+        UUID module = jdbc.queryForObject("SELECT id FROM course_modules WHERE course_id = ?", UUID.class, course);
+        staff(post("/api/admin/courses/" + course + "/modules/" + module + "/lessons"), owner, Map.of("title", "Kiểm tra", "kind", "EXAM")).andExpect(status().isCreated());
+        UUID exam = jdbc.queryForObject("SELECT id FROM lessons WHERE course_id = ? AND kind = 'EXAM'", UUID.class, course);
+        staff(post("/api/admin/courses/" + course + "/lessons/" + exam + "/activities"), owner, activity("Đọc đoạn văn rồi trả lời.")).andExpect(status().isCreated());
+        addSpeaking(course, "EXAM", sentence("s1", "I can swim"));
+        publish(course);
+        assertThat(enable(course).at("/missing/chars").asInt()).isEqualTo(CHARS + "I can swim".length());
+        confirm(course, owner, UUID.randomUUID(), 4, false).andExpect(status().isAccepted());
+        runJobs();
+        verify(gateway).synthesizeSpeech(any(), eq("I can swim"), eq("en"), any());
+        verify(gateway, times(2)).synthesizeSpeech(any(), anyString(), anyString(), any());
+        String started = mvc.perform(post("/api/student/courses/" + course + "/lessons/" + exam + "/exam/start").header("X-Forwarded-Host", host("a")).header("Origin", StaffFixtures.ORIGIN).cookie(anna.cookies()))
+                .andExpect(status().is2xxSuccessful()).andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(json.readTree(started).findValue("sentences").get(0).get("voiceUrl").asText()).startsWith("/api/public/read-aloud/");
+        assertThat(started).contains("Đọc đoạn văn rồi trả lời.").doesNotContain("\"speak\"").doesNotContain("audioUrl");
+    }
+
+    @Test
+    void audioAlreadyInTheCenterIsUsedBeforeTheCourseIsEnabledAndIsNotPricedAgain() throws Exception {
+        addSpeaking(course, "STANDARD", sentence("s1", "I like cats"));
+        publish(course);
+        enable(course);
+        confirm(course, owner, UUID.randomUUID(), 4, false).andExpect(status().isAccepted());
+        runJobs();
+
+        UUID other = createCourse("Khoá khác", TEXT);
+        addSpeaking(other, "STANDARD", sentence("s1", "I like cats"), sentence("s2", "She runs"));
+        publish(other);
+        assertThat(state(other, owner).get("enabled").asBoolean()).isFalse();
+        JsonNode delivered = sentences(other);
+        assertThat(delivered.get(0).get("voiceUrl").asText()).isEqualTo(sentences(course).get(0).get("voiceUrl").asText());
+        assertThat(delivered.get(1).has("voiceUrl")).isFalse();
+        assertThat(prompt(other).has("speak")).isFalse();
+        assertThat(enable(other).at("/missing/chars").asInt()).isEqualTo("She runs".length());
+    }
+
     // ── Giúp việc ──────────────────────────────────────────────────────────────
 
+    private static Map<String, Object> sentence(String id, String text) {
+        return Map.of("id", id, "text", text);
+    }
+
+    private static Map<String, Object> sentence(String id, String text, UUID audio) {
+        return Map.of("id", id, "text", text, "audioMediaId", audio);
+    }
+
+    @SafeVarargs
+    private void addSpeaking(UUID courseId, String lessonKind, Map<String, Object>... sentences) throws Exception {
+        UUID lesson = jdbc.queryForObject("SELECT id FROM lessons WHERE course_id = ? AND kind = ?", UUID.class, courseId, lessonKind);
+        staff(post("/api/admin/courses/" + courseId + "/lessons/" + lesson + "/activities"), owner, Map.of("type", "SPEAKING", "title", "Đọc to", "content", Map.of("sentences", List.of(sentences))))
+                .andExpect(status().isCreated());
+    }
+
+    /** File giọng của giáo viên trong thư viện media: chỉ cần đầu file đúng dạng wav. */
+    private UUID teacherAudio() throws Exception {
+        byte[] wav = "RIFF\0\0\0\0WAVEfmt giong-giao-vien".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        return UUID.fromString(body(mvc.perform(multipart("/api/admin/media").file(new MockMultipartFile("file", "s.wav", "audio/wav", wav))
+                .header("X-Forwarded-Host", host("a")).header("Origin", StaffFixtures.ORIGIN).cookie(owner)).andExpect(status().is2xxSuccessful())).get("id").asText());
+    }
+
+    /** Các câu của bài luyện nói ĐẦU TIÊN trong bài học thường, như em nhận. */
+    private JsonNode sentences(UUID courseId) throws Exception {
+        return lesson(courseId).findValue("sentences");
+    }
+
+    private JsonNode lesson(UUID courseId) throws Exception {
+        UUID lesson = jdbc.queryForObject("SELECT id FROM lessons WHERE course_id = ? AND kind = 'STANDARD'", UUID.class, courseId);
+        return body(mvc.perform(get("/api/student/courses/" + courseId + "/lessons/" + lesson).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk()));
+    }
+
     private UUID createCourse(String title, String text) throws Exception {
-        UUID id = UUID.fromString(body(staff(post("/api/admin/courses"), owner, Map.of("title", title)).andExpect(status().isCreated())).get("id").asText());
+        return createCourse(title, text, "en");
+    }
+
+    private UUID createCourse(String title, String text, String teachingLanguage) throws Exception {
+        UUID id = UUID.fromString(body(staff(post("/api/admin/courses"), owner, Map.of("title", title, "teachingLanguage", teachingLanguage)).andExpect(status().isCreated())).get("id").asText());
         UUID module = UUID.fromString(body(staff(post("/api/admin/courses/" + id + "/modules"), owner, Map.of("title", "Chương 1")).andExpect(status().isCreated())).at("/modules/0/id").asText());
         staff(post("/api/admin/courses/" + id + "/modules/" + module + "/lessons"), owner, Map.of("title", "Bài học 1", "kind", "STANDARD")).andExpect(status().isCreated());
         for (String part : text.split("\\|\\|")) {
@@ -450,8 +596,7 @@ class ReadAloudPaidIT {
     }
 
     private JsonNode prompt(UUID courseId) throws Exception {
-        UUID lesson = jdbc.queryForObject("SELECT id FROM lessons WHERE course_id = ? AND kind = 'STANDARD'", UUID.class, courseId);
-        return body(mvc.perform(get("/api/student/courses/" + courseId + "/lessons/" + lesson).header("X-Forwarded-Host", host("a")).cookie(anna.cookies())).andExpect(status().isOk())).at("/activities/0/content/prompt/0");
+        return lesson(courseId).at("/activities/0/content/prompt/0");
     }
 
     private void runJobs() {

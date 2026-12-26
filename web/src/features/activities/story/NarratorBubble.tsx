@@ -11,8 +11,8 @@ import type { Mood } from '../types';
 import { MOOD_ART } from './scenes';
 import { useCalm } from './useCalm';
 
-/** Lời của robot: chữ, cảm xúc và các trường đọc to của api (`speak` hiện nút loa, `audioUrl` là audio dựng sẵn, `autoplay` tự đọc khi màn hiện). */
-export type Narration = { text: string; mood: Mood; speak?: boolean; lang?: string; audioUrl?: string; autoplay?: boolean };
+/** Lời của robot: chữ, cảm xúc và các trường đọc to của api (`speak` và `audioUrl`, audio dựng sẵn, thì có nút loa; `autoplay` tự đọc khi màn hiện). */
+export type Narration = { text: string; mood: Mood; speak?: boolean; audioUrl?: string; autoplay?: boolean };
 
 /** Kích thước thật của ba ảnh robot (để đặt width, height cho `<img>`, tránh nhảy bố cục). */
 const ART: Record<'wave' | 'speak' | 'celebrate' | 'hint', { w: number; h: number }> = {
@@ -59,11 +59,11 @@ export function NarratorBubble({ id, narration, robotClassName = '' }: { id: str
   }, [calm, shown, total]);
 
   // Tự đọc khi màn hiện (sau cử chỉ đầu: trình duyệt, nhất là iOS, chặn âm thanh trước đó). Rời màn thì dừng.
-  const { text, lang, audioUrl, autoplay, speak: speakable } = narration;
+  const { audioUrl, autoplay, speak: speakable } = narration;
   useEffect(() => {
-    if (!speakable || !autoplay || !canAutoplay()) return;
-    void speak({ id, markdown: text, lang, audioUrl });
-  }, [id, text, lang, audioUrl, autoplay, speakable]);
+    if (!speakable || !audioUrl || !autoplay || !canAutoplay()) return;
+    void speak({ id, audioUrl });
+  }, [id, audioUrl, autoplay, speakable]);
   // Rời màn (đổi cảnh, "Bỏ qua", Esc, đóng truyện) thì dừng giọng đọc, kể cả khi em tự bấm loa. Mỗi cảnh dựng bubble mới (key theo cảnh), nên cleanup này chạy đúng lúc đổi cảnh.
   useEffect(() => () => stop(), []);
 
@@ -90,9 +90,9 @@ export function NarratorBubble({ id, narration, robotClassName = '' }: { id: str
             );
           })}
         </p>
-        {narration.speak ? (
+        {speakable && audioUrl ? (
           <div className="mt-3">
-            <SpeakButton large item={{ id, markdown: narration.text, lang: narration.lang, audioUrl: narration.audioUrl }} />
+            <SpeakButton large item={{ id, audioUrl }} />
           </div>
         ) : null}
       </div>

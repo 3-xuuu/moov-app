@@ -364,10 +364,10 @@ async function spyOnSound(page: Page, langs: string[]) {
 }
 const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: string[] }).heard.filter((item) => item !== 'audio 0.00'));
 
-test('nút Nghe phát audio của server, bấm lại không gọi api; server lỗi thì giọng của máy, máy không có giọng thì báo', async ({ page, browser }) => {
+test('nút Nghe phát audio của server, bấm lại không gọi api; server lỗi thì báo, không đọc thay bằng giọng của máy', async ({ page, browser }) => {
   setSetting('ai.lookup_speech_daily_cap', '2');
   const { student, popup } = await openLesson(page, browser);
-  await spyOnSound(student, []);
+  await spyOnSound(student, ['en-US']);
   const asked: unknown[] = [];
   student.on('request', (request) => {
     if (request.url().endsWith('/lookup/speak')) asked.push(request.postDataJSON());
@@ -376,7 +376,6 @@ test('nút Nghe phát audio của server, bấm lại không gọi api; server l
   await expect(student.getByTitle('Kim cương', { exact: false })).toBeVisible();
   const listen = popup.getByRole('button', { name: 'Nghe', exact: true });
 
-  // Máy không có giọng nào: nút vẫn hiện vì đọc bằng server.
   await select(student, 'beautiful');
   for (const times of [1, 2]) {
     await listen.click();
@@ -397,13 +396,10 @@ test('nút Nghe phát audio của server, bấm lại không gọi api; server l
   expect(asked).toHaveLength(2);
   await student.unroute('**/lookup/speak');
 
-  // Hết trần: máy không có giọng tiếng Anh thì báo, có thì đọc bằng giọng đó.
+  // Hết trần: báo cho em, dù máy có giọng tiếng Anh cũng không dùng.
   await student.keyboard.press('Escape');
   await select(student, 'Birds can fly.');
   await listen.click();
   await expect(popup.getByText('Chưa nghe được')).toBeVisible();
-  await student.evaluate(() => (speechSynthesis.getVoices = () => [{ lang: 'en-US' } as SpeechSynthesisVoice]));
-  await listen.click();
-  await expect.poll(() => heard(student)).toContain('voice en-US Birds can fly.');
-  await expect(popup.getByText('Chưa nghe được')).toBeHidden();
+  expect((await heard(student)).filter((item) => item.startsWith('voice'))).toEqual([]);
 });

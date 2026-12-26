@@ -61,7 +61,7 @@ export function GuideBody({ guide, kind, id }: { guide: Guide; kind: GuideKind; 
   const blocks: SnapBlock[] = guide.blocks.map((block) => ({ key: block, label: label(block), group: blockGroup(kind, block) }));
   return (
     <div className="flex flex-col gap-5">
-      <NarratorBubble id={`guide-${id}`} narration={{ text: guide.say, mood: 'EXCITED', speak: guide.speak, lang: guide.lang, audioUrl: guide.audioUrl, autoplay: guide.autoplay }} />
+      <NarratorBubble id={`guide-${id}`} narration={{ text: guide.say, mood: 'EXCITED', speak: guide.speak, audioUrl: guide.audioUrl, autoplay: guide.autoplay }} />
       {blocks.length > 0 || guide.demoUrl ? (
         <div className="grid gap-5 md:grid-cols-2 md:items-start">
           {blocks.length > 0 ? (

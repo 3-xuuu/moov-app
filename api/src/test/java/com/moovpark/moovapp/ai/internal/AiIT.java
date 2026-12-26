@@ -42,11 +42,9 @@ import java.util.concurrent.Future;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -717,80 +715,6 @@ class AiIT {
         assertThat(count("speaking_scores")).isZero();
     }
 
-    // ── Giọng mẫu của câu luyện nói (moov-ai-be#11) ───────────────────────────
-
-    @Test
-    void theSampleVoiceIsBuiltOnceStoredForTheCenterAndFreeForStudents() throws Exception {
-        String url = body(sample(anna, speaking, "s1", null).andExpect(status().isOk())).get("audioUrl").asText();
-        assertThat(url).startsWith("/api/public/read-aloud/");
-        mvc.perform(get(url)).andExpect(status().isOk()).andExpect(header().string("Content-Type", "audio/wav"));
-
-        // Bấm lại, và em khác bấm: cùng file, không gọi TTS lần hai. Đã có audio thì AI tắt vẫn nghe được.
-        sample(anna, speaking, "s1", null).andExpect(jsonPath("$.audioUrl").value(url));
-        StudentFixtures.Browser ben = students.login("student2@example.com", null);
-        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')", ben.studentId(), centerA, course);
-        setSwitch("ai.enabled", false);
-        sample(ben, speaking, "s1", null).andExpect(status().isOk()).andExpect(jsonPath("$.audioUrl").value(url));
-        verify(gateway, times(1)).synthesizeSpeech(any(), eq("I like cats"), eq("en"), any());
-
-        assertThat(jdbc.queryForMap("SELECT center_id, source, kind FROM media_assets")).containsEntry("center_id", centerA).containsEntry("source", "TTS").containsEntry("kind", "AUDIO");
-        assertThat(balance()).isEqualTo(50);
-        assertThat(count("ai_requests")).isZero();
-    }
-
-    @Test
-    void theSampleVoiceIgnoresTheParentSwitchBecauseNothingOfTheStudentIsSent() throws Exception {
-        parentAi(false);
-        sample(anna, speaking, "s1", null).andExpect(status().isOk());
-    }
-
-    @Test
-    void theSampleVoiceIsNotBuiltWhenItIsOffOrTheCenterIsSuspended() throws Exception {
-        for (String key : List.of("ai.enabled", "read_aloud.enabled")) {
-            setSwitch(key, false);
-            sample(anna, speaking, "s1", null).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
-            setSwitch(key, true);
-        }
-        jdbc.update("UPDATE centers SET status = 'SUSPENDED' WHERE id = ?", centerA);
-        sample(anna, speaking, "s1", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CENTER_NOT_EDITABLE"));
-        verify(gateway, never()).synthesizeSpeech(any(), any(), any(), any());
-        assertThat(count("media_assets")).isZero();
-    }
-
-    @Test
-    void aFailedSampleVoiceDoesNotUseUpTheDailyCapAndTheCapOnlyCountsNewVoices() throws Exception {
-        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.lookup_speech_daily_cap'");
-        try {
-            doThrow(new AiGatewayException("UPSTREAM_ERROR", "hỏng")).when(gateway).synthesizeSpeech(any(), any(), any(), any());
-            sample(anna, speaking, "s1", null).andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("AI_FAILED"));
-            doReturn(new AiGateway.SpeechAudio("<html>".getBytes(), "audio/wav")).when(gateway).synthesizeSpeech(any(), any(), any(), any());
-            sample(anna, speaking, "s1", null).andExpect(status().isBadGateway());
-            assertThat(count("media_assets")).isZero();
-            org.mockito.Mockito.doCallRealMethod().when(gateway).synthesizeSpeech(any(), any(), any(), any());
-            sample(anna, speaking, "s1", null).andExpect(status().isOk());
-            sample(anna, speaking, "s2", null).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("SPEAKING_SAMPLE_DAILY_CAP"));
-            // Câu đã có audio thì nghe bao nhiêu lần cũng được.
-            sample(anna, speaking, "s1", null).andExpect(status().isOk());
-        } finally {
-            jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'ai.lookup_speech_daily_cap'");
-        }
-    }
-
-    @Test
-    void theSampleVoiceFollowsTheSameAccessRulesAsScoring() throws Exception {
-        sample(anna, speaking, "zz", null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ACTIVITY_NOT_FOUND"));
-        sample(anna, plain, "s1", null).andExpect(status().isNotFound());
-        sample(anna, speaking, "S 1", null).andExpect(status().isBadRequest());
-        sample(anna, examSpeaking, "s1", null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_ONLY"));
-        sample(anna, speaking, "s1", UUID.randomUUID()).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("EXAM_NOT_FOUND"));
-        // Em chưa có khoá này thì không nghe được, dù biết id.
-        StudentFixtures.Browser ben = students.login("student2@example.com", null);
-        sample(ben, speaking, "s1", null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));
-        jdbc.update("UPDATE enrollments SET access_end = now() - interval '1 hour'");
-        sample(anna, speaking, "s1", null).andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("ENROLLMENT_EXPIRED"));
-        verify(gateway, never()).synthesizeSpeech(any(), any(), any(), any());
-    }
-
     // ── Nộp bài và đề thi đọc điểm đã lưu ────────────────────────────────────
 
     @Test
@@ -963,13 +887,6 @@ class AiIT {
         MockHttpServletRequestBuilder request = multipart(url.toString()).file(new MockMultipartFile("audio", "voice.wav", "audio/wav", audio))
                 .header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by.cookies());
         return mvc.perform(request);
-    }
-
-    private ResultActions sample(StudentFixtures.Browser by, UUID activityId, String itemId, UUID examAttempt) throws Exception {
-        Map<String, Object> body = new HashMap<>(Map.of("courseId", course, "activityId", activityId, "itemId", itemId));
-        body.put("examAttemptId", examAttempt);
-        return mvc.perform(post("/api/student/ai/speaking/sample").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(by.cookies())
-                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
     }
 
     private ResultActions attempt(UUID activityId, String answerJson) throws Exception {
