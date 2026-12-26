@@ -116,13 +116,17 @@ class AiStudentController {
     record AiHintView(UUID requestId, int step, String hint, int stepsLeft, int balance) {
     }
 
-    /** Kết quả chấm một bài viết luyện tập cho em xem: không có cờ cảnh báo và độ tin cậy (dành cho giáo viên). */
+    /**
+     * Kết quả chấm một bài viết luyện tập cho em xem: không có cờ cảnh báo và độ tin cậy (dành cho giáo viên).
+     *
+     * @param total điểm ai-service trả, IELTS chưa làm tròn band, TOEIC là điểm của một câu; @param rubric dạng đề đã chấm để app biết hệ, null là kết quả Cambridge cũ
+     */
     record AiStudentWriting(String status, String notRateableReason, List<AiGateway.WritingCriterion> criteria, Double total, Double totalMax, String cefr,
-                            List<AiGateway.WritingCorrection> corrections, String summary, List<String> strengths, List<String> nextSteps) {
+                            List<AiGateway.WritingCorrection> corrections, String summary, List<String> strengths, List<String> nextSteps, String rubric) {
 
-        static AiStudentWriting of(AiGateway.AiWritingGrade grade) {
+        static AiStudentWriting of(AiGateway.AiWritingGrade grade, String rubric) {
             return new AiStudentWriting(grade.status(), grade.notRateableReason(), grade.criteria(), grade.total(), grade.totalMax(), grade.cefr(), grade.corrections(), grade.summary(),
-                    grade.strengths(), grade.nextSteps());
+                    grade.strengths(), grade.nextSteps(), rubric);
         }
     }
 

@@ -7858,6 +7858,7 @@ export interface components {
             summary?: string;
             strengths?: string[];
             nextSteps?: string[];
+            rubric?: string;
         };
         AiWritingPracticeView: {
             available?: boolean;

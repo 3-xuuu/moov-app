@@ -3232,6 +3232,9 @@
         "grading": "Đang chấm…",
         "note": "Điểm của AI chỉ để tham khảo, không tính vào điểm của em.",
         "writeFirst": "Em viết bài trước rồi bấm chấm nhé.",
+        "band": "Band ước lượng",
+        "itemScore": "Điểm ước lượng của câu này",
+        "trial": "Máy chấm hệ này còn đang thử nghiệm, điểm thật có thể lệch. Em hỏi thêm thầy cô nhé.",
         "cefr": "ước lượng {level}",
         "strengths": "Làm tốt",
         "notRateable": "AI không chấm được bài này. Kim cương của em đã được hoàn lại.",
@@ -4200,7 +4203,9 @@
         "writingGrade": "AI chấm nháp bài viết",
         "writingGradeHint": "Giáo viên bấm trong màn chấm bài viết của đề thi. Đề bài và bài em viết (không kèm tên) được gửi tới AI. Học sinh không thấy điểm AI.",
         "writingPractice": "Học sinh bấm AI chấm bài viết",
-        "writingPracticeHint": "Nút ở bài viết luyện tập (đề Cambridge). Bài em viết (không kèm tên) được gửi tới AI, mỗi lượt trừ Kim cương. Bật sau khi đã báo phụ huynh."
+        "writingPracticeHint": "Nút ở bài viết luyện tập trong bài học (đề Cambridge; IELTS, TOEIC cần bật thêm công tắc riêng). Bài em viết (không kèm tên) được gửi tới AI, mỗi lượt trừ Kim cương. Bật sau khi đã báo phụ huynh.",
+        "writingPracticeIeltsToeic": "AI chấm bài viết IELTS, TOEIC (thử nghiệm)",
+        "writingPracticeIeltsToeicHint": "Cần bật cả \"Học sinh bấm AI chấm bài viết\". Máy chấm chưa đối chiếu với giáo viên; IELTS đo thử thấp hơn giám khảo khoảng 0,5 band."
       },
       "workshopLink": {
         "title": "Xưởng App: link công khai",

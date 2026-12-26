@@ -3232,6 +3232,9 @@
         "grading": "Marking…",
         "note": "The AI score is only a guide. It does not count towards your results.",
         "writeFirst": "Write your answer first, then ask for marking.",
+        "band": "Estimated band",
+        "itemScore": "Estimated score for this question",
+        "trial": "AI marking for this exam is still on trial, so your real score may differ. Ask your teacher too.",
         "cefr": "estimated {level}",
         "strengths": "Done well",
         "notRateable": "The AI could not mark this answer. Your gems have been refunded.",
@@ -4200,7 +4203,9 @@
         "writingGrade": "AI draft grading for writing",
         "writingGradeHint": "Teachers run it from the exam writing screen. The task and the answer (no name) are sent to the AI. Students never see the AI score.",
         "writingPractice": "Students can ask AI to mark writing",
-        "writingPracticeHint": "Button on practice writing tasks (Cambridge formats). The answer (without the name) is sent to the AI and costs gems. Turn on after parents have been told."
+        "writingPracticeHint": "Button on practice writing tasks in lessons (Cambridge formats; IELTS and TOEIC need their own switch too). The answer (without the name) is sent to the AI and costs gems. Turn on after parents have been told.",
+        "writingPracticeIeltsToeic": "AI marking for IELTS and TOEIC writing (trial)",
+        "writingPracticeIeltsToeicHint": "\"Students can ask AI to mark writing\" must also be on. The marker has not been checked against teachers; in tests IELTS scored about 0.5 band below examiners."
       },
       "workshopLink": {
         "title": "App Workshop: public links",

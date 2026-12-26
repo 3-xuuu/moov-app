@@ -186,6 +186,7 @@ export function SettingsScreen() {
                   'ai.lookup_enabled',
                   'ai.writing_grade_enabled',
                   'ai.writing_practice_enabled',
+                  'ai.writing_practice_ielts_toeic_enabled',
                 )}
                 // Chỉ gửi công tắc admin vừa đổi (so với giá trị đang lưu): lưu một công tắc không ghi đè công tắc tổng mà admin khác vừa tắt để cắt chi phí AI, và
                 // nhật ký không có thêm dòng "đổi" giữa hai giá trị giống nhau.
@@ -204,6 +205,7 @@ export function SettingsScreen() {
                       ['ai.lookup_enabled', form.get('lookup') === 'true'],
                       ['ai.writing_grade_enabled', form.get('writingGrade') === 'true'],
                       ['ai.writing_practice_enabled', form.get('writingPractice') === 'true'],
+                      ['ai.writing_practice_ielts_toeic_enabled', form.get('writingPracticeIeltsToeic') === 'true'],
                     ] satisfies Array<[string, boolean]>
                   ).filter(([key, next]) => next !== (value(key) === true))
                 }
@@ -223,6 +225,7 @@ export function SettingsScreen() {
                     'ai.lookup_enabled',
                     'ai.writing_grade_enabled',
                     'ai.writing_practice_enabled',
+                    'ai.writing_practice_ielts_toeic_enabled',
                   )}
                   className="grid gap-4 sm:grid-cols-2"
                 >
@@ -238,6 +241,7 @@ export function SettingsScreen() {
                   <SwitchSelect name="lookup" label={t('aiSwitches.lookup')} hint={t('aiSwitches.lookupHint')} defaultValue={value('ai.lookup_enabled') === true} />
                   <SwitchSelect name="writingGrade" label={t('aiSwitches.writingGrade')} hint={t('aiSwitches.writingGradeHint')} defaultValue={value('ai.writing_grade_enabled') === true} />
                   <SwitchSelect name="writingPractice" label={t('aiSwitches.writingPractice')} hint={t('aiSwitches.writingPracticeHint')} defaultValue={value('ai.writing_practice_enabled') === true} />
+                  <SwitchSelect name="writingPracticeIeltsToeic" label={t('aiSwitches.writingPracticeIeltsToeic')} hint={t('aiSwitches.writingPracticeIeltsToeicHint')} defaultValue={value('ai.writing_practice_ielts_toeic_enabled') === true} />
                 </div>
               </SettingForm>
             </SettingsRow>

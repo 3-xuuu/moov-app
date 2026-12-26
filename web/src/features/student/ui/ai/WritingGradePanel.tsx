@@ -11,7 +11,7 @@ import { NoCredit } from './HintPanel';
 import { WritingFeedback } from './WritingFeedback';
 
 /**
- * Nút "AI chấm bài" dưới ô viết của bài luyện tập, và kết quả. Chỉ hiện khi api cho (`available`: giáo viên đã cài dạng đề Cambridge, công tắc bật, phụ huynh cho dùng AI)
+ * Nút "AI chấm bài" dưới ô viết của bài luyện tập, và kết quả. Chỉ hiện khi api cho (`available`: giáo viên đã cài dạng đề, công tắc của hệ thi bật, phụ huynh cho dùng AI)
  * hoặc khi em đã từng chấm bài này (đã trả Kim cương thì xem lại được). Điểm chỉ để tham khảo, không ghi vào tiến độ.
  */
 export function WritingGradePanel({ courseId, activityId, text }: { courseId: string; activityId: string; text: string }) {
