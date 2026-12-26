@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
 import { ApiError } from '@/shared/api/http';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { GemUsed, TurnLine, useAiTurn } from '@/features/student/ui/ai/aiTurn';
 import { GemCost } from '@/features/student/ui/ai/GemCost';
 import { useAiBuddy, useAiStatus, type BuddyAttachment } from '@/features/student/ui/ai/ai';
 import { BTN_NAVY, FOCUS, KID_INPUT } from '@/features/student/ui/hub/styles';
@@ -18,14 +18,14 @@ type Turn = { question: string; answer: string };
 /**
  * "Hỏi Buddy" (K12): nút cạnh bóng đèn Gợi ý ở bài dự án (Sân khấu Bé, Sân khấu Khối, Xưởng App), mở một tờ hỏi đáp (hộp `<dialog>` gốc như tờ Gợi ý). Buddy đọc bản dự án em ĐÃ LƯU trong app
  * (tự lưu sau ít giây); em có thể gửi thêm file làm ngoài app (`.sb3`, `.aia`) hay ảnh chụp màn hình khi trung tâm nền tảng bật. Api tóm tắt CẤU TRÚC khối, không lưu file, không đưa lời giải.
- * Ẩn hẳn khi Buddy hay AI chưa bật hoặc phụ huynh không cho dùng. Mỗi câu hỏi trừ Kim cương theo giá cấu hình.
+ * Ẩn hẳn khi Buddy hay AI chưa bật hoặc phụ huynh không cho dùng. Mỗi câu hỏi dùng lượt miễn phí, hết lượt thì dùng Kim cương theo giá cấu hình (`useAiTurn`).
  * Các lượt hỏi đáp giữ trong lần làm bài này (api cũng đưa 2 lượt gần nhất cho Buddy để trả lời nối tiếp).
  */
 export function BuddyButton({ courseId, activityId, type }: { courseId: string; activityId: string; type: BuddyKind }) {
   const t = useTranslations('student.ai.buddy');
-  const errorText = useErrorMessage();
   const status = useAiStatus();
   const ask = useAiBuddy(courseId, activityId);
+  const turn = useAiTurn();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -57,7 +57,13 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
   const uses = attachment?.kind === 'image' ? Math.max(1, s.buddyImageUses ?? 1) : 1;
   const cost = s.buddyCost * uses;
   const balance = s.balance ?? 0;
-  const noCredit = balance < cost;
+  const spec = { what: 'buddy', cost, uses } as const;
+  const view = turn.view(spec);
+  // Công tắc lượt miễn phí bật thì nút gửi luôn bấm được: hết Kim cương đã có hộp hỏi.
+  const noCredit = !view.on && balance < cost;
+  const wasPaid = turn.paid(ask.variables?.acceptedCost, s.buddyCost * (ask.variables?.attachment?.kind === 'image' ? Math.max(1, s.buddyImageUses ?? 1) : 1));
+  const failure = ask.isError ? turn.failure(ask.error, wasPaid) : null;
+  const openPrice = turn.view({ what: 'buddy', cost: s.buddyCost }).price;
   const accept = [ext, imageOn ? 'image/png,image/jpeg' : null].filter(Boolean).join(',');
   const canAttach = accept !== '';
   const canSend = question.trim().length > 0 && !ask.isPending && !noCredit;
@@ -85,20 +91,23 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
     const asked = question.trim();
     // Báo "sai loại file" chỉ nói về lần chọn file vừa rồi; hỏi tiếp (không kèm file) thì bỏ nó.
     setFileError(false);
-    requestId.current ??= crypto.randomUUID();
-    ask.mutate(
-      { requestId: requestId.current, question: asked, attachment: attachment ?? undefined },
-      {
-        onError: (error) => {
-          if (!(error instanceof ApiError) || error.code !== 'NETWORK') requestId.current = null;
+    const id = (requestId.current ??= crypto.randomUUID());
+    const attached = attachment ?? undefined;
+    void turn.run(spec, (acceptedCost) =>
+      ask.mutateAsync(
+        { requestId: id, question: asked, attachment: attached, acceptedCost },
+        {
+          onError: (error) => {
+            if (!(error instanceof ApiError) || error.code !== 'NETWORK') requestId.current = null;
+          },
+          onSuccess: (data) => {
+            requestId.current = null;
+            setTurns((list) => [...list, { question: asked, answer: data.answer ?? '' }]);
+            setQuestion('');
+            clearAttachment();
+          },
         },
-        onSuccess: (data) => {
-          requestId.current = null;
-          setTurns((list) => [...list, { question: asked, answer: data.answer ?? '' }]);
-          setQuestion('');
-          clearAttachment();
-        },
-      },
+      ),
     );
   };
 
@@ -113,7 +122,7 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
         className={`inline-flex h-12 touch-manipulation items-center gap-2 self-end rounded-2xl border-2 border-site-cyan bg-site-cyan-soft px-4 font-display text-base font-bold text-site-cyan-ink transition-transform duration-[120ms] active:translate-y-0.5 motion-reduce:transition-none ${FOCUS}`}
       >
         <ChatIcon />
-        <GemCost label={t('button')} cost={s.buddyCost} />
+        {openPrice === null ? t('button') : <GemCost label={t('button')} cost={openPrice} />}
       </button>
       <dialog
         ref={dialog}
@@ -135,7 +144,7 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
               </button>
             </div>
             <p className="text-[15px] text-site-text-2">{t('intro')}</p>
-            <p className="text-[15px] font-medium text-site-ink">{t('perAsk', { cost, balance })}</p>
+            {view.on ? null : <p className="text-[15px] font-medium text-site-ink">{t('perAsk', { cost, balance })}</p>}
 
             {turns.length > 0 ? (
               <ol className="flex flex-col gap-3" aria-live="polite">
@@ -201,18 +210,21 @@ export function BuddyButton({ courseId, activityId, type }: { courseId: string; 
             ) : null}
 
             {noCredit ? <p role="status" className="text-[15px] font-medium text-site-text-2">{t('noCredit')}</p> : null}
-            {ask.isError ? (
+            {failure ? (
               <p role="alert" className="text-[15px] text-site-red-ink">
-                {errorText(ask.error)}
+                {failure}
               </p>
             ) : null}
 
             <button type="button" disabled={!canSend} onClick={send} className={`${BTN_NAVY} h-14 w-full text-lg disabled:opacity-60`}>
-              {ask.isPending ? t('thinking') : <GemCost label={t('button')} cost={cost} />}
+              {ask.isPending ? t('thinking') : view.price === null ? t('button') : <GemCost label={t('button')} cost={view.price} />}
             </button>
+            <TurnLine view={view} freeDaily={turn.freeDaily} quiet className="-mt-2 justify-center" />
+            {ask.data && wasPaid ? <GemUsed cost={ask.variables.acceptedCost ?? cost} balance={ask.data.balance ?? 0} className="-mt-2 text-center" /> : null}
           </div>
         ) : null}
       </dialog>
+      {turn.dialog}
     </>
   );
 }

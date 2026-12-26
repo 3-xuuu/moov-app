@@ -1,10 +1,10 @@
 /**
  * Bôi đen để tra từ / dịch: phần thuần (không đụng DOM, chạy được bằng `node --test`, xem `scripts/lookup.test.mjs`).
- * Giới hạn khớp api (`LookupService`, `LookupSpeechService`): chữ 2.000 ký tự, ngữ cảnh 500, nghe 300.
+ * Giới hạn khớp api (`LookupService`, `LookupSpeechService`): chữ 2.000 ký tự, ngữ cảnh 500, nghe 40.
  */
 export const MAX_TEXT = 2_000;
-/** Dài hơn thì không có nút nghe: mỗi ký tự đọc ở server tính vào hạn mức Google của Moov. */
-export const MAX_SPEECH = 300;
+/** Dài hơn thì không có nút nghe: mỗi ký tự đọc ở server tính vào hạn mức Google của Moov và vào tổng lượt miễn phí theo mã. */
+export const MAX_SPEECH = 40;
 const MAX_WORD = 40;
 const CONTEXT_SIDE = 230;
 

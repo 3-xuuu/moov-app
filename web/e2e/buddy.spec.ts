@@ -1,5 +1,5 @@
 import { crc32, deflateSync } from 'node:zlib';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Locator } from '@playwright/test';
 import { grantAiCredit, includeBuddy, resetRateLimits, setSetting, settingValue } from './devDb';
 import { skipIntro, studentWithCourse } from './studentFlow';
 
@@ -86,7 +86,7 @@ function png(): Buffer {
 
 /** Bật AI và Buddy cho lần chạy, trả lại như cũ sau đó (dev DB dùng chung với các spec khác). */
 async function withBuddy(run: () => Promise<void>) {
-  const saved = { ai: settingValue('ai.enabled'), buddy: settingValue('ai.buddy_enabled'), cooldown: settingValue('ai.cooldown_seconds') };
+  const saved = { ai: settingValue('ai.enabled'), buddy: settingValue('ai.buddy_enabled'), cooldown: settingValue('ai.cooldown_seconds'), daily: settingValue('ai.free_daily') };
   setSetting('ai.enabled', 'true');
   setSetting('ai.buddy_enabled', 'true');
   setSetting('ai.cooldown_seconds', '0');
@@ -96,8 +96,13 @@ async function withBuddy(run: () => Promise<void>) {
     setSetting('ai.enabled', saved.ai);
     setSetting('ai.buddy_enabled', saved.buddy);
     setSetting('ai.cooldown_seconds', saved.cooldown);
+    setSetting('ai.free_daily', saved.daily);
   }
 }
+
+/** Dòng "Còn n lượt" dưới nút gửi. */
+const turnsLeft = (sheet: Locator, n: number) => sheet.getByRole('status').filter({ hasText: `Còn ${n} lượt` });
+const ASK = { name: 'Hỏi Buddy', exact: true } as const;
 
 async function openApp(student: Page, home: string) {
   // Màn giới thiệu khoá (truyện mở đầu) che bản đồ ở lần mở đầu tiên.
@@ -109,7 +114,7 @@ async function openApp(student: Page, home: string) {
   await expect(student.getByRole('tab', { name: 'Thiết kế' })).toBeVisible({ timeout: 30_000 });
 }
 
-test('Hỏi Buddy: khoá thường trừ Kim cương mỗi câu, câu trả lời hiện trong tờ hỏi đáp (K12)', async ({ page, browser }, testInfo) => {
+test('Hỏi Buddy: còn lượt thì không ghi giá, câu trả lời hiện trong tờ hỏi đáp (K12)', async ({ page, browser }, testInfo) => {
   test.setTimeout(180_000);
   await withBuddy(async () => {
     const { center, student, home } = await studentWithCourse(page, browser, 0, false, false, false, false, false, false, true);
@@ -118,44 +123,47 @@ test('Hỏi Buddy: khoá thường trừ Kim cương mỗi câu, câu trả lờ
 
     await student.getByRole('button', { name: 'Hỏi Buddy' }).click();
     const sheet = student.getByRole('dialog', { name: 'Hỏi Buddy' });
-    await expect(sheet.getByText('Mỗi câu hỏi trừ 2 Kim cương · em còn 10')).toBeVisible();
+    await expect(turnsLeft(sheet, 10)).toBeVisible();
     // Xưởng App nhận file .aia, chưa bật ảnh chụp: file sai loại bị báo ngay, không gửi gì.
     await sheet.getByLabel(/Chọn file \.aia/).setInputFiles({ name: 'nhap.txt', mimeType: 'text/plain', buffer: Buffer.from('xin chào') });
     await expect(sheet.getByRole('alert')).toContainText('file .aia');
 
     // Câu hỏi có số điện thoại bị api từ chối, không tốn gì.
     await sheet.getByLabel('Câu hỏi của em').fill('Gọi em số 0912 345 678 nhé');
-    await sheet.getByRole('button', { name: /Hỏi Buddy · 2/ }).click();
+    await sheet.getByRole('button', ASK).click();
     await expect(sheet.getByRole('alert')).toHaveText(/đừng ghi số điện thoại, email hay đường link/);
     await expect(sheet.getByRole('alert')).toHaveCount(1);
-    await expect(sheet.getByText('Mỗi câu hỏi trừ 2 Kim cương · em còn 10')).toBeVisible();
+    await expect(turnsLeft(sheet, 10)).toBeVisible();
 
     await sheet.getByLabel('Câu hỏi của em').fill('Làm sao cho nút đổi chữ?');
-    await sheet.getByRole('button', { name: /Hỏi Buddy · 2/ }).click();
+    await sheet.getByRole('button', ASK).click();
     await expect(sheet.getByText('Buddy trả lời')).toBeVisible();
     await expect(sheet.getByText('Làm sao cho nút đổi chữ?')).toBeVisible();
-    await expect(sheet.getByText('Mỗi câu hỏi trừ 2 Kim cương · em còn 8')).toBeVisible();
+    await expect(turnsLeft(sheet, 9)).toBeVisible();
+    await expect(sheet.getByText(/Kim cương/)).toHaveCount(0);
     await expect(sheet.getByLabel('Câu hỏi của em')).toHaveValue('');
     await student.screenshot({ path: `${testInfo.outputPath('buddy-sheet')}.png` });
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 });
 
-test('Hỏi Buddy: khoá từng kèm AI Buddy vẫn trừ Kim cương (K12)', async ({ page, browser }) => {
+test('Hỏi Buddy: khoá từng kèm AI Buddy, hết lượt thì hỏi rồi vẫn dùng Kim cương (K12)', async ({ page, browser }) => {
   test.setTimeout(180_000);
   await withBuddy(async () => {
     const { center, student, home } = await studentWithCourse(page, browser, 0, false, false, false, false, false, false, true);
     grantAiCredit(center.slug, 10);
     includeBuddy(center.slug, 3);
+    setSetting('ai.free_daily', '0');
     await openApp(student, home);
 
     await student.getByRole('button', { name: 'Hỏi Buddy' }).click();
     const sheet = student.getByRole('dialog', { name: 'Hỏi Buddy' });
-    await expect(sheet.getByText('Mỗi câu hỏi trừ 2 Kim cương · em còn 10')).toBeVisible();
     await sheet.getByLabel('Câu hỏi của em').fill('Em nên thêm khối nào?');
-    await sheet.getByRole('button', { name: /Hỏi Buddy · 2/ }).click();
+    await sheet.getByRole('button', { name: 'Hỏi Buddy · 2 Kim cương' }).click();
+    // Hộp hỏi nằm trên tờ hỏi đáp.
+    await student.getByRole('dialog', { name: 'Hôm nay em đã dùng hết lượt miễn phí' }).getByRole('button', { name: 'Dùng Kim cương' }).click();
     await expect(sheet.getByText('Buddy trả lời')).toBeVisible();
-    await expect(sheet.getByText('Mỗi câu hỏi trừ 2 Kim cương · em còn 8')).toBeVisible();
+    await expect(sheet.getByText('Đã dùng 2 Kim cương, còn 8')).toBeVisible();
     // Esc đóng tờ, mở lại vẫn còn lượt hỏi đáp trong lần làm bài này.
     await student.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
@@ -191,9 +199,9 @@ test('Hỏi Buddy: gửi file .aia hợp lệ làm ngoài app, Buddy trả lời
     await sheet.getByLabel(/Chọn file \.aia/).setInputFiles({ name: 'bimat.aia', mimeType: 'application/octet-stream', buffer: AIA });
     await expect(sheet.getByText('bimat.aia')).toBeVisible();
     await sheet.getByLabel('Câu hỏi của em').fill('Sao bấm nút mà không thấy gì?');
-    await sheet.getByRole('button', { name: /Hỏi Buddy · 2/ }).click();
+    await sheet.getByRole('button', ASK).click();
     await expect(sheet.getByText('Buddy trả lời')).toBeVisible();
-    await expect(sheet.getByText('Mỗi câu hỏi trừ 2 Kim cương · em còn 8')).toBeVisible();
+    await expect(turnsLeft(sheet, 9)).toBeVisible();
     // Gửi xong thì bỏ file đính kèm: câu hỏi sau không tự gửi lại file cũ.
     await expect(sheet.getByText('bimat.aia')).toHaveCount(0);
   });
@@ -214,10 +222,10 @@ test('Hỏi Buddy: ảnh chụp màn hình tính 3 lượt, có nhắc không ch
       await sheet.getByLabel(/Chọn file \.aia hoặc ảnh chụp/).setInputFiles({ name: 'man-hinh.png', mimeType: 'image/png', buffer: png() });
       await expect(sheet.getByText('Ảnh chụp tính 3 lượt. Em đừng chụp mặt hay tên mình nhé.')).toBeVisible();
       await sheet.getByLabel('Câu hỏi của em').fill('Màn hình của em sao rồi?');
-      await sheet.getByRole('button', { name: /Hỏi Buddy · 6/ }).click();
+      await sheet.getByRole('button', ASK).click();
       await expect(sheet.getByText('Buddy trả lời')).toBeVisible();
       await expect(sheet.getByText('Buddy đã xem ảnh.')).toBeVisible();
-      await expect(sheet.getByText('Mỗi câu hỏi trừ 2 Kim cương · em còn 4')).toBeVisible();
+      await expect(turnsLeft(sheet, 7)).toBeVisible();
     });
   } finally {
     setSetting('ai.buddy_image_enabled', image);

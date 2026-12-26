@@ -533,7 +533,7 @@
       },
       "allShown": "You have seen every hint. You can do it!",
       "ai": {
-        "before": "Try submitting first. If it is not right yet, Moov AI will give another hint right under the result (it costs Diamonds).",
+        "before": "Try submitting first. If it is not right yet, Moov AI will give another hint right under the result.",
         "after": "Moov AI's hint is under the result. Scroll down to see it."
       }
     },
@@ -788,7 +788,7 @@
       },
       "speaking": {
         "off": "Speaking practice has no score right now. You can still listen and read aloud to practise.",
-        "cost": "Each reading costs {cost} Diamonds. The best score of each sentence is kept.",
+        "cost": "Each reading uses {cost} Diamonds. The best score of each sentence is kept.",
         "listen": "Listen to sentence {n}",
         "record": "Tap to speak",
         "again": "Read again",
@@ -812,7 +812,9 @@
           "poor": "needs practice"
         },
         "allGood": "You said every word clearly.",
-        "missed": "missed"
+        "missed": "missed",
+        "recordFirst": "Read this sentence",
+        "firstFree": "First time is free"
       },
       "codeGrid": {
         "block": {
@@ -2804,7 +2806,8 @@
       "retrySentence": "Read sentence {label} again ({score}/100) and watch the unclear words.",
       "relisten": "Listen to question {n} again: {question}",
       "xpGained": "+{xp} XP",
-      "toPractice": "Back to speaking practice"
+      "toPractice": "Back to speaking practice",
+      "readBefore": "Read"
     },
     "vocab": {
       "title": "Vocabulary notebook",
@@ -3059,7 +3062,7 @@
         "currency": "Currency",
         "currencyVnd": "Pay in VND (VNPAY)",
         "currencyUsd": "Pay in USD (PayPal)",
-        "creditNote": "Secure payment through the payment gateway. Part of the pack price goes to your child’s center.",
+        "creditNote": "Secure payment through the payment gateway.",
         "pages": "Change page",
         "previous": "Previous",
         "next": "Next",
@@ -3077,6 +3080,8 @@
         },
         "blocked": "blocked",
         "refunded": "Diamonds refunded",
+        "notCounted": "not counted",
+        "free": "Free",
         "ledger": "Diamonds ledger",
         "ledgerNone": "No transactions yet.",
         "type": {
@@ -3172,16 +3177,13 @@
         "brand": "MOOV AI",
         "heading": "Step-by-step hints",
         "text": "Moov AI gives hints step by step, without giving the answer away.",
-        "ask": "Get a hint · {cost}",
-        "more": "Next hint · {cost}",
-        "askLabel": "Get a hint · {cost} Diamonds",
-        "moreLabel": "Next hint · {cost} Diamonds",
+        "ask": "Give me a hint",
+        "more": "Next hint",
         "step": "Hint {n}",
         "locked": "Step {n}",
         "lockedText": "Opens when you need another hint.",
         "noAnswer": "Moov AI never gives the answer, only ideas on how to think.",
-        "charged": "{cost} Diamonds spent on this hint · {balance} left",
-        "perHint": "Each hint costs {cost} Diamonds · you have {balance}",
+        "perHint": "Each hint uses {cost} Diamonds · you have {balance}",
         "wait": "Wait {n} seconds for the next hint",
         "allUsed": "You have used all the hints for this activity."
       },
@@ -3190,7 +3192,7 @@
         "title": "Ask Buddy",
         "intro": "Buddy looks at the project you saved and suggests what to do next. Buddy does not do the work for you.",
         "included": "Your plan includes Buddy · {left} turns left today",
-        "perAsk": "Each question costs {cost} Diamonds · you have {balance}",
+        "perAsk": "Each question uses {cost} Diamonds · you have {balance}",
         "noUses": "Buddy has no turns left today. Ask again tomorrow.",
         "noCredit": "You are out of Diamonds. Ask a parent to top up to ask Buddy.",
         "you": "You asked",
@@ -3238,12 +3240,62 @@
         "trial": "AI marking for this exam is still on trial, so your real score may differ. Ask your teacher too.",
         "cefr": "estimated {level}",
         "strengths": "Done well",
-        "notRateable": "The AI could not mark this answer. Your gems have been refunded.",
+        "notRateable": "The AI could not mark this answer.",
         "reason": {
-          "NO_CONTENT": "There is not enough to mark yet. Your gems have been refunded.",
-          "WRONG_LANGUAGE": "The answer is not in English. Your gems have been refunded.",
-          "COPIED_PROMPT": "The answer copies the task. Your gems have been refunded.",
-          "CONTENT_BLOCKED": "The AI could not mark this answer. Your gems have been refunded."
+          "NO_CONTENT": "There is not enough to mark yet.",
+          "WRONG_LANGUAGE": "The answer is not in English.",
+          "COPIED_PROMPT": "The answer copies the task.",
+          "CONTENT_BLOCKED": "The AI could not mark this answer."
+        },
+        "refunded": "Your Diamonds have been refunded.",
+        "notCounted": "This turn does not count."
+      },
+      "turn": {
+        "left": {
+          "turns": "{n, plural, one {# free turn} other {# free turns}} left",
+          "today": "{n, plural, one {# free AI turn} other {# free AI turns}} left today",
+          "writing": "{n, plural, one {# free marking} other {# free markings}} left"
+        },
+        "reason": {
+          "DAILY": "{n, plural, =0 {No free turns left today.} one {No free turns left today. You get # new one tomorrow.} other {No free turns left today. You get # new ones tomorrow.}}",
+          "POOL": "You have used all the free AI turns of your course.",
+          "WRITING": "You have used your free marking."
+        },
+        "title": {
+          "DAILY": "You have used all your free turns today",
+          "POOL": "You have used all the free AI turns of your course",
+          "WRITING": "You have used your free marking"
+        },
+        "ask": {
+          "hint": "This hint uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>.",
+          "debug": "This bug check uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>.",
+          "buddy": "This question uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>.",
+          "reread": "Reading this sentence again uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>.",
+          "writing": "Marking this answer uses <b>{cost} Diamonds<gem></gem></b>. You have <b>{balance}</b>."
+        },
+        "later": "Maybe tomorrow",
+        "notNow": "Not now",
+        "use": "Use Diamonds",
+        "once": "Once you agree, the app will not ask again today. The price stays on the button.",
+        "broke": {
+          "title": "{n, plural, =0 {Not enough Diamonds} one {You get # new turn tomorrow} other {You get # new turns tomorrow}}",
+          "text": {
+            "DAILY": "You have used all your free turns today and do not have enough Diamonds.",
+            "POOL": "You do not have enough Diamonds to keep going.",
+            "WRITING": "You do not have enough Diamonds for another marking."
+          },
+          "carryOn": "You can carry on with the lesson as usual.",
+          "carryOnButton": "Carry on",
+          "parents": "Ask my parents"
+        },
+        "used": "Used {cost} Diamonds, {balance} left",
+        "free": {
+          "AI_FAILED": "Moov AI is busy. This turn does not count. Try again later.",
+          "SPEECH_OFF_SCRIPT": "That was not quite this sentence. Read the whole sentence again. This turn does not count.",
+          "SPEECH_NOT_HEARD": "Moov AI could not hear you. Try reading louder. This turn does not count.",
+          "SPEECH_UNREADABLE": "The recording did not work. Please record again. This turn does not count.",
+          "SPEECH_NOT_SUPPORTED": "Moov AI cannot score this sentence yet. You can still listen and practise. This turn does not count.",
+          "SPEECH_RECORD_AGAIN": "This recording could not be used, it may be too long. Record a shorter one. This turn does not count."
         }
       }
     },
@@ -3780,7 +3832,9 @@
         "particle": "Particle",
         "classifier": "Classifier",
         "phrase": "Phrase"
-      }
+      },
+      "poolUsed": "You have used all the free AI turns of your course.",
+      "listenNoFree": "No free listens left"
     },
     "scene": {
       "open": "Choose background",

@@ -533,7 +533,7 @@
       },
       "allShown": "Đã xem hết các gợi ý rồi. Cố lên nhé!",
       "ai": {
-        "before": "Nộp bài thử trước nhé. Nếu chưa đúng, Moov AI sẽ gợi ý thêm ngay dưới phần kết quả (tốn Kim cương).",
+        "before": "Nộp bài thử trước nhé. Nếu chưa đúng, Moov AI sẽ gợi ý thêm ngay dưới phần kết quả.",
         "after": "Gợi ý của Moov AI đang ở dưới phần kết quả. Kéo xuống để xem nhé."
       }
     },
@@ -788,7 +788,7 @@
       },
       "speaking": {
         "off": "Luyện nói chưa có điểm lúc này. Em vẫn nghe mẫu và đọc to để luyện.",
-        "cost": "Mỗi lần đọc trừ {cost} Kim cương. Điểm cao nhất của mỗi câu được giữ lại.",
+        "cost": "Mỗi lần đọc dùng {cost} Kim cương. Điểm cao nhất của mỗi câu được giữ lại.",
         "listen": "Nghe mẫu câu {n}",
         "record": "Bấm để nói",
         "again": "Đọc lại",
@@ -812,7 +812,9 @@
           "poor": "chưa tốt"
         },
         "allGood": "Em đọc rất rõ từng từ.",
-        "missed": "đọc thiếu"
+        "missed": "đọc thiếu",
+        "recordFirst": "Đọc câu này",
+        "firstFree": "Lần đầu miễn phí"
       },
       "codeGrid": {
         "block": {
@@ -2804,7 +2806,8 @@
       "retrySentence": "Đọc lại câu {label} ({score}/100), chú ý từ em đọc chưa rõ.",
       "relisten": "Nghe lại câu {n}: {question}",
       "xpGained": "+{xp} XP",
-      "toPractice": "Về trang luyện nói"
+      "toPractice": "Về trang luyện nói",
+      "readBefore": "Đã đọc"
     },
     "vocab": {
       "title": "Sổ tay từ vựng",
@@ -3059,7 +3062,7 @@
         "currency": "Loại tiền",
         "currencyVnd": "Trả bằng VND (VNPAY)",
         "currencyUsd": "Trả bằng USD (PayPal)",
-        "creditNote": "Thanh toán an toàn qua cổng thanh toán. Một phần giá gói thuộc về trung tâm của con.",
+        "creditNote": "Thanh toán an toàn qua cổng thanh toán.",
         "pages": "Chuyển trang",
         "previous": "Trang trước",
         "next": "Trang sau",
@@ -3077,6 +3080,8 @@
         },
         "blocked": "bị chặn",
         "refunded": "đã hoàn Kim cương",
+        "notCounted": "không tính lượt",
+        "free": "Miễn phí",
         "ledger": "Sổ Kim cương",
         "ledgerNone": "Chưa có giao dịch nào.",
         "type": {
@@ -3172,16 +3177,13 @@
         "brand": "MOOV AI",
         "heading": "Gợi ý từng bước",
         "text": "Moov AI gợi ý từng bước, không nói thẳng đáp án.",
-        "ask": "Xin gợi ý · {cost}",
-        "more": "Gợi ý tiếp · {cost}",
-        "askLabel": "Xin gợi ý · {cost} Kim cương",
-        "moreLabel": "Gợi ý tiếp · {cost} Kim cương",
+        "ask": "Gợi ý cho em",
+        "more": "Gợi ý tiếp",
         "step": "Gợi ý {n}",
         "locked": "Bước {n}",
         "lockedText": "Mở khi em cần thêm gợi ý.",
         "noAnswer": "Moov AI không đưa đáp án, chỉ gợi ý cách nghĩ.",
-        "charged": "Đã trừ {cost} Kim cương cho gợi ý này · còn {balance}",
-        "perHint": "Mỗi gợi ý trừ {cost} Kim cương · em còn {balance}",
+        "perHint": "Mỗi gợi ý dùng {cost} Kim cương · em còn {balance}",
         "wait": "Chờ {n} giây để xin gợi ý tiếp",
         "allUsed": "Em đã dùng hết gợi ý của bài này."
       },
@@ -3190,7 +3192,7 @@
         "title": "Hỏi Buddy",
         "intro": "Buddy xem dự án em đã lưu và gợi ý cách làm tiếp. Buddy không làm bài giúp em.",
         "included": "Gói của em có Buddy · hôm nay còn {left} lượt",
-        "perAsk": "Mỗi câu hỏi trừ {cost} Kim cương · em còn {balance}",
+        "perAsk": "Mỗi câu hỏi dùng {cost} Kim cương · em còn {balance}",
         "noUses": "Hôm nay Buddy hết lượt rồi. Mai em hỏi tiếp nhé.",
         "noCredit": "Em hết Kim cương. Nhờ bố mẹ nạp thêm để hỏi Buddy nhé.",
         "you": "Em hỏi",
@@ -3238,12 +3240,62 @@
         "trial": "Máy chấm hệ này còn đang thử nghiệm, điểm thật có thể lệch. Em hỏi thêm thầy cô nhé.",
         "cefr": "ước lượng {level}",
         "strengths": "Làm tốt",
-        "notRateable": "AI không chấm được bài này. Kim cương của em đã được hoàn lại.",
+        "notRateable": "AI không chấm được bài này.",
         "reason": {
-          "NO_CONTENT": "Bài chưa đủ nội dung để chấm. Kim cương của em đã được hoàn lại.",
-          "WRONG_LANGUAGE": "Bài chưa viết bằng tiếng Anh. Kim cương của em đã được hoàn lại.",
-          "COPIED_PROMPT": "Bài đang chép lại đề. Kim cương của em đã được hoàn lại.",
-          "CONTENT_BLOCKED": "AI không chấm được bài này. Kim cương của em đã được hoàn lại."
+          "NO_CONTENT": "Bài chưa đủ nội dung để chấm.",
+          "WRONG_LANGUAGE": "Bài chưa viết bằng tiếng Anh.",
+          "COPIED_PROMPT": "Bài đang chép lại đề.",
+          "CONTENT_BLOCKED": "AI không chấm được bài này."
+        },
+        "refunded": "Kim cương của em đã được hoàn lại.",
+        "notCounted": "Lượt này không tính."
+      },
+      "turn": {
+        "left": {
+          "turns": "Còn {n} lượt",
+          "today": "Còn {n} lượt AI miễn phí hôm nay",
+          "writing": "Còn {n} bài miễn phí"
+        },
+        "reason": {
+          "DAILY": "{n, plural, =0 {Hết lượt miễn phí hôm nay.} other {Hết lượt miễn phí hôm nay. Mai có # lượt mới.}}",
+          "POOL": "Em đã dùng hết lượt AI miễn phí của khoá.",
+          "WRITING": "Em đã dùng bài chấm miễn phí."
+        },
+        "title": {
+          "DAILY": "Hôm nay em đã dùng hết lượt miễn phí",
+          "POOL": "Em đã dùng hết lượt AI miễn phí của khoá",
+          "WRITING": "Em đã dùng bài chấm miễn phí"
+        },
+        "ask": {
+          "hint": "Gợi ý này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>.",
+          "debug": "Tìm lỗi lần này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>.",
+          "buddy": "Câu hỏi này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>.",
+          "reread": "Đọc lại câu này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>.",
+          "writing": "Chấm bài này dùng <b>{cost} Kim cương<gem></gem></b>. Em đang có <b>{balance}</b>."
+        },
+        "later": "Để mai",
+        "notNow": "Để sau",
+        "use": "Dùng Kim cương",
+        "once": "Đồng ý rồi thì hôm nay app không hỏi lại. Giá vẫn ghi trên nút.",
+        "broke": {
+          "title": "{n, plural, =0 {Em chưa đủ Kim cương} other {Mai em có # lượt mới}}",
+          "text": {
+            "DAILY": "Hôm nay em đã dùng hết lượt miễn phí và chưa đủ Kim cương.",
+            "POOL": "Em chưa đủ Kim cương để dùng tiếp.",
+            "WRITING": "Em chưa đủ Kim cương để chấm thêm."
+          },
+          "carryOn": "Bài vẫn làm tiếp được bình thường.",
+          "carryOnButton": "Làm tiếp bài",
+          "parents": "Nhờ bố mẹ"
+        },
+        "used": "Đã dùng {cost} Kim cương, còn {balance}",
+        "free": {
+          "AI_FAILED": "Moov AI đang bận. Lượt này không tính. Thử lại sau nhé.",
+          "SPEECH_OFF_SCRIPT": "Em đọc chưa đúng câu này. Em đọc lại cả câu nhé. Lượt này không tính.",
+          "SPEECH_NOT_HEARD": "Moov AI chưa nghe thấy tiếng em đọc. Em đọc to hơn nhé. Lượt này không tính.",
+          "SPEECH_UNREADABLE": "Bản ghi bị lỗi. Em ghi lại nhé. Lượt này không tính.",
+          "SPEECH_NOT_SUPPORTED": "Moov AI chưa chấm được câu này. Em vẫn nghe mẫu và luyện đọc được. Lượt này không tính.",
+          "SPEECH_RECORD_AGAIN": "Bản ghi chưa dùng được, có thể dài quá. Em ghi lại ngắn hơn nhé. Lượt này không tính."
         }
       }
     },
@@ -3780,7 +3832,9 @@
         "particle": "Trợ từ",
         "classifier": "Lượng từ",
         "phrase": "Cụm từ"
-      }
+      },
+      "poolUsed": "Em đã dùng hết lượt AI miễn phí của khoá.",
+      "listenNoFree": "Hết lượt nghe miễn phí"
     },
     "scene": {
       "open": "Chọn hình nền",

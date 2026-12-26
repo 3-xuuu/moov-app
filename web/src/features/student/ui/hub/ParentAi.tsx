@@ -178,10 +178,10 @@ function AiLog() {
                 </span>
                 <span className="block text-[13px] text-site-muted">
                   {entry.createdAt ? format.dateTime(new Date(entry.createdAt), { dateStyle: 'short', timeStyle: 'short' }) : ''}
-                  {entry.status === 'BLOCKED' ? ` · ${t('blocked')}` : entry.status === 'FAILED' || entry.refunded ? ` · ${t('refunded')}` : ''}
+                  {entry.status === 'BLOCKED' ? ` · ${t('blocked')}` : entry.status === 'FAILED' || entry.refunded ? ` · ${t(entry.credits ? 'refunded' : 'notCounted')}` : ''}
                 </span>
               </span>
-              <span className="num shrink-0 font-display font-bold text-site-text-2">{entry.status === 'BLOCKED' || entry.refunded ? '0' : `−${entry.credits ?? 0}`}</span>
+              <span className="num shrink-0 font-display font-bold text-site-text-2">{entry.status === 'BLOCKED' || entry.status === 'FAILED' || entry.refunded ? '0' : entry.credits ? `−${entry.credits}` : t('free')}</span>
             </li>
           ))}
         </ul>

@@ -1,12 +1,12 @@
 'use client';
 
+import { GemUsed, TurnLine, useAiTurn, type Turn } from '@/features/student/ui/ai/aiTurn';
 import { GemCost } from '@/features/student/ui/ai/GemCost';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { isApiError } from '@/shared/api/http';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { useAiPronunciation, useAiStatus, type AiPronunciation } from '@/features/student/ui/ai/ai';
+import { useAiPronunciation, useAiStatus, useSpeakingReads, type AiPronunciation } from '@/features/student/ui/ai/ai';
 import { NoCredit } from '@/features/student/ui/ai/HintPanel';
 import { CheckIcon, MicIcon, StopIcon, Volume2Icon } from '@/features/student/ui/hub/icons';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS } from '@/features/student/ui/hub/styles';
@@ -36,12 +36,15 @@ type RoomSlot = {
   panel: HTMLElement | null;
 };
 
+/** "Đọc lại": nút viền, để câu chưa đọc nổi hơn (mockup 90). */
+const BTN_PLAIN = `inline-flex touch-manipulation justify-center border-2 border-site-lift bg-white font-display font-bold text-site-ink ${FOCUS}`;
+
 const BAND_TEXT: Record<Band, string> = { good: 'text-pill-positive-ink', fair: 'text-site-orange-ink', poor: 'text-pill-negative-ink underline decoration-4 underline-offset-8' };
 const BAND_INK: Record<Band, string> = { good: 'text-pill-positive-ink', fair: 'text-site-orange-ink', poor: 'text-pill-negative-ink' };
 const BAND_CHIP: Record<Band, string> = { good: 'border-positive bg-pill-positive-bg text-pill-positive-ink', fair: 'border-site-orange bg-site-orange-soft text-site-orange-ink', poor: 'border-negative bg-pill-negative-bg text-pill-negative-ink' };
 
 /**
- * SPEAKING (V2-07, V1-16, V1-17): danh sách câu em đọc thành tiếng. Mỗi lần đọc là một lượt chấm của Moov AI (trừ AI Credit); api giữ điểm tốt
+ * SPEAKING (V2-07, V1-16, V1-17): danh sách câu em đọc thành tiếng. Mỗi lần đọc là một lượt chấm của Moov AI (lần đầu của mỗi câu miễn phí, đọc lại theo `useAiTurn`); api giữ điểm tốt
  * nhất của từng câu và nộp bài đọc điểm đã lưu (nộp `{}`), nên player không bao giờ gửi điểm. Hiện điểm MỌI từ và mọi âm, kể cả khi đọc tốt (xanh, cam,
  * đỏ; âm chưa tốt có thêm chữ, không chỉ có màu) và mẹo đọc cho từ yếu. AI tắt, phụ huynh không cho dùng hay hết credit thì em vẫn nghe mẫu và đọc luyện,
  * chỉ không có điểm. Giọng mẫu: file của giáo viên, không có thì giọng AI trung tâm đã tạo (`voiceUrl`), chưa có thì ẩn nút nghe. Không có
@@ -65,16 +68,22 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
   const live = !!speaking && !!status.data?.pronunciationEnabled && !!status.data.parentAllowed;
   const cost = status.data?.pronunciationCost ?? 0;
   const maxSeconds = status.data?.audioMaxSeconds ?? 0;
-  const noCredit = live && (status.data?.balance ?? 0) < cost;
+  const turn = useAiTurn();
+  const rereadView = turn.view({ what: 'reread', cost });
+  // Công tắc lượt miễn phí bật thì không chặn thu: lần đầu luôn miễn phí, đọc lại mà hết Kim cương đã có hộp hỏi.
+  const noCredit = live && !rereadView.on && (status.data?.balance ?? 0) < cost;
+  const reads = useSpeakingReads(speaking, live && rereadView.on);
+  const readIds = new Set([...(reads.data?.itemIds ?? []), ...Object.keys(scores)]);
+  const unread = (id: string) => (rereadView.on ? !readIds.has(id) : !scores[id]);
   const ids = activity.sentences.map((sentence) => sentence.id);
   const detail = picked && scores[picked] ? picked : (last ?? ids.find((id) => scores[id]) ?? null);
   // Đang thu hay đang chấm thì nút ghi âm giữ đúng câu đó; không thì theo câu em chọn, hay câu chưa đọc kế tiếp.
-  const target = active ?? (picked && !scores[picked] ? picked : (ids.find((id) => !scores[id]) ?? detail ?? ids[0]));
+  const target = active ?? (picked && !scores[picked] ? picked : (ids.find(unread) ?? detail ?? ids[0]));
   const notices = (
     <>
       <BlockView blocks={activity.prompt} />
       {!speaking ? null : !live && status.data ? <p className="rounded-xl bg-site-paper-2 p-3 text-[15px] text-site-text-2">{t('off')}</p> : null}
-      {live && cost > 0 ? <p className="text-sm text-site-muted">{t('cost', { cost })}</p> : null}
+      {!live || cost <= 0 ? null : rereadView.on ? <TurnLine view={rereadView} freeDaily={turn.freeDaily} unit="today" /> : <p className="text-sm text-site-muted">{t('cost', { cost })}</p>}
       {noCredit ? <NoCredit /> : null}
     </>
   );
@@ -84,12 +93,15 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
       number={index + 1}
       sentence={sentence}
       result={scores[sentence.id] ?? null}
-      canRecord={live && !noCredit && !feedback && maxSeconds > 0}
+      // Chưa biết câu nào đã có điểm thì chưa mời thu: không để em tưởng miễn phí rồi bị hỏi giá sau khi đọc xong.
+      canRecord={live && !noCredit && !feedback && maxSeconds > 0 && !reads.isLoading}
       limitMs={recordLimitMs(maxSeconds)}
       busy={active !== null && active !== sentence.id}
       onActive={setActive}
       speaking={speaking}
       cost={cost}
+      turn={turn}
+      first={rereadView.on && unread(sentence.id)}
       onScored={(result, taken) => {
         setScores((old) => ({ ...old, [sentence.id]: result }));
         setLast(sentence.id);
@@ -105,6 +117,7 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
       <div className="flex flex-col gap-4">
         {notices}
         <ol className="flex flex-col gap-4">{cards}</ol>
+        {turn.dialog}
       </div>
     );
   }
@@ -126,6 +139,7 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
           {detail === null ? <p className="text-[15px] text-site-text-2">{tRoom('noDetail')}</p> : null}
         </section>
       ) : null}
+      {turn.dialog}
     </div>
   );
 }
@@ -140,6 +154,8 @@ function SentenceCard({
   onActive,
   speaking,
   cost,
+  turn,
+  first,
   onScored,
   room,
 }: {
@@ -152,12 +168,14 @@ function SentenceCard({
   onActive: (id: string | null) => void;
   speaking: PlayerProps<'SPEAKING'>['speaking'];
   cost: number;
+  turn: ReturnType<typeof useAiTurn>;
+  /** Câu chưa có điểm và công tắc lượt miễn phí đang bật: lần đọc này không tốn gì. */
+  first: boolean;
   onScored: (result: AiPronunciation, taken: Recording) => void;
   room?: RoomSlot;
 }) {
   const t = useTranslations('student.learn.speaking');
   const tRoom = useTranslations('student.speakingRoom');
-  const errorText = useErrorMessage();
   const recorder = useRecorder();
   const score = useAiPronunciation(speaking ?? { courseId: '', activityId: '' });
   const sample = useRef<HTMLAudioElement | null>(null);
@@ -195,6 +213,28 @@ function SentenceCard({
     }
   }
 
+  const spec = { what: 'reread', cost, first } as const;
+  const view = turn.view(spec);
+  const wasPaid = turn.paid(score.variables?.acceptedCost, cost);
+
+  /** Gửi bản ghi đi chấm. Api đòi trả Kim cương thì `useAiTurn` hỏi rồi gọi lại: cùng bản ghi, cùng mã, em không phải đọc lại. */
+  function grade(taken: Recording, gate: Turn) {
+    const requestId = crypto.randomUUID();
+    void turn
+      .send(spec, gate, (acceptedCost) =>
+        score.mutateAsync(
+          { itemId: sentence.id, recording: taken, requestId, acceptedCost },
+          {
+            onSuccess: (scored) => {
+              focusScore.current = true;
+              onScored(scored, taken);
+            },
+          },
+        ),
+      )
+      .finally(() => onActive(null));
+  }
+
   async function record() {
     if (opening) return;
     // Đang phát mẫu thì dừng trước khi thu: micro không được thu giọng mẫu rồi chấm như giọng của em.
@@ -203,21 +243,19 @@ function SentenceCard({
     setOpening(true);
     onActive(sentence.id);
     score.reset();
+    // Hỏi dùng Kim cương TRƯỚC khi bật micro, không hỏi sau khi em đã đọc xong.
+    const gate = await turn.confirm(spec);
+    if (!gate) {
+      setOpening(false);
+      onActive(null);
+      return;
+    }
     const started = await recorder.start((taken) => {
       if (!taken) {
         onActive(null);
         return;
       }
-      score.mutate(
-        { itemId: sentence.id, recording: taken },
-        {
-          onSuccess: (scored) => {
-            focusScore.current = true;
-            onScored(scored, taken);
-          },
-          onSettled: () => onActive(null),
-        },
-      );
+      grade(taken, gate);
     }, limitMs);
     // Không thu được (từ chối micro, trình duyệt không hỗ trợ): nhả khoá để câu khác vẫn đọc được.
     setOpening(false);
@@ -228,7 +266,8 @@ function SentenceCard({
   const weak = words.filter((word) => wordBand(word) !== 'good');
   // Điểm phụ giúp em hiểu vì sao đọc đúng hết các âm mà tổng chưa cao (thường do đọc chưa trôi). Máy chấm không trả thì ẩn.
   const parts = (['accuracy', 'fluency', 'completeness'] as const).flatMap((part) => (typeof result?.[part] === 'number' ? [[part, result[part]] as const] : []));
-  const creditLow = score.isError && isApiError(score.error, 'AI_CREDIT_INSUFFICIENT');
+  const creditLow = !view.on && score.isError && isApiError(score.error, 'AI_CREDIT_INSUFFICIENT');
+  const failure = score.isError && !creditLow ? turn.failure(score.error, wasPaid) : null;
   // Hết credit giữa chừng: `useAiPronunciation` làm mới số dư nên phần "hết AI Credit" ở đầu bài hiện (một bảng cho cả bài, không lặp ở từng câu).
   const colored =
     words.length > 0
@@ -245,7 +284,9 @@ function SentenceCard({
       {samplePlaying ? <StopIcon /> : <Volume2Icon />}
     </button>
   ) : null;
-  const recordLabel = room ? tRoom(result ? 'rereadSentence' : 'readSentence', { label: room.label }) : result ? t('again') : t('record');
+  // Công tắc bật: câu đã có điểm (kể cả từ lần mở trước) là "Đọc lại", câu chưa có là "Đọc câu này". Tắt thì nhãn như cũ.
+  const again = view.on ? !first : !!result;
+  const recordLabel = room ? tRoom(again ? 'rereadSentence' : 'readSentence', { label: room.label }) : again ? t('again') : view.on ? t('recordFirst') : t('record');
   const recordButton = (className: string) =>
     recording ? (
       <button type="button" onClick={recorder.stop} className={className}>
@@ -255,9 +296,10 @@ function SentenceCard({
     ) : (
       <button type="button" disabled={busy || opening || score.isPending} onClick={() => void record()} className={`${className} disabled:opacity-60`}>
         <MicIcon />
-        {score.isPending ? t('scoring') : cost > 0 ? <GemCost label={recordLabel} cost={cost} /> : recordLabel}
+        {score.isPending ? t('scoring') : view.price === null ? recordLabel : <GemCost label={recordLabel} cost={view.price} />}
       </button>
     );
+  const firstChip = first ? <span className="shrink-0 rounded-lg bg-site-cyan-soft px-2.5 py-1 font-display text-[13px] font-bold text-site-navy">{t('firstFree')}</span> : null;
   const announce = (
     <p role="status" className="sr-only">
       {recording ? t('recording') : score.isPending ? t('scoring') : ''}
@@ -268,9 +310,9 @@ function SentenceCard({
     <>
       {recorder.status === 'denied' ? <p role="alert" className="text-sm text-site-red-ink">{t('denied')}</p> : null}
       {recorder.status === 'unsupported' ? <p role="alert" className="text-sm text-site-red-ink">{t('unsupported')}</p> : null}
-      {score.isError && !creditLow ? (
+      {failure ? (
         <p role="alert" className="text-sm text-site-red-ink">
-          {errorText(score.error)}
+          {failure}
         </p>
       ) : null}
     </>
@@ -326,6 +368,7 @@ function SentenceCard({
           ))}
         </ul>
       ) : null}
+      {score.data && wasPaid ? <GemUsed cost={score.variables.acceptedCost ?? cost} balance={score.data.balance ?? 0} /> : null}
     </div>
   ) : null;
 
@@ -354,8 +397,9 @@ function SentenceCard({
                   </span>
                 </span>
               ) : (
-                <span className={`${chip} text-site-text-2 ${room.target ? 'bg-white' : 'bg-site-paper-2'}`}>{room.target ? tRoom('yourTurn') : tRoom('unread')}</span>
+                <span className={`${chip} text-site-text-2 ${room.target ? 'bg-white' : 'bg-site-paper-2'}`}>{view.on && !first ? tRoom('readBefore') : room.target ? tRoom('yourTurn') : tRoom('unread')}</span>
               )}
+              {room.target ? firstChip : null}
             </span>
           </button>
           {listenButton}
@@ -409,7 +453,10 @@ function SentenceCard({
 
       {speaking && canRecord ? (
         <div className="flex flex-wrap items-center gap-3">
-          {recordButton(`${recording ? BTN_ORANGE : BTN_NAVY} flex h-12 items-center gap-2 rounded-xl px-5 text-[15px]`)}
+          {firstChip}
+          {recordButton(
+            `${recording ? BTN_ORANGE : view.on && again ? BTN_PLAIN : BTN_NAVY} flex h-12 items-center gap-2 rounded-xl px-5 text-[15px] ${view.on ? 'ml-auto' : ''}`,
+          )}
           {announce}
         </div>
       ) : null}

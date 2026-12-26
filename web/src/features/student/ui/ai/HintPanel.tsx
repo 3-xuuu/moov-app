@@ -4,25 +4,29 @@
 import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { BulbIcon } from '@/features/activities/story/guideIcons';
 import { isApiError } from '@/shared/api/http';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_NAVY } from '../hub/styles';
+import { GemUsed, TurnLine, useAiTurn } from './aiTurn';
 import { AskParents } from './AskParents';
 import { useAiHint, useAiHints, useAiStatus } from './ai';
+import { GemCost } from './GemCost';
 
 /**
  * Gợi ý từ Moov AI (Figma V2-08, V3-09): ẩn sau nút bóng đèn (`HintToggle`), xin được ngay từ đầu ở bài trắc nghiệm, điền chỗ trống hay nhập số mà giáo viên bật gợi ý
- * (`hintAvailable`; em xin được cả khi chưa nộp), và `reveal` cuộn khung vào tầm nhìn khi nó hiện sau câu sai. Mỗi gợi ý trừ Kim cương; gợi ý đi từng bậc (nhẹ trước, rõ dần), không bao giờ nói thẳng đáp án (api kiểm). Ẩn hẳn khi AI
+ * (`hintAvailable`; em xin được cả khi chưa nộp), và `reveal` cuộn khung vào tầm nhìn khi nó hiện sau câu sai. Mỗi gợi ý dùng một lượt miễn phí, hết lượt thì dùng Kim cương (`useAiTurn`); gợi ý đi từng bậc (nhẹ trước, rõ dần), không bao giờ nói thẳng đáp án (api kiểm). Ẩn hẳn khi AI
  * chưa bật hay phụ huynh không cho dùng. Hết Kim cương thì em nhờ bố mẹ nạp bằng một link.
  *
  * Giao diện theo Figma V3-09: đầu thẻ xanh navy có robot, mỗi bậc là một thẻ (đã mở: trắng, bậc mới nhất: tím nhạt; chưa mở: xám có ổ khoá), dòng "không đưa đáp án",
- * dòng Kim cương đã trừ và còn lại, nút "Gợi ý tiếp" kèm vòng đếm ngược thời gian chờ giữa hai lượt AI (`cooldownSeconds` của api; api vẫn là bên chặn, nút chỉ báo trước).
+ * dòng số lượt còn hay Kim cương đã dùng, nút "Gợi ý tiếp" kèm vòng đếm ngược thời gian chờ giữa hai lượt AI (`cooldownSeconds` của api; api vẫn là bên chặn, nút chỉ báo trước).
  */
 export function HintPanel({ courseId, activityId, reveal = true, readOnly = false }: { courseId: string; activityId: string; reveal?: boolean; readOnly?: boolean }) {
   const t = useTranslations('student.ai');
   const status = useAiStatus();
   const errorText = useErrorMessage();
   const hint = useAiHint(courseId, activityId);
+  const turn = useAiTurn();
   const available = !!status.data?.hintEnabled && !!status.data.parentAllowed;
   const given = useAiHints(courseId, activityId, available);
   const cooldown = status.data?.cooldownSeconds ?? 0;
@@ -75,24 +79,31 @@ export function HintPanel({ courseId, activityId, reveal = true, readOnly = fals
   const balance = status.data.balance ?? 0;
   const max = Math.max(status.data.hintMaxSteps ?? 1, hints.length);
   const done = hints.length >= max;
-  const noCredit = balance < cost || (hint.isError && isApiError(hint.error, 'AI_CREDIT_INSUFFICIENT'));
+  const spec = { what: 'hint', cost } as const;
+  const view = turn.view(spec);
+  // Công tắc lượt miễn phí bật thì nút luôn bấm được: hết Kim cương đã có hộp hỏi.
+  const noCredit = !view.on && (balance < cost || (hint.isError && isApiError(hint.error, 'AI_CREDIT_INSUFFICIENT')));
   const waiting = left > 0;
+  // Lượt vừa xin có dùng Kim cương không: để ghi "Đã dùng…" và chọn câu báo lỗi.
+  const wasPaid = turn.paid(hint.variables?.acceptedCost, cost);
+  const failure = hint.isError && !(noCredit && isApiError(hint.error, 'AI_CREDIT_INSUFFICIENT')) && !isApiError(hint.error, 'AI_COOLDOWN') ? turn.failure(hint.error, wasPaid) : null;
 
   function ask() {
-    // Server tính thời gian chờ từ lúc nhận lượt, nên tính từ lúc bấm, không từ lúc có phản hồi. Xong (hay báo "đợi một chút") thì bắt đầu đếm ngược.
-    const clicked = Date.now();
-    const startCooldown = () => {
-      const end = clicked + cooldown * 1000;
-      queryClient.setQueryData(COOLDOWN_KEY, end);
-      setUntil(end);
-    };
-    hint.mutate(
-      { step: hints.length + 1, requestId: crypto.randomUUID() },
-      { onSuccess: startCooldown, onError: (error) => (isApiError(error, 'AI_COOLDOWN') ? startCooldown() : undefined) },
-    );
+    const step = hints.length + 1;
+    const requestId = crypto.randomUUID();
+    void turn.run(spec, (acceptedCost) => {
+      // Server tính thời gian chờ từ lúc nhận lượt, nên tính từ lúc gửi, không từ lúc có phản hồi. Xong (hay báo "đợi một chút") thì bắt đầu đếm ngược.
+      const sent = Date.now();
+      const startCooldown = () => {
+        const end = sent + cooldown * 1000;
+        queryClient.setQueryData(COOLDOWN_KEY, end);
+        setUntil(end);
+      };
+      return hint.mutateAsync({ step, requestId, acceptedCost }, { onSuccess: startCooldown, onError: (error) => (isApiError(error, 'AI_COOLDOWN') ? startCooldown() : undefined) });
+    });
   }
 
-  const nextLabel = hints.length === 0 ? t('hint.ask', { cost }) : t('hint.more', { cost });
+  const nextLabel = hints.length === 0 ? t('hint.ask') : t('hint.more');
   const canAsk = !done && !noCredit;
 
   return (
@@ -132,7 +143,11 @@ export function HintPanel({ courseId, activityId, reveal = true, readOnly = fals
               <ShieldIcon />
               {t('hint.noAnswer')}
             </p>
-            <p className="text-sm text-site-text-2">{hint.isSuccess ? t('hint.charged', { cost, balance }) : t('hint.perHint', { cost, balance })}</p>
+            {hint.isSuccess && wasPaid ? (
+              <GemUsed cost={hint.variables.acceptedCost ?? cost} balance={hint.data.balance ?? balance} />
+            ) : view.on ? null : (
+              <p className="text-sm text-site-text-2">{t('hint.perHint', { cost, balance })}</p>
+            )}
 
             {canAsk ? (
               <div className="flex items-center gap-3">
@@ -140,20 +155,20 @@ export function HintPanel({ courseId, activityId, reveal = true, readOnly = fals
                   type="button"
                   disabled={hint.isPending || waiting}
                   onClick={ask}
-                  aria-label={hints.length === 0 ? t('hint.askLabel', { cost }) : t('hint.moreLabel', { cost })}
                   className={`${BTN_NAVY} h-auto min-h-12 min-w-0 flex-1 gap-2 rounded-2xl py-2 leading-tight whitespace-normal disabled:bg-site-line-2 disabled:text-site-text-2 disabled:shadow-[0_4px_0_var(--site-line)] disabled:opacity-100`}
                 >
-                  <span aria-hidden="true">{nextLabel}</span>
-                  <img src="/site/icon-gem.webp" alt="" width={24} height={24} className="size-6 shrink-0" />
+                  <BulbIcon />
+                  {view.price === null ? nextLabel : <GemCost label={nextLabel} cost={view.price} />}
                 </button>
                 {waiting ? <CooldownRing left={left} total={cooldown} /> : null}
               </div>
             ) : null}
+            {done ? null : <TurnLine view={view} freeDaily={turn.freeDaily} quiet className="justify-center" />}
             {noCredit && !done ? <NoCredit /> : null}
             {done ? <p className="text-sm font-medium text-site-text-2">{t('hint.allUsed')}</p> : null}
-            {hint.isError && !isApiError(hint.error, 'AI_CREDIT_INSUFFICIENT') && !isApiError(hint.error, 'AI_COOLDOWN') ? (
+            {failure ? (
               <p role="alert" className="text-sm text-site-red-ink">
-                {errorText(hint.error)}
+                {failure}
               </p>
             ) : null}
             {hint.isError && isApiError(hint.error, 'AI_COOLDOWN') ? (
@@ -164,6 +179,7 @@ export function HintPanel({ courseId, activityId, reveal = true, readOnly = fals
           </>
         )}
       </div>
+      {turn.dialog}
     </section>
   );
 }

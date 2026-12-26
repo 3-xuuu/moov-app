@@ -8,12 +8,17 @@ import type { AiWritingPractice } from './ai';
 const REASONS = ['NO_CONTENT', 'WRONG_LANGUAGE', 'COPIED_PROMPT', 'CONTENT_BLOCKED'] as const;
 
 /** Kết quả AI chấm bài viết luyện tập (mockup 80, khung 09). Luôn ghi là ước lượng: điểm không vào tiến độ và không phải điểm thi. */
-export function WritingFeedback({ result }: { result: NonNullable<AiWritingPractice['result']> }) {
+/** @param paid lượt vừa chấm có dùng Kim cương: chỉ khi đó mới nói hoàn Kim cương cho bài không chấm được. */
+export function WritingFeedback({ result, paid = false }: { result: NonNullable<AiWritingPractice['result']>; paid?: boolean }) {
   const t = useTranslations('student.ai.writing');
   const tRoom = useTranslations('student.writingRoom.ai');
   if (result.status !== 'GRADED') {
     const reason = REASONS.find((item) => item === result.notRateableReason);
-    return <p className="rounded-xl bg-site-paper-2 p-3 text-[15px] text-site-text">{reason ? t(`reason.${reason}`) : t('notRateable')}</p>;
+    return (
+      <p className="rounded-xl bg-site-paper-2 p-3 text-[15px] text-site-text">
+        {reason ? t(`reason.${reason}`) : t('notRateable')} {paid ? t('refunded') : t('notCounted')}
+      </p>
+    );
   }
   const corrections = result.corrections ?? [];
   const strengths = result.strengths ?? [];

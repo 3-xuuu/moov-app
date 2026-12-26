@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- mã QR là data URL sinh ở máy, không qua image optimizer */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_NAVY } from '../hub/styles';
 import { useAiCredit, useCreatePayLink } from './ai';
@@ -22,7 +22,7 @@ function useQr(url: string | undefined, enabled: boolean) {
  * "Xin bố mẹ" (Figma V2-09): em không tự nạp Kim cương được (tiền là của bố mẹ). Tạo link trả tiền cho gói nhỏ nhất rồi cho em chuyển cho bố mẹ ba cách: "Gửi cho bố mẹ" (`navigator.share`: trên điện thoại hiện
  * Zalo, Messenger...; máy không hỗ trợ thì chép link), "Hiện mã QR" (bố mẹ quét bằng máy khác), hoặc sao chép. Nếu phụ huynh có email thì api gửi luôn link đó.
  */
-export function AskParents() {
+export function AskParents({ label, buttonClassName = `${BTN_NAVY} mt-3 h-11 rounded-xl text-[15px] disabled:opacity-60` }: { label?: ReactNode; buttonClassName?: string } = {}) {
   const t = useTranslations('student.ai');
   const errorText = useErrorMessage();
   const credit = useAiCredit();
@@ -54,8 +54,8 @@ export function AskParents() {
   if (!url) {
     return (
       <>
-        <button type="button" disabled={!pack?.credits || create.isPending} onClick={() => (pack?.credits ? create.mutate(pack.credits) : undefined)} className={`${BTN_NAVY} mt-3 h-11 rounded-xl text-[15px] disabled:opacity-60`}>
-          {t('noCredit.ask')}
+        <button type="button" disabled={!pack?.credits || create.isPending} onClick={() => (pack?.credits ? create.mutate(pack.credits) : undefined)} className={buttonClassName}>
+          {label ?? t('noCredit.ask')}
         </button>
         {create.isError ? (
           <p role="alert" className="mt-2 text-sm text-site-red-ink">
