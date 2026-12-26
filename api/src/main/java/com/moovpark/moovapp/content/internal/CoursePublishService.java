@@ -2,6 +2,7 @@ package com.moovpark.moovapp.content.internal;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.content.ListeningScripts;
 import com.moovpark.moovapp.content.CoursePublished;
 import com.moovpark.moovapp.content.PracticeSet;
 import com.moovpark.moovapp.content.WritingRubrics;
@@ -30,9 +31,10 @@ class CoursePublishService {
     /** Phiên bản của chính định dạng snapshot, để player sau này đọc được cả bản cũ khi định dạng đổi. */
     // 2: mỗi bài học có danh sách `activities` kèm nội dung đầy đủ (có đáp án). Bản 1 chưa có bài tập.
     /** 11: khoá nhiều ngôn ngữ (V83): {@code languages} (ngôn ngữ gốc trước) ở gốc, và {@code texts: {<ngôn ngữ>: {...}}} ở khoá, chương, bài học (tên) và bài tập (tên, nội dung đầy đủ cùng khung bài gốc, không bản stale); bản cũ coi như chỉ có ngôn ngữ gốc. 10: loại bài {@code APP_BUILDER} (Xưởng App, B28: dự án mẫu, rubric, ảnh và âm thanh của bài). 9: loại bài {@code CODE_TEXT} (lập trình bằng chữ, B27: ngôn ngữ, mã khởi đầu, bộ test, lời giải mẫu). 8: loại bài {@code PASSAGE} và cấu hình đề thi của bài học EXAM ({@code sectionMinutes}, {@code scoreScale}, {@code scoreTable}, B25). 7: loại bài {@code CODE_GRID} (lập trình Robot, B24: lưới, khối cho phép, lời giải mẫu). 6: bài tập có {@code hintEnabled} (Auto-Hint, B18; bài lưu trước đó coi là tắt). 5: thẻ từ vựng có {@code id}, {@code phonetic}, {@code example} (B14; bài lưu trước B14 chưa có id thì id suy từ mặt trước lúc đọc). 4: thêm {@code world} (V27). 3: giờ làm bài và phần của đề thi. */
+    // 19: loại bài {@code LISTENING} (V177: lời băng, {@code audioMediaId}, {@code maxPlays}, câu con như PASSAGE); bản cũ không có bài loại này.
     // 18: bài học có {@code practiceSet} ({@code {skill, system, variant}}, Nhóm 15, V170) khi giáo viên đặt; bản cũ không có: hệ suy từ rubric của bài viết lúc đọc.
     /** 17: hành trình của bé (Nhóm 13, V120): ở gốc {@code ageMin}, {@code ageMax}, {@code durationWeeks}, {@code intro} (mảng 1 đến 4 khung {@code {say, imageMediaId?, mood}}) khi khoá có, và {@code texts.<ngôn ngữ>.intro} (mảng {@code {say}}) ở bản dịch; nội dung bài có thêm khối CONTENT {@code SAY}, {@code STEP}, {@code phase} của trang CONTENT và {@code guide} (Bí kíp) của bài thực hành ({@code BLOCK_JR}, {@code BLOCK_STAGE}, {@code APP_BUILDER}, {@code CODE_GRID}); {@code readAloud} cũng bật cho khoá có dẫn chuyện (SAY, Bí kíp, lời mở đầu). {@code examRole} và {@code capstone} của bài học đã có từ 15 và 10: bản cũ (16 trở xuống) đọc ra rỗng cho mọi trường mới. 16: khoá đọc to (Nhóm 11, K8): {@code readAloud: true} ở gốc khi khoá có bài Sân khấu Bé ({@code BLOCK_JR}). Snapshot bất biến nên KHÔNG chứa id audio (xuất bản đi trước, audio TTS dựng sau): audio tra lúc phát theo chữ ({@code ReadAloudText}); bản cũ không có cờ: phát y như trước. 15: đề thi có {@code examRole} (CHECKPOINT, MOCK, CERT) và {@code examRules} (điểm đạt, số lần, giờ chờ, điều kiện mở; K5a, V100) và {@code examDraw} (thẻ nhóm và luật bốc câu; K5b, V101); bản cũ không có: đề thường, không giới hạn. 14: loại bài {@code BLOCK_JR} (Sân khấu Bé, J1: đề, dự án mẫu {@code starterMediaId}, rubric; snapshot không đổi hình dạng). 13: loại bài {@code BLOCK_STAGE} (Sân khấu Khối, S1: đề, dự án mẫu {@code starterMediaId}, rubric; snapshot không đổi hình dạng). 12: thế giới riêng của trung tâm (V87): {@code customWorldId} ở gốc (chỉ id: học sinh luôn thấy bản xuất bản MỚI NHẤT của thế giới; cảnh không nằm trong snapshot). */
-    private static final int SNAPSHOT_SCHEMA = 18;
+    private static final int SNAPSHOT_SCHEMA = 19;
 
     /** Loại bài làm một khoá thành khoá "đọc to" (em nhỏ, phần lớn chưa biết đọc). */
     private static final String READ_ALOUD_TYPE = "BLOCK_JR";
@@ -106,6 +108,7 @@ class CoursePublishService {
         Map<UUID, List<Map<String, Object>>> activities = loadActivities(courseId);
         Map<UUID, PracticeSet> practice = practiceSets.ofCourse(courseId);
         checkPracticeComplete(draft, activities, practice);
+        checkListeningAudio(draft, activities);
         boolean readAloud = activities.values().stream().flatMap(List::stream).anyMatch(a -> READ_ALOUD_TYPE.equals(a.get("type")) || narrated(a)) || (draft.intro() != null && !draft.intro().isEmpty());
         UUID versionId = jdbc.sql("""
                         INSERT INTO course_versions (center_id, course_id, version, snapshot, published_by)
@@ -307,9 +310,33 @@ class CoursePublishService {
         }
     }
 
+    /**
+     * Bài nghe chưa có âm thanh thì không tới tay học sinh. Lời băng đã sửa sau khi tạo file KHÔNG chặn (Studio nhắc tạo lại).
+     *
+     * @throws ApiException 409 {@code LISTENING_AUDIO_MISSING}, {@code details.lessons}: bài và số bài nghe còn thiếu
+     */
+    private static void checkListeningAudio(CourseTreeService.CourseTree draft, Map<UUID, List<Map<String, Object>>> activities) {
+        List<Map<String, Object>> incomplete = new java.util.ArrayList<>();
+        List<String> parts = new java.util.ArrayList<>();
+        for (CourseTreeService.ModuleNode module : draft.modules()) {
+            for (CourseTreeService.LessonNode lesson : module.lessons()) {
+                long missing = activities.getOrDefault(lesson.id(), List.of()).stream()
+                        .filter(a -> ListeningScripts.TYPE.equals(a.get("type")) && !((com.fasterxml.jackson.databind.JsonNode) a.get("content")).path("audioMediaId").isTextual())
+                        .count();
+                if (missing > 0) {
+                    incomplete.add(Map.of("lessonId", lesson.id(), "title", lesson.title(), "questions", missing));
+                    parts.add("bài \"" + lesson.title() + "\" thiếu " + missing + " file");
+                }
+            }
+        }
+        if (!incomplete.isEmpty()) {
+            throw new ApiException(HttpStatus.CONFLICT, "LISTENING_AUDIO_MISSING", "Còn bài nghe chưa có âm thanh: " + String.join(", ", parts) + ".", Map.of("lessons", incomplete));
+        }
+    }
+
     /** Số câu đúng nhiều nhất một lần thi có thể có (PASSAGE tối đa 15 câu con; WRITING, CONTENT, FLASHCARD không chấm), có tính luật bốc. */
     static int upperBoundOfCorrect(List<CourseTreeService.ActivityNode> activities, ExamConfigService.ExamDrawConfig draw) {
-        java.util.function.ToIntFunction<CourseTreeService.ActivityNode> weight = a -> "PASSAGE".equals(a.type()) ? 15 : java.util.Set.of("WRITING", "CONTENT", "FLASHCARD", "TALK").contains(a.type()) ? 0 : 1;
+        java.util.function.ToIntFunction<CourseTreeService.ActivityNode> weight = a -> "PASSAGE".equals(a.type()) ? 15 : ListeningScripts.TYPE.equals(a.type()) ? 10 : java.util.Set.of("WRITING", "CONTENT", "FLASHCARD", "TALK").contains(a.type()) ? 0 : 1;
         if (draw != null && draw.all() != null) {
             return activities.stream().map(weight::applyAsInt).sorted(java.util.Comparator.reverseOrder()).limit(draw.all()).mapToInt(Integer::intValue).sum();
         }

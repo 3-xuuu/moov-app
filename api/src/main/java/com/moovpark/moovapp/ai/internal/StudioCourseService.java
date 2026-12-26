@@ -772,11 +772,14 @@ class StudioCourseService {
         return order;
     }
 
-    /** Dạng bài cho đề: AI sinh được cho đề thi (7 loại của {@link StudioJobService#EXAM_TYPES}) VÀ chấm tự động được (không WRITING) VÀ thuộc môn; bỏ trống là mọi dạng như vậy. */
+    /**
+     * Dạng bài cho đề: AI sinh được cho đề thi ({@link StudioJobService#EXAM_TYPES}) VÀ chấm tự động được (không WRITING) VÀ thuộc môn; bỏ trống là mọi dạng như vậy TRỪ LISTENING:
+     * bài nghe còn phải tạo âm thanh (tốn ký tự) mới xuất bản được, nên chỉ soạn khi giáo viên chọn.
+     */
     private List<String> examTypes(List<String> requested, String subject) {
         Set<String> allowed = new TreeSet<>();
         StudioJobService.TYPES.stream().filter(t -> StudioJobService.allowedFor(t, "EXAM") && !"WRITING".equals(t) && CourseSubjects.typesFor(subject).contains(t)).forEach(allowed::add);
-        List<String> types = requested == null || requested.isEmpty() ? new ArrayList<>(allowed) : new ArrayList<>(new TreeSet<>(requested));
+        List<String> types = requested == null || requested.isEmpty() ? new ArrayList<>(allowed.stream().filter(t -> !"LISTENING".equals(t)).toList()) : new ArrayList<>(new TreeSet<>(requested));
         if (types.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_TYPE_NOT_SUPPORTED", "AI chưa sinh được loại câu nào cho đề thi của môn này.");
         }
@@ -1170,10 +1173,12 @@ class StudioCourseService {
 
     /**
      * Dạng bài cho dàn bài: phải AI sinh được cho khoá STANDARD VÀ thuộc môn. Bỏ trống: môn GENERAL dùng năm dạng cũ (như ai-service mặc định), môn khác dùng mọi dạng của môn.
+     * Không có LISTENING: dàn bài của ai-service chưa nhận (PR #131), gửi là 400.
      */
     private List<String> types(List<String> requested, String subject) {
         java.util.Set<String> allowed = new TreeSet<>();
         StudioJobService.COURSE_TYPES.stream().filter(CourseSubjects.typesFor(subject)::contains).forEach(allowed::add);
+        allowed.remove("LISTENING");
         List<String> types;
         if (requested == null || requested.isEmpty()) {
             types = new ArrayList<>(new TreeSet<>(CourseSubjects.GENERAL.equals(subject) ? StudioJobService.DEFAULT_OUTLINE_TYPES : allowed));

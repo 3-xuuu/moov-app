@@ -92,4 +92,9 @@ class OffAiGateway implements AiGateway {
     public SpeechAudio synthesizeSpeech(UUID requestId, String text, String language, SpeechOptions options) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }
+
+    @Override
+    public SpeechAudio synthesizeLines(UUID requestId, java.util.List<com.moovpark.moovapp.content.ListeningScripts.Line> lines, String language, int speedPercent, int pauseMs) {
+        throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
+    }
 }

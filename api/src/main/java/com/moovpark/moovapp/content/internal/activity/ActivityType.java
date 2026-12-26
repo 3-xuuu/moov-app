@@ -25,6 +25,8 @@ public enum ActivityType {
     CODE_GRID(ActivityContent.CodeGrid.class, true),
     /** Bài đọc hay bài nghe kèm nhiều câu con (B25, IELTS/TOEIC): một bài tập, tối đa 15 câu con, chấm theo tỉ lệ câu con đúng. */
     PASSAGE(ActivityContent.Passage.class, true),
+    /** Bài nghe: lời băng (học sinh không thấy khi đang làm), một file âm thanh và câu con cùng khuôn {@link #PASSAGE}, chấm y như vậy. */
+    LISTENING(ActivityContent.Listening.class, true),
     /** Lập trình Python hay JavaScript bằng chữ (B27): mã chạy TRÊN TRÌNH DUYỆT của em (runner sandbox), server không chạy mã mà so đầu ra em gửi với đầu ra mong đợi. */
     CODE_TEXT(ActivityContent.CodeText.class, true),
     /** Xưởng App kiểu App Inventor (B28): em thiết kế màn hình và ghép khối; server chỉ kiểm dự án và chấm rubric tất định (không chạy dự án). */

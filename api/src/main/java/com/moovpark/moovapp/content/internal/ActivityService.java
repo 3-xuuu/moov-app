@@ -350,6 +350,10 @@ class ActivityService {
             if ("IMAGE".equals(node.path("type").asText()) && node.path("mediaId").isTextual()) {
                 into.add(UUID.fromString(node.path("mediaId").asText()));
             }
+            // File riêng của bản dịch bài nghe cũng đang được dùng.
+            if (node.has("maxPlays") && node.path("audioMediaId").isTextual()) {
+                into.add(UUID.fromString(node.path("audioMediaId").asText()));
+            }
             node.elements().forEachRemaining(child -> walkImages(child, into));
         } else if (node.isArray()) {
             node.elements().forEachRemaining(child -> walkImages(child, into));
@@ -362,7 +366,7 @@ class ActivityService {
             return 0;
         }
         // Bài đọc hiểu: mỗi câu con 1 điểm, để điểm thô của đề (cộng điểm các bài, đem tra bảng quy đổi IELTS/TOEIC) không bị làm tròn sai khi giáo viên để điểm mặc định.
-        if (type == ActivityType.PASSAGE) {
+        if (type == ActivityType.PASSAGE || type == ActivityType.LISTENING) {
             return content.path("questions").size();
         }
         return requested == null ? settings.getInt("content.default_activity_points") : requested;

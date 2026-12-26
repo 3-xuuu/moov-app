@@ -154,6 +154,23 @@ class LedgerService implements CreditLedger {
         return post(centerId, "AI_VOICE_REFUND", credits, "ai-voice-refund:" + orderId, "read_aloud_order", orderId.toString(), null, courseTitle).balanceAfter();
     }
 
+    /** Ghi chú của dòng sổ là thứ màn Ví hiện ở chỗ tên khoá: bài nghe chưa gắn khoá nào. */
+    private static final String LISTENING_NOTE = "Bài nghe";
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int chargeListeningAudio(UUID centerId, UUID orderId, int credits, UUID actorStaffId) {
+        requirePositive(credits);
+        return post(centerId, "AI_VOICE", -credits, "ai-voice:" + orderId, "listening_audio_order", orderId.toString(), actorStaffId, LISTENING_NOTE).balanceAfter();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int refundListeningAudio(UUID centerId, UUID orderId, int credits) {
+        requirePositive(credits);
+        return post(centerId, "AI_VOICE_REFUND", credits, "ai-voice-refund:" + orderId, "listening_audio_order", orderId.toString(), null, LISTENING_NOTE).balanceAfter();
+    }
+
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public int chargeQuotaPack(UUID centerId, UUID purchaseId, QuotaPack pack, int credits, int quantity, UUID actorStaffId) {

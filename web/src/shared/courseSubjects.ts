@@ -14,7 +14,7 @@ export function subjectOf(value: unknown): CourseSubject {
   return isCourseSubject(value) ? value : 'GENERAL';
 }
 
-const EVERY_TYPE = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'TALK', 'CODE_GRID', 'PASSAGE', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'];
+const EVERY_TYPE = ['CONTENT', 'FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'NUMERIC', 'DIALOGUE', 'WRITING', 'SPEAKING', 'TALK', 'CODE_GRID', 'PASSAGE', 'LISTENING', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'];
 
 const SUBJECT_TYPES: Record<CourseSubject, readonly string[]> = {
   LANGUAGE: ['FLASHCARD', 'MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'DIALOGUE', 'PASSAGE', 'SPEAKING', 'TALK', 'WRITING', 'CONTENT'],

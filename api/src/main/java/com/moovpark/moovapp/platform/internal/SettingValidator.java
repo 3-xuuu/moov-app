@@ -159,6 +159,7 @@ final class SettingValidator {
             case "stage_ai.ip_per_minute" -> integer(key, value, 1, 100_000);
             case "stage_ai.max_chars" -> integer(key, value, 10, 500);
             case "stage_ai.languages" -> languageList(value);
+            case "listening.audio_requests_per_hour" -> integer(key, value, 1, 1_000);
             case "read_aloud.enabled", "read_aloud.autoplay_enabled" -> bool(key, value);
             case "read_aloud.max_chars_per_text" -> integer(key, value, 20, 1_000);
             case "read_aloud.max_texts_per_course" -> integer(key, value, 1, 10_000);

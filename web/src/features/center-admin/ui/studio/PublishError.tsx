@@ -8,7 +8,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { findLesson, type CourseTree } from './courseTree';
 
-/** Bài còn thiếu mà api kèm theo lỗi xuất bản (`PRACTICE_INCOMPLETE`, `TALK_INCOMPLETE`: `details.lessons`). */
+/** Bài còn thiếu mà api kèm theo lỗi xuất bản (`PRACTICE_INCOMPLETE`, `TALK_INCOMPLETE`, `LISTENING_AUDIO_MISSING`: `details.lessons`). */
 function incompleteLessons(error: unknown): { lessonId: string; title: string; questions: number }[] {
   if (!(error instanceof ApiError) || !Array.isArray(error.details.lessons)) return [];
   return error.details.lessons.flatMap((entry: unknown) =>
@@ -23,6 +23,8 @@ export function PublishError({ error, courseId, tree }: { error: unknown; course
   const t = useTranslations('centerAdmin.practice.gaps');
   const errorText = useErrorMessage();
   const lessons = incompleteLessons(error);
+  // Bài nghe thiếu âm thanh: `questions` là số file còn thiếu, không phải số câu.
+  const linkKey = error instanceof ApiError && error.code === 'LISTENING_AUDIO_MISSING' ? 'listeningLink' : 'lessonLink';
   return (
     <Notice tone="error">
       <p>{errorText(error)}</p>
@@ -34,7 +36,7 @@ export function PublishError({ error, courseId, tree }: { error: unknown; course
                 href={`/admin/courses/${courseId}/${findLesson(tree, lesson.lessonId)?.lesson.kind === 'EXAM' ? 'exams' : 'lessons'}/${lesson.lessonId}`}
                 className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2"
               >
-                {t('lessonLink', { title: lesson.title, count: lesson.questions })}
+                {t(linkKey, { title: lesson.title, count: lesson.questions })}
               </Link>
             </li>
           ))}

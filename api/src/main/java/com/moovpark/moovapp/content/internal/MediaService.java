@@ -285,6 +285,40 @@ class MediaService {
                 MediaStore.Origin.speech(ref, voice, existing == null ? null : existing.id()));
     }
 
+    /** Chỗ trống cho một file audio nữa của bài nghe, hỏi TRƯỚC khi trả tiền máy đọc (câu quyết định vẫn là ở {@code register}). */
+    void requireRoom(UUID centerId) {
+        store.requireEditable(centerId);
+        if (store.usedBytes(centerId) >= store.quotaBytes(centerId)) {
+            throw quotaExceeded();
+        }
+    }
+
+    /**
+     * File bài nghe do AI đọc: media thường của trung tâm ({@code source = AI}, {@code source_ref} là sha256 của file), TÍNH vào dung lượng và xoá được ở thư viện.
+     *
+     * @throws ApiException 400 {@code MEDIA_EMPTY}, 415 {@code MEDIA_UNSUPPORTED} (không phải audio), 413, 409 {@code QUOTA_EXCEEDED}, {@code CENTER_NOT_EDITABLE}
+     */
+    UUID storeListening(UUID centerId, UUID staffId, byte[] bytes) {
+        if (bytes == null || bytes.length == 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "MEDIA_EMPTY", "File rỗng.");
+        }
+        String sha = sha256(bytes);
+        MediaStore.Asset existing = store.findBySource(centerId, "AI", sha).orElse(null);
+        if (existing != null) {
+            return existing.id();
+        }
+        store.requireEditable(centerId);
+        int head = Math.min(bytes.length, MediaSniffer.HEAD_BYTES);
+        MediaSniffer.Detected type = MediaSniffer.detect(java.util.Arrays.copyOf(bytes, head), head).filter(detected -> MediaSniffer.AUDIO.equals(detected.kind()))
+                .orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "MEDIA_UNSUPPORTED", "Máy đọc không trả về file âm thanh."));
+        long max = store.maxBytes(type.kind());
+        if (bytes.length > max) {
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE", "Audio tối đa " + max / (1024 * 1024) + " MB.");
+        }
+        return persist(centerId, staffId, "bai-nghe-" + sha.substring(0, 8) + "." + type.extension(), bytes.length, new ByteArrayInputStream(bytes), type,
+                new MediaStore.Origin("AI", sha, null)).media().id();
+    }
+
     /** Kết quả của {@link #storeAi}: dòng media và có phải vừa tạo không. */
     record AiStored(UUID id, boolean created) {
     }

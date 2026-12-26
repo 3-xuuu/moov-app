@@ -89,7 +89,7 @@ class PracticeSetIT {
         read(base("/lessons/" + lesson + "/practice-set")).andExpect(jsonPath("$.skill").value("WRITING")).andExpect(jsonPath("$.system").value("PET")).andExpect(jsonPath("$.variant").isEmpty());
         publish().andExpect(status().isOk());
         assertThat(publishedLesson().at("/practiceSet/system").asText()).isEqualTo("PET");
-        assertThat(jdbc.queryForObject("SELECT snapshot ->> 'schema' FROM course_versions WHERE course_id = ? ORDER BY version DESC LIMIT 1", String.class, course)).isEqualTo("18");
+        assertThat(jdbc.queryForObject("SELECT snapshot ->> 'schema' FROM course_versions WHERE course_id = ? ORDER BY version DESC LIMIT 1", String.class, course)).isEqualTo("19");
 
         // Lưu lại đúng giá trị cũ không phải là thay đổi.
         putSet(lesson, "{\"skill\":\"WRITING\",\"system\":\"PET\"}").andExpect(status().isOk());

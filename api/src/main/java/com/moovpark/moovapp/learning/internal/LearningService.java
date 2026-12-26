@@ -215,6 +215,7 @@ class LearningService {
             return last == null ? new ReviewItem(a.id(), a.type(), a.title(), false, null, null, null)
                     : new ReviewItem(a.id(), a.type(), a.title(), true, last.fraction(), last.answer(), last.feedback());
         }).toList();
+        published.signListeningAudio(courseId, items.stream().map(ReviewItem::feedback).toList());
         return new ReviewView(lesson.id(), lesson.title(), items);
     }
 
@@ -277,7 +278,9 @@ class LearningService {
         // Bài luyện nói chấm theo điểm AI đã lưu của từng câu, không theo `answer` (client chỉ báo "em đã xong").
         scored = speaking.applyToLesson(scored, studentId, centerId, activityId);
         int capped = activeMs == null ? 0 : Math.max(0, Math.min(activeMs, settings.getInt("learning.max_active_ms")));
-        return result(attempts.record(studentId, centerId, courseId, activityId, clientAttemptId, answer, scored, capped));
+        AttemptStore.Outcome outcome = attempts.record(studentId, centerId, courseId, activityId, clientAttemptId, answer, scored, capped);
+        published.signListeningAudio(courseId, java.util.Collections.singletonList(outcome.feedback()));
+        return result(outcome);
     }
 
     /** Bài dự án chấm từ facts do server đọc ở file đã lưu (workshop): Sân khấu Khối và Sân khấu Bé. Thêm loại dự án mới thì thêm vào đây. */

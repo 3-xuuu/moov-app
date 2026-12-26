@@ -127,7 +127,8 @@ public class ActivityScorer {
             case ActivityContent.Writing writing -> acceptWriting(read(answer, WritingAnswer.class));
             case ActivityContent.Talk talk -> acceptTalk(talk, read(answer, TalkAnswer.class));
             case ActivityContent.CodeGrid grid -> scoreCodeGrid(grid, read(answer, CodeGridAnswer.class));
-            case ActivityContent.Passage passage -> scorePassage(passage, read(answer, PassageAnswer.class));
+            case ActivityContent.Passage passage -> scoreQuestions(passage.questions(), passage.explanation(), read(answer, PassageAnswer.class));
+            case ActivityContent.Listening listening -> scoreListening(listening, read(answer, PassageAnswer.class));
             case ActivityContent.CodeText code -> scoreCodeText(code, read(answer, CodeTextAnswer.class));
             case ActivityContent.AppBuilder app -> scoreAppBuilder(app, read(answer, AppAnswer.class));
             case ActivityContent.Stage stage -> scoreStage(stage, read(answer, Sb3Inspector.Facts.class));
@@ -150,6 +151,23 @@ public class ActivityScorer {
         return new Result(type.scored() ? 0 : 1, feedback);
     }
 
+    /** Bài nghe chưa trả lời: như {@link #unanswered}, kèm lời băng và file để em nghe lại khi đề cho xem đáp án (không có đáp án câu nào). */
+    public Result unansweredListening(ActivityContent.Listening listening) {
+        Result result = unanswered(ActivityType.LISTENING);
+        putListening(result.feedback(), listening);
+        return result;
+    }
+
+    /** Lời băng và id file. Id được đổi thành URL ký mỗi lần ĐỌC kết quả ({@code PublishedCourses.signListeningAudio}): URL ký có hạn nên không lưu. */
+    private static void putListening(JsonNode feedback, ActivityContent.Listening listening) {
+        ObjectNode out = (ObjectNode) feedback;
+        var script = out.putArray("script");
+        listening.script().forEach(line -> script.addObject().put("speaker", line.speaker()).put("text", line.text()));
+        if (listening.audioMediaId() != null) {
+            out.put("audioMediaId", listening.audioMediaId().toString());
+        }
+    }
+
     // ── Từng loại ─────────────────────────────────────────────────────────────
 
     /**
@@ -157,16 +175,16 @@ public class ActivityScorer {
      * từng phần là bình thường. Id câu con lạ hay câu trả lời sai định dạng của dạng câu đó là 400 {@code ANSWER_INVALID}. Phản hồi có đúng sai từng câu con và
      * đáp án đúng, chỉ trả sau khi nộp.
      */
-    private Result scorePassage(ActivityContent.Passage passage, PassageAnswer answer) {
+    private Result scoreQuestions(List<ActivityContent.Passage.Question> questions, String explanation, PassageAnswer answer) {
         Map<String, JsonNode> given = require(answer.answers(), "answers");
-        Set<String> ids = passage.questions().stream().map(ActivityContent.Passage.Question::id).collect(Collectors.toSet());
+        Set<String> ids = questions.stream().map(ActivityContent.Passage.Question::id).collect(Collectors.toSet());
         if (!ids.containsAll(given.keySet())) {
             throw invalid("có câu con không tồn tại");
         }
         ObjectNode results = mapper.createObjectNode();
         ObjectNode correct = mapper.createObjectNode();
         int right = 0;
-        for (ActivityContent.Passage.Question q : passage.questions()) {
+        for (ActivityContent.Passage.Question q : questions) {
             JsonNode value = given.get(q.id());
             boolean ok = false;
             ObjectNode expected = correct.putObject(q.id());
@@ -210,10 +228,17 @@ public class ActivityScorer {
                 right++;
             }
         }
-        ObjectNode feedback = feedback(passage.explanation());
+        ObjectNode feedback = feedback(explanation);
         feedback.set("results", results);
         feedback.set("correct", correct);
-        return new Result(passage.questions().isEmpty() ? 0 : (double) right / passage.questions().size(), feedback);
+        return new Result(questions.isEmpty() ? 0 : (double) right / questions.size(), feedback);
+    }
+
+    /** Bài nghe: câu con chấm như bài đọc; SAU KHI NỘP phản hồi kèm lời băng và file (trước đó máy chủ không gửi lời băng). Đề thi giấu cả phản hồi khi luật {@code showAnswers} chưa cho xem. */
+    private Result scoreListening(ActivityContent.Listening listening, PassageAnswer answer) {
+        Result result = scoreQuestions(listening.questions(), listening.explanation(), answer);
+        putListening(result.feedback(), listening);
+        return result;
     }
 
     /**

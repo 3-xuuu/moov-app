@@ -350,6 +350,26 @@ public class PublishedCourses {
         return urls;
     }
 
+    /**
+     * Phản hồi bài nghe được LƯU với id file ({@code audioMediaId}); gọi trước mỗi lần trả cho học sinh để đổi thành {@code audioUrl} ký mới. Sửa thẳng trên các node; phần tử null hay phản hồi loại
+     * khác giữ nguyên. Một câu SELECT cho cả danh sách.
+     */
+    public void signListeningAudio(UUID courseId, List<JsonNode> feedbacks) {
+        List<com.fasterxml.jackson.databind.node.ObjectNode> listening = feedbacks.stream()
+                .filter(f -> f instanceof com.fasterxml.jackson.databind.node.ObjectNode && f.path("audioMediaId").isTextual())
+                .map(f -> (com.fasterxml.jackson.databind.node.ObjectNode) f).toList();
+        if (listening.isEmpty()) {
+            return;
+        }
+        Map<UUID, String> urls = mediaUrls(List.of(courseId), listening.stream().map(f -> UUID.fromString(f.path("audioMediaId").asText())).collect(java.util.stream.Collectors.toSet()));
+        listening.forEach(feedback -> {
+            String url = urls.get(UUID.fromString(feedback.remove("audioMediaId").asText()));
+            if (url != null) {
+                feedback.put("audioUrl", url);
+            }
+        });
+    }
+
     /** Chỗ lưu của một media (key ở bucket riêng tư), cho module muốn tự phát lại file thay vì URL ký. */
     public record MediaRef(String storageKey, String contentType, long sizeBytes) {
     }
@@ -870,11 +890,16 @@ public class PublishedCourses {
 
     /** Như {@link #deliverExam(UUID, UUID, UUID, String)} nhưng chỉ các bài trong {@code only} (đề có luật bốc, K5b); null là mọi bài của đề. Giữ thứ tự của đề. */
     public Optional<DeliveredExam> deliverExam(UUID versionId, UUID courseId, UUID lessonId, String lang, java.util.Set<UUID> only) {
+        return deliverExam(versionId, courseId, lessonId, lang, only, null);
+    }
+
+    /** Lần thi đang làm: {@code timeLeft} là giờ còn lại, để URL file bài nghe sống hết lần thi ({@code ActivityDelivery}). */
+    public Optional<DeliveredExam> deliverExam(UUID versionId, UUID courseId, UUID lessonId, String lang, java.util.Set<UUID> only, java.time.Duration timeLeft) {
         Snapshot snapshot = snapshot(versionId, courseId, lang);
         return examLesson(snapshot, lessonId).map(lesson -> {
             List<ActivityDelivery.Source> sources = lesson.activities().stream().filter(a -> only == null || only.contains(a.id())).map(a -> snapshot.activities().get(a.id()))
                     .map(a -> new ActivityDelivery.Source(snapshot.versionId(), a.id(), a.type().name(), a.title(), a.points(), a.content())).toList();
-            List<ExamActivity> delivered = delivery.deliver(snapshot.ownerCenterId(), sources, readAloud(snapshot, true)).stream()
+            List<ExamActivity> delivered = delivery.deliver(snapshot.ownerCenterId(), sources, readAloud(snapshot, true), timeLeft).stream()
                     .map(d -> new ExamActivity(d.id(), d.type(), d.title(), d.points(), snapshot.activities().get(d.id()).section(), d.content())).toList();
             return new DeliveredExam(lesson.title(), lesson.timeLimitMinutes(), lesson.examConfig() == null ? ExamConfig.NONE : lesson.examConfig(), delivered);
         });
@@ -930,7 +955,7 @@ public class PublishedCourses {
             }
             boolean answered = result != null;
             if (!answered) {
-                result = scorer.unanswered(activity.type());
+                result = activity.content() instanceof ActivityContent.Listening listening ? scorer.unansweredListening(listening) : scorer.unanswered(activity.type());
             }
             scores.add(new ExamScore(activity.id(), activity.section(), answered, activity.type().scored(),
                     new Scored(lessonId, snapshot.version(), activity.type().name(), activity.points(), result.fraction(), result.feedback(), List.of(), speakingIds(activity.content()))));
@@ -948,6 +973,18 @@ public class PublishedCourses {
                 .filter(l -> "EXAM".equals(l.kind()) && l.timeLimitMinutes() != null)
                 .map(l -> new ExamListing(courseId, snapshot.outline().title(), l.id(), l.title(), l.timeLimitMinutes(), l.examConfig() == null ? ExamConfig.NONE : l.examConfig(),
                         l.activities().stream().map(a -> snapshot.activities().get(a.id()).section()).filter(java.util.Objects::nonNull).distinct().toList())).toList()).orElse(List.of());
+    }
+
+    /** Số lượt nghe của từng bài nghe trong đề của bản {@code versionId} (0 là không giới hạn). */
+    public Map<UUID, Integer> examListeningLimits(UUID versionId, UUID courseId, UUID lessonId) {
+        Snapshot snapshot = snapshot(versionId, courseId, null);
+        Map<UUID, Integer> limits = new LinkedHashMap<>();
+        examLesson(snapshot, lessonId).ifPresent(lesson -> lesson.activities().forEach(outline -> {
+            if (snapshot.activities().get(outline.id()).content() instanceof ActivityContent.Listening listening) {
+                limits.put(outline.id(), listening.maxPlays());
+            }
+        }));
+        return limits;
     }
 
     /** Cấu hình của đúng bản {@code versionId} (đã lưu lúc bắt đầu thi): thang điểm không đổi giữa chừng khi giáo viên xuất bản lại. */

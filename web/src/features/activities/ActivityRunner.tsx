@@ -32,6 +32,8 @@ import { McqPlayer } from './mcq/Player';
 import { NumericPlayer } from './numeric/Player';
 import { OrderPlayer } from './order/Player';
 import { PassagePlayer } from './passage/Player';
+import { ListeningPlayer } from './listening/Player';
+import { lessonPlays, resetLessonPlays } from './listening/plays';
 import { SpeakingPlayer } from './speaking/Player';
 import { TalkPlayer } from './talk/Player';
 import { WritingPlayer } from './writing/Player';
@@ -194,6 +196,7 @@ function Attempt({
     onSuccess: (data) => {
       attemptId.current = null;
       setResult(data);
+      if (activity.type === 'LISTENING') resetLessonPlays(activityId);
       // Âm thanh của kết quả (tắt được ở menu Em). Phát trong callback, không trong effect: chỉ một lần mỗi lần nộp.
       if (!graded) sfx.done();
       else if (data.correct) sfx.correct();
@@ -276,6 +279,7 @@ function Attempt({
       {activity.type === 'TALK' ? <TalkPlayer {...props} activity={activity} activityId={activityId} submitting={submit.isPending} submitted={!!result || queued} isLast={isLast} onFinish={(body) => submit.mutate(body, { onSuccess: onNext })} onSkip={onNext} /> : null}
       {activity.type === 'CODE_GRID' ? <CodeGridPlayer {...props} activity={activity} /> : null}
       {activity.type === 'PASSAGE' ? <PassagePlayer {...props} activity={activity} /> : null}
+      {activity.type === 'LISTENING' ? <ListeningPlayer {...props} activity={activity} plays={lessonPlays(activityId)} onSkip={onNext} /> : null}
       {activity.type === 'APP_BUILDER' ? <AppBuilderPlayer {...props} activity={activity} context={{ courseId, activityId }} fill={fullHeight} /> : null}
       {activity.type === 'BLOCK_STAGE' ? <BlockStagePlayer {...props} activity={activity} context={{ courseId, activityId }} flushRef={flushStage} fill={fullHeight} /> : null}
       {activity.type === 'BLOCK_JR' ? <BlockJrPlayer {...props} activity={activity} context={{ courseId, activityId }} flushRef={flushStage} fill={fullHeight} /> : null}
@@ -338,7 +342,7 @@ function Attempt({
             {isLast ? t('finish') : t('next')}
           </button>
         </ActionBar>
-      ) : story || activity.type === 'TALK' ? null : activity.type === 'WRITING' ? (
+      ) : story || activity.type === 'TALK' || (activity.type === 'LISTENING' && !activity.audioUrl) ? null : activity.type === 'WRITING' ? (
         <ActionBar>
           <WritingSubmit text={current && 'text' in current ? current.text : ''} minWords={activity.minWords} label={online ? t('done') : t('submitOffline')} disabled={current === null || submit.isPending} onSubmit={() => (current ? submit.mutate(current) : undefined)} />
         </ActionBar>
@@ -452,7 +456,7 @@ function FeedbackBar({
             </p>
           ) : null}
           {explanation ? (
-            <p className="mt-1.5 max-w-[46rem] text-[15px] leading-relaxed text-site-text">
+            <p className="mt-1.5 max-w-[46rem] text-[15px] leading-relaxed whitespace-pre-line text-site-text">
               <span className="font-semibold">{t('result.explanation')} </span>
               {explanation}
             </p>

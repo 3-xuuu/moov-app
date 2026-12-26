@@ -1348,6 +1348,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/exams/{attemptId}/plays/{activityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["play"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/devices/current": {
         parameters: {
             query?: never;
@@ -3156,6 +3172,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/ai/listening-audio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_12"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ai/jobs/{jobId}/saved": {
         parameters: {
             query?: never;
@@ -3245,7 +3277,7 @@ export interface paths {
         };
         get: operations["view_1"];
         put?: never;
-        post: operations["create_12"];
+        post: operations["create_13"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6260,6 +6292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/ai/listening-audio/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["quote_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ai/jobs": {
         parameters: {
             query?: never;
@@ -7791,6 +7839,9 @@ export interface components {
             scale?: components["schemas"]["JsonNode"];
             writing?: components["schemas"]["JsonNode"];
             verdict?: components["schemas"]["Verdict"];
+            plays?: {
+                [key: string]: number;
+            };
         };
         Section: {
             name?: string;
@@ -7828,6 +7879,17 @@ export interface components {
             /** Format: date-time */
             retakeAt?: string;
             answersShown?: boolean;
+        };
+        ListeningPlayRequest: {
+            /** Format: uuid */
+            playId: string;
+            started?: boolean;
+        };
+        ListeningPlayCount: {
+            /** Format: int32 */
+            used?: number;
+            /** Format: int32 */
+            max?: number;
         };
         DeviceList: {
             devices?: components["schemas"]["DeviceView"][];
@@ -8984,6 +9046,31 @@ export interface components {
             checked?: boolean;
             supported?: boolean;
             unsupportedWords?: string[];
+        };
+        ListeningAudioRequest: {
+            /** Format: uuid */
+            requestId: string;
+            language: string;
+            lines: components["schemas"]["ListeningLineRequest"][];
+            /** Format: int32 */
+            acceptedCredits: number;
+        };
+        ListeningLineRequest: {
+            voice: string;
+            text: string;
+        };
+        ListeningAudioResult: {
+            /** Format: uuid */
+            mediaId?: string;
+            url?: string;
+            scriptHash?: string;
+            /** Format: int32 */
+            chars?: number;
+            /** Format: int32 */
+            creditsUsed?: number;
+            /** Format: int64 */
+            leftoverChars?: number;
+            reused?: boolean;
         };
         RetryRequest: {
             items?: number[];
@@ -11788,6 +11875,18 @@ export interface components {
             /** Format: int64 */
             sizeBytes?: number;
             current?: boolean;
+        };
+        ListeningAudioQuote: {
+            available?: boolean;
+            /** Format: int32 */
+            charsPerCredit?: number;
+            /** Format: int64 */
+            leftoverChars?: number;
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int32 */
+            centerCredits?: number;
+            canPay?: boolean;
         };
         WritingDraftStatus: {
             enabled?: boolean;
@@ -14892,6 +14991,33 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExamState"];
+                };
+            };
+        };
+    };
+    play: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListeningPlayRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListeningPlayCount"];
                 };
             };
         };
@@ -18074,6 +18200,30 @@ export interface operations {
             };
         };
     };
+    create_12: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListeningAudioRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListeningAudioResult"];
+                };
+            };
+        };
+    };
     saved: {
         parameters: {
             query?: never;
@@ -18209,7 +18359,7 @@ export interface operations {
             };
         };
     };
-    create_12: {
+    create_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -22583,6 +22733,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Status"];
+                };
+            };
+        };
+    };
+    quote_1: {
+        parameters: {
+            query: {
+                chars: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ListeningAudioQuote"];
                 };
             };
         };

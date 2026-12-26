@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.ai.ParentPulseAi;
 
+import com.moovpark.moovapp.content.ListeningScripts;
 import java.util.List;
 import java.util.UUID;
 
@@ -50,7 +51,7 @@ interface AiGateway {
     /**
      * Đầu vào sinh một bài (đã bỏ định danh: không tên, email hay id trung tâm). {@code sourceText}, {@code topic}, {@code instructions}: ít nhất một cái có chữ.
      *
-     * @param requestedType loại bài (bài học EXAM chỉ MCQ, FILL_BLANK, NUMERIC, MATCH, ORDER, PASSAGE, WRITING; ai-service PR #43); @param lessonKind STANDARD hoặc EXAM; @param section chỉ khi EXAM
+     * @param requestedType loại bài (bài học EXAM chỉ MCQ, FILL_BLANK, NUMERIC, MATCH, ORDER, PASSAGE, WRITING; ai-service PR #43; LISTENING từ PR #131); @param lessonKind STANDARD hoặc EXAM; @param section chỉ khi EXAM
      * @param points null là điểm mặc định của loại bài
      * @param difficulty EASY, MEDIUM, HARD hoặc null (ngân hàng đề thi); @param avoid tối đa {@link #MAX_AVOID} câu đã có, mỗi câu tối đa {@link #MAX_AVOID_CHARS} ký tự, hoặc null/rỗng
      * @param writingTask chỉ cho WRITING tiếng Anh: AI soạn đề đúng dạng đề thi này và trả kèm {@code aiGuide}; null là bài viết thường
@@ -326,6 +327,14 @@ interface AiGateway {
      * @throws AiGatewayException AI lỗi, quá giờ, ngôn ngữ chưa hỗ trợ, hoặc phản hồi không phải audio
      */
     SpeechAudio synthesizeSpeech(UUID requestId, String text, String language, SpeechOptions options);
+
+    /**
+     * Đọc lời băng của bài nghe, mỗi dòng một giọng ({@code female}, {@code male}), thành MỘT file ({@code POST /api/moov-app/tts} với {@code lines}). Chỉ chữ lời băng được gửi.
+     * Một lượt tới 65 giây (ai-service dừng ở 55): gọi NGOÀI transaction.
+     *
+     * @throws AiGatewayException AI lỗi, quá giờ, ngôn ngữ chưa hỗ trợ, hoặc phản hồi không phải audio
+     */
+    SpeechAudio synthesizeLines(UUID requestId, List<ListeningScripts.Line> lines, String language, int speedPercent, int pauseMs);
 
     /**
      * Một bài viết cần chấm ({@code POST /api/moov-app/writing/grade}). KHÔNG có tên, email hay mã học sinh.

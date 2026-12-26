@@ -603,6 +603,31 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void aListeningScriptGoesToTheSameTtsEndpointAsLinesAndRetriesOnce() throws Exception {
+        byte[] mp3 = new FakeAiGateway().synthesizeLines(UUID.randomUUID(), List.of(new com.moovpark.moovapp.content.ListeningScripts.Line("female", "Hi")), "en", 85, 700).bytes();
+        replyBytes.set(mp3);
+        replyType.set("audio/mpeg");
+        List<com.moovpark.moovapp.content.ListeningScripts.Line> lines = List.of(new com.moovpark.moovapp.content.ListeningScripts.Line("female", "Hello Tom."),
+                new com.moovpark.moovapp.content.ListeningScripts.Line("male", "Hi Mai."));
+        assertThat(gateway().synthesizeLines(UUID.randomUUID(), lines, "en", 85, 700).bytes()).isEqualTo(mp3);
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/tts");
+        JsonNode sent = json.readTree(seenBody.get());
+        assertThat(sent.fieldNames()).toIterable().containsExactlyInAnyOrder("language", "speed", "lines", "pause_ms");
+        assertThat(sent.get("speed").asDouble()).isEqualTo(0.85);
+        assertThat(sent.get("pause_ms").asInt()).isEqualTo(700);
+        assertThat(sent.at("/lines/1/voice").asText()).isEqualTo("male");
+        assertThat(sent.at("/lines/1/text").asText()).isEqualTo("Hi Mai.");
+
+        replyBytes.set(null);
+        replyType.set("application/json");
+        replyStatus.set(503);
+        reply.set("{\"error\":{\"code\":\"TTS_UNAVAILABLE\"}}");
+        calls.set(0);
+        assertThatThrownBy(() -> gateway().synthesizeLines(UUID.randomUUID(), lines, "en", 85, 700)).isInstanceOf(AiGatewayException.class);
+        assertThat(calls.get()).isEqualTo(2);
+    }
+
+    @Test
     void speechRetriesOnceOn502Or503ButNeverOnTtsFailed() {
         reply.set("{\"error\":{\"code\":\"TTS_FAILED\"}}");
         replyStatus.set(422);

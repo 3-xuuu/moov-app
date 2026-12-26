@@ -42,6 +42,8 @@ export type Activity =
   | { type: 'TALK'; rubric: string; taskType: string; prompt: Block[]; cues: string[]; info: Block[]; prepSeconds: number; talkSeconds: number }
   | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number; guide?: Guide }
   | { type: 'PASSAGE'; blocks: Block[]; questions: PassageQuestion[] }
+  // Bài nghe: trước khi nộp api KHÔNG gửi lời băng, lời giải. `audioUrl` null là bài chưa có âm thanh; `maxPlays` 0 là nghe không giới hạn.
+  | { type: 'LISTENING'; audioUrl: string | null; maxPlays: number; questions: PassageQuestion[] }
   | { type: 'APP_BUILDER'; prompt: Block[]; template: Project; rubric: AppRubric; assets: AppAsset[]; guide?: Guide }
   | { type: 'BLOCK_STAGE'; prompt: Block[]; hasStarter: boolean; rubric: StageRubric; guide?: Guide }
   | { type: 'BLOCK_JR'; prompt: Block[]; hasStarter: boolean; rubric: JrRubric; guide?: Guide }
@@ -108,7 +110,24 @@ export type Feedback = {
   codeText: CodeTestResult[] | null;
   /** Xưởng App (B28) và Sân khấu Khối: từng điều kiện của rubric và có đạt không. */
   appChecks: AppCheck[] | null;
+  /** Bài nghe: lời băng, chỉ có sau khi nộp (đề thi: khi đề cho xem đáp án). */
+  script: ScriptLine[] | null;
+  /** Bài nghe: link nghe lại ký mới theo mỗi lần đọc kết quả (link trong bài sống 1 giờ). */
+  audioUrl: string | null;
 };
+
+/** Một dòng lời băng gửi cho học sinh; `speaker` null là độc thoại. */
+export type ScriptLine = { speaker: string | null; text: string };
+
+export function parseScript(value: unknown): ScriptLine[] | null {
+  if (!Array.isArray(value)) return null;
+  const out: ScriptLine[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry) || typeof entry.text !== 'string') return null;
+    out.push({ speaker: typeof entry.speaker === 'string' && entry.speaker !== '' ? entry.speaker : null, text: entry.text });
+  }
+  return out;
+}
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -389,22 +408,28 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
     }
     case 'PASSAGE': {
       const blocks = list(content.blocks, parseBlock);
-      const questions = list(content.questions, (entry): PassageQuestion | null => {
-        if (!isRecord(entry)) return null;
-        const id = str(entry.id);
-        const prompt = str(entry.prompt);
-        if (id === null || prompt === null) return null;
-        if (entry.kind === 'MCQ') {
-          const options = list(entry.options, idText);
-          return options ? { id, kind: 'MCQ', prompt, multiple: entry.multiple === true, options } : null;
-        }
-        return entry.kind === 'TFNG' || entry.kind === 'FILL' ? { id, kind: entry.kind, prompt } : null;
-      });
+      const questions = list(content.questions, parseQuestion);
       return blocks && questions ? { type, blocks, questions } : null;
+    }
+    case 'LISTENING': {
+      const questions = list(content.questions, parseQuestion);
+      return questions && typeof content.maxPlays === 'number' ? { type, audioUrl: optStr(content.audioUrl) ?? null, maxPlays: content.maxPlays, questions } : null;
     }
     default:
       return null;
   }
+}
+
+function parseQuestion(entry: unknown): PassageQuestion | null {
+  if (!isRecord(entry)) return null;
+  const id = str(entry.id);
+  const prompt = str(entry.prompt);
+  if (id === null || prompt === null) return null;
+  if (entry.kind === 'MCQ') {
+    const options = list(entry.options, idText);
+    return options ? { id, kind: 'MCQ', prompt, multiple: entry.multiple === true, options } : null;
+  }
+  return entry.kind === 'TFNG' || entry.kind === 'FILL' ? { id, kind: entry.kind, prompt } : null;
 }
 
 function parseTurn(value: unknown): DialogueTurn | null {
@@ -455,7 +480,7 @@ function parseCodeTests(value: unknown): CodeTestResult[] | null {
 }
 
 export function parseFeedback(value: unknown): Feedback {
-  if (!isRecord(value)) return { explanation: null, correct: null, results: null, codeGrid: null, codeText: null, appChecks: null };
+  if (!isRecord(value)) return { explanation: null, correct: null, results: null, codeGrid: null, codeText: null, appChecks: null, script: null, audioUrl: null };
   const result = parseRunResult(value.result);
   return {
     explanation: str(value.explanation),
@@ -464,6 +489,8 @@ export function parseFeedback(value: unknown): Feedback {
     codeGrid: result ? { result, record: typeof value.centerRecord === 'number' ? value.centerRecord : null } : null,
     codeText: parseCodeTests(value.tests),
     appChecks: Array.isArray(value.checks) ? value.checks.filter(isRecord).map((c) => ({ kind: String(c.kind), name: String(c.name), ok: c.ok === true })) : null,
+    script: parseScript(value.script),
+    audioUrl: optStr(value.audioUrl) ?? null,
   };
 }
 

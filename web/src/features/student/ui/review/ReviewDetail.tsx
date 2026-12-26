@@ -10,6 +10,7 @@ import { McqPlayer } from '@/features/activities/mcq/Player';
 import { NumericPlayer } from '@/features/activities/numeric/Player';
 import { OrderPlayer } from '@/features/activities/order/Player';
 import { PassagePlayer } from '@/features/activities/passage/Player';
+import { ListeningPlayer } from '@/features/activities/listening/Player';
 import { NarratorBubble } from '@/features/activities/story/NarratorBubble';
 import { parseAnswer, parseFeedback, type Activity, type Feedback, type Mood } from '@/features/activities/types';
 import { WritingPlayer } from '@/features/activities/writing/Player';
@@ -103,7 +104,7 @@ function fits(activity: Activity, answer: NonNullable<ReturnType<typeof parseAns
 
 /** Loại bài có player dựng lại được câu trả lời ở chế độ chỉ xem. */
 function isReadable(activity: Activity): boolean {
-  return ['MCQ', 'FILL_BLANK', 'NUMERIC', 'MATCH', 'ORDER', 'DIALOGUE', 'PASSAGE', 'WRITING'].includes(activity.type);
+  return ['MCQ', 'FILL_BLANK', 'NUMERIC', 'MATCH', 'ORDER', 'DIALOGUE', 'PASSAGE', 'LISTENING', 'WRITING'].includes(activity.type);
 }
 
 /** Player hiện câu trả lời đã nộp. `feedback` luôn khác null nên player khoá nhập; `onChange` bỏ trống (không nộp gì). */
@@ -124,6 +125,8 @@ function ReadOnly({ activity, initial, feedback }: { activity: Activity; initial
       return <DialoguePlayer {...props} activity={activity} />;
     case 'PASSAGE':
       return <PassagePlayer {...props} activity={activity} />;
+    case 'LISTENING':
+      return <ListeningPlayer {...props} activity={activity} />;
     case 'WRITING':
       return <WritingPlayer {...props} activity={activity} />;
     default:

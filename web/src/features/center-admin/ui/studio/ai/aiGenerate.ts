@@ -29,8 +29,8 @@ export type AiJob = {
   sourceCut?: SourceCut[];
 };
 
-/** Loại bài AI sinh được (api `StudioJobService.TYPES`, 15 trong 16 dạng: SPEAKING chờ máy chấm phát âm); khớp `activityType` trong messages. */
-export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'DIALOGUE', 'WRITING', 'CODE_GRID', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'] as const;
+/** Loại bài AI sinh được (api `StudioJobService.TYPES`, 16 trong 18 dạng: SPEAKING chờ máy chấm phát âm); khớp `activityType` trong messages. */
+export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'LISTENING', 'DIALOGUE', 'WRITING', 'CODE_GRID', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'] as const;
 export type AiType = (typeof AI_TYPES)[number];
 
 /** Loại bài dự án: AI chỉ dịch hướng dẫn (api `ProjectTexts.TYPES`). */
@@ -40,11 +40,13 @@ export const PROJECT_TYPES: readonly string[] = ['BLOCK_STAGE', 'BLOCK_JR', 'APP
  * Dạng ai-service dịch được (api `StudioJobService.TRANSLATE_TYPES`, đổi một nơi thì đổi cả hai). Ba loại dự án (K9b) chỉ dịch HƯỚNG DẪN (đề bài và lời giải thích; dự án mẫu, tiêu chí giữ nguyên).
  * Dạng khác (Robot, code chữ) chưa có bản dịch: học sinh thấy chữ gốc.
  */
-export const TRANSLATE_TYPES: readonly string[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'PASSAGE', 'DIALOGUE', 'NUMERIC', 'WRITING', 'SPEAKING', 'BLOCK_STAGE', 'BLOCK_JR', 'APP_BUILDER'];
+export const TRANSLATE_TYPES: readonly string[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'PASSAGE', 'LISTENING', 'DIALOGUE', 'NUMERIC', 'WRITING', 'SPEAKING', 'BLOCK_STAGE', 'BLOCK_JR', 'APP_BUILDER'];
 
-/** Bài học EXAM chỉ nhận 7 loại này (ai-service PR #43), WRITING chỉ có ở EXAM: khớp `StudioJobService.allowedFor`. */
-const EXAM_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'NUMERIC', 'MATCH', 'ORDER', 'PASSAGE', 'WRITING'];
+/** Bài học EXAM chỉ nhận 8 loại này (ai-service PR #43, #131), WRITING chỉ có ở EXAM: khớp `StudioJobService.allowedFor`. */
+const EXAM_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'NUMERIC', 'MATCH', 'ORDER', 'PASSAGE', 'LISTENING', 'WRITING'];
 const EXAM_ONLY: readonly AiType[] = ['WRITING'];
+/** Dàn bài cả khoá của ai-service chưa nhận LISTENING (PR #131): chỉ soạn ở từng bài học. Khai trước `COURSE_AI_TYPES`. */
+const NOT_IN_COURSE_OUTLINE: readonly AiType[] = ['LISTENING'];
 
 /**
  * Dạng AI sinh được ở bài học loại `kind` (EXAM hay STANDARD) của khoá môn `subject` (api V82: AI chỉ sinh dạng của môn; bỏ trống `subject` là không lọc theo môn).
@@ -57,7 +59,7 @@ export function aiTypesFor(kind: string | undefined, subject?: string): AiType[]
 
 /** Dạng cho AI tạo cả khoá môn `subject` (mọi bài học của khoá đều STANDARD). */
 export function courseTypesFor(subject: string): AiType[] {
-  return aiTypesFor('STANDARD', subject);
+  return aiTypesFor('STANDARD', subject).filter((type) => !NOT_IN_COURSE_OUTLINE.includes(type));
 }
 
 /** Dạng chọn sẵn khi AI tạo cả khoá: môn GENERAL dùng bộ mặc định, môn khác chọn hết dạng của môn. */
@@ -66,7 +68,7 @@ export function defaultCourseTypesFor(subject: string): AiType[] {
 }
 
 /** Dạng dùng khi AI tạo cả khoá (mọi bài học của khoá đều STANDARD), và những dạng chọn sẵn: năm dạng cũ cùng CONTENT, NUMERIC, PASSAGE, DIALOGUE. */
-export const COURSE_AI_TYPES = aiTypesFor('STANDARD');
+export const COURSE_AI_TYPES = aiTypesFor('STANDARD').filter((type) => !NOT_IN_COURSE_OUTLINE.includes(type));
 export const DEFAULT_COURSE_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'DIALOGUE'];
 
 /** Loại file nhận (api đọc theo nội dung, đuôi chỉ để lọc ở ô chọn file): PDF, Word, PowerPoint, Excel (đời mới), văn bản. */
@@ -208,6 +210,8 @@ export function summarize(type: string, content: unknown): string {
       return Array.isArray(content.items) ? content.items.flatMap((i) => (isRecord(i) && typeof i.text === 'string' ? [i.text] : [])).join(' / ') : '';
     case 'FLASHCARD':
       return Array.isArray(content.cards) ? content.cards.flatMap((c) => (isRecord(c) && typeof c.front === 'string' ? [c.front] : [])).slice(0, 8).join(', ') : '';
+    case 'LISTENING':
+      return Array.isArray(content.script) ? content.script.flatMap((line) => (isRecord(line) && typeof line.text === 'string' ? [line.text] : [])).join(' ').slice(0, 160) : '';
     default:
       return '';
   }

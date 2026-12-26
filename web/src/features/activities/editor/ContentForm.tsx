@@ -12,6 +12,7 @@ import { McqEditor } from '../mcq/Editor';
 import { NumericEditor } from '../numeric/Editor';
 import { OrderEditor } from '../order/Editor';
 import { PassageEditor } from '../passage/Editor';
+import { ListeningEditor } from '../listening/Editor';
 import { SpeakingEditor } from '../speaking/Editor';
 import { TalkEditor } from '../talk/Editor';
 import { WritingEditor } from '../writing/Editor';
@@ -51,6 +52,8 @@ export function ActivityContentForm({ content, onChange }: { content: EContent; 
       return <CodeGridEditor content={content} onChange={onChange} />;
     case 'PASSAGE':
       return <PassageEditor content={content} onChange={onChange} />;
+    case 'LISTENING':
+      return <ListeningEditor content={content} onChange={onChange} />;
     case 'CODE_TEXT':
       return <CodeTextEditor content={content} onChange={onChange} />;
     case 'APP_BUILDER':

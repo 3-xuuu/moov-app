@@ -50,6 +50,16 @@ class ExamController {
     record AnswerRequest(@NotNull JsonNode answer) {
     }
 
+    /** @param playId mã lượt do web đặt; @param started true lúc bắt đầu nghe, bỏ trống lúc nghe hết */
+    record ListeningPlayRequest(@NotNull UUID playId, Boolean started) {
+    }
+
+    @PostMapping("/exams/{attemptId}/plays/{activityId}")
+    ExamService.ListeningPlayCount play(HttpServletRequest request, @PathVariable UUID attemptId, @PathVariable UUID activityId, @Valid @RequestBody ListeningPlayRequest body) {
+        UUID studentId = devices.requireActive(request);
+        return exams.play(studentId, centerId(), attemptId, activityId, body.playId(), Boolean.TRUE.equals(body.started()));
+    }
+
     /** Bắt đầu thi, hoặc mở lại lần đang làm (cùng giờ hết hạn, các câu đã lưu còn nguyên). */
     @PostMapping("/courses/{courseId}/lessons/{lessonId}/exam/start")
     ExamService.ExamState start(HttpServletRequest request, @PathVariable UUID courseId, @PathVariable UUID lessonId) {

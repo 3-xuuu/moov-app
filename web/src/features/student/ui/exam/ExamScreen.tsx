@@ -9,6 +9,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Mutable
 import { flushSync } from 'react-dom';
 import { ActivityPlayer } from '@/features/activities/ActivityPlayer';
 import { parseActivity, parseAnswer, type Answer } from '@/features/activities/types';
+import { examPlays, type ListeningPlays } from '@/features/activities/listening/plays';
+import { ListeningReview } from '@/features/activities/listening/Review';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Notice } from '@/shared/ui/Notice';
@@ -51,7 +53,8 @@ export function ExamScreen({ courseId, lessonId, initialResult = null }: { cours
   // Đề chia phần chỉ gửi bài của phần hiện tại: gộp tên các phần đã đi qua để danh sách "Từng câu" của kết quả có đủ tên.
   const rememberTitles = (next: ExamState) => {
     if (next.status === 'IN_PROGRESS') {
-      const fresh = Object.fromEntries((next.sections ?? []).flatMap((section) => section.activities ?? []).map((activity) => [activity.id ?? '', activity.title ?? '']));
+      const activities = (next.sections ?? []).flatMap((section) => section.activities ?? []);
+      const fresh = Object.fromEntries(activities.map((activity) => [activity.id ?? '', activity.title ?? '']));
       setTitles((old) => ({ ...old, ...fresh }));
     }
   };
@@ -192,6 +195,12 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
   const currentSlot = plan ? plan[currentIndex] : null;
   const isLastSection = !plan || currentIndex >= plan.length - 1;
   const [sectionIndex, setSectionIndex] = useState(0);
+  // Lượt nghe đã tính từ lúc mở màn này; máy chủ cũng gửi số của nó trong `plays`, lấy số lớn hơn.
+  const [heard, setHeard] = useState<Record<string, number>>({});
+  const listeningOf = (activityId: string) =>
+    examPlays(attemptId, activityId, Math.max(heard[activityId] ?? 0, view.plays?.[activityId] ?? 0), (used) =>
+      setHeard((old) => ({ ...old, [activityId]: Math.max(old[activityId] ?? 0, used) })),
+    );
   // Đánh dấu câu để xem lại (Figma V1-16): chỉ của riêng em trên màn này, không lưu và không ảnh hưởng điểm.
   const [flagged, setFlagged] = useState<ReadonlySet<string>>(new Set());
   const toggleFlag = (id: string) =>
@@ -556,7 +565,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
               <section aria-label={t('questionsLabel')} className={`flex flex-col gap-4 ${materials.length > 0 ? '' : 'lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[880px]'}`}>
                 {items.map((activity) => {
                   const number = questions.findIndex((question) => question.activity.id === activity.id) + 1;
-                  return <Question key={activity.id} number={number} courseId={courseId} activity={activity} initial={view} answered={answered.has(activity.id ?? '')} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} projectFlushes={projectFlushes} onProjectWorked={markProjectWorked} />;
+                  return <Question key={activity.id} number={number} courseId={courseId} activity={activity} initial={view} answered={answered.has(activity.id ?? '')} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} projectFlushes={projectFlushes} onProjectWorked={markProjectWorked} listening={activity.type === 'LISTENING' ? listeningOf(activity.id ?? '') : undefined} />;
                 })}
                 {items.length === 0 ? <p className={`p-5 text-site-muted ${CARD}`}>{t('noQuestions')}</p> : null}
               </section>
@@ -686,6 +695,7 @@ function Question({
   onChange,
   projectFlushes,
   onProjectWorked,
+  listening,
 }: {
   number: number;
   courseId: string;
@@ -697,6 +707,7 @@ function Question({
   onChange: (id: string, answer: Answer | null) => void;
   projectFlushes: MutableRefObject<Map<string, MutableRefObject<(() => Promise<void>) | null>>>;
   onProjectWorked: (id: string) => void;
+  listening?: ListeningPlays;
 }) {
   const t = useTranslations('student.exam');
   const parsed = parseActivity(activity.type, activity.content);
@@ -738,7 +749,7 @@ function Question({
       {parsed && isProject ? (
         // Bài dự án (K5c phần B): trình soạn thật, tự lưu ở endpoint dự án của bài; không có câu trả lời nháp để gửi (server chấm từ dự án đã lưu).
         <ActivityPlayer activity={parsed} initial={null} onChange={() => onProjectWorked(id)} project={{ courseId, activityId: id, flushRef }} />
-      ) : parsed ? <ActivityPlayer activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} speaking={{ courseId, activityId: id, examAttemptId: initial.attemptId }} /> : <Notice tone="error">{t('unsupported')}</Notice>}
+      ) : parsed ? <ActivityPlayer activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} speaking={{ courseId, activityId: id, examAttemptId: initial.attemptId }} listening={listening} /> : <Notice tone="error">{t('unsupported')}</Notice>}
     </article>
   );
 }
@@ -972,7 +983,8 @@ function ExamResultView({
                         </span>
                       ) : null}
                     </div>
-                    {item.explanation && item.answered ? <p className="mt-2 text-[15px] text-site-text">{item.explanation}</p> : null}
+                    {item.explanation && item.answered ? <p className="mt-2 text-[15px] whitespace-pre-line text-site-text">{item.explanation}</p> : null}
+                    {item.type === 'LISTENING' && !(verdict && verdict.answersShown === false) ? <ListeningReview audioUrl={item.audioUrl} script={item.script} /> : null}
                     {grades.filter((grade) => grade.activityId === item.id).map((grade) => (
                       <div key={grade.activityId} className="mt-2 rounded-xl bg-site-paper-2 px-3 py-2 text-[15px] text-site-text">
                         <p className="num font-display font-bold text-site-ink">{t('teacherScore', { score: grade.score })}</p>
