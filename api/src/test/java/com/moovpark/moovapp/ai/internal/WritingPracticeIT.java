@@ -37,10 +37,11 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** "AI chấm bài" ở bài viết luyện tập: công tắc riêng, phụ huynh, Kim cương (hoàn khi không chấm được), chỉ đề Cambridge ngoài đề thi, không lộ cài đặt của giáo viên. */
+/** "AI chấm bài" ở bài viết luyện tập: công tắc riêng, phụ huynh, Kim cương (hoàn khi không chấm được), IELTS và TOEIC cần thêm công tắc, không chấm đề thi, không lộ cài đặt của giáo viên. */
 @SpringBootTest
 @AutoConfigureMockMvc
 class WritingPracticeIT {
@@ -48,6 +49,8 @@ class WritingPracticeIT {
     private static final String ORIGIN = StaffFixtures.ORIGIN;
     private static final String EMAIL = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Write an email to Sam.\"}],\"aiGuide\":{\"rubric\":\"CAMBRIDGE_A2_KEY\",\"taskType\":\"EMAIL\",\"contentPoints\":[\"SECRET-POINT\"]}}";
     private static final String IELTS = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Discuss.\"}],\"aiGuide\":{\"rubric\":\"IELTS_ACADEMIC\",\"taskType\":\"IELTS_TASK_2\"}}";
+    private static final String TOEIC = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Give your opinion.\"}],\"aiGuide\":{\"rubric\":\"TOEIC_SW\",\"taskType\":\"TOEIC_W_OPINION_ESSAY\"}}";
+    private static final String CHART = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Describe the chart.\"}],\"aiGuide\":{\"rubric\":\"IELTS_ACADEMIC\",\"taskType\":\"IELTS_TASK_1\",\"visualFacts\":\"SECRET-FACTS\"}}";
     private static final String NO_GUIDE = "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Free writing.\"}]}";
 
     @Autowired
@@ -70,6 +73,8 @@ class WritingPracticeIT {
     StudentFixtures.Browser anna;
     StudentFixtures.Browser bea;
     UUID course;
+    UUID module;
+    UUID lesson;
     UUID email;
     UUID ielts;
     UUID noGuide;
@@ -89,8 +94,8 @@ class WritingPracticeIT {
         bea = students.login("student2@example.com", null);
 
         course = UUID.fromString(body(staff(post("/api/admin/courses"), Map.of("title", "KET")).andExpect(status().isCreated())).get("id").asText());
-        UUID module = UUID.fromString(body(staff(post(base("/modules")), Map.of("title", "Writing")).andExpect(status().isCreated())).at("/modules/0/id").asText());
-        UUID lesson = UUID.fromString(body(staff(post(base("/modules/" + module + "/lessons")), Map.of("title", "Email", "kind", "STANDARD")).andExpect(status().isCreated())).at("/modules/0/lessons/0/id").asText());
+        module = UUID.fromString(body(staff(post(base("/modules")), Map.of("title", "Writing")).andExpect(status().isCreated())).at("/modules/0/id").asText());
+        lesson = UUID.fromString(body(staff(post(base("/modules/" + module + "/lessons")), Map.of("title", "Email", "kind", "STANDARD")).andExpect(status().isCreated())).at("/modules/0/lessons/0/id").asText());
         email = activity(lesson, EMAIL);
         ielts = activity(lesson, IELTS);
         noGuide = activity(lesson, NO_GUIDE);
@@ -170,6 +175,100 @@ class WritingPracticeIT {
     }
 
     @Test
+    void ieltsAndToeicStayClosedUntilTheirOwnSwitchIsOn() throws Exception {
+        UUID toeic = publishedExtra(TOEIC);
+        set("ai.writing_practice_enabled", "true");
+        for (UUID closed : List.of(ielts, toeic)) {
+            state(anna, "a", closed).andExpect(status().isOk()).andExpect(jsonPath("$.available").value(false));
+            grade(anna, closed, UUID.randomUUID(), "text").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ACTIVITY_NOT_FOUND"));
+        }
+        assertThat(balance()).isEqualTo(20);
+        verify(gateway, never()).gradeWriting(any(), any());
+    }
+
+    @Test
+    void withBothSwitchesOnIeltsAndToeicAreMarkedPaidAndRefunded() throws Exception {
+        UUID toeic = publishedExtra(TOEIC);
+        set("ai.writing_practice_enabled", "true");
+        set("ai.writing_practice_ielts_toeic_enabled", "true");
+        doReturn(new AiGateway.AiWritingGrade("GRADED", null, List.of(new AiGateway.WritingCriterion("TASK_RESPONSE", 6, 9, "Ok.", List.of())), 6.25, 9.0, null, "HIGH", List.of(), List.of(), null, List.of(), List.of()))
+                .when(gateway).gradeWriting(any(), any());
+        state(anna, "a", ielts).andExpect(jsonPath("$.available").value(true));
+        grade(anna, ielts, UUID.randomUUID(), "My essay.").andExpect(status().isOk()).andExpect(jsonPath("$.result.total").value(6.25)).andExpect(jsonPath("$.result.rubric").value("IELTS_ACADEMIC"))
+                .andExpect(jsonPath("$.result.cefr").doesNotExist()).andExpect(jsonPath("$.balance").value(18));
+        ArgumentCaptor<AiGateway.WritingInput> input = ArgumentCaptor.forClass(AiGateway.WritingInput.class);
+        verify(gateway).gradeWriting(any(), input.capture());
+        assertThat(input.getValue().rubric()).isEqualTo("IELTS_ACADEMIC");
+        assertThat(input.getValue().taskType()).isEqualTo("IELTS_TASK_2");
+        assertThat(input.getValue().promptText()).isEqualTo("Discuss.");
+        assertThat(input.getValue().visualFacts()).isNull();
+
+        state(anna, "a", toeic).andExpect(jsonPath("$.available").value(true));
+        grade(anna, toeic, UUID.randomUUID(), "I agree.").andExpect(status().isOk()).andExpect(jsonPath("$.result.rubric").value("TOEIC_SW")).andExpect(jsonPath("$.balance").value(16));
+
+        doReturn(new AiGateway.AiWritingGrade("NOT_RATEABLE", "NO_CONTENT", List.of(), null, null, null, "HIGH", List.of(), List.of(), null, List.of(), List.of()))
+                .when(gateway).gradeWriting(any(), any());
+        grade(anna, ielts, UUID.randomUUID(), "Hi").andExpect(status().isOk()).andExpect(jsonPath("$.result.status").value("NOT_RATEABLE")).andExpect(jsonPath("$.balance").value(16));
+
+        // Tắt lại: hết nút, không chấm thêm, kết quả đã trả Kim cương vẫn xem được.
+        set("ai.writing_practice_ielts_toeic_enabled", "false");
+        state(anna, "a", ielts).andExpect(jsonPath("$.available").value(false)).andExpect(jsonPath("$.result.total").value(6.25)).andExpect(jsonPath("$.result.rubric").value("IELTS_ACADEMIC"));
+        grade(anna, ielts, UUID.randomUUID(), "My essay.").andExpect(status().isNotFound());
+        assertThat(balance()).isEqualTo(16);
+    }
+
+    @Test
+    void academicTask1NeedsTheTeacherToDescribeThePicture() throws Exception {
+        // Studio không cho lưu đề có hình mà thiếu mô tả; gỡ thẳng trong DB để thử chốt chặn ở lúc chấm (dữ liệu cũ).
+        UUID blind = activity(lesson, CHART);
+        jdbc.update("UPDATE activities SET content = content #- '{aiGuide,visualFacts}' WHERE id = ?", blind);
+        UUID described = publishedExtra(CHART);
+        set("ai.writing_practice_enabled", "true");
+        set("ai.writing_practice_ielts_toeic_enabled", "true");
+        state(anna, "a", blind).andExpect(jsonPath("$.available").value(false));
+        grade(anna, blind, UUID.randomUUID(), "The chart shows.").andExpect(status().isNotFound());
+        verify(gateway, never()).gradeWriting(any(), any());
+        String graded = grade(anna, described, UUID.randomUUID(), "The chart shows.").andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(graded).doesNotContain("SECRET-");
+        ArgumentCaptor<AiGateway.WritingInput> input = ArgumentCaptor.forClass(AiGateway.WritingInput.class);
+        verify(gateway).gradeWriting(any(), input.capture());
+        assertThat(input.getValue().visualFacts()).isEqualTo("SECRET-FACTS");
+    }
+
+    @Test
+    void theCommonSwitchClosesEveryExamSystem() throws Exception {
+        UUID toeic = publishedExtra(TOEIC);
+        set("ai.writing_practice_ielts_toeic_enabled", "true");
+        for (UUID closed : List.of(email, ielts, toeic)) {
+            state(anna, "a", closed).andExpect(jsonPath("$.available").value(false));
+            grade(anna, closed, UUID.randomUUID(), "text").andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+        }
+        assertThat(balance()).isEqualTo(20);
+        verify(gateway, never()).gradeWriting(any(), any());
+    }
+
+    @Test
+    void aWritingTaskOfAnExamIsNeverMarkedHere() throws Exception {
+        UUID exam = UUID.fromString(body(staff(post(base("/modules/" + module + "/lessons")), Map.of("title", "Mock", "kind", "EXAM")).andExpect(status().isCreated())).at("/modules/0/lessons/1/id").asText());
+        Map<String, Object> request = new HashMap<>();
+        request.put("type", "WRITING");
+        request.put("title", "Task 2");
+        request.put("section", "Writing");
+        request.put("content", json.readTree(IELTS));
+        staff(post(base("/lessons/" + exam + "/activities")), request).andExpect(status().isCreated());
+        UUID task = jdbc.queryForObject("SELECT id FROM activities WHERE lesson_id = ?", UUID.class, exam);
+        mvc.perform(put(base("/lessons/" + exam + "/exam-config")).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"sections\":[{\"name\":\"Writing\",\"minutes\":60}],\"scoreScale\":\"IELTS_BAND\",\"scoreTable\":{}}"))
+                .andExpect(status().isOk());
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        set("ai.writing_practice_enabled", "true");
+        set("ai.writing_practice_ielts_toeic_enabled", "true");
+        state(anna, "a", task).andExpect(status().isOk()).andExpect(jsonPath("$.available").value(false));
+        grade(anna, task, UUID.randomUUID(), "text").andExpect(status().isNotFound());
+        verify(gateway, never()).gradeWriting(any(), any());
+    }
+
+    @Test
     void writingInALessonIsHandedInWithoutAScoreOrTheTeacherSettings() throws Exception {
         String lessons = mvc.perform(get("/api/student/courses/" + course + "/activities/" + email + "/writing-grade").header("X-Forwarded-Host", host("a")).cookie(anna.cookies()))
                 .andReturn().getResponse().getContentAsString();
@@ -200,6 +299,7 @@ class WritingPracticeIT {
         Map<String, String> defaults = new HashMap<>();
         defaults.put("ai.enabled", "true");
         defaults.put("ai.writing_practice_enabled", "false");
+        defaults.put("ai.writing_practice_ielts_toeic_enabled", "false");
         defaults.put("ai.writing_grade_enabled", "false");
         defaults.put("ai.cost_writing", "2");
         defaults.put("ai.cooldown_seconds", "0");
@@ -224,6 +324,13 @@ class WritingPracticeIT {
         request.put("content", json.readTree(contentJson));
         staff(post(base("/lessons/" + lessonId + "/activities")), request).andExpect(status().isCreated());
         return jdbc.queryForObject("SELECT id FROM activities WHERE lesson_id = ? ORDER BY position DESC LIMIT 1", UUID.class, lessonId);
+    }
+
+    /** Thêm một bài viết vào bài học đã có rồi xuất bản lại. */
+    private UUID publishedExtra(String contentJson) throws Exception {
+        UUID activityId = activity(lesson, contentJson);
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        return activityId;
     }
 
     private ResultActions staff(MockHttpServletRequestBuilder request, Object body) throws Exception {

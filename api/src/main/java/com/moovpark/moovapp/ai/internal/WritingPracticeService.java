@@ -3,6 +3,7 @@ package com.moovpark.moovapp.ai.internal;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.content.WritingGuide;
@@ -15,18 +16,24 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Em bấm "AI chấm bài" ở bài viết luyện tập: điểm chỉ để tham khảo, không ghi vào điểm hay tiến độ. Đi qua đủ các cổng của {@link AiPipeline} (công tắc riêng
- * {@code ai.writing_practice_enabled}, phụ huynh, trần ngày, trừ Kim cương {@code ai.cost_writing}). Chỉ đề Cambridge có cài đặt AI của giáo viên, và không chấm bài thuộc
- * đề thi (đề thi do giáo viên chấm). IELTS, TOEIC chưa mở cho học sinh vì máy chấm chưa qua nghiệm thu. Bài của em chỉ đi tới AI, không kèm tên hay mã học sinh.
+ * {@code ai.writing_practice_enabled}, phụ huynh, trần ngày, trừ Kim cương {@code ai.cost_writing}). Chỉ bài có cài đặt AI của giáo viên, và không chấm bài thuộc
+ * đề thi (đề thi do giáo viên chấm). IELTS, TOEIC cần bật thêm {@code ai.writing_practice_ielts_toeic_enabled} (mặc định tắt) vì máy chấm chưa qua nghiệm thu.
+ * Bài của em chỉ đi tới AI, không kèm tên hay mã học sinh.
  */
 @Service
 class WritingPracticeService {
 
     static final String FEATURE = "WRITING_PRACTICE";
     private static final String GRADED = "GRADED";
+    private static final String IELTS_TOEIC_SWITCH = "ai.writing_practice_ielts_toeic_enabled";
+    private static final Set<String> IELTS_TOEIC = Set.of("IELTS_ACADEMIC", "IELTS_GENERAL", "TOEIC_SW");
+    /** Dạng đề cất kèm kết quả đã lưu: app cần biết hệ để hiện điểm, và giáo viên có thể đổi đề sau khi em đã chấm. */
+    private static final String RUBRIC = "rubric";
 
     private final AiPipeline pipeline;
     private final AiRequestStore store;
@@ -93,7 +100,8 @@ class WritingPracticeService {
 
             @Override
             public JsonNode call(AiGateway.WritingInput input) {
-                return json.valueToTree(gateway.gradeWriting(requestId, input));
+                ObjectNode result = json.valueToTree(gateway.gradeWriting(requestId, input));
+                return result.put(RUBRIC, input.rubric());
             }
 
             /** Bài quá ngắn hay lạc đề thì AI không cho điểm: em không mất Kim cương. */
@@ -113,9 +121,9 @@ class WritingPracticeService {
         return published.writingPracticeContext(centerId, courseId, activityId).orElseThrow(WritingPracticeService::notFound);
     }
 
-    private static boolean gradable(PublishedCourses.WritingPracticeContext context) {
+    private boolean gradable(PublishedCourses.WritingPracticeContext context) {
         WritingGuide guide = context.guide();
-        if ("EXAM".equals(context.lessonKind()) || guide == null || !guide.rubric().startsWith("CAMBRIDGE_")) {
+        if ("EXAM".equals(context.lessonKind()) || guide == null || !open(guide.rubric())) {
             return false;
         }
         Boolean picture = WritingGuide.picture(guide.rubric(), guide.taskType());
@@ -125,16 +133,24 @@ class WritingPracticeService {
         return picture ? guide.visualFacts() != null && !guide.visualFacts().isBlank() : !context.prompt().isEmpty();
     }
 
+    /** Hệ thi của đề đã mở cho học sinh chưa (công tắc chung {@code ai.writing_practice_enabled} xét riêng ở {@link AiPipeline}). */
+    private boolean open(String rubric) {
+        return rubric.startsWith("CAMBRIDGE_") || (IELTS_TOEIC.contains(rubric) && settings.getBoolean(IELTS_TOEIC_SWITCH));
+    }
+
     private AiStudentController.AiWritingPracticeView view(UUID studentId, boolean available, JsonNode stored) {
-        AiGateway.AiWritingGrade grade = null;
+        AiStudentController.AiStudentWriting result = null;
         if (stored != null) {
+            ObjectNode copy = stored.deepCopy();
+            // Kết quả lưu trước khi có IELTS, TOEIC không có dạng đề: đều là Cambridge.
+            JsonNode rubric = copy.remove(RUBRIC);
             try {
-                grade = json.treeToValue(stored, AiGateway.AiWritingGrade.class);
+                result = AiStudentController.AiStudentWriting.of(json.treeToValue(copy, AiGateway.AiWritingGrade.class), rubric == null ? null : rubric.asText());
             } catch (JsonProcessingException e) {
                 throw new IllegalStateException("Không đọc được kết quả chấm viết đã lưu", e);
             }
         }
-        return new AiStudentController.AiWritingPracticeView(available, settings.getInt("ai.cost_writing"), wallets.balance(studentId), grade == null ? null : AiStudentController.AiStudentWriting.of(grade));
+        return new AiStudentController.AiWritingPracticeView(available, settings.getInt("ai.cost_writing"), wallets.balance(studentId), result);
     }
 
     private static ApiException notFound() {

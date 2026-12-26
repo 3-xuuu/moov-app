@@ -23,7 +23,7 @@ function admin(page: Page) {
 }
 
 /** Khoá có một đề IELTS General Viết (đề thi 60 phút) và một bài PET Viết (bài học), tạo từ mẫu rồi điền đề; một em đã kích hoạt mã. */
-async function studentWithWritingCourse(page: Page, browser: Browser) {
+async function studentWithWritingCourse(page: Page, browser: Browser, addBeforePublish?: (call: ReturnType<typeof admin>, courseId: string, moduleId: string) => Promise<void>) {
   const center = await ownerOfNewCenter(page);
   grantCredits(center.slug, 10);
   const call = admin(page);
@@ -41,6 +41,7 @@ async function studentWithWritingCourse(page: Page, browser: Browser) {
       await call('put', `/courses/${course.id}/activities/${node.id}`, { type: activity.type, title: activity.title, section: activity.section, content });
     }
   }
+  await addBeforePublish?.(call, course.id, moduleId);
   await call('post', `/courses/${course.id}/publish`, {});
   await call('post', '/code-batches', { courseId: course.id, quantity: 1, durationMonths: 3, validityFrom: 'ACTIVATION', requestId: crypto.randomUUID() });
   const [code] = availableCodes(center.slug);
@@ -58,7 +59,7 @@ async function studentWithWritingCourse(page: Page, browser: Browser) {
   await student.getByLabel(/Tôi đồng ý/).check();
   await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
   await student.getByRole('link', { name: 'Vào thế giới' }).click();
-  return { student, home, center };
+  return { student, home, center, courseId: course.id as string };
 }
 
 /** Điện thoại có hai tab "Đề bài" và "Bài viết"; máy tính hiện cả hai cột. */
@@ -211,6 +212,38 @@ test('bài viết trong bài học: phòng viết có hai tab ở điện thoạ
     await student.getByRole('button', { name: 'Đã xong, tiếp tục' }).click();
     await expect(student.getByRole('alertdialog')).toHaveCount(0);
     await expect(student.getByRole('button', { name: 'Đã xong, tiếp tục' })).toHaveCount(0);
+    await student.context().close();
+  } finally {
+    for (const [key, value] of before) setSetting(key, value);
+  }
+});
+
+test('bài viết IELTS trong bài học: bật công tắc IELTS, TOEIC thì có nút AI chấm, kết quả ghi band ước lượng và đang thử nghiệm', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const before = ['ai.enabled', 'ai.writing_practice_enabled', 'ai.writing_practice_ielts_toeic_enabled'].map((key) => [key, settingValue(key)] as const);
+  for (const [key] of before) setSetting(key, 'true');
+  try {
+    let lessonId = '';
+    const { student, home, center, courseId } = await studentWithWritingCourse(page, browser, async (call, course, moduleId) => {
+      const tree = await call('post', `/courses/${course}/modules/${moduleId}/lessons`, { title: 'IELTS luyện tập', kind: 'STANDARD' });
+      lessonId = tree.modules[0].lessons.at(-1).id;
+      await call('post', `/courses/${course}/lessons/${lessonId}/activities`, {
+        type: 'WRITING',
+        title: 'Task 2',
+        content: { prompt: [{ type: 'TEXT', markdown: 'Some people prefer to study alone. Discuss.' }], aiGuide: { rubric: 'IELTS_GENERAL', taskType: 'IELTS_TASK_2' } },
+      });
+    });
+    grantAiCredit(center.slug, 10);
+
+    await student.goto(`${home}/courses/${courseId}/lessons/${lessonId}`);
+    await student.getByRole('button', { name: 'Bắt đầu làm bài' }).click();
+    await openPane(student, 'Bài viết');
+    await student.getByRole('textbox', { name: 'Bài viết của em' }).fill(words(30));
+    await student.getByRole('button', { name: /AI chấm bài/ }).click();
+    await expect(student.getByText('AI chấm, điểm ước lượng')).toBeVisible();
+    await expect(student.getByText(/Máy chấm hệ này còn đang thử nghiệm/)).toBeVisible();
+    await expect(student.getByText('Band ước lượng')).toBeVisible();
+    expect(await noSideScroll(student)).toBe(true);
     await student.context().close();
   } finally {
     for (const [key, value] of before) setSetting(key, value);

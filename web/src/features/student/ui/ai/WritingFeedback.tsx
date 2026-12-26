@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { aiIsIelts, aiShownTotal } from '@/features/activities/writing/aiTasks';
 import { CriteriaList } from '../exam/CriteriaList';
 import type { AiWritingPractice } from './ai';
 
@@ -17,9 +18,13 @@ export function WritingFeedback({ result }: { result: NonNullable<AiWritingPract
   const corrections = result.corrections ?? [];
   const strengths = result.strengths ?? [];
   const nextSteps = result.nextSteps ?? [];
+  // IELTS là band một Task, TOEIC là điểm của một câu (không quy ra 0 đến 200). Máy chấm hai hệ này chưa qua nghiệm thu nên nói rõ cho em.
+  const ielts = aiIsIelts(result.rubric);
+  const toeic = result.rubric === 'TOEIC_SW';
   return (
     <div className="flex flex-col gap-3 border-t-2 border-site-line pt-3 text-[15px] text-site-text">
       <p className="self-start rounded-xl bg-site-cyan-soft px-3 py-1 font-display text-[13px] font-bold text-site-ink">{tRoom('estimate')}</p>
+      {ielts || toeic ? <p className="text-sm text-site-text-2">{t('trial')}</p> : null}
       {result.summary ? <p className="rounded-2xl bg-pill-positive-bg p-3 text-pill-positive-ink">{result.summary}</p> : null}
       <CriteriaList
         criteria={(result.criteria ?? []).map((criterion) => ({ code: criterion.code ?? '', max: criterion.max ?? 0, score: criterion.score ?? null, reason: criterion.reason }))}
@@ -27,11 +32,11 @@ export function WritingFeedback({ result }: { result: NonNullable<AiWritingPract
       {result.total != null && result.totalMax != null ? (
         <p className="flex flex-wrap items-baseline justify-between gap-2 border-t-2 border-site-line pt-2 font-display font-bold text-site-ink">
           <span>
-            {tRoom('total')}
-            {result.cefr ? ` · ${t('cefr', { level: result.cefr })}` : ''}
+            {ielts ? t('band') : toeic ? t('itemScore') : tRoom('total')}
+            {result.cefr ? ` · ${ielts ? result.cefr : t('cefr', { level: result.cefr })}` : ''}
           </span>
           <span className="num text-2xl">
-            {result.total}/{result.totalMax}
+            {ielts ? aiShownTotal(result.rubric, result.total).toFixed(1) : `${result.total}/${result.totalMax}`}
           </span>
         </p>
       ) : null}
