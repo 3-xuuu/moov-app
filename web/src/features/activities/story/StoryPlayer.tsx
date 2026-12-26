@@ -40,7 +40,7 @@ export function StoryPlayer({ blocks, onDone, finished = false }: { blocks: Bloc
   const next = () => (last ? onDone() : setPos(index + 1));
   const back = index > 0 ? () => setPos(index - 1) : undefined;
   const sceneId = `${baseId}-${index}`;
-  const auto = blocks.some((block) => block.type === 'SAY' && block.speak && block.autoplay);
+  const auto = blocks.some((block) => block.type === 'SAY' && block.speak && block.audioUrl && block.autoplay);
 
   return (
     <div ref={top} className="flex scroll-mt-24 flex-col gap-4">
@@ -79,5 +79,5 @@ export function StoryPlayer({ blocks, onDone, finished = false }: { blocks: Bloc
 }
 
 function narrationOf(say: Extract<Block, { type: 'SAY' }>): Narration {
-  return { text: say.text, mood: say.mood, speak: say.speak, lang: say.lang, audioUrl: say.audioUrl, autoplay: say.autoplay };
+  return { text: say.text, mood: say.mood, speak: say.speak, audioUrl: say.audioUrl, autoplay: say.autoplay };
 }

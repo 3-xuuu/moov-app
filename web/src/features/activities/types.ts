@@ -8,7 +8,7 @@ import { ALL_BLOCKS, type BlockType, type Failure, type ProgramNode, type RunRes
  */
 
 export type Block =
-  // `speak` (khoá đọc to, K8): hiện nút loa; `lang` ngôn ngữ chữ (cho giọng của máy); `audioUrl` audio TTS đã dựng (không có thì máy tự đọc); `autoplay` tự đọc khi mở bài. Api chỉ gửi bốn trường này cho em.
+  // `speak` (khoá đọc to, K8) và `audioUrl` (audio TTS đã dựng) thì hiện nút loa, thiếu một thì không; `lang` ngôn ngữ chữ; `autoplay` tự đọc khi mở bài. Api chỉ gửi bốn trường này cho em.
   | { type: 'TEXT'; markdown: string; speak?: boolean; lang?: string; audioUrl?: string; autoplay?: boolean }
   | { type: 'IMAGE'; url: string | null; alt: string | null }
   | { type: 'AUDIO'; url: string | null }
@@ -36,7 +36,8 @@ export type Activity =
   | { type: 'NUMERIC'; prompt: Block[]; unit: string | null }
   | { type: 'DIALOGUE'; partnerName: string; turns: DialogueTurn[] }
   | { type: 'WRITING'; prompt: Block[]; maxWords: number | null; minWords: number | null }
-  | { type: 'SPEAKING'; prompt: Block[]; sentences: { id: string; text: string; audioUrl: string | null }[] }
+  // `audioUrl`: file của giáo viên; `voiceUrl`: giọng AI đã tạo, chỉ có khi câu không có file giáo viên.
+  | { type: 'SPEAKING'; prompt: Block[]; sentences: { id: string; text: string; audioUrl: string | null; voiceUrl?: string }[] }
   // Nói tự do (Nhóm 15): không chấm. `cues` là thẻ ý gợi (IELTS phần 2), `info` là khối thông tin cho sẵn (TOEIC câu 8–10); giây chuẩn bị 0 là không có bước chuẩn bị.
   | { type: 'TALK'; rubric: string; taskType: string; prompt: Block[]; cues: string[]; info: Block[]; prepSeconds: number; talkSeconds: number }
   | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number; guide?: Guide }
@@ -316,7 +317,7 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
       const prompt = content.prompt === undefined ? [] : list(content.prompt, parseBlock);
       const sentences = list(content.sentences, (entry) => {
         const base = idText(entry);
-        return base && isRecord(entry) ? { id: base.id, text: base.text, audioUrl: str(entry.audioUrl) } : null;
+        return base && isRecord(entry) ? { id: base.id, text: base.text, audioUrl: str(entry.audioUrl), voiceUrl: str(entry.voiceUrl) ?? undefined } : null;
       });
       return prompt && sentences ? { type, prompt, sentences } : null;
     }

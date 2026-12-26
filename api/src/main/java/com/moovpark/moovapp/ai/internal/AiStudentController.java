@@ -143,14 +143,6 @@ class AiStudentController {
     record AiPronunciationView(UUID requestId, int score, Integer accuracy, Integer fluency, Integer completeness, int best, int attempts, List<AiGateway.WordScore> words, List<AiGateway.PronunciationTip> tips, int balance) {
     }
 
-    /** @param itemId id câu trong bài luyện nói; @param examAttemptId lần thi đang mở, nếu đây là câu Nói của đề thi */
-    record AiSpeakingSampleBody(@NotNull UUID courseId, @NotNull UUID activityId, @NotNull @jakarta.validation.constraints.Pattern(regexp = ITEM_ID_REGEX) String itemId, UUID examAttemptId) {
-    }
-
-    /** @param audioUrl đường phát ổn định, theo id của audio đã lưu */
-    record AiSpeakingSampleView(String audioUrl) {
-    }
-
     /** Trùng {@code ActivityContent.Speaking.Sentence.id}. */
     private static final String ITEM_ID_REGEX = "[a-z0-9]{1,12}";
     private static final Pattern ITEM_ID = Pattern.compile(ITEM_ID_REGEX);
@@ -162,7 +154,6 @@ class AiStudentController {
     private final AiPipeline pipeline;
     private final HintService hints;
     private final PronunciationService pronunciation;
-    private final SpeakingSampleService speakingSamples;
     private final CodeDebugService codeDebug;
     private final WritingPracticeService writingPractice;
     private final LookupService lookups;
@@ -175,7 +166,7 @@ class AiStudentController {
     private final ClientIp clientIp;
 
     AiStudentController(StudentDevices devices, CurrentStudent currentStudent, CurrentTenant tenant, CenterLookup centers, AiPipeline pipeline, HintService hints,
-                        PronunciationService pronunciation, SpeakingSampleService speakingSamples, CodeDebugService codeDebug, WritingPracticeService writingPractice, LookupService lookups, LookupSpeechService lookupSpeech, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
+                        PronunciationService pronunciation, CodeDebugService codeDebug, WritingPracticeService writingPractice, LookupService lookups, LookupSpeechService lookupSpeech, AiRequestLog log, ParentMode parentMode, ParentSettings parentSettings, PlatformSettings settings,
                         AiWallets wallets, ClientIp clientIp) {
         this.devices = devices;
         this.currentStudent = currentStudent;
@@ -184,7 +175,6 @@ class AiStudentController {
         this.pipeline = pipeline;
         this.hints = hints;
         this.pronunciation = pronunciation;
-        this.speakingSamples = speakingSamples;
         this.codeDebug = codeDebug;
         this.writingPractice = writingPractice;
         this.lookups = lookups;
@@ -297,13 +287,6 @@ class AiStudentController {
             }
         }
         return pronunciation.pronounce(request, studentId, centerId(), requestId, courseId, activityId, itemId, examAttemptId, durationMs, clientIp.of(request));
-    }
-
-    /** Giọng mẫu của một câu luyện nói chưa có file của giáo viên. Miễn phí; dựng ở lần bấm đầu tiên rồi dùng chung cho mọi em (moov-ai-be#11). */
-    @PostMapping("/ai/speaking/sample")
-    AiSpeakingSampleView speakingSample(HttpServletRequest request, @Valid @RequestBody AiSpeakingSampleBody body) {
-        UUID studentId = devices.requireActive(request);
-        return new AiSpeakingSampleView(speakingSamples.audioUrl(studentId, centerId(), body.courseId(), body.activityId(), body.itemId(), body.examAttemptId(), clientIp.of(request)));
     }
 
     /** Nhật ký dùng AI của con (mới nhất trước, có cả lượt bị chặn), sau khi phụ huynh mở khoá bằng PIN. */

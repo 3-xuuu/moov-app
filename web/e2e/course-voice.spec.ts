@@ -70,6 +70,33 @@ test('chủ trung tâm bật giọng đọc, thấy giá, trả code và sổ gh
   await expect(entry).toContainText('Toán lớp 3');
 });
 
+test('khoá tiếng Việt có bài luyện nói: chọn sẵn cả tiếng Anh cho câu luyện nói', async ({ page }) => {
+  const center = await ownerOfNewCenter(page);
+  const origin = new URL(page.url()).origin;
+  const post = async (path: string, data: unknown) => {
+    const res = await page.request.post(`${origin}/api/admin${path}`, { headers: { Origin: origin }, data });
+    expect(res.ok(), `${path}: ${res.status()} ${await res.text()}`).toBeTruthy();
+    return res.json();
+  };
+  const course = await post('/courses', { title: 'Luyện nói tiếng Anh', teachingLanguage: 'vi' });
+  let tree = await post(`/courses/${course.id}/modules`, { title: 'Chương 1' });
+  tree = await post(`/courses/${course.id}/modules/${tree.modules[0].id}/lessons`, { title: 'Con vật', kind: 'STANDARD' });
+  const activities = `/courses/${course.id}/lessons/${tree.modules[0].lessons[0].id}/activities`;
+  await post(activities, {
+    type: 'MCQ',
+    title: 'Câu 1',
+    content: { prompt: [{ type: 'TEXT', markdown: 'Con hươu cao cổ tiếng Anh là gì?' }], options: [{ id: 'a', text: 'giraffe', correct: true }, { id: 'b', text: 'zebra', correct: false }], multiple: false },
+  });
+  await post(activities, { type: 'SPEAKING', title: 'Đọc to', content: { sentences: [{ id: 's1', text: 'The giraffe is tall' }] } });
+  await post(`/courses/${course.id}/publish`, {});
+
+  await page.goto(adminUrl(center.slug, `/courses/${course.id}`));
+  const panel = page.getByRole('region', { name: 'Giọng đọc AI' });
+  await expect(panel.getByRole('checkbox', { name: /Tiếng Việt/ })).toBeChecked();
+  await expect(panel.getByRole('checkbox', { name: /Tiếng Anh \(câu luyện nói\)/ })).toBeChecked();
+  await expect(panel).toContainText('trừ câu đọc to của bài Luyện nói');
+});
+
 test('Moov admin đổi giá và giọng ở Cài đặt; để trống một giọng thì ngôn ngữ đó ngừng tạo giọng', async ({ page }) => {
   const rate = settingValue('read_aloud.chars_per_credit');
   const voices = settingValue('read_aloud.voices');

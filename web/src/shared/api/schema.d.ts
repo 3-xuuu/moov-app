@@ -1860,22 +1860,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/student/ai/speaking/sample": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["speakingSample"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/student/ai/pronunciation": {
         parameters: {
             query?: never;
@@ -7445,6 +7429,7 @@ export interface components {
             voiced?: number;
             /** Format: int32 */
             chars?: number;
+            sentencesOnly?: boolean;
         };
         VoiceOrder: {
             status?: string;
@@ -8175,18 +8160,6 @@ export interface components {
         };
         JoinChallengeRequest: {
             code: string;
-        };
-        AiSpeakingSampleBody: {
-            /** Format: uuid */
-            courseId: string;
-            /** Format: uuid */
-            activityId: string;
-            itemId: string;
-            /** Format: uuid */
-            examAttemptId?: string;
-        };
-        AiSpeakingSampleView: {
-            audioUrl?: string;
         };
         AiPronunciationView: {
             /** Format: uuid */
@@ -15714,30 +15687,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ArenaChallengeState"];
-                };
-            };
-        };
-    };
-    speakingSample: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AiSpeakingSampleBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AiSpeakingSampleView"];
                 };
             };
         };

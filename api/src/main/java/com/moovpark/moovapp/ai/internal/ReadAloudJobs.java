@@ -63,8 +63,9 @@ class ReadAloudJobs {
      * Một ngôn ngữ của khoá.
      *
      * @param voice     tên giọng AI (setting {@code read_aloud.voices}), null là ngôn ngữ chưa có giọng: không chọn được; @param selected trung tâm chọn tạo giọng; @param chars ký tự chưa có audio (đã áp trần, tính riêng ngôn ngữ này)
+     * @param sentencesOnly không phải ngôn ngữ của khoá, chỉ có mặt vì khoá có câu luyện nói tiếng Anh
      */
-    record VoiceLanguage(String code, String voice, boolean selected, int texts, int voiced, int chars) {
+    record VoiceLanguage(String code, String voice, boolean selected, int texts, int voiced, int chars, boolean sentencesOnly) {
     }
 
     /** Giá của một lượt tạo; {@code credits} là số client gửi lại khi xác nhận. */
@@ -182,7 +183,7 @@ class ReadAloudJobs {
             List<ReadAloudAudio.Text> texts = course.texts().stream().filter(text -> text.language().equals(code)).toList();
             int voiced = (int) texts.stream().filter(text -> audio.containsKey(text.key())).count();
             int chars = supported.containsKey(code) ? plan(texts, audio, Map.of(code, supported.get(code)), false).chars() : 0;
-            return new VoiceLanguage(code, supported.get(code), course.chosen().contains(code), texts.size(), voiced, chars);
+            return new VoiceLanguage(code, supported.get(code), course.chosen().contains(code), texts.size(), voiced, chars, code.equals(course.sentencesOnly()));
         }).toList();
         List<VoiceLanguage> scope = course.enabled() ? languages.stream().filter(language -> selected.containsKey(language.code())).toList() : languages;
 

@@ -37,8 +37,8 @@ public class ActivityDelivery {
     }
 
     /**
-     * Đọc to (K8): khoá này đọc to (snapshot {@code readAloud}). Mỗi khối chữ của đề được gắn {@code speak} (hiện nút loa), {@code lang} (ngôn ngữ chữ, để máy tự đọc khi
-     * chưa có audio), {@code audioUrl} (đường phát ổn định {@link #AUDIO_PATH}, khi đã dựng audio) và {@code autoplay} (tự đọc khi mở bài).
+     * Đọc to (K8): khoá này đọc to (snapshot {@code readAloud}). Mỗi khối chữ của đề được gắn {@code speak} (web hiện nút loa khi có cả {@code audioUrl}), {@code lang} (ngôn ngữ
+     * chữ), {@code audioUrl} (đường phát ổn định {@link #AUDIO_PATH}, khi đã dựng audio) và {@code autoplay} (tự đọc khi mở bài).
      *
      * @param language ngôn ngữ của chữ đang phát (khoá tra audio gồm ngôn ngữ); @param autoplay setting {@code read_aloud.autoplay_enabled}
      * @param baseLanguage ngôn ngữ gốc của khoá; @param fallbackActivities bài CHƯA có bản dịch sang {@code language}: em thấy chữ gốc nên khối của bài đó mang {@code baseLanguage}
@@ -76,17 +76,47 @@ public class ActivityDelivery {
         return deliver(centerId, sources, null);
     }
 
-    /** Như {@link #deliver(UUID, List)}, kèm đọc to khi {@code readAloud} khác null (thêm MỘT câu SELECT tra audio cho cả bài học, hai câu nếu có bài chưa dịch). */
+    /** Như {@link #deliver(UUID, List)}, kèm đọc to khi {@code readAloud} khác null (thêm MỘT câu SELECT tra audio cho cả bài học, hai câu nếu có bài chưa dịch). Giọng mẫu của câu luyện nói gắn dù {@code readAloud} null hay không ({@link #attachSentenceVoices}). */
     public List<Delivered> deliver(UUID centerId, List<Source> sources, ReadAloud readAloud) {
         java.util.Set<UUID> mediaIds = new java.util.LinkedHashSet<>();
         sources.forEach(source -> source.content().mediaRefs().forEach(ref -> mediaIds.add(ref.id())));
         java.util.Map<UUID, String> urls = mediaUrls.signed(centerId, mediaIds);
         List<Delivered> delivered = sources.stream().map(source -> new Delivered(source.id(), source.type(), source.title(), source.points(),
                 deliver(source.content(), urls::get, (purpose, itemId) -> tokens.token(purpose, source.versionId(), source.id(), itemId)))).toList();
+        attachSentenceVoices(centerId, delivered);
         if (readAloud != null) {
             attachReadAloud(centerId, delivered, readAloud);
         }
         return delivered;
+    }
+
+    /**
+     * Câu luyện nói không có file giáo viên: gắn {@code voiceUrl} khi trung tâm chủ khoá đã có audio tiếng Anh của đúng chữ em thấy. Audio đã có thì dùng, không theo công tắc đọc to của khoá,
+     * kể cả trong đề thi và bản xem trước. Tối đa MỘT câu SELECT cho cả bài học; không có câu cần tra thì không SELECT.
+     */
+    private void attachSentenceVoices(UUID centerId, List<Delivered> delivered) {
+        java.util.Map<ObjectNode, String> hashes = new java.util.IdentityHashMap<>();
+        for (Delivered activity : delivered) {
+            if (!"SPEAKING".equals(activity.type())) {
+                continue;
+            }
+            for (JsonNode sentence : activity.content().path("sentences")) {
+                String plain = ReadAloudText.plain(sentence.path("text").asText());
+                if (!sentence.has("audioUrl") && !plain.isEmpty() && sentence instanceof ObjectNode node) {
+                    hashes.put(node, ReadAloudText.hash(plain));
+                }
+            }
+        }
+        if (hashes.isEmpty()) {
+            return;
+        }
+        java.util.Map<String, UUID> audio = readAloudAudio.audioIds(centerId, ReadAloudText.SENTENCE_LANGUAGE, hashes.values());
+        hashes.forEach((node, hash) -> {
+            UUID id = audio.get(hash);
+            if (id != null) {
+                node.put("voiceUrl", AUDIO_PATH + id);
+            }
+        });
     }
 
     /** Một đoạn chữ đã dựng cho em cần gắn cờ đọc to: nơi gắn, chữ thuần, ngôn ngữ của chữ. */

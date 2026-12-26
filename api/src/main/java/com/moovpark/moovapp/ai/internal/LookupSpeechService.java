@@ -18,12 +18,12 @@ import java.util.regex.Pattern;
 
 /**
  * Nút Nghe của popup tra từ (V157): đọc chữ em bôi đen bằng giọng Google của ai-service. Đi cùng công tắc {@code LOOKUP}, miễn phí cho em, không ghi {@code ai_requests}
- * (không lưu chữ nào); trần riêng {@code ai.lookup_speech_daily_cap} lượt mỗi em mỗi ngày. Mọi lỗi ở đây web đều thay bằng giọng của máy.
+ * (không lưu chữ nào); trần riêng {@code ai.lookup_speech_daily_cap} lượt mỗi em mỗi ngày. Mọi lỗi ở đây web đều báo "Chưa nghe được".
  */
 @Service
 class LookupSpeechService {
 
-    /** Mỗi ký tự tính vào hạn mức Google hằng tháng của Moov; dài hơn thì web dùng giọng của máy. */
+    /** Mỗi ký tự tính vào hạn mức Google hằng tháng của Moov; dài hơn thì web không hiện nút Nghe. */
     static final int MAX_TEXT = 300;
     private static final Logger log = LoggerFactory.getLogger(LookupSpeechService.class);
     private static final Pattern SPEAKABLE = Pattern.compile("[\\p{L}\\p{N}]");

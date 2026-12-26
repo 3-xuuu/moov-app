@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { buildSaveBody, parseLoaded } from '@/features/activities/editor/draft';
 import { TextInput } from '@/features/activities/editor/fields';
+import { HoldContext } from '@/features/activities/editor/hold';
 import { ActivityContentForm } from '@/features/activities/editor/ContentForm';
 import { StageTeacherView } from '@/features/activities/stage/TeacherView';
 import { JrTeacherView } from '@/features/activities/jr/TeacherView';
@@ -120,6 +121,16 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, in
   const abandoned = useRef(false);
   // Lần lưu gần nhất không hợp lệ hoặc lỗi: còn thay đổi chưa lưu được, dù không có lần lưu nào đang chờ.
   const unsavedProblem = useRef(false);
+  // Phần con đang giữ thứ sẽ mất nếu form dựng lại (`useHold`): bài mới chưa chuyển sang sửa.
+  const holds = useRef(0);
+  const [released, setReleased] = useState(0);
+  const hold = useCallback(() => {
+    holds.current += 1;
+    return () => {
+      holds.current -= 1;
+      setReleased((n) => n + 1);
+    };
+  }, []);
 
   const persist = useCallback(async () => {
     const current = ctx.current;
@@ -150,7 +161,7 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, in
         createdId.current = newestActivity(tree, lessonId, before) ?? null;
       }
       // Chuyển sang sửa bài vừa tạo khi không còn gõ thêm (có gõ thêm thì lần lưu kế tiếp ghi nốt rồi mới chuyển).
-      if (isNew && createdId.current && mounted.current && ctx.current.version === startedVersion) ctx.current.onCreated(createdId.current);
+      if (isNew && createdId.current && mounted.current && holds.current === 0 && ctx.current.version === startedVersion) ctx.current.onCreated(createdId.current);
     } catch (error) {
       // Lần lưu hỏng thì KHÔNG tự thử lại (sẽ lặp mãi khi lỗi không đổi): lần gõ kế tiếp mới lưu lại.
       unsavedProblem.current = true;
@@ -167,6 +178,12 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, in
     const timer = setTimeout(() => void persist(), AUTOSAVE_MS);
     return () => clearTimeout(timer);
   }, [version, saving, persist]);
+
+  // Vừa nhả: chuyển sang bài mới tạo nếu không còn gì chưa lưu (còn thì lần tự lưu kế tiếp ghi nốt rồi chuyển).
+  useEffect(() => {
+    if (released === 0 || !isNew || !createdId.current || holds.current > 0 || inflight.current || unsavedProblem.current) return;
+    if (ctx.current.version === savedVersion.current) ctx.current.onCreated(createdId.current);
+  }, [released, isNew]);
 
   // Đóng bài (chọn bài khác, rời màn) khi còn phần chưa lưu thì lưu nốt; bộ lưu không phụ thuộc component còn sống.
   useEffect(() => {
@@ -222,7 +239,9 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, in
       ) : null}
 
       {content.type === 'WRITING' && exam ? <WritingCompose courseId={courseId} lessonId={lessonId} content={content} onInsert={changeContent} /> : null}
-      <ActivityContentForm content={content} onChange={changeContent} />
+      <HoldContext value={hold}>
+        <ActivityContentForm content={content} onChange={changeContent} />
+      </HoldContext>
 
       {type === 'BLOCK_STAGE' && activityId ? <StageTeacherView activityId={activityId} /> : null}
       {type === 'BLOCK_JR' && activityId ? <JrTeacherView activityId={activityId} /> : null}

@@ -62,3 +62,68 @@ test('giáo viên soạn bài luyện nói và bật Auto-Hint cho trắc nghi�
   const mcq = after.modules[0].lessons[0].activities.find((a: { type: string }) => a.type === 'MCQ');
   expect(mcq.hintEnabled).toBe(true);
 });
+
+/** Trung tâm mới, mở bài học trống ở trình soạn và thêm một bài Luyện nói có một câu. */
+async function newSpeakingActivity(page: Page, isMobile: boolean) {
+  const center = await ownerOfNewCenter(page);
+  const origin = new URL(page.url()).origin;
+  const post = async (path: string, data: unknown) => {
+    const res = await page.request.post(`${origin}/api/admin${path}`, { headers: { Origin: origin }, data });
+    expect(res.ok(), `${path}: ${res.status()}`).toBeTruthy();
+    return res.json();
+  };
+  const course = await post('/courses', { title: 'Cambridge Starters' });
+  const withModule = await post(`/courses/${course.id}/modules`, { title: 'Unit 1' });
+  const withLesson = await post(`/courses/${course.id}/modules/${withModule.modules[0].id}/lessons`, { title: 'Bài 1', kind: 'STANDARD' });
+  await page.goto(adminUrl(center.slug, `/courses/${course.id}/lessons/${withLesson.modules[0].lessons[0].id}`));
+  if (isMobile) await page.getByRole('tab', { name: 'Bài tập' }).click();
+  await page.getByRole('button', { name: 'Luyện nói', exact: true }).click();
+  if (isMobile) await page.getByRole('tab', { name: 'Thuộc tính' }).click();
+  await page.getByLabel('Câu học sinh đọc').fill('The giraffe is tall');
+  return { origin, courseId: course.id as string };
+}
+
+test('giáo viên tự thu giọng mẫu: nghe lại, dùng, bài tự lưu có file mới', async ({ page, isMobile }) => {
+  const { origin, courseId } = await newSpeakingActivity(page, isMobile);
+  // Bấm thu ngay khi bài mới chưa kịp tự lưu: lúc tạo xong, ô thu không được dựng lại và mất bản thu.
+  const created = nextSave(page, 'POST');
+  await page.getByRole('button', { name: 'Thu giọng của bạn, câu 1' }).click();
+  const stop = page.getByRole('button', { name: 'Dừng thu, câu 1' });
+  await expect(stop).toBeFocused();
+  await created;
+  await page.waitForTimeout(1500);
+  await stop.click();
+
+  const replay = page.getByLabel('Nghe lại bản thu, câu 1');
+  await expect.poll(() => replay.evaluate((audio: HTMLAudioElement) => audio.duration)).toBeGreaterThan(0.5);
+  const use = page.getByRole('button', { name: 'Dùng giọng này, câu 1' });
+  await expect(use).toBeFocused();
+
+  const uploaded = page.waitForResponse((res) => res.request().method() === 'POST' && new URL(res.url()).pathname === '/api/admin/media');
+  const saved = nextSave(page, 'PUT');
+  await use.click();
+  const response = await uploaded;
+  expect(response.ok(), `${response.status()}`).toBeTruthy();
+  const media = await response.json();
+  expect(media.contentType).toContain('wav');
+  expect(media.originalName).toBe('Giọng mẫu - The giraffe is tall.wav');
+  await saved;
+  await expect(page.getByLabel('Giọng mẫu (tuỳ chọn)', { exact: true }).locator('option:checked')).toHaveText('Giọng mẫu - The giraffe is tall.wav');
+
+  const tree = await (await page.request.get(`${origin}/api/admin/courses/${courseId}`)).json();
+  const activityId = tree.modules[0].lessons[0].activities[0].id;
+  const speaking = await (await page.request.get(`${origin}/api/admin/courses/${courseId}/activities/${activityId}`)).json();
+  expect(speaking.content.sentences[0].audioMediaId).toBe(media.id);
+});
+
+test('micro bị từ chối: báo rõ và chỉ sang Thư viện media', async ({ page, isMobile }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));
+  });
+  await newSpeakingActivity(page, isMobile);
+  // Chờ bài mới tạo xong và chuyển sang sửa (form dựng lại) rồi mới bấm.
+  await expect(page.getByRole('button', { name: 'Bỏ bài này' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Thu giọng của bạn, câu 1' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Trình duyệt đang chặn micro' })).toContainText('Thư viện media');
+  await expect(page.getByRole('button', { name: 'Thu giọng của bạn, câu 1' })).toBeEnabled();
+});

@@ -15,7 +15,8 @@ import { WALLET_KEY } from '../wallet/queries';
 
 /** Kiểu viết tay theo api `ReadAloudJobs.VoiceStatus`; schema.d.ts sinh lại cùng lúc api chạy (`npm run gen:api`). */
 type Quote = { texts: number; chars: number; leftoverUsed: number; credits: number; leftoverAfter: number };
-type Language = { code: string; voice: string | null; selected: boolean; texts: number; voiced: number; chars: number };
+/** `sentencesOnly`: không phải ngôn ngữ của khoá, chỉ có vì khoá có câu luyện nói tiếng Anh. */
+type Language = { code: string; voice: string | null; selected: boolean; texts: number; voiced: number; chars: number; sentencesOnly: boolean };
 type Voice = {
   available: boolean;
   readAloud: boolean;
@@ -265,10 +266,10 @@ function LanguageForm({ voice, pending, onSubmit, onCancel }: { voice: Voice; pe
   const locale = useLocale();
   const names = new Intl.DisplayNames([locale], { type: 'language' });
   const usable = voice.languages.filter((language) => language.voice !== null);
-  // Lần đầu bật: chọn sẵn ngôn ngữ gốc của khoá (đứng đầu); ngôn ngữ khác tốn thêm credit nên để chủ trung tâm tự chọn.
+  // Lần đầu bật: chọn sẵn ngôn ngữ gốc của khoá (đứng đầu) và tiếng của câu luyện nói; ngôn ngữ khác tốn thêm credit nên để chủ trung tâm tự chọn.
   const [chosen, setChosen] = useState<string[]>(() => {
     const saved = usable.filter((language) => language.selected).map((language) => language.code);
-    return saved.length > 0 ? saved : usable.slice(0, 1).map((language) => language.code);
+    return saved.length > 0 ? saved : usable.filter((language, index) => index === 0 || language.sentencesOnly).map((language) => language.code);
   });
   const mixed = voice.languages.some((language) => language.voice !== null && SAMPLES.has(`${language.voice}-mixed`));
 
@@ -302,7 +303,7 @@ function LanguageForm({ voice, pending, onSubmit, onCancel }: { voice: Voice; pe
                   onChange={(event) => setChosen((list) => (event.target.checked ? [...list, language.code] : list.filter((code) => code !== language.code)))}
                 />
                 <span>
-                  <span className="block font-medium text-ink">{name}</span>
+                  <span className="block font-medium text-ink">{language.sentencesOnly ? t('languageSentences', { language: name }) : name}</span>
                   <span className="num block text-[13px]">{size(language)}</span>
                 </span>
               </label>

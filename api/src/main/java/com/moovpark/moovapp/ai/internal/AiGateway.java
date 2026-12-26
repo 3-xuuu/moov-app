@@ -312,7 +312,7 @@ interface AiGateway {
         static final SpeechOptions DEFAULT = new SpeechOptions(null, null);
     }
 
-    /** Dựng audio đọc to được không (K8): {@code off} là không. Không thì tính năng bị bỏ qua và em nghe giọng của máy ({@code speechSynthesis}). */
+    /** Dựng audio đọc to được không (K8): {@code off} là không. Không thì tính năng bị bỏ qua, em chỉ nghe được audio đã dựng. */
     default boolean canSynthesize() {
         return available();
     }

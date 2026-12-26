@@ -53,7 +53,7 @@ export function CourseIntro({ frames, onClose }: { frames: IntroFrame[]; onClose
         <div className="my-auto py-6">
           <StoryScene
             sceneId={`intro-${pos}`}
-            narration={{ text: frame.say, mood: frame.mood, speak: frame.speak, lang: frame.lang, audioUrl: frame.audioUrl, autoplay: frame.autoplay }}
+            narration={{ text: frame.say, mood: frame.mood, speak: frame.speak, audioUrl: frame.audioUrl, autoplay: frame.autoplay }}
             imageUrl={frame.imageUrl}
             index={pos}
             total={frames.length}

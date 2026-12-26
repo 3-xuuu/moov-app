@@ -185,7 +185,7 @@ class MediaStore {
         }
         if (origin.replaces() != null) {
             // Đổi giọng: audio cũ chỉ mất trong CÙNG transaction với dòng mới (file mới đã nằm trong storage), nên em luôn có một bản để nghe. File cũ do MediaFileJanitor xoá sau một giờ:
-            // máy vừa nhận bài học còn giữ đường phát cũ thì tải lỗi và tự đọc bằng giọng của máy.
+            // máy vừa nhận bài học còn giữ đường phát cũ thì tải lỗi và báo "Chưa nghe được" tới khi mở lại bài.
             jdbc.sql("DELETE FROM media_assets WHERE id = :id AND center_id = :center AND source = 'TTS' RETURNING storage_key")
                     .param("id", origin.replaces()).param("center", centerId).query(String.class).optional().ifPresent(this::expectDeletion);
         }

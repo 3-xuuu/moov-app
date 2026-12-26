@@ -109,7 +109,7 @@ function RungView({ rung, guide, kind, id, ai }: { rung: Rung; guide: Guide; kin
           {rung.hints.map((hint, i) => (
             <li key={`${i}-${hint.text.slice(0, 16)}`} className="flex items-start gap-3">
               <p className="min-w-0 flex-1 text-lg leading-relaxed text-site-ink">{hint.text}</p>
-              {hint.speak ? <SpeakButton large item={{ id: `hint-${id}-${i}`, markdown: hint.text, lang: hint.lang, audioUrl: hint.audioUrl }} /> : null}
+              {hint.speak && hint.audioUrl ? <SpeakButton large item={{ id: `hint-${id}-${i}`, audioUrl: hint.audioUrl }} /> : null}
             </li>
           ))}
         </ul>
