@@ -53,6 +53,12 @@ export function grantCredits(slug: string, credits: number): void {
        SELECT id, 'TOPUP', ${credits}, credit_balance, 'e2e:' || gen_random_uuid() FROM c`);
 }
 
+/** Cấp lượt AI chấm viết cho trung tâm mới (chưa có dòng số dư), để e2e chấm nháp mà không đi qua mua gói. */
+export function grantWritingRuns(slug: string, runs: number): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(runs) || runs <= 0) throw new Error('slug hoặc runs lạ');
+  sql(`INSERT INTO quota_ai_balances (center_id, writing_runs) SELECT id, ${runs} FROM centers WHERE slug = '${slug}'`);
+}
+
 /** Đặt hạn của mọi khoá học sinh đang có ở trung tâm này thành `days` ngày nữa (thử luật gia hạn: chỉ mở trong 7 ngày cuối). */
 export function setAccessEndInDays(slug: string, days: number): void {
   if (!/^[a-z0-9-]+$/.test(slug) || !Number.isInteger(days)) throw new Error('slug hoặc days lạ');

@@ -403,7 +403,8 @@
     "WRITING_TEXT_INVALID": "The answer is empty or too long.",
     "PRACTICE_INCOMPLETE": "Not published: some questions are still unwritten.",
     "TALK_INCOMPLETE": "Not published: a speaking question is missing its picture, description or information.",
-    "INVALID_APP_LAYOUT": "The app layout is not valid."
+    "INVALID_APP_LAYOUT": "The app layout is not valid.",
+    "WRITING_DRAFT_NO_RUNS": "Your center does not have enough grading uses."
   },
   "platform": {
     "title": "Moov App",
@@ -4599,7 +4600,10 @@
           "lookup_ip_max_per_minute": "Word lookups and listens per IP",
           "pay_link_keep_days": "Days to keep expired diamond payment links",
           "daily_cap_zone": "Time zone that defines a day for AI caps (for example Asia/Ho_Chi_Minh)",
-          "pronunciation_check_per_minute": "Speaking sentence checks while writing, per center per minute"
+          "pronunciation_check_per_minute": "Speaking sentence checks while writing, per center per minute",
+          "writing_grade_runs_cambridge": "Uses per AI grade of a Cambridge piece",
+          "writing_grade_runs_ielts": "Uses per AI grade of an IELTS essay",
+          "writing_grade_runs_toeic": "Uses per AI grade of a TOEIC question"
         },
         "arena": {
           "answers_per_minute": "Answers per student per minute",
@@ -4897,7 +4901,9 @@
           "storage_pack_credits": "Storage pack: price (codes)",
           "storage_pack_months": "Storage pack: months valid",
           "storage_reminder_first_days": "Storage pack: first reminder email, days before expiry",
-          "storage_reminder_last_days": "Storage pack: last reminder email, days before expiry"
+          "storage_reminder_last_days": "Storage pack: last reminder email, days before expiry",
+          "writing_pack_credits": "Grading pack: price (codes)",
+          "writing_pack_runs": "Grading pack: uses"
         },
         "student": {
           "otp_minutes": "How long a one-time code works",
@@ -6871,7 +6877,14 @@
         "confirm": "Pay {credits, plural, one {# code} other {# codes}}",
         "cancel": "Not now",
         "short": "You need {credits, plural, one {# more code} other {# more codes}}.",
-        "topup": "Top up"
+        "topup": "Top up",
+        "writingTitle": "AI writing grading",
+        "writingLeft": "{left, plural, one {# grading use} other {# grading uses}} left",
+        "writingPack": "{credits, plural, one {# code} other {# codes}} = {runs, plural, one {# use} other {# uses}}: {ielts, plural, one {# IELTS essay} other {# IELTS essays}}, {cambridge, plural, one {# Cambridge piece} other {# Cambridge pieces}} or {toeic, plural, one {# TOEIC question} other {# TOEIC questions}}.",
+        "buyWriting": "Buy grading uses · {credits, plural, one {# code} other {# codes}}",
+        "writingDialog": "Buy grading uses",
+        "writingHint": "There are no free uses. Packs are not refundable and uses never expire. Grading again counts as a new grade. If the AI fails, the uses are given back.",
+        "getWritingRuns": "Grading uses"
       }
     },
     "exam": {
@@ -7512,7 +7525,11 @@
           "within10": "Gap of 10 or less",
           "refresh": "Reload",
           "leftOut": "{n} essays left out: the AI ran before a teacher graded them, or the exam uses an IELTS or TOEIC scale."
-        }
+        },
+        "runs": "This grade takes {needed, plural, one {# use} other {# uses}}. Your center has {left, plural, one {# use} other {# uses}} left.",
+        "noRunsOwner": "Not enough grading uses.",
+        "noRunsTeacher": "Your center has run out of grading uses. Ask the center owner to buy more.",
+        "buyRuns": "Buy more grading uses"
       }
     },
     "templates": {

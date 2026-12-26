@@ -67,3 +67,23 @@ test('giá gói đổi giữa chừng thì không trừ tiền, hộp hiện gi�
     setSetting('quota.storage_pack_credits', price);
   }
 });
+
+test('chủ trung tâm mua lượt AI chấm viết: thấy quy ra số bài, số dư và sổ theo kịp', async ({ page }, testInfo) => {
+  const center = await ownerOfNewCenter(page);
+  grantCredits(center.slug, 5);
+  await page.goto(adminUrl(center.slug, '/wallet#wallet-writing'));
+  const card = page.getByRole('region', { name: 'Nâng hạn mức' });
+  await expect(card).toContainText('Còn 0 lượt chấm');
+  await expect(card).toContainText('1 code = 45 lượt: 15 bài IELTS, 22 bài Cambridge hoặc 45 câu TOEIC.');
+  await card.getByRole('button', { name: /^Mua lượt chấm viết/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Mua lượt chấm viết' });
+  await dialog.getByLabel('Số gói').fill('2');
+  await expect(dialog).toContainText('90');
+  await page.screenshot({ path: testInfo.outputPath('hop-mua-cham.png') });
+  await dialog.getByRole('button', { name: 'Trả 2 code' }).click();
+  await expect(card).toContainText('Còn 90 lượt chấm');
+  await expect(page.locator('tr:visible, li:visible').filter({ hasText: '2 gói' })).toHaveCount(1);
+  await card.getByText('Còn 90 lượt chấm').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath('vi-cham.png') });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

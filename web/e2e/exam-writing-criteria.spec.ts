@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { resetRateLimits, setSetting, settingValue } from './devDb';
+import { grantWritingRuns, resetRateLimits, setSetting, settingValue } from './devDb';
 import { studentWithCourse } from './studentFlow';
 
 test.use({ locale: 'vi-VN' });
@@ -10,13 +10,14 @@ async function mark(page: Page, criterion: RegExp, value: number) {
   await page.getByRole('group', { name: criterion }).locator('label', { hasText: new RegExp(`^${value}$`) }).click();
 }
 
-test('đề Viết IELTS General từ mẫu: thiếu đề thì không xuất bản được; giáo viên chấm theo tiêu chí, bài kiểu cũ vẫn chấm bằng một điểm', async ({ page, browser }) => {
+test('đề Viết IELTS General từ mẫu: thiếu đề thì không xuất bản được; giáo viên chấm theo tiêu chí, bài kiểu cũ vẫn chấm bằng một điểm', async ({ page, browser }, testInfo) => {
   test.setTimeout(300_000);
   const saved = { ai: settingValue('ai.enabled'), grade: settingValue('ai.writing_grade_enabled') };
   setSetting('ai.enabled', 'true');
   setSetting('ai.writing_grade_enabled', 'true');
   try {
     const { center, student, home, courseId } = await studentWithCourse(page, browser, 1);
+    grantWritingRuns(center.slug, 20);
     const admin = `http://${center.slug}.app.localhost:3000/admin`;
     const origin = new URL(admin).origin;
     const call = async (method: 'post' | 'get', path: string, data?: unknown) => {
@@ -131,9 +132,13 @@ test('đề Viết IELTS General từ mẫu: thiếu đề thì không xuất b�
     await rows.first().getByRole('button', { name: /^Chấm bài của/ }).click();
 
     // Task 1: xem bản AI nháp. Cổng AI giả luôn trả tiêu chí kiểu Cambridge: không khớp bộ IELTS nên chỉ để xem, không điền được.
+    // Trung tâm trả bằng lượt: ghi rõ lần này dùng bao nhiêu, chấm xong số còn lại giảm đúng (IELTS 3 lượt).
     await page.getByRole('tab', { name: 'AI chấm nháp' }).click();
+    await expect(page.getByText('Lần chấm này dùng 3 lượt. Trung tâm còn 20 lượt.')).toBeVisible();
     await page.getByRole('button', { name: 'Chấm nháp' }).click();
     await expect(page.getByText('Còn lỗi động từ.')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText('Trung tâm còn 17 lượt.', { exact: false })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('cham-nhap.png') });
     await expect(page.getByRole('button', { name: /^Dùng/ })).toHaveCount(0);
     await page.getByRole('tab', { name: 'Điểm của bạn' }).click();
     await mark(page, /Task Achievement/, 6);

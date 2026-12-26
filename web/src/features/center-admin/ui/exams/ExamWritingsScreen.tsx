@@ -4,12 +4,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { api } from '@/shared/api/http';
-import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { AiAgreementPanel } from './AiAgreementPanel';
+import { useWritingDraftStatus } from './AiDraftPanel';
 import { GradingView, type Queue } from './GradingView';
 import { PAGE_SIZE, QUEUE_KEY, SYSTEMS, fetchQueue, refOf, type Ref, type System, type WritingItem } from './grading';
 import { WritingList } from './WritingList';
@@ -42,7 +41,7 @@ export function ExamWritingsScreen() {
     staleTime: 0,
     placeholderData: (previous) => previous,
   });
-  const ai = useQuery({ queryKey: ['admin', 'exam-writing-draft', 'status'], queryFn: () => api.get<components['schemas']['WritingDraftStatus']>('/api/admin/ai/exam-writings/status') });
+  const ai = useWritingDraftStatus();
   const aiOn = ai.data?.enabled === true;
   const [agreement, setAgreement] = useState(false);
   // Hàng bài lúc mở màn chấm: lưu điểm xong bài rời khỏi hàng chờ nhưng nút trước, sau vẫn đi đúng thứ tự cũ.

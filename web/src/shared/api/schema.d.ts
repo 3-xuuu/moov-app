@@ -8546,7 +8546,7 @@ export interface components {
             /** Format: uuid */
             requestId: string;
             /** @enum {string} */
-            kind: "AI" | "STORAGE";
+            kind: "AI" | "STORAGE" | "WRITING";
             /** Format: int32 */
             quantity: number;
             /** Format: int32 */
@@ -8580,6 +8580,9 @@ export interface components {
             storage?: components["schemas"]["Storage"];
             aiPack?: components["schemas"]["AiPack"];
             storagePack?: components["schemas"]["StoragePack"];
+            /** Format: int32 */
+            writingRuns?: number;
+            writingPack?: components["schemas"]["WritingPack"];
             /** Format: int32 */
             maxPacksPerPurchase?: number;
         };
@@ -11668,6 +11671,24 @@ export interface components {
         };
         WritingDraftStatus: {
             enabled?: boolean;
+            /** Format: int32 */
+            runsLeft?: number;
+            gradeRuns?: components["schemas"]["WritingGradeRuns"];
+        };
+        WritingGradeRuns: {
+            /** Format: int32 */
+            ielts?: number;
+            /** Format: int32 */
+            cambridge?: number;
+            /** Format: int32 */
+            toeic?: number;
+        };
+        WritingPack: {
+            /** Format: int32 */
+            credits?: number;
+            /** Format: int32 */
+            runs?: number;
+            gradeRuns?: components["schemas"]["WritingGradeRuns"];
         };
         WritingAgreement: {
             tasks?: components["schemas"]["WritingTaskAgreement"][];

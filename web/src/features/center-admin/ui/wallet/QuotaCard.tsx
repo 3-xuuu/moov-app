@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { formatBytes } from '@/shared/formatBytes';
@@ -17,12 +17,12 @@ import { WALLET_KEY } from './queries';
 type QuotaView = components['schemas']['QuotaView'];
 type AiRuns = components['schemas']['AiRuns'];
 type Usage = components['schemas']['Usage'];
-type Kind = 'AI' | 'STORAGE';
+type Kind = 'AI' | 'STORAGE' | 'WRITING';
 
 const QUOTA_KEY = ['admin', 'quotas'] as const;
 
 /**
- * Nâng hạn mức bằng credit (V148): lượt soạn bài bằng AI (chỉ trừ khi hết lượt miễn phí trong ngày, không hết hạn) và dung lượng thư viện (theo tháng). Chỉ OWNER vào được màn Ví nên không
+ * Nâng hạn mức bằng credit (V148): lượt soạn bài bằng AI (chỉ trừ khi hết lượt miễn phí trong ngày, không hết hạn), lượt AI chấm viết (V174, không có phần miễn phí) và dung lượng thư viện (theo tháng). Chỉ OWNER vào được màn Ví nên không
  * kiểm lại vai trò ở đây; api vẫn chặn.
  *
  * @param balance số credit hiện có, để báo thiếu trước khi bấm mua
@@ -59,6 +59,11 @@ export function QuotaCard({ balance }: { balance: number }) {
     setBuying({ kind, requestId: crypto.randomUUID() });
   };
   const view = quota.data;
+  // Màn chấm bài dẫn tới #wallet-writing; mục này chỉ có sau khi đọc xong nên trình duyệt không tự cuộn.
+  const loaded = !!view;
+  useEffect(() => {
+    if (loaded && window.location.hash === '#wallet-writing') document.getElementById('wallet-writing')?.scrollIntoView();
+  }, [loaded]);
   const date = (iso: string | undefined) => (iso ? format.dateTime(new Date(iso), { dateStyle: 'medium' }) : '');
 
   return (
@@ -90,6 +95,24 @@ export function QuotaCard({ balance }: { balance: number }) {
             </p>
             <Button className="mt-auto" onClick={() => open('AI')}>
               {t('buyAi', { credits: view.aiPack?.credits ?? 0 })}
+            </Button>
+          </div>
+          <div className="flex flex-col items-start gap-3">
+            <h3 id="wallet-writing" className="text-sm font-bold">
+              {t('writingTitle')}
+            </h3>
+            <p className="num text-sm font-medium">{t('writingLeft', { left: view.writingRuns ?? 0 })}</p>
+            <p className="text-[13px] text-muted">
+              {t('writingPack', {
+                credits: view.writingPack?.credits ?? 0,
+                runs: view.writingPack?.runs ?? 0,
+                ielts: grades(view, 'ielts'),
+                cambridge: grades(view, 'cambridge'),
+                toeic: grades(view, 'toeic'),
+              })}
+            </p>
+            <Button className="mt-auto min-h-11" onClick={() => open('WRITING')}>
+              {t('buyWriting', { credits: view.writingPack?.credits ?? 0 })}
             </Button>
           </div>
           <div className="flex flex-col items-start gap-3">
@@ -135,6 +158,12 @@ export function QuotaCard({ balance }: { balance: number }) {
   );
 }
 
+/** Một gói chấm được mấy bài (câu) của một hệ. */
+function grades(view: QuotaView, system: 'ielts' | 'cambridge' | 'toeic'): number {
+  const each = view.writingPack?.gradeRuns?.[system] ?? 0;
+  return each > 0 ? Math.floor((view.writingPack?.runs ?? 0) / each) : 0;
+}
+
 /** Lượt miễn phí đã dùng trong ngày và lượt mua thêm còn lại của một nhóm. */
 function Runs({ label, runs }: { label: string; runs: AiRuns | undefined }) {
   const t = useTranslations('centerAdmin.wallet.quota');
@@ -176,7 +205,8 @@ function BuyDialog({ kind, view, balance, pending, error, onConfirm, onCancel }:
   const quantity = /^\d{1,4}$/.test(typed) ? Number(typed) : 0;
   const valid = quantity >= 1 && quantity <= max;
   const count = valid ? quantity : 0;
-  const credits = ((kind === 'AI' ? view.aiPack?.credits : view.storagePack?.credits) ?? 0) * count;
+  const price = { AI: view.aiPack?.credits, WRITING: view.writingPack?.credits, STORAGE: view.storagePack?.credits }[kind];
+  const credits = (price ?? 0) * count;
   const short = credits - balance;
   const rows: [string, string][] = [
     ...(kind === 'AI'
@@ -184,6 +214,8 @@ function BuyDialog({ kind, view, balance, pending, error, onConfirm, onCancel }:
           [t('getCourseRuns'), format.number((view.aiPack?.courseRuns ?? 0) * count)],
           [t('getLessonRuns'), format.number((view.aiPack?.lessonRuns ?? 0) * count)],
         ] as [string, string][])
+      : kind === 'WRITING'
+      ? ([[t('getWritingRuns'), format.number((view.writingPack?.runs ?? 0) * count)]] as [string, string][])
       : ([
           [t('getStorage'), formatBytes(format, (view.storagePack?.bytes ?? 0) * count)],
           [t('getMonths'), t('months', { months: view.storagePack?.months ?? 0 })],
@@ -193,8 +225,8 @@ function BuyDialog({ kind, view, balance, pending, error, onConfirm, onCancel }:
   ];
   return (
     <ConfirmDialog
-      title={t(kind === 'AI' ? 'aiDialog' : 'storageDialog')}
-      hint={t(kind === 'AI' ? 'aiHint' : 'storageHint')}
+      title={t(({ AI: 'aiDialog', WRITING: 'writingDialog', STORAGE: 'storageDialog' } as const)[kind])}
+      hint={t(({ AI: 'aiHint', WRITING: 'writingHint', STORAGE: 'storageHint' } as const)[kind])}
       confirmLabel={t('confirm', { credits })}
       confirmVariant="credit"
       cancelLabel={t('cancel')}

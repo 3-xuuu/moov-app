@@ -403,7 +403,8 @@
     "WRITING_TEXT_INVALID": "Bài viết đang trống hoặc quá dài.",
     "PRACTICE_INCOMPLETE": "Chưa xuất bản được: còn đề chưa soạn xong.",
     "TALK_INCOMPLETE": "Chưa xuất bản được: còn câu nói thiếu hình, mô tả tranh hoặc thông tin cho sẵn.",
-    "INVALID_APP_LAYOUT": "Bố cục app không hợp lệ."
+    "INVALID_APP_LAYOUT": "Bố cục app không hợp lệ.",
+    "WRITING_DRAFT_NO_RUNS": "Trung tâm không đủ lượt chấm viết."
   },
   "platform": {
     "title": "Moov App",
@@ -4599,7 +4600,10 @@
           "lookup_ip_max_per_minute": "Số lượt tra từ, nghe từ tối đa mỗi IP",
           "pay_link_keep_days": "Số ngày giữ link trả tiền Kim cương đã hết hạn",
           "daily_cap_zone": "Múi giờ tính ngày của hạn mức AI (ví dụ Asia/Ho_Chi_Minh)",
-          "pronunciation_check_per_minute": "Số lần kiểm câu luyện nói lúc soạn mỗi trung tâm mỗi phút"
+          "pronunciation_check_per_minute": "Số lần kiểm câu luyện nói lúc soạn mỗi trung tâm mỗi phút",
+          "writing_grade_runs_cambridge": "Số lượt cho một lần AI chấm bài Cambridge",
+          "writing_grade_runs_ielts": "Số lượt cho một lần AI chấm bài IELTS",
+          "writing_grade_runs_toeic": "Số lượt cho một lần AI chấm câu TOEIC"
         },
         "arena": {
           "answers_per_minute": "Số câu trả lời mỗi em mỗi phút",
@@ -4897,7 +4901,9 @@
           "storage_pack_credits": "Gói dung lượng: giá (code)",
           "storage_pack_months": "Gói dung lượng: số tháng dùng",
           "storage_reminder_first_days": "Gói dung lượng: email nhắc lần đầu, số ngày trước khi hết hạn",
-          "storage_reminder_last_days": "Gói dung lượng: email nhắc lần cuối, số ngày trước khi hết hạn"
+          "storage_reminder_last_days": "Gói dung lượng: email nhắc lần cuối, số ngày trước khi hết hạn",
+          "writing_pack_credits": "Gói lượt chấm viết: giá (code)",
+          "writing_pack_runs": "Gói lượt chấm viết: số lượt"
         },
         "student": {
           "otp_minutes": "Mã OTP dùng được bao lâu",
@@ -6871,7 +6877,14 @@
         "confirm": "Trả {credits, number} code",
         "cancel": "Để sau",
         "short": "Còn thiếu {credits, number} code.",
-        "topup": "Nạp code"
+        "topup": "Nạp code",
+        "writingTitle": "Chấm viết bằng AI",
+        "writingLeft": "Còn {left, number} lượt chấm",
+        "writingPack": "{credits, number} code = {runs, number} lượt: {ielts, number} bài IELTS, {cambridge, number} bài Cambridge hoặc {toeic, number} câu TOEIC.",
+        "buyWriting": "Mua lượt chấm viết · {credits, number} code",
+        "writingDialog": "Mua lượt chấm viết",
+        "writingHint": "Không có lượt miễn phí. Gói đã mua không hoàn lại, lượt không hết hạn. Chấm lại là một lần chấm mới. AI lỗi thì lượt được trả lại.",
+        "getWritingRuns": "Lượt chấm viết"
       }
     },
     "exam": {
@@ -7512,7 +7525,11 @@
           "within10": "Lệch không quá 10",
           "refresh": "Tải lại",
           "leftOut": "Không tính {n} bài: AI chạy khi thầy cô chưa chấm, hoặc đề theo thang IELTS, TOEIC."
-        }
+        },
+        "runs": "Lần chấm này dùng {needed, number} lượt. Trung tâm còn {left, number} lượt.",
+        "noRunsOwner": "Không đủ lượt chấm.",
+        "noRunsTeacher": "Trung tâm hết lượt chấm. Nhờ chủ trung tâm mua thêm.",
+        "buyRuns": "Mua thêm lượt chấm"
       }
     },
     "templates": {

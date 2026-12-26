@@ -8,6 +8,7 @@ import com.moovpark.moovapp.learning.ExamWritings;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.quota.CenterQuotas;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.student.ParentSettings;
 import org.slf4j.Logger;
@@ -28,7 +29,7 @@ import java.util.UUID;
 
 /**
  * AI chấm NHÁP bài viết của đề thi cho giáo viên (hợp đồng 23/12: "bài trong đề thi: AI chấm nháp, giáo viên xác nhận thì mới thành điểm chính thức").
- * Không trừ Kim cương của em (giáo viên bấm, không phải em); chặn bằng công tắc {@code ai.writing_grade_enabled}, cài đặt phụ huynh và trần ngày của trung tâm.
+ * Trung tâm trả bằng lượt chấm viết mua bằng code ({@link CenterQuotas}), không trừ Kim cương của em; chặn bằng công tắc {@code ai.writing_grade_enabled}, cài đặt phụ huynh và trần ngày của trung tâm.
  */
 @Service
 class WritingDraftService {
@@ -65,9 +66,10 @@ class WritingDraftService {
     private final ObjectMapper json;
     private final AuditLog audit;
     private final TransactionTemplate tx;
+    private final CenterQuotas quotas;
 
     WritingDraftService(ExamWritings writings, AiGateway gateway, AiPipeline pipeline, PlatformSettings settings, ParentSettings parents, RateLimiter limiter,
-                        JdbcClient jdbc, ObjectMapper json, AuditLog audit, TransactionTemplate tx) {
+                        JdbcClient jdbc, ObjectMapper json, AuditLog audit, TransactionTemplate tx, CenterQuotas quotas) {
         this.writings = writings;
         this.gateway = gateway;
         this.pipeline = pipeline;
@@ -78,10 +80,19 @@ class WritingDraftService {
         this.json = json;
         this.audit = audit;
         this.tx = tx;
+        this.quotas = quotas;
     }
 
     boolean enabled() {
         return pipeline.enabled(FEATURE);
+    }
+
+    int runsLeft(UUID centerId) {
+        return quotas.writingRuns(centerId);
+    }
+
+    CenterQuotas.WritingGradeRuns gradeRuns() {
+        return quotas.writingGradeRuns();
     }
 
     Optional<WritingDraft> find(UUID centerId, UUID attemptId, UUID activityId) {
@@ -118,7 +129,12 @@ class WritingDraftService {
         return writings.find(centerId, attemptId, activityId).map(ExamWritings.Writing::guide);
     }
 
-    /** Chấm (hoặc chấm lại) bản nháp. Gọi AI ngoài transaction. */
+    /**
+     * Chấm (hoặc chấm lại, vẫn tốn lượt) bản nháp. Lượt trừ ngay trước khi gọi AI, AI lỗi hay không lưu được nháp thì trả đủ. Gọi AI ngoài transaction.
+     * Server tắt giữa lúc trừ và lúc lưu thì mất lượt của đúng lần chấm đó: chấp nhận.
+     *
+     * @throws ApiException 402 {@code WRITING_DRAFT_NO_RUNS}: không gọi AI
+     */
     WritingDraft create(UUID centerId, UUID staffId, UUID attemptId, UUID activityId, Command command) {
         if (!enabled()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "WRITING_DRAFT_OFF", "AI chấm viết đang tắt.");
@@ -157,6 +173,9 @@ class WritingDraftService {
             throw invalid("Đề dài quá " + MAX_PROMPT + " ký tự nên AI không chấm được.");
         }
         String answer = writing.text() == null ? "" : writing.text();
+        if (answer.isBlank()) {
+            throw invalid("Em chưa viết gì nên không cần AI chấm.");
+        }
         if (answer.length() > MAX_ANSWER) {
             throw invalid("Bài dài quá " + MAX_ANSWER + " ký tự nên AI không chấm được.");
         }
@@ -164,39 +183,64 @@ class WritingDraftService {
         if (!limiter.tryAcquire(key, settings.getInt("ai.writing_grade_daily_cap"), Duration.ofHours(26))) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "WRITING_DRAFT_CAP", "Trung tâm đã dùng hết lượt AI chấm viết hôm nay.");
         }
-        String sibling = "MOVERS_WRITE_SENTENCE".equals(command.taskType()) && writing.siblingText() != null && writing.siblingText().length() <= MAX_ANSWER
-                ? writing.siblingText() : null;
-        AiGateway.AiWritingGrade grade;
+        int runs = quotas.writingGradeRuns().of(command.rubric());
         try {
-            grade = gateway.gradeWriting(UUID.randomUUID(), new AiGateway.WritingInput(command.rubric(), command.taskType(), prompt, points, facts, answer,
-                    "en".equals(command.feedbackLanguage()) ? "en" : "vi", sibling));
+            quotas.spendWritingRuns(centerId, runs);
         } catch (RuntimeException e) {
             limiter.release(key);
-            // Chỉ log mã lỗi: thông điệp của lỗi khác có thể chứa bài của em.
-            log.warn("AI chấm viết lỗi ({})", e instanceof AiGatewayException g ? g.code() : e.getClass().getSimpleName());
-            throw new ApiException(HttpStatus.BAD_GATEWAY, "WRITING_DRAFT_FAILED", "AI chưa chấm được. Thầy cô thử lại sau.");
+            throw e;
         }
-        // Số đo lệch điểm (xem agreement): chỉ có khi lượt này ra điểm, và câu UPSERT chỉ nhận lần đầu. Lượt đầu theo thang IELTS, TOEIC thì chỉ ghi dạng đề, không ghi phần trăm:
-        // bài đó không vào số đo, kể cả khi chấm lại theo Cambridge (giáo viên đã thấy một điểm AI rồi).
-        boolean scored = grade.total() != null && grade.totalMax() != null && grade.totalMax() > 0;
-        Integer aiPercent = scored && WritingGuide.convertsToPercent(command.rubric()) ? (Integer) (int) Math.round(grade.total() / grade.totalMax() * 100) : null;
-        String firstTask = scored ? command.rubric() + "/" + command.taskType() : null;
-        Double blindScore = aiPercent == null ? null : writing.teacherPercent();
-        tx.executeWithoutResult(status -> {
-            jdbc.sql("""
-                            INSERT INTO ai_writing_drafts AS d (attempt_id, activity_id, center_id, rubric, task_type, content_points, visual_facts, result, created_by, first_task, first_ai_percent, blind_score)
-                            VALUES (:attempt, :activity, :center, :rubric, :task, CAST(:points AS jsonb), :facts, CAST(:result AS jsonb), :staff, :firstTask, :aiPercent, :blind)
-                            ON CONFLICT (attempt_id, activity_id) DO UPDATE SET rubric = EXCLUDED.rubric, task_type = EXCLUDED.task_type, content_points = EXCLUDED.content_points, visual_facts = EXCLUDED.visual_facts, result = EXCLUDED.result,
-                                created_by = EXCLUDED.created_by, created_at = now(),
-                                first_task = COALESCE(d.first_task, EXCLUDED.first_task),
-                                blind_score = CASE WHEN d.first_task IS NULL THEN EXCLUDED.blind_score ELSE d.blind_score END,
-                                first_ai_percent = CASE WHEN d.first_task IS NULL THEN EXCLUDED.first_ai_percent ELSE d.first_ai_percent END""")
-                    .param("attempt", attemptId).param("activity", activityId).param("center", centerId).param("rubric", command.rubric()).param("task", command.taskType())
-                    .param("points", write(points)).param("facts", picture ? facts : null).param("result", write(grade)).param("staff", staffId)
-                    .param("firstTask", firstTask, java.sql.Types.VARCHAR).param("aiPercent", aiPercent, java.sql.Types.SMALLINT).param("blind", blindScore, java.sql.Types.NUMERIC).update();
-            audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "exam.writing_ai_draft", "exam_attempt", attemptId.toString(), Map.of("activityId", activityId.toString()));
-        });
+        // Từ đây mọi đường ra không lưu được nháp đều trả lượt, ở đúng một chỗ.
+        boolean saved = false;
+        try {
+            String sibling = "MOVERS_WRITE_SENTENCE".equals(command.taskType()) && writing.siblingText() != null && writing.siblingText().length() <= MAX_ANSWER
+                    ? writing.siblingText() : null;
+            AiGateway.AiWritingGrade grade;
+            try {
+                grade = gateway.gradeWriting(UUID.randomUUID(), new AiGateway.WritingInput(command.rubric(), command.taskType(), prompt, points, facts, answer,
+                        "en".equals(command.feedbackLanguage()) ? "en" : "vi", sibling));
+            } catch (RuntimeException e) {
+                limiter.release(key);
+                // Chỉ log mã lỗi: thông điệp của lỗi khác có thể chứa bài của em.
+                log.warn("AI chấm viết lỗi ({})", e instanceof AiGatewayException g ? g.code() : e.getClass().getSimpleName());
+                throw new ApiException(HttpStatus.BAD_GATEWAY, "WRITING_DRAFT_FAILED", "AI chưa chấm được. Thầy cô thử lại sau.");
+            }
+            // Số đo lệch điểm (xem agreement): chỉ có khi lượt này ra điểm, và câu UPSERT chỉ nhận lần đầu. Lượt đầu theo thang IELTS, TOEIC thì chỉ ghi dạng đề, không ghi phần trăm:
+            // bài đó không vào số đo, kể cả khi chấm lại theo Cambridge (giáo viên đã thấy một điểm AI rồi).
+            boolean scored = grade.total() != null && grade.totalMax() != null && grade.totalMax() > 0;
+            Integer aiPercent = scored && WritingGuide.convertsToPercent(command.rubric()) ? (Integer) (int) Math.round(grade.total() / grade.totalMax() * 100) : null;
+            String firstTask = scored ? command.rubric() + "/" + command.taskType() : null;
+            Double blindScore = aiPercent == null ? null : writing.teacherPercent();
+            tx.executeWithoutResult(status -> {
+                jdbc.sql("""
+                                INSERT INTO ai_writing_drafts AS d (attempt_id, activity_id, center_id, rubric, task_type, content_points, visual_facts, result, created_by, first_task, first_ai_percent, blind_score)
+                                VALUES (:attempt, :activity, :center, :rubric, :task, CAST(:points AS jsonb), :facts, CAST(:result AS jsonb), :staff, :firstTask, :aiPercent, :blind)
+                                ON CONFLICT (attempt_id, activity_id) DO UPDATE SET rubric = EXCLUDED.rubric, task_type = EXCLUDED.task_type, content_points = EXCLUDED.content_points, visual_facts = EXCLUDED.visual_facts, result = EXCLUDED.result,
+                                    created_by = EXCLUDED.created_by, created_at = now(),
+                                    first_task = COALESCE(d.first_task, EXCLUDED.first_task),
+                                    blind_score = CASE WHEN d.first_task IS NULL THEN EXCLUDED.blind_score ELSE d.blind_score END,
+                                    first_ai_percent = CASE WHEN d.first_task IS NULL THEN EXCLUDED.first_ai_percent ELSE d.first_ai_percent END""")
+                        .param("attempt", attemptId).param("activity", activityId).param("center", centerId).param("rubric", command.rubric()).param("task", command.taskType())
+                        .param("points", write(points)).param("facts", picture ? facts : null).param("result", write(grade)).param("staff", staffId)
+                        .param("firstTask", firstTask, java.sql.Types.VARCHAR).param("aiPercent", aiPercent, java.sql.Types.SMALLINT).param("blind", blindScore, java.sql.Types.NUMERIC).update();
+                audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "exam.writing_ai_draft", "exam_attempt", attemptId.toString(), Map.of("activityId", activityId.toString()));
+            });
+            saved = true;
+        } finally {
+            if (!saved) {
+                refund(centerId, runs);
+            }
+        }
         return find(centerId, attemptId, activityId).orElseThrow();
+    }
+
+    private void refund(UUID centerId, int runs) {
+        try {
+            quotas.addWritingRuns(centerId, runs);
+        } catch (RuntimeException e) {
+            // Không che lỗi gốc; log đủ để cộng lại tay.
+            log.error("Không trả được {} lượt chấm viết cho trung tâm {}", runs, centerId, e);
+        }
     }
 
     /** Chữ của đề: các khối TEXT nối lại (ảnh và audio bỏ qua, giáo viên tả tranh riêng). */
