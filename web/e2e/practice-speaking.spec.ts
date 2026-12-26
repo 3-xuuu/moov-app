@@ -63,8 +63,11 @@ async function openFirstLesson(student: Page, home: string) {
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
 }
 
-async function passMicCheck(student: Page) {
+/** `readAloud`: đề có câu đọc to (gửi đi chấm) thì không được treo nhãn "Bản ghi chỉ ở máy em". */
+async function passMicCheck(student: Page, readAloud = false) {
   await expect(student.getByRole('heading', { name: 'Thử micro trước nhé' })).toBeVisible();
+  await expect(student.getByText('Bản ghi chỉ ở máy em', { exact: true })).toHaveCount(readAloud ? 0 : 1);
+  if (readAloud) await expect(student.getByText('Câu đọc to được gửi đi chấm, không lưu lại.', { exact: false })).toBeVisible();
   const begin = student.getByRole('button', { name: 'Bắt đầu', exact: true });
   await expect(begin).toBeDisabled();
   await student.getByRole('button', { name: 'Thử micro (3 giây)' }).click();
@@ -236,7 +239,7 @@ test('câu đọc to trong phòng nói: chấm như cũ, điểm ghi là ước 
     });
     grantAiCredit(center.slug, 5);
     await openFirstLesson(student, home);
-    await passMicCheck(student);
+    await passMicCheck(student, true);
 
     await expect(student.getByRole('heading', { name: 'Câu 1: đọc to 2 câu ngắn' })).toBeVisible();
     await student.getByRole('button', { name: /Đọc câu 1\.1/ }).click();

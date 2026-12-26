@@ -72,7 +72,9 @@ export function MicCheck({ courseId, title, room, onDone }: { courseId: string; 
     setOpening(false);
   }
 
-  const localTag = <Tag icon={<LockIcon size={16} />}>{t('localOnly')}</Tag>;
+  // Đề có câu đọc to thì có bản ghi được gửi đi chấm: không treo nhãn "chỉ ở máy em" cho cả đề, câu giải thích ở cuối thẻ nói rõ từng loại.
+  const hasReadAloud = room.questions.some((question) => question.type === 'SPEAKING');
+  const localTag = hasReadAloud ? null : <Tag icon={<LockIcon size={16} />}>{t('localOnly')}</Tag>;
 
   if (recorder.status === 'denied' || recorder.status === 'unsupported') {
     const unsupported = recorder.status === 'unsupported';
@@ -221,7 +223,7 @@ export function MicCheck({ courseId, title, room, onDone }: { courseId: string; 
             <InfoIcon className="mt-0.5 shrink-0" />
             <span>
               <b>{t('stays')}</b> {t('unscoredShort')}
-              {room.questions.some((question) => question.type === 'SPEAKING') ? ` ${t('aloudSent')}` : ''}
+              {hasReadAloud ? ` ${t('aloudSent')}` : ''}
             </span>
           </p>
           <button
