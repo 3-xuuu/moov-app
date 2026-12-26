@@ -24,6 +24,7 @@ import { CourseDetailsForm, type CourseDetails } from './CourseDetailsForm';
 import { LanguagesBar } from './LanguagesBar';
 import { useAiStatus } from './ai/aiGenerate';
 import { HintsAllButton } from './HintsAllButton';
+import { ListeningAudioButton } from './ListeningAudioDialog';
 import { InlineForm } from './InlineForm';
 import { CourseVoicePanel } from './CourseVoicePanel';
 import { courseStatus, useCourseEdit, useCourseTree, type CourseTree } from './courseTree';
@@ -156,7 +157,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
       </Link>
 
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 flex-1 text-2xl leading-8 font-semibold tracking-[-0.01em]">{tree.title}</h1>
+        <h1 className="min-w-[min(100%,15rem)] flex-1 text-2xl leading-8 font-semibold tracking-[-0.01em] break-words">{tree.title}</h1>
         <StatusPill tone={status === 'published' ? 'positive' : status === 'changed' ? 'warning' : 'neutral'}>
           {t(`status.${status}`, { version: tree.publishedVersion ?? 0 })}
         </StatusPill>
@@ -183,6 +184,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
             {t('translateWithAi')}
           </Link>
         ) : null}
+        <ListeningAudioButton courseId={courseId} tree={tree} />
         <PublishCourseButton courseId={courseId} published={tree.publishedAt != null} label={t('publish')} pending={publishing} disabled={busy || status === 'published'} onPublish={startPublish} />
       </div>
       <p className="mt-1 text-sm text-muted">
