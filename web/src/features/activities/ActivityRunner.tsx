@@ -4,6 +4,7 @@ import { HintPanel } from '@/features/student/ui/ai/HintPanel';
 import { HintToggle, type HintDock } from '@/features/student/ui/ai/HintToggle';
 import { GemCost } from '@/features/student/ui/ai/GemCost';
 import { useAiHints, useAiStatus } from '@/features/student/ui/ai/ai';
+import { turnView } from '@/features/student/ui/ai/turnRules';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
@@ -242,6 +243,8 @@ function Attempt({
   const hintOn = !!ai?.hintEnabled && !!ai.parentAllowed;
   const buddyOn = !!buddyKind && !!ai?.buddyEnabled && !!ai.parentAllowed && ai.buddyCost !== undefined;
   const moovHint = hintAvailable && !buddyOn;
+  // Còn lượt miễn phí thì đầu khung gợi ý không ghi giá.
+  const hintPrice = turnView({ what: 'hint', cost: ai?.hintCost ?? 0 }, ai).price;
   // Gợi ý em đã trả Kim cương từ trước vẫn phải xem lại được, kể cả khi bài đã có Buddy (khung chỉ đọc, không có nút mua thêm).
   const paid = useAiHints(courseId, activityId, hintAvailable && buddyOn && hintOn);
   const showHints = hintOn && (moovHint || (buddyOn && (paid.data?.hints?.length ?? 0) > 0));
@@ -292,9 +295,9 @@ function Attempt({
         fullHeight ? (
           <details className="fixed right-3 bottom-[calc(var(--action-bar,0px)+0.75rem)] z-30 w-[min(380px,calc(100vw-1.5rem))] rounded-2xl border border-control bg-white shadow-xl">
             <summary className="min-h-11 cursor-pointer px-4 py-3 font-display text-base font-bold text-site-ink">{t('aiHint')}
-              {moovHint && ai?.hintCost !== undefined ? (
+              {moovHint && hintPrice !== null ? (
                 <span className="ml-2 inline-flex align-middle">
-                  <GemCost cost={ai.hintCost} />
+                  <GemCost cost={hintPrice} />
                 </span>
               ) : null}
             </summary>

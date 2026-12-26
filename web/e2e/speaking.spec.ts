@@ -17,7 +17,7 @@ async function buySentenceVoice(page: Page, origin: string, slug: string, course
   await expect.poll(async () => (await (await page.request.get(path)).json()).missing ?? null, { timeout: 60_000 }).toBeNull();
 }
 
-test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim cương bị trừ', async ({ page, browser }) => {
+test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, lần đầu không mất Kim cương', async ({ page, browser }) => {
   test.setTimeout(150_000);
   const enabled = settingValue('ai.enabled');
   const pronunciation = settingValue('ai.pronunciation_enabled');
@@ -34,7 +34,8 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim
     await student.getByRole('link', { name: 'Bắt đầu học' }).click();
 
     await expect(student.getByText('The giraffe is tall')).toBeVisible();
-    await expect(student.getByText(/Mỗi lần đọc trừ \d+ Kim cương/)).toBeVisible();
+    await expect(student.getByRole('status').filter({ hasText: /Còn \d+ lượt AI miễn phí hôm nay/ })).toBeVisible();
+    await expect(student.getByText('Lần đầu miễn phí')).toBeVisible();
     // Giọng mẫu: câu chưa có file giáo viên và chưa có giọng AI thì không có nút nghe (không đọc thay bằng giọng của máy).
     const voiceCalls: string[] = [];
     student.on('request', (request) => {
@@ -56,7 +57,7 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim
     expect(voiceCalls).toHaveLength(1);
     await expect(student.getByText('Chưa nghe được câu mẫu')).toHaveCount(0);
 
-    await student.getByRole('button', { name: 'Bấm để nói' }).click();
+    await student.getByRole('button', { name: 'Đọc câu này' }).click();
     const stop = student.getByRole('button', { name: /^Dừng/ });
     await expect(stop).toBeVisible();
     await student.waitForTimeout(1500);
@@ -75,11 +76,10 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, Kim
     await expect(student.getByRole('status').filter({ hasText: /Chính xác|Gần đúng|Chưa đúng/ })).toBeVisible();
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
-    // Chip Kim cương ở thanh trên: 5 trừ giá một lượt chấm. Điện thoại (Figma V3-07) không có chip này ở thanh trên.
+    // Chip Kim cương ở thanh trên vẫn 5: lần đọc đầu của câu miễn phí. Điện thoại (Figma V3-07) không có chip này ở thanh trên.
     await student.goto(home);
-    const cost = Number(settingValue('ai.cost_pronunciation'));
     if ((student.viewportSize()?.width ?? 1280) >= 640) {
-      await expect(student.getByRole('link', { name: `${5 - cost} Kim cương` }).first()).toBeVisible();
+      await expect(student.getByRole('link', { name: '5 Kim cương' }).first()).toBeVisible();
     }
     expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   } finally {
@@ -98,7 +98,7 @@ test('khi AI chưa bật: vẫn nộp được, không có nút thu âm; chưa c
   await student.getByRole('link', { name: 'Bắt đầu học' }).click();
   await expect(student.getByText('The giraffe is tall')).toBeVisible();
   await expect(student.getByText(/Luyện nói chưa có điểm/)).toBeVisible();
-  await expect(student.getByRole('button', { name: 'Bấm để nói' })).toHaveCount(0);
+  await expect(student.getByRole('button', { name: /Bấm để nói|Đọc câu này/ })).toHaveCount(0);
   await expect(student.getByRole('button', { name: 'Nghe mẫu câu 1' })).toHaveCount(0);
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await expect(student.getByRole('status').filter({ hasText: /Chính xác|Gần đúng|Chưa đúng/ })).toBeVisible();

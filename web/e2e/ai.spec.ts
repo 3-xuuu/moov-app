@@ -36,11 +36,12 @@ test('gợi ý AI: khung ẩn tới khi bấm, xin từng bậc', async ({ page,
     // Sai câu: khung KHÔNG tự bung, nút chỉ nhắc.
     await expect(student.getByRole('button', { name: /^Cần gợi ý\?/ })).toBeVisible();
     const panel = await openHints(student);
-    await panel.getByRole('button', { name: /Xin gợi ý/ }).click();
+    await panel.getByRole('button', { name: 'Gợi ý cho em' }).click();
     await expect(panel.getByText('Gợi ý 1', { exact: true })).toBeVisible();
-    // Bậc chưa mở hiện thẻ xám có ổ khoá; dòng Kim cương đã trừ và còn lại (Figma V3-09).
+    // Bậc chưa mở hiện thẻ xám có ổ khoá. Còn lượt miễn phí: chỉ báo số lượt, không nói Kim cương.
     await expect(panel.getByText('Bước 2')).toBeVisible();
-    await expect(panel.getByText(/Đã trừ \d+ Kim cương cho gợi ý này · còn \d+/)).toBeVisible();
+    await expect(panel.getByRole('status').filter({ hasText: /^Còn \d+ lượt$/ })).toBeVisible();
+    await expect(panel.getByText(/Đã dùng \d+ Kim cương/)).toHaveCount(0);
     // Giữa hai lượt AI có thời gian chờ (ai.cooldown_seconds, mặc định 5 giây): nút khoá và vòng đếm ngược báo trước (api vẫn là bên chặn).
     const next = panel.getByRole('button', { name: /Gợi ý tiếp/ });
     await expect(next).toBeDisabled();
@@ -71,7 +72,7 @@ test('gợi ý AI: khung ẩn tới khi bấm, xin từng bậc', async ({ page,
     await expect(panel.getByText('Gợi ý 2', { exact: true })).toBeVisible();
     await student.keyboard.press('Escape');
     await expect(panel).toBeHidden();
-    // Làm lại bài rồi sai tiếp: gợi ý đã nhận (và đã trả credit) vẫn hiện, bước kế tiếp khớp server.
+    // Làm lại bài rồi sai tiếp: gợi ý đã nhận vẫn hiện, bước kế tiếp khớp server.
     await student.getByRole('button', { name: 'Làm lại' }).click();
     await wrongAnswer(student, home, false);
     const again = await openHints(student);
@@ -105,23 +106,26 @@ test('gợi ý AI ở bài sắp xếp: có nút ngay, xin được khi chưa n�
     await student.getByRole('button', { name: /Tiếp tục/ }).click();
 
     const panel = await openHints(student);
-    await panel.getByRole('button', { name: /Xin gợi ý/ }).click();
+    await panel.getByRole('button', { name: 'Gợi ý cho em' }).click();
     await expect(panel.getByText('Gợi ý 1', { exact: true })).toBeVisible();
   } finally {
     setSetting('ai.enabled', enabled);
   }
 });
 
-test('hết Kim cương: em nhờ bố mẹ, có link; phụ huynh mở link thấy gói và sang cổng thanh toán', async ({ page, browser }) => {
+test('hết lượt và hết Kim cương: em nhờ bố mẹ, có link; phụ huynh mở link thấy gói và sang cổng thanh toán', async ({ page, browser }) => {
   const enabled = settingValue('ai.enabled');
+  const pool = settingValue('ai.free_turns_per_code');
   setSetting('ai.enabled', 'true');
+  setSetting('ai.free_turns_per_code', '0');
   try {
     const { student, home } = await studentWithCourse(page, browser, 1, false, true);
     await wrongAnswer(student, home);
 
-    const panel = await openHints(student);
-    await expect(panel.getByText('Hết Kim cương rồi')).toBeVisible();
-    await panel.getByRole('button', { name: 'Nhờ bố mẹ nạp' }).click();
+    const hints = await openHints(student);
+    await hints.getByRole('button', { name: 'Gợi ý cho em · 1 Kim cương' }).click();
+    const panel = student.getByRole('dialog', { name: 'Em đã dùng hết lượt AI miễn phí của khoá' });
+    await panel.getByRole('button', { name: 'Nhờ bố mẹ' }).click();
     const link = await panel.getByLabel('Link gửi bố mẹ').inputValue();
     expect(link).toContain('/pay/ai/');
     // Hai cách nữa để chuyển cho bố mẹ: mã QR (vẽ ở máy em) và Gửi (máy không có chia sẻ thì chép link).
@@ -158,6 +162,7 @@ test('hết Kim cương: em nhờ bố mẹ, có link; phụ huynh mở link th�
     await expect(receipt).toContainText('VNPAY');
     await expect(receipt.getByText('Thanh toán lúc')).toBeVisible();
   } finally {
+    setSetting('ai.free_turns_per_code', pool);
     setSetting('ai.enabled', enabled);
   }
 });

@@ -130,13 +130,16 @@ async function send(what: Picked, lang: Target, key: string, accepted?: number):
   }
 }
 
-async function loadSpeech(text: string, language: string): Promise<Blob> {
+async function loadSpeech(text: string, language: string, onNoFree: () => void): Promise<Blob> {
   const controller = new AbortController();
   // Không huỷ sớm: api vẫn tính lượt nghe (và Moov vẫn trả tiền cho Google) dù web đã bỏ đi.
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const { data, headers } = await apiBytes('/api/student/ai/lookup/speak', { method: 'POST', json: { text, language }, signal: controller.signal });
     return new Blob([data], { type: headers.get('Content-Type') ?? 'audio/mpeg' });
+  } catch (error) {
+    if (codeOf(error) === 'LOOKUP_SPEECH_NO_FREE') onNoFree();
+    throw error;
   } finally {
     clearTimeout(timer);
   }
@@ -224,6 +227,8 @@ function Active() {
         } else if (failure.kind === 'expired') {
           setOutcome({ kind: 'expired' });
         } else if (failure.kind === 'pay') {
+          // Câu hỏi trả tiền phải biết còn tổng theo mã không: đọc lại trạng thái.
+          void queryClient.invalidateQueries({ queryKey: AI_KEY });
           setOutcome({ kind: 'pay', cost: Number(details.cost ?? 1), freeDaily: Number(details.freeDaily ?? 0) });
         } else if (failure.kind === 'cap') {
           setOutcome({ kind: 'cap', dailyCap: Number(details.dailyCap ?? 0) });
@@ -405,6 +410,7 @@ const QUIET = `${ACTION} bg-site-paper-2 text-site-ink hover:bg-site-lift`;
 
 function Body({ outcome, target, onPay, onRetry }: { outcome: Outcome; target: Target; onPay: (cost: number) => void; onRetry: (accepted?: number) => void }) {
   const t = useTranslations('student.lookup');
+  const poolEmpty = useAiStatus().data?.freePoolLeft === 0;
   switch (outcome.kind) {
     case 'loading':
       return (
@@ -421,7 +427,7 @@ function Body({ outcome, target, onPay, onRetry }: { outcome: Outcome; target: T
     case 'pay':
       return (
         <div>
-          <p>{t('freeUsed', { count: outcome.freeDaily })}</p>
+          <p>{poolEmpty ? t('poolUsed') : t('freeUsed', { count: outcome.freeDaily })}</p>
           <button type="button" onClick={() => onPay(outcome.cost)} className={PRIMARY}>
             <GemCost label={t('payAndLook')} cost={outcome.cost} />
           </button>
@@ -545,16 +551,17 @@ function Original({ text, lang }: { text: string; lang?: string }) {
 /** Nghe bằng giọng Google của server, lỗi thì báo. Đoạn dài hay ngôn ngữ server không đọc thì không hiện nút. Dùng bộ phát chung nên đoạn đang đọc của bài dừng lại. */
 function Listen({ text, lang }: { text: string; lang: string }) {
   const t = useTranslations('student.lookup');
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<'listenFailed' | 'listenNoFree' | null>(null);
   const playing = usePlayingId() === VOICE;
   if (!text || !isTarget(lang) || text.length > MAX_SPEECH) return null;
   const listen = () => {
-    setFailed(false);
-    void speak({ id: VOICE, audio: { key: `lookup|${lang}|${text}`, load: () => loadSpeech(text, lang) }, onSilent: () => setFailed(true) });
+    setFailed(null);
+    let noFree = false;
+    void speak({ id: VOICE, audio: { key: `lookup|${lang}|${text}`, load: () => loadSpeech(text, lang, () => (noFree = true)) }, onSilent: () => setFailed(noFree ? 'listenNoFree' : 'listenFailed') });
   };
   return (
     <span className="flex shrink-0 items-center gap-2">
-      {failed ? <span className="text-[13px] text-site-muted">{t('listenFailed')}</span> : null}
+      {failed ? <span role="status" className="text-[13px] text-site-muted">{t(failed)}</span> : null}
       <button
         type="button"
         aria-label={t('listen')}

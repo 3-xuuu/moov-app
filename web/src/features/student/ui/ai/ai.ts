@@ -14,6 +14,7 @@ export type AiCodeDebug = components['schemas']['AiCodeDebugView'];
 export type AiBuddy = components['schemas']['AiBuddyView'];
 export type AiPronunciation = components['schemas']['AiPronunciationView'];
 export type AiWritingPractice = components['schemas']['AiWritingPracticeView'];
+export type AiSpeakingReads = components['schemas']['AiSpeakingReadsView'];
 export type AiCredit = components['schemas']['AiCreditView'];
 export type AiPack = components['schemas']['Pack'];
 export type PayLinkCreated = components['schemas']['PayLinkCreated'];
@@ -56,7 +57,7 @@ export function useAiHints(courseId: string, activityId: string, enabled: boolea
 export function useAiHint(courseId: string, activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { step: number; requestId: string }) => api.post<AiHint>(`/api/student/courses/${courseId}/activities/${activityId}/hints`, input),
+    mutationFn: (input: { step: number; requestId: string; acceptedCost?: number }) => api.post<AiHint>(`/api/student/courses/${courseId}/activities/${activityId}/hints`, input),
     // Dùng AI trừ credit (hoặc hoàn khi lỗi): số dư ở mọi nơi đổi.
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
   });
@@ -69,7 +70,7 @@ export function useAiHint(courseId: string, activityId: string) {
 export function useAiCodeDebug(courseId: string, activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { requestId: string; code: string; error: string; failedTests?: { testId: string; output: string }[] }) => api.post<AiCodeDebug>(`/api/student/courses/${courseId}/activities/${activityId}/debug`, input),
+    mutationFn: (input: { requestId: string; code: string; error: string; failedTests?: { testId: string; output: string }[]; acceptedCost?: number }) => api.post<AiCodeDebug>(`/api/student/courses/${courseId}/activities/${activityId}/debug`, input),
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
   });
 }
@@ -85,7 +86,7 @@ export function useAiWriting(courseId: string, activityId: string) {
   const path = `/api/student/courses/${courseId}/activities/${activityId}/writing-grade`;
   const state = useQuery({ queryKey: key, queryFn: () => api.get<AiWritingPractice>(path), enabled: !!me.data, staleTime: 30_000, retry: false });
   const grade = useMutation({
-    mutationFn: (input: { requestId: string; text: string }) => api.post<AiWritingPractice>(path, { ...input, language: locale }),
+    mutationFn: (input: { requestId: string; text: string; acceptedCost?: number }) => api.post<AiWritingPractice>(path, { ...input, language: locale }),
     onSuccess: (data) => queryClient.setQueryData(key, data),
     // Trừ (hay hoàn) Kim cương: số dư ở mọi nơi đổi.
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
@@ -103,13 +104,13 @@ export type BuddyAttachment = { kind: 'file' | 'image'; file: File };
 export function useAiBuddy(courseId: string, activityId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ requestId, question, attachment }: { requestId: string; question: string; attachment?: BuddyAttachment }) => {
+    mutationFn: ({ requestId, question, attachment, acceptedCost }: { requestId: string; question: string; attachment?: BuddyAttachment; acceptedCost?: number }) => {
       const base = `/api/student/courses/${courseId}/activities/${activityId}/buddy`;
-      if (!attachment) return api.post<AiBuddy>(base, { requestId, question });
+      if (!attachment) return api.post<AiBuddy>(base, { requestId, question, acceptedCost });
       const form = new FormData();
       form.append(attachment.kind === 'image' ? 'image' : 'file', attachment.file, attachment.file.name);
       // encodeURIComponent (dấu cách là %20), không URLSearchParams (dấu cách là +): hai bên cùng hiểu, và câu hỏi không dính liền bằng dấu cộng.
-      const query = `requestId=${encodeURIComponent(requestId)}&question=${encodeURIComponent(question)}`;
+      const query = `requestId=${encodeURIComponent(requestId)}&question=${encodeURIComponent(question)}${acceptedCost === undefined ? '' : `&acceptedCost=${acceptedCost}`}`;
       return api.postForm<AiBuddy>(`${base}/${attachment.kind === 'image' ? 'image' : 'upload'}?${query}`, form);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
@@ -119,16 +120,27 @@ export function useAiBuddy(courseId: string, activityId: string) {
 /** Bài luyện nói đang chấm: khoá học, bài, và lần thi nếu câu nằm trong đề (điểm của đề lưu riêng khỏi điểm luyện). */
 export type SpeakingContext = { courseId: string; activityId: string; examAttemptId?: string };
 
+/** Các câu đã có điểm trong ngữ cảnh này (bài luyện, hay đúng lần thi đó): đọc nữa là "đọc lại", không còn là lần đầu miễn phí. */
+export function useSpeakingReads(context: SpeakingContext | undefined, enabled: boolean) {
+  const me = useStudentMe();
+  return useQuery({
+    queryKey: [...AI_KEY, 'reads', context?.activityId, context?.examAttemptId ?? null],
+    queryFn: () => api.get<AiSpeakingReads>(`/api/student/courses/${context?.courseId}/activities/${context?.activityId}/speaking-reads`, { attemptId: context?.examAttemptId }),
+    enabled: enabled && !!context && !!me.data,
+    staleTime: 30_000,
+  });
+}
+
 /**
- * Chấm một câu đọc: gửi file thu âm lên (multipart, tham số ở query; api không lưu âm thanh). Mỗi lượt là mã mới: lượt chấm trừ AI Credit, hoàn
- * khi AI lỗi. Điểm tốt nhất của câu do api giữ (`best`); nộp bài đọc điểm đó, không tin client.
+ * Chấm một câu đọc: gửi file thu âm lên (multipart, tham số ở query; api không lưu âm thanh). `requestId` do người gọi giữ: api đòi trả Kim cương thì gửi lại CÙNG mã cùng bản ghi. Lượt lỗi được hoàn. Điểm tốt nhất của câu do api giữ (`best`); nộp bài đọc điểm đó, không tin client.
  */
 export function useAiPronunciation(context: SpeakingContext) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ itemId, recording }: { itemId: string; recording: { blob: Blob; durationMs: number } }) => {
-      const query = new URLSearchParams({ requestId: crypto.randomUUID(), courseId: context.courseId, activityId: context.activityId, itemId, durationMs: String(recording.durationMs) });
+    mutationFn: ({ itemId, recording, requestId, acceptedCost }: { itemId: string; recording: { blob: Blob; durationMs: number }; requestId: string; acceptedCost?: number }) => {
+      const query = new URLSearchParams({ requestId, courseId: context.courseId, activityId: context.activityId, itemId, durationMs: String(recording.durationMs) });
       if (context.examAttemptId) query.set('examAttemptId', context.examAttemptId);
+      if (acceptedCost !== undefined) query.set('acceptedCost', String(acceptedCost));
       const form = new FormData();
       form.append('audio', recording.blob, recording.blob.type.includes('mp4') ? 'speech.m4a' : 'speech.webm');
       return api.postForm<AiPronunciation>(`/api/student/ai/pronunciation?${query.toString()}`, form);
