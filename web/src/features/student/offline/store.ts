@@ -1,7 +1,7 @@
 /**
  * Kho ngoại tuyến của app học sinh (U17): IndexedDB `moov-offline`, không thư viện. Hai kho:
  *   - `pending-attempts`: lần nộp bài chưa gửi được (mất mạng), khoá theo `clientAttemptId`. Gửi lại với CÙNG id, api trả `replay` cho lần gửi lặp nên không bao giờ tính hai lần.
- *   - `lessons`: phần chữ của bài học đang mở và bài kế tiếp, để mở lại khi mất mạng.
+ *   - `lessons`: phần chữ của bài học đang mở và bài kế tiếp, để mở lại khi mất mạng; và bài viết đang viết dở (khoá bắt đầu bằng `writing|`).
  * Mỗi dòng gắn với học sinh (`studentId`) và trung tâm (host): máy dùng chung trong nhà không để em sau thấy hay gửi nhầm dữ liệu của em trước. Xoá hết khi đăng xuất và khi một học
  * sinh khác mở app (`clearOtherStudents`). IndexedDB bị chặn (trình duyệt riêng tư, quota) thì mọi hàm trả rỗng/không làm gì: app chạy như trước, chỉ không giữ được ngoại tuyến.
  */
@@ -99,6 +99,27 @@ export function putLesson(studentId: string, courseId: string, lessonId: string,
 export async function getLesson(studentId: string, courseId: string, lessonId: string): Promise<unknown | null> {
   const row = await run<HeldLesson | undefined>(LESSONS, 'readonly', (store) => store.get(lessonKey(studentId, courseId, lessonId)), undefined);
   return row ? row.lesson : null;
+}
+
+const writingKey = (studentId: string, courseId: string, activityId: string) => `writing|${studentId}|${host()}|${courseId}|${activityId}`;
+
+/** Giữ bài viết đang viết dở của một bài tập. @returns false khi máy không giữ được (IndexedDB bị chặn, hết chỗ): màn hình phải nói thật, đừng ghi "đã lưu". */
+export async function putWriting(studentId: string, courseId: string, activityId: string, text: string): Promise<boolean> {
+  const row: HeldLesson = { key: writingKey(studentId, courseId, activityId), studentId, host: host(), lesson: { text }, savedAt: Date.now() };
+  const key = await run<IDBValidKey | undefined>(LESSONS, 'readwrite', (store) => store.put(row), undefined);
+  return key !== undefined;
+}
+
+export async function getWriting(studentId: string, courseId: string, activityId: string): Promise<string | null> {
+  const row = await run<HeldLesson | undefined>(LESSONS, 'readonly', (store) => store.get(writingKey(studentId, courseId, activityId)), undefined);
+  const text = (row?.lesson as { text?: unknown } | undefined)?.text;
+  return typeof text === 'string' && text.trim() ? text : null;
+}
+
+export function deleteWriting(studentId: string, courseId: string, activityId: string): Promise<void> {
+  return run<undefined>(LESSONS, 'readwrite', (store) => {
+    store.delete(writingKey(studentId, courseId, activityId));
+  }, undefined);
 }
 
 const SESSION_KEY = () => `session|${host()}`;
