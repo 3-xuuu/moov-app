@@ -10435,6 +10435,8 @@ export interface components {
             hintMaxSteps?: number;
             /** Format: int32 */
             audioMaxSeconds?: number;
+            /** Format: int32 */
+            audioLongMaxSeconds?: number;
             codeDebugEnabled?: boolean;
             /** Format: int32 */
             codeDebugCost?: number;

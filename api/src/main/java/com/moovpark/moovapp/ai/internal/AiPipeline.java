@@ -510,7 +510,8 @@ class AiPipeline {
             case "NO_SPEECH" -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SPEECH_NOT_HEARD", "Moov AI chưa nghe thấy tiếng em đọc. Em đọc to hơn nhé.");
             case "AUDIO_UNREADABLE" -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SPEECH_UNREADABLE", "Bản ghi bị lỗi. Em ghi lại nhé.");
             case "TEXT_NOT_SUPPORTED" -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SPEECH_NOT_SUPPORTED", "Moov AI chưa chấm được câu này. Em vẫn nghe mẫu và luyện đọc được.");
-            // Từ PR #105 của ai-service, INVALID_REQUEST chỉ còn là request sai hay bản ghi quá 15 giây, quá 1 MB (câu không chấm được đã có mã riêng).
+            case "BUSY" -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "SPEECH_BUSY", "Đang có nhiều bạn được chấm cùng lúc. Em chờ một chút rồi gửi lại nhé.");
+            // Từ PR #105 của ai-service, INVALID_REQUEST chỉ còn là request sai hay bản ghi quá dài, quá lớn (câu không chấm được đã có mã riêng).
             case "INVALID_REQUEST" -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SPEECH_RECORD_AGAIN", "Bản ghi chưa dùng được, có thể dài quá. Em ghi lại ngắn hơn nhé.");
             default -> failedError();
         };

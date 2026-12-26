@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.aicredit.AiWallets;
+import com.moovpark.moovapp.content.ReadingText;
 import com.moovpark.moovapp.learning.SpeakingScores;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
@@ -22,8 +23,10 @@ import java.util.UUID;
 class PronunciationService {
 
     static final String LANGUAGE = "en";
-    /** Trần của ai-service (API 12) là 1.000.000 byte, nhỏ hơn 1 MiB: file lớn hơn thì chặn ở đây, khỏi trừ rồi hoàn Kim cương. */
-    private static final int MAX_AUDIO_BYTES = 1_000_000;
+    /** Trần của ai-service (hợp đồng 4.2): file lớn hơn thì chặn ở đây, khỏi trừ rồi hoàn Kim cương. Câu ngắn còn theo {@code ai.audio_max_bytes}, {@code ai.audio_max_seconds}. */
+    private static final int MAX_AUDIO_BYTES = 2_000_000;
+    /** Đoạn dài ({@link ReadingText#isLong}): ghi tới 60 giây. Là trần của máy chấm nên không phải setting. */
+    static final int LONG_MAX_SECONDS = 60;
 
     private final AiPipeline pipeline;
     private final AiGateway gateway;
@@ -63,7 +66,10 @@ class PronunciationService {
                 @Override
                 public Prepared prepare() {
                     // Multipart chỉ được phân tích ở đây, SAU các cổng quyền và hạn mức (UploadedFile): request bị chặn không bắt máy chủ ghi file tạm.
-                    return new Prepared(AudioFiles.read(UploadedFile.require(request, "audio"), Math.min(settings.getInt("ai.audio_max_bytes"), MAX_AUDIO_BYTES), settings.getInt("ai.audio_max_seconds"), durationMs));
+                    boolean longText = ReadingText.isLong(target.sentence());
+                    int maxBytes = longText ? MAX_AUDIO_BYTES : settings.getInt("ai.audio_max_bytes");
+                    int maxSeconds = longText ? LONG_MAX_SECONDS : settings.getInt("ai.audio_max_seconds");
+                    return new Prepared(AudioFiles.read(UploadedFile.require(request, "audio"), maxBytes, maxSeconds, durationMs));
                 }
 
                 /** Câu chưa có điểm trong ngữ cảnh này: đọc lần đầu, miễn phí. Bản ghi hỏng không ghi điểm nên lần sau vẫn là lần đầu. */

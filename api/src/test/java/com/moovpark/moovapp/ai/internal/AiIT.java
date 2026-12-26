@@ -638,7 +638,7 @@ class AiIT {
         pronounce(anna, "a", again, speaking, "s1", audio, null).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("SPEECH_OFF_SCRIPT"));
         assertThat(org.mockito.Mockito.mockingDetails(gateway).getInvocations().stream().skip(calls).noneMatch(i -> i.getMethod().getName().equals("pronounce"))).isTrue();
         doThrow(new AiGatewayException("BUSY", "hỏng")).when(gateway).pronounce(any(), any(), any(), any(), any());
-        pronounce(anna, "a", UUID.randomUUID(), speaking, "s1", audio, null).andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("AI_FAILED"));
+        pronounce(anna, "a", UUID.randomUUID(), speaking, "s1", audio, null).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("SPEECH_BUSY"));
         assertThat(balance()).isEqualTo(50);
         assertThat(count("speaking_scores")).isZero();
     }
@@ -701,6 +701,20 @@ class AiIT {
         assertThat(balance()).isEqualTo(50);
         pronounce(anna, "a", UUID.randomUUID(), speaking, "s1", wav(2, (byte) 3), 2_000).andExpect(status().isOk());
         verify(gateway, times(1)).pronounce(any(), any(), any(), any(), any());
+    }
+
+    /** moov-ai-be#13: đoạn trên 200 ký tự hay 60 từ được ghi tới 60 giây, 2 MB; câu ngắn giữ trần cũ. */
+    @Test
+    void aLongPassageMayBeRecordedForAMinuteWhileAShortSentenceMayNot() throws Exception {
+        String passage = "the cat sat on the mat ".repeat(20).strip();
+        UUID passages = activity(lesson, "SPEAKING", "{\"sentences\":[{\"id\":\"s1\",\"text\":\"" + passage + "\"},{\"id\":\"s2\",\"text\":\"I like cats\"}]}", false);
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        byte[] minute = wav(59, (byte) 3);
+        pronounce(anna, "a", UUID.randomUUID(), passages, "s1", minute, 59_000).andExpect(status().isOk()).andExpect(jsonPath("$.words.length()").value(120));
+        pronounce(anna, "a", UUID.randomUUID(), passages, "s1", wav(62, (byte) 3), null).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("AUDIO_TOO_LONG"));
+        pronounce(anna, "a", UUID.randomUUID(), passages, "s2", minute, null).andExpect(jsonPath("$.code").value(org.hamcrest.Matchers.startsWith("AUDIO_TOO_")));
+        // Nhật ký cho phụ huynh chỉ giữ phần đầu của đoạn.
+        assertThat(jdbc.queryForObject("SELECT length(summary) FROM ai_requests WHERE summary LIKE 'the cat%'", Integer.class)).isEqualTo(200);
     }
 
     @Test

@@ -29,7 +29,8 @@ import java.util.UUID;
 @ConditionalOnProperty(name = "moovapp.ai.mode", havingValue = "http")
 class HttpAiGateway implements AiGateway {
 
-    private static final int MAX_WORDS = 60;
+    /** Đoạn đọc dài có tới 150 từ; thiếu từ thì app dựng lại đoạn bị cụt. */
+    private static final int MAX_WORDS = com.moovpark.moovapp.content.ReadingText.MAX_WORDS;
     private static final int MAX_PHONEMES = 20;
     private static final int MAX_TIPS = 10;
     private static final int MAX_TEXT = 200;
@@ -80,12 +81,15 @@ class HttpAiGateway implements AiGateway {
     private static final long LINES_RETRY_DELAY_MS = 2_000;
     /** Chỉ gọi lại khi lượt đầu hỏng sớm: gọi lại sau một lượt dài thì giáo viên chờ quá hai phút. */
     private static final long LINES_RETRY_WINDOW_MS = 10_000;
-    /** Chấm đọc to: ai-service cắt ở 12 giây, moov-app chờ 15 giây (hợp đồng API 12). */
-    private static final java.time.Duration PRONUNCIATION_READ_TIMEOUT = java.time.Duration.ofSeconds(15);
+    /** Chấm đọc to: ai-service cắt câu ngắn ở 12 giây, đoạn dài ở 50 giây; moov-app chờ 55 giây cho mọi lượt (hợp đồng 4.2). */
+    private static final java.time.Duration PRONUNCIATION_READ_TIMEOUT = java.time.Duration.ofSeconds(55);
     private static final String PRONUNCIATION_PATH = "/api/moov-app/speaking/pronunciation";
     private static final String PRONUNCIATION_CHECK_PATH = PRONUNCIATION_PATH + "/check";
     private static final int MAX_UNSUPPORTED_WORDS = 20;
     private static final long PRONUNCIATION_RETRY_DELAY_MS = 2_000;
+    /** Máy chấm làm một đoạn dài mỗi lúc (tới 16 giây một đoạn): cả lớp cùng nộp thì chờ tới lượt, hết hạn này mới báo em gửi lại. */
+    private static final long LONG_READING_WAIT_MS = 45_000;
+    private static final long LONG_READING_RETRY_DELAY_MS = 3_000;
     private static final java.util.Set<String> WORD_ERRORS = java.util.Set.of("OMISSION", "MISPRONUNCIATION");
     /** Phản hồi TTS đọc tối đa ngần này byte (phản hồi là dữ liệu không tin cậy: không để một engine lỗi đổ cả file lớn vào bộ nhớ). Trần lưu thật là setting {@code read_aloud.max_audio_bytes} (tối đa 5 MiB). */
     /** Nghỉ trước lần thử lại duy nhất của TTS (502/503 thường là dịch vụ đang khởi động lại: gọi lại ngay thì vẫn lỗi). */
@@ -103,8 +107,17 @@ class HttpAiGateway implements AiGateway {
     private final RestClient pronunciationClient;
     private final int rootId;
     private final int partnerId;
+    private final long longReadingWaitMs;
+    private final long longReadingDelayMs;
 
     HttpAiGateway(AiProperties properties, RestClient.Builder builder) {
+        this(properties, builder, LONG_READING_WAIT_MS, LONG_READING_RETRY_DELAY_MS);
+    }
+
+    /** @param longReadingWaitMs, longReadingDelayMs test rút ngắn thời gian chờ máy chấm bận */
+    HttpAiGateway(AiProperties properties, RestClient.Builder builder, long longReadingWaitMs, long longReadingDelayMs) {
+        this.longReadingWaitMs = longReadingWaitMs;
+        this.longReadingDelayMs = longReadingDelayMs;
         // Dev chạy engine cục bộ được qua http://localhost; ngoài ra bắt buộc https. Prod còn bị ProductionConfigGuard chặn từ trước.
         if (!secure(properties.baseUrl()) || properties.apiKey().isEmpty()) {
             throw new IllegalStateException("moovapp.ai.mode=http cần moovapp.ai.base-url (https) và moovapp.ai.api-key");
@@ -167,7 +180,8 @@ class HttpAiGateway implements AiGateway {
                 return "audio";
             }
         }, audioHeaders));
-        JsonNode response = sendRetryingBusy(pronunciationClient, PRONUNCIATION_PATH, requestId, body);
+        boolean longText = com.moovpark.moovapp.content.ReadingText.isLong(text);
+        JsonNode response = sendRetryingBusy(pronunciationClient, PRONUNCIATION_PATH, requestId, body, longText ? longReadingWaitMs : 0, longText ? longReadingDelayMs : PRONUNCIATION_RETRY_DELAY_MS);
         JsonNode score = response.path("score");
         if (!score.isNumber()) {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi chấm phát âm thiếu score");
@@ -211,22 +225,30 @@ class HttpAiGateway implements AiGateway {
         return new SentenceCheck(supported.asBoolean(), words);
     }
 
-    /** Máy chấm hết chỗ thì ai-service trả 429 {@code BUSY}: chờ một chút rồi gọi lại đúng một lần (hợp đồng API 12 và 4.3). Lỗi khác không gọi lại. */
-    private static JsonNode sendRetryingBusy(RestClient target, String path, UUID requestId, MultiValueMap<String, Object> body) {
-        try {
-            return send(target, path, requestId, MediaType.MULTIPART_FORM_DATA, body);
-        } catch (AiGatewayException e) {
-            if (!"BUSY".equals(e.code())) {
-                throw e;
+    /**
+     * Máy chấm hết chỗ thì ai-service trả 429 {@code BUSY}: chờ {@code delayMs} rồi gọi lại, ít nhất một lần và tới khi đã chờ đủ {@code waitMs} (hợp đồng 4.2 và 4.3).
+     * Lỗi khác không gọi lại.
+     */
+    private static JsonNode sendRetryingBusy(RestClient target, String path, UUID requestId, MultiValueMap<String, Object> body, long waitMs, long delayMs) {
+        long startedAt = System.nanoTime();
+        boolean again = true;
+        while (true) {
+            try {
+                return send(target, path, requestId, MediaType.MULTIPART_FORM_DATA, body);
+            } catch (AiGatewayException e) {
+                if (!"BUSY".equals(e.code()) || !again) {
+                    throw e;
+                }
             }
+            try {
+                // Lệch nhau một chút để cả lớp không gọi lại đúng cùng một lúc.
+                Thread.sleep(delayMs + java.util.concurrent.ThreadLocalRandom.current().nextLong(delayMs / 3 + 1));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new AiGatewayException("BUSY", "Bị ngắt khi chờ gọi lại máy chấm");
+            }
+            again = (System.nanoTime() - startedAt) / 1_000_000 + delayMs < waitMs;
         }
-        try {
-            Thread.sleep(PRONUNCIATION_RETRY_DELAY_MS);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new AiGatewayException("BUSY", "Bị ngắt khi chờ gọi lại máy chấm");
-        }
-        return send(target, path, requestId, MediaType.MULTIPART_FORM_DATA, body);
     }
 
     /**
@@ -745,7 +767,7 @@ class HttpAiGateway implements AiGateway {
                 return "audio";
             }
         }, audioHeaders));
-        return speakingGrade(sendRetryingBusy(speakingClient, SPEAKING_GRADE_PATH, requestId, body));
+        return speakingGrade(sendRetryingBusy(speakingClient, SPEAKING_GRADE_PATH, requestId, body, 0, PRONUNCIATION_RETRY_DELAY_MS));
     }
 
     /** Phản hồi là dữ liệu không tin cậy: như {@link #writingGrade}, thêm bản chữ và vị trí lỗi phải khớp đúng bản chữ. Chỉ gửi một câu nên chỉ đọc phần {@code q1}. */

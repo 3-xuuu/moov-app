@@ -113,8 +113,8 @@ final class PracticeTemplates {
                             "Talk about the topic on the card. You have one minute to prepare and up to two minutes to speak. Use the points to help you.")),
                     part("Part 3", numbered("Part 3, Question ", 1, 4, title -> talk(title, IELTS, "IELTS_PART_3", 0, 60, "Discuss the question below. Give your view and support it with reasons and examples.")))),
             speaking("TOEIC_SPEAKING", "TOEIC",
-                    // Đề thật là một đoạn khoảng 45 giây, máy chấm chỉ nhận từng câu (200 ký tự, 15 giây) nên mỗi câu đề là một bài đọc to nhiều câu ngắn.
-                    part("Questions 1-2", numbered("Question ", 1, 2, title -> readAloud(title, "TOEIC_S_READ_ALOUD", "Read each sentence aloud. Speak clearly and at a natural speed."))),
+                    // Đề thật là một đoạn khoảng 45 giây: giáo viên dán cả đoạn vào một câu đọc to (ReadingText: tới 150 từ, ghi 60 giây).
+                    part("Questions 1-2", numbered("Question ", 1, 2, title -> readAloud(title, "TOEIC_S_READ_ALOUD", "Read the text aloud. Speak clearly and at a natural speed."))),
                     part("Questions 3-4", numbered("Question ", 3, 2, title -> talk(title, TOEIC, "TOEIC_S_DESCRIBE_PICTURE", 45, 30, "Describe the picture in as much detail as you can."))),
                     part("Questions 5-7", respond(5, "TOEIC_S_RESPOND", 3, "Answer the question below. Use the whole speaking time.")),
                     part("Questions 8-10", respond(8, TalkTasks.TOEIC_RESPOND_WITH_INFO, 45, "Use the information below to answer the question.")),

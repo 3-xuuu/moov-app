@@ -34,7 +34,7 @@ test('giáo viên soạn bài luyện nói và bật Auto-Hint cho trắc nghi�
   await page.getByLabel('Tên bài tập').fill('Đọc to');
   await expect(page.getByText(/Câu 1 của bài luyện nói còn trống/)).toBeVisible();
   const created = nextSave(page, 'POST');
-  await page.getByLabel('Câu học sinh đọc').fill('The giraffe is tall');
+  await page.getByLabel('Câu hoặc đoạn học sinh đọc').fill('The giraffe is tall');
   await created;
   await expect(page.getByText('Đã lưu nháp', { exact: false })).toBeVisible();
   // Luyện nói không có Auto-Hint (chỉ trắc nghiệm, điền từ, đáp số).
@@ -79,7 +79,7 @@ async function newSpeakingActivity(page: Page, isMobile: boolean) {
   if (isMobile) await page.getByRole('tab', { name: 'Bài tập' }).click();
   await page.getByRole('button', { name: 'Luyện nói', exact: true }).click();
   if (isMobile) await page.getByRole('tab', { name: 'Thuộc tính' }).click();
-  await page.getByLabel('Câu học sinh đọc').fill('The giraffe is tall');
+  await page.getByLabel('Câu hoặc đoạn học sinh đọc').fill('The giraffe is tall');
   return { origin, courseId: course.id as string };
 }
 
@@ -126,4 +126,19 @@ test('micro bị từ chối: báo rõ và chỉ sang Thư viện media', async 
   await page.getByRole('button', { name: 'Thu giọng của bạn, câu 1' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Trình duyệt đang chặn micro' })).toContainText('Thư viện media');
   await expect(page.getByRole('button', { name: 'Thu giọng của bạn, câu 1' })).toBeEnabled();
+});
+
+test('giáo viên dán một đoạn dài: xuống dòng thành dấu cách, báo số từ, quá 150 từ thì chưa lưu', async ({ page, isMobile }) => {
+  await newSpeakingActivity(page, isMobile);
+  const field = page.getByLabel('Câu hoặc đoạn học sinh đọc');
+  // Lần lưu mang đoạn văn là POST hay PUT tuỳ bài mới đã kịp tự lưu trước đó chưa.
+  const saved = page.waitForResponse((res) => (res.request().postData() ?? '').includes('Please return') && /\/activities(\/[0-9a-f-]{36})?$/.test(res.url()));
+  await field.fill(`${'The library opens at nine and closes at six. '.repeat(8).trim()}\nPlease return your books on time.`);
+  await expect(field).toHaveValue(/at six\. Please return/);
+  await expect(page.getByText('Đoạn dài: 78/150 từ. Học sinh được ghi âm tới 60 giây.')).toBeVisible();
+  expect((await saved).ok()).toBe(true);
+  await field.fill('cat '.repeat(151));
+  await expect(page.getByText('151/150 từ. Hãy bớt chữ hoặc tách thành hai câu.')).toBeVisible();
+  await expect(page.getByText(/Câu 1 của bài luyện nói dài hơn 150 từ/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

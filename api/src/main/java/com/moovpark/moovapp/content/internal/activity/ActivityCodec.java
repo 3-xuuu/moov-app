@@ -8,6 +8,7 @@ import com.moovpark.moovapp.content.JrInspector;
 import com.moovpark.moovapp.content.TalkTasks;
 import com.moovpark.moovapp.content.WritingGuide;
 import com.moovpark.moovapp.content.ListeningScripts;
+import com.moovpark.moovapp.content.ReadingText;
 import com.moovpark.moovapp.shared.error.ApiException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -531,6 +532,9 @@ public class ActivityCodec {
     private ActivityContent.Speaking checkSpeaking(ActivityContent.Speaking speaking) {
         requireDistinct("id câu", speaking.sentences().stream().map(ActivityContent.Speaking.Sentence::id).toList());
         requireDistinct("câu", speaking.sentences().stream().map(s -> key(s.text())).toList());
+        if (speaking.sentences().stream().anyMatch(s -> ReadingText.words(s.text()) > ReadingText.MAX_WORDS)) {
+            throw invalid("mỗi câu đọc to tối đa " + ReadingText.MAX_WORDS + " từ");
+        }
         // Máy chấm phát âm luôn từ chối câu có chữ số. Lẫn vài câu thì chỉ nhắc giáo viên (câu đó không tính điểm); cả bài đều vậy thì em nào cũng 0 điểm nên không cho lưu.
         if (!speaking.sentences().isEmpty() && speaking.sentences().stream().allMatch(s -> s.text().chars().anyMatch(Character::isDigit))) {
             throw invalid("cần ít nhất một câu không có chữ số, hãy viết số bằng chữ (three thay cho 3)");

@@ -6,6 +6,7 @@ import com.moovpark.moovapp.content.JrInspector;
 import com.moovpark.moovapp.content.Sb3Inspector;
 import com.moovpark.moovapp.content.WritingGuide;
 import com.moovpark.moovapp.content.ListeningScripts;
+import com.moovpark.moovapp.content.ReadingText;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -247,7 +248,7 @@ public sealed interface ActivityContent {
      */
     record Speaking(@Size(max = 10) List<@NotNull @Valid Block> prompt,
                     @NotEmpty @Size(max = 20) List<@NotNull @Valid Sentence> sentences) implements ActivityContent {
-        public record Sentence(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 200) String text, UUID audioMediaId) {
+        public record Sentence(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = ReadingText.MAX_CHARS) String text, UUID audioMediaId) {
         }
 
         @Override

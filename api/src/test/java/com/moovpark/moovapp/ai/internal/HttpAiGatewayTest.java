@@ -414,6 +414,28 @@ class HttpAiGatewayTest {
         assertThatThrownBy(() -> gateway().checkSentence("x", "en")).isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
     }
 
+    /** moov-ai-be#13: máy chấm làm một đoạn dài mỗi lúc, cả lớp cùng nộp thì phải chờ tới lượt chứ không báo lỗi ngay sau một lần gọi lại. */
+    @Test
+    void aLongReadingWaitsForItsTurnThenGivesUp() throws Exception {
+        HttpAiGateway patient = new HttpAiGateway(new AiProperties("http", "http://localhost:" + server.getAddress().getPort(), "secret-key"), RestClient.builder(), 400, 30);
+        String passage = "the cat sat on the mat ".repeat(12);
+        replyStatus.set(429);
+        reply.set("{\"error\":{\"code\":\"BUSY\",\"message\":\"secret\"}}");
+        assertThatThrownBy(() -> patient.pronounce(UUID.randomUUID(), passage, "en", new byte[]{1}, "audio/wav"))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BUSY"));
+        assertThat(calls.get()).isGreaterThan(3);
+        calls.set(0);
+        assertThatThrownBy(() -> patient.pronounce(UUID.randomUUID(), "the cat sat", "en", new byte[]{1}, "audio/wav")).isInstanceOf(AiGatewayException.class);
+        assertThat(calls.get()).isEqualTo(2);
+    }
+
+    @Test
+    void aLongReadingKeepsAllOfItsHundredAndFiftyWords() throws Exception {
+        String word = "{\"text\":\"cat\",\"score\":90,\"error_type\":\"NONE\",\"phonemes\":[]}";
+        reply.set("{\"score\":80,\"words\":[" + String.join(",", java.util.Collections.nCopies(170, word)) + "]}");
+        assertThat(gateway().pronounce(UUID.randomUUID(), "cat ".repeat(150).strip(), "en", new byte[]{1}, "audio/wav").words()).hasSize(150);
+    }
+
     @Test
     void aBusyScorerIsAskedOnceMoreButAStudentMistakeIsNot() throws Exception {
         replyStatus.set(429);
