@@ -18,6 +18,9 @@ export const TALK_TASKS = [
   { rubric: 'TOEIC_SW', taskType: 'TOEIC_S_OPINION', picture: false },
 ] as const;
 
+/** Các dạng AI SOẠN được đề: chỉ đề không có tranh (cùng luật với `StudioJobService.speakable`). */
+export const AI_TALK_TASKS = TALK_TASKS.filter((task) => !task.picture);
+
 export const TALK_RUBRICS: readonly string[] = [...new Set(TALK_TASKS.map((task) => task.rubric))];
 
 /** IELTS phần 2 có ý gợi trên thẻ đề; TOEIC câu 8 đến 10 có thông tin cho sẵn. */

@@ -431,8 +431,8 @@ class HttpAiGateway implements AiGateway {
         if (input.avoid() != null && !input.avoid().isEmpty()) {
             body.put("avoid", input.avoid().stream().filter(a -> a != null && !a.isBlank()).limit(MAX_AVOID).map(a -> clipCodePoints(a.strip(), MAX_AVOID_CHARS)).toList());
         }
-        if (input.writingTask() != null) {
-            body.put("writing_guide", Map.of("rubric", input.writingTask().rubric(), "task_type", input.writingTask().taskType()));
+        if (input.examTask() != null) {
+            body.put("TALK".equals(input.requestedType()) ? "talk_guide" : "writing_guide", Map.of("rubric", input.examTask().rubric(), "task_type", input.examTask().taskType()));
         }
         JsonNode response = post(slowClient, GENERATE_PATH, requestId, body);
         JsonNode activity = response.path("activity");

@@ -11,13 +11,14 @@ import { GenerateWait } from './GenerateWait';
 import { RetryTypeSelect, TYPE_ERRORS, useRetryTypes } from './RetryType';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { AI_TALK_TASKS } from '@/features/activities/talk/talkTasks';
 import { AI_WRITABLE_TASKS } from '@/features/activities/writing/aiTasks';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { findLesson, useCourseTree } from '../courseTree';
 import { subjectOf } from '@/shared/courseSubjects';
 import { cancelAiJob, useRetryJob } from './aiCourse';
-import { aiTypesFor, FILE_ACCEPT, type ContentLanguage, isSupportedFile, markJobSaved, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
+import { aiTypesFor, ENGLISH_ONLY_TYPES, FILE_ACCEPT, type ContentLanguage, isSupportedFile, markJobSaved, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
 import { SourceCutNotice, TextFullHint } from './SourceCutNotice';
 
 // Mã khoá, bài học đọc từ URL đi thẳng vào đường dẫn api: chỉ nhận dạng uuid, để `?course=../x` không đổi được đích của lệnh gọi.
@@ -39,6 +40,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const t = useTranslations('centerAdmin.aiGenerate');
   const tType = useTranslations('centerAdmin.activityType');
   const tTask = useTranslations('centerAdmin.writings.ai');
+  const tTalk = useTranslations('centerAdmin.talk');
   const tLeave = useTranslations('centerAdmin.aiLeave');
   const tCommon = useTranslations('common');
   const errorText = useErrorMessage();
@@ -66,11 +68,12 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const [instructions, setInstructions] = useState('');
   const [section, setSection] = useState('');
   const [writingTask, setWritingTask] = useState('');
+  const [talkTask, setTalkTask] = useState('');
   const [language, setLanguage] = useState<ContentLanguage>('auto');
   // Đi từ nút "AI soạn bài nghe" (`?type=LISTENING`) thì chọn sẵn đúng một bài nghe.
   const [counts, setCounts] = useState<Record<AiType, number>>(() => {
     const listening = params.get('type') === 'LISTENING';
-    return { MCQ: listening ? 0 : 2, FILL_BLANK: listening ? 0 : 1, MATCH: 0, ORDER: 0, FLASHCARD: 0, CONTENT: 0, NUMERIC: 0, PASSAGE: 0, LISTENING: listening ? 1 : 0, DIALOGUE: 0, WRITING: 0, CODE_GRID: 0, CODE_TEXT: 0, APP_BUILDER: 0, BLOCK_STAGE: 0, BLOCK_JR: 0 };
+    return { MCQ: listening ? 0 : 2, FILL_BLANK: listening ? 0 : 1, MATCH: 0, ORDER: 0, FLASHCARD: 0, CONTENT: 0, NUMERIC: 0, PASSAGE: 0, LISTENING: listening ? 1 : 0, DIALOGUE: 0, WRITING: 0, SPEAKING: 0, TALK: 0, CODE_GRID: 0, CODE_TEXT: 0, APP_BUILDER: 0, BLOCK_STAGE: 0, BLOCK_JR: 0 };
   });
   // Bản nháp bị bỏ chọn (mặc định chọn hết); lưu theo chỉ số nên không mất khi job hỏi lại.
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
@@ -169,7 +172,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
     save.reset();
     setTitles({});
     setEditing(null);
-    const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', writingTask: types.includes('WRITING') ? writingTask : '', language, file });
+    const created = await start.mutateAsync({ courseId, lessonId, types, topic, instructions, sourceText: text, sourceUrl: url, section: exam ? section : '', writingTask: types.includes('WRITING') ? writingTask : '', talkTask: types.includes('TALK') ? talkTask : '', language, file });
     if (leftEarly.current) {
       cancelAiJob(created.id);
       return;
@@ -383,6 +386,23 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                 <p className="mt-1.5 text-xs text-muted">{t('request.writingTaskHint')}</p>
               </div>
             ) : null}
+            {lessonTypes.includes('TALK') && counts.TALK > 0 ? (
+              <div className="mt-4">
+                <label htmlFor="ai-talk-task" className="mb-2 block text-sm font-medium">
+                  {t('request.talkTask')}
+                </label>
+                <select id="ai-talk-task" className={SELECT} value={talkTask} disabled={running} onChange={(e) => setTalkTask(e.target.value)}>
+                  <option value="">{t('request.talkTaskNone')}</option>
+                  {AI_TALK_TASKS.map((item) => (
+                    <option key={`${item.rubric}/${item.taskType}`} value={`${item.rubric}/${item.taskType}`}>
+                      {tTalk(`rubricNames.${item.rubric}`)} · {tTalk(`taskType.${item.taskType}`)}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1.5 text-xs text-muted">{t('request.talkTaskHint')}</p>
+              </div>
+            ) : null}
+            {ENGLISH_ONLY_TYPES.some((type) => lessonTypes.includes(type) && counts[type] > 0) ? <p className="mt-4 text-xs text-muted">{t('request.englishOnly')}</p> : null}
             {start.isError ? (
               <div className="mt-3">
                 <Notice tone="error">{errorText(start.error)}</Notice>

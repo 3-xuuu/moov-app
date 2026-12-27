@@ -493,8 +493,8 @@ class StudioCourseService {
 
     /**
      * "Nhờ AI điền theo mẫu" (C2): tạo thẳng job COURSE từ khung của một mẫu đã xuất bản (hoặc khung giáo viên đã sửa), không cần job OUTLINE và không có chữ nguồn. Giữ đủ cổng của
-     * {@link #requestContent}: AI bật, một job một lúc, {@code ai.studio_course_jobs_per_day}, {@code ai.studio_course_max_activities}. AI sinh được 14 dạng bài ({@link StudioJobService#COURSE_TYPES}; không có WRITING của bài thi và SPEAKING):
-     * gợi ý loại khác bị tách ra, KHÔNG sinh, và nằm lại ở khoá nháp làm gợi ý "Làm theo mẫu" cho giáo viên tự soạn. Thế giới, ngôn ngữ dạy và cấp độ lấy từ mẫu.
+     * {@link #requestContent}: AI bật, một job một lúc, {@code ai.studio_course_jobs_per_day}, {@code ai.studio_course_max_activities}. AI sinh được mọi dạng ({@link StudioJobService#COURSE_TYPES}):
+     * gợi ý ngoài môn, hay bài nói tiếng Anh trong mẫu dạy bằng tiếng Việt ({@link StudioJobService#suitsCourse}), bị tách ra, KHÔNG sinh, và nằm lại ở khoá nháp làm gợi ý "Làm theo mẫu" cho giáo viên tự soạn. Thế giới, ngôn ngữ dạy và cấp độ lấy từ mẫu.
      *
      * @param edited khung đã sửa (cùng hình với {@code outline} của mẫu), null là dùng khung gốc
      * @throws ApiException 503 {@code AI_OFF}; 404 {@code TEMPLATE_NOT_FOUND}; 400 {@code OUTLINE_INVALID}, {@code OUTLINE_TOO_LARGE}; 409 {@code STUDIO_JOB_IN_PROGRESS}; 429 {@code AI_QUOTA_EXCEEDED}
@@ -516,7 +516,12 @@ class StudioCourseService {
             throw new ApiException(HttpStatus.BAD_REQUEST, e.code(), e.getMessage());
         }
         // AI chỉ sinh dạng của môn (như dàn bài và sinh từng bài): gợi ý ngoài môn nằm lại ở khoá làm gợi ý "Làm theo mẫu" cho giáo viên tự soạn.
-        java.util.Set<String> templateTypes = StudioJobService.COURSE_TYPES.stream().filter(CourseSubjects.typesFor(template.subject())::contains).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        // Bài đọc to cũng nằm lại khi chưa bật chấm phát âm: giáo viên không chọn gì ở đây, mà em nộp bài không có điểm chấm là 0 điểm.
+        boolean speakingGraded = settings.getBoolean("ai.pronunciation_enabled");
+        java.util.Set<String> templateTypes = StudioJobService.COURSE_TYPES.stream()
+                .filter(t -> speakingGraded || !"SPEAKING".equals(t))
+                .filter(t -> CourseSubjects.typesFor(template.subject()).contains(t) && StudioJobService.suitsCourse(t, template.teachingLanguage(), template.subject()))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
         ArrayNode leftovers = json.createArrayNode();
         for (JsonNode module : all.path("modules")) {
             for (JsonNode lesson : module.path("lessons")) {
@@ -536,7 +541,7 @@ class StudioCourseService {
             }
         }
         if (!anyAi) {
-            // Khung chỉ gợi ý loại AI không soạn được (bài đọc, bài viết, lập trình...): nói rõ thay vì "cần ít nhất một bài tập".
+            // Khung chỉ gợi ý loại AI không soạn được cho mẫu này: nói rõ thay vì "cần ít nhất một bài tập".
             throw new ApiException(HttpStatus.BAD_REQUEST, "TEMPLATE_NO_AI_ACTIVITIES", "Mẫu này không có gợi ý bài tập nào AI soạn được.");
         }
         try {
@@ -1172,16 +1177,16 @@ class StudioCourseService {
     }
 
     /**
-     * Dạng bài cho dàn bài: phải AI sinh được cho khoá STANDARD VÀ thuộc môn. Bỏ trống: môn GENERAL dùng năm dạng cũ (như ai-service mặc định), môn khác dùng mọi dạng của môn.
-     * Không có LISTENING: dàn bài của ai-service chưa nhận (PR #131), gửi là 400.
+     * Dạng bài cho dàn bài: phải AI sinh được cho khoá STANDARD VÀ thuộc môn. Bỏ trống: môn GENERAL dùng năm dạng cũ (như ai-service mặc định), môn khác dùng mọi dạng của môn TRỪ SPEAKING:
+     * em chỉ có điểm bài đọc to khi Moov bật chấm phát âm, nên chỉ soạn khi giáo viên chọn. Không có {@link StudioJobService#NOT_IN_OUTLINE}.
      */
     private List<String> types(List<String> requested, String subject) {
         java.util.Set<String> allowed = new TreeSet<>();
         StudioJobService.COURSE_TYPES.stream().filter(CourseSubjects.typesFor(subject)::contains).forEach(allowed::add);
-        allowed.remove("LISTENING");
+        allowed.removeAll(StudioJobService.NOT_IN_OUTLINE);
         List<String> types;
         if (requested == null || requested.isEmpty()) {
-            types = new ArrayList<>(new TreeSet<>(CourseSubjects.GENERAL.equals(subject) ? StudioJobService.DEFAULT_OUTLINE_TYPES : allowed));
+            types = CourseSubjects.GENERAL.equals(subject) ? new ArrayList<>(new TreeSet<>(StudioJobService.DEFAULT_OUTLINE_TYPES)) : new ArrayList<>(allowed.stream().filter(t -> !"SPEAKING".equals(t)).toList());
         } else {
             types = new ArrayList<>(new TreeSet<>(requested));
         }

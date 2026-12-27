@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, api } from '@/shared/api/http';
 import { COURSES_KEY } from '../../CoursesScreen';
 import type { CourseSubject } from '@/shared/courseSubjects';
-import { type SourceCut, COURSE_AI_TYPES, useInstructionLanguage, type AiType, type ContentLanguage } from './aiGenerate';
+import { type SourceCut, AI_TYPES, useInstructionLanguage, type AiType, type ContentLanguage } from './aiGenerate';
 import type { RetryRequest } from './FailureActions';
 
 /**
@@ -358,7 +358,7 @@ export function outlineProblem(draft: DraftOutline, maxActivities: number, allow
 /** Các loại bài có trong dàn bài AI lập (đã qua luật của lượt yêu cầu đầu): giáo viên chỉ đổi giữa các loại này, nên api không từ chối loại nào. */
 export function typesOf(outline: Outline): AiType[] {
   const present = new Set(outline.modules.flatMap((m) => m.lessons.flatMap((l) => l.plan.map((p) => p.type))));
-  return COURSE_AI_TYPES.filter((type) => present.has(type));
+  return AI_TYPES.filter((type) => present.has(type));
 }
 
 export const setOutlineTitle = (d: DraftOutline, title: string): DraftOutline => ({ ...d, title });

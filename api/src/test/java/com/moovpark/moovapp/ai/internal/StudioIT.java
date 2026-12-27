@@ -179,12 +179,13 @@ class StudioIT {
         generate(ownerA, "a", request(List.of("MCQ"), "x")).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_OFF"));
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
 
-        generate(ownerA, "a", request(List.of("SPEAKING"), "x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
-        // WRITING chỉ ở bài học EXAM; CODE_GRID, CODE_TEXT, APP_BUILDER chỉ ở bài học STANDARD.
-        generate(ownerA, "a", request(List.of("WRITING"), "x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
-        Map<String, Object> codeInExam = new java.util.HashMap<>(request(List.of("CODE_GRID"), "x"));
-        codeInExam.put("lessonId", examLesson);
-        generate(ownerA, "a", codeInExam).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        generate(ownerA, "a", request(List.of("NOPE"), "x")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        // Đề thi không có bài lập trình, đọc to hay nói tự do.
+        for (String standardOnly : List.of("CODE_GRID", "SPEAKING", "TALK")) {
+            Map<String, Object> inExam = new java.util.HashMap<>(request(List.of(standardOnly), "x"));
+            inExam.put("lessonId", examLesson);
+            generate(ownerA, "a", inExam).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        }
         generate(ownerA, "a", request(List.of(), "x")).andExpect(status().isBadRequest());
         Map<String, Object> noSource = request(List.of("MCQ"), null);
         generate(ownerA, "a", noSource).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
@@ -263,7 +264,7 @@ class StudioIT {
         processor.runOnce();
         staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.failed[0].retryTypes").value(org.hamcrest.Matchers.contains("CONTENT", "FILL_BLANK", "FLASHCARD", "MATCH", "MCQ", "NUMERIC", "ORDER")));
         String path = "/api/admin/ai/jobs/" + job + "/retry";
-        // Dạng ngoài môn, dạng chỉ có ở đề thi và mã lạ đều bị từ chối, và bài không bị đổi gì.
+        // Dạng ngoài môn và mã lạ đều bị từ chối, và bài không bị đổi gì.
         for (String wrong : List.of("PASSAGE", "WRITING", "SPEAKING", "X")) {
             staff(post(path), ownerA, "a", Map.of("types", Map.of("1", wrong))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
         }
@@ -413,14 +414,42 @@ class StudioIT {
         assertThat(processor.runOnce()).isTrue();
         org.mockito.ArgumentCaptor<AiGateway.ActivityDraftInput> sent = org.mockito.ArgumentCaptor.forClass(AiGateway.ActivityDraftInput.class);
         org.mockito.Mockito.verify(gateway, org.mockito.Mockito.times(2)).generateActivity(org.mockito.ArgumentMatchers.any(), sent.capture());
-        assertThat(sent.getAllValues().get(0).writingTask()).isEqualTo(new AiGateway.WritingTask("TOEIC_SW", "TOEIC_W_OPINION_ESSAY"));
+        assertThat(sent.getAllValues().get(0).examTask()).isEqualTo(new AiGateway.ExamTask("TOEIC_SW", "TOEIC_W_OPINION_ESSAY"));
         assertThat(sent.getAllValues().get(0).contentLanguage()).isEqualTo("en");
-        assertThat(sent.getAllValues().get(1).writingTask()).as("chỉ bài viết").isNull();
+        assertThat(sent.getAllValues().get(1).examTask()).as("chỉ bài viết").isNull();
         assertThat(sent.getAllValues().get(1).contentLanguage()).isEqualTo("vi");
 
         JsonNode done = body(staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(status().isOk()).andExpect(jsonPath("$.drafts.length()").value(2)));
         staff(post(base() + "/lessons/" + examLesson + "/activities/batch"), ownerA, "a", Map.of("activities", List.of(draftOf(done, 0)))).andExpect(status().isCreated());
         assertThat(jdbc.queryForObject("SELECT content #>> '{aiGuide,taskType}' FROM activities WHERE lesson_id = ?", String.class, examLesson)).isEqualTo("TOEIC_W_OPINION_ESSAY");
+    }
+
+    @Test
+    void speakingFreeSpeakingAndWritingAreWrittenForANormalLessonAndTheSpokenOnesInEnglish() throws Exception {
+        Map<String, Object> lessonRequest = Map.of("courseId", course, "lessonId", lesson, "types", List.of("SPEAKING", "TALK", "WRITING"), "topic", "Du lịch", "contentLanguage", "vi",
+                "talkTask", "IELTS_ACADEMIC/IELTS_PART_1");
+        // Đề có tranh, dạng của bài viết, dạng lạ, hay lượt không có bài nói tự do: từ chối trước khi tốn lượt.
+        for (String bad : List.of("TOEIC_SW/TOEIC_S_DESCRIBE_PICTURE", "CAMBRIDGE_A2_KEY/EMAIL", "IELTS_ACADEMIC", "X/Y")) {
+            Map<String, Object> wrong = new java.util.HashMap<>(lessonRequest);
+            wrong.put("talkTask", bad);
+            generate(ownerA, "a", wrong).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        }
+        Map<String, Object> noTalk = new java.util.HashMap<>(lessonRequest);
+        noTalk.put("types", List.of("SPEAKING"));
+        generate(ownerA, "a", noTalk).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+
+        UUID job = UUID.fromString(body(generate(ownerA, "a", lessonRequest).andExpect(status().isAccepted())).get("id").asText());
+        assertThat(processor.runOnce()).isTrue();
+        org.mockito.ArgumentCaptor<AiGateway.ActivityDraftInput> sent = org.mockito.ArgumentCaptor.forClass(AiGateway.ActivityDraftInput.class);
+        verify(gateway, times(3)).generateActivity(any(), sent.capture());
+        assertThat(sent.getAllValues()).extracting(AiGateway.ActivityDraftInput::requestedType).containsExactly("SPEAKING", "TALK", "WRITING");
+        assertThat(sent.getAllValues()).extracting(AiGateway.ActivityDraftInput::contentLanguage).as("máy chấm nói chỉ chấm tiếng Anh").containsExactly("en", "en", "vi");
+        assertThat(sent.getAllValues()).extracting(AiGateway.ActivityDraftInput::examTask).containsExactly(null, new AiGateway.ExamTask("IELTS_ACADEMIC", "IELTS_PART_1"), null);
+
+        JsonNode done = body(staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(status().isOk()).andExpect(jsonPath("$.drafts.length()").value(3)));
+        staff(post(base() + "/lessons/" + lesson + "/activities/batch"), ownerA, "a", Map.of("activities", List.of(draftOf(done, 0), draftOf(done, 1), draftOf(done, 2)))).andExpect(status().isCreated());
+        assertThat(jdbc.queryForList("SELECT type FROM activities WHERE lesson_id = ? ORDER BY position", String.class, lesson)).containsExactly("SPEAKING", "TALK", "WRITING");
+        assertThat(jdbc.queryForObject("SELECT content ->> 'taskType' FROM activities WHERE lesson_id = ? AND type = 'TALK'", String.class, lesson)).isEqualTo("IELTS_PART_1");
     }
 
     @Test

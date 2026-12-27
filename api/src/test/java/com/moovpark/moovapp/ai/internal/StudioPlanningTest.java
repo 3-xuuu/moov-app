@@ -111,4 +111,28 @@ class StudioPlanningTest {
         assertThat(StudioJobService.detectLanguage("Food", "vi")).isEqualTo("vi");
         assertThat(StudioJobService.detectLanguage("", "en")).isEqualTo("en");
     }
+
+    @Test
+    void aiWritesEveryActivityTypeStudioHas() {
+        // Thêm loại bài mới ở content mà quên hỏi "AI soạn được chưa" thì test này đỏ: thêm vào TYPES, hay loại ra ở đây kèm lý do.
+        assertThat(StudioJobService.TYPES).isEqualTo(com.moovpark.moovapp.content.CourseOutlines.ALL_TYPES);
+    }
+
+    @Test
+    void aFailedActivityIsOnlyOfferedTypesThatFitItsLessonAndLanguage() {
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        var params = json.createObjectNode().put("courseSubject", "SKILLS").put("contentLanguage", "en");
+        params.putArray("lessons").addObject().put("exam", false);
+        params.withArray("lessons").addObject().put("exam", true);
+        var regular = json.createObjectNode().put("lesson", 0);
+        var chapterExam = json.createObjectNode().put("lesson", 1);
+        assertThat(StudioJobService.retryTypes(params, regular)).contains("SPEAKING", "TALK", "WRITING", "MCQ");
+        // Câu kiểm tra cuối chương phải chấm tự động được.
+        assertThat(StudioJobService.retryTypes(params, chapterExam)).contains("MCQ").doesNotContain("SPEAKING", "TALK", "WRITING");
+        // Khoá kỹ năng dạy bằng tiếng Việt: không mời đổi sang bài nói tiếng Anh; khoá ngoại ngữ thì vẫn mời.
+        params.put("contentLanguage", "vi");
+        assertThat(StudioJobService.retryTypes(params, regular)).contains("WRITING").doesNotContain("SPEAKING", "TALK");
+        params.put("courseSubject", "LANGUAGE");
+        assertThat(StudioJobService.retryTypes(params, regular)).contains("SPEAKING", "TALK");
+    }
 }

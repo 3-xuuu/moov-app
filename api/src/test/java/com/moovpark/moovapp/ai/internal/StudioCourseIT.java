@@ -129,18 +129,22 @@ class StudioCourseIT {
     // ── Nhờ AI điền theo mẫu (C2) ─────────────────────────────────────────────
 
     private UUID template(boolean published, String outline) {
+        return template(published, outline, "en", "LANGUAGE");
+    }
+
+    private UUID template(boolean published, String outline, String language, String subject) {
         UUID staff = jdbc.queryForObject("SELECT id FROM staff_users LIMIT 1", UUID.class);
         return jdbc.queryForObject("""
-                INSERT INTO course_templates (title, description, world, teaching_language, levels, outline, published_at, created_by)
-                VALUES ('Mẫu Starters', 'Mô tả mẫu', (SELECT slug FROM worlds ORDER BY position LIMIT 1), 'en', ARRAY['Starters', 'A1'], CAST(? AS jsonb), ?, ?) RETURNING id""",
-                UUID.class, outline, published ? java.sql.Timestamp.from(java.time.Instant.now()) : null, staff);
+                INSERT INTO course_templates (title, description, world, teaching_language, subject, levels, outline, published_at, created_by)
+                VALUES ('Mẫu Starters', 'Mô tả mẫu', (SELECT slug FROM worlds ORDER BY position LIMIT 1), ?, ?, ARRAY['Starters', 'A1'], CAST(? AS jsonb), ?, ?) RETURNING id""",
+                UUID.class, language, subject, outline, published ? java.sql.Timestamp.from(java.time.Instant.now()) : null, staff);
     }
 
     private static final String TEMPLATE_OUTLINE = """
             {"title":"Mẫu Starters","description":"Mô tả mẫu","modules":[
               {"title":"Unit 1","lessons":[
-                {"title":"Animals","objective":"Biết tên con vật","plan":[{"type":"MCQ","topic":"Animals quiz"},{"type":"SPEAKING","topic":"Robot nhặt xu"},{"type":"FLASHCARD","topic":"Animal words"}]},
-                {"title":"Colours","objective":null,"plan":[{"type":"SPEAKING","topic":"Say the colours"}]}]}]}""";
+                {"title":"Animals","objective":"Biết tên con vật","plan":[{"type":"MCQ","topic":"Animals quiz"},{"type":"CODE_GRID","topic":"Robot nhặt xu"},{"type":"FLASHCARD","topic":"Animal words"}]},
+                {"title":"Colours","objective":null,"plan":[{"type":"CODE_GRID","topic":"Say the colours"}]}]}]}""";
 
     @Test
     void aTemplateBecomesAnAiCourseJobWhoseCourseKeepsTheWorldLevelsAndTheHintsAiCannotWrite() throws Exception {
@@ -148,7 +152,7 @@ class StudioCourseIT {
 
         JsonNode queued = body(postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", template)).andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.kind").value("COURSE")).andExpect(jsonPath("$.status").value("PENDING"))
-                // Chỉ MCQ và FLASHCARD là loại AI sinh được ở đây, SPEAKING thì chưa: hai bài SPEAKING bị tách ra khỏi job.
+                // MCQ và FLASHCARD thuộc môn của mẫu, bài Robot thì không: hai bài CODE_GRID bị tách ra khỏi job.
                 .andExpect(jsonPath("$.total").value(2)));
         UUID job = UUID.fromString(queued.get("id").asText());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs WHERE kind = 'OUTLINE'", Long.class)).as("không có job OUTLINE").isZero();
@@ -166,8 +170,31 @@ class StudioCourseIT {
         // Bài AI soạn nằm trong khoá; gợi ý còn lại (loại AI không sinh được) nằm ở lessons.plan để giáo viên tự làm.
         assertThat(jdbc.queryForObject("SELECT count(*) FROM activities WHERE course_id = ?", Long.class, course)).isEqualTo(2);
         getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(status().isOk())
-                .andExpect(jsonPath("$.modules[0].lessons[0].plan.length()").value(1)).andExpect(jsonPath("$.modules[0].lessons[0].plan[0].type").value("SPEAKING"))
-                .andExpect(jsonPath("$.modules[0].lessons[0].plan[0].topic").value("Robot nhặt xu")).andExpect(jsonPath("$.modules[0].lessons[1].plan[0].type").value("SPEAKING"));
+                .andExpect(jsonPath("$.modules[0].lessons[0].plan.length()").value(1)).andExpect(jsonPath("$.modules[0].lessons[0].plan[0].type").value("CODE_GRID"))
+                .andExpect(jsonPath("$.modules[0].lessons[0].plan[0].topic").value("Robot nhặt xu")).andExpect(jsonPath("$.modules[0].lessons[1].plan[0].type").value("CODE_GRID"));
+    }
+
+    @Test
+    void aTemplateWithSpeakingWritingAndListeningIsWrittenByAiButAVietnameseSkillsTemplateKeepsItsSpokenHints() throws Exception {
+        String spoken = "{\"title\":\"x\",\"modules\":[{\"title\":\"U\",\"lessons\":[{\"title\":\"L\",\"plan\":[{\"type\":\"SPEAKING\",\"topic\":\"a\"},{\"type\":\"TALK\",\"topic\":\"b\"},{\"type\":\"WRITING\",\"topic\":\"c\"}%s]}]}]}";
+        UUID english = template(true, spoken.formatted(",{\"type\":\"LISTENING\",\"topic\":\"d\"}"));
+        // Chưa bật chấm phát âm: bài đọc to nằm lại làm gợi ý, em nộp nó sẽ chỉ được 0 điểm.
+        getAs(ownerA, "a", "/api/admin/ai/status").andExpect(jsonPath("$.speakingGraded").value(false));
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", english)).andExpect(status().isAccepted()).andExpect(jsonPath("$.total").value(3))
+                .andExpect(jsonPath("$.items[*].type").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("SPEAKING"))));
+        jdbc.update("DELETE FROM ai_studio_jobs");
+
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.pronunciation_enabled'");
+        getAs(ownerA, "a", "/api/admin/ai/status").andExpect(jsonPath("$.speakingGraded").value(true));
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", english)).andExpect(status().isAccepted()).andExpect(jsonPath("$.total").value(4))).get("id").asText());
+        assertThat(processor.runOnce()).isTrue();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.done").value(4)).andExpect(jsonPath("$.failed").value(0));
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(4));
+
+        // Bài nói chỉ soạn được bằng tiếng Anh: mẫu kỹ năng dạy bằng tiếng Việt để lại cho giáo viên tự soạn.
+        UUID vietnamese = template(true, spoken.formatted(""), "vi", "SKILLS");
+        postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", vietnamese)).andExpect(status().isAccepted()).andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].type").value("WRITING"));
     }
 
     @Test
@@ -178,7 +205,7 @@ class StudioCourseIT {
         postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", hidden)).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("TEMPLATE_NOT_FOUND"));
         postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", UUID.randomUUID())).andExpect(status().isNotFound());
         // Khung chỉ có loại AI không sinh được (hay không có gợi ý nào) thì không có gì để AI làm: lỗi nói rõ, không phải "cần ít nhất một bài tập".
-        UUID onlyCode = template(true, "{\"title\":\"x\",\"modules\":[{\"title\":\"U\",\"lessons\":[{\"title\":\"L\",\"plan\":[{\"type\":\"SPEAKING\",\"topic\":\"t\"}]}]}]}");
+        UUID onlyCode = template(true, "{\"title\":\"x\",\"modules\":[{\"title\":\"U\",\"lessons\":[{\"title\":\"L\",\"plan\":[{\"type\":\"CODE_GRID\",\"topic\":\"t\"}]}]}]}");
         postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", onlyCode)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TEMPLATE_NO_AI_ACTIVITIES"));
         UUID noHints = template(true, "{\"title\":\"x\",\"modules\":[{\"title\":\"U\",\"lessons\":[{\"title\":\"L\",\"plan\":[]}]}]}");
         postAs(ownerA, "a", "/api/admin/ai/course/from-template", Map.of("templateId", noHints)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TEMPLATE_NO_AI_ACTIVITIES"));
@@ -212,13 +239,36 @@ class StudioCourseIT {
     void aBadOutlineRequestIsRefusedBeforeAnyJobExists() throws Exception {
         postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("x", 10, 10, 10)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_TOO_LARGE"));
         Map<String, Object> badType = outlineRequest("x", 1, 1, 1);
-        badType.put("activityTypes", List.of("SPEAKING"));
-        postAs(ownerA, "a", "/api/admin/ai/course/outline", badType).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        // Dàn bài của ai-service chưa nhận ba dạng này: từ chối ở đây thay vì để cả job hỏng.
+        for (String notPlanned : List.of("LISTENING", "TALK", "WRITING")) {
+            badType.put("activityTypes", List.of(notPlanned));
+            postAs(ownerA, "a", "/api/admin/ai/course/outline", badType).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        }
         Map<String, Object> nothing = outlineRequest("x", 1, 1, 1);
         nothing.remove("topic");
         postAs(ownerA, "a", "/api/admin/ai/course/outline", nothing).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
         verify(gateway, never()).generateOutline(any(), any());
+    }
+
+    @Test
+    void anOutlineCanUseEveryTypeTheAiServicePlansAndSpeakingOnlyWhenChosen() throws Exception {
+        Map<String, Object> all = outlineRequest("Animals", 1, 1, 1);
+        List<String> planned = StudioJobService.TYPES.stream().filter(t -> !StudioJobService.NOT_IN_OUTLINE.contains(t)).sorted().toList();
+        all.put("activityTypes", planned);
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", all).andExpect(status().isAccepted());
+        assertThat(types()).isEqualTo(planned).contains("SPEAKING");
+        jdbc.update("DELETE FROM ai_studio_jobs");
+
+        Map<String, Object> language = outlineRequest("Animals", 1, 1, 1);
+        language.remove("activityTypes");
+        language.put("subject", "LANGUAGE");
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", language).andExpect(status().isAccepted());
+        assertThat(types()).contains("DIALOGUE", "PASSAGE").doesNotContain("SPEAKING", "TALK", "WRITING", "LISTENING");
+    }
+
+    private List<String> types() {
+        return jdbc.queryForList("SELECT jsonb_array_elements_text(params->'activityTypes') FROM ai_studio_jobs", String.class);
     }
 
     /** Cỡ khoá V151 nhắm tới: 3 chương x 20 bài học x 5 bài tập, cộng 3 bài kiểm tra cuối chương 20 câu. */
@@ -558,9 +608,9 @@ class StudioCourseIT {
     void aFailedActivityOfACourseIsWrittenAgainAsAnotherTypeAndLandsInTheCourse() throws Exception {
         UUID job = jobWithTwoFailures();
         String path = "/api/admin/ai/jobs/" + job + "/retry";
-        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.items[0].retryTypes").value(org.hamcrest.Matchers.hasItems("ORDER", "FLASHCARD")))
-                .andExpect(jsonPath("$.items[0].retryTypes").value(org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("WRITING")))).andExpect(jsonPath("$.items[2].retryTypes").isEmpty());
-        postAs(ownerA, "a", path, Map.of("items", List.of(0), "types", Map.of("0", "WRITING"))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.items[0].retryTypes").value(org.hamcrest.Matchers.hasItems("ORDER", "FLASHCARD", "WRITING")))
+                .andExpect(jsonPath("$.items[2].retryTypes").isEmpty());
+        postAs(ownerA, "a", path, Map.of("items", List.of(0), "types", Map.of("0", "NOPE"))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
 
         // Đổi dạng không đặt lại số lần soạn lại: đổi qua đổi lại không gọi AI miễn phí mãi.
         jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'ai.studio_item_retries'");
@@ -989,6 +1039,7 @@ class StudioCourseIT {
 
     private void resetSettings() {
         jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
+        jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.pronunciation_enabled'");
         jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'ai.studio_jobs_per_day'");
         jdbc.update("UPDATE platform_settings SET value = '3' WHERE key = 'ai.studio_course_jobs_per_day'");
         jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'ai.studio_course_max_activities'");

@@ -3,10 +3,11 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { subjectOf } from '@/shared/courseSubjects';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { COURSE_AI_TYPES, useAiStatus } from '../studio/ai/aiGenerate';
+import { aiTypesFor, ENGLISH_ONLY_TYPES, useAiStatus } from '../studio/ai/aiGenerate';
 import { useCourseJob, useStartFromTemplate } from '../studio/ai/aiCourse';
 import { CourseJobPanel } from '../studio/ai/CourseJobPanel';
 import { useTemplate, useUseTemplate } from './queries';
@@ -44,7 +45,12 @@ export function TemplateScreen({ templateId }: { templateId: string }) {
   }
   const { summary, outline } = template.data;
   // Nút AI chỉ hiện khi AI bật VÀ khung có ít nhất một gợi ý thuộc loại AI soạn được (api từ chối khung chỉ có loại khác: TEMPLATE_NO_AI_ACTIVITIES).
-  const aiCapable = outline.modules.some((module) => module.lessons.some((lesson) => lesson.plan.some((entry) => (COURSE_AI_TYPES as readonly string[]).includes(entry.type))));
+  // Bài nói luôn bằng tiếng Anh nên api không tự soạn nó cho mẫu dạy tiếng khác ngoài môn ngôn ngữ (`StudioJobService.suitsCourse`).
+  const subject = subjectOf(summary.subject);
+  const english = summary.teachingLanguage === 'en' || subject === 'LANGUAGE';
+  // Bài đọc to cũng chờ tới khi bật chấm phát âm.
+  const aiTypes: readonly string[] = aiTypesFor('STANDARD', subject).filter((type) => (english || !ENGLISH_ONLY_TYPES.includes(type)) && (type !== 'SPEAKING' || status.data?.speakingGraded === true));
+  const aiCapable = outline.modules.some((module) => module.lessons.some((lesson) => lesson.plan.some((entry) => aiTypes.includes(entry.type))));
   const aiAvailable = status.data?.available === true && aiCapable;
   const running = job.data != null && (job.data.status === 'PENDING' || job.data.status === 'RUNNING');
   const busy = use.isPending || startAi.isPending || running;

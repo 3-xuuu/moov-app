@@ -176,7 +176,7 @@ class CourseJobRunner {
             String teacher = examLesson ? difficultyNote("medium") + (text(p, "instructions") == null ? "" : " " + text(p, "instructions")) : text(p, "instructions");
             String instructions = StudioJobProcessor.instructions(teacher, !examLesson && part != null && !part.equals(job.source()) ? regularIndex + 1 : 0, regularTotal, used);
             AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), examLesson ? "EXAM" : "STANDARD", text(p, "subject"), text(p, "level"),
-                    p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
+                    p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), StudioJobService.contentLanguage(item.path("type").asText(), p),
                     item.path("topic").asText(), text(lesson, "objective"), part, instructions, null, null, examLesson ? "MEDIUM" : null, examLesson ? avoid(items, lessonIndex) : null);
             if (retrying) {
                 store.countRetry(job, result, item);

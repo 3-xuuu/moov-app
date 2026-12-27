@@ -25,8 +25,8 @@ const textOf = (content: Writing) => content.prompt.flatMap((block) => (block.ty
 type Props = { courseId: string; lessonId: string; content: Writing; onInsert: (content: Writing) => void };
 
 /**
- * "AI soạn giúp" (mockup 82-08) cho một câu viết còn trống của đề thi mà dạng đề không cần hình (email, thư, bài luận). AI sinh đúng dạng đề đang chọn (`writingTask`), giáo viên đọc rồi mới chèn;
- * câu dẫn có số chữ tối thiểu của mẫu được giữ nguyên. Bài học thường không có nút này: api chỉ cho AI soạn bài viết trong đề thi (`StudioJobService.allowedFor`).
+ * "AI soạn giúp" (mockup 82-08) cho một câu viết còn trống của đề mẫu mà dạng đề không cần hình (email, thư, bài luận). AI sinh đúng dạng đề đang chọn (`writingTask`), giáo viên đọc rồi mới chèn;
+ * câu dẫn có số chữ tối thiểu của mẫu được giữ nguyên. Có ở cả đề thi (IELTS, TOEIC) lẫn bài học thường (đề Viết Cambridge).
  */
 export function WritingCompose({ courseId, lessonId, content, onInsert }: Props) {
   const t = useTranslations('centerAdmin.practice.compose');
@@ -35,7 +35,7 @@ export function WritingCompose({ courseId, lessonId, content, onInsert }: Props)
   const [open, setOpen] = useState(false);
   const [rubric = '', taskType = ''] = content.aiTask.split('/');
   const task = AI_WRITING_TASKS[aiTaskIndex(rubric, taskType)];
-  const offered = status.data?.available === true && aiTypesFor('EXAM', tree.data?.subject).includes('WRITING');
+  const offered = status.data?.available === true && aiTypesFor(undefined, tree.data?.subject).includes('WRITING');
   if (!offered || !task || task.picture || !content.prompt.some(unwritten)) return null;
   return (
     <>

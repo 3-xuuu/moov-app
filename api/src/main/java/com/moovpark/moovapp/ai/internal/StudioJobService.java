@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.content.ProjectTexts;
 import com.moovpark.moovapp.content.StudioDrafts;
+import com.moovpark.moovapp.content.TalkTasks;
 import com.moovpark.moovapp.content.WritingGuide;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -50,29 +51,40 @@ class StudioJobService {
     static final Set<String> TRANSLATE_TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "PASSAGE", "LISTENING", "DIALOGUE", "NUMERIC", "WRITING", "SPEAKING",
             "BLOCK_STAGE", "BLOCK_JR", "APP_BUILDER");
 
-    /** Dạng chỉ có ở bài học đề thi (EXAM). */
-    private static final Set<String> EXAM_ONLY = Set.of("WRITING");
-
     /** Bài học EXAM chỉ nhận 8 loại này (ai-service PR #43, #131; loại khác trả 400 {@code ACTIVITY_TYPE_NOT_SUPPORTED}). */
     static final Set<String> EXAM_TYPES = Set.of("MCQ", "FILL_BLANK", "NUMERIC", "MATCH", "ORDER", "PASSAGE", "LISTENING", "WRITING");
 
     /**
-     * Loại bài ai-service sinh được: 16 trong 18 dạng. SPEAKING chưa mở vì chưa có máy chấm phát âm; TALK (nói tự do, Nhóm 15) chưa soạn hay dịch bằng AI, giáo viên soạn tay. Từ chối sớm để khỏi tạo job vô ích; dạng nào hợp với loại bài
-     * học nào xem {@link #allowedFor}.
+     * Loại bài ai-service sinh được: đủ 18 dạng (SPEAKING và TALK mở 27/12, moov-ai-be#17). Dạng mới của {@code ActivityType} phải thêm tay ở đây khi ai-service soạn được. Từ chối sớm để khỏi
+     * tạo job vô ích; dạng nào hợp với loại bài học nào xem {@link #allowedFor}.
      */
-    static final Set<String> TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "NUMERIC", "PASSAGE", "LISTENING", "DIALOGUE", "WRITING", "CODE_GRID", "CODE_TEXT",
-            "APP_BUILDER", "BLOCK_STAGE", "BLOCK_JR");
+    static final Set<String> TYPES = Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "FLASHCARD", "CONTENT", "NUMERIC", "PASSAGE", "LISTENING", "DIALOGUE", "WRITING", "SPEAKING", "TALK", "CODE_GRID",
+            "CODE_TEXT", "APP_BUILDER", "BLOCK_STAGE", "BLOCK_JR");
+
+    /** Dạng luôn soạn bằng tiếng Anh, dù khoá dạy tiếng gì: máy chấm phát âm và máy chấm nói chỉ chấm tiếng Anh (TALK gửi {@code content_language} khác là 400). */
+    private static final Set<String> ENGLISH_ONLY = Set.of("SPEAKING", "TALK");
+
+    /** Dạng dàn bài của ai-service chưa nhận ({@code OUTLINE_TYPES} bên đó, gửi là 400): soạn ở từng bài học, hay khi khung của mẫu đã ghi sẵn. */
+    static final Set<String> NOT_IN_OUTLINE = Set.of("LISTENING", "TALK", "WRITING");
 
     /** Dạng bài AI sinh được khi tạo cả khoá: mọi bài học của khoá AI tạo đều là STANDARD. */
     static final Set<String> COURSE_TYPES = TYPES.stream().filter(t -> allowedFor(t, "STANDARD")).collect(java.util.stream.Collectors.toUnmodifiableSet());
 
-    /** Dạng bài AI sinh được ở bài học loại {@code lessonKind}: EXAM chỉ {@link #EXAM_TYPES}; STANDARD là mọi dạng trừ WRITING. */
+    /** Dạng bài AI sinh được ở bài học loại {@code lessonKind}: EXAM chỉ {@link #EXAM_TYPES}; STANDARD là mọi dạng (bài viết trong bài học thường là luyện tập). */
     static boolean allowedFor(String type, String lessonKind) {
-        if (!TYPES.contains(type)) {
-            return false;
-        }
-        boolean exam = "EXAM".equals(lessonKind);
-        return exam ? EXAM_TYPES.contains(type) : !EXAM_ONLY.contains(type);
+        return TYPES.contains(type) && (!"EXAM".equals(lessonKind) || EXAM_TYPES.contains(type));
+    }
+
+    /** Ngôn ngữ của một bài trong job: ngôn ngữ của job, trừ các dạng {@link #ENGLISH_ONLY}. */
+    static String contentLanguage(String type, JsonNode params) {
+        return ENGLISH_ONLY.contains(type) ? "en" : params.path("contentLanguage").asText("en");
+    }
+
+    /**
+     * Có nên TỰ đưa dạng này vào khoá không (khung mẫu, lời mời đổi dạng): bài nói tiếng Anh lạc lõng trong khoá dạy bằng tiếng Việt không phải môn ngôn ngữ. Giáo viên tự chọn dạng thì không xét.
+     */
+    static boolean suitsCourse(String type, String contentLanguage, String subject) {
+        return !ENGLISH_ONLY.contains(type) || "en".equals(contentLanguage) || CourseSubjects.LANGUAGE.equals(subject);
     }
 
     private static final Duration DAY = Duration.ofDays(1);
@@ -85,10 +97,11 @@ class StudioJobService {
      *
      * @param types mỗi phần tử là MỘT bài (lặp loại để lấy nhiều bài cùng loại); @param section chỉ cho bài học EXAM
      * @param writingTask dạng đề thi cho các bài WRITING ({@code RUBRIC/TASK_TYPE}, không có hình); null là bài viết thường
+     * @param talkTask dạng đề thi cho các bài TALK (cùng kiểu, không có tranh); null là AI tự chọn theo trình độ
      */
     record Command(UUID courseId, UUID lessonId, List<String> types, String topic, String objective, String instructions, String sourceText, String sourceUrl,
                    SourceFile file, String subject, Integer learnerAge, String instructionLanguage, String contentLanguage, Integer points, String section,
-                   String writingTask) {
+                   String writingTask, String talkTask) {
     }
 
     /** File giáo án giáo viên tải lên: tên và loại do trình duyệt khai, chỉ để ai-service đoán loại khi nội dung không tự nói (TXT, MD, CSV). */
@@ -119,8 +132,10 @@ class StudioJobService {
     static List<String> retryTypes(JsonNode params, JsonNode item) {
         boolean chapterExam = params.path("lessons").path(item.path("lesson").asInt(-1)).path("exam").asBoolean(false);
         String lessonKind = chapterExam ? "EXAM" : params.path("lessonKind").asText("STANDARD");
-        Set<String> subject = CourseSubjects.typesFor(params.path("courseSubject").asText(null));
-        return TYPES.stream().filter(t -> allowedFor(t, lessonKind) && subject.contains(t) && !(chapterExam && EXAM_ONLY.contains(t))).sorted().toList();
+        String courseSubject = params.path("courseSubject").asText(null);
+        Set<String> subject = CourseSubjects.typesFor(courseSubject);
+        String language = params.path("contentLanguage").asText("en");
+        return TYPES.stream().filter(t -> allowedFor(t, lessonKind) && subject.contains(t) && !(chapterExam && "WRITING".equals(t)) && suitsCourse(t, language, courseSubject)).sorted().toList();
     }
 
     /** Dạng đổi được của một bài: bài có tài liệu không nói về chủ đề thì đổi dạng không giúp được nên không mời đổi. */
@@ -202,6 +217,9 @@ class StudioJobService {
         if (!isBlank(command.writingTask()) && (!types.contains("WRITING") || !writable(command.writingTask()))) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Dạng đề viết không hợp lệ: chỉ chọn cho bài viết, và AI chưa soạn được đề có hình.");
         }
+        if (!isBlank(command.talkTask()) && (!types.contains("TALK") || !speakable(command.talkTask()))) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Dạng đề nói không hợp lệ: chỉ chọn cho bài nói tự do, và AI chưa soạn được đề có tranh.");
+        }
         if (isBlank(command.topic()) && isBlank(command.instructions()) && isBlank(command.sourceText()) && isBlank(command.sourceUrl()) && command.file() == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file).");
         }
@@ -237,6 +255,9 @@ class StudioJobService {
         if (!isBlank(command.writingTask())) {
             params.put("writingTask", command.writingTask());
         }
+        if (!isBlank(command.talkTask())) {
+            params.put("talkTask", command.talkTask());
+        }
         if (!read.cuts().isEmpty()) {
             params.put("sourceCut", read.cuts());
         }
@@ -269,20 +290,28 @@ class StudioJobService {
 
     /** Dạng đề AI soạn được: nằm trong danh sách chấm được và không có hình (AI không vẽ được tranh của đề). */
     private static boolean writable(String writingTask) {
-        AiGateway.WritingTask task = StudioJobProcessor.writingTask(writingTask);
+        AiGateway.ExamTask task = StudioJobProcessor.examTask(writingTask);
         return Boolean.FALSE.equals(WritingGuide.picture(task.rubric(), task.taskType()));
+    }
+
+    /** Như {@link #writable}, cho đề nói tự do: cặp của {@code TalkTasks} không dựa trên tranh. */
+    private static boolean speakable(String talkTask) {
+        AiGateway.ExamTask task = StudioJobProcessor.examTask(talkTask);
+        return Boolean.FALSE.equals(TalkTasks.picture(task.rubric(), task.taskType()));
     }
 
     /**
      * Cho giao diện: có hiện nút "Tạo bằng AI" không, và các trần để form không cho nhập quá. Cùng điều kiện với {@link #request} nên nút hiện thì
      * yêu cầu không bị 503 {@code AI_OFF}.
+     *
+     * @param speakingGraded đang bật chấm phát âm; tắt thì AI không tự soạn bài đọc to từ mẫu khoá (em nộp chỉ được 0 điểm)
      */
-    record Status(boolean available, int maxItems, int sourceMaxChars, int sourceMaxFiles, int courseMaxActivities) {
+    record Status(boolean available, int maxItems, int sourceMaxChars, int sourceMaxFiles, int courseMaxActivities, boolean speakingGraded) {
     }
 
     Status status() {
         return new Status(settings.getBoolean("ai.enabled") && gateway.canGenerate(), settings.getInt("ai.studio_max_items"), settings.getInt("ai.studio_source_max_chars"),
-                settings.getInt("ai.studio_source_max_files"), settings.getInt("ai.studio_course_max_activities"));
+                settings.getInt("ai.studio_source_max_files"), settings.getInt("ai.studio_course_max_activities"), settings.getBoolean("ai.pronunciation_enabled"));
     }
 
     @Transactional(readOnly = true)

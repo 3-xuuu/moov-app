@@ -169,7 +169,10 @@ class FakeAiGateway implements AiGateway {
             case "NUMERIC" -> "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Đáp số của câu hỏi về " + esc(word) + "?\"}],\"answer\":42,\"tolerance\":0,\"explanation\":\"Giải thích.\"}";
             case "FLASHCARD" -> "{\"cards\":[{\"front\":\"" + esc(word) + "\",\"back\":\"nghĩa\",\"imageMediaId\":null,\"audioMediaId\":null}]}";
             case "WRITING" -> "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Write about " + esc(word) + ".\"}],\"maxWords\":null"
-                    + (input.writingTask() == null ? "" : ",\"aiGuide\":{\"rubric\":\"" + input.writingTask().rubric() + "\",\"taskType\":\"" + input.writingTask().taskType() + "\",\"contentPoints\":[\"Say why\"]}") + "}";
+                    + (input.examTask() == null ? "" : ",\"aiGuide\":{\"rubric\":\"" + input.examTask().rubric() + "\",\"taskType\":\"" + input.examTask().taskType() + "\",\"contentPoints\":[\"Say why\"]}") + "}";
+            case "SPEAKING" -> "{\"prompt\":null,\"sentences\":[{\"id\":\"s1\",\"text\":\"I like " + esc(word) + ".\",\"audioMediaId\":null},{\"id\":\"s2\",\"text\":\"She has a red ball.\",\"audioMediaId\":null}]}";
+            case "TALK" -> "{\"rubric\":\"" + (input.examTask() == null ? "CAMBRIDGE_A2_KEY" : input.examTask().rubric()) + "\",\"taskType\":\"" + (input.examTask() == null ? "DISCUSSION" : input.examTask().taskType())
+                    + "\",\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Say what you think and why.\"},{\"type\":\"TEXT\",\"markdown\":\"What do you like about " + esc(word) + "?\"}],\"prepSeconds\":0,\"talkSeconds\":45}";
             case "LISTENING" -> "{\"script\":[{\"id\":\"l1\",\"speaker\":\"Mai\",\"voice\":\"female\",\"text\":\"Hi Tom, what are you doing about " + esc(word) + "?\"},"
                     + "{\"id\":\"l2\",\"speaker\":\"Tom\",\"voice\":\"male\",\"text\":\"I am making a cake for my mum.\"}],\"audioMediaId\":null,\"maxPlays\":2,\"questions\":["
                     + "{\"id\":\"q1\",\"kind\":\"MCQ\",\"prompt\":\"What is Tom making?\",\"options\":[{\"id\":\"a\",\"text\":\"A card\",\"correct\":false},{\"id\":\"b\",\"text\":\"A cake\",\"correct\":true}],\"multiple\":false,\"answer\":null,\"answers\":null,\"caseSensitive\":false},"
@@ -179,7 +182,7 @@ class FakeAiGateway implements AiGateway {
         };
         try {
             JsonNode content = JSON.readTree(json);
-            return new GeneratedActivity(input.requestedType(), "Bài " + input.requestedType() + ": " + word, "FLASHCARD".equals(input.requestedType()) ? Integer.valueOf(0) : input.points(),
+            return new GeneratedActivity(input.requestedType(), "Bài " + input.requestedType() + ": " + word, "FLASHCARD".equals(input.requestedType()) || "TALK".equals(input.requestedType()) ? Integer.valueOf(0) : input.points(),
                     input.section(), content);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
             throw new IllegalStateException(e);

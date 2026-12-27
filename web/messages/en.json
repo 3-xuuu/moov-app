@@ -7495,7 +7495,11 @@
         "languageHint": "Automatic follows the text of your file or link. With no source it follows the course teaching language.",
         "writingTask": "Writing task type",
         "writingTaskNone": "Ordinary writing",
-        "writingTaskHint": "Pick an exam task and the AI writes it in English in that format, with AI draft grading already set up. Picture tasks are not available yet."
+        "writingTaskHint": "Pick an exam task and the AI writes it in English in that format, with AI draft grading already set up. Picture tasks are not available yet.",
+        "talkTask": "Speaking task type",
+        "talkTaskNone": "Let the AI choose by level",
+        "talkTaskHint": "Pick an exam task and the AI writes the question, preparation time and speaking time in that format. Picture tasks are not available yet.",
+        "englishOnly": "Speaking and free speaking activities are always written in English, because the AI only marks spoken English."
       },
       "generate": "Create activities",
       "generating": "AI is drafting…",

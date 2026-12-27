@@ -9,7 +9,7 @@ import { courseKey, type CourseTree } from '../courseTree';
  * AI sinh bài cho Studio (V6-04, api B19). Kiểu viết tay theo `StudioJobService`: schema.d.ts sinh lại cùng lúc api chạy (`npm run gen:api`),
  * khi đó thay các kiểu này bằng `components['schemas']`.
  */
-export type AiStatus = { available: boolean; maxItems: number; sourceMaxChars: number; sourceMaxFiles?: number; courseMaxActivities?: number };
+export type AiStatus = { available: boolean; maxItems: number; sourceMaxChars: number; sourceMaxFiles?: number; courseMaxActivities?: number; speakingGraded?: boolean };
 export type AiDraft = { index: number; type: string; title: string; points: number | null; section: string | null; content: unknown };
 /** `retryTypes`: các dạng đổi được khi soạn lại (rỗng khi không soạn lại được). `errorReason`, `suggested*`: lý do và gợi ý của AI (xem `FailureActions`). */
 export type AiFailure = { index: number; type: string; errorCode: string; retryable?: boolean; retryTypes?: string[]; errorReason?: string | null; suggestedTypes?: string[]; suggestedTopics?: string[] };
@@ -29,8 +29,8 @@ export type AiJob = {
   sourceCut?: SourceCut[];
 };
 
-/** Loại bài AI sinh được (api `StudioJobService.TYPES`, 16 trong 18 dạng: SPEAKING chờ máy chấm phát âm); khớp `activityType` trong messages. */
-export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'LISTENING', 'DIALOGUE', 'WRITING', 'CODE_GRID', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'] as const;
+/** Loại bài AI sinh được (api `StudioJobService.TYPES`, đủ 18 dạng); khớp `activityType` trong messages. */
+export const AI_TYPES = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'LISTENING', 'DIALOGUE', 'WRITING', 'SPEAKING', 'TALK', 'CODE_GRID', 'CODE_TEXT', 'APP_BUILDER', 'BLOCK_STAGE', 'BLOCK_JR'] as const;
 export type AiType = (typeof AI_TYPES)[number];
 
 /** Loại bài dự án: AI chỉ dịch hướng dẫn (api `ProjectTexts.TYPES`). */
@@ -42,11 +42,12 @@ export const PROJECT_TYPES: readonly string[] = ['BLOCK_STAGE', 'BLOCK_JR', 'APP
  */
 export const TRANSLATE_TYPES: readonly string[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'PASSAGE', 'LISTENING', 'DIALOGUE', 'NUMERIC', 'WRITING', 'SPEAKING', 'BLOCK_STAGE', 'BLOCK_JR', 'APP_BUILDER'];
 
-/** Bài học EXAM chỉ nhận 8 loại này (ai-service PR #43, #131), WRITING chỉ có ở EXAM: khớp `StudioJobService.allowedFor`. */
+/** Bài học EXAM chỉ nhận 8 loại này (ai-service PR #43, #131), bài học thường nhận mọi loại: khớp `StudioJobService.allowedFor`. */
 const EXAM_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'NUMERIC', 'MATCH', 'ORDER', 'PASSAGE', 'LISTENING', 'WRITING'];
-const EXAM_ONLY: readonly AiType[] = ['WRITING'];
-/** Dàn bài cả khoá của ai-service chưa nhận LISTENING (PR #131): chỉ soạn ở từng bài học. Khai trước `COURSE_AI_TYPES`. */
-const NOT_IN_COURSE_OUTLINE: readonly AiType[] = ['LISTENING'];
+/** Dàn bài cả khoá của ai-service chưa nhận các loại này: chỉ soạn ở từng bài học (api `StudioJobService.NOT_IN_OUTLINE`). */
+const NOT_IN_COURSE_OUTLINE: readonly AiType[] = ['LISTENING', 'TALK', 'WRITING'];
+/** Luôn soạn bằng tiếng Anh dù chọn ngôn ngữ nào: máy chấm nói chỉ chấm tiếng Anh (api `StudioJobService.ENGLISH_ONLY`). */
+export const ENGLISH_ONLY_TYPES: readonly AiType[] = ['SPEAKING', 'TALK'];
 
 /**
  * Dạng AI sinh được ở bài học loại `kind` (EXAM hay STANDARD) của khoá môn `subject` (api V82: AI chỉ sinh dạng của môn; bỏ trống `subject` là không lọc theo môn).
@@ -54,7 +55,7 @@ const NOT_IN_COURSE_OUTLINE: readonly AiType[] = ['LISTENING'];
  */
 export function aiTypesFor(kind: string | undefined, subject?: string): AiType[] {
   const suggested = subject === undefined ? null : subjectTypes(subject);
-  return AI_TYPES.filter((type) => (kind === 'EXAM' ? EXAM_TYPES.includes(type) : !EXAM_ONLY.includes(type)) && (suggested === null || suggested.includes(type)));
+  return AI_TYPES.filter((type) => (kind !== 'EXAM' || EXAM_TYPES.includes(type)) && (suggested === null || suggested.includes(type)));
 }
 
 /** Dạng cho AI tạo cả khoá môn `subject` (mọi bài học của khoá đều STANDARD). */
@@ -62,13 +63,12 @@ export function courseTypesFor(subject: string): AiType[] {
   return aiTypesFor('STANDARD', subject).filter((type) => !NOT_IN_COURSE_OUTLINE.includes(type));
 }
 
-/** Dạng chọn sẵn khi AI tạo cả khoá: môn GENERAL dùng bộ mặc định, môn khác chọn hết dạng của môn. */
+/** Dạng chọn sẵn khi AI tạo cả khoá: môn GENERAL dùng bộ mặc định, môn khác chọn hết dạng của môn trừ SPEAKING (em chỉ có điểm khi Moov bật chấm phát âm: giáo viên tự chọn). */
 export function defaultCourseTypesFor(subject: string): AiType[] {
-  return subject === 'GENERAL' ? DEFAULT_COURSE_TYPES.slice() : courseTypesFor(subject);
+  return subject === 'GENERAL' ? DEFAULT_COURSE_TYPES.slice() : courseTypesFor(subject).filter((type) => type !== 'SPEAKING');
 }
 
-/** Dạng dùng khi AI tạo cả khoá (mọi bài học của khoá đều STANDARD), và những dạng chọn sẵn: năm dạng cũ cùng CONTENT, NUMERIC, PASSAGE, DIALOGUE. */
-export const COURSE_AI_TYPES = aiTypesFor('STANDARD').filter((type) => !NOT_IN_COURSE_OUTLINE.includes(type));
+/** Dạng chọn sẵn của môn GENERAL: năm dạng cũ cùng CONTENT, NUMERIC, PASSAGE, DIALOGUE. */
 export const DEFAULT_COURSE_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'MATCH', 'ORDER', 'FLASHCARD', 'CONTENT', 'NUMERIC', 'PASSAGE', 'DIALOGUE'];
 
 /** Loại file nhận (api đọc theo nội dung, đuôi chỉ để lọc ở ô chọn file): PDF, Word, PowerPoint, Excel (đời mới), văn bản. */
@@ -98,6 +98,8 @@ export type GenerateInput = {
   section: string;
   /** Dạng đề thi của các bài viết (`RUBRIC/TASK_TYPE`), rỗng là bài viết thường. */
   writingTask: string;
+  /** Dạng đề thi của các bài nói tự do, bỏ trống là AI tự chọn theo trình độ. */
+  talkTask?: string;
   language: ContentLanguage;
   file: File | null;
 };
@@ -138,6 +140,7 @@ export function useStartGenerate() {
         sourceUrl: input.sourceUrl.trim() || undefined,
         section: input.section.trim() || undefined,
         writingTask: input.writingTask || undefined,
+        talkTask: input.talkTask || undefined,
         instructionLanguage,
         contentLanguage: input.language,
       };
@@ -201,7 +204,13 @@ export function summarize(type: string, content: unknown): string {
   if (!isRecord(content)) return '';
   switch (type) {
     case 'MCQ':
+    case 'WRITING':
       return firstText(content.prompt);
+    case 'SPEAKING':
+      return Array.isArray(content.sentences) ? content.sentences.flatMap((s) => (isRecord(s) && typeof s.text === 'string' ? [s.text] : [])).join(' ').slice(0, 160) : '';
+    case 'TALK':
+      // Khối đầu là câu dẫn giống nhau ở mọi bài, khối cuối mới là câu hỏi.
+      return Array.isArray(content.prompt) ? firstText(content.prompt.slice(-1)) : '';
     case 'FILL_BLANK':
       return typeof content.text === 'string' ? content.text.replace(/\{\{\d+\}\}/g, '___') : '';
     case 'MATCH':

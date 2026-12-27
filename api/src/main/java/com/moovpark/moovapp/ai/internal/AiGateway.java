@@ -44,8 +44,11 @@ interface AiGateway {
     record HintInput(String language, String activityType, String title, JsonNode content, JsonNode studentAnswer, List<String> previousHints, int step) {
     }
 
-    /** Dạng đề viết của một kỳ thi ({@code writing_guide} của ai-service), một trong các dạng không có hình của {@code content.WritingGuide}. */
-    record WritingTask(String rubric, String taskType) {
+    /**
+     * Dạng đề của một kỳ thi tiếng Anh, chỉ dạng không có hình: bài WRITING gửi thành {@code writing_guide} (các dạng của {@code content.WritingGuide}), bài TALK thành {@code talk_guide}
+     * ({@code content.TalkTasks}).
+     */
+    record ExamTask(String rubric, String taskType) {
     }
 
     /**
@@ -54,13 +57,13 @@ interface AiGateway {
      * @param requestedType loại bài (bài học EXAM chỉ MCQ, FILL_BLANK, NUMERIC, MATCH, ORDER, PASSAGE, WRITING; ai-service PR #43; LISTENING từ PR #131); @param lessonKind STANDARD hoặc EXAM; @param section chỉ khi EXAM
      * @param points null là điểm mặc định của loại bài
      * @param difficulty EASY, MEDIUM, HARD hoặc null (ngân hàng đề thi); @param avoid tối đa {@link #MAX_AVOID} câu đã có, mỗi câu tối đa {@link #MAX_AVOID_CHARS} ký tự, hoặc null/rỗng
-     * @param writingTask chỉ cho WRITING tiếng Anh: AI soạn đề đúng dạng đề thi này và trả kèm {@code aiGuide}; null là bài viết thường
+     * @param examTask chỉ cho WRITING và TALK (tiếng Anh): AI soạn đề đúng dạng đề thi này; null là bài viết thường, hay để AI tự chọn dạng đề nói theo trình độ
      */
     record ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
                               String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section,
-                              String difficulty, List<String> avoid, WritingTask writingTask) {
+                              String difficulty, List<String> avoid, ExamTask examTask) {
 
-        /** Bản không có dạng đề viết. */
+        /** Bản không có dạng đề thi. */
         ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
                            String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section,
                            String difficulty, List<String> avoid) {

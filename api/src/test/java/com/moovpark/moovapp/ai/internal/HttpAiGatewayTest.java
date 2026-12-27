@@ -533,10 +533,22 @@ class HttpAiGatewayTest {
     void aWritingActivityOfAnExamTaskSendsTheWritingGuide() throws Exception {
         reply.set("{\"activity\":{\"type\":\"WRITING\",\"title\":\"Letter\",\"points\":0,\"section\":null,\"content\":{\"prompt\":[]}}}");
         generator().generateActivity(UUID.randomUUID(), new AiGateway.ActivityDraftInput("WRITING", "EXAM", null, "B2", 16, "vi", "en", "Travel", null, null, null, null, null, null, null,
-                new AiGateway.WritingTask("IELTS_GENERAL", "IELTS_TASK_1")));
+                new AiGateway.ExamTask("IELTS_GENERAL", "IELTS_TASK_1")));
         JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
         assertThat(sent.at("/writing_guide/rubric").asText()).isEqualTo("IELTS_GENERAL");
         assertThat(sent.at("/writing_guide/task_type").asText()).isEqualTo("IELTS_TASK_1");
+        assertThat(sent.has("talk_guide")).isFalse();
+    }
+
+    @Test
+    void aFreeSpeakingActivityOfAnExamTaskSendsTheTalkGuide() throws Exception {
+        reply.set("{\"activity\":{\"type\":\"TALK\",\"title\":\"Travel\",\"points\":0,\"section\":null,\"content\":{\"prompt\":[]}}}");
+        generator().generateActivity(UUID.randomUUID(), new AiGateway.ActivityDraftInput("TALK", "STANDARD", null, "B2", 16, "vi", "en", "Travel", null, null, null, null, null, null, null,
+                new AiGateway.ExamTask("IELTS_ACADEMIC", "IELTS_PART_2")));
+        JsonNode sent = json.readTree(new String(seenBody.get(), StandardCharsets.UTF_8));
+        assertThat(sent.at("/talk_guide/rubric").asText()).isEqualTo("IELTS_ACADEMIC");
+        assertThat(sent.at("/talk_guide/task_type").asText()).isEqualTo("IELTS_PART_2");
+        assertThat(sent.has("writing_guide")).isFalse();
     }
 
     @Test

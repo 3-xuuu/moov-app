@@ -9142,6 +9142,7 @@ export interface components {
             points?: number;
             section?: string;
             writingTask?: string;
+            talkTask?: string;
         };
         ExamRequest: {
             /** Format: uuid */

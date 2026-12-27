@@ -7495,7 +7495,11 @@
         "languageHint": "Tự động: theo chữ của file hay link bạn đưa vào. Không có nguồn thì theo ngôn ngữ giảng dạy của khoá.",
         "writingTask": "Dạng đề viết",
         "writingTaskNone": "Bài viết thường",
-        "writingTaskHint": "Chọn dạng đề thi thì AI soạn đề tiếng Anh đúng dạng đó và cài sẵn phần AI chấm nháp. Chưa soạn được đề có hình."
+        "writingTaskHint": "Chọn dạng đề thi thì AI soạn đề tiếng Anh đúng dạng đó và cài sẵn phần AI chấm nháp. Chưa soạn được đề có hình.",
+        "talkTask": "Dạng đề nói",
+        "talkTaskNone": "AI tự chọn theo trình độ",
+        "talkTaskHint": "Chọn dạng đề thi thì AI soạn câu hỏi, giờ chuẩn bị và giờ nói đúng dạng đó. Chưa soạn được đề có tranh.",
+        "englishOnly": "Bài luyện nói và nói tự do luôn soạn bằng tiếng Anh, vì AI chỉ chấm nói tiếng Anh."
       },
       "generate": "Tạo bài",
       "generating": "AI đang soạn…",

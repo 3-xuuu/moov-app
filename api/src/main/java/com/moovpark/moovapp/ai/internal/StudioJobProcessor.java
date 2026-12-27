@@ -218,21 +218,25 @@ class StudioJobProcessor {
             }
         }
         String instructions = instructions(text(p, "instructions"), part != null && !part.equals(source) ? index + 1 : 0, total, used);
-        AiGateway.WritingTask writingTask = "WRITING".equals(item.path("type").asText()) ? writingTask(text(p, "writingTask")) : null;
-        // Đề viết của kỳ thi tiếng Anh luôn bằng tiếng Anh, dù tài liệu hay các bài khác trong lượt là tiếng Việt.
-        String contentLanguage = writingTask != null ? "en" : p.path("contentLanguage").asText("en");
+        AiGateway.ExamTask examTask = switch (item.path("type").asText()) {
+            case "WRITING" -> examTask(text(p, "writingTask"));
+            case "TALK" -> examTask(text(p, "talkTask"));
+            default -> null;
+        };
+        // Đề của kỳ thi tiếng Anh luôn bằng tiếng Anh, dù tài liệu hay các bài khác trong lượt là tiếng Việt.
+        String contentLanguage = examTask != null ? "en" : StudioJobService.contentLanguage(item.path("type").asText(), p);
         return new AiGateway.ActivityDraftInput(item.path("type").asText(), p.path("lessonKind").asText("STANDARD"), text(p, "subject"), text(p, "level"),
                 p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), contentLanguage,
-                topic, text(p, "objective"), part, instructions, p.path("points").isInt() ? p.path("points").asInt() : null, text(p, "section"), null, null, writingTask);
+                topic, text(p, "objective"), part, instructions, p.path("points").isInt() ? p.path("points").asInt() : null, text(p, "section"), null, null, examTask);
     }
 
     /** {@code RUBRIC/TASK_TYPE} thành dạng đề; null khi giáo viên không chọn. */
-    static AiGateway.WritingTask writingTask(String value) {
+    static AiGateway.ExamTask examTask(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
         String[] parts = value.split("/", 2);
-        return new AiGateway.WritingTask(parts[0], parts.length == 2 ? parts[1] : "");
+        return new AiGateway.ExamTask(parts[0], parts.length == 2 ? parts[1] : "");
     }
 
     /**

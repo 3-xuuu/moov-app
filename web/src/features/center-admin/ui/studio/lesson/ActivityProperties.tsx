@@ -238,7 +238,7 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, in
         <Switch label={tEditor('autoHint')} hint={tEditor(type === 'APP_BUILDER' || type === 'BLOCK_STAGE' || type === 'BLOCK_JR' ? 'autoHintProjectHint' : 'autoHintHint')} checked={hintEnabled} onChange={(next) => { setHintEnabled(next); touch(); }} />
       ) : null}
 
-      {content.type === 'WRITING' && exam ? <WritingCompose courseId={courseId} lessonId={lessonId} content={content} onInsert={changeContent} /> : null}
+      {content.type === 'WRITING' ? <WritingCompose courseId={courseId} lessonId={lessonId} content={content} onInsert={changeContent} /> : null}
       <HoldContext value={hold}>
         <ActivityContentForm content={content} onChange={changeContent} />
       </HoldContext>
