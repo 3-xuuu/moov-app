@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useStudentBrand } from '@/features/student/ui/brandContext';
 import { BlockView } from '../BlockView';
 import { Choice, type Verdict } from '../Choice';
+import { MathText } from '../MathText';
 import type { PlayerProps } from '../player';
 import { stringList } from '../types';
 
@@ -51,7 +52,7 @@ export function McqPlayer({ activity, feedback, onChange, initial }: PlayerProps
               disabled={feedback !== null}
               onClick={() => toggle(option.id)}
             >
-              {option.text}
+              <MathText text={option.text} />
             </Choice>
           );
         })}

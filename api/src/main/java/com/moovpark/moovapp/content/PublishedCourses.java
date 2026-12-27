@@ -410,16 +410,16 @@ public class PublishedCourses {
      * chữ. CHỈ cho server gửi tới dịch vụ AI: học sinh không bao giờ nhận đáp án từ đây (quy tắc 6).
      *
      * @param hintAvailable giáo viên đã bật Auto-Hint, loại bài có gợi ý và không phải bài học thi
-     * @param leakTerms chuỗi mà gợi ý không được chứa; {@code numeric}: so như đáp số
+     * @param leakTerms chuỗi mà gợi ý không được chứa; {@code numeric}: so như đáp số; {@code exactTerms}: so cả chữ hoa (có lựa chọn sai đọc gần như đáp án)
      * @param content nội dung đầy đủ của bài (có đáp án) dạng JSON {@code ActivityContent}: ai-service tự chấm câu trả lời của em từ đây. Bài dự án (H1) chỉ có đề và rubric
      * @param project bài dự án (H1): {@code content} chỉ có đề và rubric; tóm tắt khối gửi AI thay câu trả lời lấy bằng {@link #projectHintSummary}
      */
     public record HintContext(UUID lessonId, String lessonKind, String type, String title, boolean hintAvailable, String question, String correctAnswer,
-                              List<String> leakTerms, boolean numeric, String studentAnswer, JsonNode content, boolean project, JsonNode answer) {
+                              List<String> leakTerms, boolean numeric, String studentAnswer, JsonNode content, boolean project, JsonNode answer, List<String> exactTerms) {
 
         /** Gợi ý có chứa đáp án không (quy tắc 6: không lộ đáp án, kể cả qua AI). So theo từ nguyên vẹn; đáp án dưới 3 ký tự không so được. */
         public boolean leaks(String hint) {
-            return HintContexts.leaks(numeric, hint, leakTerms);
+            return HintContexts.leaks(numeric, hint, leakTerms) || HintContexts.leaksExactly(hint, exactTerms);
         }
     }
 
@@ -440,7 +440,7 @@ public class PublishedCourses {
         JsonNode project = HintContexts.projectContent(activity.content());
         String question = project == null ? built.question() : project.path("prompt").asText();
         return Optional.of(new HintContext(activity.lessonId(), activity.lessonKind(), activity.type().name(), activity.title(), available, question, built.correctAnswer(),
-                built.leakTerms(), activity.type() == ActivityType.NUMERIC, built.studentAnswer(), project == null ? json.valueToTree(activity.content()) : project, project != null, answer));
+                built.leakTerms(), activity.type() == ActivityType.NUMERIC, built.studentAnswer(), project == null ? json.valueToTree(activity.content()) : project, project != null, answer, built.exactTerms()));
     }
 
     /**
@@ -618,10 +618,10 @@ public class PublishedCourses {
     }
 
     /**
-     * @param prompt chữ của đề kèm ý gợi và thông tin cho sẵn (bỏ ảnh và audio); @param visualFacts mô tả tranh của giáo viên, null nếu chưa ghi. Chỉ server dùng: {@code visualFacts}
+     * @param prompt chữ của đề kèm ý gợi, @param info chữ của thông tin cho sẵn (cả hai bỏ ảnh và audio, rỗng nếu không có chữ); @param visualFacts mô tả tranh của giáo viên, null nếu chưa ghi. Chỉ server dùng: {@code visualFacts}
      *               không bao giờ phát cho học sinh.
      */
-    public record SpeakingPracticeContext(String lessonKind, String title, String prompt, String rubric, String taskType, int talkSeconds, String visualFacts) {
+    public record SpeakingPracticeContext(String lessonKind, String title, String prompt, String info, String rubric, String taskType, int talkSeconds, String visualFacts) {
     }
 
     /** Câu nói tự do ({@code TALK}) của bản đang xuất bản, ngôn ngữ gốc như {@link #writingPracticeContext}. */
@@ -635,10 +635,9 @@ public class PublishedCourses {
         if (talk.cues() != null) {
             talk.cues().forEach(cue -> parts.add("- " + cue));
         }
-        if (talk.info() != null) {
-            talk.info().stream().filter(b -> b instanceof Block.Text).forEach(b -> parts.add(((Block.Text) b).markdown()));
-        }
-        return Optional.of(new SpeakingPracticeContext(activity.lessonKind(), activity.title(), String.join("\n\n", parts).strip(), talk.rubric(), talk.taskType(), talk.talkSeconds(), talk.visualFacts()));
+        String info = talk.info() == null ? "" : talk.info().stream().filter(b -> b instanceof Block.Text).map(b -> ((Block.Text) b).markdown()).collect(Collectors.joining("\n\n")).strip();
+        return Optional.of(new SpeakingPracticeContext(activity.lessonKind(), activity.title(), String.join("\n\n", parts).strip(), info, talk.rubric(), talk.taskType(), talk.talkSeconds(),
+                talk.visualFacts()));
     }
 
     /** Dự án đã kiểm và chuẩn hoá của Xưởng App (B28). */

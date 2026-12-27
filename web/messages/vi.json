@@ -165,7 +165,7 @@
     "SOURCE_EMPTY": "Không tìm thấy chữ trong nguồn. PDF scan thành ảnh thì không đọc được.",
     "SOURCE_TOO_MANY_FILES": "Quá nhiều file. Bỏ bớt rồi thử lại.",
     "SOURCE_READ_TIMEOUT": "Đọc tài liệu quá lâu. Hãy bớt file hoặc thử lại sau.",
-    "SOURCE_FILES_TOO_LARGE": "Tổng dung lượng các file vượt 30MB. Bỏ bớt file rồi thử lại.",
+    "SOURCE_FILES_TOO_LARGE": "Tổng dung lượng các file vượt 30MB. Hãy nén PDF (giảm chất lượng ảnh) hoặc bỏ bớt file rồi tải lại.",
     "SOURCE_FETCH_FAILED": "Không tải được trang từ link này. Hãy kiểm tra link hoặc dán nội dung vào.",
     "FILE_EXTRACT_FAILED": "Không đọc được file lúc này. Hãy thử lại sau ít phút.",
     "JOB_NOT_FOUND": "Không tìm thấy công việc AI này.",
@@ -6484,7 +6484,7 @@
       "save": "Lưu bài tập",
       "cancel": "Huỷ",
       "explanation": "Lời giải (tuỳ chọn)",
-      "explanationHint": "Học sinh chỉ thấy lời giải sau khi nộp bài.",
+      "explanationHint": "Học sinh chỉ thấy lời giải sau khi nộp bài. Công thức viết trong hai dấu đô la: $$x^2$$.",
       "moveUp": "Đưa lên: {label}",
       "moveDown": "Đưa xuống: {label}",
       "remove": "Xoá: {label}",
@@ -6632,6 +6632,10 @@
       "autoHintProjectHint": "Gợi ý theo tiêu chí còn thiếu của dự án, chỉ sau lần nộp chưa đạt (trừ Kim cương của em). Chỉ chạy khi Moov đã bật \"Gợi ý cho bài dự án\" ở cấp nền tảng; nếu chưa, học sinh không thấy khung gợi ý dù đã bật ở đây.",
       "writing": {
         "notGraded": "Bài viết không tự chấm điểm. Trong đề thi giáo viên chấm; trong bài học em có thể bấm \"AI chấm bài\" nếu chọn dạng đề Cambridge ở dưới.",
+        "minWords": "Số từ tối thiểu",
+        "minWordsHint": "Chỉ để nhắc học sinh, không chặn. Dạng đề thi có sẵn số từ thì dùng số của đề thi.",
+        "minWordsInvalid": "Số từ tối thiểu phải là số nguyên từ 1 đến 2.000.",
+        "wordsOrder": "Số từ tối thiểu không được lớn hơn số từ tối đa.",
         "maxWords": "Số từ tối đa",
         "maxWordsHint": "Chỉ để nhắc học sinh, không chặn. Để trống nếu không giới hạn.",
         "maxWordsInvalid": "Số từ tối đa phải là số nguyên từ 1 đến 2.000.",
@@ -7496,7 +7500,8 @@
         "text": "Hoặc dán nội dung bài đọc",
         "file": "Tải file lên",
         "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tối đa 30MB, có chữ (ảnh và bản scan thành ảnh không đọc được).",
-        "fileInvalid": "Chọn file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML không quá 30MB."
+        "fileInvalid": "Chọn file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML không quá 30MB.",
+        "fileTooLarge": "File quá 30MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại."
       },
       "request": {
         "title": "2. Yêu cầu",
@@ -7516,10 +7521,12 @@
         "language": "Ngôn ngữ bài tập",
         "languages": {
           "auto": "Tự động theo nguồn",
+          "autoEnglish": "Tự động (tiếng Anh)",
           "en": "Tiếng Anh",
           "vi": "Tiếng Việt"
         },
         "languageHint": "Tự động: theo chữ của file hay link bạn đưa vào. Không có nguồn thì theo ngôn ngữ giảng dạy của khoá.",
+        "languageHintEnglish": "Khoá môn tiếng Anh: bài luôn bằng tiếng Anh, dù tài liệu có lời dặn tiếng Việt.",
         "writingTask": "Dạng đề viết",
         "writingTaskNone": "Bài viết thường",
         "writingTaskHint": "Chọn dạng đề thi thì AI soạn đề tiếng Anh đúng dạng đó và cài sẵn phần AI chấm nháp. Chưa soạn được đề có hình.",
@@ -7646,10 +7653,12 @@
         "language": "Ngôn ngữ bài tập",
         "languages": {
           "auto": "Tự động theo nguồn",
+          "autoEnglish": "Tự động (tiếng Anh)",
           "en": "Tiếng Anh",
           "vi": "Tiếng Việt"
         },
         "languageHint": "Tự động: theo chữ của nguồn hay chủ đề bạn nhập.",
+        "languageHintEnglish": "Khoá môn tiếng Anh: bài luôn bằng tiếng Anh, dù tài liệu có lời dặn tiếng Việt.",
         "size": "Quy mô khoá",
         "sizeMode": {
           "even": "Đều mọi chương",
@@ -8768,9 +8777,10 @@
       "summary": "{count}/{max} file · {mb}/30 MB",
       "rejected": {
         "duplicate": "Bỏ qua {names}: đã có trong danh sách (trùng tên, dung lượng và ngày sửa).",
-        "type": "Không nhận {names}: chỉ PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML, không quá 30MB.",
+        "type": "Không nhận {names}: chỉ PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML.",
+        "size": "Không nhận {names}: quá 30MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.",
         "count": "Chưa thêm {names}: tối đa {max} file.",
-        "total": "Chưa thêm {names}: tổng các file vượt 30MB."
+        "total": "Chưa thêm {names}: tổng các file vượt 30MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại."
       },
       "cut": {
         "title": "AI không đọc hết tài liệu",
@@ -9058,6 +9068,7 @@
       "prompt": "Đề bài",
       "cues": "Ý gợi trên thẻ đề (tối đa 6)",
       "info": "Thông tin cho sẵn (câu 8–10)",
+      "infoNote": "Gõ lịch hay bảng thành chữ: AI không đọc được ảnh, nên chỉ có ảnh thì học sinh không có nút AI chấm.",
       "prep": "Giây chuẩn bị",
       "prepHint": "Từ 0 đến {max}.",
       "talk": "Giây nói",

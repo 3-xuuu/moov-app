@@ -18,7 +18,7 @@ import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { findLesson, useCourseTree } from '../courseTree';
 import { subjectOf } from '@/shared/courseSubjects';
 import { cancelAiJob, useRetryJob } from './aiCourse';
-import { aiTypesFor, ENGLISH_ONLY_TYPES, FILE_ACCEPT, type ContentLanguage, isSupportedFile, markJobSaved, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
+import { aiTypesFor, ENGLISH_ONLY_TYPES, FILE_ACCEPT, type ContentLanguage, fileProblem, markJobSaved, summarize, useAiJob, useAiStatus, useOwnCourses, useSaveDrafts, useStartGenerate, type AiDraft, type AiType } from './aiGenerate';
 import { SourceCutNotice, TextFullHint } from './SourceCutNotice';
 
 // Mã khoá, bài học đọc từ URL đi thẳng vào đường dẫn api: chỉ nhận dạng uuid, để `?course=../x` không đổi được đích của lệnh gọi.
@@ -61,7 +61,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const fileInput = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
-  const [fileError, setFileError] = useState(false);
+  const [fileError, setFileError] = useState<ReturnType<typeof fileProblem>>(null);
   const [url, setUrl] = useState('');
   const [text, setText] = useState('');
   const [topic, setTopic] = useState('');
@@ -91,6 +91,8 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const maxItems = status.data?.maxItems ?? 5;
   const lesson = tree.data ? findLesson(tree.data, lessonId)?.lesson : undefined;
   const exam = lesson?.kind === 'EXAM';
+  // Khoá môn tiếng Anh: "tự động" là tiếng Anh, không theo chữ nguồn (cùng luật với `StudioJobService`).
+  const english = subjectOf(tree.data?.subject) === 'LANGUAGE';
   const lessonTypes = aiTypesFor(lesson?.kind, subjectOf(tree.data?.subject));
   // Chỉ tính các dạng đang hiện cho loại bài học này: số đã chọn ở dạng bị ẩn (đổi sang bài học khác loại) không được chặn nút Tạo hay ăn vào trần.
   const total = lessonTypes.reduce((sum, type) => sum + counts[type], 0);
@@ -140,15 +142,11 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   }
 
   function pickFile(file: File | null) {
-    setFileError(false);
+    const problem = file ? fileProblem(file) : null;
+    setFileError(problem);
     // Xoá giá trị ô file: không thì chọn lại đúng file vừa bỏ sẽ không phát sự kiện change.
     if (fileInput.current) fileInput.current.value = '';
-    if (file && !isSupportedFile(file)) {
-      setFileError(true);
-      setFile(null);
-      return;
-    }
-    setFile(file);
+    setFile(problem ? null : file);
   }
 
   function setCount(type: AiType, delta: number) {
@@ -262,7 +260,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                   </Button>
                 ) : null}
               </div>
-              {fileError ? <p className="mt-2 text-xs text-negative">{t('source.fileInvalid')}</p> : null}
+              {fileError ? <p className="mt-2 text-xs text-negative">{t(fileError === 'size' ? 'source.fileTooLarge' : 'source.fileInvalid')}</p> : null}
             </div>
             <TextField className="mt-4" label={t('source.url')} hint={t('source.urlHint')} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} disabled={running} />
             <label htmlFor="ai-text" className="mb-2 mt-4 block text-sm font-medium">
@@ -330,11 +328,11 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                 {t('request.language')}
               </label>
               <select id="ai-language" className={SELECT} value={language} disabled={running} onChange={(e) => setLanguage(e.target.value as ContentLanguage)}>
-                <option value="auto">{t('request.languages.auto')}</option>
+                <option value="auto">{t(english ? 'request.languages.autoEnglish' : 'request.languages.auto')}</option>
                 <option value="en">{t('request.languages.en')}</option>
                 <option value="vi">{t('request.languages.vi')}</option>
               </select>
-              <p className="mt-1.5 text-xs text-muted">{t('request.languageHint')}</p>
+              <p className="mt-1.5 text-xs text-muted">{t(english ? 'request.languageHintEnglish' : 'request.languageHint')}</p>
             </div>
             {exam ? <TextField className="mt-4" label={t('request.section')} maxLength={60} value={section} onChange={(e) => setSection(e.target.value)} disabled={running} /> : null}
             <fieldset className="mt-4">
@@ -408,7 +406,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                 <Notice tone="error">{errorText(start.error)}</Notice>
               </div>
             ) : null}
-            <Button className="mt-4" variant="primary" pending={running} disabled={total === 0 || !hasInput || fileError || !lesson} onClick={() => void generate().catch(() => undefined)}>
+            <Button className="mt-4" variant="primary" pending={running} disabled={total === 0 || !hasInput || fileError !== null || !lesson} onClick={() => void generate().catch(() => undefined)}>
               {running ? t('generating') : t('generate')}
             </Button>
           </section>

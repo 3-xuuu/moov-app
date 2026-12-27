@@ -241,8 +241,9 @@ class StudioJobService {
         params.put("subject", command.subject() != null && !command.subject().isBlank() ? trimToNull(command.subject(), 60) : CourseSubjects.aiLabel(lesson.subject()));
         params.put("level", lesson.level());
         params.put("learnerAge", command.learnerAge());
-        // Ngôn ngữ bài: giáo viên chọn en hoặc vi; mặc định (auto) theo chữ nguồn, không có chữ thì theo ngôn ngữ giảng dạy của khoá. Nguồn tiếng Việt trong khoá "en" không còn ra bài nửa Anh nửa Việt.
+        // Ngôn ngữ bài: giáo viên chọn en hoặc vi; mặc định (auto) là tiếng Anh ở khoá môn tiếng Anh (giáo trình cho người Việt có nhiều chữ Việt), khoá khác theo chữ nguồn, không có chữ thì theo ngôn ngữ giảng dạy của khoá. Nguồn tiếng Việt trong khoá "en" không còn ra bài nửa Anh nửa Việt.
         String content = "en".equals(command.contentLanguage()) || "vi".equals(command.contentLanguage()) ? command.contentLanguage()
+                : CourseSubjects.LANGUAGE.equals(lesson.subject()) && isBlank(command.subject()) ? "en"
                 : detectLanguage(source == null ? "" : source, lesson.teachingLanguage());
         params.put("contentLanguage", content);
         params.put("instructionLanguage", isBlank(command.instructionLanguage()) ? content : command.instructionLanguage());
@@ -527,7 +528,7 @@ class StudioJobService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_TOO_MANY_FILES", "Mỗi lần tối đa " + max + " file.", Map.of("max", max));
         }
         if (files.stream().mapToLong(MultipartFile::getSize).sum() > StudioSources.MAX_FILE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_FILES_TOO_LARGE", "Tổng dung lượng các file tối đa 30MB.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_FILES_TOO_LARGE", "Tổng dung lượng các file tối đa 30MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.");
         }
         List<SourceFile> out = new ArrayList<>(files.size());
         for (MultipartFile file : files) {

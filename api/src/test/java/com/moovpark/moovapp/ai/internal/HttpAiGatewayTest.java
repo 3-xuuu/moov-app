@@ -604,6 +604,30 @@ class HttpAiGatewayTest {
                 .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
     }
 
+    /** Job nền chờ rồi gọi lại chỉ khi ai-service không có mặt, không phải khi nó trả lời là nó hỏng. */
+    @Test
+    void onlyAMissingAiServiceCountsAsUnavailable() {
+        reply.set("<html>Bad gateway</html>");
+        for (int status : new int[]{502, 503}) {
+            replyStatus.set(status);
+            assertUnavailable(true);
+        }
+        reply.set("{\"error\":{\"code\":\"UPSTREAM_ERROR\",\"message\":\"x\"}}");
+        assertUnavailable(false);
+        reply.set("<html>boom</html>");
+        replyStatus.set(500);
+        assertUnavailable(false);
+        server.stop(0);
+        assertUnavailable(true);
+    }
+
+    private void assertUnavailable(boolean expected) {
+        assertThatThrownBy(() -> generator().generateActivity(UUID.randomUUID(), draft())).isInstanceOfSatisfying(AiGatewayException.class, e -> {
+            assertThat(e.code()).isEqualTo("UPSTREAM_ERROR");
+            assertThat(e.unavailable()).isEqualTo(expected);
+        });
+    }
+
     @Test
     void theReasonAndSuggestionsOfAFailedActivityAreReadButNothingUnexpectedGetsThrough() {
         replyStatus.set(422);
@@ -688,6 +712,14 @@ class HttpAiGatewayTest {
             assertThatThrownBy(() -> gateway().synthesizeSpeech(UUID.randomUUID(), "Chào", "vi", AiGateway.SpeechOptions.DEFAULT)).isInstanceOf(AiGatewayException.class);
             assertThat(calls.get()).as("HTTP %d: đúng 2 lần gọi", status).isEqualTo(2);
         }
+    }
+
+    @Test
+    void speechWithoutAServiceCodeStillCarriesAnErrorCode() {
+        replyStatus.set(502);
+        reply.set("<html>Bad Gateway</html>");
+        assertThatThrownBy(() -> gateway().synthesizeSpeech(UUID.randomUUID(), "Chào", "vi", AiGateway.SpeechOptions.DEFAULT))
+                .isInstanceOfSatisfying(AiGatewayException.class, e -> assertThat(e.code()).isEqualTo("UPSTREAM_ERROR"));
     }
 
     @Test

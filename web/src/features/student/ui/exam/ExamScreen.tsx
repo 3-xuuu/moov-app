@@ -1,6 +1,7 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
+import { MathText } from '@/features/activities/MathText';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -481,6 +482,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
         key={currentIndex}
         title={initial.lessonTitle ?? ''}
         tasks={writing.tasks}
+        bandScored={view.scoreScale === 'IELTS_BAND'}
         plan={plan}
         currentIndex={currentIndex}
         essays={essays}
@@ -985,7 +987,7 @@ function ExamResultView({
                         </span>
                       ) : null}
                     </div>
-                    {item.explanation && item.answered ? <p className="mt-2 text-[15px] whitespace-pre-line text-site-text">{item.explanation}</p> : null}
+                    {item.explanation && item.answered ? <p className="mt-2 text-[15px] whitespace-pre-line text-site-text"><MathText text={item.explanation} /></p> : null}
                     {item.type === 'LISTENING' && !(verdict && verdict.answersShown === false) ? <ListeningReview audioUrl={item.audioUrl} script={item.script} /> : null}
                     {grades.filter((grade) => grade.activityId === item.id).map((grade) => (
                       <div key={grade.activityId} className="mt-2 rounded-xl bg-site-paper-2 px-3 py-2 text-[15px] text-site-text">

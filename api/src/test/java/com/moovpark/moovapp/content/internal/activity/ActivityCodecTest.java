@@ -299,6 +299,14 @@ class ActivityCodecTest {
         assertInvalid(ActivityType.DIALOGUE, head + "{\"id\":\"t1\",\"speaker\":\"ROBOT\",\"text\":\"Hi\"}," + student + "]}", "định dạng");
     }
 
+    @Test
+    void optionsThatDifferOnlyByCaseAreDifferentAnswersToChooseFrom() throws Exception {
+        String prompt = "\"prompt\":[" + TEXT + "]";
+        parse(ActivityType.MCQ, "{" + prompt + ",\"options\":[{\"id\":\"a\",\"text\":\"AABB\"},{\"id\":\"b\",\"text\":\"AaBb\",\"correct\":true},{\"id\":\"c\",\"text\":\"aabb\"}]}");
+        parse(ActivityType.MCQ, "{" + prompt + ",\"options\":[{\"id\":\"a\",\"text\":\"hà nội\"},{\"id\":\"b\",\"text\":\"Hà Nội\",\"correct\":true}]}");
+        assertInvalid(ActivityType.MCQ, "{" + prompt + ",\"options\":[{\"id\":\"a\",\"text\":\"Co  2\"},{\"id\":\"b\",\"text\":\" Co 2\",\"correct\":true}]}", "nội dung đáp án bị trùng");
+    }
+
     // ── WRITING ───────────────────────────────────────────────────────────────
 
     @Test
@@ -311,6 +319,16 @@ class ActivityCodecTest {
         assertInvalid(ActivityType.WRITING, "{\"prompt\":[]}", "prompt");
         assertInvalid(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"maxWords\":0}", "maxWords");
         assertInvalid(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"maxWord\":5}", "định dạng");
+    }
+
+    @Test
+    void writingMayAskForAMinimumNumberOfWordsUpToTheMaximum() throws Exception {
+        assertThat(parse(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"minWords\":100}").json().get("minWords").asInt()).isEqualTo(100);
+        parse(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"minWords\":50,\"maxWords\":50}");
+        // Bài cũ không có trường này: JSON lưu lại phải y như trước, không thì khoá đã xuất bản hiện "có thay đổi".
+        assertThat(parse(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "]}").json().has("minWords")).isFalse();
+        assertInvalid(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"minWords\":51,\"maxWords\":50}", "số từ tối thiểu");
+        assertInvalid(ActivityType.WRITING, "{\"prompt\":[" + TEXT + "],\"minWords\":2001}", "minWords");
     }
 
     // ── SPEAKING (B18) ────────────────────────────────────────────────────────

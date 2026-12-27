@@ -40,12 +40,14 @@ class CourseJobRunner {
     private final ObjectMapper json;
     private final AiGateway gateway;
     private final StudioDrafts drafts;
+    private final RestartWait restarts;
 
-    CourseJobRunner(StudioJobStore store, ObjectMapper json, AiGateway gateway, StudioDrafts drafts) {
+    CourseJobRunner(StudioJobStore store, ObjectMapper json, AiGateway gateway, StudioDrafts drafts, RestartWait restarts) {
         this.store = store;
         this.json = json;
         this.gateway = gateway;
         this.drafts = drafts;
+        this.restarts = restarts;
     }
 
     void run(StudioJobStore.Claimed job) {
@@ -129,15 +131,21 @@ class CourseJobRunner {
         String lastCode = "FAILED";
         ArrayNode items = (ArrayNode) result.path("items");
         boolean retrying = result.has(StudioJobStore.RETRYING);
+        RestartWait.Run calls = restarts.start(job, result);
         for (JsonNode node : items) {
             ObjectNode item = (ObjectNode) node;
             if ("DONE".equals(item.path("status").asText())) {
                 done++;
                 continue;
             }
-            if (retrying && "FAILED".equals(item.path("status").asText())) {
-                // Lượt sinh lại chỉ làm các bài giáo viên chọn (đang PENDING).
+            if ("FAILED".equals(item.path("status").asText())
+                    && (retrying || StudioJobStore.permanent(item.path("errorCode").asText(), item.path("errorReason").asText(null)))) {
+                // Lượt sinh lại chỉ làm các bài giáo viên chọn (đang PENDING); lượt thử lại của job bỏ qua bài gọi lại cũng hỏng như cũ.
                 continue;
+            }
+            // ai-service vắng mặt lâu hơn một lần khởi động lại: các bài còn lại (vẫn PENDING) để lượt sau.
+            if (calls.over()) {
+                break;
             }
             int lessonIndex = item.path("lesson").asInt();
             JsonNode lesson = lessonsInfo.path(lessonIndex);
@@ -185,12 +193,16 @@ class CourseJobRunner {
             AiGateway.GeneratedActivity activity = null;
             String detail = null;
             FailureHelp help = FailureHelp.NONE;
+            boolean unavailable = false;
             try {
-                activity = gateway.generateActivity(UUID.randomUUID(), input);
+                activity = calls.call(() -> gateway.generateActivity(UUID.randomUUID(), input));
             } catch (AiGatewayException e) {
                 error = e.code();
                 detail = e.detail();
                 help = e.help();
+                unavailable = e.unavailable();
+            } catch (StudioJobStore.LostClaim e) {
+                throw e;
             } catch (RuntimeException e) {
                 log.warn("Job tạo khoá {} bài {} lỗi: {}", job.id(), item.path("index").asInt(), e.getClass().getSimpleName());
                 error = "FAILED";
@@ -206,12 +218,35 @@ class CourseJobRunner {
                     done++;
                 }
             }
-            if (error != null) {
+            if (unavailable) {
+                // Bài chưa được soạn lần nào: giữ PENDING chứ không phải bài hỏng.
+                lastCode = error;
+                permanent = false;
+                if (retrying) {
+                    StudioJobStore.refundRetry(item);
+                }
+            } else if (error != null) {
                 StudioJobStore.recordFailure(item, error, help);
                 StudioJobProcessor.setDetail(item, detail);
                 StudioJobProcessor.logRejected(log, job.id(), item, detail);
                 lastCode = error;
                 permanent &= StudioJobStore.permanent(error, help.reason());
+            }
+            store.save(job, result);
+        }
+        boolean waiting = false;
+        for (JsonNode node : items) {
+            waiting |= "PENDING".equals(node.path("status").asText());
+        }
+        if (waiting && !store.lastTry(job)) {
+            store.retryOrFail(job, lastCode, lastCode, false);
+            return;
+        }
+        if (waiting) {
+            for (JsonNode node : items) {
+                if ("PENDING".equals(node.path("status").asText())) {
+                    StudioJobStore.recordFailure((ObjectNode) node, "UPSTREAM_ERROR", FailureHelp.NONE);
+                }
             }
             store.save(job, result);
         }
@@ -312,6 +347,7 @@ class CourseJobRunner {
         boolean permanent = true;
         String lastCode = "FAILED";
         int streak = 0;
+        RestartWait.Run calls = restarts.start(job, result);
         for (JsonNode node : items) {
             ObjectNode item = (ObjectNode) node;
             if ("DONE".equals(item.path("status").asText())) {
@@ -343,11 +379,13 @@ class CourseJobRunner {
             String detail = null;
             FailureHelp help = FailureHelp.NONE;
             try {
-                activity = gateway.generateActivity(UUID.randomUUID(), input);
+                activity = calls.call(() -> gateway.generateActivity(UUID.randomUUID(), input));
             } catch (AiGatewayException e) {
                 error = e.code();
                 detail = e.detail();
                 help = e.help();
+            } catch (StudioJobStore.LostClaim e) {
+                throw e;
             } catch (RuntimeException e) {
                 log.warn("Job tạo đề {} câu {} lỗi: {}", job.id(), index, e.getClass().getSimpleName());
                 error = "FAILED";
@@ -437,6 +475,7 @@ class CourseJobRunner {
         int done = 0;
         boolean permanent = true;
         String lastCode = "FAILED";
+        RestartWait.Run calls = restarts.start(job, result);
         for (JsonNode node : result.path("items")) {
             ObjectNode item = (ObjectNode) node;
             String status = item.path("status").asText();
@@ -461,11 +500,13 @@ class CourseJobRunner {
             boolean project = ProjectTexts.isProjectType(type);
             try {
                 // Bài dự án (K9b): CHỈ đề bài và lời giải thích rời khỏi server; dự án mẫu, rubric, id, media ở lại.
-                translated = gateway.translateActivity(UUID.randomUUID(), target, type, source.path("title").asText(),
-                        project ? ProjectTexts.projection(source.path("content")) : forTranslation(source.path("content")));
+                translated = calls.call(() -> gateway.translateActivity(UUID.randomUUID(), target, type, source.path("title").asText(),
+                        project ? ProjectTexts.projection(source.path("content")) : forTranslation(source.path("content"))));
             } catch (AiGatewayException e) {
                 error = e.code();
                 detail = e.detail();
+            } catch (StudioJobStore.LostClaim e) {
+                throw e;
             } catch (RuntimeException e) {
                 log.warn("Job dịch khoá {} bài {} lỗi: {}", job.id(), item.path("index").asInt(), e.getClass().getSimpleName());
                 error = "FAILED";

@@ -223,6 +223,45 @@ class SpeakingPracticeIT {
         send(anna, ket, UUID.randomUUID(), wav(1), "&acceptedCost=8").andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(32));
     }
 
+    @Test
+    void aTaskAboutGivenInformationIsOnlyGradedWhenTheAiCanReadIt() throws Exception {
+        String schedule = ",\"info\":[{\"type\":\"IMAGE\",\"mediaId\":\"" + image() + "\",\"alt\":\"schedule\"}";
+        UUID pictureOnly = activity(talk("TOEIC_SW", "TOEIC_S_RESPOND_WITH_INFO", TEXT, schedule + "]"));
+        UUID withText = activity(talk("TOEIC_SW", "TOEIC_S_RESPOND_WITH_INFO", TEXT, schedule + ",{\"type\":\"TEXT\",\"markdown\":\"9:00 Opening\"}]"));
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        set("ai.speaking_practice_enabled", "true");
+        set("ai.speaking_practice_ielts_toeic_enabled", "true");
+        state(anna, "a", pictureOnly).andExpect(jsonPath("$.available").value(false));
+        grade(anna, pictureOnly, UUID.randomUUID()).andExpect(status().isNotFound());
+        state(anna, "a", withText).andExpect(jsonPath("$.available").value(true));
+        grade(anna, withText, UUID.randomUUID()).andExpect(status().isOk());
+        ArgumentCaptor<AiGateway.SpeakingInput> input = ArgumentCaptor.forClass(AiGateway.SpeakingInput.class);
+        verify(gateway).gradeSpeaking(any(), input.capture());
+        assertThat(input.getValue().promptText()).startsWith("9:00 Opening\n\n");
+    }
+
+    @Test
+    void theGivenInformationComesFirstAndNeverPushesTheQuestionOut() {
+        assertThat(SpeakingPracticeService.promptText("", "")).isEqualTo("Talk about the picture.");
+        assertThat(SpeakingPracticeService.promptText("Q?", "")).isEqualTo("Q?");
+        assertThat(SpeakingPracticeService.promptText("Q?", "9:00")).isEqualTo("9:00\n\nQ?");
+        String long1 = SpeakingPracticeService.promptText("q".repeat(300), "i".repeat(5_000));
+        assertThat(long1).hasSize(2_000).startsWith("iii").endsWith("\n\n" + "q".repeat(300));
+        String long2 = SpeakingPracticeService.promptText("q".repeat(5_000), "i".repeat(5_000));
+        assertThat(long2).hasSize(2_000).endsWith("\n\n" + "q".repeat(1_000));
+        assertThat(SpeakingPracticeService.promptText("q".repeat(5_000), "i".repeat(100))).hasSize(2_000).startsWith("i".repeat(100) + "\n\n");
+    }
+
+    @Test
+    void aMistakeOfOursIsNotCalledBusy() throws Exception {
+        set("ai.speaking_practice_enabled", "true");
+        doThrow(new AiGatewayException("NOT_CONFIGURED", "x")).when(gateway).gradeSpeaking(any(), any());
+        grade(anna, ket, UUID.randomUUID()).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("AI_UNAVAILABLE"));
+        doThrow(new AiGatewayException("INVALID_REQUEST", "x")).when(gateway).gradeSpeaking(any(), any());
+        grade(anna, ket, UUID.randomUUID()).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("SPEECH_RECORD_AGAIN"));
+        assertThat(balance()).isEqualTo(40);
+    }
+
     private static String talk(String rubric, String taskType, String prompt, String extra) {
         return "{\"rubric\":\"" + rubric + "\",\"taskType\":\"" + taskType + "\",\"prompt\":[" + prompt + "],\"prepSeconds\":0,\"talkSeconds\":30" + extra + "}";
     }

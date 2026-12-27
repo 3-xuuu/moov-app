@@ -83,6 +83,20 @@ class HintContextsTest {
     }
 
     @Test
+    void anOptionThatDiffersOnlyByCaseMayBeNamedButTheAnswerItselfMayNot() throws Exception {
+        HintContexts.Built mcq = HintContexts.build(content(ActivityType.MCQ, "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Kiểu gen dị hợp?\"}],\"multiple\":false,\"options\":["
+                + "{\"id\":\"a\",\"text\":\"AABB\",\"correct\":false},{\"id\":\"b\",\"text\":\"AaBb\",\"correct\":true},{\"id\":\"c\",\"text\":\"aabb\",\"correct\":false}]}"), null);
+        assertThat(mcq.leakTerms()).isEmpty();
+        assertThat(mcq.exactTerms()).containsExactly("AaBb");
+        assertThat(HintContexts.leaksExactly("aabb không có alen trội, em xem lại nhé", mcq.exactTerms())).isFalse();
+        assertThat(HintContexts.leaksExactly("Đáp án là AaBb.", mcq.exactTerms())).isTrue();
+        assertThat(HintContexts.leaksExactly("Kiểu AaBbCc thì khác", mcq.exactTerms())).isFalse();
+        assertThat(HintContexts.leaksExactly("Khí (Co) hay (CO)?", List.of("CO"))).isTrue();
+        assertThat(HintContexts.leaksExactly("Nhìn lại (Co) nhé", List.of("CO"))).isFalse();
+        assertThat(HintContexts.leaksExactly(null, List.of("CO"))).isFalse();
+    }
+
+    @Test
     void matchAndOrderOnlyTreatTheFullSolutionAsTheAnswer() throws Exception {
         HintContexts.Built match = HintContexts.build(content(ActivityType.MATCH, "{\"pairs\":[{\"id\":\"p1\",\"left\":\"cat\",\"right\":\"mèo\"},{\"id\":\"p2\",\"left\":\"dog\",\"right\":\"chó\"}]}"), null);
         assertThat(match.question()).contains("cat | dog").doesNotContain("mèo");

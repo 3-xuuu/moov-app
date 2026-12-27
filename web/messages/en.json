@@ -165,7 +165,7 @@
     "SOURCE_EMPTY": "No text found in the source. Scanned image PDFs cannot be read.",
     "SOURCE_TOO_MANY_FILES": "Too many files. Remove some and try again.",
     "SOURCE_READ_TIMEOUT": "Reading the documents took too long. Remove some files or try again later.",
-    "SOURCE_FILES_TOO_LARGE": "The files are over 30MB in total. Remove some and try again.",
+    "SOURCE_FILES_TOO_LARGE": "The files are over 30MB in total. Compress the PDF (lower the image quality) or remove some files, then upload again.",
     "SOURCE_FETCH_FAILED": "Could not load that page. Check the link or paste the text instead.",
     "FILE_EXTRACT_FAILED": "The file could not be read right now. Try again in a few minutes.",
     "JOB_NOT_FOUND": "This AI job was not found.",
@@ -6484,7 +6484,7 @@
       "save": "Save activity",
       "cancel": "Cancel",
       "explanation": "Explanation (optional)",
-      "explanationHint": "Students only see the explanation after they submit.",
+      "explanationHint": "Students only see the explanation after they submit. Write a formula between double dollar signs: $$x^2$$.",
       "moveUp": "Move up: {label}",
       "moveDown": "Move down: {label}",
       "remove": "Remove: {label}",
@@ -6632,6 +6632,10 @@
       "autoHintProjectHint": "Hints follow the project criteria still missing, only after a failed submission (costs the student Diamonds). Works only when Moov has switched on \"Hints for project activities\" platform-wide; until then students see no hint box even if you turn it on here.",
       "writing": {
         "notGraded": "Writing is not scored automatically. In exams a teacher marks it; in lessons students can ask AI to mark it if you pick a Cambridge format below.",
+        "minWords": "Minimum words",
+        "minWordsHint": "Only a reminder for students, not enforced. Exam tasks with their own word count use that instead.",
+        "minWordsInvalid": "Minimum words must be a whole number from 1 to 2,000.",
+        "wordsOrder": "Minimum words can't be more than maximum words.",
         "maxWords": "Maximum words",
         "maxWordsHint": "Only a reminder for students, not enforced. Leave empty for no limit.",
         "maxWordsInvalid": "Maximum words must be a whole number from 1 to 2,000.",
@@ -7496,7 +7500,8 @@
         "text": "Or paste the reading text",
         "file": "Upload a file",
         "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, up to 30MB, with real text (images and scanned pages cannot be read).",
-        "fileInvalid": "Choose a PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML file up to 30MB."
+        "fileInvalid": "Choose a PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML file up to 30MB.",
+        "fileTooLarge": "This file is over 30MB. Compress the PDF (lower the image quality), then upload it again."
       },
       "request": {
         "title": "2. Request",
@@ -7516,10 +7521,12 @@
         "language": "Activity language",
         "languages": {
           "auto": "Automatic, from the source",
+          "autoEnglish": "Automatic (English)",
           "en": "English",
           "vi": "Vietnamese"
         },
         "languageHint": "Automatic follows the text of your file or link. With no source it follows the course teaching language.",
+        "languageHintEnglish": "English course: activities are always in English, even when the document has Vietnamese instructions.",
         "writingTask": "Writing task type",
         "writingTaskNone": "Ordinary writing",
         "writingTaskHint": "Pick an exam task and the AI writes it in English in that format, with AI draft grading already set up. Picture tasks are not available yet.",
@@ -7646,10 +7653,12 @@
         "language": "Activity language",
         "languages": {
           "auto": "Automatic, from the source",
+          "autoEnglish": "Automatic (English)",
           "en": "English",
           "vi": "Vietnamese"
         },
         "languageHint": "Automatic follows the text of your source or topic.",
+        "languageHintEnglish": "English course: activities are always in English, even when the document has Vietnamese instructions.",
         "size": "Course size",
         "sizeMode": {
           "even": "Same for every chapter",
@@ -8768,9 +8777,10 @@
       "summary": "{count}/{max} files · {mb}/30 MB",
       "rejected": {
         "duplicate": "{names} skipped: already in the list (same name, size and date).",
-        "type": "{names} not added: only PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML up to 30MB.",
+        "type": "{names} not added: only PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML.",
+        "size": "{names} not added: over 30MB. Compress the PDF (lower the image quality), then upload it again.",
         "count": "{names} not added: at most {max} files.",
-        "total": "{names} not added: the files would exceed 30MB in total."
+        "total": "{names} not added: the files would exceed 30MB in total. Compress the PDF (lower the image quality), then upload it again."
       },
       "cut": {
         "title": "AI did not read the whole document",
@@ -9058,6 +9068,7 @@
       "prompt": "Question",
       "cues": "Points on the task card (up to 6)",
       "info": "Information provided (questions 8–10)",
+      "infoNote": "Type the schedule or table as text: AI can't read pictures, so with a picture only, students don't get the AI marking button.",
       "prep": "Preparation seconds",
       "prepHint": "From 0 to {max}.",
       "talk": "Speaking seconds",

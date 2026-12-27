@@ -18,6 +18,7 @@ import { queueAttempt } from '@/features/student/offline/sync';
 import { useOfflineStudentId } from '@/features/student/offline/useOfflineStudent';
 import { CheckIcon, CloseIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
+import { MathText } from './MathText';
 import { CodeGridPlayer } from './code-grid/Player';
 import { CodeTextPlayer } from './code-text/Player';
 import { AppBuilderPlayer } from '../workshop/AppBuilderPlayer';
@@ -472,7 +473,7 @@ function FeedbackBar({
           {explanation ? (
             <p className="mt-1.5 max-w-[46rem] text-[15px] leading-relaxed whitespace-pre-line text-site-text">
               <span className="font-semibold">{t('result.explanation')} </span>
-              {explanation}
+              <MathText text={explanation} />
             </p>
           ) : null}
         </div>

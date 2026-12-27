@@ -6,11 +6,11 @@ import {
   isActivityType,
   isGraded,
   isHintable,
-  maxWordsValid,
   writingGuideProblem,
   parseContent,
   parseDecimal,
   serialize,
+  wordsProblem,
   type ActivityType,
   type EContent,
 } from './model';
@@ -60,7 +60,8 @@ export function buildSaveBody(args: { type: ActivityType; title: string; points:
     if (problem) return { error: t(`dialogue.problem.${problem.code}`, { n: 'turn' in problem ? problem.turn : 0 }) };
   }
   if (content.type === 'WRITING') {
-    if (!maxWordsValid(content.maxWords)) return { error: t('writing.maxWordsInvalid') };
+    const words = wordsProblem(content);
+    if (words) return { error: t(`writing.${words}`) };
     const problem = writingGuideProblem(content);
     if (problem) return { error: t(`writing.${problem}`) };
   }

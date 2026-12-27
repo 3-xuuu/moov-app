@@ -58,7 +58,12 @@ export function TalkEditor({ content, onChange }: EditorProps<'TALK'>) {
         </>
       ) : null}
       {talkHasCues(taskType) ? <TextArea label={t('cues')} hint={t('cuesHint')} value={content.cues} maxLength={TALK_CUES_MAX * (TALK_CUE_LENGTH + 1)} rows={4} onChange={(cues) => onChange({ ...content, cues })} /> : null}
-      {talkHasInfo(taskType) ? <BlocksEditor label={t('info')} blocks={content.info} onChange={(info) => onChange({ ...content, info })} /> : null}
+      {talkHasInfo(taskType) ? (
+        <>
+          <BlocksEditor label={t('info')} blocks={content.info} onChange={(info) => onChange({ ...content, info })} />
+          {content.info.some((block) => block.type === 'TEXT' && block.markdown.trim() !== '') ? null : <p className="rounded-[var(--radius-control)] bg-pill-warning-bg px-3 py-2 text-sm text-pill-warning-ink">{t('infoNote')}</p>}
+        </>
+      ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <TextInput label={t('prep')} hint={t('prepHint', { max: TALK_PREP_MAX })} inputMode="numeric" value={content.prepSeconds} maxLength={3} onChange={(prepSeconds) => onChange({ ...content, prepSeconds })} />
         <TextInput label={t('talk')} hint={t('talkHint', { max: TALK_SECONDS_MAX })} inputMode="numeric" value={content.talkSeconds} maxLength={3} onChange={(talkSeconds) => onChange({ ...content, talkSeconds })} />

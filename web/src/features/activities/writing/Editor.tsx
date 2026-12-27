@@ -19,7 +19,8 @@ export function WritingEditor({ content, onChange }: EditorProps<'WRITING'>) {
     <div className="flex flex-col gap-4">
       <p className="rounded-[var(--radius-card)] bg-accent-soft px-4 py-3 text-sm text-accent-ink">{t('writing.notGraded')}</p>
       <BlocksEditor label={t('prompt')} blocks={content.prompt} onChange={(prompt) => onChange({ ...content, prompt })} />
-      <div className="max-w-xs">
+      <div className="grid max-w-md gap-3 sm:grid-cols-2">
+        <TextInput label={t('writing.minWords')} hint={t('writing.minWordsHint')} inputMode="numeric" value={content.minWords} maxLength={4} onChange={(minWords) => onChange({ ...content, minWords })} />
         <TextInput label={t('writing.maxWords')} hint={t('writing.maxWordsHint')} inputMode="numeric" value={content.maxWords} maxLength={4} onChange={(maxWords) => onChange({ ...content, maxWords })} />
       </div>
       <div>

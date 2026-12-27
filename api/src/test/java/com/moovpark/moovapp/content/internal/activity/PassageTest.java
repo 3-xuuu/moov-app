@@ -46,6 +46,12 @@ class PassageTest {
     }
 
     @Test
+    void optionsMayDifferOnlyByCase() throws Exception {
+        parse(passage("{\"id\":\"q1\",\"kind\":\"MCQ\",\"prompt\":\"x\",\"options\":[{\"id\":\"a\",\"text\":\"CO\",\"correct\":true},{\"id\":\"b\",\"text\":\"Co\"}]}"));
+        assertInvalid(passage("{\"id\":\"q1\",\"kind\":\"MCQ\",\"prompt\":\"x\",\"options\":[{\"id\":\"a\",\"text\":\"CO\",\"correct\":true},{\"id\":\"b\",\"text\":\"CO \"}]}"), "trùng");
+    }
+
+    @Test
     void eachKindNeedsItsOwnFieldsAndNoOthers() {
         assertInvalid(passage(MCQ, MCQ), "trùng");
         assertInvalid(passage("{\"id\":\"q1\",\"kind\":\"MCQ\",\"prompt\":\"x\",\"options\":[{\"id\":\"a\",\"text\":\"A\",\"correct\":true}]}"), "từ 2 đến 6");

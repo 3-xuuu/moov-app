@@ -45,9 +45,12 @@ export function WritingRoom({
   error,
   onSubmit,
   onLeave,
+  bandScored,
 }: {
   title: string;
   tasks: RoomTask[];
+  /** Đề chấm theo band IELTS. */
+  bandScored: boolean;
   /** Đề chia phần: các phần theo thứ tự (chỉ đi tới). */
   plan: { name?: string; status?: string }[] | null;
   currentIndex: number;
@@ -94,9 +97,9 @@ export function WritingRoom({
   const drafts = tasks.map((entry) => ({ id: entry.id, title: entry.title, text: text(entry.id), minWords: entry.minWords }));
   const short = shortOnes(drafts);
   const planned = plan !== null && plan.length > 1;
-  // Cặp IELTS: hai bài đòi 150 và 250 chữ. Task 2 tính hệ số 2 (`ExamScoring`), giờ gợi ý 20 và 40 phút.
+  // Cặp IELTS: đề chấm theo band và hai bài đòi 150 và 250 chữ. Task 2 tính hệ số 2 (`ExamScoring`), giờ gợi ý 20 và 40 phút. Đề khác cũng có thể đòi đúng hai số đó.
   const minimums = tasks.map((entry) => entry.minWords).sort((a, b) => (a ?? 0) - (b ?? 0));
-  const ielts = tasks.length === 2 && minimums[0] === 150 && minimums[1] === 250;
+  const ielts = bandScored && tasks.length === 2 && minimums[0] === 150 && minimums[1] === 250;
   const first = tasks.find((entry) => entry.minWords === 150);
   const submitLabel = !online ? tExam('waitingNetwork') : tExam(isLastSection ? 'submit' : 'nextSection');
   const submitClass = short.length === 0 ? `${BTN_ORANGE} h-12 px-6 text-base disabled:opacity-60` : `${BOX} px-5 disabled:opacity-60 ${FOCUS}`;

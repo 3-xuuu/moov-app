@@ -344,11 +344,11 @@ export function AiCourseScreen({ courseId }: { courseId?: string }) {
                 {t('request.language')}
               </label>
               <select id="aic-language" className={SELECT} value={language} disabled={running} onChange={(e) => setLanguage(e.target.value as ContentLanguage)}>
-                <option value="auto">{t(courseId ? 'append.languageAuto' : 'request.languages.auto')}</option>
+                <option value="auto">{t(courseId ? 'append.languageAuto' : subject === 'LANGUAGE' ? 'request.languages.autoEnglish' : 'request.languages.auto')}</option>
                 <option value="en">{t('request.languages.en')}</option>
                 <option value="vi">{t('request.languages.vi')}</option>
               </select>
-              <p className="mt-1.5 text-xs text-muted">{t(courseId ? 'append.languageHint' : 'request.languageHint')}</p>
+              <p className="mt-1.5 text-xs text-muted">{t(courseId ? 'append.languageHint' : subject === 'LANGUAGE' ? 'request.languageHintEnglish' : 'request.languageHint')}</p>
             </div>
 
             <CourseSizeField value={size} onChange={setSize} maxActivities={maxActivities} disabled={running} oneModule={targetModule != null} legend={courseId ? t('append.size') : undefined} />

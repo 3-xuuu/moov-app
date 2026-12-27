@@ -78,9 +78,10 @@ export const FILE_MAX_BYTES = 30 * 1024 * 1024;
 /** Khớp mặc định của setting `ai.studio_source_max_files` (dùng khi api chưa trả về). */
 export const DEFAULT_SOURCE_MAX_FILES = 5;
 
-export function isSupportedFile(file: File): boolean {
+/** Vì sao không nhận file này; null là nhận. Quá dung lượng thì giáo viên sửa được (nén PDF), nên báo riêng với sai loại. */
+export function fileProblem(file: File): 'type' | 'size' | null {
   const name = file.name.toLowerCase();
-  return file.size <= FILE_MAX_BYTES && FILE_EXTENSIONS.some((ext) => name.endsWith(ext));
+  return !FILE_EXTENSIONS.some((ext) => name.endsWith(ext)) ? 'type' : file.size > FILE_MAX_BYTES ? 'size' : null;
 }
 
 /** Ngôn ngữ bài tập: `auto` theo chữ nguồn (api nhận dạng), không có chữ thì theo khoá. */

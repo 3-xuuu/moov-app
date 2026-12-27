@@ -130,6 +130,7 @@ class ExamWritingGradingIT {
         configure(lesson, "IELTS_BAND");
         publish().andExpect(status().isOk());
         UUID attempt = take(lesson, Map.of(task1, "Dear Sir, I am writing to complain.", task2, "Some people agree."));
+        assertThat(startedScale).as("phòng viết cần thang điểm để biết Task 2 tính gấp đôi").isEqualTo("IELTS_BAND");
 
         JsonNode queue = queue("");
         assertThat(queue.get("total").asLong()).isEqualTo(2);
@@ -371,9 +372,14 @@ class ExamWritingGradingIT {
         return staff(post(base("/publish")), Map.of());
     }
 
+    /** Thang điểm mà phòng thi nhận lúc bắt đầu ({@link #take}). */
+    private String startedScale;
+
     private UUID take(UUID lesson, Map<UUID, String> answers) throws Exception {
-        UUID attempt = UUID.fromString(body(mvc.perform(post("/api/student/courses/" + course + "/lessons/" + lesson + "/exam/start").header("X-Forwarded-Host", host("a"))
-                .header("Origin", ORIGIN).cookie(anna.cookies())).andExpect(status().isOk())).get("attemptId").asText());
+        JsonNode started = body(mvc.perform(post("/api/student/courses/" + course + "/lessons/" + lesson + "/exam/start").header("X-Forwarded-Host", host("a"))
+                .header("Origin", ORIGIN).cookie(anna.cookies())).andExpect(status().isOk()));
+        startedScale = started.path("scoreScale").asText();
+        UUID attempt = UUID.fromString(started.get("attemptId").asText());
         for (Map.Entry<UUID, String> answer : answers.entrySet()) {
             mvc.perform(put("/api/student/exams/" + attempt + "/answers/" + answer.getKey()).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
                     .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":{\"text\":" + json.writeValueAsString(answer.getValue()) + "}}")).andExpect(status().isNoContent());

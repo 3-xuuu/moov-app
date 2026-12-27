@@ -36,8 +36,10 @@ class StudioJobProcessor {
     private final ObjectMapper json;
     private final AiGateway gateway;
     private final StudioDrafts drafts;
+    private final RestartWait restarts;
 
-    StudioJobProcessor(StudioJobStore store, CourseJobRunner courseJobs, ReadAloudRunner readAloudJobs, ReadAloudJobs readAloudOrders, ObjectMapper json, AiGateway gateway, StudioDrafts drafts) {
+    StudioJobProcessor(StudioJobStore store, CourseJobRunner courseJobs, ReadAloudRunner readAloudJobs, ReadAloudJobs readAloudOrders, ObjectMapper json, AiGateway gateway, StudioDrafts drafts,
+                       RestartWait restarts) {
         this.store = store;
         this.courseJobs = courseJobs;
         this.readAloudJobs = readAloudJobs;
@@ -45,6 +47,7 @@ class StudioJobProcessor {
         this.json = json;
         this.gateway = gateway;
         this.drafts = drafts;
+        this.restarts = restarts;
     }
 
     /** @return true nếu đã nhận và xử lý một job (thành công hay không) */
@@ -87,6 +90,7 @@ class StudioJobProcessor {
         boolean permanent = true;
         String lastCode = "FAILED";
         boolean retrying = result.has(StudioJobStore.RETRYING);
+        RestartWait.Run calls = restarts.start(job, result);
         for (JsonNode node : result.path("items")) {
             ObjectNode item = (ObjectNode) node;
             if ("DONE".equals(item.path("status").asText())) {
@@ -106,11 +110,13 @@ class StudioJobProcessor {
             FailureHelp help = FailureHelp.NONE;
             try {
                 // Sau mỗi bài đã ghi kết quả + gia hạn khoá; lời gọi AI không giữ transaction.
-                activity = gateway.generateActivity(UUID.randomUUID(), input(params, item, job.source(), result.path("items")));
+                activity = calls.call(() -> gateway.generateActivity(UUID.randomUUID(), input(params, item, job.source(), result.path("items"))));
             } catch (AiGatewayException e) {
                 error = e.code();
                 detail = e.detail();
                 help = e.help();
+            } catch (StudioJobStore.LostClaim e) {
+                throw e;
             } catch (RuntimeException e) {
                 // Lỗi bất ngờ ở MỘT bài không được làm mất các bài đã xong (và đã trả tiền): đánh dấu bài này hỏng, job vẫn đi tiếp.
                 log.warn("Job AI {} bài {} lỗi: {}", job.id(), item.path("index").asInt(), e.getClass().getSimpleName());

@@ -113,7 +113,7 @@ export type EContent =
   | { type: 'DIALOGUE'; partnerName: string; turns: ETurn[]; explanation: string }
   // Số từ tối đa chỉ là gợi ý cho học sinh (api không chặn theo số từ); giữ chuỗi lúc gõ, trống là không giới hạn.
   // `aiTask` là 'RUBRIC/TASK_TYPE' hay '' (không cài AI chấm nháp); `aiPoints` mỗi dòng một ý.
-  | { type: 'WRITING'; prompt: EBlock[]; maxWords: string; aiTask: string; aiPoints: string; aiFacts: string }
+  | { type: 'WRITING'; prompt: EBlock[]; minWords: string; maxWords: string; aiTask: string; aiPoints: string; aiFacts: string }
   // Luyện nói: đề bài tuỳ chọn và các câu em đọc thành tiếng (công khai, không có đáp án); giọng mẫu của giáo viên tuỳ chọn.
   | { type: 'SPEAKING'; prompt: EBlock[]; sentences: (Keyed & { id: string; text: string; audioMediaId: string })[] }
   // Lập trình Robot (B24): lưới là danh sách chuỗi (ký tự ô theo `GridRunner`), khối cho phép, hai mốc giữ dạng chuỗi lúc gõ, lời giải mẫu là cây khối (ĐÁP ÁN, chỉ Studio thấy).
@@ -240,7 +240,7 @@ export function blankContent(type: ActivityType): EContent {
     case 'DIALOGUE':
       return { type, partnerName: '', turns: [newTurn('PARTNER'), newTurn('STUDENT')], explanation: '' };
     case 'WRITING':
-      return { type, prompt: [newTextBlock()], maxWords: '', aiTask: '', aiPoints: '', aiFacts: '' };
+      return { type, prompt: [newTextBlock()], minWords: '', maxWords: '', aiTask: '', aiPoints: '', aiFacts: '' };
     case 'SPEAKING':
       return { type, prompt: [], sentences: [newSentence()] };
     case 'TALK':
@@ -400,7 +400,7 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
       if (!prompt) return null;
       const guide = isRecord(raw.aiGuide) ? raw.aiGuide : null;
       const lines = Array.isArray(guide?.contentPoints) ? guide.contentPoints.map(str) : [];
-      return { type, prompt, maxWords: num(raw.maxWords), aiTask: guide ? `${str(guide.rubric)}/${str(guide.taskType)}` : '', aiPoints: lines.join('\n'), aiFacts: str(guide?.visualFacts) };
+      return { type, prompt, minWords: num(raw.minWords), maxWords: num(raw.maxWords), aiTask: guide ? `${str(guide.rubric)}/${str(guide.taskType)}` : '', aiPoints: lines.join('\n'), aiFacts: str(guide?.visualFacts) };
     }
     case 'SPEAKING': {
       const prompt = raw.prompt === undefined || raw.prompt === null ? [] : items(raw.prompt, parseBlock);
@@ -647,7 +647,7 @@ export function serialize(content: EContent): Record<string, unknown> {
         explanation: orUndefined(content.explanation),
       };
     case 'WRITING':
-      return { prompt: wireBlocks(content.prompt), maxWords: content.maxWords.trim() === '' ? undefined : Number(content.maxWords.trim()), aiGuide: writingGuide(content) };
+      return { prompt: wireBlocks(content.prompt), minWords: wordLimit(content.minWords), maxWords: wordLimit(content.maxWords), aiGuide: writingGuide(content) };
     case 'SPEAKING':
       return {
         prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined,
@@ -836,8 +836,16 @@ export function writingGuideProblem(content: Extract<EContent, { type: 'WRITING'
   return AI_WRITING_TASKS[aiTaskIndex(rubric, taskType)]?.picture && !content.aiFacts.trim() ? 'aiFactsRequired' : null;
 }
 
-/** Số từ tối đa của bài viết: trống (không giới hạn) hoặc số nguyên 1–2000 như api. */
-export function maxWordsValid(raw: string): boolean {
+const wordLimit = (raw: string): number | undefined => (raw.trim() === '' ? undefined : Number(raw.trim()));
+
+/** Lỗi của số từ tối thiểu và tối đa của bài viết: mỗi ô trống hoặc là số nguyên 1–2000, tối thiểu không quá tối đa (như api). */
+export function wordsProblem({ minWords, maxWords }: { minWords: string; maxWords: string }): 'minWordsInvalid' | 'maxWordsInvalid' | 'wordsOrder' | null {
+  if (!wordLimitValid(minWords)) return 'minWordsInvalid';
+  if (!wordLimitValid(maxWords)) return 'maxWordsInvalid';
+  return (wordLimit(minWords) ?? 0) > (wordLimit(maxWords) ?? Infinity) ? 'wordsOrder' : null;
+}
+
+function wordLimitValid(raw: string): boolean {
   const text = raw.trim();
   if (text === '') return true;
   if (!/^\d+$/.test(text)) return false;
@@ -853,8 +861,10 @@ export function maxWordsValid(raw: string): boolean {
 export type IncompleteProblem = { code: 'stageMinSprites' | 'blockText' | 'mcqOptionEmpty' | 'mcqNoCorrect' | 'mcqOneCorrect' | 'mcqDuplicate' | 'fillText' | 'fillAnswer' | 'matchEmpty' | 'matchDuplicate' | 'orderEmpty' | 'flashcardEmpty' | 'speakingEmpty' | 'speakingAllDigits' | 'speakingWords' | 'speakingCount' | 'talkTask' | 'talkPrompt' | 'talkPrep' | 'talkSeconds' | 'talkCues' | 'gridRows' | 'gridAllowed' | 'gridMax' | 'gridStars' | 'gridSampleEmpty' | 'gridSampleBlocks' | 'gridSampleLimit' | 'gridUnsolvable' | 'passageCount' | 'passagePrompt' | 'passageOption' | 'passageNoCorrect' | 'passageOneCorrect' | 'passageDuplicate' | 'passageFill' | 'listeningLines' | 'listeningLineEmpty' | 'listeningChars' | 'listeningSpeaker' | 'listeningSameName' | 'listeningCount' | 'codeTime' | 'codeTests' | 'codeNoVisible' | 'codeExpected' | 'codeSize' | 'codeSampleEmpty' | 'codeUnverified' | 'appErrors' | 'appMinBlocks' | 'appMedia' | 'appEmptyDesign' | 'stageMinBlocks' | 'stageSprites' | 'stageSpriteCount' | 'stageSpriteLength' | 'stageOpcodes' | 'jrMinSprites' | 'jrMinPages' | 'jrMinBlocks' | 'jrOpcodes' | StoryCode | GuideCode; n?: number };
 
 const blank = (text: string): boolean => text.trim() === '';
-/** Khoá so trùng như api: NFKC, bỏ hoa thường và khoảng trắng thừa. */
-const sameKey = (text: string): string => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+/** Khoá so trùng đáp án trắc nghiệm như api: NFKC, bỏ khoảng trắng thừa, GIỮ hoa thường (AABB, AaBb, aabb là ba đáp án). */
+const optionKey = (text: string): string => text.normalize('NFKC').trim().replace(/\s+/g, ' ');
+/** Khoá so trùng ở các dạng khác: như trên và bỏ hoa thường. */
+const sameKey = (text: string): string => optionKey(text).toLowerCase();
 
 /** Lỗi của khối dẫn chuyện (`storyRules.ts`) và của Bí kíp (`guide.ts`) ở dạng mã của editor (thông báo ở `centerAdmin.activityEditor.guideProblem.<mã>`). */
 export type GuideCode = `guide${Capitalize<GuideProblem>}`;
@@ -879,7 +889,7 @@ function loadProblem(content: EContent): IncompleteProblem | null {
     case 'MCQ': {
       const empty = content.options.findIndex((option) => blank(option.text));
       if (empty >= 0) return { code: 'mcqOptionEmpty', n: empty + 1 };
-      const keys = content.options.map((option) => sameKey(option.text));
+      const keys = content.options.map((option) => optionKey(option.text));
       if (new Set(keys).size !== keys.length) return { code: 'mcqDuplicate' };
       const correct = content.options.filter((option) => option.correct).length;
       if (correct === 0) return { code: 'mcqNoCorrect' };
@@ -985,7 +995,7 @@ function questionProblem(questions: EPassageQuestion[]): IncompleteProblem | nul
     if (q.kind === 'FILL' && fillList(q.fillAnswers).length === 0) return { code: 'passageFill', n };
     if (q.kind !== 'MCQ') continue;
     if (q.options.length < 2 || q.options.length > PASSAGE_MAX_OPTIONS || q.options.some((o) => blank(o.text))) return { code: 'passageOption', n };
-    const keys = q.options.map((o) => sameKey(o.text));
+    const keys = q.options.map((o) => optionKey(o.text));
     if (new Set(keys).size !== keys.length) return { code: 'passageDuplicate', n };
     const correct = q.options.filter((o) => o.correct).length;
     if (correct === 0) return { code: 'passageNoCorrect', n };

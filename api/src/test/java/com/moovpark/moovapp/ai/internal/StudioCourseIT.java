@@ -493,6 +493,95 @@ class StudioCourseIT {
                 && input.instructions().contains("a".repeat(1500))));
     }
 
+    // ── ai-service khởi động lại giữa chừng ───────────────────────────────────
+
+    private static final AiGatewayException GONE = AiGatewayException.unavailable("Giả lập ai-service khởi động lại", null);
+
+    /** Job tạo khoá {@code activities} bài đang chờ chạy. */
+    private UUID courseJob(int activities) throws Exception {
+        UUID outlineJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("Animals", 1, 2, activities / 2)).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob)).get("outline");
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline)).andExpect(status().isAccepted())).get("id").asText());
+        org.mockito.Mockito.clearInvocations(gateway);
+        return job;
+    }
+
+    /** Bỏ thời gian chờ giữa hai lượt của job rồi chạy lượt kế. */
+    private void nextRun(UUID job) {
+        jdbc.update("UPDATE ai_studio_jobs SET next_attempt_at = now() WHERE id = ?", job);
+        processor.runOnce();
+    }
+
+    @Test
+    void aRestartOfTheAiServiceLosesNoActivity() throws Exception {
+        UUID job = courseJob(6);
+        // Bài 0 xong, bài 1 gọi lại 4 lần mới được.
+        org.mockito.Mockito.doCallRealMethod().doThrow(GONE).doThrow(GONE).doThrow(GONE).doThrow(GONE).doCallRealMethod().when(gateway).generateActivity(any(), any());
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(6)).andExpect(jsonPath("$.failed").value(0));
+        verify(gateway, org.mockito.Mockito.times(10)).generateActivity(any(), any());
+    }
+
+    @Test
+    void aLongOutageStopsTheRunAndTheNextOneWritesWhatIsLeftButNotWhatCannotBeWritten() throws Exception {
+        UUID job = courseJob(6);
+        // Bài 0 xong, bài 1 không soạn được (lỗi của bài), từ bài 2 thì ai-service biến mất.
+        org.mockito.Mockito.doCallRealMethod().doThrow(new AiGatewayException("INVALID_REQUEST", "x")).doThrow(GONE).when(gateway).generateActivity(any(), any());
+        processor.runOnce();
+        // 2 bài đầu, rồi 3 bài mỗi bài 5 lần gọi; bài 5 không gọi.
+        verify(gateway, org.mockito.Mockito.times(2 + 3 * 5)).generateActivity(any(), any());
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.done").value(1))
+                .andExpect(jsonPath("$.items[1].status").value("FAILED")).andExpect(jsonPath("$.items[2].status").value("PENDING"));
+
+        org.mockito.Mockito.clearInvocations(gateway);
+        org.mockito.Mockito.doCallRealMethod().when(gateway).generateActivity(any(), any());
+        nextRun(job);
+        verify(gateway, org.mockito.Mockito.times(4)).generateActivity(any(), any());
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(5)).andExpect(jsonPath("$.failed").value(1))
+                .andExpect(jsonPath("$.items[1].errorCode").value("INVALID_REQUEST"));
+    }
+
+    @Test
+    void anOutageLongerThanTheJobKeepsWhatIsDoneAndSaysWhyTheRestIsMissing() throws Exception {
+        UUID job = courseJob(4);
+        org.mockito.Mockito.doCallRealMethod().doThrow(GONE).when(gateway).generateActivity(any(), any());
+        processor.runOnce();
+        nextRun(job);
+        nextRun(job);
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(1)).andExpect(jsonPath("$.failed").value(3))
+                .andExpect(jsonPath("$.items[3].errorCode").value("UPSTREAM_ERROR")).andExpect(jsonPath("$.items[3].retryable").value(true));
+
+        // Lượt giáo viên bấm soạn lại mà ai-service vẫn vắng: không mất lượt soạn lại nào.
+        postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/retry", Map.of("items", List.of(1))).andExpect(status().isAccepted());
+        processor.runOnce();
+        assertThat(jdbc.queryForObject("SELECT (result->'items'->1->>'retries')::int FROM ai_studio_jobs WHERE id = ?", Integer.class, job)).isZero();
+        org.mockito.Mockito.doCallRealMethod().when(gateway).generateActivity(any(), any());
+        nextRun(job);
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(2)).andExpect(jsonPath("$.failed").value(2))
+                .andExpect(jsonPath("$.items[1].status").value("DONE")).andExpect(jsonPath("$.items[2].status").value("FAILED"));
+    }
+
+    @Test
+    void stoppingTheJobWhileItWaitsForTheAiServiceStopsTheCalls() throws Exception {
+        UUID job = courseJob(4);
+        org.mockito.Mockito.doAnswer(call -> {
+            postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/cancel", null).andExpect(status().isNoContent());
+            throw GONE;
+        }).when(gateway).generateActivity(any(), any());
+        processor.runOnce();
+        verify(gateway, org.mockito.Mockito.times(1)).generateActivity(any(), any());
+    }
+
+    @Test
+    void aNewEnglishCourseIsOutlinedInEnglishFromAVietnameseSource() throws Exception {
+        Map<String, Object> request = outlineRequest("Con vật", 1, 1, 1);
+        request.put("subject", "LANGUAGE");
+        request.put("sourceText", "Từ vựng: giraffe là hươu cao cổ. Học sinh nghe rồi nhắc lại từng từ theo cô giáo.");
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", request).andExpect(status().isAccepted());
+        assertThat(jdbc.queryForObject("SELECT params->>'contentLanguage' FROM ai_studio_jobs", String.class)).isEqualTo("en");
+    }
+
     // ── Sinh lại bài lỗi ──────────────────────────────────────────────────────
 
     /** Job tạo khoá 4 bài đã xong, bài 0 và 1 lỗi (cổng AI hỏng ở hai lời gọi đầu), có chữ nguồn. */

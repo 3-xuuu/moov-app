@@ -8,6 +8,8 @@ class AiGatewayException extends RuntimeException {
     private final String detail;
     /** Lý do và gợi ý của ai-service cho bài không soạn được; {@link FailureHelp#NONE} khi không có. Không bao giờ vào message hay log: chủ đề gợi ý là chữ rút từ tài liệu của trung tâm. */
     private final FailureHelp help;
+    /** ai-service không có mặt (đang khởi động lại): chính yêu cầu này gọi lại sau ít giây thì được, khác với lỗi do ai-service trả về. */
+    private final boolean unavailable;
 
     AiGatewayException(String code, String message) {
         this(code, message, (String) null);
@@ -22,13 +24,28 @@ class AiGatewayException extends RuntimeException {
         this.code = code;
         this.detail = detail;
         this.help = help;
+        this.unavailable = false;
     }
 
     AiGatewayException(String code, String message, Throwable cause) {
+        this(code, message, cause, false);
+    }
+
+    private AiGatewayException(String code, String message, Throwable cause, boolean unavailable) {
         super(message, cause);
         this.code = code;
         this.detail = null;
         this.help = FailureHelp.NONE;
+        this.unavailable = unavailable;
+    }
+
+    /** Mã vẫn là {@code UPSTREAM_ERROR}: nơi không chờ được (học sinh đang đợi) xử lý như mọi lỗi của dịch vụ AI. */
+    static AiGatewayException unavailable(String message, Throwable cause) {
+        return new AiGatewayException("UPSTREAM_ERROR", message, cause, true);
+    }
+
+    boolean unavailable() {
+        return unavailable;
     }
 
     FailureHelp help() {

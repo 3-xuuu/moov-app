@@ -105,11 +105,7 @@ class SpeakingPracticeService {
                 int seconds = context.talkSeconds() + SPARE_SECONDS;
                 AudioFiles.Audio audio = AudioFiles.read(UploadedFile.require(request, "audio"), seconds * BYTES_PER_SECOND + HEADER_BYTES, seconds, durationMs);
                 boolean picture = Boolean.TRUE.equals(TalkTasks.picture(context.rubric(), context.taskType()));
-                String prompt = context.prompt().isEmpty() ? "Talk about the picture." : context.prompt();
-                if (prompt.length() > MAX_PROMPT) {
-                    prompt = prompt.substring(0, MAX_PROMPT);
-                }
-                return new AiGateway.SpeakingInput(context.rubric(), context.taskType(), prompt, picture ? context.visualFacts().strip() : null, language, audio.bytes(), audio.contentType());
+                return new AiGateway.SpeakingInput(context.rubric(), context.taskType(), promptText(context.prompt(), context.info()), picture ? context.visualFacts().strip() : null, language, audio.bytes(), audio.contentType());
             }
 
             @Override
@@ -126,6 +122,21 @@ class SpeakingPracticeService {
         };
     }
 
+    /**
+     * Đề gửi cho máy chấm, trong trần {@link #MAX_PROMPT} của hợp đồng. Thông tin cho sẵn (lịch, bảng giá) đứng trước vì thiếu nó thì câu trả lời đúng cũng bị chấm sai; nó dài quá thì bị cắt, chừa
+     * cho câu hỏi ít nhất nửa trần.
+     */
+    static String promptText(String prompt, String info) {
+        if (prompt.isEmpty() && info.isEmpty()) {
+            return "Talk about the picture.";
+        }
+        if (prompt.isEmpty() || info.isEmpty()) {
+            return StudioJobService.cut(prompt + info, MAX_PROMPT);
+        }
+        String question = StudioJobService.cut(prompt, Math.max(MAX_PROMPT / 2, MAX_PROMPT - info.length() - 2));
+        return StudioJobService.cut(info, MAX_PROMPT - question.length() - 2) + "\n\n" + question;
+    }
+
     private PublishedCourses.SpeakingPracticeContext context(UUID studentId, UUID centerId, UUID courseId, UUID activityId) {
         StudentEnrollments.Entitlement entitlement = enrollments.find(studentId, centerId, courseId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
@@ -135,14 +146,17 @@ class SpeakingPracticeService {
         return published.speakingPracticeContext(centerId, courseId, activityId).orElseThrow(SpeakingPracticeService::notFound);
     }
 
-    /** Đề thi không có {@code TALK}, vẫn chặn ở đây phòng dữ liệu cũ. Đề dựa trên tranh cần mô tả tranh của giáo viên, không thì AI không biết tranh có gì. */
+    /** Đề thi không có {@code TALK}, vẫn chặn ở đây phòng dữ liệu cũ. Đề dựa trên tranh cần mô tả tranh của giáo viên, đề trả lời theo thông tin cho sẵn cần thông tin đó bằng chữ: AI không xem ảnh. */
     private boolean gradable(PublishedCourses.SpeakingPracticeContext context) {
         Boolean picture = TalkTasks.picture(context.rubric(), context.taskType());
         if ("EXAM".equals(context.lessonKind()) || picture == null || !open(context.rubric())) {
             return false;
         }
+        if (TalkTasks.TOEIC_RESPOND_WITH_INFO.equals(context.taskType()) && context.info().isEmpty()) {
+            return false;
+        }
         String facts = context.visualFacts();
-        return picture ? facts != null && !facts.isBlank() && facts.length() <= MAX_PROMPT : !context.prompt().isEmpty();
+        return picture ? facts != null && !facts.isBlank() && facts.length() <= MAX_PROMPT : !context.prompt().isEmpty() || !context.info().isEmpty();
     }
 
     /** Hệ thi của câu đã mở cho học sinh chưa (công tắc chung {@code ai.speaking_practice_enabled} xét riêng ở {@link AiPipeline}). */

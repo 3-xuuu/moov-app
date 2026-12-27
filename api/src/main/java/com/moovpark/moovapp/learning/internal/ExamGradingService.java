@@ -185,7 +185,7 @@ class ExamGradingService implements ExamWritings {
             items.add(new WritingItem(row.attemptId(), row.activityId(), row.lessonId(), exam == null ? null : exam.title(), row.section(), card == null ? null : card.nickname(), row.submittedAt(),
                     scale, activity == null ? null : activity.content(), text, row.score() == null ? "PENDING" : "GRADED", row.score(), row.comment(), row.gradedAt(),
                     courseTitles.get(row.courseId()), guide == null ? null : guide.rubric(), guide == null ? null : guide.taskType(), guide == null ? null : WritingRubrics.system(guide.rubric()),
-                    criteria, criteria == null ? null : marksOf(row.criteria()), words(text), guide == null ? null : WritingRubrics.minWords(guide.rubric(), guide.taskType()),
+                    criteria, criteria == null ? null : marksOf(row.criteria()), words(text), minWords(activity),
                     drafted.contains(new ExamWritingDrafts.DraftedWriting(row.attemptId(), row.activityId()))));
         }
         return items;
@@ -330,6 +330,12 @@ class ExamGradingService implements ExamWritings {
             case "TOEIC_RAW" -> false;
             default -> score >= 0 && score <= 100 && score == Math.rint(score);
         };
+    }
+
+    /** Số chữ tối thiểu em đã thấy ở đề (nội dung phát ra đã chọn giữa dạng đề và số giáo viên đặt); null nếu đề không đòi. */
+    private static Integer minWords(PublishedCourses.ExamActivity activity) {
+        JsonNode min = activity == null ? null : activity.content().get("minWords");
+        return min == null || !min.isInt() ? null : min.asInt();
     }
 
     /** Đếm chữ như phòng viết của web: tách theo khoảng trắng. */

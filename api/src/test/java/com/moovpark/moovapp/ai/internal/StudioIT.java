@@ -385,6 +385,20 @@ class StudioIT {
         assertThat(sent.get(1).instructions()).contains("DIFFERENT").contains("Đoạn 0 ");
     }
 
+    /** Giáo trình tiếng Anh cho người Việt có lời dặn và nghĩa từ bằng tiếng Việt: "tự động" vẫn là tiếng Anh. */
+    @Test
+    void anEnglishCourseIsWrittenInEnglishEvenFromAVietnameseSource() throws Exception {
+        jdbc.update("UPDATE courses SET subject = 'LANGUAGE' WHERE id = ?", course);
+        String source = "Từ vựng: giraffe là hươu cao cổ. Học sinh nghe rồi nhắc lại từng từ theo cô giáo.";
+        for (String chosen : new String[]{"auto", "vi"}) {
+            Map<String, Object> request = new java.util.HashMap<>(request(List.of("MCQ"), source));
+            request.put("contentLanguage", chosen);
+            generate(ownerA, "a", request).andExpect(status().isAccepted());
+            assertThat(jdbc.queryForObject("SELECT params->>'contentLanguage' FROM ai_studio_jobs", String.class)).isEqualTo("auto".equals(chosen) ? "en" : "vi");
+            jdbc.update("DELETE FROM ai_studio_jobs");
+        }
+    }
+
     @Test
     void theTeacherCanForceTheLanguageAndAShortEnglishSourceStaysWhole() throws Exception {
         Map<String, Object> forced = new java.util.HashMap<>(request(List.of("MCQ"), "Cats like milk and dogs like bones. Birds can fly high in the sky."));

@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { mascotArt } from '@/features/student/ui/mascot';
 import { useStudentBrand } from '@/features/student/ui/brandContext';
+import { MathText } from '../MathText';
 import { canAutoplay, speak, stop } from '../readAloud/readAloud';
 import { SpeakButton } from '../readAloud/SpeakButton';
 import type { Mood } from '../types';
@@ -42,7 +43,8 @@ export function NarratorBubble({ id, narration, robotClassName = '' }: { id: str
   const t = useTranslations('student.story');
   const brand = useStudentBrand();
   const calm = useCalm();
-  const words = useMemo(() => narration.text.split(/(\s+)/), [narration.text]);
+  // Một công thức `$$...$$` là một từ: nó có thể chứa khoảng trắng.
+  const words = useMemo(() => narration.text.split(/(\$\$[^$]+\$\$|\s+)/), [narration.text]);
   // Thứ tự của từ (không tính khoảng trắng): -1 là khoảng trắng.
   const order = useMemo(() => {
     let n = 0;
@@ -85,7 +87,7 @@ export function NarratorBubble({ id, narration, robotClassName = '' }: { id: str
             if (order[i]! < 0) return word;
             return (
               <span key={i} className={typed || order[i]! < shown ? undefined : 'opacity-0'}>
-                {word}
+                <MathText text={word} />
               </span>
             );
           })}

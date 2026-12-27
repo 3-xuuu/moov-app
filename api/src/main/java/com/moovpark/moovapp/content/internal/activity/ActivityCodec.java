@@ -82,7 +82,7 @@ public class ActivityCodec {
             case ActivityContent.Match match -> checkMatch(match);
             case ActivityContent.Order order -> checkOrder(order);
             case ActivityContent.Dialogue dialogue -> checkDialogue(dialogue);
-            case ActivityContent.Writing writing -> new ActivityContent.Writing(canonicalBlocks(writing.prompt()), writing.maxWords(), checkGuide(writing.aiGuide()));
+            case ActivityContent.Writing writing -> checkWriting(writing);
             case ActivityContent.Talk talk -> checkTalk(talk);
             case ActivityContent.Flashcards flashcards -> checkFlashcards(flashcards);
             case ActivityContent.Speaking speaking -> checkSpeaking(speaking);
@@ -108,10 +108,17 @@ public class ActivityCodec {
 
     // ── Luật từng loại ────────────────────────────────────────────────────────
 
+    private ActivityContent.Writing checkWriting(ActivityContent.Writing writing) {
+        if (writing.minWords() != null && writing.maxWords() != null && writing.minWords() > writing.maxWords()) {
+            throw invalid("số từ tối thiểu phải nhỏ hơn hoặc bằng số từ tối đa");
+        }
+        return new ActivityContent.Writing(canonicalBlocks(writing.prompt()), writing.minWords(), writing.maxWords(), checkGuide(writing.aiGuide()));
+    }
+
     private ActivityContent.Mcq checkMcq(ActivityContent.Mcq mcq) {
         requireDistinct("id đáp án", mcq.options().stream().map(ActivityContent.Mcq.Option::id).toList());
         // Hai đáp án giống hệt nhau (một đúng một sai) thì không trả lời được.
-        requireDistinct("nội dung đáp án", mcq.options().stream().map(o -> key(o.text())).toList());
+        requireDistinct("nội dung đáp án", mcq.options().stream().map(o -> optionKey(o.text())).toList());
         long correct = mcq.options().stream().filter(ActivityContent.Mcq.Option::correct).count();
         if (correct == 0) {
             throw invalid("phải có ít nhất một đáp án đúng");
@@ -388,7 +395,7 @@ public class ActivityCodec {
                         throw invalid("câu con " + q.id() + " (trắc nghiệm) không có đáp án True/False hay đáp án điền từ");
                     }
                     requireDistinct("id đáp án của câu con " + q.id(), options.stream().map(ActivityContent.Passage.Option::id).toList());
-                    requireDistinct("nội dung đáp án của câu con " + q.id(), options.stream().map(o -> key(o.text())).toList());
+                    requireDistinct("nội dung đáp án của câu con " + q.id(), options.stream().map(o -> optionKey(o.text())).toList());
                     long correct = options.stream().filter(ActivityContent.Passage.Option::correct).count();
                     if (correct == 0 || (!q.multiple() && correct != 1)) {
                         throw invalid("câu con " + q.id() + (correct == 0 ? " phải có ít nhất một đáp án đúng" : " chọn một đáp án chỉ được có đúng một đáp án đúng"));
@@ -602,7 +609,12 @@ public class ActivityCodec {
      * chữ rộng nửa/cả ô), bỏ khoảng trắng thừa, không phân biệt hoa thường theo {@code Locale.ROOT} (không phụ thuộc máy chủ).
      */
     private static String key(String text) {
-        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC).strip().replaceAll("\\s+", " ").toLowerCase(java.util.Locale.ROOT);
+        return optionKey(text).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** Như {@link #key} nhưng giữ hoa thường, cho đáp án trắc nghiệm: {@code AABB / AaBb / aabb} hay {@code CO / Co} là các đáp án khác nhau, và em chọn chứ không gõ. */
+    private static String optionKey(String text) {
+        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC).strip().replaceAll("\\s+", " ");
     }
 
     /** Khoá chuẩn hoá của một từ (cùng luật {@link #key}): sổ tay từ vựng gộp theo khoá này. */

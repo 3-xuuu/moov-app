@@ -7842,6 +7842,7 @@ export interface components {
             plays?: {
                 [key: string]: number;
             };
+            scoreScale?: string;
         };
         Section: {
             name?: string;

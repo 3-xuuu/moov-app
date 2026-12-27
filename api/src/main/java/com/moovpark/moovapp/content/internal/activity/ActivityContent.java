@@ -210,9 +210,11 @@ public sealed interface ActivityContent {
 
     /**
      * Bài viết trong đề thi: học sinh gõ một đoạn văn trả lời đề, server lưu lại cho giáo viên xem, KHÔNG chấm (plan mục 2,
-     * điểm 4). {@code maxWords} chỉ là gợi ý hiển thị cho học sinh, server chỉ giới hạn số ký tự của bài nộp. {@code aiGuide} cài sẵn cho AI chấm nháp, không phát cho học sinh.
+     * điểm 4). {@code minWords} và {@code maxWords} chỉ là gợi ý hiển thị cho học sinh, server chỉ giới hạn số ký tự của bài nộp; dạng đề của {@code aiGuide} có số chữ tối thiểu
+     * riêng thì số đó thắng ({@code ActivityDelivery}). {@code aiGuide} cài sẵn cho AI chấm nháp, không phát cho học sinh.
      */
     record Writing(@NotEmpty @Size(max = 10) List<@NotNull @Valid Block> prompt,
+                   @JsonInclude(JsonInclude.Include.NON_NULL) @Min(1) @Max(2000) Integer minWords,
                    @Min(1) @Max(2000) Integer maxWords,
                    @JsonInclude(JsonInclude.Include.NON_NULL) @Valid WritingGuide aiGuide) implements ActivityContent {
         @Override

@@ -8,6 +8,7 @@ import rehypeKatex from 'rehype-katex';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import { resolveBlockTokens } from './blockTokens';
+import { KATEX_OPTIONS } from './katexOptions';
 
 /**
  * Chữ của bài: Markdown cơ bản và công thức `$...$` / `$$...$$` (KaTeX). Nội dung do giáo viên gõ nên KHÔNG tin:
@@ -72,7 +73,7 @@ export default function RichText({ markdown }: { markdown: string }) {
         // dấu `$` giữ nguyên là chữ, vì bài tiếng Anh/STEM có giá tiền ("$5 and $10").
         // remarkGfm: bảng. Tắt `~chữ~` (singleTilde) vì "~5 phút" là cách viết xấp xỉ, không phải gạch ngang; `~~chữ~~` AI không dùng.
         remarkPlugins={[[remarkGfm, { singleTilde: false }], [remarkMath, { singleDollarTextMath: false }]]}
-        rehypePlugins={[[rehypeKatex, { trust: false, strict: 'ignore', maxExpand: 1000, maxSize: 20, throwOnError: false }]]}
+        rehypePlugins={[[rehypeKatex, KATEX_OPTIONS]]}
         skipHtml
         urlTransform={safeUrl}
         disallowedElements={['img']}

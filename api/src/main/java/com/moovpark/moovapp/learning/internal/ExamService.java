@@ -52,10 +52,11 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
      * Trạng thái một lần thi. {@code IN_PROGRESS}: có {@code sections} (đề đã bỏ đáp án), {@code answers} đã lưu, {@code deadlineAt}
      * và {@code serverNow} để căn đồng hồ đếm ngược. {@code SUBMITTED}: có {@code result} (điểm theo phần, kết quả từng bài kèm
      * đáp án đúng); {@code autoSubmitted} là hết giờ mà server tự nộp. {@code plays} (chỉ khi đang làm): số lượt đã nghe của từng bài nghe có giới hạn.
+     * {@code scoreScale} (chỉ khi đang làm): thang điểm của đề, để phòng viết biết Task 2 có tính gấp đôi không.
      */
     record ExamState(UUID attemptId, String status, boolean autoSubmitted, String lessonTitle, Integer timeLimitMinutes, Instant startedAt,
                      Instant deadlineAt, Instant serverNow, List<Section> sections, Map<UUID, JsonNode> answers, JsonNode result,
-                     List<SectionPlan> plan, Integer currentSection, JsonNode scale, JsonNode writing, Verdict verdict, Map<UUID, Integer> plays) {
+                     List<SectionPlan> plan, Integer currentSection, JsonNode scale, JsonNode writing, Verdict verdict, Map<UUID, Integer> plays, String scoreScale) {
     }
 
     /** Số lượt đã nghe và số lượt cho phép của một bài nghe trong đề ({@code max} 0: không giới hạn, không đếm). */
@@ -535,7 +536,7 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
                 published.signListeningAudio(attempt.courseId(), feedbacks);
             }
             return new ExamState(attempt.id(), "SUBMITTED", attempt.autoSubmitted(), null, null, attempt.startedAt(), attempt.deadlineAt(),
-                    attempt.serverNow(), null, null, result, null, null, scaleOf(attempt), writingOf(attempt), verdict, null);
+                    attempt.serverNow(), null, null, result, null, null, scaleOf(attempt), writingOf(attempt), verdict, null, null);
         }
         PublishedCourses.DeliveredExam exam = published.deliverExam(attempt.versionId(), attempt.courseId(), attempt.lessonId(), attempt.language(), attempt.activityIds(),
                         java.time.Duration.between(attempt.serverNow(), attempt.deadlineAt()))
@@ -568,7 +569,7 @@ class ExamService implements com.moovpark.moovapp.learning.ExamPractical {
         java.util.Set<UUID> shown = sections.stream().flatMap(section -> section.activities().stream()).map(PublishedCourses.ExamActivity::id).collect(java.util.stream.Collectors.toSet());
         limits.keySet().retainAll(shown);
         return new ExamState(attempt.id(), "IN_PROGRESS", false, exam.title(), exam.timeLimitMinutes(), attempt.startedAt(), attempt.deadlineAt(),
-                attempt.serverNow(), sections, answers, null, plan, current, null, null, null, listening.used(attempt.id(), limits));
+                attempt.serverNow(), sections, answers, null, plan, current, null, null, null, listening.used(attempt.id(), limits), exam.config().scoreScale());
     }
 
     /** Đảo câu và đáp án theo luật đề (E1); hạt giống là id lần thi nên mở lại ra đúng thứ tự cũ. */

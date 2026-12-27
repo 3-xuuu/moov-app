@@ -641,8 +641,9 @@ class HttpAiGateway implements AiGateway {
                         lastHttp.set(http);
                         if (response.getStatusCode().isError()) {
                             // Chỉ lấy MÃ lỗi của ai-service, không lấy thông điệp hay thân (như `send`); 402 và 401/403 thử lại không đổi được gì.
-                            String code = http == 402 ? "NO_CREDIT" : http == 401 || http == 403 ? "NOT_CONFIGURED" : errorCode(new String(response.getBody().readNBytes(4_096), java.nio.charset.StandardCharsets.UTF_8));
-                            throw new AiGatewayException(code, "AI trả lỗi HTTP " + http);
+                            String given = http == 402 ? "NO_CREDIT" : http == 401 || http == 403 ? "NOT_CONFIGURED" : errorCode(new String(response.getBody().readNBytes(4_096), java.nio.charset.StandardCharsets.UTF_8));
+                            // Máy chủ AI đang khởi động lại: thân không có mã. Không để null, `ReadAloudRunner` đọc null là đã xong.
+                            throw new AiGatewayException(given == null ? "UPSTREAM_ERROR" : given, "AI trả lỗi HTTP " + http);
                         }
                         String type = response.getHeaders().getContentType() == null ? "" : response.getHeaders().getContentType().toString();
                         if (!type.toLowerCase(java.util.Locale.ROOT).startsWith("audio/")) {
@@ -953,8 +954,13 @@ class HttpAiGateway implements AiGateway {
             } catch (org.springframework.web.client.RestClientResponseException e) {
                 // Chỉ lấy MÃ lỗi của ai-service ({"error": {"code"}}), không lấy thông điệp hay thân: có thể chứa nội dung gửi đi.
                 int http = e.getStatusCode().value();
+                String given = errorCode(e.getResponseBodyAsString());
+                if (given == null && (http == 502 || http == 503)) {
+                    // Không có mã lỗi của ai-service: máy chủ đứng trước nó trả lời thay, vì ai-service đang khởi động lại.
+                    throw AiGatewayException.unavailable("AI trả lỗi HTTP " + http, null);
+                }
                 // 402 (hết credit của Moov) và 401/403 (sai khoá) thử lại không đổi được gì: mã riêng để job không giữ chỗ của trung tâm vô ích.
-                String code = http == 402 ? "NO_CREDIT" : http == 401 || http == 403 ? "NOT_CONFIGURED" : errorCode(e.getResponseBodyAsString());
+                String code = http == 402 ? "NO_CREDIT" : http == 401 || http == 403 ? "NOT_CONFIGURED" : given == null ? "UPSTREAM_ERROR" : given;
                 throw new AiGatewayException(code, "AI trả lỗi HTTP " + http, http == 400 ? validationDetail(e.getResponseBodyAsString()) : null,
                         http == 422 ? failureHelp(e.getResponseBodyAsString()) : FailureHelp.NONE);
             }
@@ -1033,12 +1039,13 @@ class HttpAiGateway implements AiGateway {
         }
     }
 
+    /** @return mã lỗi ai-service ghi trong thân, null khi thân không phải của ai-service */
     private static String errorCode(String responseBody) {
         try {
             String code = new com.fasterxml.jackson.databind.ObjectMapper().readTree(responseBody).path("error").path("code").asText("");
-            return code.matches("[A-Z_]{1,40}") ? code : "UPSTREAM_ERROR";
+            return code.matches("[A-Z_]{1,40}") ? code : null;
         } catch (java.io.IOException | RuntimeException e) {
-            return "UPSTREAM_ERROR";
+            return null;
         }
     }
 
@@ -1053,7 +1060,9 @@ class HttpAiGateway implements AiGateway {
             throw e;
         } catch (RuntimeException e) {
             // Không đưa thân phản hồi lỗi vào thông báo: có thể chứa nội dung gửi đi.
-            throw new AiGatewayException("UPSTREAM_ERROR", "Gọi dịch vụ AI lỗi: " + e.getClass().getSimpleName(), e);
+            String message = "Gọi dịch vụ AI lỗi: " + e.getClass().getSimpleName();
+            // Không nối được, hay đang chờ thì bị ngắt. Hết giờ chờ là SocketTimeoutException, KHÔNG thuộc loại này: ai-service còn sống, chỉ là chậm.
+            throw e.getCause() instanceof java.net.SocketException ? AiGatewayException.unavailable(message, e) : new AiGatewayException("UPSTREAM_ERROR", message, e);
         }
     }
 

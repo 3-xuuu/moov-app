@@ -662,7 +662,12 @@ public class ActivityScorer {
     }
 
     private static String normalize(String text) {
-        return SPACES.matcher(Normalizer.normalize(text, Normalizer.Form.NFC)).replaceAll(" ").strip();
+        return SPACES.matcher(straightQuotes(Normalizer.normalize(text, Normalizer.Form.NFC))).replaceAll(" ").strip();
+    }
+
+    /** Bàn phím iPhone, iPad tự đổi ' và " thành dấu cong (Smart Punctuation), Word cũng vậy: {@code doesn’t} và {@code doesn't} là một câu trả lời. */
+    private static String straightQuotes(String text) {
+        return text.replace('\u2018', '\'').replace('\u2019', '\'').replace('\u201C', '"').replace('\u201D', '"');
     }
 
     /**

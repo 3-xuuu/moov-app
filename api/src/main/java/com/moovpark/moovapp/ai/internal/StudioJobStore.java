@@ -93,6 +93,11 @@ class StudioJobStore {
         save(job, result);
     }
 
+    /** Trả lại lần soạn lại vừa tính: ai-service không có mặt nên bài chưa được soạn. Người gọi ghi {@code result} sau đó. */
+    static void refundRetry(ObjectNode item) {
+        item.put("retries", Math.max(0, item.path("retries").asInt(0) - 1));
+    }
+
     record Claimed(UUID id, String kind, UUID centerId, UUID requestedBy, String params, String source, String result, int attempts) {
     }
 
@@ -138,10 +143,19 @@ class StudioJobStore {
         }
     }
 
+    /** Lượt đang chạy là lượt cuối của job: hỏng nữa thì {@link #retryOrFail} không trả job về hàng đợi. */
+    boolean lastTry(Claimed job) {
+        return tries(job) >= MAX_ATTEMPTS;
+    }
+
+    private int tries(Claimed job) {
+        return job.attempts() - (job.result() == null ? 0 : parse(job.result()).path(ATTEMPT_BASE).asInt(0));
+    }
+
     /** Lần thứ n lỗi thì chờ 2^n phút rồi thử lại; quá {@link #MAX_ATTEMPTS} lần (hoặc lỗi không thử lại được) thì FAILED. Giữ nguyên tiến độ từng bài. */
     void retryOrFail(Claimed job, String errorCode, String detail, boolean permanent) {
         String shortDetail = detail.length() > 500 ? detail.substring(0, 500) : detail;
-        int tries = job.attempts() - (job.result() == null ? 0 : parse(job.result()).path(ATTEMPT_BASE).asInt(0));
+        int tries = tries(job);
         if (!permanent && tries < MAX_ATTEMPTS) {
             jdbc.sql("""
                             UPDATE ai_studio_jobs

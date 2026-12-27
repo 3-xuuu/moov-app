@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Choice, type Verdict } from '../Choice';
+import { MathText } from '../MathText';
 import { boolMap, isRecord, stringList, type Answer, type Feedback, type PassagePick, type PassageQuestion } from '../types';
 
 const TFNG = ['TRUE', 'FALSE', 'NOT_GIVEN'] as const;
@@ -70,7 +71,7 @@ function QuestionInput({ question, pick, disabled, onPick, expected, verdict, tf
             <Choice key={option.id} kind={question.multiple ? 'checkbox' : 'radio'} name={name} selected={chosen.includes(option.id)} verdict={verdictOf} verdictLabel={verdictOf === 'right' ? t('right') : verdictOf === 'wrong' ? t('wrong') : verdictOf === 'missed' ? t('missed') : undefined}
               badge={String.fromCharCode(65 + index)} disabled={disabled}
               onClick={() => onPick({ optionIds: question.multiple ? (chosen.includes(option.id) ? chosen.filter((id) => id !== option.id) : [...chosen, option.id]) : [option.id] })}>
-              {option.text}
+              <MathText text={option.text} />
             </Choice>
           );
         })}

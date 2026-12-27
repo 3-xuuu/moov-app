@@ -3,9 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { useRef, useState, type DragEvent } from 'react';
 import { Button } from '@/shared/ui/Button';
-import { FILE_ACCEPT, FILE_MAX_BYTES, isSupportedFile } from './aiGenerate';
+import { FILE_ACCEPT, FILE_MAX_BYTES, fileProblem } from './aiGenerate';
 
-type Reason = 'duplicate' | 'type' | 'count' | 'total';
+type Reason = 'duplicate' | 'type' | 'size' | 'count' | 'total';
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
@@ -30,7 +30,7 @@ export function SourceFilesField({ files, onChange, max, label, disabled }: { fi
     let size = total;
     for (const file of picked) {
       // Trùng tên, dung lượng và ngày sửa coi là cùng một file; vẫn báo, vì hai file khác nội dung cũng có thể trùng ba thứ đó.
-      const reason: Reason | null = next.some((other) => sameFile(other, file)) ? 'duplicate' : !isSupportedFile(file) ? 'type' : next.length >= max ? 'count' : size + file.size > FILE_MAX_BYTES ? 'total' : null;
+      const reason: Reason | null = next.some((other) => sameFile(other, file)) ? 'duplicate' : (fileProblem(file) ?? (next.length >= max ? 'count' : size + file.size > FILE_MAX_BYTES ? 'total' : null));
       if (reason) {
         out[reason] = [...(out[reason] ?? []), file.name];
       } else {

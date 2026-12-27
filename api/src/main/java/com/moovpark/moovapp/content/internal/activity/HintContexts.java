@@ -25,8 +25,15 @@ import java.util.stream.Collectors;
  */
 public final class HintContexts {
 
-    /** @param leakTerms các chuỗi gợi ý không được chứa; @param studentAnswer câu trả lời sai của em dạng chữ (hoặc rỗng nếu không dựng được) */
-    public record Built(String question, String correctAnswer, List<String> leakTerms, String studentAnswer) {
+    /**
+     * @param leakTerms các chuỗi gợi ý không được chứa; @param studentAnswer câu trả lời sai của em dạng chữ (hoặc rỗng nếu không dựng được)
+     * @param exactTerms như {@code leakTerms} nhưng so cả chữ hoa và dấu: đáp án có một lựa chọn sai đọc gần như nó (AaBb và aabb), nhắc tới lựa chọn sai không phải là lộ
+     */
+    public record Built(String question, String correctAnswer, List<String> leakTerms, String studentAnswer, List<String> exactTerms) {
+
+        Built(String question, String correctAnswer, List<String> leakTerms, String studentAnswer) {
+            this(question, correctAnswer, leakTerms, studentAnswer, List.of());
+        }
     }
 
     /**
@@ -46,6 +53,8 @@ public final class HintContexts {
     private static final Pattern MARKDOWN = Pattern.compile("[*_#>`~|]");
     private static final Pattern BLANK_MARK = Pattern.compile("\\{\\{\\d+}}");
     private static final int MIN_TERM = 3;
+    private static final String QUOTE_OPEN = "[\"'`‘’“”«»(\\[]\\s*";
+    private static final String QUOTE_CLOSE = "\\s*[\"'`‘’“”«»)\\]]";
 
     private HintContexts() {
     }
@@ -195,7 +204,9 @@ public final class HintContexts {
         for (JsonNode id : answer == null ? List.<JsonNode>of() : answer.path("optionIds")) {
             mcq.options().stream().filter(o -> o.id().equals(id.asText())).findFirst().ifPresent(o -> chosen.add(o.text()));
         }
-        return new Built(text(mcq.prompt()) + "\nLựa chọn: " + options, String.join("; ", correct), correct, String.join("; ", chosen));
+        List<String> wrong = mcq.options().stream().filter(o -> !o.correct()).map(ActivityContent.Mcq.Option::text).toList();
+        return new Built(text(mcq.prompt()) + "\nLựa chọn: " + options, String.join("; ", correct), correct.stream().filter(term -> !hasTwin(term, wrong)).toList(),
+                String.join("; ", chosen), correct.stream().filter(term -> hasTwin(term, wrong)).toList());
     }
 
     private static Built fillBlank(ActivityContent.FillBlank fill, JsonNode answer) {
@@ -241,16 +252,20 @@ public final class HintContexts {
         StringBuilder question = new StringBuilder(text(passage.blocks()));
         List<String> correct = new ArrayList<>();
         List<String> terms = new ArrayList<>();
+        List<String> exact = new ArrayList<>();
         for (ActivityContent.Passage.Question q : passage.questions()) {
             if (!question.isEmpty()) {
                 question.append('\n');
             }
             question.append(q.prompt());
             switch (q.kind()) {
-                case MCQ -> q.options().stream().filter(ActivityContent.Passage.Option::correct).forEach(o -> {
-                    correct.add(o.text());
-                    terms.add(o.text());
-                });
+                case MCQ -> {
+                    List<String> wrong = q.options().stream().filter(o -> !o.correct()).map(ActivityContent.Passage.Option::text).toList();
+                    q.options().stream().filter(ActivityContent.Passage.Option::correct).forEach(o -> {
+                        correct.add(o.text());
+                        (hasTwin(o.text(), wrong) ? exact : terms).add(o.text());
+                    });
+                }
                 case TFNG -> {
                     if (q.answer() != null) {
                         correct.add(q.answer().name());
@@ -265,7 +280,7 @@ public final class HintContexts {
                 }
             }
         }
-        return new Built(question.toString().strip(), String.join("; ", correct), terms, "");
+        return new Built(question.toString().strip(), String.join("; ", correct), terms, "", exact);
     }
 
     /** Hội thoại: lời nhân vật là đề; đáp án là câu trả lời đúng ở các lượt của em. */
@@ -319,12 +334,38 @@ public final class HintContexts {
                 if ((" " + folded + " ").contains(" " + normalized + " ")) {
                     return true;
                 }
-            } else if (!normalized.isEmpty() && Pattern.compile("[\"'`‘’“”«»(\\[]\\s*" + Pattern.quote(term.strip()) + "\\s*[\"'`‘’“”«»)\\]]", Pattern.CASE_INSENSITIVE).matcher(hint).find()) {
+            } else if (!normalized.isEmpty() && Pattern.compile(QUOTE_OPEN + Pattern.quote(term.strip()) + QUOTE_CLOSE, Pattern.CASE_INSENSITIVE).matcher(hint).find()) {
                 // Đáp án ngắn ("is", "an") không so được theo từ (câu bình thường nào cũng có), nhưng gợi ý TRÍCH nó trong ngoặc hay dấu nháy là đang nói ra đáp án.
                 return true;
             }
         }
         return false;
+    }
+
+    /** Như {@link #leaks} cho {@code exactTerms}: so nguyên chữ hoa và dấu, đứng riêng thành từ. Đáp án ngắn vẫn chỉ tính khi được trích trong ngoặc hay dấu nháy. */
+    public static boolean leaksExactly(String hint, List<String> terms) {
+        if (hint == null || hint.isBlank()) {
+            return false;
+        }
+        String text = plain(hint);
+        for (String term : terms) {
+            String wanted = Pattern.quote(plain(term));
+            String pattern = fold(term).length() >= MIN_TERM ? "(?<![\\p{L}\\p{N}])" + wanted + "(?![\\p{L}\\p{N}])" : QUOTE_OPEN + wanted + QUOTE_CLOSE;
+            if (!term.isBlank() && Pattern.compile(pattern).matcher(text).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Có lựa chọn sai nào chỉ khác {@code term} ở chữ hoa, dấu câu hay khoảng trắng không: khi đó {@link #leaks} không phân biệt được hai lựa chọn. */
+    private static boolean hasTwin(String term, List<String> wrong) {
+        String folded = fold(term);
+        return wrong.stream().anyMatch(other -> fold(other).equals(folded));
+    }
+
+    private static String plain(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFKC).replaceAll("\\s+", " ").strip();
     }
 
     /** NFKC, chữ thường, mọi ký tự không phải chữ hay số thành một khoảng trắng. */

@@ -599,6 +599,18 @@ class StudioExamIT {
 
     // ── Trợ giúp ──────────────────────────────────────────────────────────────
 
+    @Test
+    void anExamOfAnEnglishCourseIsInEnglishUnlessTheTeacherChooses() throws Exception {
+        for (String[] row : new String[][] {{"LANGUAGE", "auto", "en"}, {"LANGUAGE", "vi", "vi"}, {"SCIENCE", "auto", "vi"}}) {
+            jdbc.update("DELETE FROM ai_studio_jobs");
+            jdbc.update("UPDATE courses SET subject = ?, teaching_language = 'vi' WHERE id = ?", row[0], course);
+            Map<String, Object> request = examRequest();
+            request.put("contentLanguage", row[1]);
+            postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isAccepted());
+            assertThat(jdbc.queryForObject("SELECT params->>'contentLanguage' FROM ai_studio_jobs", String.class)).as(String.join(" ", row)).isEqualTo(row[2]);
+        }
+    }
+
     private Map<String, Object> examRequest() {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("courseId", course.toString());

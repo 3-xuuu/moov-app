@@ -403,7 +403,8 @@ public class ActivityDelivery {
                     out.put("maxWords", writing.maxWords());
                 }
                 // Số chữ đề đòi là phần của đề bài; mọi trường khác của aiGuide không ra ngoài.
-                Integer minWords = writing.aiGuide() == null ? null : WritingRubrics.minWords(writing.aiGuide().rubric(), writing.aiGuide().taskType());
+                Integer required = writing.aiGuide() == null ? null : WritingRubrics.minWords(writing.aiGuide().rubric(), writing.aiGuide().taskType());
+                Integer minWords = required != null ? required : writing.minWords();
                 if (minWords != null) {
                     out.put("minWords", minWords);
                 }

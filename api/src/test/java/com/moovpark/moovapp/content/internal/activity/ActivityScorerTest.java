@@ -110,6 +110,17 @@ class ActivityScorerTest {
         assertThat(partial.feedback().at("/correct/answers/0").asText()).isEqualTo("go");
     }
 
+    /** iPhone, iPad gõ ’ và “ ” thay cho ' và ". */
+    @Test
+    void curlyAndStraightQuotesAreTheSameAnswerBothWays() throws Exception {
+        ActivityContent straight = content(ActivityType.FILL_BLANK, "{\"text\":\"He {{1}} tea. {{2}}\",\"blanks\":[{\"answers\":[\"doesn't like\"]},{\"answers\":[\"\\\"Hi\\\"\"],\"caseSensitive\":true}]}");
+        assertThat(score(straight, "{\"answers\":[\"doesn\u2019t like\",\"\u201CHi\u201D\"]}").fraction()).isEqualTo(1);
+        assertThat(score(straight, "{\"answers\":[\"doesn\u2018t like\",\"\u201Chi\u201D\"]}").fraction()).isEqualTo(0.5);
+        ActivityContent curly = content(ActivityType.FILL_BLANK, "{\"text\":\"{{1}} hot.\",\"blanks\":[{\"answers\":[\"It\u2019s\"]}]}");
+        assertThat(score(curly, "{\"answers\":[\"it's\"]}").fraction()).isEqualTo(1);
+        assertThat(score(curly, "{\"answers\":[\"its\"]}").fraction()).isZero();
+    }
+
     @Test
     void fillBlankRefusesTheWrongNumberOfAnswers() throws Exception {
         ActivityContent fill = content(ActivityType.FILL_BLANK, "{\"text\":\"{{1}} {{2}}\",\"blanks\":[{\"answers\":[\"a\"]},{\"answers\":[\"b\"]}]}");

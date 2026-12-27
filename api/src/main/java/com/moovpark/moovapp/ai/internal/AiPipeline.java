@@ -494,11 +494,12 @@ class AiPipeline {
         return "PRONUNCIATION".equals(feature) && errorCode != null ? speechError(errorCode) : failedError();
     }
 
-    /** Như {@link #speechError} cho câu nói tự do: chỉ hai lỗi em tự sửa được bằng cách ghi lại. */
+    /** Như {@link #speechError} cho câu nói tự do: lỗi em tự sửa được bằng cách ghi lại, và lỗi gửi lại cũng vô ích (Moov chưa cấu hình được dịch vụ AI). */
     private static ApiException talkError(String errorCode) {
         return switch (errorCode) {
             case "NO_SPEECH" -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "TALK_NOT_HEARD", "Moov AI chưa nghe thấy tiếng em nói. Em nói to hơn nhé.");
-            case "AUDIO_UNREADABLE" -> speechError(errorCode);
+            case "AUDIO_UNREADABLE", "INVALID_REQUEST" -> speechError(errorCode);
+            case "NOT_CONFIGURED" -> Block.AI_OFF.error();
             default -> failedError();
         };
     }
