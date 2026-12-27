@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SubjectPicker } from '@/features/center-admin/ui/SubjectPicker';
 import { subjectOf, type CourseSubject } from '@/shared/courseSubjects';
 import { ACTIVITY_TYPES } from '@/features/activities/editor/model';
@@ -61,6 +61,9 @@ export function TemplateEditorScreen({ templateId }: { templateId: string | null
   return <Editor key={templateId ?? fromCourse ?? 'blank'} templateId={templateId} initial={initial} worldSlugs={(worlds.data ?? []).map((w) => w.slug ?? '').filter(Boolean)} />;
 }
 
+/** Mẫu vừa tạo: trang sửa của nó dựng form mới nên phải nhận lại câu "Đã lưu mẫu" từ form cũ. */
+let justCreated: string | null = null;
+
 function Editor({ templateId, initial, worldSlugs }: { templateId: string | null; initial: TemplateDraft | null; worldSlugs: string[] }) {
   const t = useTranslations('moovAdmin.templates.editor');
   const tWorld = useTranslations('student.worlds');
@@ -71,7 +74,10 @@ function Editor({ templateId, initial, worldSlugs }: { templateId: string | null
   const [language, setLanguage] = useState<'en' | 'vi'>(initial?.teachingLanguage === 'vi' ? 'vi' : 'en');
   const [subject, setSubject] = useState<CourseSubject>(subjectOf(initial?.subject));
   const [levels, setLevels] = useState((initial?.levels ?? []).join(', '));
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(() => templateId !== null && justCreated === templateId);
+  useEffect(() => {
+    justCreated = null;
+  }, []);
   const levelList = levels.split(',').map((level) => level.trim()).filter(Boolean);
   const levelsInvalid = levelList.length > 6 || levelList.some((level) => level.length > 20);
 
@@ -184,7 +190,10 @@ function Editor({ templateId, initial, worldSlugs }: { templateId: string | null
           const result = await save.mutateAsync({ title: outline.title, description: description.trim() || null, world, teachingLanguage: language, subject, levels: levelList, outline });
           setSaved(true);
           // Mẫu mới đã có id: sang trang sửa của nó (không để lưu lần nữa tạo mẫu thứ hai).
-          if (!templateId && result.summary.id) router.replace(`/moov-admin/templates/${result.summary.id}`);
+          if (!templateId && result.summary.id) {
+            justCreated = result.summary.id;
+            router.replace(`/moov-admin/templates/${result.summary.id}`);
+          }
         }}
       />
     </div>
