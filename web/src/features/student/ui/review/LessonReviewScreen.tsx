@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { parseActivity } from '@/features/activities/types';
 import { api, isApiError } from '@/shared/api/http';
 import { listAttempts } from '../../offline/store';
@@ -11,6 +11,7 @@ import { onAttemptsSent, usePendingAttempts } from '../../offline/sync';
 import { useOfflineStudentId } from '../../offline/useOfflineStudent';
 import { lessonKey } from '../LessonScreen';
 import { StudentError } from '../StudentError';
+import { useHeaderHeight } from '../useHeaderHeight';
 import { useStudentMe } from '../useStudentMe';
 import { ChevronRightIcon, MapIcon } from '../hub/icons';
 import { CARD, FOCUS } from '../hub/styles';
@@ -38,6 +39,10 @@ function useWide(): boolean {
   return useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
 }
 
+/** Khung chi tiết ở màn rộng cuộn riêng: phần dính bên trong tính từ mép khung, không phải từ dưới thanh trên của trang. */
+const OWN_SCROLL = { '--lesson-header': '0px' } as CSSProperties;
+/** Khay chi tiết ở điện thoại cũng cuộn riêng, chừa nút đóng nằm ở góc trên. */
+const SHEET_SCROLL = { '--lesson-header': '2.75rem' } as CSSProperties;
 const ORDER: ReviewStatus[] = ['right', 'partial', 'wrong', 'seen', 'todo'];
 
 /**
@@ -90,6 +95,7 @@ export function LessonReviewScreen({ courseId, lessonId }: { courseId: string; l
   useEffect(() => onAttemptsSent(() => void queryClient.invalidateQueries({ queryKey: reviewKey(courseId, lessonId) })), [queryClient, courseId, lessonId]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [headerRef, headerStyle] = useHeaderHeight();
   // Vượt 768px khi sheet đang mở: sheet bị gỡ (cleanup của nó đóng hộp thoại), bỏ luôn bài đã chọn để cột phải quay về bài đầu thay vì giữ bài của sheet.
   const wasWide = useRef(wide);
   useEffect(() => {
@@ -197,7 +203,7 @@ export function LessonReviewScreen({ courseId, lessonId }: { courseId: string; l
             })}
           </ol>
           {wide && detail ? (
-            <aside aria-labelledby={detailId} className={`sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto p-5 ${CARD}`}>
+            <aside aria-labelledby={detailId} style={OWN_SCROLL} className={`sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto p-5 ${CARD}`}>
               {detail}
             </aside>
           ) : null}
@@ -207,8 +213,8 @@ export function LessonReviewScreen({ courseId, lessonId }: { courseId: string; l
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-20 border-b-2 border-site-lift bg-white pt-[env(safe-area-inset-top)]">
+    <div className="flex min-h-dvh flex-col" style={headerStyle}>
+      <header ref={headerRef} className="sticky top-0 z-20 border-b-2 border-site-lift bg-white pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex w-full max-w-[1180px] items-center gap-3 px-3 py-2.5 sm:px-7">
           <Link
             href={`/courses/${courseId}`}
@@ -273,12 +279,12 @@ function Sheet({ labelledBy, closeLabel, onClose, children }: { labelledBy: stri
       }}
       className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-none w-full max-w-none overflow-hidden rounded-t-3xl border-2 border-b-0 border-site-lift bg-white p-0 shadow-[0_-6px_0_var(--site-lift)] backdrop:bg-black/50 motion-safe:animate-[kid-rise_220ms_ease-out]"
     >
-      <div className="relative">
+      <div className="relative" style={SHEET_SCROLL}>
         <div aria-hidden="true" className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-site-lift" />
         <button
           type="button"
           onClick={() => ref.current?.close()}
-          className={`absolute top-1 right-2 grid size-12 touch-manipulation place-items-center rounded-full bg-site-paper-2 text-site-ink ${FOCUS}`}
+          className={`absolute top-1 right-2 z-20 grid size-12 touch-manipulation place-items-center rounded-full bg-site-paper-2 text-site-ink ${FOCUS}`}
         >
           <CloseShape size={22} />
           <span className="sr-only">{closeLabel}</span>

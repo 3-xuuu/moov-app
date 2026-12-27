@@ -831,7 +831,14 @@
         "allGood": "You said every word clearly.",
         "missed": "missed",
         "recordFirst": "Read this sentence",
-        "firstFree": "First time is free"
+        "firstFree": "First time is free",
+        "unread": {
+          "progress": "{done}/{total} sentences read",
+          "title": "{n, plural, one {# sentence left to read} other {# sentences left to read}}",
+          "text": "Sentences you have not read score 0. Read them first, then submit.",
+          "keep": "Keep reading",
+          "submit": "Submit anyway"
+        }
       },
       "codeGrid": {
         "block": {
@@ -883,7 +890,13 @@
         },
         "fillLabel": "Fill in the blank: {prompt}",
         "acceptedAnswers": "Accepted answers: {answers}",
-        "score": "{right}/{total} correct"
+        "score": "{right}/{total} correct",
+        "tabs": {
+          "label": "Text and questions",
+          "text": "Text",
+          "questions": "Questions",
+          "answer": "Answer the questions"
+        }
       },
       "listening": {
         "intro": "{n, plural, one {Listen, then answer # question.} other {Listen, then answer # questions.}}",
@@ -919,7 +932,9 @@
           "TRUE": "True",
           "FALSE": "False",
           "NOT_GIVEN": "Not mentioned"
-        }
+        },
+        "seekFree": "Pause, go back or slow it down whenever you like.",
+        "seekLimited": "Pause, go back or slow it down as you like. It counts as one listen when you reach the end."
       },
       "queuedTitle": "Saved on this device",
       "queuedText": "It will be sent and scored when you're back online.",
@@ -3977,6 +3992,18 @@
       "course": "Match the course",
       "plain": "Plain",
       "close": "Close"
+    },
+    "audio": {
+      "back": "Back {n} seconds",
+      "forward": "Forward {n} seconds",
+      "slow": "Slow playback",
+      "slowShort": "Slow",
+      "mine": "Play my voice",
+      "block": "Audio clip",
+      "play": "Listen",
+      "pause": "Pause",
+      "seek": "Seek in the audio",
+      "failed": "Could not load the audio. Check your connection and press again."
     }
   },
   "moovAdmin": {

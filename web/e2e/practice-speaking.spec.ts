@@ -253,7 +253,9 @@ test('câu đọc to trong phòng nói: chấm như cũ, điểm ghi là ước 
     // Nút ghi âm chuyển sang câu chưa đọc kế tiếp.
     await expect(student.getByRole('button', { name: /Đọc câu 1\.2/ })).toBeVisible();
     await fits(student);
+    // Còn câu 1.2 chưa đọc: hỏi lại trước khi nộp.
     await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
+    await student.getByRole('alertdialog', { name: 'Còn 1 câu em chưa đọc' }).getByRole('button', { name: 'Nộp luôn' }).click();
     await student.getByRole('button', { name: 'Tiếp tục' }).click();
 
     await student.getByRole('button', { name: 'Nói luôn' }).click();

@@ -1,6 +1,7 @@
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
 import { Fragment, useEffect, useId, useMemo, useRef } from 'react';
+import { BlockAudio } from './listening/AudioClip';
 import { AutoReadToggle } from './readAloud/AutoReadToggle';
 import { playQueue } from './readAloud/playback';
 import { canAutoplay, releaseAudio, speak, stop, type Speakable } from './readAloud/readAloud';
@@ -83,7 +84,7 @@ export function BlockView({ blocks, noAutoplay = false }: { blocks: Block[]; /**
             // eslint-disable-next-line @next/next/no-img-element -- URL ký đổi mỗi giờ, image optimizer không có lợi (AGENTS.md, mục Giao diện)
             return block.url ? <img key={index} src={block.url} alt={block.alt ?? ''} width={800} height={450} className="h-auto max-w-full rounded-[var(--radius-card)]" /> : null;
           case 'AUDIO':
-            return block.url ? <audio key={index} controls preload="metadata" src={block.url} className="w-full" aria-label={t('audio')} /> : null;
+            return block.url ? <BlockAudio key={index} src={block.url} label={t('audio')} /> : null;
           case 'VIDEO':
             return <VideoEmbed key={index} url={block.url} title={t('video')} />;
           case 'GRAPH':

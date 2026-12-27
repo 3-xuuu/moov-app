@@ -7,7 +7,7 @@ import { AlertCircleIcon, TypeIcon } from './icons';
  * Hộp hỏi lại trước khi nộp bài còn trống hay thiếu chữ (mockup 80, khung 07 và 08), cũng là hộp "sang phần kế" của phòng viết. `<dialog>` gốc lo khoá focus và Esc (= viết tiếp). Nút giữ lại là nút
  * chính và nhận focus; điện thoại hộp bám đáy, nút chính đứng trên.
  */
-export function ShortfallDialog({ title, children, keepLabel, confirmLabel, onKeep, onConfirm }: { title: string; children: ReactNode; keepLabel: string; confirmLabel: string; onKeep: () => void; onConfirm: () => void }) {
+export function ShortfallDialog({ title, children, keepLabel, keepIcon = <TypeIcon />, confirmLabel, onKeep, onConfirm }: { title: string; children: ReactNode; keepLabel: string; keepIcon?: ReactNode; confirmLabel: string; onKeep: () => void; onConfirm: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -40,7 +40,7 @@ export function ShortfallDialog({ title, children, keepLabel, confirmLabel, onKe
           onClick={onKeep}
           className="flex h-13 touch-manipulation items-center justify-center gap-2 rounded-2xl bg-site-orange px-6 font-display text-lg font-bold text-site-night shadow-[0_4px_0_var(--site-orange-edge)] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy"
         >
-          <TypeIcon />
+          {keepIcon}
           {keepLabel}
         </button>
         <button type="button" onClick={onConfirm} className="h-13 touch-manipulation rounded-2xl border-2 border-site-lift bg-white px-6 font-display font-bold text-site-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy">

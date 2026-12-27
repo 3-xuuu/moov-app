@@ -6,7 +6,7 @@ import { flushSync } from 'react-dom';
 import { BlockView } from '@/features/activities/BlockView';
 import { isMaterial, type Answer } from '@/features/activities/types';
 import { ExpandIcon, InfoIcon, TypeIcon } from '@/features/activities/writing/icons';
-import { PaneTabs, type Pane } from '@/features/activities/writing/PaneTabs';
+import { PaneTabs, tabCount, type Pane } from '@/features/activities/writing/PaneTabs';
 import { ShortfallDialog } from '@/features/activities/writing/ShortfallDialog';
 import { shortOnes, ShortfallText, useShortfallTitle } from '@/features/activities/writing/ShortfallText';
 import { WordMeter } from '@/features/activities/writing/WordMeter';
@@ -180,7 +180,7 @@ export function WritingRoom({
         </p>
       ) : null}
       <div className="px-3.5 lg:hidden">
-        <PaneTabs pane={pane} onPane={setPane} panelId={id} />
+        <PaneTabs pane={pane} onPane={setPane} panelId={id} count={tabCount(value, task.minWords)} />
       </div>
       <main className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden lg:rounded-3xl lg:bg-white lg:shadow-[0_5px_0_var(--site-lift)]">
         <section id={`${id}-prompt`} aria-label={t('promptLabel')} className={`min-h-0 flex-1 flex-col lg:flex lg:border-r-2 lg:border-site-lift ${pane === 'prompt' ? 'flex' : 'hidden'}`}>

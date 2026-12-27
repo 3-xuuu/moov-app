@@ -613,3 +613,52 @@ li[data-near='true'] .rooms-node[data-state='current'] {
 @media (min-width: 64rem) {
   main:has([data-writing-room]) { max-width: 1180px; }
 }
+
+/* Thanh nút ghim đáy của màn làm bài (`--action-bar` do ActionBar đo): em gõ bài dài hay nhảy ô bằng Tab thì trang cuộn cho dòng đang gõ nằm TRÊN thanh, không chui xuống dưới. */
+html {
+  scroll-padding-bottom: calc(var(--action-bar, 0px) + 0.75rem);
+}
+
+/* Thanh tua âm thanh (`listening/AudioClip`): vùng chạm cao 44px, nút kéo 28px để ngón tay trẻ kéo được; phần đã nghe tô đậm (`--played` từ 0 đến 1). */
+.audio-seek {
+  --thumb: 28px;
+  --fill: calc(var(--played, 0) * (100% - var(--thumb)) + var(--thumb) / 2);
+  display: block;
+  width: 100%;
+  height: 44px;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.audio-seek:disabled { cursor: default; opacity: 0.6; }
+.audio-seek:focus-visible { outline: 3px solid var(--site-navy); outline-offset: 2px; border-radius: 12px; }
+.audio-seek::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--site-navy) var(--fill), var(--border) var(--fill));
+}
+.audio-seek::-moz-range-track {
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--site-navy) var(--fill), var(--border) var(--fill));
+}
+.audio-seek::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -8px;
+  border: 4px solid white;
+  border-radius: 999px;
+  background: var(--site-navy);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+}
+.audio-seek::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 4px solid white;
+  border-radius: 999px;
+  background: var(--site-navy);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.35);
+}

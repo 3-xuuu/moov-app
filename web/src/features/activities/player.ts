@@ -11,6 +11,8 @@ export type PlayerProps<K extends Activity['type']> = {
   onChange: (answer: Answer | null) => void;
   /** Câu trả lời đã lưu (đề thi mở lại sau khi tải trang): player bắt đầu từ đó. Player có câu trả lời dùng nó (CONTENT, FLASHCARD không có gì để khôi phục). */
   initial?: Answer | null;
+  /** Chỉ SPEAKING dùng: số câu em chưa đọc lần nào, để màn làm bài hỏi lại trước khi nộp. 0 khi máy chấm đang tắt (em không đọc lấy điểm được). */
+  onUnread?: (count: number) => void;
   /** Chỉ SPEAKING dùng: bài này thuộc khoá nào (và lần thi nào) để chấm phát âm. Không có thì player chỉ cho nghe, không thu âm (xem trước ở Studio và Kho Moov). */
   speaking?: SpeakingContext;
   /** Khoá và bài tập đang làm (chỉ khi làm bài thật, không phải xem trước): CODE_TEXT cần để nhờ AI tìm lỗi. */

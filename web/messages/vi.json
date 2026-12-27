@@ -831,7 +831,14 @@
         "allGood": "Em đọc rất rõ từng từ.",
         "missed": "đọc thiếu",
         "recordFirst": "Đọc câu này",
-        "firstFree": "Lần đầu miễn phí"
+        "firstFree": "Lần đầu miễn phí",
+        "unread": {
+          "progress": "Đã đọc {done}/{total} câu",
+          "title": "Còn {n} câu em chưa đọc",
+          "text": "Câu chưa đọc tính 0 điểm. Em đọc nốt rồi hãy nộp nhé.",
+          "keep": "Đọc tiếp",
+          "submit": "Nộp luôn"
+        }
       },
       "codeGrid": {
         "block": {
@@ -883,7 +890,13 @@
         },
         "fillLabel": "Điền vào chỗ trống: {prompt}",
         "acceptedAnswers": "Đáp án chấp nhận: {answers}",
-        "score": "Đúng {right}/{total} câu"
+        "score": "Đúng {right}/{total} câu",
+        "tabs": {
+          "label": "Đoạn văn và câu hỏi",
+          "text": "Đoạn văn",
+          "questions": "Câu hỏi",
+          "answer": "Trả lời câu hỏi"
+        }
       },
       "listening": {
         "intro": "Nghe rồi trả lời {n} câu hỏi.",
@@ -919,7 +932,9 @@
           "TRUE": "Đúng",
           "FALSE": "Sai",
           "NOT_GIVEN": "Không nói tới"
-        }
+        },
+        "seekFree": "Em dừng, tua lại hay nghe chậm lúc nào cũng được.",
+        "seekLimited": "Em dừng, tua lại hay nghe chậm thoải mái. Nghe tới hết đoạn mới tính là một lần."
       },
       "queuedTitle": "Đã lưu trên máy",
       "queuedText": "Có mạng sẽ tự gửi và tính điểm.",
@@ -3977,6 +3992,18 @@
       "course": "Theo khoá học",
       "plain": "Nền trơn",
       "close": "Đóng"
+    },
+    "audio": {
+      "back": "Lùi {n} giây",
+      "forward": "Tới {n} giây",
+      "slow": "Nghe chậm",
+      "slowShort": "Chậm",
+      "mine": "Nghe lại giọng em",
+      "block": "Đoạn âm thanh",
+      "play": "Nghe",
+      "pause": "Tạm dừng",
+      "seek": "Tua âm thanh",
+      "failed": "Chưa tải được âm thanh. Kiểm tra mạng rồi bấm lại."
     }
   },
   "moovAdmin": {

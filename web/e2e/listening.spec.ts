@@ -127,9 +127,13 @@ test('giáo viên soạn bài nghe và tạo âm thanh; học sinh nghe hết l�
   expect(await (await lesson).text()).not.toContain(SECOND);
   await expect(student.getByText('Được nghe 2 lần')).toBeVisible();
   await shot(student, 'hoc-sinh-truoc');
-  await listenOnce(student, 'Bấm để nghe', 'Còn 1 lần nghe');
-  await listenOnce(student, 'Nghe lần nữa', 'Em vẫn trả lời và nộp bài được.');
-  await expect(student.getByRole('button', { name: 'Đã hết lượt nghe' })).toBeDisabled();
+  // Bài học thường tua được ngay lúc làm bài; một lượt chỉ tính khi nghe tới hết.
+  await expect(student.getByRole('slider', { name: 'Tua đoạn nghe' })).toBeEnabled();
+  await student.getByRole('button', { name: 'Bấm để nghe' }).click();
+  await expect(student.getByText('Còn 1 lần nghe')).toBeVisible();
+  await student.getByRole('button', { name: 'Nghe lần nữa' }).click();
+  await expect(student.getByText('Em vẫn trả lời và nộp bài được.')).toBeVisible();
+  await expect(student.getByRole('status').filter({ hasText: 'Đã hết lượt nghe' })).toBeVisible();
 
   // ── Nộp: lời băng hiện, nghe lại và tua được ──
   await student.getByRole('radio', { name: 'The zoo' }).check();
@@ -140,6 +144,82 @@ test('giáo viên soạn bài nghe và tạo âm thanh; học sinh nghe hết l�
   await expect(student.getByRole('slider', { name: 'Tua đoạn nghe' })).toBeEnabled();
   await shot(student, 'hoc-sinh-sau');
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await student.context().close();
+});
+
+/** WAV im lặng: đủ dài để thử lùi, tới và kéo. */
+function silentWav(seconds: number): Buffer {
+  const rate = 8000;
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0);
+  head.writeUInt32LE(36 + rate * seconds, 4);
+  head.write('WAVEfmt ', 8);
+  head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20);
+  head.writeUInt16LE(1, 22);
+  head.writeUInt32LE(rate, 24);
+  head.writeUInt32LE(rate, 28);
+  head.writeUInt16LE(1, 32);
+  head.writeUInt16LE(8, 34);
+  head.write('data', 36);
+  head.writeUInt32LE(rate * seconds, 40);
+  return Buffer.concat([head, Buffer.alloc(rate * seconds, 128)]);
+}
+
+test('bài học thường: dừng, lùi, tới, kéo thanh tua và nghe chậm lúc đang làm bài', async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const { center, origin, post, courseId, lessonId } = await newCourse(page, 'STANDARD');
+  const upload = await page.request.post(`${origin}/api/admin/media`, { headers: { Origin: origin }, multipart: { file: { name: 'dai.wav', mimeType: 'audio/wav', buffer: silentWav(60) } } });
+  expect(upload.ok(), `${upload.status()} ${await upload.text()}`).toBeTruthy();
+  const content = { script: [], audioMediaId: (await upload.json()).id, maxPlays: 1, questions: [QUESTION, { ...QUESTION, id: 'q2' }, { ...QUESTION, id: 'q3' }, { ...QUESTION, id: 'q4' }] };
+  await post(`/courses/${courseId}/lessons/${lessonId}/activities`, { type: 'LISTENING', title: 'Long talk', content });
+  await post(`/courses/${courseId}/publish`, {});
+  const student = await newStudent(page, browser, center, courseId);
+  await student.getByRole('link', { name: 'Bắt đầu học' }).click();
+
+  const slider = student.getByRole('slider', { name: 'Tua đoạn nghe' });
+  const at = async () => Number(await slider.inputValue());
+  await expect(slider).toHaveAttribute('max', '60');
+  await shot(student, 'tua');
+  // Kéo bằng chuột (chạm dùng cùng đường): thả ở giữa thanh thì tiếng nhảy tới giữa đoạn.
+  const box = (await slider.boundingBox())!;
+  await student.mouse.move(box.x + 14, box.y + box.height / 2);
+  await student.mouse.down();
+  await student.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 });
+  await student.mouse.up();
+  await expect.poll(() => student.locator('audio').evaluate((node: HTMLAudioElement) => Math.round(node.currentTime / 5))).toBe(6);
+  const middle = await at();
+  await student.getByRole('button', { name: 'Lùi 5 giây' }).click();
+  await expect.poll(at).toBeCloseTo(middle - 5, 0);
+  await student.getByRole('button', { name: 'Tới 5 giây' }).click();
+  await student.getByRole('button', { name: 'Tới 5 giây' }).click();
+  await expect.poll(at).toBeCloseTo(middle + 5, 0);
+  await slider.press('ArrowLeft');
+  await expect.poll(at).toBeCloseTo(middle, 0);
+
+  await student.getByRole('button', { name: 'Bấm để nghe' }).click();
+  await student.getByRole('button', { name: 'Nghe chậm' }).click();
+  expect(await student.locator('audio').evaluate((node: HTMLAudioElement) => node.playbackRate)).toBe(0.75);
+  await expect.poll(at).toBeGreaterThan(middle + 0.5);
+  await student.getByRole('button', { name: 'Tạm dừng' }).click();
+  // Nhịp cuối của trình duyệt tới sau khi dừng một chút: đợi nút đổi rồi mới đọc số giờ.
+  await expect(student.getByRole('button', { name: 'Bấm để nghe' })).toBeVisible();
+  await student.waitForTimeout(300);
+  const paused = await at();
+  await student.waitForTimeout(600);
+  expect(await at()).toBe(paused);
+
+  // Kéo thẳng tới cuối chưa phải là đã nghe: không mất lượt duy nhất.
+  await slider.fill('59.5');
+  await student.getByRole('button', { name: 'Bấm để nghe' }).click();
+  await expect.poll(at).toBe(0);
+  await expect(student.getByText('Được nghe 1 lần')).toBeVisible();
+
+  // Cuộn xuống câu cuối vẫn thấy nút nghe, không phải cuộn ngược lên để tua.
+  await student.getByRole('radio', { name: 'The park' }).last().scrollIntoViewIfNeeded();
+  await expect(student.getByRole('button', { name: 'Bấm để nghe' })).toBeInViewport();
+  expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await shot(student, 'tua-cuon');
   await student.context().close();
 });
 

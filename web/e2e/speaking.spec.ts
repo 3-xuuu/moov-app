@@ -57,6 +57,13 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, l�
     expect(voiceCalls).toHaveLength(1);
     await expect(student.getByText('Chưa nghe được câu mẫu')).toHaveCount(0);
 
+    // Chưa đọc câu nào mà bấm nộp: hỏi lại, không nộp thẳng để nhận 0 điểm.
+    await expect(student.getByText('Đã đọc 0/1 câu')).toBeVisible();
+    await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
+    const unread = student.getByRole('alertdialog', { name: 'Còn 1 câu em chưa đọc' });
+    await unread.getByRole('button', { name: 'Đọc tiếp' }).click();
+    await expect(unread).toHaveCount(0);
+
     await student.getByRole('button', { name: 'Đọc câu này' }).click();
     const stop = student.getByRole('button', { name: /^Dừng/ });
     await expect(stop).toBeVisible();
@@ -70,6 +77,11 @@ test('luyện nói: thu âm một câu, có điểm từng từ, nộp bài, l�
     await expect(words).toHaveCount(4);
     for (const word of ['the', 'giraffe', 'is', 'tall']) await expect(words.filter({ hasText: `/${word}/` })).toHaveCount(1);
     await expect(student.getByRole('button', { name: 'Đọc lại' })).toBeVisible();
+    // Nghe lại giọng mình ngay dưới câu, từ bản ghi còn trong máy.
+    await student.getByRole('button', { name: 'Nghe lại giọng em' }).click();
+    await expect(student.getByRole('button', { name: 'Tạm dừng' })).toBeVisible();
+    await expect(student.getByRole('button', { name: 'Nghe lại giọng em' })).toBeVisible({ timeout: 10_000 });
+    await expect(student.getByText(/^Đã đọc/)).toHaveCount(0);
 
     // Nộp bài: điểm đọc từ điểm đã lưu, không do app gửi.
     await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();

@@ -35,6 +35,7 @@ import { PassagePlayer } from './passage/Player';
 import { ListeningPlayer } from './listening/Player';
 import { lessonPlays, resetLessonPlays } from './listening/plays';
 import { SpeakingPlayer } from './speaking/Player';
+import { SpeakingSubmit } from './speaking/SpeakingSubmit';
 import { TalkPlayer } from './talk/Player';
 import { WritingPractice } from './writing/WritingPractice';
 import { WritingSubmit } from './writing/WritingSubmit';
@@ -158,6 +159,8 @@ function Attempt({
   const [result, setResult] = useState<AttemptResult | null>(null);
   // Mất mạng lúc nộp (U17): lần nộp được GIỮ trên máy và gửi lại khi có mạng, em làm tiếp được; điểm và XP có sau khi gửi xong.
   const [queued, setQueued] = useState(false);
+  // Luyện nói: số câu em chưa đọc lần nào.
+  const [unread, setUnread] = useState(0);
   const studentId = useOfflineStudentId();
   const attemptId = useRef<string | null>(null);
   // Sân khấu Khối và Sân khấu Bé: player đăng ký hàm "lưu nốt" ở đây; nộp bài lưu dự án rồi mới nộp (server chấm trên file đã lưu, không nhận gì từ trình duyệt).
@@ -275,7 +278,7 @@ function Attempt({
       {activity.type === 'WRITING' ? (
         <WritingPractice {...props} activity={activity} courseId={courseId} lessonId={lessonId} activityId={activityId} done={done} text={answer && 'text' in answer ? answer.text : ''} />
       ) : null}
-      {activity.type === 'SPEAKING' ? <SpeakingPlayer {...props} activity={activity} speaking={{ courseId, activityId }} /> : null}
+      {activity.type === 'SPEAKING' ? <SpeakingPlayer {...props} activity={activity} speaking={{ courseId, activityId }} onUnread={setUnread} /> : null}
       {activity.type === 'TALK' ? <TalkPlayer {...props} activity={activity} activityId={activityId} submitting={submit.isPending} submitted={!!result || queued} isLast={isLast} onFinish={(body) => submit.mutate(body, { onSuccess: onNext })} onSkip={onNext} /> : null}
       {activity.type === 'CODE_GRID' ? <CodeGridPlayer {...props} activity={activity} /> : null}
       {activity.type === 'PASSAGE' ? <PassagePlayer {...props} activity={activity} /> : null}
@@ -345,6 +348,17 @@ function Attempt({
       ) : story || activity.type === 'TALK' || (activity.type === 'LISTENING' && !activity.audioUrl) ? null : activity.type === 'WRITING' ? (
         <ActionBar>
           <WritingSubmit text={current && 'text' in current ? current.text : ''} minWords={activity.minWords} label={online ? t('done') : t('submitOffline')} disabled={current === null || submit.isPending} onSubmit={() => (current ? submit.mutate(current) : undefined)} />
+        </ActionBar>
+      ) : activity.type === 'SPEAKING' ? (
+        <ActionBar>
+          <SpeakingSubmit
+            unread={unread}
+            total={activity.sentences.length}
+            label={online ? t('submit') : t('submitOffline')}
+            disabled={current === null || submit.isPending}
+            busy={submit.isPending}
+            onSubmit={() => (current ? submit.mutate(current) : undefined)}
+          />
         </ActionBar>
       ) : (
         <ActionBar>

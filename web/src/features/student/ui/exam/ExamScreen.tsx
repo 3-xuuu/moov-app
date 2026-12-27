@@ -31,6 +31,7 @@ import { SceneBackdrop, ScenePicker } from '../scene/SceneBackdrop';
 import { useStudentMe } from '../useStudentMe';
 import { isMaterial } from '@/features/activities/types';
 import { parseResult, parseScale, parseWriting, type ExamActivity, type ExamResult, type ExamScale, type ExamState } from './model';
+import { useHeaderHeight } from '../useHeaderHeight';
 import { CriteriaList } from './CriteriaList';
 import { useEssays } from './essays';
 import { WritingConfirm } from './WritingConfirm';
@@ -236,6 +237,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
   const [saveError, setSaveError] = useState<unknown>(null);
   const [saveStatus, setSaveStatus] = useState<'saved' | 'saving' | 'unsaved'>('saved');
   const [confirmExit, setConfirmExit] = useState(false);
+  const [headerRef, headerStyle] = useHeaderHeight();
 
   const updateSaveStatus = useCallback(() => {
     setSaveStatus(timers.current.size || inflight.current.size ? 'saving' : pending.current.size ? 'unsaved' : 'saved');
@@ -500,9 +502,9 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
   }
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col">
+    <div className="relative isolate flex min-h-dvh flex-col" style={headerStyle}>
       <SceneBackdrop world={scene} />
-      <header className="sticky top-0 z-20 bg-site-navy pt-[env(safe-area-inset-top)] text-white">
+      <header ref={headerRef} className="sticky top-0 z-20 bg-site-navy pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3 sm:px-7">
           <div className="min-w-0 flex-1">
             <h1 className="truncate font-display text-lg font-bold lg:text-xl">{initial.lessonTitle}</h1>

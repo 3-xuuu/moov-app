@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { BlockView } from '../BlockView';
 import type { PlayerProps } from '../player';
-import { PaneTabs, type Pane } from './PaneTabs';
+import { PaneTabs, tabCount, type Pane } from './PaneTabs';
 import { WordMeter } from './WordMeter';
 
 /**
@@ -21,7 +21,7 @@ export function WritingPlayer({ activity, feedback, onChange, initial, room = fa
     <div data-writing-room={room ? '' : undefined} className="@container flex flex-col gap-3">
       {room ? (
         <div className="@3xl:hidden">
-          <PaneTabs pane={pane} onPane={setPane} panelId={id} />
+          <PaneTabs pane={pane} onPane={setPane} panelId={id} count={tabCount(text, activity.minWords)} />
         </div>
       ) : null}
       <div className="flex flex-col gap-4 @3xl:grid @3xl:grid-cols-2 @3xl:gap-6">
@@ -53,7 +53,7 @@ export function WritingPlayer({ activity, feedback, onChange, initial, room = fa
               setText(event.target.value);
               onChange(event.target.value.trim() ? { text: event.target.value } : null);
             }}
-            className={`w-full rounded-2xl border-2 border-control bg-surface px-4 py-3 text-lg leading-relaxed outline-none focus:border-site-navy disabled:cursor-default ${room ? 'min-h-[45dvh] flex-1' : ''}`}
+            className={`w-full rounded-2xl border-2 border-control bg-surface px-4 py-3 text-lg leading-relaxed outline-none focus:border-site-navy disabled:cursor-default ${room ? 'field-sizing-content min-h-[45dvh] flex-1 @3xl:field-sizing-fixed' : ''}`}
           />
           <WordMeter id={`${id}-count`} text={text} minWords={activity.minWords} maxWords={activity.maxWords} />
         </div>

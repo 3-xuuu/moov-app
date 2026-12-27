@@ -1,6 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import { pausePageAudio } from '../pageAudio';
 import { BlobCache } from './playback';
 
 /**
@@ -188,6 +189,7 @@ export async function speak(item: Speakable): Promise<boolean> {
   stop();
   const { audio, audioUrl } = item;
   if (!audio && !audioUrl) return true;
+  pausePageAudio();
   const mine = run;
   const isMine = () => run === mine;
   playingId = item.id;

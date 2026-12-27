@@ -18,8 +18,9 @@ type Props = PlayerProps<'LISTENING'> & {
 };
 
 /**
- * LISTENING: nghe đoạn âm thanh rồi trả lời các câu con (cùng câu con với PASSAGE). Trước khi nộp: không tự phát, không tua, mỗi lượt chỉ tính khi nghe hết. Sau khi
- * nộp: nghe lại và tua thoải mái, xem lời băng (lời giải hiện ở dải phản hồi). Phát bằng thẻ `<audio>`, không có giọng máy của trình duyệt.
+ * LISTENING: nghe đoạn âm thanh rồi trả lời các câu con (cùng câu con với PASSAGE). Bài học thường: dừng, tua, nghe chậm thoải mái ngay từ đầu (chủ dự án 27/12), một lượt chỉ
+ * tính khi nghe hết. Đề thi: không dừng, không tua (`ExamPlayer`). Sau khi nộp: nghe lại không giới hạn, xem lời băng (lời giải hiện ở dải phản hồi). Phát bằng thẻ `<audio>`,
+ * không có giọng máy của trình duyệt.
  */
 export function ListeningPlayer({ activity, feedback, onChange, initial, plays, onSkip }: Props) {
   const t = useTranslations('student.learn.listening');
@@ -28,21 +29,28 @@ export function ListeningPlayer({ activity, feedback, onChange, initial, plays, 
   const replayUrl = feedback?.audioUrl ?? audioUrl;
   const locked = !done && !audioUrl;
 
+  // Khung hẹp: cột trái là `contents` nên thanh nghe ghim được suốt phần câu hỏi, lời băng xuống cuối. Khung rộng: đang làm thì cả cột trái dính (chữ không trôi lấp ló sau thanh nghe); nộp rồi thì cột có lời băng dài nên chỉ thanh nghe dính.
   return (
     <div className="@container">
-      <div className="flex flex-col gap-5 @[760px]:grid @[760px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @[760px]:grid-rows-[auto_1fr] @[760px]:gap-x-7">
-        <div className="flex flex-col gap-3 @[760px]:col-start-1 @[760px]:row-start-1">
+      <div className="flex flex-col gap-4 @[760px]:grid @[760px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @[760px]:gap-x-7">
+        <div className={`contents @[760px]:flex @[760px]:min-w-0 @[760px]:flex-col @[760px]:gap-3 ${done ? '' : LEFT_STICKY}`}>
           <p className="text-muted">{t('intro', { n: questions.length })}</p>
           {!done && plays?.exam && maxPlays > 0 ? <p className="text-muted">{t('examClock', { n: maxPlays })}</p> : null}
           {done ? (
             replayUrl ? (
-              <div className="flex flex-col gap-2 rounded-3xl border-2 border-border bg-raised p-4">
-                <AudioClip key={replayUrl} large src={replayUrl} playLabel={t('replay')} pauseLabel={t('pause')} seekLabel={t('seek')} errorLabel={t('loadFailed')} />
+              <>
+                <div className={PINNED}>
+                  <AudioClip key={replayUrl} large src={replayUrl} playLabel={t('replay')} pauseLabel={t('pause')} seekLabel={t('seek')} errorLabel={t('loadFailed')} />
+                </div>
                 <p className="text-sm text-muted">{t('free')}</p>
-              </div>
+              </>
             ) : null
           ) : audioUrl ? (
-            <LivePlayer key={audioUrl} src={audioUrl} maxPlays={maxPlays} plays={plays} />
+            plays?.exam ? (
+              <ExamPlayer key={audioUrl} src={audioUrl} maxPlays={maxPlays} plays={plays} />
+            ) : (
+              <PracticePlayer key={audioUrl} src={audioUrl} maxPlays={maxPlays} plays={plays} />
+            )
           ) : (
             <div className={BOX}>
               <button type="button" disabled aria-label={t('noAudio')} className={`${BIG} bg-border text-muted`}>
@@ -52,8 +60,13 @@ export function ListeningPlayer({ activity, feedback, onChange, initial, plays, 
               <p className="rounded-2xl bg-site-orange-soft px-4 py-3 text-left text-[15px] text-site-orange-ink">{t('noAudioText')}</p>
             </div>
           )}
+          {done && feedback.script && feedback.script.length > 0 ? (
+            <div className="order-last @[760px]:order-none">
+              <Script title={t('script')} lines={feedback.script} />
+            </div>
+          ) : null}
         </div>
-        <div className="flex min-w-0 flex-col gap-4 @[760px]:col-start-2 @[760px]:row-span-2 @[760px]:row-start-1">
+        <div className="flex min-w-0 flex-col gap-4">
           {locked ? (
             <div className="my-auto flex flex-col items-center gap-3 py-6 text-center">
               <span className="grid size-12 place-items-center rounded-full bg-raised [&>svg]:size-6">
@@ -73,31 +86,90 @@ export function ListeningPlayer({ activity, feedback, onChange, initial, plays, 
             <QuestionList questions={questions} feedback={feedback} onChange={onChange} initial={initial} tfngLabel={(value) => t(`tfng.${value}`)} />
           )}
         </div>
-        {done && feedback.script && feedback.script.length > 0 ? (
-          <div className="@[760px]:col-start-1 @[760px]:row-start-2">
-            <Script title={t('script')} lines={feedback.script} />
-          </div>
-        ) : null}
       </div>
     </div>
   );
 }
 
+/** Thanh nghe đi theo khi em cuộn xuống câu hỏi: không phải cuộn ngược lên để dừng hay tua. `--lesson-header` là chiều cao thanh trên của màn bài học. */
+const LEFT_STICKY = '@[760px]:sticky @[760px]:top-[calc(var(--lesson-header,0px)+0.5rem)] @[760px]:z-10 @[760px]:self-start';
+const PINNED = 'sticky top-[calc(var(--lesson-header,0px)+0.5rem)] z-10 rounded-3xl border-2 border-border bg-raised p-3 shadow-[0_6px_16px_rgb(0_0_0/0.08)] sm:p-4';
 const BOX = 'flex flex-col items-center gap-3 rounded-3xl border-2 border-border bg-raised p-5 text-center';
 const BIG = 'grid size-28 shrink-0 place-items-center rounded-full sm:size-32';
 
+/** Các lượt nghe của đề thi: đã nghe, đang nghe, còn. */
+function Pips({ used, max, active }: { used: number; max: number; active: boolean }) {
+  const t = useTranslations('student.learn.listening');
+  return (
+    <ul className="flex flex-wrap justify-center gap-2">
+      {Array.from({ length: max }, (_, index) => {
+        const heard = index < used;
+        const current = index === used && active;
+        return (
+          <li
+            key={index}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-[13px] font-semibold ${heard ? 'border-muted bg-raised' : current ? 'border-accent bg-accent-soft' : 'border-dashed border-control bg-surface'}`}
+          >
+            {heard ? <CheckIcon /> : null}
+            {t(heard ? 'pipDone' : current ? 'pipNow' : 'pipLeft', { n: index + 1 })}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Lúc đang làm bài học thường (và xem trước ở Studio): tua thoải mái. Giới hạn lượt của giáo viên vẫn giữ, một lượt tính khi nghe tới hết. */
+function PracticePlayer({ src, maxPlays, plays }: { src: string; maxPlays: number; plays?: ListeningPlays }) {
+  const t = useTranslations('student.learn.listening');
+  const [used, setUsed] = useState(plays?.used ?? 0);
+  const limited = maxPlays > 0;
+  const exhausted = limited && used >= maxPlays;
+  return (
+    <>
+      <div className={PINNED}>
+        {exhausted ? (
+          <p role="status" className="flex min-h-15 items-center justify-center gap-3 font-display text-lg font-bold text-muted">
+            <LockIcon />
+            {t('exhausted')}
+          </p>
+        ) : (
+          <AudioClip
+            large
+            src={src}
+            playLabel={used > 0 ? t('again') : t('play')}
+            pauseLabel={t('pause')}
+            seekLabel={t('seek')}
+            errorLabel={t('loadFailed')}
+            onHeard={() => {
+              setUsed((now) => now + 1);
+              void plays?.finish('');
+            }}
+          />
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <p role="status" className="font-display text-[17px] font-bold empty:hidden">
+          {exhausted ? null : !limited ? t('unlimited') : used > 0 ? t('left', { n: maxPlays - used }) : t('allowed', { n: maxPlays })}
+        </p>
+        <p className="text-sm text-muted">{exhausted ? t('stillSubmit') : t(limited ? 'seekLimited' : 'seekFree')}</p>
+      </div>
+    </>
+  );
+}
+
 /**
- * Lúc đang làm bài. Lượt đang mở giữ `playId` tới khi nghe hết; bị ngắt giữa chừng (mất mạng, phần này bị ẩn, máy dừng tiếng) thì "Nghe tiếp" từ đúng chỗ đó,
+ * Lúc đang làm bài trong đề thi. Lượt đang mở giữ `playId` tới khi nghe hết; bị ngắt giữa chừng (mất mạng, phần này bị ẩn, máy dừng tiếng) thì "Nghe tiếp" từ đúng chỗ đó,
  * không tính lượt và không quay lại được đoạn đã nghe.
  */
-function LivePlayer({ src, maxPlays, plays }: { src: string; maxPlays: number; plays?: ListeningPlays }) {
+function ExamPlayer({ src, maxPlays, plays }: { src: string; maxPlays: number; plays: ListeningPlays }) {
   const t = useTranslations('student.learn.listening');
   const box = useRef<HTMLDivElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const [phase, setPhase] = useState<'idle' | 'playing' | 'paused' | 'error'>('idle');
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [used, setUsed] = useState(plays?.used ?? 0);
+  const [used, setUsed] = useState(plays.used);
   const playId = useRef<string | null>(null);
   // Chỗ xa nhất đã phát tới: phím media của máy không tua được qua đó.
   const reached = useRef(0);
@@ -127,7 +199,7 @@ function LivePlayer({ src, maxPlays, plays }: { src: string; maxPlays: number; p
     node.play().catch((error: unknown) => {
       if (!(error instanceof DOMException && error.name === 'AbortError')) setPhase('error');
     });
-    if (fresh && limited && plays) {
+    if (fresh && limited) {
       void plays.start(id).then((state) => {
         count(state);
         // Máy chủ đã hết lượt (tải lại trang giữa một lượt): dừng.
@@ -149,7 +221,7 @@ function LivePlayer({ src, maxPlays, plays }: { src: string; maxPlays: number; p
     setPhase('idle');
     if (!limited) return;
     setUsed((now) => now + 1);
-    void plays?.finish(id).then(count);
+    void plays.finish(id).then(count);
   }
 
   const measure = () => {
@@ -230,23 +302,7 @@ function LivePlayer({ src, maxPlays, plays }: { src: string; maxPlays: number; p
       ) : !playing && !exhausted ? (
         <p className="font-display text-[17px]">{used > 0 ? t('left', { n: maxPlays - used }) : t('allowed', { n: maxPlays })}</p>
       ) : null}
-      {limited ? (
-        <ul className="flex flex-wrap justify-center gap-2">
-          {Array.from({ length: maxPlays }, (_, index) => {
-            const heard = index < used;
-            const current = index === used && (playing || phase === 'paused');
-            return (
-              <li
-                key={index}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-xl border-2 px-3 text-[13px] font-semibold ${heard ? 'border-muted bg-raised' : current ? 'border-accent bg-accent-soft' : 'border-dashed border-control bg-surface'}`}
-              >
-                {heard ? <CheckIcon /> : null}
-                {t(heard ? 'pipDone' : current ? 'pipNow' : 'pipLeft', { n: index + 1 })}
-              </li>
-            );
-          })}
-        </ul>
-      ) : null}
+      {limited ? <Pips used={used} max={maxPlays} active={playing || phase === 'paused'} /> : null}
       <p className="text-sm text-muted">{playing || phase === 'paused' ? t('listenToEnd') : exhausted ? t('stillSubmit') : t('noSeek')}</p>
     </div>
   );

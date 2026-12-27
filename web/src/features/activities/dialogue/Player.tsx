@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { Choice } from '../Choice';
 import { CorrectAnswer } from '../CorrectAnswer';
+import { PauseGlyph, pauseOthers } from '../listening/AudioClip';
 import type { PlayerProps } from '../player';
 import { boolMap, isRecord, stringMap, type DialogueTurn } from '../types';
 
@@ -77,7 +78,9 @@ export function DialoguePlayer({ activity, feedback, onChange, initial }: Player
 
 function PartnerLine({ name, turn }: { name: string; turn: Extract<DialogueTurn, { speaker: 'PARTNER' }> }) {
   const t = useTranslations('student.learn.dialogue');
+  const tAudio = useTranslations('student.audio');
   const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
   return (
     <div className="flex items-end gap-3">
       <img src="/site/avatar-1.webp" alt="" width={48} height={48} className="size-12 shrink-0 rounded-full border-2 border-white shadow-[0_3px_0_var(--site-lift)]" />
@@ -86,19 +89,25 @@ function PartnerLine({ name, turn }: { name: string; turn: Extract<DialogueTurn,
         <div className="flex items-center gap-3 rounded-2xl rounded-bl-md bg-accent-soft px-4 py-3">
           {turn.audioUrl ? (
             <>
-              <audio ref={audio} src={turn.audioUrl} preload="metadata" />
+              <audio ref={audio} src={turn.audioUrl} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={() => audio.current?.pause()} />
               <button
                 type="button"
-                aria-label={t('listen')}
+                aria-label={playing ? tAudio('pause') : t('listen')}
                 onClick={() => {
-                  if (audio.current) {
-                    audio.current.currentTime = 0;
-                    void audio.current.play();
+                  const node = audio.current;
+                  if (!node) return;
+                  if (playing) {
+                    node.pause();
+                    return;
                   }
+                  pauseOthers(node);
+                  if (node.error) node.load();
+                  node.currentTime = 0;
+                  void node.play().catch(() => undefined);
                 }}
-                className="grid size-10 shrink-0 touch-manipulation place-items-center rounded-xl bg-site-cyan text-site-night focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy"
+                className="grid size-11 shrink-0 touch-manipulation place-items-center rounded-xl bg-site-cyan text-site-night focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy"
               >
-                <SpeakerIcon />
+                {playing ? <PauseGlyph size={20} /> : <SpeakerIcon />}
               </button>
             </>
           ) : null}

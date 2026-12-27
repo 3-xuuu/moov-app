@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/shared/ui/Button';
+import { BlockAudio } from '../listening/AudioClip';
 import type { PlayerProps } from '../player';
 
 /**
@@ -64,7 +65,7 @@ export function FlashcardPlayer({ activity, onChange, rating = false }: PlayerPr
         </span>
         <span className={`text-[15px] ${flipped ? 'text-site-sky-text' : 'text-muted'}`}>{flipped ? t('showFront') : t('showBack')}</span>
       </button>
-      {card.audioUrl ? <audio controls preload="metadata" src={card.audioUrl} className="w-full" aria-label={t('audio')} /> : null}
+      {card.audioUrl ? <BlockAudio key={card.id} src={card.audioUrl} label={t('audio')} /> : null}
       {rating && flipped ? (
         <div className="flex gap-2">
           <Button className="h-14 flex-1 rounded-2xl border-2 border-b-4 font-display text-base font-bold" aria-pressed={again.includes(card.id)} onClick={() => rate(true)}>

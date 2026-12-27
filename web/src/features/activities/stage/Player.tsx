@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { ApiError, apiBytes, apiRequest } from '@/shared/api/http';
+import { useFitScale } from '@/features/student/ui/map/rooms/useFitScale';
 import { useJrDevice } from '../jr/Player';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { useOnline } from '@/features/student/ui/pwa/pwa';
@@ -18,6 +19,8 @@ import { connectStage, stageUrl, type StageHost, type StageMode } from './stageH
 import { loadDraft, removeDraft, storeDraft } from './localDraft';
 
 /** Tự lưu khi có thay đổi: mỗi 60 giây (plan Nhóm 9, S2). Lưu tay và lưu trước khi nộp thì lưu ngay. */
+/** Bề ngang nhỏ nhất để thấy trọn sân khấu (480px kèm viền) khi chỉ chạy xem. */
+const RUN_WIDTH = 500;
 const AUTOSAVE_MS = 60_000;
 
 type SaveState = 'idle' | 'dirty' | 'saving' | 'saved' | 'conflict' | 'error' | 'offline';
@@ -117,6 +120,9 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
   const base = `/api/student/courses/${courseId}/activities/${activityId}/stage`;
 
   const frame = useRef<HTMLIFrameElement>(null);
+  // Sân khấu của TurboWarp rộng cố định 480px và không tự co: khung hẹp hơn (điện thoại) thì cho iframe đủ rộng rồi thu nhỏ cả khung, không thì mất phần bên phải.
+  const [box, scale] = useFitScale<HTMLDivElement>(RUN_WIDTH, 1);
+  const shrink = mode === 'run' && scale < 1;
   const host = useRef<StageHost | null>(null);
   const version = useRef(0);
   const dirty = useRef(false);
@@ -368,7 +374,7 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
           </div>
         ) : null}
       </div>
-      <div className={`relative rounded-[var(--radius-card)] border border-control bg-surface ${fill ? `flex-1 ${mode === 'edit' ? 'min-h-[640px]' : 'min-h-0'}` : ''} ${mode === 'edit' ? 'overflow-x-auto overflow-y-hidden' : 'overflow-hidden'}`}>
+      <div ref={box} className={`relative rounded-[var(--radius-card)] border border-control bg-surface ${fill ? `flex-1 ${mode === 'edit' ? 'min-h-[640px]' : 'min-h-0'}` : mode === 'run' ? 'h-[min(70vh,520px)] min-h-[320px]' : ''} ${mode === 'edit' ? 'overflow-x-auto overflow-y-hidden' : 'overflow-hidden'}`}>
         {phase === 'loading' ? <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface text-sm text-muted motion-safe:animate-pulse">{t('loading')}</div> : null}
         {/* sandbox="allow-scripts" KHÔNG kèm allow-same-origin: origin mờ, không cookie, không chạm được trang này (CSP của /stage/ cũng đặt `sandbox`). Không cấp camera hay micro. */}
         <iframe
@@ -384,8 +390,9 @@ function Stage({ courseId, activityId, done, onChange, flushRef, onChecks, onLoa
               ? `h-full min-h-0 ${mode === 'edit' ? 'min-w-[1024px]' : ''}`
               : mode === 'edit'
                 ? 'h-[calc(100dvh-15rem)] max-h-[900px] min-h-[520px] min-w-[1024px]'
-                : 'h-[min(70vh,520px)] min-h-[320px]'
+                : 'h-full'
           }`}
+          style={shrink ? { width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})`, transformOrigin: '0 0' } : undefined}
         />
       </div>
       <div className="shrink-0">

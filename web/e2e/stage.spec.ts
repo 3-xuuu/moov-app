@@ -134,6 +134,10 @@ test('Sân khấu Khối: điện thoại chỉ chạy xem, không có nút lưu
   await openStage(student, home);
   await expect(student.getByText('Điện thoại chỉ chạy xem dự án.')).toBeVisible();
   await expect(student.getByRole('button', { name: 'Lưu', exact: true })).toHaveCount(0);
+  // Sân khấu rộng cố định 480px: phải thu nhỏ cho vừa khung, không cắt mất phần bên phải.
+  const stage = (await student.frameLocator('iframe[title="Sân khấu khối"]').locator('canvas').first().boundingBox())!;
+  expect(stage.x).toBeGreaterThanOrEqual(0);
+  expect(stage.x + stage.width).toBeLessThanOrEqual(student.viewportSize()!.width);
   expect(seen.offOrigin).toEqual([]);
   expect(seen.csp).toEqual([]);
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

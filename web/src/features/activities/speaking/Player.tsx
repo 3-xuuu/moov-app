@@ -11,7 +11,11 @@ import { NoCredit } from '@/features/student/ui/ai/HintPanel';
 import { CheckIcon, MicIcon, StopIcon, Volume2Icon } from '@/features/student/ui/hub/icons';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS } from '@/features/student/ui/hub/styles';
 import { BlockView } from '../BlockView';
+import { pauseOthers } from '../listening/AudioClip';
+import { pausePageAudio } from '../pageAudio';
 import type { PlayerProps } from '../player';
+import { useMicLevels, Wave } from '../talk/levels';
+import { ReplayButton } from '../talk/Replay';
 import { useSpeakingSession } from '../talk/session';
 import { fetchAudio, speak, stop, stopIf, usePlayingId } from '../readAloud/readAloud';
 import { isLongReading } from './reading';
@@ -65,7 +69,7 @@ const BAND_CHIP: Record<Band, string> = { good: 'border-positive bg-pill-positiv
  * chỉ không có điểm. Giọng mẫu: file của giáo viên, không có thì giọng AI trung tâm đã tạo (`voiceUrl`), chưa có thì ẩn nút nghe. Không có
  * `speaking` (xem trước ở Studio) thì chỉ nghe mẫu, giọng chọn y như trên. Trong đề nói (`useSpeakingSession`) cùng phần lõi này bày theo phòng nói và giữ bản ghi ở máy để nghe lại.
  */
-export function SpeakingPlayer({ activity, feedback, onChange, speaking }: PlayerProps<'SPEAKING'>) {
+export function SpeakingPlayer({ activity, feedback, onChange, speaking, onUnread }: PlayerProps<'SPEAKING'>) {
   const t = useTranslations('student.learn.speaking');
   const status = useAiStatus();
   const session = useSpeakingSession();
@@ -91,10 +95,17 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
   const rereadView = turn.view({ what: 'reread', cost });
   // Công tắc lượt miễn phí bật thì không chặn thu: lần đầu luôn miễn phí, đọc lại mà hết Kim cương đã có hộp hỏi.
   const noCredit = live && !rereadView.on && (status.data?.balance ?? 0) < cost;
-  const reads = useSpeakingReads(speaking, live && rereadView.on);
+  const reads = useSpeakingReads(speaking, live);
   const readIds = new Set([...(reads.data?.itemIds ?? []), ...Object.keys(scores)]);
   const unread = (id: string) => (rereadView.on ? !readIds.has(id) : !scores[id]);
   const ids = activity.sentences.map((sentence) => sentence.id);
+  // Chưa biết em đã đọc câu nào (đang tải, lỗi, mất mạng) thì không nói gì: đừng báo 0 điểm cho câu đã có điểm trên máy chủ.
+  const left = live && reads.data ? ids.filter((id) => !readIds.has(id)).length : 0;
+  const report = useRef(onUnread);
+  useEffect(() => {
+    report.current = onUnread;
+  });
+  useEffect(() => report.current?.(left), [left]);
   const detail = picked && scores[picked] ? picked : (last ?? ids.find((id) => scores[id]) ?? null);
   // Đang thu hay đang chấm thì nút ghi âm giữ đúng câu đó; không thì theo câu em chọn, hay câu chưa đọc kế tiếp.
   const target = active ?? (picked && !scores[picked] ? picked : (ids.find(unread) ?? detail ?? ids[0]));
@@ -121,6 +132,7 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking }: Playe
       cost={cost}
       turn={turn}
       first={rereadView.on && unread(sentence.id)}
+      kept={session?.reads[activityId]?.[sentence.id]?.take.url ?? null}
       onScored={(result, taken) => {
         setScores((old) => ({ ...old, [sentence.id]: result }));
         setLast(sentence.id);
@@ -175,6 +187,7 @@ function SentenceCard({
   cost,
   turn,
   first,
+  kept: savedTake,
   onScored,
   room,
 }: {
@@ -190,20 +203,35 @@ function SentenceCard({
   turn: ReturnType<typeof useAiTurn>;
   /** Câu chưa có điểm và công tắc lượt miễn phí đang bật: lần đọc này không tốn gì. */
   first: boolean;
+  /** Bản đọc phòng nói còn giữ (em quay lại câu cũ). */
+  kept: string | null;
   onScored: (result: AiPronunciation, taken: Recording) => void;
   room?: RoomSlot;
 }) {
   const t = useTranslations('student.learn.speaking');
   const tRoom = useTranslations('student.speakingRoom');
+  const tAudio = useTranslations('student.audio');
   const recorder = useRecorder();
   const score = useAiPronunciation(speaking ?? { courseId: '', activityId: '' });
   const sample = useRef<HTMLAudioElement | null>(null);
   const sampleId = `speaking:${speaking?.activityId ?? ''}:${sentence.id}`;
-  const samplePlaying = usePlayingId() === sampleId;
+  const voicePlaying = usePlayingId() === sampleId;
+  const [teacherPlaying, setTeacherPlaying] = useState(false);
+  const samplePlaying = voicePlaying || teacherPlaying;
   const [silent, setSilent] = useState(false);
   // Rời bài thì câu mẫu đang đọc (hay đang tải) dừng theo.
-  useEffect(() => () => stopIf(sampleId), [sampleId]);
+  useEffect(
+    () => () => {
+      stopIf(sampleId);
+      sample.current?.pause();
+    },
+    [sampleId],
+  );
   const recording = recorder.status === 'recording';
+  const levels = useMicLevels(recorder.stream, 40);
+  // Bản ghi vừa đọc, để em nghe lại và so với giọng mẫu. Chỉ trong bộ nhớ: đọc lại hay rời bài là bỏ.
+  const [mine, setMine] = useState<string | null>(null);
+  useEffect(() => () => void (mine && URL.revokeObjectURL(mine)), [mine]);
   // Từ lúc bấm tới khi micro mở (có thể chờ người dùng cho phép): chặn bấm đúp mở hai lần thu và nhả khoá của câu khác.
   const [opening, setOpening] = useState(false);
   // Phòng nói: chấm xong thì nút ghi âm chuyển sang câu khác, nên đưa focus sang phần điểm vừa hiện.
@@ -217,13 +245,21 @@ function SentenceCard({
   function listen() {
     if (sample.current) sample.current.pause();
     setSilent(false);
-    if (samplePlaying) {
+    if (voicePlaying) {
       stop();
     } else if (sentence.audioUrl) {
       // File của giáo viên là URL ký ở kho file: phát thẳng, bộ phát chung tải bằng fetch nên bị CSP chặn.
-      stop();
-      sample.current = new Audio(sentence.audioUrl);
-      void sample.current.play().catch(() => undefined);
+      if (teacherPlaying) return;
+      const audio = new Audio(sentence.audioUrl);
+      sample.current = audio;
+      audio.onplay = () => setTeacherPlaying(true);
+      audio.onpause = () => setTeacherPlaying(false);
+      pauseOthers(audio);
+      void audio.play().catch((error: unknown) => {
+        setTeacherPlaying(false);
+        // Em bấm dừng (hay bấm đọc) trước khi tải xong: không phải lỗi.
+        if (!(error instanceof DOMException && error.name === 'AbortError')) setSilent(true);
+      });
     } else {
       // `audio` chứ không phải `audioUrl`: nhánh này mồi thẻ phát ngay trong cú bấm, iPhone mới cho phát sau khi tải xong.
       const { voiceUrl } = sentence;
@@ -244,6 +280,7 @@ function SentenceCard({
   /** Gửi bản ghi đi chấm. Api đòi trả Kim cương thì `useAiTurn` hỏi rồi gọi lại: cùng bản ghi, cùng mã, em không phải đọc lại. */
   function grade(taken: Recording, gate: Turn, requestId: string = crypto.randomUUID()) {
     setKept({ taken, requestId });
+    setMine(URL.createObjectURL(taken.blob));
     void turn
       .send(spec, gate, (acceptedCost) =>
         score.mutateAsync(
@@ -277,13 +314,14 @@ function SentenceCard({
 
   async function record() {
     if (opening) return;
-    // Đang phát mẫu thì dừng trước khi thu: micro không được thu giọng mẫu rồi chấm như giọng của em.
-    sample.current?.pause();
+    // Đang phát gì (câu mẫu, bản nghe lại của câu khác) thì dừng trước khi thu: micro không được thu tiếng loa rồi chấm như giọng của em.
+    pausePageAudio();
     stop();
     setOpening(true);
     onActive(sentence.id);
     score.reset();
     setKept(null);
+    setMine(null);
     // Hỏi dùng Kim cương TRƯỚC khi bật micro, không hỏi sau khi em đã đọc xong.
     const gate = await turn.confirm(spec);
     if (!gate) {
@@ -347,6 +385,10 @@ function SentenceCard({
       {recording ? t('recording') : score.isPending ? t(long ? 'scoringLong' : 'scoring') : ''}
     </p>
   );
+  // Nghe lại giọng mình ngay cạnh giọng mẫu, kể cả khi chưa chấm được.
+  const own = mine ?? savedTake;
+  const ownButton = own && !recording ? <ReplayButton urls={[own]} label={tAudio('mine')} /> : null;
+  const wave = recording ? <Wave levels={levels} count={40} className="h-10" /> : null;
   const silentNote = silent ? <p role="alert" className="text-sm text-site-red-ink">{t('noVoice')}</p> : null;
   const errors = (
     <>
@@ -461,6 +503,7 @@ function SentenceCard({
           {listenButton}
         </div>
         {silentNote}
+        {wave}
         {errors}
         {announce}
         <p role="status" className="sr-only">
@@ -478,10 +521,13 @@ function SentenceCard({
                 </div>
                 {scoreCard}
                 <div className="grid grid-cols-2 gap-2 lg:flex">
-                  <button type="button" onClick={listen} aria-pressed={samplePlaying} className={second}>
-                    {samplePlaying ? <StopIcon /> : <Volume2Icon />}
-                    {tRoom('sample')}
-                  </button>
+                  {listenButton ? (
+                    <button type="button" onClick={listen} aria-pressed={samplePlaying} className={second}>
+                      {samplePlaying ? <StopIcon /> : <Volume2Icon />}
+                      {tRoom('sample')}
+                    </button>
+                  ) : null}
+                  {ownButton}
                   {speaking && canRecord ? (
                     <button type="button" disabled={busy || opening || recording || score.isPending} onClick={() => void record()} className={second}>
                       <MicIcon />
@@ -507,15 +553,17 @@ function SentenceCard({
       </div>
       {silentNote}
 
-      {speaking && canRecord ? (
+      {(speaking && canRecord) || ownButton ? (
         <div className="flex flex-wrap items-center gap-3">
           {firstChip}
-          {recordButton(
-            `${recording ? BTN_ORANGE : view.on && again ? BTN_PLAIN : BTN_NAVY} flex h-12 items-center gap-2 rounded-xl px-5 text-[15px] ${view.on ? 'ml-auto' : ''}`,
-          )}
+          {ownButton}
+          {speaking && canRecord
+            ? recordButton(`${recording ? BTN_ORANGE : view.on && again ? BTN_PLAIN : BTN_NAVY} flex h-12 items-center gap-2 rounded-xl px-5 text-[15px] ${view.on ? 'ml-auto' : ''}`)
+            : null}
           {announce}
         </div>
       ) : null}
+      {wave}
 
       {errors}
       {scoreCard}
