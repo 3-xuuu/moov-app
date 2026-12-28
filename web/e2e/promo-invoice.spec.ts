@@ -97,6 +97,32 @@ async function adminPost(page: Page, path: string, data: unknown = {}) {
   return res.status() === 204 ? null : res.json();
 }
 
+/** Trả lời như thường (hay `json` giả) tới khi đặt `down`, sau đó lỗi 500: lượt ĐỌC LẠI hỏng khi màn đã có dữ liệu. */
+async function breakable(page: Page, url: string, json?: unknown) {
+  const state = { down: false, failed: 0 };
+  await page.route(url, (route) => {
+    if (state.down) {
+      state.failed++;
+      return route.fulfill({ status: 500, json: { code: 'HTTP_500', detail: 'down' } });
+    }
+    return json === undefined ? route.fallback() : route.fulfill({ json });
+  });
+  return state;
+}
+
+/** Mạng mất rồi có lại: React Query đọc lại các truy vấn đã cũ (quá 30 giây thì dùng `page.clock` để tua). */
+const reconnect = (page: Page) =>
+  page.evaluate(() => {
+    window.dispatchEvent(new Event('offline'));
+    window.dispatchEvent(new Event('online'));
+  });
+
+/** Đợi lượt đọc hỏng cả ba lần (hai lần thử lại) để React Query đặt trạng thái lỗi. */
+async function allFailed(page: Page, ...states: Array<{ failed: number }>) {
+  for (const state of states) await expect.poll(() => state.failed, { timeout: 40_000 }).toBeGreaterThanOrEqual(3);
+  await page.waitForTimeout(500);
+}
+
 test('mua khoá bằng chuyển khoản kèm mã và yêu cầu hoá đơn; chủ trung tâm nhận tiền, ghi số hoá đơn; người mua thấy mã kích hoạt và số hoá đơn', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const { buy } = await shopWithCode(page);
@@ -232,7 +258,8 @@ test('mã đã dùng cho đơn chưa trả: mở hay huỷ đơn đó ngay ở t
   await adminPost(page, `/shop/orders/${last}/mark-paid`);
   await buyer.getByRole('button', { name: 'Huỷ đơn' }).click();
   await buyer.getByRole('dialog').getByRole('button', { name: 'Huỷ đơn' }).click();
-  await expect(buyer.getByText(/đã được thanh toán\. Đừng trả thêm lần nữa\./)).toBeVisible();
+  // Nói rõ đơn nào, gói nào đã trả: đó có thể là lần mua trước của một khoá khác, lần này vẫn phải trả tiền.
+  await expect(buyer.getByText(/^Đơn [A-Z0-9]{6} \(Khoá giảm giá\) đã được thanh toán và đã dùng mã giảm giá này\. Không cần trả tiền thêm cho đơn đó\.$/)).toBeVisible();
   await expect(buyer.getByRole('link', { name: 'Mở đơn đó' })).toHaveAttribute('href', `/buy/orders/${last}`);
   await expect(buyer.getByRole('button', { name: 'Huỷ đơn' })).toHaveCount(0);
   await shot(buyer, 'buy-code-paid');
@@ -264,7 +291,141 @@ test('lượt cuối của mã đang giữ cho đơn của chính mình: báo l�
   // Lượt được trả lại: mức giảm hiện lại ngay.
   await expect(buyer.getByText('Đang dùng mã giảm giá E2E20')).toBeVisible();
   await expect(buyer.getByRole('button', { name: /^Chuyển khoản 479\.200/ })).toBeVisible();
+  // Hỏi giá lại gỡ ô "mở hay huỷ", nhưng lời báo đã huỷ vẫn còn; đổi mã thì mất.
+  await expect(buyer.getByText(/^Đã huỷ đơn/)).toBeVisible();
+  await noOverflow(buyer);
+  await shot(buyer, 'buy-cancelled-after-recheck');
+  await buyer.getByRole('button', { name: 'Bỏ mã giảm giá' }).click();
+  await expect(buyer.getByText(/^Đã huỷ đơn/)).toHaveCount(0);
   await context.close();
+});
+
+test('huỷ đơn xong hỏi lại giá vẫn hết lượt: lời báo đã huỷ vẫn còn cạnh lỗi hết lượt', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { buy } = await shopWithCode(page, 1);
+  const { context, page: buyer } = await newBuyer(browser);
+  await orderWithCode(buyer, buy, 'van-het-luot@example.com');
+  await buyer.goto(buy);
+  await buyer.getByLabel('Mã giảm giá', { exact: true }).fill('e2e20');
+  await buyer.getByRole('button', { name: 'Áp dụng' }).click();
+  await expect(buyer.getByRole('link', { name: 'Mở đơn đó' })).toBeVisible();
+  // Giả: người khác lấy mất lượt vừa được trả lại trước lượt hỏi giá.
+  await buyer.route('**/api/public/shop/promo-quote', (route) => route.fulfill({ status: 409, json: { code: 'PROMO_USED_UP', detail: 'used up' } }));
+  await buyer.getByRole('button', { name: 'Huỷ đơn' }).click();
+  await Promise.all([
+    buyer.waitForResponse((r) => r.url().endsWith('/promo-quote')),
+    buyer.getByRole('dialog').getByRole('button', { name: 'Huỷ đơn' }).click(),
+  ]);
+  await expect(buyer.getByText(/^Mã giảm giá đã hết lượt/)).toBeVisible();
+  await expect(buyer.getByText(/^Đã huỷ đơn/)).toBeVisible();
+  await context.close();
+});
+
+test('huỷ đúng đơn vừa đổi giá: nút "tiếp tục trả" không quay lại khi áp lại mã', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { center, buy } = await shopWithCode(page, 1);
+  const { context, page: buyer } = await newBuyer(browser);
+  await buyer.goto(buy);
+  await fillOrder(buyer, 'huy-doi-gia@example.com');
+  setShopPrice(center.slug, 'E2E-6', 699000);
+  await buyer.getByRole('button', { name: /^Chuyển khoản 479\.200/ }).click();
+  const resume = buyer.getByRole('button', { name: /^Tiếp tục trả/ });
+  await expect(resume).toBeVisible();
+
+  // Đơn vừa tạo giữ lượt cuối: áp lại mã thì ra ô "mở hay huỷ" của chính đơn đó.
+  await buyer.getByRole('button', { name: 'Bỏ mã giảm giá' }).click();
+  await buyer.getByLabel('Mã giảm giá', { exact: true }).fill('e2e20');
+  await buyer.getByRole('button', { name: 'Áp dụng' }).click();
+  await buyer.getByRole('button', { name: 'Huỷ đơn' }).click();
+  await buyer.getByRole('dialog').getByRole('button', { name: 'Huỷ đơn' }).click();
+  await expect(buyer.getByText('Đang dùng mã giảm giá E2E20')).toBeVisible();
+  await expect(buyer.getByRole('button', { name: /^Chuyển khoản 559\.200/ })).toBeVisible();
+  await expect(resume).toHaveCount(0);
+  await context.close();
+});
+
+test('đọc lại hỏng không nuốt màn đang xem: trang mua, ví, form nạp code', async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const { center, buy } = await shopWithCode(page);
+  const { context, page: buyer } = await newBuyer(browser);
+  const products = await breakable(buyer, '**/api/public/shop/products');
+  const methods = await breakable(buyer, '**/api/public/shop/payment-methods');
+  await buyer.clock.install();
+  await buyer.goto(buy);
+  await fillOrder(buyer, 'mang-chap-chon@example.com');
+  products.down = methods.down = true;
+  await buyer.clock.fastForward(31_000);
+  await reconnect(buyer);
+  await allFailed(buyer, products, methods);
+  await expect(buyer.getByLabel('Email phụ huynh')).toHaveValue('mang-chap-chon@example.com');
+  await expect(buyer.getByRole('button', { name: /^Chuyển khoản 479\.200/ })).toBeVisible();
+  await context.close();
+
+  // Form nạp code của chủ trung tâm.
+  const options = await breakable(page, '**/api/admin/topups/options');
+  const wallet = await breakable(page, '**/api/admin/wallet');
+  await page.clock.install();
+  await page.goto(adminUrl(center.slug, '/wallet/topup'));
+  const summary = page.getByRole('region', { name: 'Tóm tắt' });
+  await expect(summary).toBeVisible();
+  options.down = wallet.down = true;
+  await page.clock.fastForward(31_000);
+  await reconnect(page);
+  await allFailed(page, options, wallet);
+  await expect(summary).toBeVisible();
+
+  // Màn Ví: trạng thái đơn đang chờ và lịch sử nạp (giả: không có cổng thật để tạo đơn chờ).
+  const id = '00000000-0000-4000-8000-000000000001';
+  const order = { id, status: 'PENDING', credits: 123, amountMinor: 200_000_000, currency: 'VND', createdAt: new Date().toISOString() };
+  const status = await breakable(page, `**/api/admin/topups/${id}`, order);
+  const history = await breakable(page, '**/api/admin/topups?*', { items: [order], total: 1 });
+  await page.goto(adminUrl(center.slug, `/wallet?order=${id}`));
+  const waiting = page.getByText(/^Đang chờ VNPAY xác nhận đơn 123 code/);
+  const row = page.getByRole('region', { name: 'Đơn nạp code' }).getByText('Nạp 123 code');
+  await expect(waiting).toBeVisible();
+  await expect(row).toBeVisible();
+  status.down = history.down = true;
+  await reconnect(page);
+  await allFailed(page, status, history);
+  await expect(waiting).toBeVisible();
+  await expect(row).toBeVisible();
+});
+
+test('đọc lại hỏng không nuốt trang trả về của cổng và link trả tiền Kim cương (api giả)', async ({ page }) => {
+  test.setTimeout(120_000);
+  const platform = 'http://app.localhost:3000';
+  const id = '00000000-0000-4000-8000-000000000002';
+  await page.clock.install();
+
+  const link = await breakable(page, '**/api/public/ai-pay/*', { centerName: 'TRUNG TAM E2E', credits: 100, amountVnd: 99000, currency: 'VND' });
+  await page.goto(`${platform}/pay/ai/mot-token`);
+  const pay = page.getByRole('button', { name: 'Thanh toán' });
+  await expect(pay).toBeVisible();
+  link.down = true;
+  await page.clock.fastForward(31_000);
+  await reconnect(page);
+  await allFailed(page, link);
+  await expect(pay).toBeVisible();
+
+  // Bị từ chối vì mã: trang kết quả nạp code ở lại, không chuyển đi.
+  const topup = await breakable(page, `**/api/public/payments/topups/${id}`, { status: 'PENDING', promoRefused: true, centerSlug: 'abc' });
+  await page.goto(`${platform}/payments/topup/${id}`);
+  const refused = page.getByText(/^Mã giảm giá đã hết lượt nên chưa thu tiền/);
+  await expect(refused).toBeVisible();
+  topup.down = true;
+  await page.clock.fastForward(31_000);
+  await reconnect(page);
+  await allFailed(page, topup);
+  await expect(refused).toBeVisible();
+
+  const ai = await breakable(page, `**/api/public/payments/ai/${id}`, { status: 'PENDING', centerSlug: 'abc', credits: 100, amountMinor: 9_900_000, currency: 'VND' });
+  await page.goto(`${platform}/payments/ai/${id}`);
+  const pending = page.getByText(/^Đang chờ cổng thanh toán xác nhận/);
+  await expect(pending).toBeVisible();
+  ai.down = true;
+  await page.clock.fastForward(4_000);
+  await allFailed(page, ai);
+  await expect(pending).toBeVisible();
 });
 
 test('thử mã quá nhiều lần: báo chờ một phút, mã đã gõ vẫn còn; giá đổi giữa chừng: dòng tổng, lời báo và nút cùng một số', async ({ page, browser }) => {
@@ -375,9 +536,95 @@ test('học sinh đang đăng nhập mua kèm mã; nâng cấp lên Combo kèm h
   await expect(card.getByRole('link', { name: 'Mở đơn đó' })).toHaveAttribute('href', `/buy/orders/${orderId}`);
   await shot(student, 'parent-upgrade-unpaid');
 
-  // Chỉ sửa hoá đơn: vẫn là đơn đó, thông tin mới đi qua đường hoá đơn của đơn rồi mới sang trang đơn.
+  // Đơn chưa trả là của ĐÚNG em này, gói nào cũng được; đơn của anh chị em hay đơn ghi từ bản cũ (không rõ của ai) thì không đưa ra.
+  const savedKey = `moov:buy:${orderId}`;
+  const original = await student.evaluate((key) => localStorage.getItem(key)!, savedKey);
+  const unpaidLink = card.getByRole('link', { name: 'Mở đơn đó' });
+  const retryWith = async (email: string, change: (saved: { studentId?: string; request: { productId: string } }) => void) => {
+    const saved = JSON.parse(original);
+    change(saved);
+    await student.evaluate(([key, value]) => localStorage.setItem(key, value), [savedKey, JSON.stringify(saved)]);
+    resetRateLimits();
+    await mail.fill(email);
+    await Promise.all([student.waitForResponse((r) => r.url().endsWith('/shop/upgrade-orders') && r.status() === 409), submit.click()]);
+  };
+  await retryWith('goi-khac@example.com', (saved) => void (saved.request.productId = '00000000-0000-4000-8000-000000000003'));
+  await expect(unpaidLink).toHaveAttribute('href', `/buy/orders/${orderId}`);
+  for (const [email, change] of [
+    ['anh-chi@example.com', (saved: { studentId?: string }) => void (saved.studentId = '00000000-0000-4000-8000-000000000004')],
+    ['ban-cu@example.com', (saved: { studentId?: string }) => void delete saved.studentId],
+  ] as const) {
+    await retryWith(email, change);
+    await expect(card.getByRole('alert')).toBeVisible();
+    await expect(unpaidLink).toHaveCount(0);
+  }
+  await student.evaluate(([key, value]) => localStorage.setItem(key, value), [savedKey, original]);
+  resetRateLimits();
+
+  // Ghi hoá đơn cho đơn đã tạo. Cổng giả trả 204 nên "đi trả" không rời trang: thấy được từng bước trước khi đi.
+  const calls: string[] = [];
+  student.on('request', (r) => {
+    if (r.url().endsWith(`/orders/${orderId}/invoice`)) calls.push(r.method());
+    if (r.url().endsWith('/__gateway')) calls.push('PAY');
+  });
+  await student.route('**/__gateway', (route) => route.fulfill({ status: 204 }));
+  await student.route('**/api/student/parent/shop/upgrade-orders', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    return route.fulfill({ response, json: response.ok() ? { ...body, paymentUrl: `${home}/__gateway` } : body });
+  });
+  const name = card.getByLabel('Họ tên người mua');
+  const taxCode = card.getByLabel('Số định danh (không bắt buộc)');
+  const resume = card.getByRole('button', { name: /^Tiếp tục trả 619\.800/ });
+  const sent = async (steps: string[]) => {
+    await expect.poll(() => calls).toEqual(steps);
+    calls.length = 0;
+  };
   await mail.fill('phu-huynh@example.com');
-  await card.getByLabel('Họ tên người mua').fill('Nguyen Van Ten Moi');
+  await name.fill('Nguyen Van Ten Hai');
+  await submit.click();
+  await sent(['PUT', 'PAY']);
+  // Gửi lại y nguyên: không ghi lần nữa (tốn hạn mức, và hạn xin hoá đơn có trần).
+  await submit.click();
+  await sent(['PAY']);
+
+  // Ghi hỏng (ô sai): đơn còn đó, lỗi hiện, vẫn trả được; chưa tự đi trả.
+  await taxCode.fill('123');
+  await submit.click();
+  await expect(card.getByText(/^Đơn đã tạo nhưng chưa lưu được thông tin hoá đơn/)).toBeVisible();
+  await expect(card.getByText(/^Số định danh chưa đúng/)).toHaveCount(2);
+  await expect(resume).toBeVisible();
+  await expect(submit).toBeVisible();
+  await sent(['PUT']);
+  await noOverflow(student);
+  await shot(student, 'parent-upgrade-invoice-failed');
+  await resume.click();
+  await sent(['PAY']);
+
+  // Bỏ tích: rút yêu cầu rồi mới đi trả; rút không được thì nói ra và đứng lại.
+  await card.getByLabel('Tôi cần xuất hoá đơn').uncheck();
+  await student.route(`**/api/public/shop/orders/${orderId}/invoice`, (route) => route.fulfill({ status: 500, json: { code: 'HTTP_500', detail: 'down' } }));
+  await resume.click();
+  await expect(card.getByText(/^Chưa bỏ được yêu cầu xuất hoá đơn/)).toBeVisible();
+  await expect(resume).toHaveCount(0);
+  await sent(['DELETE']);
+  // Gửi lại bằng nút trả tiền cũng rút trước; câu lỗi cũ còn trên màn nên đợi đúng câu trả lời của lượt này.
+  await Promise.all([student.waitForResponse((r) => r.request().method() === 'DELETE'), submit.click()]);
+  await expect(card.getByText(/^Chưa bỏ được yêu cầu xuất hoá đơn/)).toBeVisible();
+  await sent(['DELETE']);
+  await student.unroute(`**/api/public/shop/orders/${orderId}/invoice`);
+  const [removed] = await Promise.all([
+    student.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().endsWith(`/orders/${orderId}/invoice`)),
+    submit.click(),
+  ]);
+  expect(removed.status()).toBe(204);
+  await sent(['DELETE', 'PAY']);
+  await student.unroute('**/api/student/parent/shop/upgrade-orders');
+
+  // Chỉ sửa hoá đơn: vẫn là đơn đó, thông tin mới đi qua đường hoá đơn của đơn rồi mới sang trang đơn.
+  await card.getByLabel('Tôi cần xuất hoá đơn').check();
+  await taxCode.fill(BUYER.taxCode);
+  await name.fill('Nguyen Van Ten Moi');
   const [saved] = await Promise.all([
     student.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith(`/api/public/shop/orders/${orderId}/invoice`)),
     submit.click(),
