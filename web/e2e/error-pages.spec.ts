@@ -3,6 +3,8 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NextRequest } from 'next/server';
 import { proxy } from '../src/proxy';
+import { API_UNAVAILABLE, apiFetch } from '../src/shared/api/apiFetch';
+import { failureKind } from '../src/shared/ui/RouteErrorScreen';
 import { ERROR_TEXTS } from '../src/shared/errorTexts';
 import en from '../messages/en.json';
 import es from '../messages/es.json';
@@ -178,6 +180,28 @@ test('api chưa trả lời: host riêng nhận 503 có trang tự tải lại',
   await page.setContent(html);
   await expectScreen(page, 'Hệ thống đang cập nhật', 'Tải lại');
   await shoot(page, 'static-updating');
+});
+
+test('api chưa trả lời lúc dựng trang ở server: màn lỗi nói đang cập nhật', async () => {
+  const realFetch = globalThis.fetch;
+  const digestOf = (answer: () => Promise<Response>) => {
+    globalThis.fetch = answer;
+    return apiFetch('http://api:8080/api/public/centers/current', {}).then(
+      () => null,
+      (error: { digest?: string }) => error.digest,
+    );
+  };
+  try {
+    expect(await digestOf(() => Promise.reject(new Error('api tắt')))).toBe(API_UNAVAILABLE);
+    expect(await digestOf(async () => new Response(null, { status: 503 }))).toBe(API_UNAVAILABLE);
+    // Lỗi của chính api và 404, 429 do người gọi tự xử lý.
+    for (const status of [404, 429, 500]) expect(await digestOf(async () => new Response(null, { status }))).toBeNull();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  // Bản production chỉ đưa xuống trình duyệt `digest`, không có message.
+  expect(failureKind(Object.assign(new Error('An error occurred'), { digest: API_UNAVAILABLE }))).toBe('updating');
+  expect(failureKind(Object.assign(new Error('An error occurred'), { digest: '3241314292' }))).toBe('error');
 });
 
 test('cổng quản trị: không thuộc trung tâm, đang cập nhật, lỗi thì thử lại được', async ({ page }) => {

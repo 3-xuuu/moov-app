@@ -3,14 +3,19 @@
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { startTransition } from 'react';
+import { API_UNAVAILABLE } from '@/shared/api/apiFetch';
 import { isApiError } from '@/shared/api/http';
 import { ErrorScreen, type ErrorAction, type ErrorSkin } from './ErrorScreen';
+
+/** Lỗi của Server Component khi api không trả lời: trình duyệt chỉ còn thấy `digest`. */
+const isUnavailable = (error: unknown) => (error as { digest?: unknown } | null)?.digest === API_UNAVAILABLE;
 
 /** Lỗi này thuộc loại nào trong ba loại "không phải do người dùng": mất mạng, đang cập nhật (deploy), hay lỗi của app. */
 export function failureKind(error: unknown): 'error' | 'updating' | 'offline' {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'offline';
   if (isApiError(error, 'NETWORK')) return 'offline';
   if (isApiError(error) && [502, 503, 504].includes(error.status)) return 'updating';
+  if (isUnavailable(error)) return 'updating';
   // Deploy xong, tab cũ xin một mảnh JS không còn nữa: chỉ tải lại cả trang mới hết.
   if (error instanceof Error && error.name === 'ChunkLoadError') return 'updating';
   return 'error';
@@ -74,7 +79,7 @@ export function RouteErrorScreen({
           reset();
         })
       }
-      code={error.digest ?? (failureKind(error) === 'error' ? '500' : undefined)}
+      code={isUnavailable(error) ? '503' : (error.digest ?? (failureKind(error) === 'error' ? '500' : undefined))}
       // `hard`: tải lại cả trang, vì lỗi có thể nằm ở chính khung của trang đang đứng.
       secondary={{ label: t('home'), href: home, hard: true }}
     />
