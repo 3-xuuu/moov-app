@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.center.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.center.BillingCountryGuard;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.AuditLog;
@@ -135,7 +136,7 @@ class BrandingService {
             }
             // Ngôn ngữ app (C1): null là giữ nguyên. Chỉ ngôn ngữ app đã có; app học sinh theo ngôn ngữ này khi em chưa tự chọn.
             String language = in.locale() == null ? before.locale() : in.locale();
-            if (!CenterLanguages.SUPPORTED.contains(language)) {
+            if (!UiLanguages.isSupported(language)) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_LOCALE", "Ngôn ngữ chưa được hỗ trợ.");
             }
             String nodeShape = in.mapNodeShape() == null ? before.mapNodeShape() : in.mapNodeShape().isBlank() ? null : in.mapNodeShape();

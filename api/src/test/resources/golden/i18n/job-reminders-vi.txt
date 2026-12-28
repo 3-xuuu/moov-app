@@ -1,0 +1,19 @@
+course-expiring vi
+{
+  "activateUrl" : "https://center-a.app.moovpark.com/activate",
+  "centerName" : "Center center-a",
+  "courses" : [ {
+    "daysLeft" : 5,
+    "accessEnd" : "<dd/MM/yyyy>",
+    "courseTitle" : "Starters"
+  } ]
+}
+storage-pack-expiring vi
+{
+  "centerName" : "Center center-a",
+  "limitAfter" : "500 MB",
+  "limitNow" : "4,5 GB",
+  "packs" : "1 GB (<dd/MM/yyyy>), 2,5 GB (<dd/MM/yyyy>), 500 MB (<dd/MM/yyyy>)",
+  "walletUrl" : "https://center-a.app.moovpark.com/admin/wallet"
+}
+min-topup-reminder vi deadline=<dd/MM/yyyy>

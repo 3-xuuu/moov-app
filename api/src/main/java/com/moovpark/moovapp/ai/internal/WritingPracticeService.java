@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -83,7 +84,7 @@ class WritingPracticeService {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "WRITING_TEXT_INVALID", "Bài viết đang trống hoặc dài quá " + WritingDraftService.MAX_ANSWER + " ký tự.");
             }
             AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, FEATURE, activityId, "Chấm bài viết: " + context.title(), cost(context.guide().rubric()), clientIp).withAcceptedCost(acceptedCost);
-            stored = pipeline.run(ask, job(requestId, context, text, "en".equals(language) ? "en" : "vi"));
+            stored = pipeline.run(ask, job(requestId, context, text, UiLanguages.viOrEn(language)));
         }
         // Kết quả lưu không ghi dạng đề là Cambridge.
         return view(studentId, true, cost(stored.path(RUBRIC).asText(null)), stored);

@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.student.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.ClientIp;
 import com.moovpark.moovapp.student.CurrentStudent;
@@ -28,7 +29,7 @@ import java.util.UUID;
 @RequestMapping("/api/student/parent")
 class ParentModeController {
 
-    record ParentPinOtpRequest(@Pattern(regexp = "vi|en") String locale) {
+    record ParentPinOtpRequest(@Pattern(regexp = UiLanguages.PATTERN) String locale) {
     }
 
     record SetPinRequest(@NotBlank @Size(max = 10) String code, @NotBlank @Size(max = 10) String pin) {

@@ -4,6 +4,7 @@ import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.learning.Capstones;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.staff.CenterRole;
 import com.moovpark.moovapp.staff.StaffMembers;
 import org.slf4j.Logger;
@@ -100,7 +101,7 @@ class ReviewDigestJob {
                 params.put("requests", requestCount);
                 params.put("capstonesUrl", urls.center(center.slug(), "/admin/capstones"));
                 params.put("certificatesUrl", urls.center(center.slug(), "/admin/certificates"));
-                outbox.enqueue(reviewer.email(), EmailOutbox.CENTER_REVIEW_TEMPLATE, "en".equals(reviewer.locale()) ? "en" : "vi", params);
+                outbox.enqueue(reviewer.email(), EmailOutbox.CENTER_REVIEW_TEMPLATE, UiLanguages.normalize(reviewer.locale()), params);
                 sent++;
             }
         }

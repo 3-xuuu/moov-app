@@ -1,0 +1,1344 @@
+== months=1 expires=null instruction=null
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=1 expires=null instruction=  
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=1 expires=null instruction=Dòng hướng dẫn riêng của trung tâm 😀 rất dài xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 1 tháng kể từ khi kích hoạt.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=3 expires=null instruction=null
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=3 expires=null instruction=  
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=3 expires=null instruction=Dòng hướng dẫn riêng của trung tâm 😀 rất dài xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 3 tháng kể từ khi kích hoạt.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=12 expires=null instruction=null
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=12 expires=null instruction=  
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=12 expires=null instruction=Dòng hướng dẫn riêng của trung tâm 😀 rất dài xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Hạn dùng 12 tháng kể từ khi kích hoạt.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=3 expires=2027-03-31T10:00:00Z instruction=null
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=3 expires=2027-03-31T10:00:00Z instruction=  
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Quét QR · đăng nhập · bấm Kích hoạt
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com
+== months=3 expires=2027-03-31T10:00:00Z instruction=Dòng hướng dẫn riêng của trung tâm 😀 rất dài xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+pages=2
+p1 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP01
+p1 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP02
+p1 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=205.39 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=217.39 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=233.39 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=250.39 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP03
+p1 x=409.64 y=267.39 s=14.00 BeVietnamPro-Bold | JKLM-NP04
+p1 x=140.35 y=283.39 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=283.39 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=324.43 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=324.43 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=335.43 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=335.43 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=362.43 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=374.43 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=390.43 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=407.43 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP05
+p1 x=409.64 y=424.43 s=14.00 BeVietnamPro-Bold | JKLM-NP06
+p1 x=140.35 y=440.43 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=440.43 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=481.46 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=481.46 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=492.46 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=492.46 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=519.46 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=531.46 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=547.46 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=564.46 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP07
+p1 x=409.64 y=581.46 s=14.00 BeVietnamPro-Bold | JKLM-NP08
+p1 x=140.35 y=597.46 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=597.46 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=638.50 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=638.50 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=649.50 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=649.50 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=40.35 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=309.64 y=676.50 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p1 x=40.35 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=309.64 y=688.50 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p1 x=140.35 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=409.64 y=704.50 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p1 x=140.35 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=409.64 y=721.50 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p1 x=140.35 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP09
+p1 x=409.64 y=738.50 s=14.00 BeVietnamPro-Bold | JKLM-NP10
+p1 x=140.35 y=754.50 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=409.64 y=754.50 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p1 x=40.35 y=795.54 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=309.64 y=795.54 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p1 x=40.35 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=152.73 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=309.64 y=806.54 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p1 x=422.02 y=806.54 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p1 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 1/2 · Lô #0007 · in <today> · moovpark.com
+p2 x=40.35 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=309.64 y=48.35 s=10.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ Ngôi Sao Phương Nam...
+p2 x=40.35 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=309.64 y=60.35 s=9.00 BeVietnamPro-Regular | Lập trình Scratch cho bé: khoá nâng cao rất dài tên đ...
+p2 x=140.35 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=409.64 y=76.35 s=7.00 BeVietnamPro-Regular | Mã kích hoạt
+p2 x=140.35 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=409.64 y=93.35 s=14.00 BeVietnamPro-Bold | ABCD-EFGH
+p2 x=140.35 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP11
+p2 x=409.64 y=110.35 s=14.00 BeVietnamPro-Bold | JKLM-NP12
+p2 x=140.35 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p2 x=409.64 y=126.35 s=7.00 BeVietnamPro-Regular | Dùng được đến hết ngày 31/03/2027.
+p2 x=40.35 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p2 x=309.64 y=167.39 s=7.00 BeVietnamPro-Regular | Dòng hướng dẫn riêng của trung tâm ? rất dài xxxxxxxxxxxxxxxxxxxxx...
+p2 x=40.35 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=152.73 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=309.64 y=178.39 s=7.00 BeVietnamPro-Regular | Quét mã QR hoặc nhập mã tại
+p2 x=422.02 y=178.39 s=7.00 BeVietnamPro-Bold | abc.app.moovpark.com/activate
+p2 x=28.35 y=824.89 s=6.00 BeVietnamPro-Regular | Trang 2/2 · Lô #0007 · in <today> · moovpark.com

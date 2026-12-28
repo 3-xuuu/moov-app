@@ -61,7 +61,7 @@ public class StudentLanguages {
             // Chưa chọn, hay ngôn ngữ đã chọn nay khoá không còn: theo ngôn ngữ app của em nếu khoá có, không thì gốc.
             picked = profiles.localeOf(studentId);
         }
-        String lang = PublishedCourses.choose(languages, java.util.Arrays.asList(picked));
+        String lang = PublishedCourses.choose(languages, PublishedCourses.preferredFor(picked));
         return new Served(lang, lang != null ? lang : languages.get(0));
     }
 
@@ -105,7 +105,7 @@ public class StudentLanguages {
                 }
                 picked = appLocale;
             }
-            String language = PublishedCourses.choose(languages, java.util.Arrays.asList(picked));
+            String language = PublishedCourses.choose(languages, PublishedCourses.preferredFor(picked));
             if (language != null) {
                 perCourse.put(entry.getKey(), language);
             }

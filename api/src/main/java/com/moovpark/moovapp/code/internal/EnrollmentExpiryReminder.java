@@ -7,6 +7,7 @@ import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.notification.InAppNotifications;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.text.UiTexts;
 import com.moovpark.moovapp.student.StudentMailAddresses;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,7 +20,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -51,8 +51,6 @@ class EnrollmentExpiryReminder {
     /** Khoá advisory của job (chữ "EXPR"). Mỗi job dùng một khoá riêng. */
     static final long LOCK_KEY = 0x45585052L;
     private static final ZoneId MAIL_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final DateTimeFormatter DATE_VI = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final DateTimeFormatter DATE_EN = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     private final JdbcClient jdbc;
     private final PlatformSettings settings;
@@ -191,20 +189,20 @@ class EnrollmentExpiryReminder {
             if (to == null || center == null) {
                 continue;
             }
-            boolean en = "en".equals(to.locale());
+            UiTexts texts = UiTexts.of(to.locale());
             List<Map<String, Object>> lines = new ArrayList<>();
             for (Line line : entry.getValue()) {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("courseTitle", line.title());
                 item.put("daysLeft", line.daysLeft());
-                item.put("accessEnd", (en ? DATE_EN : DATE_VI).format(line.accessEnd().atZone(MAIL_ZONE)));
+                item.put("accessEnd", texts.date("date.expiry").format(line.accessEnd().atZone(MAIL_ZONE)));
                 lines.add(item);
             }
             Map<String, Object> mailParams = new LinkedHashMap<>();
             mailParams.put("centerName", center.name());
             mailParams.put("activateUrl", urls.student(center.slug(), "/activate"));
             mailParams.put("courses", lines);
-            outbox.enqueue(to.email(), EmailOutbox.EXPIRY_TEMPLATE, en ? "en" : "vi", EmailOutbox.branded(mailParams, center.hideMoovBadge()));
+            outbox.enqueue(to.email(), EmailOutbox.EXPIRY_TEMPLATE, texts.language(), EmailOutbox.branded(mailParams, center.hideMoovBadge()));
         }
         return due.size();
     }

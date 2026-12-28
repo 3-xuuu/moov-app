@@ -139,9 +139,9 @@ class CenterRegistrationIT {
     }
 
     @ParameterizedTest
-    @org.junit.jupiter.params.provider.CsvSource({"VN,vi", "US,en", "FR,en", "BE,en", "JP,en", "KR,en", "SG,en"})
+    @org.junit.jupiter.params.provider.CsvSource({"VN,vi", "US,en", "FR,fr", "BE,fr", "ES,es", "MX,es", "BR,en", "ID,id", "CN,zh", "TW,en", "HK,en", "JP,en", "KR,en", "SG,en"})
     void theAppLanguageFollowsTheCountry(String country, String locale) throws Exception {
-        // fr, ja, ko về en cho tới B29 (CHECK ck_centers_locale chỉ có vi và en).
+        // B29: sáu ngôn ngữ giao diện (CHECK ở V181); nước không có ngôn ngữ riêng là en.
         registerIn("Bee", country, "owner@example.com").andExpect(status().isCreated());
         assertThat(jdbc.queryForMap("SELECT locale, billing_country FROM centers WHERE kind = 'CENTER'")).containsEntry("locale", locale).containsEntry("billing_country", country);
         assertThat(jdbc.queryForObject("SELECT locale FROM staff_users", String.class)).isEqualTo(locale);

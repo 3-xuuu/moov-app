@@ -1,0 +1,130 @@
+CONTENT_NEW {}
+Có bài học mới đang chờ em.
+CONTENT_NEW {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Khoá A&B <i>"x"</i> 'y' {hours} {0} $1 \2 có bài học mới.
+CONTENT_NEW {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Khoá Starters có bài học mới.
+CONTENT_NEW {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Khoá Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên k… có bài học mới.
+CONTENT_NEW {"daysLeft":3}
+Có bài học mới đang chờ em.
+RANK_UP {}
+Em vừa lên hạng mới. Vào xem nhé!
+RANK_UP {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Em vừa lên hạng mới. Vào xem nhé!
+RANK_UP {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Em vừa lên hạng mới. Vào xem nhé!
+RANK_UP {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Em vừa lên hạng mới. Vào xem nhé!
+RANK_UP {"daysLeft":3}
+Em vừa lên hạng mới. Vào xem nhé!
+COURSE_EXPIRING {}
+Khoá học của em sắp hết hạn.
+COURSE_EXPIRING {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Khoá A&B <i>"x"</i> 'y' {hours} {0} $1 \2 còn 0 ngày.
+COURSE_EXPIRING {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Khoá Starters còn 1 ngày.
+COURSE_EXPIRING {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Khoá Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên k… còn 2 ngày.
+COURSE_EXPIRING {"daysLeft":3}
+Khoá học của em sắp hết hạn.
+STREAK_REMINDER {}
+Chuỗi 0 ngày của em sắp đứt! Học một bài hôm nay nhé.
+STREAK_REMINDER {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Chuỗi 1 ngày của em sắp đứt! Học một bài hôm nay nhé.
+STREAK_REMINDER {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Chuỗi 5 ngày của em sắp đứt! Học một bài hôm nay nhé.
+STREAK_REMINDER {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Chuỗi 12 ngày của em đang chờ. Học một bài để giữ chuỗi nhé.
+STREAK_REMINDER {"daysLeft":3}
+Chuỗi 0 ngày của em đang chờ. Học một bài để giữ chuỗi nhé.
+CAPSTONE_SUBMITTED {}
+Dự án tốt nghiệp của em đã được nộp.
+CAPSTONE_SUBMITTED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Dự án tốt nghiệp của em đã được nộp.
+CAPSTONE_SUBMITTED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Dự án tốt nghiệp của em đã được nộp.
+CAPSTONE_SUBMITTED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Dự án tốt nghiệp của em đã được nộp.
+CAPSTONE_SUBMITTED {"daysLeft":3}
+Dự án tốt nghiệp của em đã được nộp.
+CAPSTONE_APPROVED {}
+Dự án tốt nghiệp của em đã được duyệt.
+CAPSTONE_APPROVED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Dự án tốt nghiệp của em đã được duyệt.
+CAPSTONE_APPROVED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Dự án tốt nghiệp của em đã được duyệt.
+CAPSTONE_APPROVED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Dự án tốt nghiệp của em đã được duyệt.
+CAPSTONE_APPROVED {"daysLeft":3}
+Dự án tốt nghiệp của em đã được duyệt.
+CAPSTONE_RETURNED {}
+Giáo viên nhờ em sửa dự án tốt nghiệp. Vào xem nhận xét nhé.
+CAPSTONE_RETURNED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Giáo viên nhờ em sửa dự án tốt nghiệp. Vào xem nhận xét nhé.
+CAPSTONE_RETURNED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Giáo viên nhờ em sửa dự án tốt nghiệp. Vào xem nhận xét nhé.
+CAPSTONE_RETURNED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Giáo viên nhờ em sửa dự án tốt nghiệp. Vào xem nhận xét nhé.
+CAPSTONE_RETURNED {"daysLeft":3}
+Giáo viên nhờ em sửa dự án tốt nghiệp. Vào xem nhận xét nhé.
+CERTIFICATE_ELIGIBLE {}
+Đủ điều kiện nhận chứng chỉ rồi. Nhờ ba mẹ gửi yêu cầu nhé.
+CERTIFICATE_ELIGIBLE {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Đủ điều kiện nhận chứng chỉ rồi. Nhờ ba mẹ gửi yêu cầu nhé.
+CERTIFICATE_ELIGIBLE {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Đủ điều kiện nhận chứng chỉ rồi. Nhờ ba mẹ gửi yêu cầu nhé.
+CERTIFICATE_ELIGIBLE {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Đủ điều kiện nhận chứng chỉ rồi. Nhờ ba mẹ gửi yêu cầu nhé.
+CERTIFICATE_ELIGIBLE {"daysLeft":3}
+Đủ điều kiện nhận chứng chỉ rồi. Nhờ ba mẹ gửi yêu cầu nhé.
+CERTIFICATE_ISSUED {}
+Chứng chỉ của em đã được cấp.
+CERTIFICATE_ISSUED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Chứng chỉ của em đã được cấp.
+CERTIFICATE_ISSUED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Chứng chỉ của em đã được cấp.
+CERTIFICATE_ISSUED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Chứng chỉ của em đã được cấp.
+CERTIFICATE_ISSUED {"daysLeft":3}
+Chứng chỉ của em đã được cấp.
+CERTIFICATE_RETURNED {}
+Yêu cầu cấp chứng chỉ cần sửa. Nhờ ba mẹ xem nhé.
+CERTIFICATE_RETURNED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Yêu cầu cấp chứng chỉ cần sửa. Nhờ ba mẹ xem nhé.
+CERTIFICATE_RETURNED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Yêu cầu cấp chứng chỉ cần sửa. Nhờ ba mẹ xem nhé.
+CERTIFICATE_RETURNED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Yêu cầu cấp chứng chỉ cần sửa. Nhờ ba mẹ xem nhé.
+CERTIFICATE_RETURNED {"daysLeft":3}
+Yêu cầu cấp chứng chỉ cần sửa. Nhờ ba mẹ xem nhé.
+CERTIFICATE_REVOKED {}
+Một chứng chỉ của em đã bị thu hồi.
+CERTIFICATE_REVOKED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Một chứng chỉ của em đã bị thu hồi.
+CERTIFICATE_REVOKED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Một chứng chỉ của em đã bị thu hồi.
+CERTIFICATE_REVOKED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Một chứng chỉ của em đã bị thu hồi.
+CERTIFICATE_REVOKED {"daysLeft":3}
+Một chứng chỉ của em đã bị thu hồi.
+WRITING_GRADED {}
+Thầy cô đã chấm xong bài viết của em.
+WRITING_GRADED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Thầy cô đã chấm xong bài viết của em.
+WRITING_GRADED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Thầy cô đã chấm xong bài viết của em.
+WRITING_GRADED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Thầy cô đã chấm xong bài viết của em.
+WRITING_GRADED {"daysLeft":3}
+Thầy cô đã chấm xong bài viết của em.
+SOMETHING_ELSE {}
+Em có thông báo mới.
+SOMETHING_ELSE {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Em có thông báo mới.
+SOMETHING_ELSE {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Em có thông báo mới.
+SOMETHING_ELSE {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Em có thông báo mới.
+SOMETHING_ELSE {"daysLeft":3}
+Em có thông báo mới.

@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.payment.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
@@ -37,14 +38,14 @@ class AiPayControllers {
     private AiPayControllers() {
     }
 
-    record AiPayLinkRequest(@Min(1) int credits, @Pattern(regexp = "vi|en") String locale) {
+    record AiPayLinkRequest(@Min(1) int credits, @Pattern(regexp = UiLanguages.PATTERN) String locale) {
     }
 
     /** @param requestId do giao diện sinh mỗi lần mở form; gửi lại cùng giá trị thì chỉ có một đơn */
-    record AiBuyRequest(@Min(1) int credits, @NotNull UUID requestId, @Pattern(regexp = "VNPAY|PAYPAL") String provider, @Pattern(regexp = "vi|en") String locale) {
+    record AiBuyRequest(@Min(1) int credits, @NotNull UUID requestId, @Pattern(regexp = "VNPAY|PAYPAL") String provider, @Pattern(regexp = UiLanguages.PATTERN) String locale) {
     }
 
-    record AiCheckoutRequest(@Pattern(regexp = "vi|en") String locale) {
+    record AiCheckoutRequest(@Pattern(regexp = UiLanguages.PATTERN) String locale) {
     }
 
     private static String localeOf(String locale) {

@@ -7,6 +7,7 @@ import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.text.UiTexts;
 import com.moovpark.moovapp.staff.StaffMembers;
 import com.moovpark.moovapp.staff.StaffMembers.OwnerContact;
 import org.slf4j.Logger;
@@ -24,7 +25,6 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -32,7 +32,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -348,23 +347,17 @@ class MinTopupService {
         if (inserted == 0) {
             return false;
         }
-        boolean en = "en".equals(owner.locale());
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("centerName", center.name());
         params.put("periodCredits", evaluation.periodCredits());
         params.put("requiredCredits", evaluation.emailRequired(blocked));
         params.put("toppedUpCredits", evaluation.toppedUp());
         params.put("period", config.period());
-        params.put("deadline", formatDeadline(evaluation.emailDeadline(blocked), en));
+        params.put("deadline", UiTexts.of(owner.locale()).date("date.medium").format(evaluation.emailDeadline(blocked)));
         params.put("blocked", blocked);
         params.put("centerUrl", urls.center(center.slug(), "/admin"));
         outbox.enqueue(owner.email(), TEMPLATE, owner.locale(), params);
         return true;
-    }
-
-    private static String formatDeadline(LocalDate deadline, boolean en) {
-        return deadline.format(DateTimeFormatter.ofPattern(en ? "MMM d, yyyy" : "dd/MM/yyyy",
-                en ? Locale.ENGLISH : Locale.forLanguageTag("vi")));
     }
 
     private static Map<String, Object> payload(Evaluation evaluation) {

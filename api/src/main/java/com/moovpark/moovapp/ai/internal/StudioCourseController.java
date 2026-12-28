@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterAccess;
@@ -45,7 +46,7 @@ class StudioCourseController {
      * @param activityTypes bỏ trống là năm dạng cũ (MCQ, FILL_BLANK, MATCH, ORDER, FLASHCARD); @param contentLanguage auto (mặc định: theo chữ nguồn; soạn tiếp thì theo khoá), en hoặc vi
      * @param courseId soạn TIẾP vào khoá nháp này thay vì tạo khoá mới; @param moduleId thêm bài học vào chương này của khoá (khi đó quy mô đúng một chương)
      */
-    record OutlineRequest(@Pattern(regexp = CourseSubjects.PATTERN, message = "Môn không hợp lệ.") String subject, @Size(max = 20) String level, @Min(2) @Max(99) Integer learnerAge, @Pattern(regexp = "en|vi") String instructionLanguage,
+    record OutlineRequest(@Pattern(regexp = CourseSubjects.PATTERN, message = "Môn không hợp lệ.") String subject, @Size(max = 20) String level, @Min(2) @Max(99) Integer learnerAge, @Pattern(regexp = UiLanguages.PATTERN) String instructionLanguage,
                           @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions,
                           @Size(max = 200_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(30) Integer modules, @Min(1) @Max(30) Integer lessonsPerModule,
                           @Min(1) @Max(30) Integer activitiesPerLesson, @Valid @Size(min = 1, max = 30) List<@NotNull ModuleSizeRequest> moduleSizes,
@@ -79,7 +80,7 @@ class StudioCourseController {
      * ({@code easyPercent} + {@code mediumPercent} + {@code hardPercent} = 100; bỏ cả ba là 30, 50, 20), giờ làm bài {@code minutes}, luật thi {@code rules} (bỏ trống là thi lại thoải mái).
      */
     record ExamRequest(@NotNull UUID courseId, @NotNull UUID moduleId, @NotNull @Size(min = 1, max = 200) String title, @Size(max = 20) String level, @Min(2) @Max(99) Integer learnerAge,
-                       @Pattern(regexp = "en|vi") String instructionLanguage, @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective,
+                       @Pattern(regexp = UiLanguages.PATTERN) String instructionLanguage, @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective,
                        @Size(max = 1000) String instructions, @Size(max = 200_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(100) int perAttempt, @Min(1) @Max(3) Integer bankFactor,
                        @Min(0) @Max(100) Integer easyPercent, @Min(0) @Max(100) Integer mediumPercent, @Min(0) @Max(100) Integer hardPercent, @Size(max = 20) List<@NotNull @Size(max = 16) String> activityTypes,
                        @Min(1) @Max(300) int minutes, @Valid ExamRulesRequest rules,

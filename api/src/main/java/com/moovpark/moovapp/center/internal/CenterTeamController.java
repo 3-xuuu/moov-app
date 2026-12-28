@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.center.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -63,7 +64,7 @@ class CenterTeamController {
     record InviteTeacherRequest(
             @NotBlank @Email @Size(max = 254) String email,
             @NotBlank @Size(max = 120) String fullName,
-            @Pattern(regexp = "vi|en") String locale) {
+            @Pattern(regexp = UiLanguages.PATTERN) String locale) {
 
         InviteTeacherRequest {
             email = email == null ? null : email.trim();

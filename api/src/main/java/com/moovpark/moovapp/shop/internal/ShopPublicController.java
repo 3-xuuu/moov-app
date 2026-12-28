@@ -179,7 +179,7 @@ class ShopPublicController {
     }
 
     private ShopCourseIntro buildIntro(UUID centerId, UUID courseId, String lang) {
-        String chosen = lang == null ? null : PublishedCourses.choose(published.languagesOf(centerId, courseId), List.of(lang));
+        String chosen = lang == null ? null : PublishedCourses.choose(published.languagesOf(centerId, courseId), PublishedCourses.preferredFor(lang));
         return published.outline(centerId, courseId, chosen).map(outline -> new ShopCourseIntro(
                 outline.language(), outline.languages(),
                 outline.modules().stream().map(m -> new ShopIntroStage(m.id(), m.title(), m.lessons().stream().map(l -> new ShopIntroLesson(l.id(), l.title(), l.kind(),

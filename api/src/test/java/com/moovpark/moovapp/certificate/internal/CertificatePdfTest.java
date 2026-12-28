@@ -57,6 +57,20 @@ class CertificatePdfTest {
         assertThat(en).contains("Nguyễn Thị Ngọc Ánh", "Story & Motion");
     }
 
+    /** B29: đủ sáu tiếng; tên người, khoá, trung tâm bằng chữ Hán vẫn in được (font dự phòng), ở mọi tiếng của chứng chỉ. */
+    @Test
+    void everyLanguageRendersAndChineseNamesSurvive() throws Exception {
+        CertificatePdf.Content content = new CertificatePdf.Content("王小明", "Scratch 编程入门：讲故事和做游戏", "Trung tâm 北京 ABC", "GOOD", 88, Instant.parse("2026-12-22T05:00:00Z"), "MP-ABCD-EFGH-JKMN");
+        for (String language : com.moovpark.moovapp.shared.text.UiLanguages.SUPPORTED) {
+            assertThat(CertificatePdf.Language.of(language).suffix()).isEqualTo(language);
+            byte[] pdf = CertificatePdf.render(content, URL, CertificatePdf.Language.of(language));
+            assertThat(text(pdf)).as(language).contains("王小明", "Scratch 编程入门：讲故事和做游戏", "北京 ABC", "MP-ABCD-EFGH-JKMN").doesNotContain("?");
+            assertThat(pdf.length).as(language).isLessThan(300_000);
+        }
+        assertThat(CertificatePdf.Language.of(null)).isEqualTo(CertificatePdf.Language.VI);
+        assertThat(CertificatePdf.Language.of("ZH")).isEqualTo(CertificatePdf.Language.ZH);
+    }
+
     private static String text(byte[] pdf) throws Exception {
         try (org.apache.pdfbox.pdmodel.PDDocument document = org.apache.pdfbox.Loader.loadPDF(pdf)) {
             return new org.apache.pdfbox.text.PDFTextStripper().getText(document);

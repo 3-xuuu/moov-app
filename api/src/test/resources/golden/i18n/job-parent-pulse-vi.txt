@@ -1,0 +1,67 @@
+== cert last
+parent-pulse vi
+{
+  "aiNext1" : "n1",
+  "aiStrength1" : "s1",
+  "aiSummary" : "summary",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "ev1" : "Thử thách chặng \"bài kiểm tra\"",
+  "ev2" : "Thi thử \"bài kiểm tra\": 67%",
+  "ev3" : "Thi chứng chỉ \"Đề A <b>\": 100%",
+  "playDays" : 30,
+  "tip" : "Cùng con ăn mừng chặng cuối. Hỏi con muốn làm sản phẩm gì tiếp theo."
+}
+ai Request[language=vi, milestone=CERT, courseTitle=khoá học, stageTitle=null, lessons=[], examSections=[ExamSection[name=phần thi, pointsEarned=3, pointsPossible=5], ExamSection[name=Đọc, pointsEarned=null, pointsPossible=null]], buddyQuestions=0]
+== mock last
+parent-pulse vi
+{
+  "aiNext1" : "n1",
+  "aiStrength1" : "s1",
+  "aiSummary" : "summary",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "ev1" : "Thi thử \"bài kiểm tra\": 67%",
+  "playDays" : 30,
+  "tip" : "Ngồi cùng con xem lại các câu chưa đúng. Khen nỗ lực trước, rồi cùng chọn bước tiếp theo."
+}
+ai Request[language=vi, milestone=MOCK, courseTitle=Khoá một, stageTitle=null, lessons=[], examSections=[ExamSection[name=phần thi, pointsEarned=3, pointsPossible=5], ExamSection[name=Đọc, pointsEarned=null, pointsPossible=null]], buddyQuestions=0]
+== checkpoint last
+parent-pulse vi
+{
+  "aiNext1" : "n1",
+  "aiStrength1" : "s1",
+  "aiSummary" : "summary",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "ev1" : "Thử thách chặng \"bài kiểm tra\"",
+  "playDays" : 30,
+  "tip" : "Hỏi con câu nào khó nhất và con đã nghĩ ra cách nào. Đừng giải hộ con."
+}
+ai Request[language=vi, milestone=CHECKPOINT, courseTitle=khoá học, stageTitle=null, lessons=[], examSections=[], buddyQuestions=0]
+== stage with blank names
+parent-pulse vi
+{
+  "aiNext1" : "n1",
+  "aiStrength1" : "s1",
+  "aiSummary" : "summary",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "ev1" : "Hoàn thành chặng \"một chặng\"",
+  "playDays" : 30,
+  "tip" : "Nhờ con cho bạn xem sản phẩm của chặng này và tự giải thích một khối bằng lời của con."
+}
+ai Request[language=vi, milestone=STAGE, courseTitle=khoá học, stageTitle=một chặng, lessons=[Lesson[title=một bài học, passed=true, scorePercent=null, attempts=0, hints=0]], examSections=[], buddyQuestions=0]
+== stage with names
+parent-pulse vi
+{
+  "aiNext1" : "n1",
+  "aiStrength1" : "s1",
+  "aiSummary" : "summary",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "ev1" : "Hoàn thành chặng \"Chặng 1\"",
+  "playDays" : 30,
+  "tip" : "Nhờ con cho bạn xem sản phẩm của chặng này và tự giải thích một khối bằng lời của con."
+}
+ai Request[language=vi, milestone=STAGE, courseTitle=Khoá một, stageTitle=Chặng 1, lessons=[Lesson[title=Bài 1, passed=true, scorePercent=null, attempts=0, hints=0]], examSections=[], buddyQuestions=0]

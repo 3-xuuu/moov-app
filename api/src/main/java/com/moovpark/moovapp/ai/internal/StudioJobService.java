@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -246,7 +247,7 @@ class StudioJobService {
                 : CourseSubjects.LANGUAGE.equals(lesson.subject()) && isBlank(command.subject()) ? "en"
                 : detectLanguage(source == null ? "" : source, lesson.teachingLanguage());
         params.put("contentLanguage", content);
-        params.put("instructionLanguage", isBlank(command.instructionLanguage()) ? content : command.instructionLanguage());
+        params.put("instructionLanguage", isBlank(command.instructionLanguage()) ? content : UiLanguages.viOrEn(command.instructionLanguage()));
         params.put("topic", trimToNull(command.topic(), 300));
         params.put("objective", trimToNull(command.objective(), 1000));
         params.put("instructions", trimToNull(command.instructions(), 2000));

@@ -78,7 +78,7 @@ class BrandingController {
             // Bắt buộc: PUT này ghi đè TOÀN BỘ trường trang trí, nên thân thiếu trường này là client cũ (tab mở từ trước khi deploy) hay thân đơn lẻ: từ chối (400) thay vì lặng lẽ xoá sạch thương hiệu.
             @jakarta.validation.constraints.NotNull(message = "Gửi đủ các trường thương hiệu (hideMoovBadge).") Boolean hideMoovBadge,
             @Pattern(regexp = "[A-Z]{2}", message = "Quốc gia dùng mã ISO 3166-1 alpha-2 viết hoa.") String billingCountry,
-            // Không kiểm bằng regexp ở đây: BrandingService kiểm theo CenterLanguages.SUPPORTED (một chỗ duy nhất, B29 chỉ thêm ở đó).
+            // Không kiểm bằng regexp ở đây: BrandingService kiểm theo UiLanguages (một chỗ duy nhất).
             @Size(max = 5) String locale,
             @Size(max = 8) String mapNodeShape,
             @Pattern(regexp = "(#[0-9a-fA-F]{6})?", message = "Màu dạng #rrggbb.") String mapNodeColor) {

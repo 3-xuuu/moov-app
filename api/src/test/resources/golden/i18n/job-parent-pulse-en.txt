@@ -1,0 +1,67 @@
+== cert last
+parent-pulse en
+{
+  "aiNext1" : "n1",
+  "aiStrength1" : "s1",
+  "aiSummary" : "summary",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "ev1" : "Stage challenge \"the test\"",
+  "ev2" : "Mock exam \"the test\": 67%",
+  "ev3" : "Certificate exam \"Đề A <b>\": 100%",
+  "playDays" : 30,
+  "tip" : "Celebrate the finish line. Ask your child what they would like to build next."
+}
+ai Request[language=en, milestone=CERT, courseTitle=the course, stageTitle=null, lessons=[], examSections=[ExamSection[name=the section, pointsEarned=3, pointsPossible=5], ExamSection[name=Đọc, pointsEarned=null, pointsPossible=null]], buddyQuestions=0]
+== mock last
+parent-pulse en
+{
+  "aiNext1" : "n1",
+  "aiStrength1" : "s1",
+  "aiSummary" : "summary",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "ev1" : "Mock exam \"the test\": 67%",
+  "playDays" : 30,
+  "tip" : "Sit with your child and look at the questions they missed together. Praise the effort first, then the next step."
+}
+ai Request[language=en, milestone=MOCK, courseTitle=Khoá một, stageTitle=null, lessons=[], examSections=[ExamSection[name=the section, pointsEarned=3, pointsPossible=5], ExamSection[name=Đọc, pointsEarned=null, pointsPossible=null]], buddyQuestions=0]
+== checkpoint last
+parent-pulse en
+{
+  "aiNext1" : "n1",
+  "aiStrength1" : "s1",
+  "aiSummary" : "summary",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "ev1" : "Stage challenge \"the test\"",
+  "playDays" : 30,
+  "tip" : "Ask which question was the trickiest and how they figured it out. Do not fix it for them."
+}
+ai Request[language=en, milestone=CHECKPOINT, courseTitle=the course, stageTitle=null, lessons=[], examSections=[], buddyQuestions=0]
+== stage with blank names
+parent-pulse en
+{
+  "aiNext1" : "n1",
+  "aiStrength1" : "s1",
+  "aiSummary" : "summary",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "ev1" : "Finished the stage \"a stage\"",
+  "playDays" : 30,
+  "tip" : "Ask your child to show you what they built in this stage and explain one block in their own words."
+}
+ai Request[language=en, milestone=STAGE, courseTitle=the course, stageTitle=a stage, lessons=[Lesson[title=a lesson, passed=true, scorePercent=null, attempts=0, hints=0]], examSections=[], buddyQuestions=0]
+== stage with names
+parent-pulse en
+{
+  "aiNext1" : "n1",
+  "aiStrength1" : "s1",
+  "aiSummary" : "summary",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "ev1" : "Finished the stage \"Chặng 1\"",
+  "playDays" : 30,
+  "tip" : "Ask your child to show you what they built in this stage and explain one block in their own words."
+}
+ai Request[language=en, milestone=STAGE, courseTitle=Khoá một, stageTitle=Chặng 1, lessons=[Lesson[title=Bài 1, passed=true, scorePercent=null, attempts=0, hints=0]], examSections=[], buddyQuestions=0]

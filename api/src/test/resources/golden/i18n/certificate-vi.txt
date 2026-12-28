@@ -1,0 +1,98 @@
+== grade PASS
+pages=1
+p1 x=156.51 y=112.00 s=28.00 BeVietnamPro-Bold | CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC
+p1 x=383.39 y=168.00 s=13.00 BeVietnamPro-Regular | Chứng nhận
+p1 x=268.10 y=220.00 s=40.00 BeVietnamPro-Bold | Nguyễn Văn An
+p1 x=344.33 y=262.00 s=13.00 BeVietnamPro-Regular | đã hoàn thành khoá học
+p1 x=314.55 y=298.00 s=24.00 BeVietnamPro-Bold | Lập trình Scratch
+p1 x=364.35 y=340.00 s=18.00 BeVietnamPro-Bold | Đạt · 87/100
+p1 x=64.00 y=499.28 s=11.00 BeVietnamPro-Regular | Ngày cấp: 06/12/2026
+p1 x=64.00 y=517.28 s=11.00 BeVietnamPro-Regular | Đơn vị cấp: Trung tâm ABC
+p1 x=64.00 y=539.28 s=11.00 BeVietnamPro-Bold | Mã: MV-AB12-CD34
+p1 x=709.95 y=549.28 s=9.00 BeVietnamPro-Regular | Xác thực
+== grade GOOD
+pages=1
+p1 x=156.51 y=112.00 s=28.00 BeVietnamPro-Bold | CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC
+p1 x=383.39 y=168.00 s=13.00 BeVietnamPro-Regular | Chứng nhận
+p1 x=268.10 y=220.00 s=40.00 BeVietnamPro-Bold | Nguyễn Văn An
+p1 x=344.33 y=262.00 s=13.00 BeVietnamPro-Regular | đã hoàn thành khoá học
+p1 x=314.55 y=298.00 s=24.00 BeVietnamPro-Bold | Lập trình Scratch
+p1 x=362.96 y=340.00 s=18.00 BeVietnamPro-Bold | Giỏi · 87/100
+p1 x=64.00 y=499.28 s=11.00 BeVietnamPro-Regular | Ngày cấp: 06/12/2026
+p1 x=64.00 y=517.28 s=11.00 BeVietnamPro-Regular | Đơn vị cấp: Trung tâm ABC
+p1 x=64.00 y=539.28 s=11.00 BeVietnamPro-Bold | Mã: MV-AB12-CD34
+p1 x=709.95 y=549.28 s=9.00 BeVietnamPro-Regular | Xác thực
+== grade EXCELLENT
+pages=1
+p1 x=156.51 y=112.00 s=28.00 BeVietnamPro-Bold | CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC
+p1 x=383.39 y=168.00 s=13.00 BeVietnamPro-Regular | Chứng nhận
+p1 x=268.10 y=220.00 s=40.00 BeVietnamPro-Bold | Nguyễn Văn An
+p1 x=344.33 y=262.00 s=13.00 BeVietnamPro-Regular | đã hoàn thành khoá học
+p1 x=314.55 y=298.00 s=24.00 BeVietnamPro-Bold | Lập trình Scratch
+p1 x=340.66 y=340.00 s=18.00 BeVietnamPro-Bold | Xuất sắc · 87/100
+p1 x=64.00 y=499.28 s=11.00 BeVietnamPro-Regular | Ngày cấp: 06/12/2026
+p1 x=64.00 y=517.28 s=11.00 BeVietnamPro-Regular | Đơn vị cấp: Trung tâm ABC
+p1 x=64.00 y=539.28 s=11.00 BeVietnamPro-Bold | Mã: MV-AB12-CD34
+p1 x=709.95 y=549.28 s=9.00 BeVietnamPro-Regular | Xác thực
+== grade OTHER
+pages=1
+p1 x=156.51 y=112.00 s=28.00 BeVietnamPro-Bold | CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC
+p1 x=383.39 y=168.00 s=13.00 BeVietnamPro-Regular | Chứng nhận
+p1 x=268.10 y=220.00 s=40.00 BeVietnamPro-Bold | Nguyễn Văn An
+p1 x=344.33 y=262.00 s=13.00 BeVietnamPro-Regular | đã hoàn thành khoá học
+p1 x=314.55 y=298.00 s=24.00 BeVietnamPro-Bold | Lập trình Scratch
+p1 x=364.35 y=340.00 s=18.00 BeVietnamPro-Bold | Đạt · 87/100
+p1 x=64.00 y=499.28 s=11.00 BeVietnamPro-Regular | Ngày cấp: 06/12/2026
+p1 x=64.00 y=517.28 s=11.00 BeVietnamPro-Regular | Đơn vị cấp: Trung tâm ABC
+p1 x=64.00 y=539.28 s=11.00 BeVietnamPro-Bold | Mã: MV-AB12-CD34
+p1 x=709.95 y=549.28 s=9.00 BeVietnamPro-Regular | Xác thực
+== long and odd characters
+pages=1
+p1 x=156.51 y=112.00 s=28.00 BeVietnamPro-Bold | CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC
+p1 x=383.39 y=168.00 s=13.00 BeVietnamPro-Regular | Chứng nhận
+p1 x=80.87 y=220.00 s=17.00 BeVietnamPro-Bold | Nguyễn Thị Phương Thảo Đặng Hoàng Bảo Ngọc Quỳnh Anh Tường Vi Minh Châu
+p1 x=344.33 y=262.00 s=13.00 BeVietnamPro-Regular | đã hoàn thành khoá học
+p1 x=80.71 y=298.00 s=9.00 BeVietnamPro-Bold | Trung tâm Ngoại ngữ và Tin học Ngôi Sao Phương Nam chi nhánh quận Bình Thạnh Thành phố Hồ Chí Minh cơ sở hai Trung tâm Ngoại ngữ và Tin học N...
+p1 x=364.35 y=340.00 s=18.00 BeVietnamPro-Bold | Đạt · 87/100
+p1 x=64.00 y=499.28 s=11.00 BeVietnamPro-Regular | Ngày cấp: 06/12/2026
+p1 x=64.00 y=517.28 s=8.00 BeVietnamPro-Regular | Đơn vị cấp: Trung tâm Ngoại ngữ và Tin học Ngôi Sao Phương Nam chi nhánh quận Bình Thạnh Thành phố Hồ Chí Minh cơ sở hai
+p1 x=64.00 y=539.28 s=11.00 BeVietnamPro-Bold | Mã: MV-AB12-CD34
+p1 x=709.95 y=549.28 s=9.00 BeVietnamPro-Regular | Xác thực
+== emoji
+pages=1
+p1 x=156.51 y=112.00 s=28.00 BeVietnamPro-Bold | CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC
+p1 x=383.39 y=168.00 s=13.00 BeVietnamPro-Regular | Chứng nhận
+p1 x=291.68 y=220.00 s=40.00 BeVietnamPro-Bold | An ? Bình {x}
+p1 x=344.33 y=262.00 s=13.00 BeVietnamPro-Regular | đã hoàn thành khoá học
+p1 x=355.52 y=298.00 s=24.00 BeVietnamPro-Bold | Khoá <b>&
+p1 x=364.35 y=340.00 s=18.00 BeVietnamPro-Bold | Đạt · 87/100
+p1 x=64.00 y=499.28 s=11.00 BeVietnamPro-Regular | Ngày cấp: 06/12/2026
+p1 x=64.00 y=517.28 s=11.00 BeVietnamPro-Regular | Đơn vị cấp: ABC
+p1 x=64.00 y=539.28 s=11.00 BeVietnamPro-Bold | Mã: MV-AB12-CD34
+p1 x=709.95 y=549.28 s=9.00 BeVietnamPro-Regular | Xác thực
+== custom signed
+pages=1
+p1 x=322.69 y=112.00 s=30.00 BeVietnamPro-Bold | Tiêu đề riêng
+p1 x=383.39 y=168.00 s=13.00 BeVietnamPro-Regular | Chứng nhận
+p1 x=268.10 y=220.00 s=40.00 BeVietnamPro-Bold | Nguyễn Văn An
+p1 x=357.72 y=262.00 s=13.00 BeVietnamPro-Regular | lời chứng nhận riêng
+p1 x=314.55 y=298.00 s=24.00 BeVietnamPro-Bold | Lập trình Scratch
+p1 x=402.58 y=340.00 s=18.00 BeVietnamPro-Bold | Giỏi
+p1 x=64.00 y=499.28 s=11.00 BeVietnamPro-Regular | Ngày cấp: 06/12/2026
+p1 x=64.00 y=517.28 s=8.00 BeVietnamPro-Regular | Đơn vị cấp: Trung tâm Ngoại ngữ và Tin học Ngôi Sao Phương Nam chi nhánh quận Bìn...
+p1 x=448.42 y=523.28 s=11.00 BeVietnamPro-Bold | Trần Thị Giám Đốc
+p1 x=64.00 y=539.28 s=11.00 BeVietnamPro-Bold | Mã: MV-AB12-CD34
+p1 x=455.96 y=537.28 s=9.00 BeVietnamPro-Regular | Giám đốc trung tâm
+p1 x=709.95 y=549.28 s=9.00 BeVietnamPro-Regular | Xác thực
+== signature image only
+pages=1
+p1 x=156.51 y=112.00 s=28.00 BeVietnamPro-Bold | CHỨNG CHỈ HOÀN THÀNH KHOÁ HỌC
+p1 x=383.39 y=168.00 s=13.00 BeVietnamPro-Regular | Chứng nhận
+p1 x=268.10 y=220.00 s=40.00 BeVietnamPro-Bold | Nguyễn Văn An
+p1 x=344.33 y=262.00 s=13.00 BeVietnamPro-Regular | đã hoàn thành khoá học
+p1 x=314.55 y=298.00 s=24.00 BeVietnamPro-Bold | Lập trình Scratch
+p1 x=364.35 y=340.00 s=18.00 BeVietnamPro-Bold | Đạt · 87/100
+p1 x=64.00 y=499.28 s=11.00 BeVietnamPro-Regular | Ngày cấp: 06/12/2026
+p1 x=64.00 y=517.28 s=11.00 BeVietnamPro-Regular | Đơn vị cấp: ABC
+p1 x=64.00 y=539.28 s=11.00 BeVietnamPro-Bold | Mã: MV-AB12-CD34
+p1 x=709.95 y=549.28 s=9.00 BeVietnamPro-Regular | Xác thực

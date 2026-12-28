@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.student.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.shared.web.ClientIp;
 import com.moovpark.moovapp.student.ParentMode;
 import jakarta.servlet.http.HttpServletRequest;
@@ -45,7 +46,7 @@ class FamilyParentController {
     record ChildRequest(@NotBlank @Size(max = 60) String name, @NotBlank @Size(max = 24) String avatar) {
     }
 
-    record AttachRequest(@NotBlank @Size(max = 254) String email, @Pattern(regexp = "vi|en") String locale) {
+    record AttachRequest(@NotBlank @Size(max = 254) String email, @Pattern(regexp = UiLanguages.PATTERN) String locale) {
     }
 
     record AttachConfirm(@NotBlank @Size(max = 254) String email, @NotBlank @Pattern(regexp = "[0-9]{6}") String codeOwn, @NotBlank @Pattern(regexp = "[0-9]{6}") String codeOther) {

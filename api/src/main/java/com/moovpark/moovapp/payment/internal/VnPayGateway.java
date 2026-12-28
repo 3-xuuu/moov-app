@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.payment.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.shared.web.OutboundHttp;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -96,7 +97,8 @@ class VnPayGateway implements PaymentGateway {
         params.put("vnp_TxnRef", c.orderRef());
         params.put("vnp_OrderInfo", safeDescription(c.description(), c.orderRef()));
         params.put("vnp_OrderType", "other");
-        params.put("vnp_Locale", "en".equals(c.locale()) ? "en" : "vn");
+        // VNPAY chỉ có giao diện vn và en: mọi ngôn ngữ khác tiếng Việt đi bản en.
+        params.put("vnp_Locale", UiLanguages.EN.equals(UiLanguages.viOrEn(c.locale())) ? "en" : "vn");
         params.put("vnp_ReturnUrl", c.returnUrl());
         params.put("vnp_IpAddr", c.clientIp() == null || c.clientIp().isBlank() ? "127.0.0.1" : c.clientIp());
         params.put("vnp_CreateDate", vn(c.createdAt()));

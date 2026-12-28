@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
@@ -169,14 +170,14 @@ class MediaController {
     }
 
     /**
-     * Tìm ảnh Pixabay (proxy; khoá chỉ ở server). {@code q} rỗng là ảnh phổ biến. {@code lang} là {@code vi} hoặc {@code en} (mặc định vi).
+     * Tìm ảnh Pixabay (proxy; khoá chỉ ở server). {@code q} rỗng là ảnh phổ biến. {@code lang} là ngôn ngữ giao diện ({@code UiLanguages}, mặc định vi); Pixabay hiểu cả sáu.
      * Hạn mức tìm mỗi giờ mỗi trung tâm (setting {@code media.stock_searches_per_hour}). Không có khoá: 503 {@code STOCK_OFF}.
      */
     @GetMapping("/stock")
     MediaService.StockPage stock(@RequestParam(required = false) String q, @RequestParam(required = false) String lang, @RequestParam(required = false) Integer page) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         String term = cleanQuery(q);
-        String language = "en".equals(lang) ? "en" : "vi";
+        String language = UiLanguages.normalize(lang);
         int pageNo = page == null || page < 1 ? 1 : Math.min(page, 20);
         media.requireStock();
         limiter.check(RateLimiter.key("media-stock:center", context.centerId().toString()), settings.getInt("media.stock_searches_per_hour"), Duration.ofHours(1));

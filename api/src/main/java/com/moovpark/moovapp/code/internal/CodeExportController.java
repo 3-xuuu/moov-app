@@ -4,6 +4,7 @@ import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.staff.CenterRole;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.ContentDisposition;
@@ -78,7 +79,7 @@ class CodeExportController {
     /**
      * @param world       in hành tinh của thế giới khoá ở góc thẻ (mặc định không)
      * @param cutLines    viền nét đứt để cắt (mặc định có)
-     * @param lang        {@code vi} (mặc định) hoặc {@code en}: ngôn ngữ chữ cố định trên thẻ
+     * @param lang        ngôn ngữ giao diện ({@code vi} mặc định, {@code en}, {@code zh}, {@code fr}, {@code es}, {@code id}) của chữ cố định trên thẻ
      * @param instruction dòng hướng dẫn dưới mã, tối đa {@value #INSTRUCTION_MAX} ký tự; trống là câu mặc định của ngôn ngữ
      */
     @GetMapping("/cards.pdf")
@@ -87,15 +88,15 @@ class CodeExportController {
                @RequestParam(required = false) String instruction, HttpServletResponse response) throws IOException {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
         // Tham số sai bị từ chối TRƯỚC khi tính hạn mức: lượt không dựng file nào không được tốn lượt xuất của trung tâm.
-        if (!"vi".equals(lang) && !"en".equals(lang)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "lang phải là vi hoặc en.");
+        if (!UiLanguages.isSupported(lang)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "lang phải là một trong " + String.join(", ", UiLanguages.SUPPORTED) + ".");
         }
         String line = instruction == null ? null : instruction.trim();
         if (line != null && line.codePointCount(0, line.length()) > INSTRUCTION_MAX) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "Dòng hướng dẫn tối đa " + INSTRUCTION_MAX + " ký tự.");
         }
         limiter.check("code-export:" + context.centerId(), settings.getInt("code.exports_per_center_per_hour"), Duration.ofHours(1));
-        CodeExportWriter.PrintOptions options = new CodeExportWriter.PrintOptions(world, cutLines, "en".equals(lang), line);
+        CodeExportWriter.PrintOptions options = new CodeExportWriter.PrintOptions(world, cutLines, lang, line);
         byte[] file = build(PDF_SLOTS, "Hệ thống đang dựng một file PDF khác, hãy thử lại sau ít phút.", () -> {
             CodeBatchService.ExportData data = batches.exportData(context.centerId(), batchId, "pdf", context.staffId());
             int printable = CodeExportWriter.printable(data).size();

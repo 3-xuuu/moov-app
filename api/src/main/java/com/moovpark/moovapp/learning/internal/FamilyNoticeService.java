@@ -5,6 +5,7 @@ import com.moovpark.moovapp.learning.FamilyNotices;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.notification.InAppNotifications;
 import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.student.ParentContacts;
 import com.moovpark.moovapp.student.StudentMailAddresses;
 import org.springframework.stereotype.Service;
@@ -71,6 +72,6 @@ class FamilyNoticeService implements FamilyNotices {
         params.put("courseTitle", course);
         params.put("centerName", center.name());
         params.put("openUrl", urls.student(center.slug(), certificate ? "/parent" : "/courses/" + courseId));
-        outbox.enqueue(to, EmailOutbox.FAMILY_PROGRESS_TEMPLATE, "en".equals(locale) ? "en" : "vi", EmailOutbox.branded(params, centers.hidesMoovBadge(centerId)));
+        outbox.enqueue(to, EmailOutbox.FAMILY_PROGRESS_TEMPLATE, UiLanguages.normalize(locale), EmailOutbox.branded(params, centers.hidesMoovBadge(centerId)));
     }
 }

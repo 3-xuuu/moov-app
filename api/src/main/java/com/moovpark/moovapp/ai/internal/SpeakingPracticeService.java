@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -91,7 +92,7 @@ class SpeakingPracticeService {
             }
             AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, FEATURE, activityId, "Chấm bài nói: " + context.title(), cost(context.rubric()), clientIp)
                     .withAcceptedCost(acceptedCost);
-            stored = pipeline.run(ask, job(request, requestId, context, durationMs, "en".equals(language) ? "en" : "vi"));
+            stored = pipeline.run(ask, job(request, requestId, context, durationMs, UiLanguages.viOrEn(language)));
         }
         // Gửi lại cùng mã thì dạng đề là của lượt đã lưu, không phải của đề hiện tại.
         return view(studentId, true, cost(stored.path(RUBRIC).asText(null)), stored);

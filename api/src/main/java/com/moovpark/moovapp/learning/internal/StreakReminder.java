@@ -6,6 +6,7 @@ import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.notification.InAppNotifications;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.student.StudentMailAddresses;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -150,7 +151,7 @@ class StreakReminder {
             mailParams.put("streak", d.streak());
             mailParams.put("daysLeft", daysLeft);
             mailParams.put("learnUrl", urls.student(center.slug(), "/"));
-            outbox.enqueue(to.email(), EmailOutbox.STREAK_TEMPLATE, "en".equals(to.locale()) ? "en" : "vi", EmailOutbox.branded(mailParams, center.hideMoovBadge()));
+            outbox.enqueue(to.email(), EmailOutbox.STREAK_TEMPLATE, UiLanguages.normalize(to.locale()), EmailOutbox.branded(mailParams, center.hideMoovBadge()));
         }
         return true;
     }

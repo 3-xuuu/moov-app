@@ -1,28 +1,24 @@
 package com.moovpark.moovapp.center.internal;
 
-import java.util.Set;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 
 /**
- * Ngôn ngữ app của trung tâm theo nước thanh toán lúc đăng ký (C1): VN → vi; FR, BE, CH, LU, MC → fr; JP → ja; KR → ko; còn lại → en.
- * Chỉ trả ngôn ngữ app đã có ({@link #SUPPORTED}, khớp {@code ck_centers_locale} và {@code ck_staff_users_locale}); fr, ja, ko về en cho tới
- * B29/U21, khi đó chỉ cần thêm vào {@link #SUPPORTED} (và sửa CHECK bằng migration).
+ * Ngôn ngữ app của trung tâm theo nước thanh toán lúc đăng ký (C1, B29): VN → vi; FR, BE, CH, LU, MC → fr; Tây Ban Nha và các nước Mỹ Latinh nói tiếng Tây Ban Nha → es;
+ * ID → id; CN → zh; TW, HK, MO → en (app chỉ có chữ giản thể); còn lại → en. Chỉ áp cho trung tâm đăng ký mới; trung tâm đã có giữ nguyên.
  */
 final class CenterLanguages {
-
-    /** Trùng ck_centers_locale (V1) và ck_staff_users_locale. Đổi thì đổi migration. */
-    static final Set<String> SUPPORTED = Set.of("vi", "en");
 
     private CenterLanguages() {
     }
 
     static String forCountry(String country) {
-        String wanted = switch (country) {
+        return switch (country) {
             case "VN" -> "vi";
             case "FR", "BE", "CH", "LU", "MC" -> "fr";
-            case "JP" -> "ja";
-            case "KR" -> "ko";
-            default -> "en";
+            case "ES", "MX", "GT", "HN", "SV", "NI", "CR", "PA", "CU", "DO", "PR", "CO", "VE", "EC", "PE", "BO", "PY", "CL", "AR", "UY" -> "es";
+            case "ID" -> "id";
+            case "CN" -> "zh";
+            default -> UiLanguages.EN;
         };
-        return SUPPORTED.contains(wanted) ? wanted : "en";
     }
 }

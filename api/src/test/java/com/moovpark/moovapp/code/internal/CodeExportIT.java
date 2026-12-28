@@ -162,11 +162,11 @@ class CodeExportIT {
         // Dòng hướng dẫn dài hơn mức cho phép, hay ngôn ngữ lạ: từ chối, không in.
         mvc.perform(get("/api/admin/code-batches/" + batch + "/cards.pdf").param("instruction", "x".repeat(81)).header("X-Forwarded-Host", host("a")).cookie(ownerA))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
-        mvc.perform(get("/api/admin/code-batches/" + batch + "/cards.pdf").param("lang", "fr").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+        mvc.perform(get("/api/admin/code-batches/" + batch + "/cards.pdf").param("lang", "de").header("X-Forwarded-Host", host("a")).cookie(ownerA))
                 .andExpect(status().isBadRequest());
         // Lượt bị từ chối vì tham số không tốn hạn mức xuất của trung tâm.
         for (int i = 0; i < 40; i++) {
-            mvc.perform(get("/api/admin/code-batches/" + batch + "/cards.pdf").param("lang", "fr").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+            mvc.perform(get("/api/admin/code-batches/" + batch + "/cards.pdf").param("lang", "de").header("X-Forwarded-Host", host("a")).cookie(ownerA))
                     .andExpect(status().isBadRequest());
         }
         pdf(ownerA, batch);
