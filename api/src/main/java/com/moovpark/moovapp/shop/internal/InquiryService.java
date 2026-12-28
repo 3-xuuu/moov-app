@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.shop.internal;
 
+import com.moovpark.moovapp.notification.StaffInbox;
+import com.moovpark.moovapp.staff.StaffNotices;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.platform.AuditLog;
@@ -62,18 +64,20 @@ class InquiryService {
     private final PiiCipher cipher;
     private final CenterLookup centers;
     private final StaffMembers staff;
+    private final StaffNotices notices;
     private final EmailOutbox outbox;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
     private final AuditLog audit;
     private final AppUrls urls;
 
-    InquiryService(JdbcClient jdbc, PiiCipher cipher, CenterLookup centers, StaffMembers staff, EmailOutbox outbox, RateLimiter limiter,
-                   PlatformSettings settings, AuditLog audit, AppUrls urls) {
+    InquiryService(JdbcClient jdbc, PiiCipher cipher, CenterLookup centers, StaffMembers staff, StaffNotices notices, EmailOutbox outbox,
+                   RateLimiter limiter, PlatformSettings settings, AuditLog audit, AppUrls urls) {
         this.jdbc = jdbc;
         this.cipher = cipher;
         this.centers = centers;
         this.staff = staff;
+        this.notices = notices;
         this.outbox = outbox;
         this.limiter = limiter;
         this.settings = settings;
@@ -163,6 +167,8 @@ class InquiryService {
                     "register", "REGISTER".equals(input.kind()),
                     "adminUrl", urls.center(center.slug(), "/admin/shop/inquiries")));
         }
+        // Chuông không bị trần thư: mọi đăng ký cộng vào một dòng gộp. Đặt cuối để giữ khoá dòng gộp ngắn nhất.
+        notices.toOwnerGrouped(center.id(), StaffInbox.Kind.INQUIRY_NEW, 1);
     }
 
     @Transactional(readOnly = true)

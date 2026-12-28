@@ -1,5 +1,8 @@
 package com.moovpark.moovapp.certificate.internal;
 
+import com.moovpark.moovapp.learning.ExamWritings;
+import com.moovpark.moovapp.notification.StaffInbox;
+import com.moovpark.moovapp.staff.StaffNotices;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.learning.Capstones;
 import com.moovpark.moovapp.notification.EmailOutbox;
@@ -24,7 +27,8 @@ import java.util.UUID;
 
 /**
  * Cứ 30 phút gộp các bài dự án mới nộp và yêu cầu chứng chỉ mới thành MỘT thư cho người phải xử lý: giáo viên nhận số dự án chờ chấm, chủ trung tâm nhận cả số yêu cầu chờ duyệt. Mỗi bài chỉ
- * báo một lần; thư chỉ có số lượng, không có tên học sinh. Hai instance không gửi trùng nhờ khoá advisory.
+ * báo một lần; thư chỉ có số lượng, không có tên học sinh. Hai instance không gửi trùng nhờ khoá advisory. Cùng lượt ghi thông báo chuông
+ * cho nhân sự (Nhóm 17), thêm bài viết của đề thi chờ chấm.
  */
 @Component
 class ReviewDigestJob {
@@ -38,11 +42,14 @@ class ReviewDigestJob {
     private final CertificateService certificates;
     private final CenterLookup centers;
     private final StaffMembers staff;
+    private final ExamWritings writings;
+    private final StaffNotices notices;
     private final EmailOutbox outbox;
     private final AppUrls urls;
     private final boolean enabled;
 
-    ReviewDigestJob(JdbcClient jdbc, TransactionTemplate tx, Capstones capstones, CertificateService certificates, CenterLookup centers, StaffMembers staff, EmailOutbox outbox, AppUrls urls,
+    ReviewDigestJob(JdbcClient jdbc, TransactionTemplate tx, Capstones capstones, CertificateService certificates, CenterLookup centers, StaffMembers staff, ExamWritings writings,
+                    StaffNotices notices, EmailOutbox outbox, AppUrls urls,
                     @Value("${moovapp.certificate.review-digest-enabled:true}") boolean enabled) {
         this.jdbc = jdbc;
         this.tx = tx;
@@ -50,6 +57,8 @@ class ReviewDigestJob {
         this.certificates = certificates;
         this.centers = centers;
         this.staff = staff;
+        this.writings = writings;
+        this.notices = notices;
         this.outbox = outbox;
         this.urls = urls;
         this.enabled = enabled;
@@ -80,8 +89,10 @@ class ReviewDigestJob {
     private int send() {
         Map<UUID, Integer> projects = capstones.claimUnannounced();
         Map<UUID, Integer> requests = certificates.claimUnannouncedRequests();
+        Map<UUID, Integer> texts = writings.claimUnannounced();
         Set<UUID> waiting = new HashSet<>(projects.keySet());
         waiting.addAll(requests.keySet());
+        waiting.addAll(texts.keySet());
         Map<UUID, List<StaffMembers.ReviewerContact>> reviewers = staff.reviewerContacts(waiting);
         int sent = 0;
         for (UUID centerId : waiting) {
@@ -89,6 +100,10 @@ class ReviewDigestJob {
             if (center == null) {
                 continue;
             }
+            // Chuông đi cùng lượt với thư. Bài viết chờ chấm chỉ báo trên chuông, không gửi thư.
+            notices.toTeamGrouped(centerId, StaffInbox.Kind.CAPSTONE_WAITING, projects.getOrDefault(centerId, 0));
+            notices.toOwnerGrouped(centerId, StaffInbox.Kind.CERTIFICATE_WAITING, requests.getOrDefault(centerId, 0));
+            notices.toTeamGrouped(centerId, StaffInbox.Kind.WRITING_WAITING, texts.getOrDefault(centerId, 0));
             for (StaffMembers.ReviewerContact reviewer : reviewers.getOrDefault(centerId, List.of())) {
                 int capstoneCount = projects.getOrDefault(centerId, 0);
                 int requestCount = reviewer.role() == CenterRole.OWNER ? requests.getOrDefault(centerId, 0) : 0;

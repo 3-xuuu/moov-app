@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.payment.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.payment.internal.PaymentGateway.Kind;
@@ -131,6 +132,30 @@ class TopupSettlementIT {
         assertThat(count("credit_ledger")).isEqualTo(1);
         assertThat(count("payment_ipn_log")).isEqualTo(4);
         assertLedgerConsistent(centerA);
+        assertThat(StaffNoticeRows.of(jdbc, "TOPUP_PAID")).as("IPN lặp không báo hai lần").singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "owner-a@example.com").containsEntry("center_id", centerA).containsEntry("owner_only", true)
+                    .containsEntry("dedupe_key", "topup:" + order);
+            assertThat(row.get("params").toString()).contains("\"credits\": 100", "\"balanceAfter\": 100", "\"amountMinor\"", "\"currency\": \"VND\"");
+        });
+        assertThat(StaffNoticeRows.of(jdbc, "TOPUP_LARGE")).as("dưới ngưỡng").isEmpty();
+    }
+
+    @Test
+    void aLargeTopUpIsToldToMoovAdminsOnce() throws Exception {
+        staff.newAdmin();
+        jdbc.update("UPDATE platform_settings SET value = '100000' WHERE key = 'notice.moov_topup_vnd'");
+        try {
+            UUID order = order(centerA, 100, "PENDING", 3);
+            Map<String, String> params = VnPayTestSupport.success(order, 100_000);
+            ipn(params).andExpect(jsonPath("$.RspCode").value("00"));
+            ipn(params).andExpect(jsonPath("$.RspCode").value("02"));
+            assertThat(StaffNoticeRows.of(jdbc, "TOPUP_LARGE")).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("area", "MOOV").containsEntry("center_id", null).containsEntry("dedupe_key", "topup:" + order);
+                assertThat(row.get("params").toString()).contains(centerA.toString(), "\"credits\": 100");
+            });
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '5000000' WHERE key = 'notice.moov_topup_vnd'");
+        }
     }
 
     @Test
@@ -169,6 +194,7 @@ class TopupSettlementIT {
     @Test
     void aValidSignatureWithTheWrongAmountAddsNothing() throws Exception {
         UUID order = order(centerA, 100, "PENDING", 3);
+        staff.newAdmin();
 
         ipn(VnPayTestSupport.success(order, 1_000)).andExpect(jsonPath("$.RspCode").value("04")).andExpect(jsonPath("$.Message").value("Invalid amount"));
         // Lệch ở hai chữ số cuối (VNPAY nhân 100): không được làm tròn cho khớp.
@@ -181,6 +207,11 @@ class TopupSettlementIT {
         assertThat(balance(centerA)).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'payment.amount_mismatch'", Long.class)).isEqualTo(1);
         assertThat(count("payment_ipn_log")).isEqualTo(3);
+        assertThat(StaffNoticeRows.of(jdbc, "PAYMENT_MISMATCH")).as("ba IPN lệch, một thông báo cho admin Moov, chủ trung tâm không nhận").singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("area", "MOOV").containsEntry("dedupe_key", "mismatch:" + order);
+            assertThat(row.get("email")).isNotEqualTo("owner-a@example.com");
+            assertThat(row.get("params").toString()).contains("\"expectedMinor\"", "\"gatewayMinor\"", centerA.toString());
+        });
         // Thanh toán đúng số tiền sau đó vẫn cộng bình thường.
         ipn(VnPayTestSupport.success(order, 100_000)).andExpect(jsonPath("$.RspCode").value("00"));
         assertThat(balance(centerA)).isEqualTo(100);

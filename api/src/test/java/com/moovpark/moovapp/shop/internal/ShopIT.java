@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.shop.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.EmailOutbox;
@@ -362,6 +363,12 @@ class ShopIT {
         orderStatus("a", orderId, null).andExpect(status().isNotFound());
         orderStatus("b", orderId, token).andExpect(status().isNotFound());
         assertThat(jdbc.queryForMap("SELECT actor_type, center_id FROM audit_log WHERE action = 'shop.order_paid'")).containsEntry("actor_type", "STAFF").containsEntry("center_id", centerA);
+        // Hộp thư nhân sự: chỉ chủ trung tâm, không có email hay tên người mua.
+        assertThat(StaffNoticeRows.of(jdbc, "ORDER_PAID")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "owner-a@example.com").containsEntry("owner_only", true).containsEntry("center_id", centerA)
+                    .containsEntry("dedupe_key", "order:" + orderId);
+            assertThat(row.get("params").toString()).contains("\"orderId\"", "\"ref\"", "\"productName\"", "\"amountMinor\"", "\"currency\"").doesNotContain("@");
+        });
     }
 
     @Test
@@ -382,6 +389,7 @@ class ShopIT {
         assertThat(count("email_outbox")).isEqualTo(2);
         assertThat(balance(centerA)).isEqualTo(98);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM credit_ledger WHERE entry_type = 'CODE_ISSUE'", Long.class)).isEqualTo(2);
+        assertThat(StaffNoticeRows.of(jdbc, "ORDER_PAID")).as("xác nhận lặp hay song song vẫn một thông báo mỗi đơn").hasSize(2);
     }
 
     @Test
@@ -422,10 +430,12 @@ class ShopIT {
         assertThat(count("code_batches")).isZero();
         assertThat(count("activation_codes")).isZero();
         assertThat(count("email_outbox")).isZero();
+        assertThat(StaffNoticeRows.of(jdbc, "ORDER_PAID")).as("rollback thì không còn thông báo").isEmpty();
         // Nạp credit rồi xác nhận lại thì ra đúng một mã.
         jdbc.update("UPDATE centers SET credit_balance = 5 WHERE id = ?", centerA);
         markPaid("a", ownerA, orderId).andExpect(status().isOk());
         assertThat(count("activation_codes")).isEqualTo(1);
+        assertThat(StaffNoticeRows.of(jdbc, "ORDER_PAID")).hasSize(1);
     }
 
     @Test

@@ -1,5 +1,8 @@
 package com.moovpark.moovapp.credit.internal;
 
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.notification.StaffInbox;
+import com.moovpark.moovapp.staff.StaffNotices;
 import com.moovpark.moovapp.credit.CreditLedger;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -50,8 +53,13 @@ class LedgerService implements CreditLedger {
     private final TransactionTemplate tx;
     private final MinTopupService minTopup;
     private final DataSource dataSource;
+    private final PlatformSettings settings;
+    private final StaffNotices notices;
 
-    LedgerService(JdbcClient jdbc, AuditLog audit, TransactionTemplate tx, MinTopupService minTopup, DataSource dataSource) {
+    LedgerService(JdbcClient jdbc, AuditLog audit, TransactionTemplate tx, MinTopupService minTopup, DataSource dataSource,
+                  PlatformSettings settings, StaffNotices notices) {
+        this.settings = settings;
+        this.notices = notices;
         this.jdbc = jdbc;
         this.audit = audit;
         this.tx = tx;
@@ -230,7 +238,7 @@ class LedgerService implements CreditLedger {
                     ? new ApiException(HttpStatus.CONFLICT, "INSUFFICIENT_CREDIT", "Số dư không đủ để trừ.")
                     : new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm.");
         }
-        return jdbc.sql("""
+        Entry entry = jdbc.sql("""
                         INSERT INTO credit_ledger (center_id, entry_type, delta, balance_after, ref_type, ref_id, idempotency_key, actor_staff_id, note)
                         VALUES (:center, :type, :delta, :balance, :refType, :refId, :key, :actor, :note)
                         RETURNING id, center_id, entry_type, delta, balance_after, note, actor_staff_id, created_at""")
@@ -245,6 +253,22 @@ class LedgerService implements CreditLedger {
                 .param("note", note)
                 .query(LedgerService::mapEntry)
                 .single();
+        warnLow(entry);
+        return entry;
+    }
+
+    /**
+     * Báo chủ trung tâm đúng lúc số dư đi từ trên xuống dưới {@code notice.credit_low}: mỗi lần vượt ngưỡng một dòng (khoá theo dòng sổ),
+     * đang ở dưới rồi thì trừ tiếp không báo nữa. Dòng centers đã bị khoá bởi câu UPDATE ở {@link #post}.
+     */
+    private void warnLow(Entry entry) {
+        if (entry.delta() >= 0) {
+            return;
+        }
+        int low = settings.getInt("notice.credit_low");
+        if (entry.balanceAfter() < low && entry.balanceAfter() - entry.delta() >= low) {
+            notices.toOwner(entry.centerId(), StaffInbox.Kind.CREDIT_LOW, Map.of("balance", entry.balanceAfter(), "threshold", low), "credit-low:" + entry.id());
+        }
     }
 
     /** Lần gọi lặp cùng requestId: trả kết quả cũ, nhưng cùng requestId mà nội dung khác thì là lỗi của người gọi. */

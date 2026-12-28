@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
@@ -55,6 +56,8 @@ class StudioIT {
     PasswordEncoder encoder;
     @Autowired
     StudioJobProcessor processor;
+    @Autowired
+    AiFailureWatch failureWatch;
     @MockitoSpyBean
     AiGateway gateway;
     final ObjectMapper json = new ObjectMapper();
@@ -232,6 +235,59 @@ class StudioIT {
         generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted());
         processor.runOnce();
         generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void theRequesterIsToldWhenALongJobEndsOrAnyJobFailsButNotAboutQuickOrCancelledOnes() throws Exception {
+        generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted());
+        processor.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_DONE")).as("job nhanh: người soạn còn đang đợi").isEmpty();
+
+        UUID slow = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        jdbc.update("UPDATE ai_studio_jobs SET created_at = now() - interval '2 minutes' WHERE id = ?", slow);
+        processor.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_DONE")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "owner-a@example.com").containsEntry("center_id", centerA).containsEntry("owner_only", false)
+                    .containsEntry("dedupe_key", "ai-job:" + slow);
+            assertThat(row.get("params").toString()).contains(slow.toString(), "\"jobKind\"", course.toString(), "\"courseTitle\": \"English A1\"");
+        });
+
+        UUID cancelled = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        staff(post("/api/admin/ai/jobs/" + cancelled + "/cancel"), ownerA, "a", Map.of()).andExpect(status().isNoContent());
+        processor.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_FAILED")).as("tự dừng thì không báo").isEmpty();
+
+        org.mockito.Mockito.doThrow(refused("ACTIVITY_GENERATION_INVALID", "TYPE_FAILED", List.of("MCQ", "PASSAGE"), List.of())).when(gateway).generateActivity(any(), any());
+        UUID failed = UUID.fromString(body(generate(ownerA, "a", request(List.of("MATCH"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_FAILED")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "owner-a@example.com").containsEntry("dedupe_key", "ai-job:" + failed);
+            assertThat(row.get("params").toString()).contains("\"errorCode\"");
+        });
+    }
+
+    @Test
+    void moovAdminsAreToldOncePerHourWhenAiJobsKeepFailing() throws Exception {
+        new StaffFixtures(mvc, jdbc, encoder).createStaff("boss@example.com", "MOOV_ADMIN");
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'notice.moov_ai_failures_per_hour'");
+        try {
+            org.mockito.Mockito.doThrow(refused("ACTIVITY_GENERATION_INVALID", "TYPE_FAILED", List.of("MCQ", "PASSAGE"), List.of())).when(gateway).generateActivity(any(), any());
+            generate(ownerA, "a", request(List.of("MATCH"), "Cats")).andExpect(status().isAccepted());
+            processor.runOnce();
+            failureWatch.runOnce();
+            assertThat(StaffNoticeRows.of(jdbc, "AI_FAILURES")).isEmpty();
+
+            generate(ownerA, "a", request(List.of("MATCH"), "Cats")).andExpect(status().isAccepted());
+            processor.runOnce();
+            failureWatch.runOnce();
+            failureWatch.runOnce();
+            assertThat(StaffNoticeRows.of(jdbc, "AI_FAILURES")).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("email", "boss@example.com").containsEntry("area", "MOOV");
+                assertThat(row.get("params").toString()).contains("\"count\": 2", "\"threshold\": 2");
+            });
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'notice.moov_ai_failures_per_hour'");
+        }
     }
 
     @Test

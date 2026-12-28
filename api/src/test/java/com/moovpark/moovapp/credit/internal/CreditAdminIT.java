@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.credit.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
 import com.moovpark.moovapp.testsupport.QueryCounter;
@@ -180,6 +181,30 @@ class CreditAdminIT {
         assertLedgerConsistent();
         assertThat(jdbc.queryForObject("SELECT credit_balance FROM centers WHERE id = ?", Integer.class, centerId))
                 .isEqualTo(jdbc.queryForObject("SELECT coalesce(sum(delta), 0) FROM credit_ledger WHERE center_id = ?", Integer.class, centerId));
+    }
+
+    // ── Báo số dư thấp ────────────────────────────────────────────────────────
+
+    @Test
+    void theOwnerIsToldOnceEachTimeTheBalanceCrossesTheLowMarkDownwards() throws Exception {
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        fixtures.addMember(centerId, fixtures.createStaff("low-owner@example.com", "NONE"), "OWNER", "ACTIVE");
+        UUID requestId = UUID.randomUUID();
+        adjust(centerId, 30, "nạp", UUID.randomUUID()).andExpect(status().isCreated());
+        adjust(centerId, -10, "còn đúng ngưỡng", UUID.randomUUID()).andExpect(status().isCreated());
+        assertThat(StaffNoticeRows.of(jdbc, "CREDIT_LOW")).as("20 chưa gọi là thấp").isEmpty();
+
+        adjust(centerId, -1, "xuống 19", requestId).andExpect(status().isCreated());
+        adjust(centerId, -1, "xuống 19", requestId).andExpect(status().isOk());
+        adjust(centerId, -9, "xuống 10", UUID.randomUUID()).andExpect(status().isCreated());
+        assertThat(StaffNoticeRows.of(jdbc, "CREDIT_LOW")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "low-owner@example.com").containsEntry("owner_only", true);
+            assertThat(row.get("params").toString()).contains("\"balance\": 19", "\"threshold\": 20");
+        });
+
+        adjust(centerId, 30, "nạp lại", UUID.randomUUID()).andExpect(status().isCreated());
+        adjust(centerId, -25, "xuống 15", UUID.randomUUID()).andExpect(status().isCreated());
+        assertThat(StaffNoticeRows.of(jdbc, "CREDIT_LOW")).hasSize(2);
     }
 
     // ── Xem sổ ────────────────────────────────────────────────────────────────

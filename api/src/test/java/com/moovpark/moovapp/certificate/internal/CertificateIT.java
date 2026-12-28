@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.certificate.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.EmailOutbox;
@@ -423,6 +424,9 @@ class CertificateIT {
         assertThat(digest.runOnce()).isEqualTo(2);
         assertThat(digest.runOnce()).isZero();
         assertThat(mails("center-review-waiting")).isEqualTo(2);
+        assertThat(StaffNoticeRows.of(jdbc, "CAPSTONE_WAITING")).hasSize(2).allSatisfy(row -> assertThat(row).containsEntry("count", 1).containsEntry("owner_only", false));
+        assertThat(StaffNoticeRows.recipients(jdbc, "CAPSTONE_WAITING")).containsExactly("owner-a@example.com", "teacher-a@example.com");
+        assertThat(StaffNoticeRows.of(jdbc, "CERTIFICATE_WAITING")).isEmpty();
 
         gradeCapstone();
         // Duyệt dự án xong là đủ điều kiện (thi đã đạt): báo cả hai việc, mỗi việc một thư cho gia đình.
@@ -433,6 +437,8 @@ class CertificateIT {
         UUID request = UUID.fromString(body(claim("Nguyễn Minh An", false).andExpect(status().isCreated())).get("id").asText());
         // Yêu cầu cấp chỉ báo chủ trung tâm.
         assertThat(digest.runOnce()).isEqualTo(1);
+        assertThat(StaffNoticeRows.of(jdbc, "CERTIFICATE_WAITING")).singleElement()
+                .satisfies(row -> assertThat(row).containsEntry("email", "owner-a@example.com").containsEntry("count", 1).containsEntry("owner_only", true));
         sendBack("a", ownerA, request, "Ghi đủ họ tên.").andExpect(status().isNoContent());
         claim("Nguyễn Minh An", false).andExpect(status().isCreated());
         approve("a", ownerA, request, "Nguyễn Minh An").andExpect(status().isOk());
@@ -442,6 +448,31 @@ class CertificateIT {
         assertThat(mails("family-progress")).isEqualTo(3);
         // Thư không mang tên bé hay lý do.
         assertThat(jdbc.queryForList("SELECT payload::text FROM email_outbox WHERE template = 'family-progress'", String.class)).noneMatch(p -> p.contains("Minh An") || p.contains("Ghi đủ"));
+    }
+
+    @Test
+    void writingAnswersWaitingForATeacherRingTheTeamOnce() throws Exception {
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        fixtures.addMember(centerA, fixtures.createStaff("teacher-a@example.com", "NONE"), "TEACHER", "ACTIVE");
+        UUID module = jdbc.queryForObject("SELECT module_id FROM lessons WHERE id = ?", UUID.class, certLesson);
+        UUID lesson = lessonIn(module, "Viết thư", "EXAM");
+        UUID writing = activity(lesson, "WRITING", "{\"prompt\":[" + TEXT + "]}");
+        staff(post(base("/publish")), Map.of()).andExpect(status().isOk());
+        JsonNode state = body(mvc.perform(post("/api/student/courses/" + course + "/lessons/" + lesson + "/exam/start").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN)
+                .cookie(anna.cookies())).andExpect(status().isOk()));
+        UUID attempt = UUID.fromString(state.get("attemptId").asText());
+        mvc.perform(put("/api/student/exams/" + attempt + "/answers/" + writing).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":{\"text\":\"Dear Sir.\"}}")).andExpect(status().isNoContent());
+        digest.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "WRITING_WAITING")).as("đang làm bài thì chưa báo").isEmpty();
+
+        mvc.perform(post("/api/student/exams/" + attempt + "/submit").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies())).andExpect(status().isOk());
+        jdbc.update("DELETE FROM email_outbox");
+        assertThat(digest.runOnce()).as("bài viết không gửi email").isZero();
+        digest.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "WRITING_WAITING")).hasSize(2).allSatisfy(row -> assertThat(row).containsEntry("count", 1).containsEntry("owner_only", false));
+        assertThat(StaffNoticeRows.recipients(jdbc, "WRITING_WAITING")).containsExactly("owner-a@example.com", "teacher-a@example.com");
+        assertThat(mails("center-review-waiting")).isZero();
     }
 
     @Test

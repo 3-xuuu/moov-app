@@ -1,5 +1,9 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.staff.StaffNotices;
+import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.notification.StaffInbox;
+import com.moovpark.moovapp.content.CourseCatalog;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,7 +14,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -111,9 +122,15 @@ class StudioJobStore {
     private final JdbcClient jdbc;
     private final ObjectMapper json;
     private final CenterQuotas quotas;
+    private final StaffNotices notices;
+    private final CourseCatalog courses;
+    private final PlatformSettings settings;
 
-    StudioJobStore(JdbcClient jdbc, ObjectMapper json, CenterQuotas quotas) {
+    StudioJobStore(JdbcClient jdbc, ObjectMapper json, CenterQuotas quotas, StaffNotices notices, CourseCatalog courses, PlatformSettings settings) {
         this.quotas = quotas;
+        this.notices = notices;
+        this.courses = courses;
+        this.settings = settings;
         this.jdbc = jdbc;
         this.json = json;
     }
@@ -146,18 +163,82 @@ class StudioJobStore {
         requeue(job);
     }
 
+    /** Cột của {@link Ended}, cho {@code RETURNING} của mọi câu đưa job về trạng thái cuối. */
+    private static final String ENDED = " RETURNING id, center_id, requested_by, kind, course_id, lesson_id, status, error_code, created_at, finished_at";
+
+    /** Job vừa về trạng thái cuối, đủ để báo người bấm. */
+    private record Ended(UUID id, UUID centerId, UUID requestedBy, String kind, UUID courseId, UUID lessonId, String status, String errorCode, Instant createdAt, Instant finishedAt) {
+    }
+
+    private static Ended ended(ResultSet rs, int row) throws SQLException {
+        return new Ended(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class), rs.getObject("requested_by", UUID.class), rs.getString("kind"),
+                rs.getObject("course_id", UUID.class), rs.getObject("lesson_id", UUID.class), rs.getString("status"), rs.getString("error_code"),
+                rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getObject("finished_at", OffsetDateTime.class).toInstant());
+    }
+
+    /**
+     * Chuông cho người bấm chạy job (Nhóm 17), cùng transaction với việc kết thúc job. Xong: chỉ khi lượt chạy (từ lúc bấm, hay lúc bấm soạn lại) dài hơn
+     * {@code notice.ai_job_min_seconds}, người còn đang nhìn màn hình thì không cần chuông. Lỗi: báo kèm mã lỗi; tự bấm Dừng thì không báo.
+     *
+     * @param retryStartedAt giờ bấm soạn lại của lượt này ({@code result.retrying}), null nếu là lượt đầu
+     */
+    private void announce(Ended job, Instant retryStartedAt) {
+        boolean failed = "FAILED".equals(job.status());
+        if (failed && "CANCELLED".equals(job.errorCode())) {
+            return;
+        }
+        Instant started = retryStartedAt == null ? job.createdAt() : retryStartedAt;
+        if (!failed && Duration.between(started, job.finishedAt()).toSeconds() < settings.getInt("notice.ai_job_min_seconds")) {
+            return;
+        }
+        Map<String, Object> params = params(job.id(), job.kind(), job.courseId());
+        if (job.lessonId() != null) {
+            params.put("lessonId", job.lessonId());
+        }
+        if (failed) {
+            params.put("errorCode", job.errorCode() == null ? "FAILED" : job.errorCode());
+        }
+        notices.toPerson(job.centerId(), job.requestedBy(), failed ? StaffInbox.Kind.AI_JOB_FAILED : StaffInbox.Kind.AI_JOB_DONE, params, "ai-job:" + job.id());
+    }
+
+    private Map<String, Object> params(UUID jobId, String kind, UUID courseId) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("jobId", jobId);
+        params.put("jobKind", kind);
+        if (courseId != null) {
+            params.put("courseId", courseId);
+            String title = courses.titles(List.of(courseId)).get(courseId);
+            if (title != null) {
+                params.put("courseTitle", title);
+            }
+        }
+        return params;
+    }
+
+    /** Job được tạo ra đã hỏng ngay (hết hạn mức ngày của giọng đọc): không qua worker nên báo riêng. Gọi trong transaction tạo job. */
+    void announceRejected(UUID jobId, UUID centerId, UUID requestedBy, String kind, UUID courseId, String errorCode) {
+        Map<String, Object> params = params(jobId, kind, courseId);
+        params.put("errorCode", errorCode);
+        notices.toPerson(centerId, requestedBy, StaffInbox.Kind.AI_JOB_FAILED, params, "ai-job:" + jobId);
+    }
+
+    private Instant retryStartedAt(Claimed job) {
+        JsonNode retrying = job.result() == null ? null : parse(job.result()).get(RETRYING);
+        return retrying != null && retrying.isTextual() ? Instant.parse(retrying.asText()) : null;
+    }
+
     /** @param keepSource true giữ chữ nguồn (job OUTLINE: bước sinh bài cần nó; {@code AiMaintenance} xoá sau một ngày) */
+    @Transactional
     void finish(Claimed job, ObjectNode result, String status, String errorCode, boolean keepSource) {
-        int updated = jdbc.sql("""
+        Ended ended = jdbc.sql("""
                         UPDATE ai_studio_jobs
                            SET status = :status, result = CAST(:result AS jsonb), error_code = :code, last_error = NULL,
                                source_text = CASE WHEN :keep THEN source_text END, locked_until = NULL, finished_at = now()
-                         WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts""")
+                         WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts""" + ENDED)
                 .param("status", status).param("result", result.toString()).param("code", errorCode).param("keep", keepSource)
-                .param("id", job.id()).param("attempts", job.attempts()).update();
-        if (updated == 0) {
-            throw new LostClaim();
-        }
+                .param("id", job.id()).param("attempts", job.attempts()).query(StudioJobStore::ended).optional()
+                .orElseThrow(LostClaim::new);
+        announce(ended, retryStartedAt(job));
     }
 
     /** Lượt đang chạy là lượt cuối của job: hỏng nữa thì {@link #retryOrFail} không trả job về hàng đợi. */
@@ -170,6 +251,7 @@ class StudioJobStore {
     }
 
     /** Lần thứ n lỗi thì chờ 2^n phút rồi thử lại; quá {@link #MAX_ATTEMPTS} lần (hoặc lỗi không thử lại được) thì FAILED. Giữ nguyên tiến độ từng bài. */
+    @Transactional
     void retryOrFail(Claimed job, String errorCode, String detail, boolean permanent) {
         String shortDetail = detail.length() > 500 ? detail.substring(0, 500) : detail;
         int tries = tries(job);
@@ -182,8 +264,10 @@ class StudioJobStore {
             return;
         }
         jdbc.sql("UPDATE ai_studio_jobs SET last_error = :detail, error_code = CASE WHEN jsonb_exists(result, 'retrying') THEN NULL ELSE :code END, " + ABANDONED_SET
-                        + " WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts")
-                .param("detail", shortDetail).param("code", errorCode).param("id", job.id()).param("attempts", job.attempts()).update();
+                        + " WHERE id = :id AND status = 'RUNNING' AND attempts = :attempts" + ENDED)
+                .param("detail", shortDetail).param("code", errorCode).param("id", job.id()).param("attempts", job.attempts())
+                .query(StudioJobStore::ended).optional()
+                .ifPresent(ended -> announce(ended, retryStartedAt(job)));
     }
 
     /**
@@ -204,13 +288,16 @@ class StudioJobStore {
     }
 
     /** Job RUNNING mà khoá hết hạn và đã đủ số lần: worker chết giữa chừng. FAILED thay vì nhận lại mãi (nó còn giữ chỗ của trung tâm ở {@code ux_ai_studio_jobs_active}). */
+    @Transactional
     void failPoisonJobs() {
-        jdbc.sql("""
+        List<Ended> dead = jdbc.sql("""
                         UPDATE ai_studio_jobs
                            SET error_code = CASE WHEN jsonb_exists(result, 'retrying') THEN NULL ELSE 'FAILED' END, last_error = 'WorkerStopped', """ + ABANDONED_SET + """
 
-                         WHERE status = 'RUNNING' AND locked_until < now() AND attempts - coalesce((result->>'attemptBase')::int, 0) >= :max""")
-                .param("max", MAX_ATTEMPTS).update();
+                         WHERE status = 'RUNNING' AND locked_until < now() AND attempts - coalesce((result->>'attemptBase')::int, 0) >= :max""" + ENDED)
+                .param("max", MAX_ATTEMPTS).query(StudioJobStore::ended).list();
+        // Lượt soạn lại bị bỏ dở về DONE: khoá đã hết hạn từ lâu nên coi là lượt dài (tính từ lúc tạo job).
+        dead.forEach(job -> announce(job, null));
     }
 
     /**

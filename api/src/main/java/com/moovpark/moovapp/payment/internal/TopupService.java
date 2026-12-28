@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.payment.internal;
 
+import com.moovpark.moovapp.notification.StaffInbox;
+import com.moovpark.moovapp.staff.StaffNotices;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.center.CenterAccess;
@@ -125,10 +127,12 @@ class TopupService {
     private final AiWallets aiWallets;
     /** Cài đặt ở module shop (K1b): chốt đơn mua khoá khi cổng báo đã trả. */
     private final CourseOrderSettlement courseSettlement;
+    private final StaffNotices notices;
 
     TopupService(JdbcClient jdbc, PaymentGateway gateway, PaypalGateway paypal, CenterStatusGuard centerStatus, CreditLedger ledger,
                  PlatformSettings settings, RateLimiter limiter, AuditLog audit, AppUrls urls, AiWallets aiWallets,
-                 CourseOrderSettlement courseSettlement) {
+                 CourseOrderSettlement courseSettlement, StaffNotices notices) {
+        this.notices = notices;
         this.courseSettlement = courseSettlement;
         this.paypal = paypal;
         this.aiWallets = aiWallets;
@@ -350,6 +354,15 @@ class TopupService {
                 audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "payment.amount_mismatch", "topup_order",
                         order.id().toString(), payload);
                 log.warn("Đơn nạp {} báo thành công nhưng lệch số tiền", order.id());
+                // Đơn ở cổng của Moov (nạp credit, Kim cương, khoá học): tiền về tài khoản Moov nên Moov phải xem. Dòng đơn đã khoá ở settle.
+                Map<String, Object> notice = new LinkedHashMap<>();
+                notice.put("topupId", order.id());
+                notice.put("centerId", order.centerId());
+                notice.put("orderKind", order.kind());
+                notice.put("currency", order.currency());
+                notice.put("expectedMinor", expectedMinor);
+                notice.put("gatewayMinor", result.amountMinor());
+                notices.toMoovAdmins(StaffInbox.Kind.PAYMENT_MISMATCH, notice, "mismatch:" + order.id());
             }
             if (!"PAID".equals(order.status())) {
                 jdbc.sql("UPDATE topup_orders SET status = 'FAILED', failure_code = :code WHERE id = :id AND status <> 'PAID'")
@@ -385,7 +398,20 @@ class TopupService {
         payload.put("balanceAfter", balanceAfter);
         payload.put("wasStatus", order.status());
         audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "credit.topup", "topup_order", order.id().toString(), payload);
+        announceTopup(order, balanceAfter);
         return Outcome.CONFIRMED;
+    }
+
+    /** Chuông cho chủ trung tâm, và cho Moov admin nếu đơn lớn. Sau {@code creditTopup} nên dòng centers đã bị khoá sẵn. */
+    private void announceTopup(Row order, int balanceAfter) {
+        notices.toOwner(order.centerId(), StaffInbox.Kind.TOPUP_PAID, Map.of("topupId", order.id(), "credits", order.credits(),
+                "currency", order.currency(), "amountMinor", order.amountMinor(), "balanceAfter", balanceAfter), "topup:" + order.id());
+        // Ngưỡng tính bằng đồng; đơn USD (PayPal) không có amount_vnd nên quy theo giá một credit đang đặt.
+        long vnd = "VND".equals(order.currency()) ? order.amountVnd() : (long) order.credits() * settings.getInt("topup.vnd_per_credit");
+        if (vnd >= settings.getInt("notice.moov_topup_vnd")) {
+            notices.toMoovAdmins(StaffInbox.Kind.TOPUP_LARGE, Map.of("topupId", order.id(), "centerId", order.centerId(), "credits", order.credits(),
+                    "currency", order.currency(), "amountMinor", order.amountMinor()), "topup:" + order.id());
+        }
     }
 
     /**

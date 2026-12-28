@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.credit.internal;
 
+import com.moovpark.moovapp.notification.StaffInbox;
+import com.moovpark.moovapp.staff.StaffNotices;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.credit.CreditQuery;
 import com.moovpark.moovapp.notification.EmailOutbox;
@@ -125,9 +127,11 @@ class MinTopupService {
     private final EmailOutbox outbox;
     private final AuditLog audit;
     private final AppUrls urls;
+    private final StaffNotices notices;
 
     MinTopupService(JdbcClient jdbc, TransactionTemplate tx, PlatformSettings settings, StaffMembers staff,
-                    EmailOutbox outbox, AuditLog audit, AppUrls urls) {
+                    EmailOutbox outbox, AuditLog audit, AppUrls urls, StaffNotices notices) {
+        this.notices = notices;
         this.jdbc = jdbc;
         this.tx = tx;
         this.settings = settings;
@@ -357,6 +361,10 @@ class MinTopupService {
         params.put("blocked", blocked);
         params.put("centerUrl", urls.center(center.slug(), "/admin"));
         outbox.enqueue(owner.email(), TEMPLATE, owner.locale(), params);
+        notices.toOwner(center.id(), StaffInbox.Kind.MIN_TOPUP_DUE, Map.of("periodCredits", evaluation.periodCredits(),
+                "requiredCredits", evaluation.emailRequired(blocked), "toppedUpCredits", evaluation.toppedUp(),
+                "deadline", evaluation.emailDeadline(blocked).toString(), "blocked", blocked),
+                "min-topup:" + config.period() + ":" + evaluation.reminderPeriodStart());
         return true;
     }
 

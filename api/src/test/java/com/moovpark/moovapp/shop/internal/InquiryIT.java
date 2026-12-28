@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.shop.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
 import jakarta.servlet.http.Cookie;
@@ -67,6 +68,16 @@ class InquiryIT {
                 {"courseKey":"scratch-3","kind":"CONSULT","parentName":"%s","phone":"%s","childName":"Bé An","childAge":9}""".formatted(parent, phone);
         return mvc.perform(post("/api/public/shop/centers/" + slug + "/inquiries").header("Origin", StaffFixtures.ORIGIN).header("X-Forwarded-Host", "app.moovpark.com")
                 .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    void theOwnerGetsOneGroupedNoticeForNewInquiries() throws Exception {
+        send("center-a", "0901234567", "Phụ huynh Một");
+        send("center-a", "0907654321", "Phụ huynh Hai");
+        assertThat(StaffNoticeRows.of(jdbc, "INQUIRY_NEW")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "owner-a@example.com").containsEntry("count", 2).containsEntry("owner_only", true);
+            assertThat(row.get("params")).hasToString("{}");
+        });
     }
 
     @Test

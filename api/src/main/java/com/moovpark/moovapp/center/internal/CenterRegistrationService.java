@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.center.internal;
 
+import com.moovpark.moovapp.notification.StaffInbox;
+import com.moovpark.moovapp.staff.StaffNotices;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.staff.StaffOnboarding;
 import org.hibernate.exception.ConstraintViolationException;
@@ -7,6 +9,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+
+import java.util.Map;
 
 /**
  * Đăng ký trung tâm: tạo trung tâm + chủ trung tâm + email chào mừng trong MỘT transaction. Lỗi ở bước nào cũng
@@ -26,10 +30,12 @@ class CenterRegistrationService {
 
     private final CenterRepository centers;
     private final StaffOnboarding staff;
+    private final StaffNotices notices;
     private final CenterProperties properties;
     private final TransactionTemplate tx;
 
-    CenterRegistrationService(CenterRepository centers, StaffOnboarding staff, CenterProperties properties, TransactionTemplate tx) {
+    CenterRegistrationService(CenterRepository centers, StaffOnboarding staff, StaffNotices notices, CenterProperties properties, TransactionTemplate tx) {
+        this.notices = notices;
         this.centers = centers;
         this.staff = staff;
         this.properties = properties;
@@ -54,6 +60,9 @@ class CenterRegistrationService {
                     Center center = centers.saveAndFlush(new Center(slug, centerName, locale, command.billingCountry(), properties.termsVersion()));
                     staff.registerOwner(new StaffOnboarding.OwnerRegistration(
                             center.getId(), slug, centerName, command.ownerEmail(), ownerFullName, locale));
+                    // Tên trung tâm không lưu trong thông báo: khu Moov admin lấy theo centerId lúc đọc.
+                    notices.toMoovAdmins(StaffInbox.Kind.CENTER_REGISTERED,
+                            Map.of("centerId", center.getId(), "slug", slug, "billingCountry", command.billingCountry()), "center:" + center.getId());
                 });
                 return slug;
             } catch (DataIntegrityViolationException e) {

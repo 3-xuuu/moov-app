@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.shop.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.EmailOutbox;
@@ -115,6 +116,7 @@ class TrialIT {
         trialOrder(trial, "phuhuynh@example.com", request, true).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(orderId.toString()));
         assertThat(count("activation_codes")).isEqualTo(1);
         assertThat(count("email_outbox")).isEqualTo(1);
+        assertThat(StaffNoticeRows.of(jdbc, "ORDER_PAID")).as("đơn học thử không báo").isEmpty();
 
         // Học sinh kích hoạt mã học thử: chỉ khoá học thử, hạn 1 tháng.
         StudentFixtures.Browser mai = students.login("student1@example.com", null);
