@@ -35,10 +35,10 @@ class UiTextsTest {
     }
 
     @Test
-    void vietnameseAndEnglishHaveEveryKey() {
+    void everyLanguageHasEveryKey() {
         assertThat(UiTexts.all("vi")).isNotEmpty();
-        assertThat(baseKeys("vi")).isEqualTo(baseKeys("en"));
-        for (String language : new String[]{"vi", "en"}) {
+        for (String language : UiLanguages.SUPPORTED) {
+            assertThat(baseKeys(language)).as(language).isEqualTo(baseKeys("en"));
             assertThat(UiTexts.all(language).values()).noneMatch(String::isBlank);
         }
     }

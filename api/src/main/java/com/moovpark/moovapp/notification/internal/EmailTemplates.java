@@ -7,6 +7,7 @@ import com.moovpark.moovapp.shared.text.UiTexts;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -29,6 +30,9 @@ class EmailTemplates {
         Rendered body = renderBody(email, t, plain);
         return new Rendered(plain ? withoutMoov(body.subject()) : body.subject(), frame(body.html(), t, plain));
     }
+
+    /** "trên Moov App" ở sáu ngôn ngữ, bỏ cả cụm để tiêu đề không cụt; mẫu tiêu đề mới phải dùng một trong các cụm này (test kiểm). */
+    private static final List<String> MOOV_IN_SUBJECT = List.of(" trên Moov App", " on Moov App", "在 Moov App 上", " sur Moov App", " en Moov App", " de Moov App", " di Moov App");
 
     private Rendered renderBody(OutgoingEmail email, UiTexts t, boolean plain) {
         Map<String, Object> p = email.params();
@@ -153,8 +157,12 @@ class EmailTemplates {
     }
 
     /** Tiêu đề không nhắc Moov App: " trên Moov App", " on Moov App", " Moov App" và "Moov App " đứng riêng đều bỏ ("Mã đăng nhập Moov App: 1" thành "Mã đăng nhập: 1"). */
-    private static String withoutMoov(String subject) {
-        return subject.replace(" trên Moov App", "").replace(" on Moov App", "").replace(" Moov App", "").replace("Moov App ", "");
+    static String withoutMoov(String subject) {
+        for (String phrase : MOOV_IN_SUBJECT) {
+            subject = subject.replace(phrase, "");
+        }
+        // Chữ Trung không cách nhau bằng dấu cách: bỏ luôn hai dấu cách quanh tên.
+        return subject.replaceAll("(?<=\\p{IsHan}) Moov App (?=\\p{IsHan})", "").replace(" Moov App", "").replace("Moov App ", "");
     }
 
     private static String paragraph(String text) {
