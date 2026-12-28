@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.credit.internal;
 
+import org.springframework.transaction.support.TransactionTemplate;
+import com.moovpark.moovapp.credit.CreditLedger;
 import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -42,6 +44,11 @@ class CreditAdminIT {
     JdbcTemplate jdbc;
     @Autowired
     PasswordEncoder encoder;
+
+    @Autowired
+    CreditLedger ledger;
+    @Autowired
+    org.springframework.transaction.PlatformTransactionManager transactions;
 
     StaffFixtures.Admin admin;
     UUID centerId;
@@ -205,6 +212,35 @@ class CreditAdminIT {
         adjust(centerId, 30, "nạp lại", UUID.randomUUID()).andExpect(status().isCreated());
         adjust(centerId, -25, "xuống 15", UUID.randomUUID()).andExpect(status().isCreated());
         assertThat(StaffNoticeRows.of(jdbc, "CREDIT_LOW")).hasSize(2);
+    }
+
+    @Test
+    void everyWayOfSpendingCreditsRingsTheLowBalanceBellAndARollbackLeavesNothing() throws Exception {
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        fixtures.addMember(centerId, fixtures.createStaff("low-owner@example.com", "NONE"), "OWNER", "ACTIVE");
+        adjust(centerId, 20, "đúng ngưỡng", UUID.randomUUID()).andExpect(status().isCreated());
+        List<Runnable> spends = List.of(
+                () -> ledger.chargeCodeIssue(centerId, UUID.randomUUID(), 1, admin.id()),
+                () -> ledger.chargeReadAloud(centerId, UUID.randomUUID(), 1, "Khoá A", admin.id()),
+                () -> ledger.chargeListeningAudio(centerId, UUID.randomUUID(), 1, admin.id()),
+                () -> ledger.chargeQuotaPack(centerId, UUID.randomUUID(), CreditLedger.QuotaPack.AI_PACK, 1, 1, admin.id()),
+                () -> ledger.chargeQuotaPack(centerId, UUID.randomUUID(), CreditLedger.QuotaPack.STORAGE_PACK, 1, 1, admin.id()));
+        TransactionTemplate tx = new TransactionTemplate(transactions);
+
+        tx.executeWithoutResult(status -> {
+            spends.getFirst().run();
+            status.setRollbackOnly();
+        });
+        assertThat(StaffNoticeRows.of(jdbc, "CREDIT_LOW")).as("rollback thì không còn thông báo").isEmpty();
+
+        int expected = 0;
+        for (Runnable spend : spends) {
+            tx.executeWithoutResult(status -> spend.run());
+            assertThat(StaffNoticeRows.of(jdbc, "CREDIT_LOW")).hasSize(++expected);
+            // Nạp lại cho về đúng ngưỡng: cộng credit không báo gì.
+            adjust(centerId, 1, "về ngưỡng", UUID.randomUUID()).andExpect(status().isCreated());
+            assertThat(StaffNoticeRows.of(jdbc, "CREDIT_LOW")).hasSize(expected);
+        }
     }
 
     // ── Xem sổ ────────────────────────────────────────────────────────────────
