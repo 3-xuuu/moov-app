@@ -27,6 +27,10 @@ type Props = {
   footer: ReactNode;
   /** Phía phải thanh trên: credit, trung tâm, vai trò. Trên điện thoại nằm đầu menu. */
   topRight?: ReactNode;
+  /** Chuông thông báo, luôn ở thanh trên: máy tính trước `topRight`, điện thoại cạnh nút menu (không nằm trong menu). */
+  bell?: (place: 'phone' | 'desktop') => ReactNode;
+  /** Tên màn cho trang không thuộc mục menu nào (trang thông báo). */
+  fallbackTitle?: string;
   children: ReactNode;
 };
 
@@ -35,12 +39,12 @@ type Props = {
  * đang chọn nền sáng hơn một bậc và vạch cam bên trái, người dùng ở cuối), thanh trên trắng 64px mang tên màn và phần
  * `topRight`. Dưới 1024px: thanh trên 56px với nút menu mở sidebar toàn màn hình. Tên màn lấy từ mục đang chọn.
  */
-export function AppShell({ product, navLabel, menuLabels, items, footer, topRight, children }: Props) {
+export function AppShell({ product, navLabel, menuLabels, items, footer, topRight, bell, fallbackTitle, children }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   // Tên mục đang mở do màn con đặt (`useShellCrumb`), hiện sau tên màn.
   const [crumb, setCrumb] = useState<string | null>(null);
-  // Tên màn: mục đang chọn; trang không khớp mục nào thì tên sản phẩm (cùng chữ ở desktop và điện thoại).
-  const current = items.find((item) => item.active)?.label ?? product.name;
+  // Tên màn: mục đang chọn; trang không khớp mục nào thì `fallbackTitle` hay tên sản phẩm (cùng chữ ở desktop và điện thoại).
+  const current = items.find((item) => item.active)?.label ?? fallbackTitle ?? product.name;
 
   const title = crumb ? (
     <>
@@ -109,16 +113,19 @@ export function AppShell({ product, navLabel, menuLabels, items, footer, topRigh
         <div className="flex h-14 items-center gap-3 px-4">
           <img src="/icon-192.png" alt="" width={28} height={28} className="size-7 shrink-0" />
           <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</span>
-          <button
-            type="button"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-expanded={menuOpen}
-            aria-controls="app-menu"
-            aria-label={menuOpen ? menuLabels.close : menuLabels.open}
-            className="-mr-2 flex size-11 items-center justify-center rounded-lg hover:bg-raised"
-          >
-            {menuOpen ? <CloseIcon /> : <MenuIcon />}
-          </button>
+          <div className="-mr-2 flex shrink-0 items-center gap-1">
+            {bell ? <div onClick={() => setMenuOpen(false)}>{bell('phone')}</div> : null}
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              aria-expanded={menuOpen}
+              aria-controls="app-menu"
+              aria-label={menuOpen ? menuLabels.close : menuLabels.open}
+              className="flex size-11 items-center justify-center rounded-lg hover:bg-raised"
+            >
+              {menuOpen ? <CloseIcon /> : <MenuIcon />}
+            </button>
+          </div>
         </div>
       </header>
       {menuOpen ? (
@@ -149,8 +156,10 @@ export function AppShell({ product, navLabel, menuLabels, items, footer, topRigh
       </aside>
 
       <div className="flex min-w-0 flex-col">
-        <div className="sticky top-0 z-10 hidden h-16 items-center gap-4 border-b border-border bg-surface px-7 lg:flex">
+        {/* z-20: bảng của chuông thả xuống đè lên các phần dính (`sticky`) của trang. */}
+        <div className="sticky top-0 z-20 hidden h-16 items-center gap-4 border-b border-border bg-surface px-7 lg:flex">
           <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{title}</p>
+          {bell ? bell('desktop') : null}
           {topRight ? <div className="flex shrink-0 items-center gap-2.5">{topRight}</div> : null}
         </div>
         <main className="min-w-0 flex-1 px-4 pt-6 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:px-7 lg:pt-7">
