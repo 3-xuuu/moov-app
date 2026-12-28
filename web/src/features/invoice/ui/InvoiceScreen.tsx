@@ -10,11 +10,10 @@ import { Notice } from '@/shared/ui/Notice';
 import { Switch } from '@/shared/ui/Switch';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useReplaceQuery } from '@/shared/useReplaceQuery';
-import { INVOICE_PAGE_SIZE, useInvoices, useInvoiceSettings, useSaveInvoiceSettings, type InvoiceArea, type InvoiceStatus } from '../queries';
+import { INVOICE_PAGE_SIZE, useInvoices, useInvoiceSettings, useSaveInvoiceSettings, type InvoiceArea, INVOICE_STATUSES } from '../queries';
 import { InvoiceDetailPanel } from './InvoiceDetailPanel';
 import { InvoicePill, useOrderMoney } from './shared';
 
-const STATUSES: readonly InvoiceStatus[] = ['REQUESTED', 'ISSUED', 'REJECTED'];
 
 /**
  * Yêu cầu xuất hoá đơn, chung cho Moov admin và chủ trung tâm. Mở ở "Chờ xuất". Bộ lọc, trang và yêu cầu đang xem (chỉ id) nằm trên URL;
@@ -32,7 +31,7 @@ export function InvoiceScreen({ area }: { area: InvoiceArea }) {
   const replaceQuery = useReplaceQuery();
 
   const raw = params.get('status');
-  const status = raw === 'ALL' ? null : (STATUSES.find((s) => s === raw) ?? 'REQUESTED');
+  const status = raw === 'ALL' ? null : (INVOICE_STATUSES.find((s) => s === raw) ?? 'REQUESTED');
   const page = Math.max(0, Math.trunc(Number(params.get('page')) || 0));
   const id = params.get('id');
   const invoices = useInvoices(area, status, page, id === null);
@@ -65,7 +64,7 @@ export function InvoiceScreen({ area }: { area: InvoiceArea }) {
         <>
           {area === 'center' ? <AcceptSwitch /> : null}
           <div role="group" aria-label={t('filterLabel')} className="flex flex-wrap gap-2">
-            {[...STATUSES, null].map((value) => (
+            {[...INVOICE_STATUSES, null].map((value) => (
               <button
                 key={value ?? 'ALL'}
                 type="button"

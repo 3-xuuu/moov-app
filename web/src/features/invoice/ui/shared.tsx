@@ -2,13 +2,13 @@
 
 import { useFormatter, useTranslations } from 'next-intl';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import type { InvoiceRow, InvoiceStatus } from '../queries';
+import { INVOICE_STATUSES, type InvoiceRow } from '../queries';
 
 const TONE = { REQUESTED: 'warning', ISSUED: 'positive', REJECTED: 'negative' } as const;
 
 export function InvoicePill({ status }: { status: string | undefined }) {
   const t = useTranslations('invoice.status');
-  const known = (status ?? 'REQUESTED') as InvoiceStatus;
+  const known = INVOICE_STATUSES.find((s) => s === status) ?? 'REQUESTED';
   return <StatusPill tone={TONE[known] ?? 'neutral'}>{t(known)}</StatusPill>;
 }
 

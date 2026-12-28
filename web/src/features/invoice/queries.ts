@@ -8,7 +8,8 @@ import type { components } from '@/shared/api/schema';
 export type InvoiceArea = 'moov' | 'center';
 export type InvoiceRow = components['schemas']['InvoiceView'];
 export type InvoiceDetail = components['schemas']['InvoiceDetailView'];
-export type InvoiceStatus = 'REQUESTED' | 'ISSUED' | 'REJECTED';
+export const INVOICE_STATUSES = ['REQUESTED', 'ISSUED', 'REJECTED'] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 
 export const INVOICE_PAGE_SIZE = 20;
 
