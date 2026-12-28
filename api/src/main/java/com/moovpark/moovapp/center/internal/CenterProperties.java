@@ -8,5 +8,5 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *                     luật sư duyệt (plan mục 3); đổi giá trị này khi có bản mới.
  */
 @ConfigurationProperties(prefix = "moovapp.center")
-record CenterProperties(@DefaultValue("draft-1") String termsVersion) {
+record CenterProperties(@DefaultValue("partner-2026-12-28") String termsVersion) {
 }

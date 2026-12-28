@@ -596,6 +596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/privacy-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPrivacyPolicy"];
+        put: operations["updatePrivacyPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/directory": {
         parameters: {
             query?: never;
@@ -4956,6 +4972,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["current_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/centers/current/privacy-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["publicPrivacyPolicy"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10726,6 +10758,18 @@ export interface components {
             mapNodeShape?: string;
             mapNodeColor?: string;
             appLayout?: components["schemas"]["AppLayout"];
+            privacyPolicyUrl?: string;
+            hasPrivacyPolicyText?: boolean;
+        };
+        PrivacyPolicy: {
+            url?: string;
+            text?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        UpdatePrivacyPolicyRequest: {
+            url?: string;
+            text?: string;
         };
         AppMeta: {
             name?: string;
@@ -13417,6 +13461,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getPrivacyPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrivacyPolicy"];
+                };
+            };
+        };
+    };
+    updatePrivacyPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePrivacyPolicyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrivacyPolicy"];
+                };
+            };
+        };
+    };
+    publicPrivacyPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PrivacyPolicy"];
+                };
             };
         };
     };

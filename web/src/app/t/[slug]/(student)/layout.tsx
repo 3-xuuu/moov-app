@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import type { CSSProperties, ReactNode } from 'react';
-import { getPublicCenter, safeColor } from '@/shared/api/server';
+import { getPublicCenter, legalLinks, safeColor } from '@/shared/api/server';
+import { LegalLinksProvider } from '@/shared/ui/LegalLinks';
 import { SfxRuntime } from '@/features/student/ui/fx/SfxRuntime';
 import { PwaRuntime } from '@/features/student/ui/pwa/PwaRuntime';
 import { OfflineRuntime } from '@/features/student/offline/OfflineRuntime';
@@ -67,6 +68,7 @@ export default async function StudentLayout({ children, params }: Props) {
     ...(font ? { '--font-tenant': `var(${font.cssVar})` } : {}),
   };
   const background = usableBackground(center.backgroundColor);
+  const legal = await legalLinks(center);
 
   return (
     <div
@@ -81,7 +83,7 @@ export default async function StudentLayout({ children, params }: Props) {
         <SfxRuntime />
         <ReferralClaimer />
         <OfflineRuntime />
-        {children}
+        <LegalLinksProvider value={legal}>{children}</LegalLinksProvider>
       </StudentBrandProvider>
     </div>
   );

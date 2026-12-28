@@ -1,4 +1,8 @@
 {
+  "privacyPolicy": {
+    "title": "学生隐私政策",
+    "updated": "更新日期：{date}"
+  },
   "common": {
     "appName": "Moov App",
     "loading": "加载中…",
@@ -23,6 +27,11 @@
     }
   },
   "errors": {
+    "PRIVACY_POLICY_NOT_AVAILABLE": "该机构没有学生应用。",
+    "PRIVACY_POLICY_BOTH": "链接和文本只能选一种。",
+    "PRIVACY_POLICY_URL_INVALID": "链接必须是有效的 https 地址。",
+    "PRIVACY_POLICY_TEXT_INVALID": "请使用纯文本，不要包含 < 或 >。",
+    "PRIVACY_POLICY_TEXT_TOO_LONG": "文本最多 20,000 个字符。",
     "TESTIMONIAL_LIMIT": "评价最多 6 条。",
     "TESTIMONIAL_INVALID": "每条评价都需要内容（10 到 300 个字符）和署名。",
     "ZALO_INVALID": "Zalo 链接的格式为 https://zalo.me/号码或名称。",
@@ -667,11 +676,12 @@
       "buy": "给孩子买课程"
     },
     "activate": {
+      "termsMoov": "我同意 Moov App 的<terms>使用条款</terms>和<privacy>隐私政策</privacy>。",
       "title": "激活课程",
       "intro": "输入卡片上的激活码。扫描二维码会自动填好。",
       "code": "激活码",
       "codeHint": "共 16 个字符。用小写字母或不输短横线也可以。",
-      "terms": "我同意 {center} 的《使用条款》和《隐私政策》。",
+      "terms": "我同意 Moov App 的<terms>使用条款</terms>和<privacy>{center}的隐私政策</privacy>。",
       "submit": "激活",
       "doneTitle": "课程解锁啦！",
       "owned": {
@@ -4283,6 +4293,23 @@
       "resendName": "老师"
     },
     "branding": {
+      "privacy": {
+        "title": "学生隐私政策",
+        "hint": "机构对其学生的数据负责，家庭在输入码时看到的就是这份政策。如未设置，应用会链接到 Moov App 的隐私政策。",
+        "modeLink": "使用链接",
+        "modeText": "撰写文本",
+        "url": "政策链接",
+        "urlHint": "以 https:// 开头的地址",
+        "text": "政策内容",
+        "textHint": "纯文本，段落之间空一行。还可输入 {left} 个字符。",
+        "noHtml": "请勿使用 < 或 >。",
+        "view": "查看已保存的页面",
+        "save": "保存政策",
+        "saved": "已保存",
+        "remove": "移除政策",
+        "removed": "已移除",
+        "removeConfirm": "要移除机构的政策吗？学生将看到 Moov App 的隐私政策。"
+      },
       "title": "应用品牌",
       "subtitle": "学生在学习应用里和主屏幕图标上看到本机构的名称、颜色和标志。",
       "appName": "应用名称",
@@ -8028,7 +8055,7 @@
       "forCenters": "机构入口",
       "forFamilies": "家长和学生入口",
       "signIn": "登录 Studio",
-      "owner": "Moov Park Holdings",
+      "owner": "L&A Tech",
       "terms": "使用条款",
       "privacy": "隐私政策",
       "contact": "联系我们"
@@ -9059,7 +9086,7 @@
           "hint": "适合身在海外的家长。付款后立即发送激活码。"
         }
       },
-      "terms": "我同意《条款》和《隐私政策》。我知道套餐购买后不予退款。",
+      "terms": "我同意<terms>《条款》</terms>和<privacy>《隐私政策》</privacy>。我知道套餐购买后不予退款。",
       "summaryTitle": "您的订单",
       "listPrice": "原价",
       "discount": "优惠",
@@ -9124,7 +9151,7 @@
       "email": "家长邮箱",
       "emailHint": "试学码会发到这个邮箱。每个孩子只能试学一次：有几个孩子时，请分别填写每个孩子的名字。",
       "child": "孩子的名字（每个孩子试学一次）",
-      "terms": "我同意《条款》和《隐私政策》。",
+      "terms": "我同意<terms>《条款》</terms>和<privacy>《隐私政策》</privacy>。",
       "submit": "领取试学码",
       "title2": "试学码已准备好",
       "for": "{name} · 试学 {months} 个月",

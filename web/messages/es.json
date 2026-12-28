@@ -1,4 +1,8 @@
 {
+  "privacyPolicy": {
+    "title": "Política de privacidad para estudiantes",
+    "updated": "Actualizada el {date}"
+  },
   "common": {
     "appName": "Moov App",
     "loading": "Cargando…",
@@ -23,6 +27,11 @@
     }
   },
   "errors": {
+    "PRIVACY_POLICY_NOT_AVAILABLE": "Este centro no tiene aplicación para estudiantes.",
+    "PRIVACY_POLICY_BOTH": "Use un enlace o un texto, no ambos.",
+    "PRIVACY_POLICY_URL_INVALID": "El enlace debe ser una dirección https válida.",
+    "PRIVACY_POLICY_TEXT_INVALID": "Use texto sin formato, sin < ni >.",
+    "PRIVACY_POLICY_TEXT_TOO_LONG": "El texto admite como máximo 20.000 caracteres.",
     "TESTIMONIAL_LIMIT": "Como máximo 6 testimonios.",
     "TESTIMONIAL_INVALID": "Cada testimonio necesita una cita (de 10 a 300 caracteres) y el nombre de quien la escribe.",
     "ZALO_INVALID": "Un enlace de Zalo tiene la forma https://zalo.me/número-o-nombre.",
@@ -667,11 +676,12 @@
       "buy": "Comprar un curso para su hijo"
     },
     "activate": {
+      "termsMoov": "Acepto las <terms>condiciones de uso</terms> y la <privacy>política de privacidad</privacy> de Moov App.",
       "title": "Activar un curso",
       "intro": "Escribe el código de tu tarjeta. Si escaneas el código QR, se rellena solo.",
       "code": "Código de activación",
       "codeHint": "16 caracteres. No importa si escribes en minúsculas o sin guiones.",
-      "terms": "Acepto los Términos de uso y la Política de privacidad de {center}.",
+      "terms": "Acepto las <terms>condiciones de uso</terms> de Moov App y la <privacy>política de privacidad de {center}</privacy>.",
       "submit": "Activar",
       "doneTitle": "¡Curso desbloqueado!",
       "owned": {
@@ -4283,6 +4293,23 @@
       "resendName": "Docente"
     },
     "branding": {
+      "privacy": {
+        "title": "Política de privacidad para estudiantes",
+        "hint": "Su centro es responsable de los datos de sus estudiantes, y esto es lo que ven las familias al introducir un código. Si no la define, la aplicación enlaza a la política de Moov App.",
+        "modeLink": "Usar un enlace",
+        "modeText": "Escribir el texto",
+        "url": "Enlace de la política",
+        "urlHint": "Una dirección que empiece por https://",
+        "text": "Texto de la política",
+        "textHint": "Texto sin formato, con una línea en blanco entre párrafos. Quedan {left} caracteres.",
+        "noHtml": "No use < ni >.",
+        "view": "Ver la página guardada",
+        "save": "Guardar política",
+        "saved": "Guardado",
+        "remove": "Quitar política",
+        "removed": "Quitada",
+        "removeConfirm": "¿Quitar la política de su centro? Los estudiantes verán la de Moov App."
+      },
       "title": "Imagen de marca",
       "subtitle": "Los estudiantes ven el nombre, el color y el logotipo de su centro en la app y en el icono de la pantalla de inicio.",
       "appName": "Nombre de la app",
@@ -8028,7 +8055,7 @@
       "forCenters": "Para centros",
       "forFamilies": "Para padres y estudiantes",
       "signIn": "Entrar a Studio",
-      "owner": "Moov Park Holdings",
+      "owner": "L&A Tech",
       "terms": "Términos",
       "privacy": "Política de privacidad",
       "contact": "Contacto"
@@ -9059,7 +9086,7 @@
           "hint": "Para padres en el extranjero. El código se envía justo después del pago."
         }
       },
-      "terms": "Acepto los Términos y la Política de privacidad. Entiendo que el paquete no es reembolsable una vez comprado.",
+      "terms": "Acepto los <terms>Términos</terms> y la <privacy>Política de privacidad</privacy>. Entiendo que el paquete no es reembolsable una vez comprado.",
       "summaryTitle": "Su pedido",
       "listPrice": "Precio normal",
       "discount": "Descuento",
@@ -9124,7 +9151,7 @@
       "email": "Correo de los padres",
       "emailHint": "El código de prueba se envía a esta dirección. Una prueba por niño: si tiene varios hijos, escriba el nombre de cada uno.",
       "child": "Nombre de su hijo (una prueba por niño)",
-      "terms": "Acepto los Términos y la Política de privacidad.",
+      "terms": "Acepto los <terms>Términos</terms> y la <privacy>Política de privacidad</privacy>.",
       "submit": "Recibir código de prueba",
       "title2": "Su código de prueba está listo",
       "for": "{name} · prueba (meses: {months})",

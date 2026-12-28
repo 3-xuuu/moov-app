@@ -1,4 +1,8 @@
 {
+  "privacyPolicy": {
+    "title": "Kebijakan privasi untuk siswa",
+    "updated": "Diperbarui {date}"
+  },
   "common": {
     "appName": "Moov App",
     "loading": "Memuat…",
@@ -23,6 +27,11 @@
     }
   },
   "errors": {
+    "PRIVACY_POLICY_NOT_AVAILABLE": "Lembaga ini tidak punya aplikasi siswa.",
+    "PRIVACY_POLICY_BOTH": "Pakai tautan atau teks, jangan keduanya.",
+    "PRIVACY_POLICY_URL_INVALID": "Tautan harus berupa alamat https yang valid.",
+    "PRIVACY_POLICY_TEXT_INVALID": "Gunakan teks biasa, tanpa < atau >.",
+    "PRIVACY_POLICY_TEXT_TOO_LONG": "Teks maksimal 20.000 karakter.",
     "TESTIMONIAL_LIMIT": "Maksimal 6 testimoni.",
     "TESTIMONIAL_INVALID": "Setiap testimoni perlu isi (10 sampai 300 karakter) dan nama penulisnya.",
     "ZALO_INVALID": "Tautan Zalo berbentuk seperti https://zalo.me/nomor-atau-nama.",
@@ -667,11 +676,12 @@
       "buy": "Beli kursus untuk anak"
     },
     "activate": {
+      "termsMoov": "Saya menyetujui <terms>Ketentuan Penggunaan</terms> dan <privacy>Kebijakan Privasi</privacy> Moov App.",
       "title": "Aktifkan kursus",
       "intro": "Masukkan kode di kartumu. Kalau memindai kode QR, kodenya terisi otomatis.",
       "code": "Kode aktivasi",
       "codeHint": "16 karakter. Boleh huruf kecil atau tanpa tanda hubung.",
-      "terms": "Aku menyetujui Ketentuan Penggunaan dan Kebijakan Privasi {center}.",
+      "terms": "Saya menyetujui <terms>Ketentuan Penggunaan</terms> Moov App dan <privacy>Kebijakan Privasi {center}</privacy>.",
       "submit": "Aktifkan",
       "doneTitle": "Kursus terbuka!",
       "owned": {
@@ -4283,6 +4293,23 @@
       "resendName": "Guru"
     },
     "branding": {
+      "privacy": {
+        "title": "Kebijakan privasi untuk siswa",
+        "hint": "Lembaga Anda bertanggung jawab atas data siswanya, dan inilah yang dilihat keluarga saat memasukkan kode. Jika belum diisi, aplikasi menautkan ke kebijakan privasi Moov App.",
+        "modeLink": "Pakai tautan",
+        "modeText": "Tulis teks",
+        "url": "Tautan kebijakan",
+        "urlHint": "Alamat yang diawali https://",
+        "text": "Isi kebijakan",
+        "textHint": "Teks biasa, beri satu baris kosong antarparagraf. Sisa {left} karakter.",
+        "noHtml": "Jangan gunakan < atau >.",
+        "view": "Lihat halaman tersimpan",
+        "save": "Simpan kebijakan",
+        "saved": "Tersimpan",
+        "remove": "Hapus kebijakan",
+        "removed": "Dihapus",
+        "removeConfirm": "Hapus kebijakan lembaga Anda? Siswa akan melihat kebijakan privasi Moov App."
+      },
       "title": "Identitas merek",
       "subtitle": "Siswa melihat nama, warna, dan logo lembaga Anda di aplikasi belajar dan di ikon layar utama.",
       "appName": "Nama aplikasi",
@@ -8028,7 +8055,7 @@
       "forCenters": "Untuk lembaga",
       "forFamilies": "Untuk orang tua dan siswa",
       "signIn": "Masuk ke Studio",
-      "owner": "Moov Park Holdings",
+      "owner": "L&A Tech",
       "terms": "Ketentuan",
       "privacy": "Kebijakan Privasi",
       "contact": "Kontak"
@@ -9059,7 +9086,7 @@
           "hint": "Untuk orang tua di luar negeri. Kode dikirim begitu pembayaran selesai."
         }
       },
-      "terms": "Saya menyetujui Ketentuan dan Kebijakan Privasi. Saya paham paket yang sudah dibeli tidak bisa dikembalikan.",
+      "terms": "Saya menyetujui <terms>Ketentuan</terms> dan <privacy>Kebijakan Privasi</privacy>. Saya paham paket yang sudah dibeli tidak bisa dikembalikan.",
       "summaryTitle": "Pesanan Anda",
       "listPrice": "Harga normal",
       "discount": "Diskon",
@@ -9124,7 +9151,7 @@
       "email": "Email orang tua",
       "emailHint": "Kode uji coba dikirim ke alamat ini. Satu kali uji coba per anak: kalau punya beberapa anak, isi nama masing-masing.",
       "child": "Nama anak (satu uji coba per anak)",
-      "terms": "Saya menyetujui Ketentuan dan Kebijakan Privasi.",
+      "terms": "Saya menyetujui <terms>Ketentuan</terms> dan <privacy>Kebijakan Privasi</privacy>.",
       "submit": "Minta kode uji coba",
       "title2": "Kode uji coba Anda sudah siap",
       "for": "{name} · uji coba {months} bulan",

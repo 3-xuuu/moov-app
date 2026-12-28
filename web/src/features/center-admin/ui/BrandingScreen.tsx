@@ -27,6 +27,7 @@ import { AppLayoutEditor } from './AppLayoutEditor';
 import { CustomDomainCard } from './CustomDomainCard';
 import { DIRECTORY_KEY } from './directoryKey';
 import { LeaderboardSetting } from './LeaderboardSetting';
+import { PrivacyPolicySetting } from './PrivacyPolicySetting';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAdminSession } from './AdminContext';
@@ -208,6 +209,11 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
         <div className="min-w-0">
           <h1 className="text-2xl leading-8 font-semibold tracking-[-0.01em]">{title}</h1>
           <p className="mt-1 max-w-[640px] text-sm text-muted">{subtitle}</p>
+          {session.isMoov ? null : (
+            <a href="#privacy-policy" className="inline-flex min-h-11 items-center text-sm font-medium text-accent-ink underline underline-offset-4">
+              {t('privacy.title')}
+            </a>
+          )}
         </div>
         <div className="flex items-center gap-3">
           {save.isSuccess ? (
@@ -295,6 +301,11 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
           <SettingsRow title={t('leaderboard.section')} hint={t('leaderboard.sectionHint')}>
             <LeaderboardSetting />
           </SettingsRow>
+          <div id="privacy-policy" className="mt-8 scroll-mt-20 border-t border-border pt-8">
+            <SettingsRow title={t('privacy.title')} hint={t('privacy.hint')}>
+              <PrivacyPolicySetting />
+            </SettingsRow>
+          </div>
         </div>
       )}
     </>
