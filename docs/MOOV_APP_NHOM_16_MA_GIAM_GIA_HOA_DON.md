@@ -9,7 +9,7 @@ Chủ dự án yêu cầu 28/12/2026. Opus lên plan và duyệt từng lát, So
 | P1 | api: module `promo`, gắn vào 3 đường tạo đơn | xong, đã duyệt; phần "bỏ dở đơn rồi đặt lại" làm ở đầu P2 (`schema.d.ts` sinh lại ở P3) |
 | P2 | api: module `invoice`, gắn vào 3 loại đơn | xong, đã duyệt; phần "có nhận hoá đơn không" làm ở đầu P3 (`schema.d.ts` sinh lại ở P3) |
 | P3 | web: màn quản trị (Moov admin, trung tâm) | xong, đã duyệt; P1 đến P3 đã qua `/code-review`, sửa hết các lỗi tìm ra |
-| P4 | web: chỗ người mua nhập mã, điền hoá đơn; e2e | chưa làm |
+| P4 | web: chỗ người mua nhập mã, điền hoá đơn; e2e | xong phần code, chờ duyệt |
 
 Migration: P1 là **V184**, P2 là **V185** (V183 đã thuộc PR #60 `feat/legal-pages`; PR đó phải lên main TRƯỚC nhánh này). Kiểm lại số ngay trước khi push.
 
@@ -165,12 +165,13 @@ Theo màn sẵn có: dùng lại component, token màu và cách gọi api của
 
 - **P3 quản trị.** Component danh sách và form mã dùng chung cho hai khu (`web/src/features/promo/`), khác nhau ở phạm vi và chỗ chọn đối tượng (sản phẩm hay trung tâm); tương tự `web/src/features/invoice/`. Moov admin: mục `Mã giảm giá` và `Yêu cầu hoá đơn` ở menu. Trung tâm: hai tab mới ở `ShopTabs`. Form mã có câu xem trước, ví dụ "Giảm 20%, tối đa 100.000đ, đơn từ 500.000đ". Màn hoá đơn mở mặc định ở "Chờ xuất", có nút chép từng trường. Danh sách đơn mua và đơn nạp hiện mã và số tiền giảm. Setting mới vào `limits.ts`.
 - **P4 người mua.** Ô "Mã giảm giá" (nhập, bấm Áp dụng, hiện giá gốc gạch, tiền giảm, số phải trả, nút bỏ mã) và phần "Yêu cầu xuất hoá đơn" (tick mới mở form) dùng chung cho `/buy`, form nạp code, màn mua Kim cương ở chế độ phụ huynh. Đổi gói hay cách trả tiền thì báo giá lại. Đổi mã hay thông tin hoá đơn thì sinh `requestId` mới. Gặp `PROMO_ALREADY_USED` ở `/buy` mà trình duyệt còn giữ đơn chưa trả dùng mã đó thì cho mở lại hoặc huỷ đơn cũ; trang đơn chờ trả có nút "Huỷ đơn" kèm cảnh báo đừng huỷ nếu đã chuyển tiền. Gặp `PROMO_HELD` thì hiện giờ hết giữ và nút trả tiếp đơn cũ. Trang đơn, lịch sử nạp và lịch sử Kim cương có trạng thái hoá đơn và nút xin hoá đơn. Thông tin hoá đơn KHÔNG lưu vào `localStorage` (`saveOrder` lưu nguyên yêu cầu: phải bỏ `invoice` ra).
+- **P4 đã làm thêm, ngoài đoạn trên.** Màn Kim cương đổi từ mỗi gói một nút "Mua gói này" sang chọn gói (radio), ô mã, phần hoá đơn và MỘT nút "Trả <số tiền>", vì mã áp cho một gói cụ thể. Ví của trung tâm có thêm danh sách "Đơn nạp code" (trước đó không có chỗ xem lại đơn). Thẻ nâng cấp lên Combo có phần hoá đơn, không có ô mã. Đơn vừa tạo có số tiền khác số đã hiện thì không chuyển đi ngay: hiện số mới và đòi bấm lần nữa. Ô còn mã chưa bấm "Áp dụng" thì không đặt đơn. Câu "Trung tâm đã huỷ đơn này" đổi thành "Đơn này đã bị huỷ" vì người mua tự huỷ được.
 
 ## Test bắt buộc
 
 - P1 `PromoIT`: tính tiền (phần trăm, số tiền, trần giảm, kẹp mức tối thiểu, làm tròn, USD); từng mã lỗi; hai đơn song song giành lượt cuối; hết giữ chỗ thì trả lượt; huỷ đơn trả lượt; tiền về trễ vẫn tính; IPN lặp không tính hai lần; gửi lặp `requestId`; IPN phải khớp số tiền ĐÃ GIẢM ở cả ba loại đơn (và cổng riêng của trung tâm, VietQR); đơn không có mã chạy như trước; A/B giữa hai trung tâm; mã Moov không dùng được ở cửa hàng khoá và ngược lại.
 - P2 `InvoiceIT`: đơn chưa trả không hiện với người bán; điền sau khi trả, quá hạn; ghi đè, đã xuất thì khoá; mã số thuế; A/B; Moov không thấy đơn của trung tâm; thư `CENTER` không có link; dữ liệu trong DB, nhật ký, outbox không có bản rõ; token sai là 404.
-- P4 e2e `promo-invoice.spec.ts`: mua khoá bằng chuyển khoản có mã và hoá đơn, chủ trung tâm xác nhận tiền, xuất hoá đơn, phụ huynh thấy số hoá đơn; chủ trung tâm nạp code có mã của Moov.
+- P4 e2e `promo-invoice.spec.ts`: mua khoá bằng chuyển khoản có mã và hoá đơn, chủ trung tâm xác nhận tiền, xuất hoá đơn, phụ huynh thấy số hoá đơn; chủ trung tâm nạp code có mã của Moov. Thêm: hết thời gian giữ mã (và lượt cuối đã sang đơn khác), huỷ đơn rồi dùng lại mã, Kim cương kèm mã, chữ của trạng thái `promoRefused` (giả câu trả lời đọc đơn, vì dev không gọi PayPal).
 
 ## Chờ chủ dự án
 
