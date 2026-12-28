@@ -13,6 +13,7 @@ import { topupRef } from '@/shared/topupRef';
 import { useReplaceQuery } from '@/shared/useReplaceQuery';
 import { LEDGER_PAGE_SIZE, LEDGER_TYPES, useLedger, useWallet, type LedgerRow, type LedgerType, type Wallet } from './queries';
 import { QuotaCard } from './QuotaCard';
+import { TopupHistory } from './TopupHistory';
 import { TopupStatus } from './TopupStatus';
 
 /**
@@ -72,6 +73,8 @@ export function WalletScreen() {
           })
         }
       />
+
+      <TopupHistory />
     </div>
   );
 }

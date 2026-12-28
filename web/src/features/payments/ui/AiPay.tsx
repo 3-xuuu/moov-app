@@ -93,7 +93,7 @@ export function AiPayResult({ orderId }: { orderId: string }) {
     queryFn: () => api.get<ReturnInfo>(`/api/public/payments/ai/${encodeURIComponent(orderId)}`),
     // Hỏi lại mỗi 3 giây khi còn chờ cổng báo (IPN có thể tới sau vài giây), dừng ở trạng thái cuối hoặc sau ~2 phút (phụ huynh huỷ ở cổng
     // thì đơn nằm PENDING tới khi hết hạn: không hỏi mãi một endpoint công khai).
-    refetchInterval: (query) => (query.state.data?.status === 'PENDING' && query.state.dataUpdateCount < POLL_LIMIT ? 3000 : false),
+    refetchInterval: (query) => (query.state.data?.status === 'PENDING' && !query.state.data.promoRefused && query.state.dataUpdateCount < POLL_LIMIT ? 3000 : false),
     retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
   });
 
@@ -108,6 +108,9 @@ export function AiPayResult({ orderId }: { orderId: string }) {
     <div className="flex flex-col gap-3">
       {status === 'PAID' ? (
         <Notice tone="success">{t('paid', { count: info.data.credits ?? 0 })}</Notice>
+      ) : info.data.promoRefused ? (
+        // Mã giảm giá hết lượt lúc thanh toán: chưa thu tiền, không "đang chờ xác nhận".
+        <Notice tone="warning">{t('refused')}</Notice>
       ) : status === 'PENDING' ? (
         <Notice>{(queryClient.getQueryState(key)?.dataUpdateCount ?? 0) >= POLL_LIMIT ? t('stale') : t('pending')}</Notice>
       ) : (

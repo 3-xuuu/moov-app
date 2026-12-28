@@ -65,6 +65,20 @@ export function TopupStatus({ orderId, onDismiss }: { orderId: string; onDismiss
     );
   }
 
+  // Cổng từ chối thu tiền vì mã giảm giá hết lượt: không "đang chờ xác nhận".
+  if (order.data.promoRefused && status !== 'PAID') {
+    return (
+      <Notice tone="error">
+        <span className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            {t('refused')} {again}
+          </span>
+          {close}
+        </span>
+      </Notice>
+    );
+  }
+
   switch (status) {
     case 'PAID':
       return (
