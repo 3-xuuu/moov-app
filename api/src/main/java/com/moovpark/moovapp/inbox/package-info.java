@@ -1,5 +1,7 @@
 /**
- * Hộp thư của nhân sự (plan Nhóm 17): endpoint đọc hộp thư ({@code /api/admin/notifications}, {@code /api/moov-admin/notifications}).
- * Không sở hữu bảng nào; không module nào gọi module này. Ghi thông báo nằm ở {@code staff.StaffNotices}.
+ * Hộp thư của nhân sự (plan Nhóm 17): endpoint đọc hộp thư (N1) và thông báo tự soạn (N3: trung tâm gửi học sinh, Moov gửi trung tâm),
+ * sở hữu bảng {@code announcements}. Module này gọi {@code notification}, {@code staff}, {@code code}, {@code content}, {@code center},
+ * {@code platform}, {@code shared}; KHÔNG module nào gọi nó: ghi hộp thư là việc của {@code staff.StaffNotices} và
+ * {@code notification.InAppNotifications}.
  */
 package com.moovpark.moovapp.inbox;

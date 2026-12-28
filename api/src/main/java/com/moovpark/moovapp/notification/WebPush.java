@@ -147,6 +147,13 @@ public class WebPush {
         }
     }
 
+    /** Bỏ thông báo đẩy chưa gửi của một thông báo tự soạn vừa bị thu hồi. {@code push_outbox} chỉ giữ việc của một ngày nên quét cả bảng được. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    void discardAnnouncement(UUID announcementId) {
+        jdbc.sql("DELETE FROM push_outbox WHERE kind = 'ANNOUNCEMENT' AND status <> 'SENT' AND params ->> 'announcementId' = :id")
+                .param("id", announcementId.toString()).update();
+    }
+
     private void validateEndpoint(String endpoint) {
         if (endpoint == null || endpoint.length() > MAX_ENDPOINT) {
             throw invalid();

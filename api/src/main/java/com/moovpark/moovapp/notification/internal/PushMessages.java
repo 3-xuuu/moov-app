@@ -35,6 +35,11 @@ final class PushMessages {
             }
             case "RANK_UP", "CAPSTONE_SUBMITTED", "CAPSTONE_APPROVED", "CAPSTONE_RETURNED", "CERTIFICATE_ELIGIBLE", "CERTIFICATE_ISSUED", "CERTIFICATE_RETURNED",
                     "CERTIFICATE_REVOKED", "WRITING_GRADED" -> t.get(key);
+            // Chữ do trung tâm viết: hiện tiêu đề (cắt ngắn), không dịch.
+            case "ANNOUNCEMENT" -> {
+                String title = shorten(params.path("title").asText(""));
+                yield title.isEmpty() ? t.get("push.default") : title;
+            }
             default -> t.get("push.default");
         };
     }
