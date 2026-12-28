@@ -1,9 +1,10 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { registerCta, siteWithoutApi } from '../apiMode';
 import { HeaderFrame } from './HeaderFrame';
 import { LoginIcon } from './icons';
 import { LocaleSwitch } from './LocaleSwitch';
+import { LocaleSync } from './LocaleSync';
 import { SiteMenu, type MenuLink } from './SiteMenu';
 import { BTN_ORANGE, BTN_OUTLINE, FOCUS } from './styles';
 
@@ -26,7 +27,7 @@ export async function SiteHeader({ area, current, overlay = false, familyAction 
   overlay?: boolean;
   familyAction?: Pick<MenuLink, 'href' | 'label'>;
 }) {
-  const t = await getTranslations('site.header');
+  const [t, locale] = await Promise.all([getTranslations('site.header'), getLocale()]);
   const item = (href: string, label: string, page: SitePage): MenuLink => ({ href, label, current: current === page });
   const links: MenuLink[] =
     area === 'family'
@@ -43,6 +44,7 @@ export async function SiteHeader({ area, current, overlay = false, familyAction 
 
   return (
     <HeaderFrame overlay={overlay}>
+      <LocaleSync serverLocale={locale} />
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-2.5 px-4 sm:px-8 xl:h-[76px] xl:gap-7 2xl:px-16">
         {/* Logo gốc của Figma, dẫn về trang đầu của khu đang xem. Lúc thanh trên trong suốt đè lên ảnh tối, logo thành bản
             trắng (lọc màu) để đọc được; cuộn xuống có nền trắng thì về màu gốc. */}
@@ -75,7 +77,7 @@ export async function SiteHeader({ area, current, overlay = false, familyAction 
           </Link>
         </div>
         <div className="ml-auto flex items-center gap-2.5 xl:hidden">
-          <LocaleSwitch label={t('language')} compact />
+          <LocaleSwitch label={t('language')} />
           <SiteMenu label={t('navLabel')} links={links} actions={actions} openLabel={t('openMenu')} closeLabel={t('closeMenu')} />
         </div>
       </div>

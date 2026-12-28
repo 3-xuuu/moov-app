@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { Switch } from '@/shared/ui/Switch';
 import { TextField } from '@/shared/ui/TextField';
+import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type View = components['schemas']['CertificateTemplateView'];
@@ -63,8 +64,11 @@ function Editor({ view }: { view: View }) {
     mutationFn: () => api.put<View>(PATH, form),
     onSuccess: (data) => queryClient.setQueryData(KEY, data),
   });
+  // PDF xem thử có đủ sáu ngôn ngữ (B29), chọn sẵn ngôn ngữ đang dùng.
+  const [previewLang, setPreviewLang] = useState<string>(useUiLocale());
+  const previewId = useId();
   const preview = useMutation({
-    mutationFn: (lang: 'vi' | 'en') => apiBytes(`${PATH}/preview?lang=${lang}`, { method: 'POST', json: form }),
+    mutationFn: (lang: string) => apiBytes(`${PATH}/preview?lang=${lang}`, { method: 'POST', json: form }),
     onSuccess: ({ data }, lang) => {
       const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
       const link = document.createElement('a');
@@ -123,11 +127,15 @@ function Editor({ view }: { view: View }) {
       {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
       {preview.isError ? <Notice tone="error">{errorText(preview.error)}</Notice> : null}
       {save.isSuccess ? <Notice tone="success">{t('saved')}</Notice> : null}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-end gap-2">
         <Button type="submit" variant="primary" pending={save.isPending}>{t('save')}</Button>
-        {(['vi', 'en'] as const).map((lang) => (
-          <Button key={lang} pending={preview.isPending && preview.variables === lang} disabled={preview.isPending} onClick={() => preview.mutate(lang)}>{t(`preview.${lang}`)}</Button>
-        ))}
+        <div>
+          <label htmlFor={previewId} className="mb-1 block text-xs font-medium text-muted">{t('previewLanguage')}</label>
+          <select id={previewId} value={previewLang} onChange={(e) => setPreviewLang(e.target.value)} className="block h-11 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track lg:h-10">
+            <LanguageOptions />
+          </select>
+        </div>
+        <Button pending={preview.isPending} onClick={() => preview.mutate(previewLang)}>{t('previewPdf')}</Button>
       </div>
     </form>
   );

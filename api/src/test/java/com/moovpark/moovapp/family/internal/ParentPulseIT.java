@@ -147,7 +147,7 @@ class ParentPulseIT {
         getContact().andExpect(status().isOk()).andExpect(jsonPath("$.configured").value(false));
         putContact("not-an-email", "vi").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PARENT_EMAIL_INVALID"));
         putContact("a b@example.com", "vi").andExpect(status().isBadRequest());
-        putContact("parent@example.com", "fr").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PARENT_LOCALE_INVALID"));
+        putContact("parent@example.com", "de").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PARENT_LOCALE_INVALID"));
         putContact("Parent@Example.com", "vi").andExpect(status().isOk()).andExpect(jsonPath("$.maskedEmail").value("p***@example.com"))
                 .andExpect(jsonPath("$.configured").value(true));
         getContact().andExpect(jsonPath("$.locale").value("vi")).andExpect(jsonPath("$.email").doesNotExist());

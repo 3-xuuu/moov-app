@@ -99,7 +99,7 @@ test('tạo khoá và lô mã, tải Excel và PDF thẻ in, huỷ một mã; h�
   await expect(page.getByRole('switch', { name: 'Ảnh thế giới trên thẻ' })).toBeDisabled();
   await expect(page.getByText('Khoá này chưa chọn thế giới', { exact: false })).toBeVisible();
   await page.getByRole('switch', { name: 'Đường cắt' }).click();
-  await page.getByRole('button', { name: 'EN', exact: true }).click();
+  await page.getByLabel('Ngôn ngữ thẻ').selectOption('en');
   await expect(page.getByText('Activation code').first()).toBeVisible();
   await expect(page.getByLabel('Dòng hướng dẫn')).toHaveValue('Scan QR · sign in · tap Activate');
   const pdfRequest = page.waitForRequest((request) => request.url().includes('/cards.pdf'));

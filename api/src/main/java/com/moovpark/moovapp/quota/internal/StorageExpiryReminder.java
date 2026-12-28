@@ -5,6 +5,7 @@ import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.quota.CenterQuotas;
 import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.text.UiTexts;
 import com.moovpark.moovapp.staff.StaffMembers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -113,16 +114,16 @@ class StorageExpiryReminder {
             for (Due pack : entry.getValue()) {
                 jdbc.sql("UPDATE quota_purchases SET expiry_reminded_days = :days WHERE id = :id").param("days", pack.milestone()).param("id", pack.id()).update();
             }
-            outbox.enqueue(owner.email(), TEMPLATE, owner.locale(), params(center, "en".equals(owner.locale()), entry.getValue()));
+            outbox.enqueue(owner.email(), TEMPLATE, owner.locale(), params(center, UiTexts.of(owner.locale()), entry.getValue()));
             sent++;
         }
         return sent;
     }
 
-    private Map<String, Object> params(CenterLookup.CenterRef center, boolean en, List<Due> packs) {
-        Locale locale = en ? Locale.ENGLISH : Locale.forLanguageTag("vi");
+    private Map<String, Object> params(CenterLookup.CenterRef center, UiTexts texts, List<Due> packs) {
+        Locale locale = texts.locale();
         ZoneId zone = centers.learningSettings(center.id()).map(CenterLookup.LearningSettings::zone).orElse(ZoneId.of("Asia/Ho_Chi_Minh"));
-        DateTimeFormatter date = DateTimeFormatter.ofPattern(en ? "MMM d, yyyy" : "dd/MM/yyyy", locale).withZone(zone);
+        DateTimeFormatter date = texts.date("date.medium").withZone(zone);
         long limit = settings.get("storage.quota_bytes").asLong() + quotas.extraStorageBytes(center.id());
         long expiring = packs.stream().mapToLong(Due::bytes).sum();
         Map<String, Object> params = new LinkedHashMap<>();

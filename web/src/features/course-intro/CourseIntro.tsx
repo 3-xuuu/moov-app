@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type ReactNode } from 'react';
+import { localeTag } from '@/i18n/config';
 import { BTN_ORANGE, FOCUS, FOCUS_LIGHT } from '@/features/student/ui/hub/styles';
 import { formatUsd } from '@/shared/price';
 import { planetImage, WORLD_MAP_THEME, type WorldInfo } from '@/shared/worlds';
@@ -18,7 +19,7 @@ export type IntroAction = { label: string; href?: string; onClick?: () => void }
 /** `usdCents` khác null là khách trả USD: hiện giá này thay cho VND (`shared/price.ts`). */
 export type IntroPrice = { priceVnd: number; usdCents?: number | null; listPriceVnd?: number | null; durationMonths: number; several: boolean };
 
-const money = (vnd: number, locale: string) => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(vnd);
+const money = (vnd: number, locale: string) => new Intl.NumberFormat(localeTag(locale), { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(vnd);
 const priceText = (price: IntroPrice, locale: string) => (price.usdCents ? formatUsd(price.usdCents) : money(price.priceVnd, locale));
 
 function ActionButton({ action, className }: { action: IntroAction; className: string }) {
@@ -42,7 +43,7 @@ function Check({ className = '' }: { className?: string }) {
  * "Giới thiệu khoá – bản làm mới": hero, lộ trình chọn chặng, dải dự án, kỹ năng, chứng chỉ, phụ huynh, CTA. Chỉ trình bày: số liệu tính ở server
  * (`CourseOverviews`), tiến độ và đích "Học tiếp" do trang truyền vào.
  */
-export function CourseIntro({ mode, data, world, locale, back, byline, languageBlock, learner, cta }: {
+export function CourseIntro({ mode, data, world, locale, back, byline, languageBlock, learner, cta, contentLang, ctaNote }: {
   mode: IntroMode;
   data: CourseIntroData;
   world: WorldInfo;
@@ -56,6 +57,10 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
   learner?: { done: number; total: number; stageIndex: number; stageTitle: string | null; action: IntroAction; /** Nút ở CTA cuối trang; bỏ trống thì không có (lần đầu vào khoá chỉ có một nút, ở hero). */ bottomAction?: IntroAction };
   /** Chỉ mode public: giá (cửa hàng của trung tâm) và nút đăng ký. Bỏ trống (khoá không bán ở nước của khách) thì không có khối kêu gọi. */
   cta?: { price: IntroPrice | null; action: IntroAction };
+  /** Chữ của khoá khác tiếng giao diện: `title` cho tên khoá, `text` cho mô tả, chặng, bài, kỹ năng… (thuộc tính `lang`). Bỏ trống là cùng tiếng. */
+  contentLang?: { title?: string; text?: string };
+  /** Dòng ngay trên nút đăng ký cuối trang (khoá không dạy bằng tiếng đang xem). */
+  ctaNote?: string;
 }) {
   const t = useTranslations('courseIntro');
   const theme = WORLD_MAP_THEME[world.slug];
@@ -65,6 +70,7 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
   const MAXW = mode === 'public' ? 'max-w-[1440px]' : 'max-w-6xl';
   const PX = mode === 'public' ? 'px-4 sm:px-8 lg:px-20' : 'px-4 sm:px-7';
   const { stages } = data;
+  const lang = contentLang?.text;
   const current = Math.min(selected, Math.max(stages.length - 1, 0));
   const stage = stages[current];
   const kidSmall = (data.ageMax ?? 99) <= 8;
@@ -72,13 +78,17 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
   const Kid = kid.charAt(0).toLocaleUpperCase(locale) + kid.slice(1);
   // Mọi chuỗi có thể gọi trẻ là "bé" (đến 8 tuổi) hay "con": {kid} giữa câu, {Kid} đầu câu.
   const tt = (key: string, values?: Record<string, string | number>) => t(key as never, { kid, Kid, ...values } as never);
+  const withCourseText = (key: string, name: string, value: string) => {
+    const [before, after = ''] = tt(key, { [name]: '\u0000' }).split('\u0000');
+    return <>{before}<span lang={lang}>{value}</span>{after}</>;
+  };
   const age = data.ageMin && data.ageMax ? tt('ages', { min: data.ageMin, max: data.ageMax }) : data.ageMin ? tt('ageFrom', { Kid, n: data.ageMin }) : null;
-  const badges = [age, ...data.badges.map((badge) => badge.title)].filter((label): label is string => Boolean(label));
+  const badges = [...(age ? [{ label: age, lang: undefined }] : []), ...data.badges.map((badge) => ({ label: badge.title, lang }))];
   const projectsTotal = data.projects.length;
   const stats = [
-    stages.length ? { value: stages.length, label: tt('stats.stages') } : null,
-    data.lessonsTotal ? { value: data.lessonsTotal, label: tt('stats.lessons') } : null,
-    projectsTotal ? { value: projectsTotal, label: tt('stats.projects') } : null,
+    stages.length ? { value: stages.length, label: tt('statCount.stages', { n: stages.length }) } : null,
+    data.lessonsTotal ? { value: data.lessonsTotal, label: tt('statCount.lessons', { n: data.lessonsTotal }) } : null,
+    projectsTotal ? { value: projectsTotal, label: tt('statCount.projects', { n: projectsTotal }) } : null,
     data.hasCertificate ? { value: 1, label: tt('stats.certificate') } : null,
   ].filter((stat): stat is { value: number; label: string } => stat !== null);
   const percent = learner && learner.total > 0 ? Math.round((learner.done / learner.total) * 100) : 0;
@@ -97,14 +107,14 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
             </Link>
             {badges.length ? (
               <ul className="mt-2 flex flex-wrap gap-2">
-                {badges.map((label, index) => (
-                  <li key={`${index}-${label}`} className={`rounded-full border px-3 py-1.5 font-display text-sm font-bold ${index === 0 ? 'border-site-night bg-site-night text-white' : 'border-[#e8cfa8] bg-white/70'}`}>{label}</li>
+                {badges.map(({ label, lang: badgeLang }, index) => (
+                  <li key={`${index}-${label}`} lang={badgeLang} className={`rounded-full border px-3 py-1.5 font-display text-sm font-bold ${index === 0 ? 'border-site-night bg-site-night text-white' : 'border-[#e8cfa8] bg-white/70'}`}>{label}</li>
                 ))}
               </ul>
             ) : null}
-            <h1 id={`${panelId}-title`} className="mt-4 font-display text-4xl font-extrabold leading-[1.1] break-words sm:text-5xl lg:text-[56px]">{data.title}</h1>
+            <h1 id={`${panelId}-title`} lang={contentLang?.title} className="mt-4 font-display text-4xl font-extrabold leading-[1.1] break-words sm:text-5xl lg:text-[56px]">{data.title}</h1>
             {byline}
-            {data.description ? <p className="mt-4 max-w-[34rem] whitespace-pre-line break-words text-lg leading-relaxed text-site-text-2">{data.description}</p> : null}
+            {data.description ? <p lang={lang} className="mt-4 max-w-[34rem] whitespace-pre-line break-words text-lg leading-relaxed text-site-text-2">{data.description}</p> : null}
             {stats.length ? (
               <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:max-w-[40rem]">
                 {stats.map((stat) => (
@@ -157,7 +167,7 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
                     <li key={item.id} className={`relative min-w-[8.5rem] flex-1 ${index < stages.length - 1 ? "after:absolute after:left-[calc(50%+2.25rem)] after:right-[calc(-50%+2.25rem)] after:top-8 after:border-t-4 after:border-dashed after:border-[#f3d6ad] after:content-['']" : ''}`}>
                       <button type="button" aria-pressed={on} aria-controls={panelId} onClick={() => setSelected(index)} className={`relative z-10 flex w-full flex-col items-center gap-2 rounded-2xl px-1 py-1 text-center ${FOCUS}`}>
                         <span className={`grid size-16 place-items-center rounded-2xl border-2 font-display text-2xl font-extrabold shadow-[0_4px_0_#f3d6ad] ${on ? 'border-site-orange bg-site-orange text-site-night shadow-[0_4px_0_var(--site-orange-edge)]' : 'border-[#f3d6ad] bg-white'}`}>{index + 1}</span>
-                        <span className="font-display text-sm font-extrabold leading-snug sm:text-base">{item.title}</span>
+                        <span lang={lang} className="font-display text-sm font-extrabold leading-snug sm:text-base">{item.title}</span>
                         <span className="text-sm font-semibold text-site-muted">{tt('path.lessons', { n: item.lessons.length })}</span>
                       </button>
                     </li>
@@ -173,12 +183,12 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
                     <span className="rounded-full bg-site-orange-soft px-3 py-1 font-display text-sm font-extrabold">{tt('path.stage', { n: current + 1 })}</span>
                     <span className="text-sm font-semibold text-site-muted">{tt('path.lessons', { n: stage.lessons.length })}</span>
                   </p>
-                  <h3 className="mt-3 font-display text-3xl font-extrabold leading-tight break-words">{stage.title}</h3>
-                  {stage.theme ? <p className="mt-2 text-lg font-semibold text-site-text-2">{tt('path.theme', { theme: stage.theme })}</p> : null}
+                  <h3 lang={lang} className="mt-3 font-display text-3xl font-extrabold leading-tight break-words">{stage.title}</h3>
+                  {stage.theme ? <p className="mt-2 text-lg font-semibold text-site-text-2">{withCourseText('path.theme', 'theme', stage.theme)}</p> : null}
                   {stage.outcome ? (
                     <div className="mt-4 rounded-2xl bg-[#eaf7f0] p-4">
                       <p className="flex items-center gap-2 font-display text-sm font-extrabold text-[#0f6b3a]"><Check />{tt('path.outcome')}</p>
-                      <p className="mt-1 text-lg leading-snug">{stage.outcome}</p>
+                      <p lang={lang} className="mt-1 text-lg leading-snug">{stage.outcome}</p>
                     </div>
                   ) : null}
                 </div>
@@ -192,7 +202,7 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
                         ) : (
                           <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white font-display text-sm font-extrabold">{index + 1}</span>
                         )}
-                        <span className="min-w-0 font-display text-[15px] font-bold leading-snug break-words">{lesson.title}</span>
+                        <span lang={lang} className="min-w-0 font-display text-[15px] font-bold leading-snug break-words">{lesson.title}</span>
                       </li>
                     ))}
                   </ul>
@@ -222,7 +232,7 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
               <p className="mt-3 text-site-sky-text">{tt('projects.lead')}</p>
             </div>
             <ul className="flex flex-wrap content-start gap-2">
-              {shownProjects.map((name, index) => <li key={`${index}-${name}`} className="rounded-full border border-white/25 bg-white/10 px-4 py-2 font-display text-sm font-bold">{name}</li>)}
+              {shownProjects.map((name, index) => <li key={`${index}-${name}`} lang={lang} className="rounded-full border border-white/25 bg-white/10 px-4 py-2 font-display text-sm font-bold">{name}</li>)}
               {projectsTotal > shownProjects.length ? <li className="rounded-full border border-site-orange px-4 py-2 font-display text-sm font-bold text-site-orange">{tt('projects.more', { n: projectsTotal - shownProjects.length })}</li> : null}
             </ul>
           </div>
@@ -238,8 +248,8 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
               {data.skills.map((skill, index) => (
                 <li key={`${index}-${skill.title}`} className="rounded-2xl bg-site-orange-soft p-5">
                   <p className={`font-display text-2xl font-extrabold ${ACCENT}`} aria-hidden="true">{String(index + 1).padStart(2, '0')}</p>
-                  <h3 className="mt-1 font-display text-base font-extrabold leading-snug">{skill.title}</h3>
-                  {skill.body ? <p className="mt-1 text-sm leading-relaxed text-site-text-2">{skill.body}</p> : null}
+                  <h3 lang={lang} className="mt-1 font-display text-base font-extrabold leading-snug">{skill.title}</h3>
+                  {skill.body ? <p lang={lang} className="mt-1 text-sm leading-relaxed text-site-text-2">{skill.body}</p> : null}
                 </li>
               ))}
             </ol>
@@ -262,8 +272,8 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
               {data.certificate.map((step, index) => (
                 <li key={`${index}-${step.title}`} className={`rounded-2xl border p-5 ${index === data.certificate.length - 1 ? 'border-[#f1dcc0] bg-site-orange-soft' : 'border-site-line bg-white'}`}>
                   <span className={`grid size-10 place-items-center rounded-xl font-display text-lg font-extrabold ${index === data.certificate.length - 1 ? 'bg-site-orange text-site-night' : 'bg-site-night text-white'}`} aria-hidden="true">{index + 1}</span>
-                  <h3 className="mt-3 font-display text-lg font-extrabold leading-snug">{step.title}</h3>
-                  <p className="mt-1 text-[15px] leading-relaxed text-site-text-2">{step.body}</p>
+                  <h3 lang={lang} className="mt-3 font-display text-lg font-extrabold leading-snug">{step.title}</h3>
+                  <p lang={lang} className="mt-1 text-[15px] leading-relaxed text-site-text-2">{step.body}</p>
                 </li>
               ))}
             </ol>
@@ -278,7 +288,7 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
             <h2 id={`${panelId}-parents`} className="font-display text-3xl font-extrabold">{tt('parents.title')}</h2>
             <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {data.parentTools.map((tool, index) => (
-                <li key={`${index}-${tool.title}`} className="rounded-2xl bg-white p-5">
+                <li key={`${index}-${tool.title}`} lang={lang} className="rounded-2xl bg-white p-5">
                   <h3 className="font-display text-lg font-extrabold leading-snug">{tool.title}</h3>
                   <p className="mt-1 text-[15px] leading-relaxed text-site-text-2">{tool.body}</p>
                 </li>
@@ -295,6 +305,7 @@ export function CourseIntro({ mode, data, world, locale, back, byline, languageB
             <div className="max-w-xl">
               <h2 id={`${panelId}-cta`} className="font-display text-3xl font-extrabold leading-tight">{tt('cta.title')}</h2>
               <p className="mt-2 text-site-sky-text">{tt('cta.lead')}</p>
+              {ctaNote ? <p className="mt-2 font-bold">{ctaNote}</p> : null}
             </div>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
               {mode === 'public' ? (

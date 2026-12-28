@@ -1,22 +1,29 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { isLocale, LANGUAGES, localeTag } from '@/i18n/config';
 import { api } from '@/shared/api/http';
+import { countryName } from '@/shared/countries';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ShopFrame } from './ShopTabs';
 
 type Status = 'NEW' | 'CONTACTED' | 'CLOSED';
-type Inquiry = { id: string; courseKey: string; kind: string; parentName: string; phone: string; childName: string; childAge: number; status: Status; createdAt: string };
+/** `phone` hoặc `email` luôn có một; `childName` chỉ hỏi ở Việt Nam; `locale` là tiếng phụ huynh đang xem, để trả lời. */
+type Inquiry = {
+  id: string; courseKey: string; kind: string; parentName: string; phone?: string | null; email?: string | null; childName?: string | null; childAge: number;
+  country?: string | null; locale?: string | null; status: Status; createdAt: string;
+};
 type Page = { items: Inquiry[]; total: number };
 const SIZE = 20;
 
-/** Đăng ký tư vấn từ trang giới thiệu khoá (V123): chủ trung tâm gọi lại rồi đánh dấu. Số điện thoại bấm gọi được trên điện thoại. */
+/** Đăng ký tư vấn từ trang giới thiệu khoá (V123): chủ trung tâm liên hệ lại rồi đánh dấu. Số điện thoại bấm gọi được, email bấm viết được. */
 export function InquiriesScreen() {
   const t = useTranslations('centerAdmin.shop.inquiries');
+  const locale = useLocale();
   const errorText = useErrorMessage();
   const client = useQueryClient();
   const [size, setSize] = useState(SIZE);
@@ -41,11 +48,21 @@ export function InquiriesScreen() {
               {list.data.items.map((item) => (
                 <li key={item.id} className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-raised p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <p className="font-semibold">
-                      {item.parentName} · <a href={`tel:${item.phone}`} className="text-accent-ink underline">{item.phone}</a>
+                    <p className="font-semibold break-words">
+                      {item.parentName}
+                      {item.phone ? <> · <a href={`tel:${item.phone}`} className="inline-block py-2 text-accent-ink underline">{item.phone}</a></> : null}
+                      {item.email ? <> · <a href={`mailto:${item.email}`} className="inline-block py-2 text-accent-ink underline break-all">{item.email}</a></> : null}
                     </p>
-                    <p className="text-sm text-muted">{t('child', { name: item.childName, age: item.childAge })} · {t('course', { course: item.courseKey })}</p>
-                    <p className="text-sm text-muted">{new Date(item.createdAt).toLocaleString()} · {t(`status.${item.status}`)}</p>
+                    <p className="text-sm text-muted">{item.childName ? t('child', { name: item.childName, age: item.childAge }) : t('childAge', { age: item.childAge })} · {t('course', { course: item.courseKey })}</p>
+                    {item.country || item.locale ? (
+                      <p className="text-sm text-muted">
+                        {[
+                          item.country ? t('country', { country: countryName(item.country, locale) }) : null,
+                          item.locale && isLocale(item.locale) ? t('replyLanguage', { language: LANGUAGES[item.locale].name }) : null,
+                        ].filter(Boolean).join(' · ')}
+                      </p>
+                    ) : null}
+                    <p className="text-sm text-muted">{new Date(item.createdAt).toLocaleString(localeTag(locale))} · {t(`status.${item.status}`)}</p>
                   </div>
                   <div className="flex shrink-0 gap-2">
                     {item.status === 'NEW' ? <Button variant="secondary" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: item.id, status: 'CONTACTED' })}>{t('markContacted')}</Button> : null}

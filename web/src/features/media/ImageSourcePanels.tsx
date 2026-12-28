@@ -100,7 +100,7 @@ export function StockImagesPanel({ onImported }: { onImported: (media: Media) =>
   const [typed, setTyped] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
-  const stock = useStockImages(query, locale === 'en' ? 'en' : 'vi', page);
+  const stock = useStockImages(query, locale, page);
   const pick = useImportImage('stock');
   const hits: StockHit[] = stock.data?.hits ?? [];
 

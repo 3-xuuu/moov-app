@@ -9,6 +9,7 @@ import { SPRITES, SENSOR_TYPES, screenDesign, screenOf, type ComponentType, type
 import { ScreenPreview } from './ScreenPreview';
 import { ListenDialog, ScanDialog, SensorPanel } from './SensorPanel';
 import { attachDevice, needsMotionPermission, requestMotionPermission } from './sensors';
+import { localeTag } from '@/i18n/config';
 import { TinyDb, localBackend } from './tinyDb';
 
 /**
@@ -102,7 +103,7 @@ export function RunnerView({ project, assets, restartKey = 0, storage, sensorsAl
         // Chỉ ngắt khi đang đọc dở: gọi `speak` ngay sau `cancel` làm Chrome bỏ câu mới.
         if (synth.speaking || synth.pending) synth.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = locale === 'vi' ? 'vi-VN' : 'en-US';
+        utterance.lang = localeTag(locale);
         synth.speak(utterance);
       },
       stopSpeaking: () => window.speechSynthesis?.cancel(),

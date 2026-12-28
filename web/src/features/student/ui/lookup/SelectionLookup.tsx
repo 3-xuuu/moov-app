@@ -49,12 +49,14 @@ const flights = new Map<string, Promise<LookupResult>>();
 /** `requestId` của lượt chưa biết api đã nhận chưa (mất mạng, cổng lỗi): lần sau gửi lại đúng mã đó để không bị tính hai lần. */
 const unanswered = new ResultCache<string>(100);
 
-function savedTarget(): Target {
+/** Ngôn ngữ em đã chọn lần trước; chưa chọn thì theo ngôn ngữ giao diện (cả sáu đều có trong `TARGETS`). */
+function savedTarget(ui: string): Target {
+  const fallback: Target = isTarget(ui) ? ui : 'vi';
   try {
     const saved = window.localStorage.getItem(LANG_KEY);
-    return isTarget(saved) ? saved : 'vi';
+    return isTarget(saved) ? saved : fallback;
   } catch {
-    return 'vi';
+    return fallback;
   }
 }
 
@@ -107,14 +109,14 @@ function contextOf(range: Range): string | undefined {
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'NETWORK');
 
-async function send(what: Picked, lang: Target, key: string, accepted?: number): Promise<LookupResult> {
+async function send(what: Picked, lang: Target, fallbackLanguage: Target, key: string, accepted?: number): Promise<LookupResult> {
   const requestId = unanswered.get(key) ?? crypto.randomUUID();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
     const result = await apiRequest<LookupResult>('/api/student/ai/lookup', {
       method: 'POST',
-      json: { requestId, text: what.text, mode: what.mode, targetLanguage: lang, fallbackLanguage: fallbackOf(lang), context: what.context, allowPaid: accepted !== undefined, acceptedCost: accepted },
+      json: { requestId, text: what.text, mode: what.mode, targetLanguage: lang, fallbackLanguage, context: what.context, allowPaid: accepted !== undefined, acceptedCost: accepted },
       signal: controller.signal,
     });
     cache.set(key, result);
@@ -164,7 +166,8 @@ function Active() {
   // Tiếng gốc của đoạn đang chọn: lúc đổi ngôn ngữ (đang tra lại, hỏi trả, lỗi) ô chọn vẫn không mời lại tiếng đó.
   const [origin, setOrigin] = useState<{ of: Picked; source: LookupResult['sourceLanguage'] } | null>(null);
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'loading' });
-  const [target, setTarget] = useState<Target>(savedTarget);
+  const locale = useLocale();
+  const [target, setTarget] = useState<Target>(() => savedTarget(locale));
   const targetRef = useRef(target);
   const popup = useRef<HTMLDivElement>(null);
   const open = useRef(false);
@@ -192,7 +195,8 @@ function Active() {
       stopIf(VOICE);
       const mine = turn.current;
       const lang = targetRef.current;
-      const key = `${what.mode}|${lang}|${what.text}|${what.context ?? ''}`;
+      const fallback = fallbackOf(lang, locale);
+      const key = `${what.mode}|${lang}|${fallback}|${what.text}|${what.context ?? ''}`;
       const show = (result: LookupResult) => {
         setOrigin({ of: what, source: result.sourceLanguage });
         setOutcome({ kind: 'done', result });
@@ -205,7 +209,7 @@ function Active() {
       setOutcome({ kind: 'loading' });
       let flight = flights.get(key);
       if (!flight) {
-        flight = send(what, lang, key, accepted).then((result) => {
+        flight = send(what, lang, fallback, key, accepted).then((result) => {
           if (result.paid) void queryClient.invalidateQueries({ queryKey: AI_KEY });
           return result;
         });
@@ -239,7 +243,7 @@ function Active() {
         }
       }
     },
-    [cancel, close, queryClient],
+    [cancel, close, locale, queryClient],
   );
 
   useEffect(() => {

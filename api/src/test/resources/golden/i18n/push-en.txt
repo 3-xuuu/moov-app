@@ -1,0 +1,130 @@
+CONTENT_NEW {}
+New lessons are waiting for you.
+CONTENT_NEW {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+A&B <i>"x"</i> 'y' {hours} {0} $1 \2 has new lessons.
+CONTENT_NEW {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Starters has new lessons.
+CONTENT_NEW {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên k… has new lessons.
+CONTENT_NEW {"daysLeft":3}
+New lessons are waiting for you.
+RANK_UP {}
+You just moved up a rank. Come take a look!
+RANK_UP {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+You just moved up a rank. Come take a look!
+RANK_UP {"courseTitle":"Starters","daysLeft":1,"streak":5}
+You just moved up a rank. Come take a look!
+RANK_UP {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+You just moved up a rank. Come take a look!
+RANK_UP {"daysLeft":3}
+You just moved up a rank. Come take a look!
+COURSE_EXPIRING {}
+Your course is about to expire.
+COURSE_EXPIRING {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+A&B <i>"x"</i> 'y' {hours} {0} $1 \2 has 0 days left.
+COURSE_EXPIRING {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Starters has 1 day left.
+COURSE_EXPIRING {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên k… has 2 days left.
+COURSE_EXPIRING {"daysLeft":3}
+Your course is about to expire.
+STREAK_REMINDER {}
+Your 0-day streak is about to end! Do one lesson today.
+STREAK_REMINDER {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Your 1-day streak is about to end! Do one lesson today.
+STREAK_REMINDER {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Your 5-day streak is about to end! Do one lesson today.
+STREAK_REMINDER {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Your 12-day streak is waiting. Do a lesson to keep it.
+STREAK_REMINDER {"daysLeft":3}
+Your 0-day streak is waiting. Do a lesson to keep it.
+CAPSTONE_SUBMITTED {}
+Your graduation project was submitted.
+CAPSTONE_SUBMITTED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Your graduation project was submitted.
+CAPSTONE_SUBMITTED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Your graduation project was submitted.
+CAPSTONE_SUBMITTED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Your graduation project was submitted.
+CAPSTONE_SUBMITTED {"daysLeft":3}
+Your graduation project was submitted.
+CAPSTONE_APPROVED {}
+Your graduation project was approved.
+CAPSTONE_APPROVED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Your graduation project was approved.
+CAPSTONE_APPROVED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Your graduation project was approved.
+CAPSTONE_APPROVED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Your graduation project was approved.
+CAPSTONE_APPROVED {"daysLeft":3}
+Your graduation project was approved.
+CAPSTONE_RETURNED {}
+Your teacher asked for changes to your graduation project.
+CAPSTONE_RETURNED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Your teacher asked for changes to your graduation project.
+CAPSTONE_RETURNED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Your teacher asked for changes to your graduation project.
+CAPSTONE_RETURNED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Your teacher asked for changes to your graduation project.
+CAPSTONE_RETURNED {"daysLeft":3}
+Your teacher asked for changes to your graduation project.
+CERTIFICATE_ELIGIBLE {}
+You can get your certificate now. Ask a parent to request it.
+CERTIFICATE_ELIGIBLE {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+You can get your certificate now. Ask a parent to request it.
+CERTIFICATE_ELIGIBLE {"courseTitle":"Starters","daysLeft":1,"streak":5}
+You can get your certificate now. Ask a parent to request it.
+CERTIFICATE_ELIGIBLE {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+You can get your certificate now. Ask a parent to request it.
+CERTIFICATE_ELIGIBLE {"daysLeft":3}
+You can get your certificate now. Ask a parent to request it.
+CERTIFICATE_ISSUED {}
+Your certificate has been issued.
+CERTIFICATE_ISSUED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Your certificate has been issued.
+CERTIFICATE_ISSUED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Your certificate has been issued.
+CERTIFICATE_ISSUED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Your certificate has been issued.
+CERTIFICATE_ISSUED {"daysLeft":3}
+Your certificate has been issued.
+CERTIFICATE_RETURNED {}
+The certificate request needs a fix. Ask a parent to look.
+CERTIFICATE_RETURNED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+The certificate request needs a fix. Ask a parent to look.
+CERTIFICATE_RETURNED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+The certificate request needs a fix. Ask a parent to look.
+CERTIFICATE_RETURNED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+The certificate request needs a fix. Ask a parent to look.
+CERTIFICATE_RETURNED {"daysLeft":3}
+The certificate request needs a fix. Ask a parent to look.
+CERTIFICATE_REVOKED {}
+One of your certificates was revoked.
+CERTIFICATE_REVOKED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+One of your certificates was revoked.
+CERTIFICATE_REVOKED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+One of your certificates was revoked.
+CERTIFICATE_REVOKED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+One of your certificates was revoked.
+CERTIFICATE_REVOKED {"daysLeft":3}
+One of your certificates was revoked.
+WRITING_GRADED {}
+Your writing has been marked.
+WRITING_GRADED {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+Your writing has been marked.
+WRITING_GRADED {"courseTitle":"Starters","daysLeft":1,"streak":5}
+Your writing has been marked.
+WRITING_GRADED {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+Your writing has been marked.
+WRITING_GRADED {"daysLeft":3}
+Your writing has been marked.
+SOMETHING_ELSE {}
+You have a new notification.
+SOMETHING_ELSE {"courseTitle":"A&B <i>\"x\"</i> 'y' {hours} {0} $1 \\2","daysLeft":0,"streak":1}
+You have a new notification.
+SOMETHING_ELSE {"courseTitle":"Starters","daysLeft":1,"streak":5}
+You have a new notification.
+SOMETHING_ELSE {"courseTitle":"Khoá học có cái tên rất dài để kiểm tra việc cắt ngắn tên khoá trong thông báo đẩy của em","daysLeft":2,"streak":12}
+You have a new notification.
+SOMETHING_ELSE {"daysLeft":3}
+You have a new notification.

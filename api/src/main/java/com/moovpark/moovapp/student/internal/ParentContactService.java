@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.student.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.shared.crypto.PiiCipher;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.student.ParentContacts;
@@ -51,8 +52,8 @@ class ParentContactService implements ParentContacts {
         if (clean.length() > 254 || !EMAIL.matcher(clean).matches()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "PARENT_EMAIL_INVALID", "Email của phụ huynh không hợp lệ.");
         }
-        if (!"vi".equals(locale) && !"en".equals(locale)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "PARENT_LOCALE_INVALID", "Ngôn ngữ nhận thư chỉ là vi hoặc en.");
+        if (!UiLanguages.isSupported(locale)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PARENT_LOCALE_INVALID", "Ngôn ngữ nhận thư chỉ là " + String.join(", ", UiLanguages.SUPPORTED) + ".");
         }
         String normalized = clean.toLowerCase(java.util.Locale.ROOT);
         byte[] encrypted = cipher.encrypt(CONTEXT, normalized);

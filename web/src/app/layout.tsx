@@ -3,6 +3,7 @@ import { Be_Vietnam_Pro } from 'next/font/google';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { htmlLang } from '@/i18n/config';
 import { QueryProvider } from '@/shared/api/QueryProvider';
 import './globals.css';
 
@@ -42,7 +43,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = await getLocale();
 
   return (
-    <html lang={locale} className={font.variable}>
+    <html lang={htmlLang(locale)} className={font.variable}>
       <body>
         <NextIntlClientProvider>
           <QueryProvider>{children}</QueryProvider>

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildCsp } from '@/shared/csp';
+import { isLocale, LANG_HEADER, LANG_PARAM, LOCALE_COOKIE, urlLocale, type Locale } from '@/i18n/config';
 import { lookupCustomHost } from '@/shared/customHost';
 import { SLUG } from '@/shared/slug';
 
@@ -20,14 +21,19 @@ const APP_DOMAIN = process.env.APP_DOMAIN ?? 'app.moovpark.com';
  * gắn vào script của nó khi render) và ở header của response (để trình duyệt áp dụng). Trang nào cũng render theo request
  * nên nonce dùng được; trang tĩnh hoá sẽ mất script (kiểm tra bằng e2e, xem learning.spec.ts).
  */
-function rewriteWithCsp(req: NextRequest, url: URL, admin = false): NextResponse {
+function rewriteWithCsp(req: NextRequest, url: URL, admin = false, lang: Locale | null = null): NextResponse {
   const nonce = btoa(crypto.randomUUID());
   // `admin`: khu quản trị của trung tâm (`/admin/...` trên host trung tâm) được tải ảnh xem trước của Pixabay; mọi trang khác thì không.
   const csp = buildCsp(nonce, process.env.NODE_ENV !== 'production', admin);
   const headers = new Headers(req.headers);
   headers.set('Content-Security-Policy', csp);
+  // Header nội bộ: chỉ proxy được đặt (xem `LANG_HEADER`).
+  headers.delete(LANG_HEADER);
+  if (lang) headers.set(LANG_HEADER, lang);
   const res = NextResponse.rewrite(url, { request: { headers } });
   res.headers.set('Content-Security-Policy', csp);
+  // Khách chưa chọn ngôn ngữ thì nhớ ngôn ngữ của link, để các trang sau cùng tiếng; đã chọn thì không ghi đè.
+  if (lang && !isLocale(req.cookies.get(LOCALE_COOKIE)?.value)) res.cookies.set(LOCALE_COOKIE, lang, { path: '/', maxAge: 31_536_000, sameSite: 'lax' });
   return res;
 }
 
@@ -69,8 +75,10 @@ export async function proxy(req: NextRequest) {
     if (url.pathname === '/pricing') {
       return NextResponse.redirect(`${publicOrigin(req)}/educators/pricing${url.search}`, 308);
     }
+    // `?lang=` chỉ của trang công khai ở trang Moov (config.ts); host trung tâm bên dưới không đọc.
+    const lang = urlLocale(url.pathname, url.searchParams.get(LANG_PARAM));
     url.pathname = `/platform${url.pathname}`;
-    return rewriteWithCsp(req, url);
+    return rewriteWithCsp(req, url, false, lang);
   }
 
   const suffix = `.${APP_DOMAIN}`;

@@ -24,8 +24,13 @@ export const TARGETS = [
 export type Target = (typeof TARGETS)[number][0];
 export const isTarget = (value: unknown): value is Target => TARGETS.some(([code]) => code === value);
 
-/** Em bôi chữ vốn đã ở ngôn ngữ đích thì dịch sang ngôn ngữ này. */
-export const fallbackOf = (target: Target): Target => (target === 'vi' ? 'en' : 'vi');
+/**
+ * Em bôi chữ vốn đã ở ngôn ngữ đích thì dịch sang ngôn ngữ này: tiếng của em (ngôn ngữ giao diện `ui`), đích chính là tiếng đó thì tiếng Anh. Giao diện tiếng Anh giữ luật cũ: tiếng Việt.
+ */
+export const fallbackOf = (target: Target, ui: string): Target => {
+  const home: Target = isTarget(ui) && ui !== 'en' ? ui : 'vi';
+  return target === home ? 'en' : home;
+};
 
 /** Ngôn ngữ còn cho chọn: bỏ tiếng của chính chữ đang tra. `shown` (ngôn ngữ ô chọn đang hiện) luôn được giữ. */
 export const choicesFor = (source: string | null | undefined, shown: Target) => TARGETS.filter(([code]) => code !== source || code === shown);

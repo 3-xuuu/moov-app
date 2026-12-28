@@ -2,11 +2,12 @@
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ComponentType } from 'react';
-import { locales, rememberLocale, type Locale } from '@/i18n/config';
+import { rememberLocale, type Locale } from '@/i18n/config';
+import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
 import { api } from '@/shared/api/http';
 import { shown, type AppLayout, type MenuItem } from '@/shared/appLayout';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
@@ -27,9 +28,6 @@ import { useShowcaseOpen } from '../showcase/showcase';
 import { clearOffline, confirmSignOut } from '../../offline/sync';
 import { PushCard } from '../../push/PushCard';
 import { disablePush } from '../../push/pushClient';
-
-/** Tên mỗi ngôn ngữ viết bằng chính ngôn ngữ đó. */
-const LANGUAGE_NAMES: Record<Locale, string> = { vi: 'Tiếng Việt', en: 'English' };
 
 /**
  * Menu "Em" (V3-17): hồ sơ (biệt danh, chuỗi ngày), trung tâm của em, ngôn ngữ, thiết bị, đăng xuất. Âm thanh hiệu ứng
@@ -350,7 +348,7 @@ function CenterItem({ center }: { center: StudentCenter }) {
 /** Ngôn ngữ: ghi cookie mà `i18n/request.ts` đọc rồi tải lại dữ liệu trang từ server (như `LocaleSwitch` của trang công khai). */
 function SettingsSection() {
   const t = useTranslations('student.me');
-  const current = useLocale() as Locale;
+  const current = useUiLocale();
   const router = useRouter();
   const choose = (locale: Locale) => {
     rememberLocale(locale);
@@ -365,26 +363,18 @@ function SettingsSection() {
         <span className="grid size-10 place-items-center rounded-xl bg-site-cyan-soft text-site-cyan-ink">
           <GlobeIcon size={20} />
         </span>
-        <span id="me-language" className="flex-1 font-display text-base font-bold text-site-ink">
+        <label htmlFor="me-language" className="flex-1 font-display text-base font-bold text-site-ink">
           {t('language')}
-        </span>
-        <div role="group" aria-labelledby="me-language" className="flex gap-1 rounded-xl bg-site-paper-2 p-1">
-          {locales.map((locale) => (
-            <button
-              key={locale}
-              type="button"
-              lang={locale}
-              aria-label={LANGUAGE_NAMES[locale]}
-              aria-pressed={locale === current}
-              onClick={() => choose(locale)}
-              className={`h-11 min-w-12 touch-manipulation rounded-lg px-3 font-display text-sm font-bold uppercase ${FOCUS} ${
-                locale === current ? 'bg-white text-site-ink shadow-[0_2px_0_var(--site-lift)]' : 'text-site-text-2'
-              }`}
-            >
-              {locale}
-            </button>
-          ))}
-        </div>
+        </label>
+        {/* Sáu ngôn ngữ không vừa thành hàng nút: ô chọn của máy. */}
+        <select
+          id="me-language"
+          value={current}
+          onChange={(event) => choose(event.target.value as Locale)}
+          className={`h-11 max-w-[60%] min-w-0 rounded-xl border-2 border-site-lift bg-site-paper-2 px-2 text-base font-semibold text-site-ink ${FOCUS}`}
+        >
+          <LanguageOptions />
+        </select>
       </div>
       <SoundRow />
     </section>

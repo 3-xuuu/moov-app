@@ -1,12 +1,16 @@
 import { COURSE_CENTER_SLUG, courseHref, COURSES } from '@/features/public-site/courses/data';
 import type { MetadataRoute } from 'next';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
+import { langAlternates, type Locale } from '@/i18n/config';
 import { WORLDS } from '@/features/public-site/worlds';
 import { getCatalogLinks, getDirectory } from '@/shared/api/server';
 
 const APP_DOMAIN = process.env.APP_DOMAIN ?? 'app.moovpark.com';
 
 export const dynamic = 'force-dynamic';
+
+const LEGAL_PAGES = /\/(terms|privacy)$/;
+const LEGAL_LANGUAGES: readonly Locale[] = ['vi', 'en'];
 
 /** Trần số trang danh bạ đưa vào sitemap (48 trung tâm mỗi trang): giữ sitemap dưới 50.000 URL và số lượt gọi api nhỏ. */
 const MAX_DIRECTORY_PAGES = 20;
@@ -57,7 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = `https://${APP_DOMAIN}`;
   const [centers, courses] = await Promise.all([centerPages(base), coursePages(base)]);
   // Hai khu (plan mục "Web công khai"): gia đình ở gốc, trung tâm dưới /educators. /pricing cũ chuyển hẳn sang /educators/pricing.
-  return [
+  const pages: MetadataRoute.Sitemap = [
     { url: `${base}/`, changeFrequency: 'weekly', priority: 1 },
     { url: `${base}/parents`, changeFrequency: 'daily', priority: 0.9 },
     ...courses,
@@ -71,7 +75,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/contact`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${base}/terms`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${base}/privacy`, changeFrequency: 'yearly', priority: 0.3 },
-    // Chưa có backend thì /register chuyển sang /contact (proxy.ts), không đưa vào sitemap.
+  ];
+  return [
+    // Mỗi trang kèm bản ngôn ngữ `?lang=`, cùng danh sách với thẻ hreflang của trang (`pageMetadata`).
+    ...pages.map((page) => ({ ...page, alternates: { languages: langAlternates(page.url, null, LEGAL_PAGES.test(page.url) ? LEGAL_LANGUAGES : undefined).languages } })),
+    // Chưa có backend thì /register chuyển sang /contact (proxy.ts), không đưa vào sitemap. Trang đăng ký không có `?lang=`.
     ...(siteWithoutApi() ? [] : [{ url: `${base}/register`, changeFrequency: 'monthly' as const, priority: 0.6 }]),
   ];
 }

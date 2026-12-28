@@ -1,0 +1,11 @@
+parent-weekly-report en
+{
+  "accuracy" : "—",
+  "appUrl" : "https://center-a.app.moovpark.com/",
+  "centerName" : "Center center-a",
+  "lessonsDone" : 0,
+  "minutes" : 90,
+  "minutesDelta" : "0",
+  "streak" : 2,
+  "weekLabel" : "09/11 – 15/11/2026"
+}

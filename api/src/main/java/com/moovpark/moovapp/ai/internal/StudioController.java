@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -41,7 +42,7 @@ class StudioController {
     record GenerateRequest(@NotNull UUID courseId, @NotNull UUID lessonId, @NotNull @Size(min = 1, max = 20) List<@NotNull @Size(max = 16) String> types,
                            @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions, @Size(max = 500_000) String sourceText,
                            @Size(max = 2000) String sourceUrl, @Size(max = 60) String subject, @Min(2) @Max(99) Integer learnerAge,
-                           @Pattern(regexp = "en|vi") String instructionLanguage, @Pattern(regexp = "auto|en|vi") String contentLanguage, @Min(0) @Max(1000) Integer points, @Size(max = 60) String section,
+                           @Pattern(regexp = UiLanguages.PATTERN) String instructionLanguage, @Pattern(regexp = "auto|en|vi") String contentLanguage, @Min(0) @Max(1000) Integer points, @Size(max = 60) String section,
                            @Size(max = 81) String writingTask, @Size(max = 81) String talkTask) {
     }
 

@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -198,7 +199,7 @@ class WritingDraftService {
             AiGateway.AiWritingGrade grade;
             try {
                 grade = gateway.gradeWriting(UUID.randomUUID(), new AiGateway.WritingInput(command.rubric(), command.taskType(), prompt, points, facts, answer,
-                        "en".equals(command.feedbackLanguage()) ? "en" : "vi", sibling));
+                        UiLanguages.viOrEn(command.feedbackLanguage()), sibling));
             } catch (RuntimeException e) {
                 limiter.release(key);
                 // Chỉ log mã lỗi: thông điệp của lỗi khác có thể chứa bài của em.

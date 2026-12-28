@@ -19,6 +19,7 @@ import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.crypto.PiiCipher;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 import org.springframework.dao.DuplicateKeyException;
@@ -794,7 +795,7 @@ class OrderService implements CourseOrderSettlement {
     }
 
     private static String locale(String raw) {
-        return "en".equalsIgnoreCase(raw) ? "en" : "vi";
+        return UiLanguages.normalize(raw == null ? null : raw.toLowerCase(Locale.ROOT));
     }
 
     private static String newRef() {

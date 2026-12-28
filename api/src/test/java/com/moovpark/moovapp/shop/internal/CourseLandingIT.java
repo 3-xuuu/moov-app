@@ -133,6 +133,14 @@ class CourseLandingIT {
         overview("vi", "x".repeat(2001)).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void theTitleFollowsThePublishedTranslation() throws Exception {
+        jdbc.update("UPDATE course_versions SET snapshot = jsonb_set(jsonb_set(snapshot, '{languages}', '[\"vi\",\"en\"]'), '{texts}', '{\"en\":{\"title\":\"Scratch for kids\"}}') WHERE course_id = ?", course);
+        publicPage("en").andExpect(jsonPath("$.title").value("Scratch for kids"));
+        publicPage("fr").andExpect(jsonPath("$.title").value("Scratch for kids"));
+        publicPage("vi").andExpect(jsonPath("$.title").value("Scratch"));
+    }
+
     private org.springframework.test.web.servlet.ResultActions save(String body) throws Exception {
         return mvc.perform(put("/api/admin/shop/landings/" + course).header("X-Forwarded-Host", HOST).header("Origin", StaffFixtures.ORIGIN).cookie(owner)
                 .contentType(MediaType.APPLICATION_JSON).content(body));

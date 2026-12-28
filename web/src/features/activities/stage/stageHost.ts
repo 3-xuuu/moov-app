@@ -56,10 +56,13 @@ function parse(data: unknown): FromFrame | null {
   }
 }
 
+/** Mã ngôn ngữ của Scratch khi khác mã của app. Trình soạn có sẵn cả sáu ngôn ngữ; `zh` trần thì nó không nhận. */
+const STAGE_LANGUAGES: Record<string, string> = { zh: 'zh-cn' };
+
 /** Địa chỉ trình soạn. `NEXT_PUBLIC_STAGE_VERSION` do `next.config.mjs` đọc từ `stage.lock.json`: đổi phiên bản là đổi URL nên không bao giờ gặp bản cũ trong cache. */
 export function stageUrl(mode: StageMode, lang: string): string {
   const version = process.env.NEXT_PUBLIC_STAGE_VERSION ?? 'dev';
-  return `/stage/${version}/moov.html?mode=${mode}&lang=${encodeURIComponent(lang)}`;
+  return `/stage/${version}/moov.html?mode=${mode}&lang=${encodeURIComponent(STAGE_LANGUAGES[lang] ?? lang)}`;
 }
 
 const LOAD_TIMEOUT_MS = 60_000;

@@ -270,4 +270,21 @@ class EmailTemplatesTest {
         assertThatThrownBy(() -> templates.render(email("password-reset", "vi", Map.of("fullName", "A"))))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("resetUrl");
     }
+
+    /** Trung tâm ẩn chữ Moov: tiêu đề của các mẫu gửi học sinh và phụ huynh không còn tên Moov và không cụt, ở cả sáu ngôn ngữ. */
+    @Test
+    void subjectsWithoutMoovStayWholeInEveryLanguage() {
+        String[] templates = {"student-otp", "parent-pin-otp", "family-attach-otp", "activation-code", "course-expiring", "streak-reminder", "ai-pay-link", "parent-pin-changed",
+                "parent-weekly-report", "parent-pulse"};
+        for (String language : com.moovpark.moovapp.shared.text.UiLanguages.SUPPORTED) {
+            for (String template : templates) {
+                String subject = EmailTemplates.withoutMoov(com.moovpark.moovapp.shared.text.UiTexts.of(language).get("email." + template + ".subject", "code", "123456"));
+                assertThat(subject).as("%s %s", language, template).doesNotContain("Moov").doesNotContain("  ").isEqualTo(subject.strip())
+                        .doesNotContainPattern("(?i)( on| sur| en| de| di| trên|在|上的)$").doesNotContainPattern("\\p{IsHan} \\p{IsHan}").doesNotContain("在上").doesNotContain("您在的");
+            }
+        }
+        assertThat(EmailTemplates.withoutMoov("您在 Moov App 上的学习码")).isEqualTo("您的学习码");
+        assertThat(EmailTemplates.withoutMoov("您的 Moov App 验证码：123456")).isEqualTo("您的验证码：123456");
+        assertThat(EmailTemplates.withoutMoov("Su código de Moov App: 123456")).isEqualTo("Su código: 123456");
+    }
 }

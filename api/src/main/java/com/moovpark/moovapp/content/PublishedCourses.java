@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.content;
 
+import java.util.Arrays;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -200,6 +202,16 @@ public class PublishedCourses {
             }
         }
         return null;
+    }
+
+    /**
+     * Thứ tự ngôn ngữ chữ khoá cho một ngôn ngữ giao diện. Chữ khoá chỉ có vi và en (B29): người dùng tiếng khác đọc bản en nếu khoá có, không thì gốc.
+     * Null hay mã lạ giữ nguyên, để không thành tiếng Việt ngoài ý muốn.
+     */
+    public static List<String> preferredFor(String uiLocale) {
+        return UiLanguages.isSupported(uiLocale) && !UiLanguages.viOrEn(uiLocale).equals(uiLocale)
+                ? List.of(uiLocale, UiLanguages.EN)
+                : Arrays.asList(uiLocale);
     }
 
     /** Như {@link #outline} với chữ ở ngôn ngữ {@code lang} (null hay ngôn ngữ khoá chưa có thì chữ gốc). */

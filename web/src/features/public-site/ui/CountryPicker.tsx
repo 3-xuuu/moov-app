@@ -1,9 +1,10 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useSyncExternalStore } from 'react';
-import { COUNTRY_CODES, countryName, guessCountry } from '@/shared/countries';
-import { COUNTRY_COOKIE, rememberCountry } from '../countryCookie';
+import { useSyncExternalStore } from 'react';
+import { COUNTRY_CODES, countryName } from '@/shared/countries';
+import { rememberCountry } from '../countryCookie';
+import { useCountryGuess } from './CountryGuess';
 import { ChevronIcon } from './icons';
 
 const noopSubscribe = () => () => {};
@@ -16,17 +17,7 @@ export function CountryPicker({ value, locale, label, placeholder, className }: 
   const router = useRouter();
   // Tên nước ở Node và trình duyệt có thể khác nhau (dữ liệu ICU): lần render đầu dùng mã nước cho giống hệt server.
   const ready = useSyncExternalStore(noopSubscribe, () => true, () => false);
-
-  useEffect(() => {
-    if (document.cookie.split('; ').some((part) => part.startsWith(`${COUNTRY_COOKIE}=`))) return;
-    // Link chia sẻ có `?country=` là của người gửi, không phải lựa chọn của người xem: không nhớ.
-    const fromUrl = new URLSearchParams(window.location.search).get('country')?.toUpperCase();
-    if (fromUrl && COUNTRY_CODES.includes(fromUrl)) return;
-    const guess = guessCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.languages);
-    if (!guess) return;
-    rememberCountry(guess);
-    if (guess !== value) router.refresh();
-  }, [router, value]);
+  useCountryGuess(value);
 
   function pick(code: string) {
     rememberCountry(code);

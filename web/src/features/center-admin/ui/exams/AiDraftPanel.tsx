@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useId, useState } from 'react';
+import { viOrEn } from '@/i18n/config';
 import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS as TASKS, aiConvertsToPercent, aiPointLines, aiPointsValid, aiTaskIndex, aiIsIelts, aiRunsSystem, aiShownTotal } from '@/features/activities/writing/aiTasks';
 import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
@@ -91,7 +92,7 @@ export function AiDraftPanel({ attempt, view, criteria, onUse, onUseAll, onUseSc
         taskType: TASKS[task].taskType,
         contentPoints: aiPointLines(points),
         visualFacts: TASKS[task].picture ? facts.trim() : undefined,
-        feedbackLanguage: locale === 'en' ? 'en' : 'vi',
+        feedbackLanguage: viOrEn(locale),
       }),
     onSuccess: (data) => queryClient.setQueryData(draftKey(attempt), data),
     // Lượt đã trừ hay đã được trả lại: đọc lại số còn.

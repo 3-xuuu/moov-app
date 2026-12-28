@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -193,7 +194,7 @@ class StudioCourseService {
         // Soạn thêm: "tự động" là theo ngôn ngữ dạy của khoá, không theo nguồn. Khoá mới môn tiếng Anh thì luôn là tiếng Anh: giáo trình cho người Việt có lời dặn và nghĩa từ bằng tiếng Việt.
         String chosen = "en".equals(c.contentLanguage()) || "vi".equals(c.contentLanguage()) ? c.contentLanguage() : frame != null ? frame.teachingLanguage()
                 : CourseSubjects.LANGUAGE.equals(courseSubject) ? "en" : null;
-        boolean english = "en".equals(!StudioJobService.isBlank(c.instructionLanguage()) ? c.instructionLanguage() : chosen);
+        boolean english = "en".equals(!StudioJobService.isBlank(c.instructionLanguage()) ? UiLanguages.viOrEn(c.instructionLanguage()) : chosen);
         String notes = outlineNotes(title, StudioJobService.trimToNull(c.priorKnowledge(), 500), c.lessonMinutes(), StudioJobService.trimToNull(c.instructions(), MAX_NOTES), english);
         // Soạn tiếp thì danh sách bài đã có nằm chung ô instructions của ai-service: chừa cho nó ít nhất EXISTING_MIN ký tự, lời dặn ngắn thì nó được tới EXISTING_CHARS.
         String whole = frame == null ? null : existing(frame, module, english, EXISTING_CHARS);
@@ -219,7 +220,7 @@ class StudioCourseService {
         String content = chosen != null ? chosen
                 : StudioJobService.detectLanguage(source != null ? source : String.join(" ", nonNull(title), nonNull(c.topic()), nonNull(c.instructions())), "en");
         params.put("contentLanguage", content);
-        params.put("instructionLanguage", StudioJobService.isBlank(c.instructionLanguage()) ? content : c.instructionLanguage());
+        params.put("instructionLanguage", StudioJobService.isBlank(c.instructionLanguage()) ? content : UiLanguages.viOrEn(c.instructionLanguage()));
         params.put("topic", StudioJobService.trimToNull(c.topic(), 300));
         params.put("objective", StudioJobService.trimToNull(c.objective(), 1000));
         params.put("courseTitle", title);
@@ -655,7 +656,7 @@ class StudioCourseService {
         String content = "en".equals(c.contentLanguage()) || "vi".equals(c.contentLanguage()) ? c.contentLanguage()
                 : CourseSubjects.LANGUAGE.equals(course.subject()) ? "en" : course.teachingLanguage();
         params.put("contentLanguage", content);
-        params.put("instructionLanguage", StudioJobService.isBlank(c.instructionLanguage()) ? content : c.instructionLanguage());
+        params.put("instructionLanguage", StudioJobService.isBlank(c.instructionLanguage()) ? content : UiLanguages.viOrEn(c.instructionLanguage()));
         params.put("topic", StudioJobService.trimToNull(c.topic(), 300));
         params.put("objective", StudioJobService.trimToNull(c.objective(), 1000));
         params.put("instructions", StudioJobService.trimToNull(c.instructions(), 1000));

@@ -106,4 +106,77 @@ class InquiryIT {
         }
         send("center-a", "0912345678", "Hoa").andExpect(status().isTooManyRequests());
     }
+
+    ResultActions sendFields(String fields) throws Exception {
+        String body = """
+                {"courseKey":"scratch-3","kind":"CONSULT","parentName":"Hoa","childAge":9%s}""".formatted(fields.isEmpty() ? "" : "," + fields);
+        return mvc.perform(post("/api/public/shop/centers/center-a/inquiries").header("Origin", StaffFixtures.ORIGIN).header("X-Forwarded-Host", "app.moovpark.com")
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    ResultActions inbox() throws Exception {
+        return mvc.perform(get("/api/admin/shop/inquiries").header("X-Forwarded-Host", "center-a.app.moovpark.com").cookie(ownerA)).andExpect(status().isOk());
+    }
+
+    @Test
+    void emailAloneIsEnoughAndIsStoredEncrypted() throws Exception {
+        sendFields("\"email\":\" Marie@Example.FR \",\"phone\":\"  \",\"childName\":\"\",\"country\":\"FR\",\"locale\":\"fr\"").andExpect(status().isNoContent());
+
+        assertThat(jdbc.queryForObject("SELECT encode(email_enc, 'escape') FROM course_inquiries", String.class)).doesNotContainIgnoringCase("marie");
+        assertThat(jdbc.queryForObject("SELECT payload::text FROM email_outbox WHERE template = 'course-inquiry'", String.class)).doesNotContainIgnoringCase("marie").doesNotContain("Hoa");
+        inbox().andExpect(jsonPath("$.items[0].email").value("marie@example.fr")).andExpect(jsonPath("$.items[0].phone").isEmpty())
+                .andExpect(jsonPath("$.items[0].childName").isEmpty()).andExpect(jsonPath("$.items[0].country").value("FR")).andExpect(jsonPath("$.items[0].locale").value("fr"));
+    }
+
+    @Test
+    void aForeignPhoneAloneIsEnough() throws Exception {
+        sendFields("\"phone\":\"00 33 6.12-34 (56) 78\"").andExpect(status().isNoContent());
+
+        inbox().andExpect(jsonPath("$.items[0].phone").value("+33612345678")).andExpect(jsonPath("$.items[0].email").isEmpty())
+                .andExpect(jsonPath("$.items[0].country").isEmpty()).andExpect(jsonPath("$.items[0].locale").isEmpty());
+    }
+
+    @Test
+    void phoneAndEmailAreBothKept() throws Exception {
+        sendFields("\"phone\":\"+6591234567\",\"email\":\"a@example.com\",\"childName\":\"An\"").andExpect(status().isNoContent());
+
+        inbox().andExpect(jsonPath("$.items[0].phone").value("+6591234567")).andExpect(jsonPath("$.items[0].email").value("a@example.com"))
+                .andExpect(jsonPath("$.items[0].childName").value("An"));
+    }
+
+    @Test
+    void missingOrBadContactCountryAndLocaleAreRejected() throws Exception {
+        String[][] cases = {
+                {"", "INQUIRY_CONTACT_REQUIRED"},
+                {"\"phone\":\" \",\"email\":\"\"", "INQUIRY_CONTACT_REQUIRED"},
+                {"\"email\":\"khong-phai-email\"", "INQUIRY_EMAIL_INVALID"},
+                {"\"phone\":\"+0612345678\"", "PHONE_INVALID"},
+                {"\"phone\":\"+1234567\"", "PHONE_INVALID"},
+                {"\"phone\":\"+1234567890123456\"", "PHONE_INVALID"},
+                {"\"phone\":\"+84 0912 345 678\"", "PHONE_INVALID"},
+                {"\"phone\":\"0612345678\",\"email\":\"a@example.com\"", "PHONE_INVALID"},
+                {"\"email\":\"a@example.com\",\"country\":\"ZZ\"", "VALIDATION_FAILED"},
+                {"\"email\":\"a@example.com\",\"country\":\"fr\"", "VALIDATION_FAILED"},
+                {"\"email\":\"a@example.com\",\"locale\":\"de\"", "VALIDATION_FAILED"}};
+        for (String[] c : cases) {
+            sendFields(c[0]).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value(c[1]));
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM course_inquiries", Integer.class)).isZero();
+    }
+
+    @Test
+    void thePlus84FormSharesTheDailyLimitOfTheZeroForm() throws Exception {
+        send("center-a", "0912345678", "Hoa").andExpect(status().isNoContent());
+        send("center-a", "+84912345678", "Hoa").andExpect(status().isNoContent());
+        send("center-a", "84912345678", "Hoa").andExpect(status().isNoContent());
+        send("center-a", "0084 912 345 678", "Hoa").andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void theEmailIsLimitedPerDay() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            sendFields("\"email\":\"a@example.com\"").andExpect(status().isNoContent());
+        }
+        sendFields("\"email\":\"A@Example.com\"").andExpect(status().isTooManyRequests());
+    }
 }

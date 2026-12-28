@@ -141,9 +141,10 @@ function Stats({ progress }: { progress: StudentProgress }) {
   return (
     <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {items.map((item) => (
-        <li key={item.key} className="flex items-center gap-2.5 rounded-[calc(18px*var(--tenant-radius-scale,1))] border-2 border-site-lift bg-site-paper-2 p-3 lg:gap-3 lg:p-3.5">
+        <li key={item.key} className="flex flex-wrap items-center gap-2.5 rounded-[calc(18px*var(--tenant-radius-scale,1))] border-2 border-site-lift bg-site-paper-2 p-3 lg:gap-3 lg:p-3.5">
           <img src={item.image} alt="" width={44} height={44} className="size-9 shrink-0 object-contain lg:size-11" />
-          <p className="min-w-0">
+          {/* Nhãn dài (es) không vừa cạnh hình ở điện thoại thì xuống dưới hình thay vì tràn khỏi ô. */}
+          <p className="min-w-min flex-1 basis-0">
             <span className="num block font-display text-2xl leading-none font-bold text-site-ink">{format.number(item.value)}</span>
             <span className="text-[13px] font-semibold text-site-muted">{t(`stat.${item.key}`)}</span>
           </p>

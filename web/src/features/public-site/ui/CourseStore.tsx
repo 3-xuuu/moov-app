@@ -58,9 +58,10 @@ export function CategoryTiles({ counts, href }: { counts: Record<string, number>
           const count = counts[category] ?? 0;
           return (
             <li key={category}>
-              <Link href={href(category)} className={`flex h-full min-h-16 items-center gap-2.5 rounded-2xl bg-site-paper-2 p-3 transition-transform duration-150 hover:-translate-y-px motion-reduce:transition-none lg:flex-col lg:items-start lg:gap-3 lg:p-4 ${FOCUS_RING}`}>
+              <Link href={href(category)} className={`flex h-full min-h-16 flex-wrap items-center gap-2.5 rounded-2xl bg-site-paper-2 p-3 transition-transform duration-150 hover:-translate-y-px motion-reduce:transition-none lg:flex-col lg:flex-nowrap lg:items-start lg:gap-3 lg:p-4 ${FOCUS_RING}`}>
                 <img src={`/site/${CATEGORY_PLANET[category]}.webp`} alt="" width={190} height={190} className={`size-10 shrink-0 object-contain lg:size-14 ${count ? '' : 'opacity-55 grayscale'}`} />
-                <span className="min-w-0">
+                {/* Từ dài không vừa cạnh hình thì cả khối chữ xuống dưới, không cắt giữa từ. */}
+                <span className="min-w-min flex-1 basis-0 lg:flex-none lg:basis-auto">
                   <span className="block font-display text-[15px] leading-[1.25] font-extrabold break-words text-site-text">{t(`categories.${category}`)}</span>
                   <span className="block text-[13px] leading-[1.45] text-site-muted">{t('tileCount', { count })}</span>
                 </span>

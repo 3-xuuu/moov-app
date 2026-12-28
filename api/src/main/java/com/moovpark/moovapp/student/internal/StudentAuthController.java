@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.student.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.ClientIp;
 import com.moovpark.moovapp.student.CurrentStudent;
@@ -45,11 +46,11 @@ class StudentAuthController {
         this.clientIp = clientIp;
     }
 
-    record OtpRequest(@NotBlank @Size(max = 254) String identifier, @Pattern(regexp = "vi|en") String locale) {
+    record OtpRequest(@NotBlank @Size(max = 254) String identifier, @Pattern(regexp = UiLanguages.PATTERN) String locale) {
     }
 
     record VerifyRequest(@NotBlank @Size(max = 254) String identifier, @NotBlank @Pattern(regexp = "[0-9]{6}") String code,
-                         @Pattern(regexp = "vi|en") String locale) {
+                         @Pattern(regexp = UiLanguages.PATTERN) String locale) {
     }
 
     record OtpSent(int resendAfterSeconds, int expiresInSeconds) {

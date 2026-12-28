@@ -38,7 +38,7 @@ Bạn khắt khe với code sạch, bảo mật (thanh toán, dữ liệu của 
 | Thư mục | Nội dung |
 |---|---|
 | `api/` | Spring Boot 3.4, Java 21, Gradle, Flyway, JPA, Postgres 16. Package `com.moovpark.moovapp` |
-| `web/` | Next.js 16 App Router, React 19, Tailwind 4, next-intl (vi, en) |
+| `web/` | Next.js 16 App Router, React 19, Tailwind 4, next-intl (6 ngôn ngữ giao diện: vi, en, zh, fr, es, id) |
 | `infra/` | Docker Compose prod và dev, Caddyfile, hướng dẫn dựng VM (`infra/README.md`) |
 | `.github/workflows/` | `api.yml` (test chia 6 nhóm song song) và `web.yml` chạy khi có PR; push main chạy `deploy.yml`, nó gọi lại hai file đó rồi build image và deploy lên VM (mục "Deploy tự động" của `infra/README.md`) |
 
@@ -885,7 +885,14 @@ Mục này THAY các luật cũ của mục "Đọc to cho Scratch Jr" ngay dư�
 **i18n**
 
 - Ngôn ngữ không nằm trên URL, để link QR `/activate?code=...` chỉ có một dạng. Không thêm segment `[locale]`. Thứ tự chọn ngôn ngữ: cookie `NEXT_LOCALE`, rồi `Accept-Language`, rồi `vi`.
-- Mỗi chuỗi hiển thị thêm vào cả `web/messages/vi.json` và `web/messages/en.json`. Key lồng theo namespace, tham số dạng `{param}`.
+- Giao diện có 6 ngôn ngữ: vi, en, zh (giản thể), fr, es, id (B29, `docs/MOOV_APP_B29_NGON_NGU_PLAN.md`). Danh sách ở MỘT chỗ mỗi bên: `web/src/i18n/config.ts` và `UiLanguages` của api (cùng CHECK ở V181). Nội dung khoá học và câu AI trả lời vẫn chỉ có vi, en.
+- Mỗi chuỗi hiển thị thêm vào ĐỦ sáu file `web/messages/<lang>.json`. Key lồng theo namespace, tham số dạng `{param}`. Ngoại lệ, không thêm vào zh, fr, es, id (app tự lấy bản Anh): `moovAdmin.*` và chữ pháp lý `site.legal.*` (trừ `site.legal.contact.*`, có dịch). Từ vựng và cách xưng hô theo `docs/MOOV_APP_B29_BANG_TU.md`. Kiểm bằng `cd web && node scripts/check-i18n.mjs` (thiếu khoá, lệch tham số, sai cú pháp là lỗi).
+- Chữ api tự viết (thư, thông báo đẩy, thẻ mã in, chứng chỉ, báo cáo phụ huynh): `api/src/main/resources/i18n/ui_<lang>.properties`, đọc qua `shared.text.UiTexts`; thêm khoá thì thêm đủ sáu file (`UiTextsTest`). Đổi chữ vi, en thì cập nhật golden ở `api/src/test/resources/golden/i18n/`.
+- Chỗ chỉ có vi và en thì dùng `viOrEn` (web) hoặc `UiLanguages.viOrEn` (api): vi ra vi, mọi ngôn ngữ khác ra en. KHÔNG viết `x === 'en' ? 'en' : 'vi'`: bốn ngôn ngữ mới sẽ thành tiếng Việt.
+- PDF vẽ chữ qua `shared.pdf.PdfText` (Be Vietnam Pro, chữ Hán lấy từ Noto Sans SC). Chứng chỉ có một bản riêng cho mỗi ngôn ngữ.
+- Trung tâm đăng ký mới nhận ngôn ngữ mặc định theo nước (`CenterLanguages`); trung tâm cũ giữ nguyên.
+- Sân khấu Bé (`tools/jr-build`) có đủ sáu ngôn ngữ trong gói; đổi chữ của nó thì dựng lại gói, tải lên và đổi `web/jr.lock.json`.
+- Form tư vấn ở trang khoá (`InquiryService`, V182): nhận khách mọi nước, cần email HOẶC số điện thoại (E.164, số Việt Nam lưu dạng `0...`); tên con, nước, ngôn ngữ tuỳ chọn; mã hoá và xoá sau `shop.inquiries_keep_days` ngày. Web đoán nước ở server theo `Accept-Language`, trình duyệt đoán lại theo múi giờ (`CountryGuess`, `CountryPicker`).
 
 **Giao diện**
 

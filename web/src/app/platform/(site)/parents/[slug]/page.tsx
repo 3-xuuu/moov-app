@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
-import { JsonLd, pageMetadata, SITE_ORIGIN } from '@/features/public-site/seo';
+import { JsonLd, pageMetadata, pageUrl } from '@/features/public-site/seo';
 import { DEFAULT_CENTER_COLOR, inkOn } from '@/features/public-site/ui/CenterIcon';
 import { CountryPicker } from '@/features/public-site/ui/CountryPicker';
 import { initials } from '@/shared/initials';
@@ -53,7 +53,7 @@ export default async function CenterProfilePage({ params, searchParams }: { para
   const [center, t, locale, origin] = await Promise.all([load(slug), getTranslations('site.directory'), getLocale(), requestOrigin()]);
   if (!center) notFound();
 
-  const p = await getTranslations('site.directory.profile');
+  const [p, tc] = await Promise.all([getTranslations('site.directory.profile'), getTranslations('site.coursePage.centerCourses')]);
   const param = Array.isArray(search.country) ? search.country[0] : search.country;
   const urlCountry = /^[A-Za-z]{2}$/.test(param ?? '') ? param!.toUpperCase() : '';
   const [products, country] = await Promise.all([getCenterShopProducts(center.slug), viewerCountry(param)]);
@@ -84,7 +84,7 @@ export default async function CenterProfilePage({ params, searchParams }: { para
           '@type': 'EducationalOrganization',
           name: center.name,
           description: center.description,
-          url: `${SITE_ORIGIN}/parents/${center.slug}`,
+          url: await pageUrl(`/parents/${center.slug}`),
           areaServed: { '@type': 'Country', name: countryName(center.country, locale) },
           ...(center.subjects.length > 0 ? { knowsAbout: center.subjects } : {}),
           ...(center.logoUrl ? { logo: center.logoUrl } : {}),
@@ -177,8 +177,8 @@ export default async function CenterProfilePage({ params, searchParams }: { para
 
         {courseLinks.length > 0 ? (
           <section id="khoa-hoc" className="site-reveal mx-auto max-w-[1440px] px-4 pt-14 sm:px-8 lg:px-20">
-            <h2 className={`${H2} max-w-[720px]`}>Tìm hiểu từng khoá học</h2>
-            <p className={`${LEAD} max-w-[720px]`}>Con học gì, làm được gì, nhận chứng chỉ nào: ba mẹ xem kỹ trước khi đăng ký.</p>
+            <h2 className={`${H2} max-w-[720px]`}>{tc('title')}</h2>
+            <p className={`${LEAD} max-w-[720px]`}>{tc('lead')}</p>
             <ul className="mt-8 grid gap-4 md:grid-cols-3">
               {courseLinks.map((course) => (
                 <li key={course.href}>
@@ -187,7 +187,7 @@ export default async function CenterProfilePage({ params, searchParams }: { para
                     <span className="font-display text-xl leading-[1.25] font-extrabold">{course.title}</span>
                     {course.pitch ? <span className="text-[15px] leading-[1.55] text-site-text-2">{course.pitch}</span> : null}
                     <span className="mt-auto inline-flex items-center gap-2 pt-2 font-display text-sm font-extrabold text-site-navy">
-                      Xem chi tiết khoá học
+                      {tc('more')}
                       <ArrowRightIcon size={16} stroke={2.4} />
                     </span>
                   </Link>

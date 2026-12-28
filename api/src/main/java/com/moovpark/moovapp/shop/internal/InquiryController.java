@@ -46,17 +46,18 @@ class InquiryController {
     }
 
     record ShopInquiryRequest(@NotBlank @Size(max = 40) String courseKey, @NotBlank @Size(max = 12) String kind, @NotBlank @Size(max = 120) String parentName,
-                              @NotBlank @Size(max = 24) String phone, @NotBlank @Size(max = 60) String childName, @Min(1) @Max(99) int childAge) {
+                              @Size(max = 24) String phone, @Size(max = 320) String email, @Size(max = 60) String childName, @Min(1) @Max(99) int childAge,
+                              @Size(max = 8) String country, @Size(max = 8) String locale) {
     }
 
     record ShopInquiryStatusRequest(@NotBlank @Size(max = 12) String status) {
     }
 
-    /** Trả 204 không kèm gì: không lộ số điện thoại đã gửi trước đó hay trạng thái của chúng. */
+    /** Trả 204 không kèm gì: không lộ số điện thoại, email đã gửi trước đó hay trạng thái của chúng. */
     @PostMapping("/api/public/shop/centers/{slug}/inquiries")
     ResponseEntity<Void> create(@PathVariable String slug, HttpServletRequest http, @Valid @RequestBody ShopInquiryRequest request) {
         inquiries.create(slug, new InquiryService.NewInquiry(request.courseKey(), request.kind(), request.parentName(), request.phone(),
-                request.childName(), request.childAge()), clientIp.of(http));
+                request.email(), request.childName(), request.childAge(), request.country(), request.locale()), clientIp.of(http));
         return ResponseEntity.status(HttpStatus.NO_CONTENT).cacheControl(CacheControl.noStore()).build();
     }
 

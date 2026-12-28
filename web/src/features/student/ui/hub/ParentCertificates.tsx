@@ -6,6 +6,7 @@ import { useId, useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Notice } from '@/shared/ui/Notice';
+import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS, H2, KID_INPUT } from './styles';
 
@@ -134,6 +135,9 @@ function Issued({ cert }: { cert: Certificate }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(cert.holderName ?? '');
+  // PDF có đủ sáu ngôn ngữ (B29), chọn sẵn ngôn ngữ đang dùng.
+  const [lang, setLang] = useState<string>(useUiLocale());
+  const langId = useId();
   const patch = useMutation({
     mutationFn: (body: { holderName?: string; showProject?: boolean }) => api.patch<Certificate>(`/api/student/parent/certificates/${cert.id}`, body),
     onSuccess: () => {
@@ -151,10 +155,12 @@ function Issued({ cert }: { cert: Certificate }) {
       </p>
       {revoked ? <Notice tone="error">{t('revoked')}</Notice> : (
         <>
+          <label htmlFor={langId} className="text-sm font-semibold text-site-ink">{t('languageLabel')}</label>
           <div className="flex flex-wrap gap-2">
-            {(['vi', 'en'] as const).map((lang) => (
-              <a key={lang} href={`/api/student/parent/certificates/${cert.id}/pdf?lang=${lang}`} className={`${BTN_NAVY} h-11 text-[15px] ${FOCUS}`} download>{t(`download.${lang}`)}</a>
-            ))}
+            <select id={langId} value={lang} onChange={(e) => setLang(e.target.value)} className={`h-11 min-w-0 rounded-xl border-2 border-site-lift bg-site-paper-2 px-2 text-base font-semibold text-site-ink ${FOCUS}`}>
+              <LanguageOptions />
+            </select>
+            <a href={`/api/student/parent/certificates/${cert.id}/pdf?lang=${lang}`} className={`${BTN_NAVY} h-11 text-[15px] ${FOCUS}`} download>{t('downloadPdf')}</a>
             {cert.nameEditable && !editing ? <button type="button" onClick={() => setEditing(true)} className={`h-11 rounded-xl border-2 border-site-lift bg-white px-4 font-display text-[15px] font-bold text-site-ink ${FOCUS}`}>{t('editName')}</button> : null}
           </div>
           {editing ? (

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { localeTag, viOrEn } from '@/i18n/config';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
 import { isCategory } from '@/features/public-site/categories';
 import { introFromLanding } from '@/features/course-intro/model';
@@ -9,7 +10,7 @@ import { COURSE_CENTER_SLUG, COURSES, courseByKeyOrId } from '@/features/public-
 import { CoursePage, type CourseRef } from '@/features/public-site/courses/CoursePage';
 import { pageMetadata } from '@/features/public-site/seo';
 import { viewerCountry } from '@/features/public-site/viewerCountry';
-import { getCenterShopProducts, getCourseLanding, getDirectoryEntry, requestOrigin, type CenterShopProduct, type CourseLanding, type DirectoryEntry } from '@/shared/api/server';
+import { getCenterPaymentMethods, getCenterShopProducts, getCourseLanding, getDirectoryEntry, requestOrigin, type CenterShopProduct, type CourseLanding, type DirectoryEntry } from '@/shared/api/server';
 import { centerUrl } from '@/shared/urls';
 
 type Params = { slug: string; course: string };
@@ -29,7 +30,7 @@ async function resolve({ slug, course: param }: Params): Promise<{ course: Cours
   const known = slug === COURSE_CENTER_SLUG ? courseByKeyOrId(param) : null;
   const courseId = known?.courseId ?? (UUID.test(param) ? param : null);
   if (!courseId) return null;
-  const [landing, center] = await Promise.all([getCourseLanding(slug, courseId, await getLocale()), getDirectoryEntry(slug)]);
+  const [landing, center] = await Promise.all([getCourseLanding(slug, courseId, viOrEn(await getLocale())), getDirectoryEntry(slug)]);
   const intro = landing ? introFromLanding(landing) : null;
   if (!landing || !intro) return null;
   const course: CourseRef = { key: known?.key ?? courseId, courseId, name: landing.title };
@@ -47,15 +48,17 @@ function formCoursesFor(course: CourseRef, sold: CenterShopProduct[], country: s
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const route = await params;
-  const found = await resolve(route);
-  if (!found) return { title: 'Khoá học', robots: { index: false } };
+  const [found, t, locale] = await Promise.all([resolve(route), getTranslations('site.coursePage.meta'), getLocale()]);
+  if (!found) return { title: t('notFound'), robots: { index: false } };
   const { course, intro, centerName } = found;
-  const age = intro.ageMin && intro.ageMax ? ` cho bé ${intro.ageMin} đến ${intro.ageMax} tuổi` : '';
+  const names = new Intl.DisplayNames([localeTag(locale)], { type: 'language' });
+  const languages = new Intl.ListFormat(localeTag(locale), { type: 'conjunction' }).format(intro.languages.map((code) => names.of(code) ?? code));
+  const about = intro.description ?? course.name;
   return pageMetadata({
-    title: `${course.name}${age} | ${centerName}`,
-    // Đoạn mở đầu dài: cắt ngắn trước để lời kêu gọi ở cuối không bị cắt mất.
-    description: `${(intro.description ?? course.name).slice(0, 170).trimEnd()}… Xem lộ trình, học phí và đăng ký hoặc nhận tư vấn miễn phí.`,
-    path: `/parents/${route.slug}/courses/${route.course}`,
+    title: intro.ageMin && intro.ageMax ? t('titleAge', { name: course.name, min: intro.ageMin, max: intro.ageMax, center: centerName }) : t('title', { name: course.name, center: centerName }),
+    // Đoạn mở đầu dài: cắt ngắn trước để phần ngôn ngữ và lời mời ở cuối không bị cắt mất.
+    description: t('description', { intro: about.length > 150 ? `${about.slice(0, 150).trimEnd()}…` : about, languages }),
+    path: `/parents/${route.slug}/courses/${course.key}`,
   });
 }
 
@@ -64,6 +67,7 @@ export default async function CourseLandingPage({ params, searchParams }: { para
   const param = Array.isArray(search.country) ? search.country[0] : search.country;
   const [found, origin, country] = await Promise.all([resolve(route), requestOrigin(), viewerCountry(param)]);
   if (!found) notFound();
+  const paymentMethods = await getCenterPaymentMethods(route.slug);
   const { category } = found.landing;
   return (
     <CoursePage
@@ -71,6 +75,7 @@ export default async function CourseLandingPage({ params, searchParams }: { para
       intro={found.intro}
       world={found.landing.world ?? null}
       products={found.landing.products.filter(sellable(country))}
+      paymentMethods={paymentMethods}
       // Tên miền riêng nếu có: cổng thanh toán đưa khách về đó, và token xem đơn chỉ có ở host đã đặt đơn.
       appBase={found.center?.origin || centerUrl(origin, route.slug, '')}
       zaloOnly={siteWithoutApi()}

@@ -7,6 +7,7 @@ import com.moovpark.moovapp.learning.StudentReports;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.text.UiTexts;
 import com.moovpark.moovapp.student.ParentSettings;
 import com.moovpark.moovapp.student.StudentMailAddresses;
 import org.slf4j.Logger;
@@ -22,7 +23,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.Collection;
 import java.util.HashMap;
@@ -56,8 +56,6 @@ class WeeklyReportJob {
     static final int KEEP_WEEKS = 8;
     /** Khoá advisory của job (chữ "WKRP"). Mỗi job dùng một khoá riêng. */
     static final long LOCK_KEY = 0x574B5250L;
-    private static final DateTimeFormatter DAY_VI = DateTimeFormatter.ofPattern("dd/MM");
-    private static final DateTimeFormatter DAY_VI_YEAR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private final JdbcClient jdbc;
     private final ParentSettings parentSettings;
@@ -238,19 +236,19 @@ class WeeklyReportJob {
         if (center == null) {
             return false;
         }
-        boolean en = "en".equals(to.locale());
+        UiTexts texts = UiTexts.of(to.locale());
         int minutes = (int) Math.round(seconds / 60.0);
         int delta = minutes - (int) Math.round(previousSeconds / 60.0);
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("centerName", center.name());
-        params.put("weekLabel", DAY_VI.format(due.monday()) + " – " + DAY_VI_YEAR.format(sunday));
+        params.put("weekLabel", texts.date("date.weekStart").format(due.monday()) + " – " + texts.date("date.weekEnd").format(sunday));
         params.put("minutes", minutes);
         params.put("minutesDelta", (delta > 0 ? "+" : "") + delta);
         params.put("lessonsDone", lessons);
         params.put("accuracy", accuracy.scored() == 0 ? "—" : Math.round(100.0 * accuracy.correct() / accuracy.scored()) + "%");
         params.put("streak", parentReports.streak(studentId, centerId, sunday).current());
         params.put("appUrl", urls.student(center.slug(), "/"));
-        outbox.enqueue(to.email(), EmailOutbox.WEEKLY_REPORT_TEMPLATE, en ? "en" : "vi", EmailOutbox.branded(params, center.hideMoovBadge()));
+        outbox.enqueue(to.email(), EmailOutbox.WEEKLY_REPORT_TEMPLATE, texts.language(), EmailOutbox.branded(params, center.hideMoovBadge()));
         return true;
     }
 }

@@ -156,7 +156,10 @@ class ShopPublicController {
         ShopCourseIntro intro = intro(center.id(), courseId, lang);
         // Trang đang xem ngôn ngữ thêm thì mô tả theo bản dịch; chưa dịch thì giữ mô tả gốc.
         String description = intro == null ? c.description() : overviews.translatedDescription(courseId, intro.language()).orElse(c.description());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ShopCourseLanding(c.id(), c.title(), description, c.world(), c.ageMin(), c.ageMax(),
+        // Tên khoá cũng theo bản dịch đã xuất bản; đang xem ngôn ngữ gốc thì giữ tên hiện tại của khoá.
+        String title = intro == null || intro.languages().isEmpty() || intro.language().equals(intro.languages().get(0)) ? c.title()
+                : published.outline(center.id(), courseId, intro.language()).map(PublishedCourses.Outline::title).orElse(c.title());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ShopCourseLanding(c.id(), title, description, c.world(), c.ageMin(), c.ageMax(),
                 c.durationWeeks(), c.lessons(), landing.hasCertificate(), landing.hasCapstone(),
                 landing.chapters().stream().map(ch -> new ShopLandingChapter(ch.title(), ch.lessons())).toList(), mine, landingContent.content(center.id(), courseId),
                 intro, catalog.saleCountries(List.of(courseId)).get(courseId), category(center.id(), courseId)));
@@ -179,7 +182,7 @@ class ShopPublicController {
     }
 
     private ShopCourseIntro buildIntro(UUID centerId, UUID courseId, String lang) {
-        String chosen = lang == null ? null : PublishedCourses.choose(published.languagesOf(centerId, courseId), List.of(lang));
+        String chosen = lang == null ? null : PublishedCourses.choose(published.languagesOf(centerId, courseId), PublishedCourses.preferredFor(lang));
         return published.outline(centerId, courseId, chosen).map(outline -> new ShopCourseIntro(
                 outline.language(), outline.languages(),
                 outline.modules().stream().map(m -> new ShopIntroStage(m.id(), m.title(), m.lessons().stream().map(l -> new ShopIntroLesson(l.id(), l.title(), l.kind(),

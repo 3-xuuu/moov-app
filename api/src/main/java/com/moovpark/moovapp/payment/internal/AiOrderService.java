@@ -10,6 +10,8 @@ import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.crypto.TokenCodec;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.text.UiLanguages;
+import com.moovpark.moovapp.shared.text.UiTexts;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 import com.moovpark.moovapp.student.StudentMailAddresses;
@@ -176,10 +178,10 @@ class AiOrderService {
             params.put("payUrl", url);
             params.put("credits", pack.credits());
             params.put("amountVnd", pack.vnd());
-            params.put("price", priceText(price, "en".equals(to.locale()) ? "en" : "vi"));
+            params.put("price", priceText(price, to.locale()));
             params.put("centerName", center.name());
             params.put("hours", settings.getInt("ai.pay_link_hours"));
-            outbox.enqueue(to.email(), EmailOutbox.AI_PAY_LINK_TEMPLATE, "en".equals(to.locale()) ? "en" : "vi", EmailOutbox.branded(params, center.hideMoovBadge()));
+            outbox.enqueue(to.email(), EmailOutbox.AI_PAY_LINK_TEMPLATE, UiLanguages.normalize(to.locale()), EmailOutbox.branded(params, center.hideMoovBadge()));
             emailed = true;
         }
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -367,7 +369,7 @@ class AiOrderService {
         if ("USD".equals(price.currency())) {
             return String.format(java.util.Locale.ROOT, "$%d.%02d", price.amountMinor() / 100, price.amountMinor() % 100);
         }
-        return price.amountVnd() + ("en".equals(lang) ? " VND" : " đồng");
+        return UiTexts.of(lang).get("money.vnd", "amount", price.amountVnd());
     }
 
     private void requireGateway(String provider) {

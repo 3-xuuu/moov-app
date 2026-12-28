@@ -59,7 +59,7 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
 
   const place = useMutation({
     mutationFn: async () => {
-      const request: OrderRequest = { productId: option.productId!, email: email.trim(), locale: locale === 'en' ? 'en' : 'vi', provider, acceptTerms: agreed, requestId };
+      const request: OrderRequest = { productId: option.productId!, email: email.trim(), locale, provider, acceptTerms: agreed, requestId };
       const created = await api.post<CreatedOrder>('/api/student/parent/shop/upgrade-orders', request);
       return { created, request };
     },

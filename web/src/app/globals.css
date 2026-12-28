@@ -115,7 +115,15 @@
 .kid-scope[data-font],
 .kid-scope[data-font] .font-display,
 .kid-scope[data-font] .font-body {
-  font-family: var(--font-tenant), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-tenant), var(--font-cjk, system-ui), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/*
+ * Chữ Trung (B29) dùng font có sẵn trên máy, không tải font web. Đứng SAU font chữ Latin trong mọi chuỗi font (tiêu đề, chữ thường, font của trung tâm): chữ Latin và số giữ nguyên dáng,
+ * chỉ chữ Hán rơi xuống đây. Phải nói rõ font giản thể, không thì máy có thể chọn font chữ Nhật.
+ */
+:lang(zh) {
+  --font-cjk: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC';
 }
 
 /*
@@ -143,7 +151,7 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-be-vietnam), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-be-vietnam), var(--font-cjk, system-ui), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   --color-ground: var(--ground);
   --color-surface: var(--surface);
@@ -276,8 +284,8 @@
   --color-site-night-muted: var(--site-night-muted);
   --color-site-orange-line: var(--site-orange-line);
   /* Font của bộ thiết kế: Lexend cho tiêu đề, nút; Inter cho chữ thường. Nạp ở app/platform/(site)/layout.tsx. */
-  --font-display: var(--font-lexend), var(--font-be-vietnam), system-ui, sans-serif;
-  --font-body: var(--font-inter), var(--font-be-vietnam), system-ui, sans-serif;
+  --font-display: var(--font-lexend), var(--font-be-vietnam), var(--font-cjk, system-ui), system-ui, sans-serif;
+  --font-body: var(--font-inter), var(--font-be-vietnam), var(--font-cjk, system-ui), system-ui, sans-serif;
 }
 
 body {

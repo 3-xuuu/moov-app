@@ -1,10 +1,9 @@
 'use client';
 
 import * as Blockly from 'blockly/core';
-import * as En from 'blockly/msg/en';
-import * as Vi from 'blockly/msg/vi';
 import { useLocale } from 'next-intl';
 import { useEffect, useRef } from 'react';
+import { loadBlocklyMessages } from '../blocks/blocklyMessages';
 import { loadProgram, registerRobotBlocks, robotTheme, toolboxFor, toProgram, type BlockLabels, type ProgramExport } from '../blocks/robotBlocks';
 import type { BlockType, ProgramNode } from './gridRunner';
 
@@ -40,40 +39,50 @@ export default function BlocklyEditor({ allowed, maxBlocks, labels, initialProgr
   useEffect(() => {
     const element = host.current;
     if (!element) return;
-    const { allowed: blocks, maxBlocks: limit, labels: text, initialProgram: initial, readOnly: locked, locale: lang } = setup.current;
-    Blockly.setLocale(lang === 'vi' ? (Vi as unknown as Record<string, string>) : (En as unknown as Record<string, string>));
-    registerRobotBlocks(text);
-    const phone = window.matchMedia('(max-width: 639px)').matches;
-    const workspace = Blockly.inject(element, {
-      toolbox: toolboxFor(blocks),
-      theme: robotTheme,
-      renderer: 'zelos',
-      // Khối bắt đầu cũng là một khối của Blockly: +1 để giới hạn đúng bằng số khối của chương trình.
-      maxBlocks: limit + 1,
-      readOnly: locked === true,
-      trashcan: !locked,
-      sounds: false,
-      // Hình (con trỏ, biểu tượng) tự lưu ở public/blockly (chép từ node_modules/blockly/media, không kèm âm thanh): mặc định Blockly tải từ blockly-demo.appspot.com, CSP chặn và cũng không nên phụ thuộc máy chủ ngoài.
-      media: '/blockly/',
-      scrollbars: true,
-      zoom: { controls: false, wheel: false, startScale: phone ? 0.9 : 1, minScale: 0.6, maxScale: 1.4 },
-      move: { scrollbars: true, drag: true, wheel: false },
-      horizontalLayout: phone,
-      toolboxPosition: phone ? 'end' : 'start',
-    });
-    loadProgram(workspace, initial ?? []);
-    const emit = () => latest.current.onProgram(toProgram(workspace));
-    workspace.addChangeListener((event: Blockly.Events.Abstract) => {
-      if (event.isUiEvent) return;
+    // Gói chữ tải không đồng bộ: rời màn trước khi tải xong thì không dựng nữa.
+    let left = false;
+    let dispose: (() => void) | undefined;
+    void loadBlocklyMessages(setup.current.locale).then((applyMessages) => {
+      if (left) return;
+      const { allowed: blocks, maxBlocks: limit, labels: text, initialProgram: initial, readOnly: locked } = setup.current;
+      applyMessages();
+      registerRobotBlocks(text);
+      const phone = window.matchMedia('(max-width: 639px)').matches;
+      const workspace = Blockly.inject(element, {
+        toolbox: toolboxFor(blocks),
+        theme: robotTheme,
+        renderer: 'zelos',
+        // Khối bắt đầu cũng là một khối của Blockly: +1 để giới hạn đúng bằng số khối của chương trình.
+        maxBlocks: limit + 1,
+        readOnly: locked === true,
+        trashcan: !locked,
+        sounds: false,
+        // Hình (con trỏ, biểu tượng) tự lưu ở public/blockly (chép từ node_modules/blockly/media, không kèm âm thanh): mặc định Blockly tải từ blockly-demo.appspot.com, CSP chặn và cũng không nên phụ thuộc máy chủ ngoài.
+        media: '/blockly/',
+        scrollbars: true,
+        zoom: { controls: false, wheel: false, startScale: phone ? 0.9 : 1, minScale: 0.6, maxScale: 1.4 },
+        move: { scrollbars: true, drag: true, wheel: false },
+        horizontalLayout: phone,
+        toolboxPosition: phone ? 'end' : 'start',
+      });
+      loadProgram(workspace, initial ?? []);
+      const emit = () => latest.current.onProgram(toProgram(workspace));
+      workspace.addChangeListener((event: Blockly.Events.Abstract) => {
+        if (event.isUiEvent) return;
+        emit();
+      });
+      const resize = new ResizeObserver(() => Blockly.svgResize(workspace));
+      resize.observe(element);
       emit();
+      latest.current.onReady?.({ workspace });
+      dispose = () => {
+        resize.disconnect();
+        workspace.dispose();
+      };
     });
-    const resize = new ResizeObserver(() => Blockly.svgResize(workspace));
-    resize.observe(element);
-    emit();
-    latest.current.onReady?.({ workspace });
     return () => {
-      resize.disconnect();
-      workspace.dispose();
+      left = true;
+      dispose?.();
     };
   }, []);
 

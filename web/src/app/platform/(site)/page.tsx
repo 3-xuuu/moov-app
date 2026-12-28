@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import Link from 'next/link';
 import { CONTACT, SOCIAL } from '@/features/public-site/contact';
 import { JsonLd, pageMetadata, SITE_ORIGIN } from '@/features/public-site/seo';
@@ -40,6 +40,8 @@ export default async function PlatformHomePage() {
   const t = await getTranslations('site.home');
   const [tp, ts, to, tf] = await Promise.all([getTranslations('site.pages'), getTranslations('site.start'), getTranslations('site.offline'), getTranslations('site.footer')]);
   const offline = siteWithoutApi();
+  // Tiếng Trung không cách chữ giữa các phần của tiêu đề.
+  const space = (await getLocale()) === 'zh' ? '' : ' ';
   const worlds = WORLDS.map((world) => ({ key: world.key, img: world.planet, href: `/worlds/${world.slug}`, name: t(world.key), sub: t(`${world.key}Sub`) }));
 
   return (
@@ -81,8 +83,11 @@ export default async function PlatformHomePage() {
             <div className="max-w-[700px] xl:max-w-[860px]">
               <h1 className="mt-[226px] font-display text-[30px] sm:text-[34px] leading-[1.1] font-extrabold sm:mt-[314px] md:text-5xl lg:mt-0 lg:text-[50px] lg:leading-[1.08] lg:tracking-[-0.01em]">
                 {/* Ngắt dòng của Figma chỉ giữ ở màn rộng; hẹp hơn thì xuống dòng tự nhiên để tiêu đề không quá hai dòng. */}
-                {t('heroTitle1')} <br className="max-xl:hidden" />
-                {t('heroTitle2')}{' '}
+                {t('heroTitle1')}
+                {space}
+                <br className="max-xl:hidden" />
+                {t('heroTitle2')}
+                {space}
                 <em className="text-[#ff924e] not-italic">
                   <span className="md:hidden">{t('heroTitleEmShort')}</span>
                   <span className="max-md:hidden">{t('heroTitleEm')}</span>

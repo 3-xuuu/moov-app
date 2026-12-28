@@ -7,12 +7,14 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.moovpark.moovapp.shared.AppUrls;
+import com.moovpark.moovapp.shared.pdf.PdfText;
+import com.moovpark.moovapp.shared.text.UiLanguages;
+import com.moovpark.moovapp.shared.text.UiTexts;
 import com.moovpark.moovapp.content.WorldPrintImages;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.common.PDRectangle;
-import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.dhatim.fastexcel.Workbook;
 import org.dhatim.fastexcel.Worksheet;
@@ -46,20 +48,11 @@ class CodeExportWriter {
      *
      * @param world       in hành tinh của thế giới khoá ở góc thẻ (khoá chưa chọn thế giới thì không có gì để in)
      * @param cutLines    viền nét đứt quanh từng thẻ để cắt
-     * @param english     nhãn trên thẻ bằng tiếng Anh; false là tiếng Việt
+     * @param language    ngôn ngữ giao diện của chữ cố định trên thẻ ({@code UiLanguages}); null là tiếng Việt
      * @param instruction dòng hướng dẫn dưới mã, null hoặc rỗng là câu mặc định của ngôn ngữ đã chọn
      */
-    record PrintOptions(boolean world, boolean cutLines, boolean english, String instruction) {
-        static final PrintOptions DEFAULT = new PrintOptions(false, true, false, null);
-    }
-
-    /** Chữ cố định trên thẻ theo ngôn ngữ. Chữ do trung tâm đặt (tên, khoá, dòng hướng dẫn) không đi qua đây. */
-    private record Labels(String code, String linkPrefix, String instruction, String footer) {
-        static Labels of(boolean english) {
-            return english
-                    ? new Labels("Activation code", "Scan the QR code or enter the code at", "Scan QR · sign in · tap Activate", "Page %d/%d · Batch #%04d · printed %s · moovpark.com")
-                    : new Labels("Mã kích hoạt", "Quét mã QR hoặc nhập mã tại", "Quét QR · đăng nhập · bấm Kích hoạt", "Trang %d/%d · Lô #%04d · in %s · moovpark.com");
-        }
+    record PrintOptions(boolean world, boolean cutLines, String language, String instruction) {
+        static final PrintOptions DEFAULT = new PrintOptions(false, true, UiLanguages.VI, null);
     }
 
     /** Hành tinh in trên thẻ: bản PNG nhỏ của `web/public/site/planet-*.webp` đặt theo slug thế giới ở `resources/pdf/worlds`. */
@@ -76,10 +69,6 @@ class CodeExportWriter {
     private static final float QR_SIZE = 86f;
     private static final float LINK_MAX_SIZE = 7.5f;
     private static final float LINK_MIN_SIZE = 5f;
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
-    private static final String FONT_REGULAR = "fonts/BeVietnamPro-Regular.ttf";
-    private static final String FONT_BOLD = "fonts/BeVietnamPro-Bold.ttf";
 
     private final AppUrls urls;
     private final WorldPrintImages worlds;
@@ -133,11 +122,13 @@ class CodeExportWriter {
 
     void writePdf(CodeBatchService.ExportData data, Center center, PrintOptions options, OutputStream out) throws IOException {
         List<CodeBatchService.ExportCode> codes = printable(data);
-        Labels labels = Labels.of(options.english());
+        // Chữ cố định theo ngôn ngữ đã chọn. Chữ do trung tâm đặt (tên, khoá, dòng hướng dẫn) không đi qua đây.
+        UiTexts labels = UiTexts.of(options.language());
+        DateTimeFormatter date = labels.date("date.card");
         try (PDDocument document = new PDDocument()) {
-            PDType0Font regular = loadFont(document, FONT_REGULAR);
-            PDType0Font bold = loadFont(document, FONT_BOLD);
-            Text text = new Text(regular, bold);
+            PdfText text = new PdfText(document);
+            PdfText.Face regular = text.regular();
+            PdfText.Face bold = text.bold();
 
             String shortLink = activationLink(center, null).replaceFirst("^https?://", "");
             PDImageXObject world = options.world() ? worldImage(document, data.batch().courseWorld()) : null;
@@ -146,10 +137,10 @@ class CodeExportWriter {
             String centerName = text.fit(bold, 10.5f, center.name(), nameWidth);
             // Cùng bề rộng với tên trung tâm: ảnh thế giới ở góc phải cao tới dòng tên khoá, nên tên khoá dài không được chạy đè lên ảnh.
             String courseTitle = text.fit(regular, 9f, data.batch().courseTitle(), nameWidth);
-            String validity = validityText(data.batch(), center, options.english());
-            String instruction = text.fit(regular, 7f, options.instruction() == null || options.instruction().isBlank() ? labels.instruction() : options.instruction(),
+            String validity = validityText(data.batch(), center, labels);
+            String instruction = text.fit(regular, 7f, options.instruction() == null || options.instruction().isBlank() ? labels.get("card.instruction") : options.instruction(),
                     cardWidth() - 2 * CARD_PADDING);
-            String printedOn = DATE.format(Instant.now().atZone(center.timezone()));
+            String printedOn = date.format(Instant.now().atZone(center.timezone()));
 
             int perPage = COLUMNS * ROWS;
             int pages = Math.max(1, (codes.size() + perPage - 1) / perPage);
@@ -164,8 +155,8 @@ class CodeExportWriter {
                     }
                     // Chân trang nằm trong lề dưới, ngoài vùng thẻ và trong vùng máy in in được: số trang giúp xếp lại tập thẻ đã cắt nhầm thứ tự.
                     cs.setNonStrokingColor(0.55f);
-                    text.show(cs, text.regular, FOOTER_SIZE, PAGE_MARGIN, FOOTER_BASELINE,
-                            labels.footer().formatted(start / perPage + 1, pages, data.batch().number(), printedOn));
+                    text.show(cs, regular, FOOTER_SIZE, PAGE_MARGIN, FOOTER_BASELINE, labels.get("card.footer", Map.of("page", start / perPage + 1, "pages", pages,
+                            "batch", String.format("%04d", data.batch().number()), "date", printedOn)));
                 }
             }
             document.save(out);
@@ -190,7 +181,7 @@ class CodeExportWriter {
         }
     }
 
-    private void drawCard(PDPageContentStream cs, Text text, Labels labels, PrintOptions options, PDImageXObject world, float left, float top,
+    private void drawCard(PDPageContentStream cs, PdfText text, UiTexts labels, PrintOptions options, PDImageXObject world, float left, float top,
                           String centerName, String courseTitle, String validity, String instruction, String shortLink, String code,
                           Center center) throws IOException {
         if (options.cutLines()) {
@@ -213,9 +204,9 @@ class CodeExportWriter {
         float x = left + CARD_PADDING;
         float innerWidth = cardWidth() - 2 * CARD_PADDING;
         cs.setNonStrokingColor(0.1f);
-        text.show(cs, text.bold, 10.5f, x, top - 20, centerName);
+        text.show(cs, text.bold(), 10.5f, x, top - 20, centerName);
         cs.setNonStrokingColor(0.4f);
-        text.show(cs, text.regular, 9f, x, top - 32, courseTitle);
+        text.show(cs, text.regular(), 9f, x, top - 32, courseTitle);
 
         float qrTop = top - 40;
         drawQr(cs, activationLink(center, code), x, qrTop - QR_SIZE, QR_SIZE);
@@ -223,35 +214,37 @@ class CodeExportWriter {
         float rx = x + QR_SIZE + 14;
         float rightWidth = left + cardWidth() - CARD_PADDING - rx;
         cs.setNonStrokingColor(0.4f);
-        text.show(cs, text.regular, 7.5f, rx, qrTop - 8, labels.code());
+        text.show(cs, text.regular(), 7.5f, rx, qrTop - 8, text.fit(text.regular(), 7.5f, labels.get("card.code"), rightWidth));
         // Hai dòng 4+4 ký tự, dễ đọc và dễ gõ hơn một dòng 19 ký tự.
         cs.setNonStrokingColor(0.1f);
-        text.show(cs, text.bold, 14f, rx, qrTop - 25, code.substring(0, 9));
-        text.show(cs, text.bold, 14f, rx, qrTop - 42, code.substring(10));
+        text.show(cs, text.bold(), 14f, rx, qrTop - 25, code.substring(0, 9));
+        text.show(cs, text.bold(), 14f, rx, qrTop - 42, code.substring(10));
 
         float y = qrTop - 58;
         cs.setNonStrokingColor(0.4f);
-        for (String line : text.wrap(text.regular, 7.5f, validity, rightWidth)) {
-            text.show(cs, text.regular, 7.5f, rx, y, line);
+        for (String line : text.wrap(text.regular(), 7.5f, validity, rightWidth)) {
+            text.show(cs, text.regular(), 7.5f, rx, y, line);
             y -= 9.5f;
         }
 
         // Link kích hoạt nằm ngang cả bề rộng thẻ, vì slug dài tới 40 ký tự không vừa cột phải. Học sinh gõ tay khi
         // không quét được QR, nên chữ co cho vừa chứ không cắt bớt (cắt thì link sai).
-        String prefix = labels.linkPrefix();
+        String prefix = labels.get("card.linkPrefix");
         float size = LINK_MAX_SIZE;
-        while (size > LINK_MIN_SIZE && text.width(text.regular, size, prefix) + size * 0.3f + text.width(text.bold, size, shortLink) > innerWidth) {
+        while (size > LINK_MIN_SIZE && text.width(text.regular(), size, prefix) + size * 0.3f + text.width(text.bold(), size, shortLink) > innerWidth) {
             size -= 0.25f;
         }
+        // Câu dịch dài cộng địa chỉ dài: đã co hết cỡ mà còn tràn thẻ thì cắt câu dẫn, không bao giờ cắt link.
+        prefix = text.fit(text.regular(), size, prefix, innerWidth - size * 0.3f - text.width(text.bold(), size, shortLink));
         float baseline = top - cardHeight() + 7;
         // Dòng hướng dẫn (trung tâm sửa được) nằm ngay trên dòng link.
         cs.setNonStrokingColor(0.4f);
-        text.show(cs, text.regular, 7f, x, baseline + 11, instruction);
+        text.show(cs, text.regular(), 7f, x, baseline + 11, instruction);
         cs.setNonStrokingColor(0.3f);
-        text.show(cs, text.regular, size, x, baseline, prefix);
+        text.show(cs, text.regular(), size, x, baseline, prefix);
         cs.setNonStrokingColor(0.1f);
         // clean() cắt dấu cách cuối của prefix, nên chừa khoảng trống bằng tay.
-        text.show(cs, text.bold, size, x + text.width(text.regular, size, prefix) + size * 0.3f, baseline, shortLink);
+        text.show(cs, text.bold(), size, x + text.width(text.regular(), size, prefix) + size * 0.3f, baseline, shortLink);
     }
 
     /** QR vẽ bằng hình chữ nhật (vector): in sắc nét ở mọi cỡ, không phải nhúng ảnh. Các ô đen liền nhau gộp thành một hình. */
@@ -284,14 +277,11 @@ class CodeExportWriter {
         cs.fill();
     }
 
-    private String validityText(CodeBatchService.BatchView batch, Center center, boolean english) {
+    private String validityText(CodeBatchService.BatchView batch, Center center, UiTexts labels) {
         if (batch.expiresAt() != null) {
-            String date = DATE.format(batch.expiresAt().atZone(center.timezone()));
-            return english ? "Valid until the end of " + date + "." : "Dùng được đến hết ngày " + date + ".";
+            return labels.get("card.validUntil", "date", labels.date("date.card").format(batch.expiresAt().atZone(center.timezone())));
         }
-        return english
-                ? "Valid for " + batch.durationMonths() + (batch.durationMonths() == 1 ? " month" : " months") + " from activation."
-                : "Hạn dùng " + batch.durationMonths() + " tháng kể từ khi kích hoạt.";
+        return labels.plural("card.validFor", batch.durationMonths(), Map.of("months", batch.durationMonths()));
     }
 
     /** {@code code} null thì chỉ trả trang kích hoạt (không kèm mã). */
@@ -305,103 +295,5 @@ class CodeExportWriter {
 
     private static float cardHeight() {
         return (PDRectangle.A4.getHeight() - 2 * PAGE_MARGIN) / ROWS;
-    }
-
-    private static PDType0Font loadFont(PDDocument document, String path) throws IOException {
-        try (InputStream in = new ClassPathResource(path).getInputStream()) {
-            // Chỉ nhúng các glyph dùng tới (subset): thẻ chỉ cần vài chục ký tự.
-            return PDType0Font.load(document, in);
-        }
-    }
-
-    /**
-     * Vẽ chữ an toàn. Font PDF ném lỗi với ký tự không có glyph (emoji, chữ CJK trong tên trung tâm) hoặc xuống dòng, mà
-     * tên trung tâm và khoá học do người dùng nhập, nên mọi chuỗi đi qua {@link #clean} trước khi vẽ hay đo.
-     */
-    private static final class Text {
-
-        final PDType0Font regular;
-        final PDType0Font bold;
-
-        Text(PDType0Font regular, PDType0Font bold) {
-            this.regular = regular;
-            this.bold = bold;
-        }
-
-        void show(PDPageContentStream cs, PDType0Font font, float size, float x, float y, String value) throws IOException {
-            cs.beginText();
-            cs.setFont(font, size);
-            cs.newLineAtOffset(x, y);
-            cs.showText(clean(font, value));
-            cs.endText();
-        }
-
-        float width(PDType0Font font, float size, String value) throws IOException {
-            return font.getStringWidth(clean(font, value)) / 1000f * size;
-        }
-
-        /** Cắt bớt và thêm "…" cho vừa chiều rộng. */
-        String fit(PDType0Font font, float size, String value, float maxWidth) throws IOException {
-            String cleaned = clean(font, value);
-            if (width(font, size, cleaned) <= maxWidth) {
-                return cleaned;
-            }
-            String ellipsis = "...";
-            int end = cleaned.length();
-            while (end > 0 && width(font, size, cleaned.substring(0, end) + ellipsis) > maxWidth) {
-                end--;
-            }
-            return cleaned.substring(0, end).stripTrailing() + ellipsis;
-        }
-
-        /** Ngắt dòng theo từ. Từ dài hơn một dòng thì bị cắt bớt. */
-        List<String> wrap(PDType0Font font, float size, String value, float maxWidth) throws IOException {
-            List<String> lines = new ArrayList<>();
-            StringBuilder line = new StringBuilder();
-            for (String word : clean(font, value).split(" ")) {
-                String candidate = line.isEmpty() ? word : line + " " + word;
-                if (width(font, size, candidate) <= maxWidth) {
-                    line = new StringBuilder(candidate);
-                    continue;
-                }
-                if (!line.isEmpty()) {
-                    lines.add(line.toString());
-                }
-                line = new StringBuilder(fit(font, size, word, maxWidth));
-            }
-            if (!line.isEmpty()) {
-                lines.add(line.toString());
-            }
-            return lines;
-        }
-
-        /**
-         * Hỏi bằng {@code encode}, không dùng {@code PDType0Font.hasGlyph}: bản 3.0.4 của nó trả false với chữ Việt có dấu
-         * nặng và mũ (U+1EA0..U+1EF9) dù font có glyph và {@code encode} mã hoá được.
-         */
-        private static boolean hasGlyph(PDType0Font font, int codePoint) throws IOException {
-            try {
-                font.encode(new String(Character.toChars(codePoint)));
-                return true;
-            } catch (IllegalArgumentException e) {
-                return false;
-            }
-        }
-
-        private static String clean(PDType0Font font, String value) throws IOException {
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < value.length(); ) {
-                int cp = value.codePointAt(i);
-                i += Character.charCount(cp);
-                if (Character.isWhitespace(cp) || Character.isISOControl(cp)) {
-                    sb.append(' ');
-                } else if (hasGlyph(font, cp)) {
-                    sb.appendCodePoint(cp);
-                } else {
-                    sb.append('?');
-                }
-            }
-            return sb.toString().replaceAll(" {2,}", " ").strip();
-        }
     }
 }

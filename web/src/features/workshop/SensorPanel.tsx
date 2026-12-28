@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import type { AppRuntime } from './interpreter';
 import type { ComponentType } from './model';
+import { localeTag } from '@/i18n/config';
 import { cameraAvailable, createFrameReader, speechRecognitionCtor, type SpeechRecognitionLike } from './sensors';
 
 const BUTTON = 'min-h-11 rounded-lg border border-control bg-surface px-3 text-sm font-medium hover:bg-raised';
@@ -236,7 +237,7 @@ export function ListenDialog({ allowed, onResult, onCancel }: { allowed: boolean
     const Ctor = speechRecognitionCtor();
     if (!Ctor) return;
     const recognition = new Ctor();
-    recognition.lang = locale === 'vi' ? 'vi-VN' : 'en-US';
+    recognition.lang = localeTag(locale);
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     recognition.onresult = (event) => {

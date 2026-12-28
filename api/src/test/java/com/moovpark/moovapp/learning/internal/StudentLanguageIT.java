@@ -125,6 +125,10 @@ class StudentLanguageIT {
         assertThat(one.get("languages").size()).isEqualTo(1);
         assertThat(one.get("language").asText()).isEqualTo("en");
 
+        // App ở tiếng mới (B29, CHECK mở ở V181): chữ khoá lấy bản tiếng Anh, không phải tiếng Việt.
+        jdbc.update("UPDATE students SET locale = 'fr' WHERE id = ?", anna.studentId());
+        mvc.perform(studentGet("/api/student/courses/" + course + "/lessons/" + lesson, anna)).andExpect(jsonPath("$.activities[0].title").value("Animals quiz"));
+
         // Em ở app tiếng Anh nhưng chọn tiếng Việt cho khoá, rồi nộp bài: tiến độ ghi theo id bài.
         jdbc.update("UPDATE students SET locale = 'en' WHERE id = ?", anna.studentId());
         mvc.perform(studentGet("/api/student/courses/" + course + "/lessons/" + lesson, anna)).andExpect(jsonPath("$.activities[0].title").value("Animals quiz"));
