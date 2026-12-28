@@ -8470,6 +8470,27 @@
       "supportTitle": "需要帮助？",
       "supportBody": "激活码和课程问题，请先咨询孩子所在的机构。应用故障或意见反馈，请通过 Zalo 或邮件联系 Moov。"
     },
+    "legal": {
+      "contact": {
+        "metaTitle": "联系 Moov App",
+        "metaDescription": "通过 Zalo、邮箱、Facebook、Instagram 或 YouTube 联系 Moov App：为家长和学生提供帮助，为机构开通学习应用提供咨询。",
+        "title": "联系 Moov",
+        "lead": "找对联系人，回复更快。",
+        "whoTitle": "您需要什么帮助？",
+        "who1Title": "家长和学生",
+        "who1Body": "卡片激活码、课程和学习期限：请先咨询孩子所在的机构，激活码由机构发放。应用故障、无法登录、更换设备：请给 Moov 留言。",
+        "who2Title": "机构和教育工作者",
+        "who2Body": "开通应用咨询、Studio 使用帮助、充值和机构名录：请通过 Zalo 或邮箱联系我们，我们会在工作时间内回复。",
+        "who3Title": "合作伙伴和媒体",
+        "who3Body": "内容合作、媒体采访及其他事宜：请发邮件到下方地址。",
+        "channelsTitle": "联系渠道",
+        "zaloNote": "回复最快",
+        "emailNote": "适合内容较长或带附件的咨询",
+        "facebookNote": "新闻和公告",
+        "instagramNote": "活动照片",
+        "youtubeNote": "使用教程和介绍视频"
+      }
+    },
     "features": {
       "phoneCenter": "海星英语",
       "phoneHello": "嗨，安安！",
