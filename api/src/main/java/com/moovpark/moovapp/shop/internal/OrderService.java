@@ -466,14 +466,33 @@ class OrderService implements CourseOrderSettlement {
     /** Trạng thái đơn cho trình duyệt đã tạo đơn. Token sai, đơn của trung tâm khác hay không có đều là cùng một 404. */
     ShopPublicOrder publicView(String centerSlug, UUID orderId, String token) {
         CenterLookup.CenterRef center = centers.findBySlug(centerSlug).orElseThrow(OrderService::notFound);
-        Row row = findRow(center.id(), orderId).orElseThrow(OrderService::notFound);
-        if (token == null || !MessageDigest.isEqual(sha256(token).getBytes(StandardCharsets.UTF_8), row.tokenHash().getBytes(StandardCharsets.UTF_8))) {
-            throw notFound();
-        }
+        Row row = findOwnRow(center.id(), orderId, token);
         String code = "PAID".equals(row.status()) && row.codeId() != null ? codes.availableCode(center.id(), row.codeId()).orElse(null) : null;
         return new ShopPublicOrder(row.ref(), row.displayStatus(Instant.now()), row.productName(), row.durationMonths(), row.provider(), row.currency(),
                 row.amountMinor(), row.promoCode(), row.discountMinor(), row.expiresAt(), code, pendingTransfer(row), "UPGRADE".equals(row.kind()),
                 "TRIAL".equals(row.kind()));
+    }
+
+    /**
+     * Người mua tự huỷ đơn CHƯA trả của mình, để lượt mã giảm giá đang giữ được trả lại ngay. Gọi lặp không sao. Tiền về sau khi huỷ vẫn theo luật cũ:
+     * cổng và đối soát tự động vẫn phát mã.
+     *
+     * @throws ApiException 404 {@code ORDER_NOT_FOUND}; 409 {@code ORDER_ALREADY_PAID}
+     */
+    ShopPublicOrder cancelByBuyer(String centerSlug, UUID orderId, String token) {
+        CenterLookup.CenterRef center = centers.findBySlug(centerSlug).orElseThrow(OrderService::notFound);
+        findOwnRow(center.id(), orderId, token);
+        tx.executeWithoutResult(status -> doCancel(center.id(), orderId, null));
+        return publicView(centerSlug, orderId, token);
+    }
+
+    /** Đơn của trình duyệt đã tạo nó: token sai, đơn của trung tâm khác hay không có đều là cùng một 404. */
+    private Row findOwnRow(UUID centerId, UUID orderId, String token) {
+        Row row = findRow(centerId, orderId).orElseThrow(OrderService::notFound);
+        if (token == null || !MessageDigest.isEqual(sha256(token).getBytes(StandardCharsets.UTF_8), row.tokenHash().getBytes(StandardCharsets.UTF_8))) {
+            throw notFound();
+        }
+        return row;
     }
 
     // ── Trung tâm ─────────────────────────────────────────────────────────────
@@ -582,20 +601,24 @@ class OrderService implements CourseOrderSettlement {
 
     /** Huỷ đơn chưa trả (người bán). Đơn đã trả không huỷ được ở đây: huỷ mã là việc ở màn mã kích hoạt. Gọi lặp không sao. */
     ShopOrderView cancel(UUID centerId, UUID orderId, UUID staffId) {
-        tx.executeWithoutResult(status -> {
-            Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id AND center_id = :center FOR UPDATE")
-                    .param("id", orderId).param("center", centerId).query(OrderService::mapRow).optional().orElseThrow(OrderService::notFound);
-            if ("PAID".equals(row.status())) {
-                throw new ApiException(HttpStatus.CONFLICT, "ORDER_ALREADY_PAID", "Đơn đã trả tiền, không huỷ được ở đây.");
-            }
-            if ("CANCELLED".equals(row.status())) {
-                return;
-            }
-            jdbc.sql("UPDATE course_orders SET status = 'CANCELLED', updated_at = now() WHERE id = :id").param("id", row.id()).update();
-            promos.release(PromoCodes.ORDER_COURSE, row.id());
-            audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "shop.order_cancel", "course_order", row.id().toString(), Map.of("ref", row.ref()));
-        });
+        tx.executeWithoutResult(status -> doCancel(centerId, orderId, staffId));
         return get(centerId, orderId);
+    }
+
+    /** Trong transaction của người gọi: khoá dòng đơn, huỷ, trả lại lượt mã. @param staffId null khi người mua tự huỷ */
+    private void doCancel(UUID centerId, UUID orderId, UUID staffId) {
+        Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id AND center_id = :center FOR UPDATE")
+                .param("id", orderId).param("center", centerId).query(OrderService::mapRow).optional().orElseThrow(OrderService::notFound);
+        if ("PAID".equals(row.status())) {
+            throw new ApiException(HttpStatus.CONFLICT, "ORDER_ALREADY_PAID", "Đơn đã trả tiền, không huỷ được ở đây.");
+        }
+        if ("CANCELLED".equals(row.status())) {
+            return;
+        }
+        jdbc.sql("UPDATE course_orders SET status = 'CANCELLED', updated_at = now() WHERE id = :id").param("id", row.id()).update();
+        promos.release(PromoCodes.ORDER_COURSE, row.id());
+        audit.record(staffId == null ? AuditLog.ACTOR_SYSTEM : AuditLog.ACTOR_STAFF, staffId, centerId, "shop.order_cancel", "course_order", row.id().toString(),
+                staffId == null ? Map.of("ref", row.ref(), "byBuyer", true) : Map.of("ref", row.ref()));
     }
 
     /**

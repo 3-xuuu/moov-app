@@ -112,7 +112,8 @@ public class PromoCodes {
      * Kiểm mã và tính giá, không ghi gì.
      *
      * @throws ApiException 404 {@code PROMO_NOT_FOUND}; 409 {@code PROMO_NOT_STARTED}, {@code PROMO_EXPIRED}, {@code PROMO_USED_UP},
-     *                      {@code PROMO_ALREADY_USED}, {@code PROMO_MIN_ORDER}, {@code PROMO_NOT_APPLICABLE}
+     *                      {@code PROMO_ALREADY_USED}, {@code PROMO_HELD} (nạp code, Kim cương: lượt của người mua đang giữ cho đơn chưa trả), {@code PROMO_MIN_ORDER},
+     *                      {@code PROMO_NOT_APPLICABLE}
      */
     @Transactional(readOnly = true)
     public Applied quote(Use use) {
@@ -205,13 +206,23 @@ public class PromoCodes {
             throw new ApiException(HttpStatus.CONFLICT, "PROMO_MIN_ORDER", "Đơn chưa đạt giá trị tối thiểu của mã giảm giá.",
                     Map.of("minMinor", min, "currency", use.currency()));
         }
-        record Uses(long total, long mine) {
+        // myHeldUntil: lượt chỉ đang GIỮ của người này (đã lọc USED nên paid_at NULL nghĩa là còn giữ), sớm nhất hết giữ trước.
+        record Uses(long total, long mine, OffsetDateTime myHeldUntil) {
         }
-        Uses uses = jdbc.sql("SELECT count(*) AS total, count(*) FILTER (WHERE buyer_key = :buyer) AS mine FROM promo_redemptions WHERE promo_id = :id AND " + USED)
+        Uses uses = jdbc.sql("SELECT count(*) AS total, count(*) FILTER (WHERE buyer_key = :buyer) AS mine,"
+                        + " min(held_until) FILTER (WHERE buyer_key = :buyer AND paid_at IS NULL) AS my_held_until"
+                        + " FROM promo_redemptions WHERE promo_id = :id AND " + USED)
                 .param("id", promo.id()).param("buyer", use.buyerKey() == null ? "" : use.buyerKey())
-                .query((rs, i) -> new Uses(rs.getLong("total"), rs.getLong("mine"))).single();
+                .query((rs, i) -> new Uses(rs.getLong("total"), rs.getLong("mine"), rs.getObject("my_held_until", OffsetDateTime.class))).single();
         if (use.buyerKey() != null && promo.maxUsesPerBuyer() != null && uses.mine() >= promo.maxUsesPerBuyer()) {
-            throw new ApiException(HttpStatus.CONFLICT, "PROMO_ALREADY_USED", "Bạn đã dùng hết lượt của mã giảm giá này.");
+            // Đơn nạp code và Kim cương chỉ giữ 15 phút và chỉ chính người mua thấy được: báo tới khi nào thì thử lại được. Đơn mua khoá thì không, vì
+            // người gõ email của người khác sẽ biết email đó đang có đơn.
+            if (!COURSE.equals(use.scope()) && uses.myHeldUntil() != null) {
+                throw new ApiException(HttpStatus.CONFLICT, "PROMO_HELD", "Mã đang được giữ cho một đơn chưa thanh toán của bạn.",
+                        Map.of("until", uses.myHeldUntil().toInstant().toString()));
+            }
+            throw new ApiException(HttpStatus.CONFLICT, "PROMO_ALREADY_USED",
+                    "Bạn đã dùng hết lượt của mã giảm giá này, hoặc đang có đơn chưa thanh toán giữ mã.");
         }
         if (promo.maxUses() != null && uses.total() >= promo.maxUses()) {
             throw new ApiException(HttpStatus.CONFLICT, "PROMO_USED_UP", "Mã giảm giá đã hết lượt.");

@@ -227,6 +227,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - `reserve` cùng transaction với INSERT đơn (khoá trung tâm hay ví trước, dòng mã sau); `confirm` cùng transaction chốt đơn (`TopupService.confirm`, `OrderService.issue`); `release` ở `OrderService.cancel`. Lượt đang dùng tính lúc đọc (`paid_at`, hoặc chưa trả lại và `held_until > now()`); tiền về trễ vẫn tính, chấp nhận vượt `max_uses`.
 - Mọi lượt thử mã (báo giá VÀ tạo đơn kèm mã) đếm bằng `PromoCodes.checkLimit`, ngoài transaction để đơn rollback vẫn bị đếm: theo IP (trang công khai), trung tâm hay học sinh.
 - Không giảm 100%; không giảm đơn nâng cấp, học thử, gói hạn mức mua bằng code, link `/ai-pay`.
+- Đơn chưa trả vẫn giữ lượt, không tự nhả. Nạp code, Kim cương: hết lượt của người mua mà còn lượt đang giữ là 409 `PROMO_HELD` (`details.until`). Mua khoá: người mua tự huỷ đơn chưa trả (`POST /api/public/shop/orders/{id}/cancel`, `X-Order-Token`); lỗi vẫn là `PROMO_ALREADY_USED`, không nói email nào đang có đơn.
 
 **Tài khoản gia đình (module `student`, Nhóm 12, lát F, V117)**
 

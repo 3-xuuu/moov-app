@@ -257,6 +257,14 @@ class ShopPublicController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.publicView(tenant.requireCenterSlug(), id, token));
     }
 
+    /** Người mua tự huỷ đơn chưa trả của mình (trả lại lượt mã giảm giá đang giữ). */
+    @PostMapping("/orders/{id}/cancel")
+    ResponseEntity<OrderService.ShopPublicOrder> cancel(HttpServletRequest http, @PathVariable UUID id,
+                                                        @RequestHeader(value = "X-Order-Token", required = false) String token) {
+        limit(http);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.cancelByBuyer(tenant.requireCenterSlug(), id, token));
+    }
+
     private CenterLookup.CenterRef center() {
         return centers.findBySlug(tenant.requireCenterSlug())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));

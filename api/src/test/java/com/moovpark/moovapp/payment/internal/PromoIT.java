@@ -293,8 +293,8 @@ class PromoIT {
                 .andExpect(jsonPath("$.order.credits").value(credits)));
         UUID order = UUID.fromString(created.at("/order/id").asText());
         assertThat(created.get("paymentUrl").asText()).contains("vnp_Amount=" + payable * 100);
-        // Trung tâm đã dùng lượt của mình: báo giá biết người mua nên từ chối ngay.
-        refused(topupQuote("a", ownerA, "NAP-20"), 409, "PROMO_ALREADY_USED");
+        // Trung tâm đã dùng lượt của mình: báo giá biết người mua nên từ chối ngay (đơn chưa trả đang giữ lượt nên là PROMO_HELD).
+        refused(topupQuote("a", ownerA, "NAP-20"), 409, "PROMO_HELD");
         topupQuote("b", ownerB, "NAP-20").andExpect(status().isOk());
 
         // Trả giá gốc là lệch số tiền: không cộng, mã chưa tính là đã trả.
@@ -613,7 +613,89 @@ class PromoIT {
         refused(diamondQuote(parent, pack, "GUESS-4"), 429, "RATE_LIMITED");
     }
 
+    // ── Đơn bỏ dở rồi đặt lại ─────────────────────────────────────────────────
+
+    @Test
+    void anUnpaidTopupHoldingTheLastUseOfABuyerSaysWhenItEnds() throws Exception {
+        Map<String, Object> twice = scoped(percent("HOLD-10", 10), "CENTER_CREDIT");
+        twice.put("maxUsesPerBuyer", 2);
+        moovCode(twice).andExpect(status().isCreated());
+        UUID first = UUID.fromString(body(topup("a", ownerA, UUID.randomUUID(), "HOLD-10").andExpect(status().isCreated())).at("/order/id").asText());
+        UUID second = UUID.fromString(body(topup("a", ownerA, UUID.randomUUID(), "HOLD-10").andExpect(status().isCreated())).at("/order/id").asText());
+        // Hai lượt đang giữ: báo lượt hết giữ SỚM nhất (là lúc có lại một lượt).
+        jdbc.update("UPDATE promo_redemptions SET held_until = now() + interval '5 minutes' WHERE order_id = ?", second);
+        String until = jdbc.queryForObject("SELECT held_until FROM promo_redemptions WHERE order_id = ?", java.time.OffsetDateTime.class, second).toInstant().toString();
+        refused(topup("a", ownerA, UUID.randomUUID(), "HOLD-10"), 409, "PROMO_HELD");
+        topupQuote("a", ownerA, "HOLD-10").andExpect(jsonPath("$.code").value("PROMO_HELD")).andExpect(jsonPath("$.details.until").value(until));
+        // Một lượt đã trả, một lượt đang giữ: vẫn là đang giữ. Trả cả hai thì là đã dùng hết.
+        ipn(VnPayTestSupport.success(second, topupVnd - topupVnd / 10)).andExpect(jsonPath("$.RspCode").value("00"));
+        refused(topupQuote("a", ownerA, "HOLD-10"), 409, "PROMO_HELD");
+        ipn(VnPayTestSupport.success(first, topupVnd - topupVnd / 10)).andExpect(jsonPath("$.RspCode").value("00"));
+        topupQuote("a", ownerA, "HOLD-10").andExpect(jsonPath("$.code").value("PROMO_ALREADY_USED")).andExpect(jsonPath("$.details.until").doesNotExist());
+    }
+
+    @Test
+    void anUnpaidDiamondOrderAlsoSaysItIsHoldingTheCode() throws Exception {
+        Parent parent = parent("kid1@example.com");
+        moovCode(scoped(percent("GEM-HOLD", 10), "STUDENT_AI")).andExpect(status().isCreated());
+        int pack = wallets.packs().getFirst().credits();
+        diamonds(parent, pack, UUID.randomUUID(), "GEM-HOLD").andExpect(status().isCreated());
+        diamonds(parent, pack, UUID.randomUUID(), "GEM-HOLD").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROMO_HELD"))
+                .andExpect(jsonPath("$.details.until").isString());
+        refused(diamondQuote(parent, pack, "GEM-HOLD"), 409, "PROMO_HELD");
+        // Hết giữ chỗ thì dùng lại được.
+        jdbc.update("UPDATE promo_redemptions SET held_until = now() - interval '1 second'");
+        diamonds(parent, pack, UUID.randomUUID(), "GEM-HOLD").andExpect(status().isCreated());
+    }
+
+    @Test
+    void theBuyerCancelsTheirUnpaidCourseOrderAndCanUseTheCodeAgain() throws Exception {
+        centerCode("a", ownerA, percent("AGAIN-10", 10)).andExpect(status().isCreated());
+        JsonNode created = body(courseOrder("a", productA, "VNPAY", UUID.randomUUID(), "AGAIN-10", "p1@example.com").andExpect(status().isCreated()));
+        UUID order = UUID.fromString(created.get("id").asText());
+        String token = created.get("accessToken").asText();
+        // Đơn mua khoá không bao giờ nói đang có đơn nào giữ mã.
+        courseOrder("a", productA2, "BANK_QR", UUID.randomUUID(), "AGAIN-10", "p1@example.com").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PROMO_ALREADY_USED")).andExpect(jsonPath("$.details.until").doesNotExist());
+
+        refused(buyerCancel("a", order, "x".repeat(32)), 404, "ORDER_NOT_FOUND");
+        refused(buyerCancel("a", order, null), 404, "ORDER_NOT_FOUND");
+        refused(buyerCancel("b", order, token), 404, "ORDER_NOT_FOUND");
+        refused(buyerCancel("a", UUID.randomUUID(), token), 404, "ORDER_NOT_FOUND");
+        assertThat(jdbc.queryForObject("SELECT status FROM course_orders WHERE id = ?", String.class, order)).isEqualTo("PENDING");
+
+        buyerCancel("a", order, token).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        buyerCancel("a", order, token).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        assertThat(jdbc.queryForList("SELECT actor_type || ' ' || (payload->>'byBuyer') FROM audit_log WHERE action = 'shop.order_cancel' AND target_id = ?",
+                String.class, order.toString())).containsExactly("SYSTEM true");
+        courseOrder("a", productA2, "BANK_QR", UUID.randomUUID(), "AGAIN-10", "p1@example.com").andExpect(status().isCreated());
+
+        // Tiền về qua cổng sau khi người mua đã huỷ: vẫn phát mã.
+        UUID gateway = jdbc.queryForObject("SELECT id FROM topup_orders WHERE course_order_id = ?", UUID.class, order);
+        ipn(VnPayTestSupport.success(gateway, PRICE_VND * 9 / 10)).andExpect(jsonPath("$.RspCode").value("00"));
+        assertThat(redemptionPaid(order)).isTrue();
+        assertThat(count("activation_codes")).isEqualTo(1);
+        refused(buyerCancel("a", order, token), 409, "ORDER_ALREADY_PAID");
+    }
+
+    @Test
+    void aTrialOrderCannotBeCancelledByTheBuyer() throws Exception {
+        UUID course = id(send(HttpMethod.POST, "a", ownerA, "/api/admin/courses", Map.of("title", "Học thử")).andExpect(status().isCreated()));
+        Map<String, Object> product = new HashMap<>(Map.of("sku", "TRY-1", "kind", "TRIAL", "name", "Học thử", "durationMonths", 1, "priceVnd", 0,
+                "active", true, "sortOrder", 0, "courseIds", List.of(course)));
+        UUID trialProduct = id(send(HttpMethod.POST, "a", ownerA, "/api/admin/shop/products", product).andExpect(status().isCreated()));
+        JsonNode created = body(publicPost("a", "/api/public/shop/trials", Map.of("productId", trialProduct, "email", "p1@example.com", "childName", "An",
+                "acceptTerms", true, "requestId", UUID.randomUUID(), "country", "VN")).andExpect(status().isCreated()));
+        refused(buyerCancel("a", UUID.fromString(created.get("id").asText()), created.get("accessToken").asText()), 409, "ORDER_ALREADY_PAID");
+    }
+
     // ── Trợ giúp ──────────────────────────────────────────────────────────────
+
+    private ResultActions buyerCancel(String suffix, UUID order, String token) throws Exception {
+        MockHttpServletRequestBuilder builder = request(HttpMethod.POST, "/api/public/shop/orders/" + order + "/cancel").header("X-Forwarded-Host", host(suffix))
+                .header("Origin", ORIGIN).header("X-Client-IP", "198.51.100." + (ips.incrementAndGet() % 250 + 1));
+        return mvc.perform(token == null ? builder : builder.header("X-Order-Token", token));
+    }
 
     private record Parent(StudentFixtures.Browser student, Cookie pm) {
     }
