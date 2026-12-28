@@ -8,7 +8,7 @@ Chủ dự án yêu cầu 28/12/2026. Opus lên plan và duyệt từng lát, So
 |---|---|---|
 | P1 | api: module `promo`, gắn vào 3 đường tạo đơn | xong, đã duyệt; phần "bỏ dở đơn rồi đặt lại" làm ở đầu P2 (`schema.d.ts` sinh lại ở P3) |
 | P2 | api: module `invoice`, gắn vào 3 loại đơn | xong, đã duyệt; phần "có nhận hoá đơn không" làm ở đầu P3 (`schema.d.ts` sinh lại ở P3) |
-| P3 | web: màn quản trị (Moov admin, trung tâm) | chưa làm |
+| P3 | web: màn quản trị (Moov admin, trung tâm) | xong, chờ duyệt |
 | P4 | web: chỗ người mua nhập mã, điền hoá đơn; e2e | chưa làm |
 
 Migration: P1 là **V184**, P2 là **V185** (V183 đã thuộc PR #60 `feat/legal-pages`; PR đó phải lên main TRƯỚC nhánh này). Kiểm lại số ngay trước khi push.

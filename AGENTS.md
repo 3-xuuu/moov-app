@@ -229,6 +229,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Mọi lượt thử mã (báo giá VÀ tạo đơn kèm mã) đếm bằng `PromoCodes.checkLimit`, ngoài transaction để đơn rollback vẫn bị đếm: theo IP (trang công khai), trung tâm hay học sinh.
 - Không giảm 100%; không giảm đơn nâng cấp, học thử, gói hạn mức mua bằng code, link `/ai-pay`.
 - Đơn chưa trả vẫn giữ lượt, không tự nhả. Nạp code, Kim cương: hết lượt của người mua mà còn lượt đang giữ là 409 `PROMO_HELD` (`details.until`). Mua khoá: người mua tự huỷ đơn chưa trả (`POST /api/public/shop/orders/{id}/cancel`, `X-Order-Token`); lỗi vẫn là `PROMO_ALREADY_USED`, không nói email nào đang có đơn.
+- Web (P3): `web/src/features/promo/` dùng chung cho `/moov-admin/promo-codes` và `/admin/shop/promo-codes` (OWNER, ẩn ở trung tâm MOOV); form sửa chỉ gửi trường đã đổi. Đơn mua và đơn nạp hiện mã và số đã giảm.
 
 **Yêu cầu xuất hoá đơn (module `invoice`, Nhóm 16, P2; V185)**
 
@@ -237,6 +238,7 @@ Vi phạm các điểm sau là bug, kể cả khi test vẫn xanh.
 - Người bán chỉ thấy đơn ĐÃ TRẢ (`paid_at`). `orderPaid` nằm cùng transaction chốt đơn (`TopupService.confirm`, `OrderService.issue`), chỉ UPDATE và xếp thư nên không làm hỏng việc chốt tiền.
 - Tên, mã số thuế (cá nhân ở Việt Nam là số định danh), địa chỉ, email, ghi chú mã hoá AES-GCM trong `details_enc`; không trả ra API công khai, không vào nhật ký, `audit_log` hay payload thư.
 - Thư: người bán nhận `invoice-requested` (chỉ mã đơn và link quản trị; Moov nhận ở setting `invoice.moov_notify_email`, trống thì không gửi); người mua nhận `invoice-issued`, `invoice-rejected`. Đơn do trung tâm bán thì thư KHÔNG BAO GIỜ kèm `invoiceUrl` (ai cũng đăng ký được trung tâm: đường lừa đảo qua địa chỉ của Moov); số hoá đơn chỉ chữ, số, `/`, `-`, lý do từ chối qua `FreeTextPolicy`. Địa chỉ nhận là chữ người mua gõ, nên thư kết quả của đơn do trung tâm bán có trần theo người nhận (`invoice.mails_per_recipient_per_hour`, 429 và không ghi gì).
+- Web (P3): `web/src/features/invoice/` dùng chung cho `/moov-admin/invoices` và `/admin/shop/invoices` (hai đường dẫn này nằm trong thư báo, đổi thì đổi cả hai). URL chỉ mang trạng thái, trang và id yêu cầu; thông tin người mua không vào URL, `localStorage` hay console, chi tiết không giữ trong cache (`gcTime: 0`).
 
 **Tài khoản gia đình (module `student`, Nhóm 12, lát F, V117)**
 
