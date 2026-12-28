@@ -324,6 +324,12 @@ final class SettingValidator {
             case "promo.max_percent" -> integer(key, value, 1, 99);
             case "promo.checks_per_minute" -> integer(key, value, 1, 1_000);
             case "promo.max_codes_per_center" -> integer(key, value, 1, 10_000);
+            // Yêu cầu xuất hoá đơn (V185). Địa chỉ nhận thư báo có yêu cầu của Moov; chuỗi trống là không gửi.
+            case "invoice.enabled" -> bool(key, value);
+            case "invoice.request_window_days" -> integer(key, value, 1, 365);
+            case "invoice.saves_per_hour" -> integer(key, value, 1, 1_000);
+            case "invoice.mails_per_recipient_per_hour" -> integer(key, value, 1, 1_000);
+            case "invoice.moov_notify_email" -> optionalEmail(key, value);
             default -> throw invalid(key + " chưa có quy tắc kiểm tra nên chưa sửa được.");
         }
     }
@@ -481,6 +487,14 @@ final class SettingValidator {
             java.time.ZoneId.of(value.textValue());
         } catch (java.time.DateTimeException e) {
             throw invalid(name + " không phải múi giờ hợp lệ.");
+        }
+    }
+
+    /** Chuỗi trống hoặc một địa chỉ email ASCII: giá trị đi vào header thư. */
+    private static void optionalEmail(String name, JsonNode value) {
+        if (value == null || !value.isTextual() || value.textValue().length() > 254
+                || !value.textValue().matches("|[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+")) {
+            throw invalid(name + " phải là một địa chỉ email, hoặc để trống.");
         }
     }
 

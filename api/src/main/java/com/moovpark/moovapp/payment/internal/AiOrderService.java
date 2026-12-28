@@ -3,6 +3,8 @@ package com.moovpark.moovapp.payment.internal;
 import com.moovpark.moovapp.aicredit.AiWallets;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.invoice.InvoiceDetails;
+import com.moovpark.moovapp.invoice.InvoiceRequests;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -53,9 +55,14 @@ class AiOrderService {
      * @param provider VNPAY (trung tâm ở Việt Nam, VND) hay PAYPAL (nước khác, USD)
      * @param amountVnd số VND của đơn VNPAY; 0 với đơn PayPal
      * @param amountMinor số tiền theo đơn vị nhỏ nhất của {@code currency} (VND x 100, hoặc cent USD)
+     * @param invoice     trạng thái hoá đơn, chỉ có ở danh sách đơn (null ở phản hồi tạo đơn)
      */
     record AiOrder(UUID id, int credits, long amountVnd, String provider, String currency, long amountMinor, String promoCode, long discountMinor, String status,
-                   Instant createdAt, Instant expiresAt, Instant paidAt) {
+                   Instant createdAt, Instant expiresAt, Instant paidAt, InvoiceRequests.InvoiceSummary invoice) {
+
+        AiOrder withInvoice(InvoiceRequests.InvoiceSummary value) {
+            return new AiOrder(id, credits, amountVnd, provider, currency, amountMinor, promoCode, discountMinor, status, createdAt, expiresAt, paidAt, value);
+        }
     }
 
     /** @param paymentUrl null nếu đơn không còn chờ thanh toán (gửi lặp sau khi đã trả hay hết hạn) */
@@ -100,10 +107,13 @@ class AiOrderService {
     private final PaypalGateway paypal;
     private final TransactionTemplate tx;
     private final PromoCodes promos;
+    private final InvoiceRequests invoices;
 
     AiOrderService(JdbcClient jdbc, PaymentGateway gateway, AiWallets wallets, CenterLookup centers, PlatformSettings settings, RateLimiter limiter, AuditLog audit,
-                   AppUrls urls, EmailOutbox outbox, StudentMailAddresses mail, StudentEnrollments enrollments, PaypalGateway paypal, TransactionTemplate tx, PromoCodes promos) {
+                   AppUrls urls, EmailOutbox outbox, StudentMailAddresses mail, StudentEnrollments enrollments, PaypalGateway paypal, TransactionTemplate tx, PromoCodes promos,
+                   InvoiceRequests invoices) {
         this.promos = promos;
+        this.invoices = invoices;
         this.paypal = paypal;
         this.tx = tx;
         this.enrollments = enrollments;
@@ -130,13 +140,15 @@ class AiOrderService {
      *
      * @throws ApiException 400 {@code INVALID_PACK}, {@code PACK_NOT_AVAILABLE}, 409 {@code IDEMPOTENCY_KEY_REUSED}, 409 {@code CENTER_NOT_ACTIVE}, 503 {@code PAYMENT_NOT_CONFIGURED}, 429
      */
-    AiOrderCreated buyNow(UUID studentId, UUID centerId, int credits, UUID requestId, String provider, String promoCode, String locale, String clientIp) {
+    AiOrderCreated buyNow(UUID studentId, UUID centerId, int credits, UUID requestId, String provider, String promoCode, InvoiceDetails invoice, String locale,
+                          String clientIp) {
         AiWallets.Pack pack = wallets.requirePack(credits);
         // Đếm lượt thử mã trước transaction tạo đơn: mã sai làm đơn rollback vẫn bị đếm.
         if (PromoCodes.normalize(promoCode) != null) {
             promos.checkLimit("student", studentId.toString());
         }
-        Placed placed = tx.execute(status -> createOrder(studentId, centerId, pack.credits(), pack.vnd(), pack.usdCents(), null, requestId, provider, promoCode));
+        Placed placed = tx.execute(status -> createOrder(studentId, centerId, pack.credits(), pack.vnd(), pack.usdCents(), null, requestId, provider, promoCode,
+                invoice, locale));
         return finish(placed, locale, clientIp);
     }
 
@@ -167,7 +179,41 @@ class AiOrderService {
                          ORDER BY created_at DESC, id LIMIT :limit OFFSET :offset""")
                 .param("student", studentId).param("limit", paging.size()).param("offset", paging.offset())
                 .query((rs, i) -> order(rs)).list();
-        return new PageResponse<>(items, paging.page(), paging.size(), total);
+        Map<UUID, InvoiceRequests.InvoiceSummary> summaries = invoices.summary(InvoiceRequests.SELLER_MOOV, InvoiceRequests.ORDER_TOPUP, items.stream()
+                .map(o -> new InvoiceRequests.InvoiceOrderState(o.id(), null, o.paidAt(), !("PENDING".equals(o.status()) || "PAID".equals(o.status()))))
+                .toList());
+        return new PageResponse<>(items.stream().map(o -> o.withInvoice(summaries.get(o.id()))).toList(), paging.page(), paging.size(), total);
+    }
+
+    /** @throws ApiException 404 {@code TOPUP_NOT_FOUND} nếu không phải đơn Kim cương của em này */
+    void requireOrder(UUID studentId, UUID orderId) {
+        if (!jdbc.sql("SELECT EXISTS (SELECT 1 FROM topup_orders WHERE id = :id AND student_id = :student AND kind = 'STUDENT_AI')")
+                .param("id", orderId).param("student", studentId).query(Boolean.class).single()) {
+            throw orderNotFound();
+        }
+    }
+
+    /**
+     * Phụ huynh xin (hay sửa) hoá đơn cho một đơn Kim cương của con. Khoá dòng đơn như khi chốt tiền, để tiền về cùng lúc không làm người bán lỡ yêu cầu.
+     *
+     * @throws ApiException 404 {@code TOPUP_NOT_FOUND}; và các lỗi của {@link InvoiceRequests#save}
+     */
+    @Transactional
+    InvoiceRequests.InvoiceSummary saveInvoice(UUID studentId, UUID orderId, InvoiceDetails details) {
+        InvoiceRequests.InvoiceOrder order = jdbc.sql("""
+                        SELECT id, center_id, credits, currency, amount_minor, discount_minor, status, paid_at FROM topup_orders
+                         WHERE id = :id AND student_id = :student AND kind = 'STUDENT_AI' FOR UPDATE""")
+                .param("id", orderId).param("student", studentId)
+                .query((rs, i) -> TopupService.invoiceOrder(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class), TopupService.STUDENT_AI,
+                        rs.getInt("credits"), rs.getString("currency"), rs.getLong("amount_minor"), rs.getLong("discount_minor"), rs.getString("status"),
+                        rs.getObject("paid_at", OffsetDateTime.class) == null ? null : rs.getObject("paid_at", OffsetDateTime.class).toInstant(), null))
+                .optional().orElseThrow(AiOrderService::orderNotFound);
+        invoices.save(order, details);
+        return invoices.summary(InvoiceRequests.SELLER_MOOV, InvoiceRequests.ORDER_TOPUP, List.of(order.state())).get(orderId);
+    }
+
+    private static ApiException orderNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp.");
     }
 
     // ── Link trả tiền ─────────────────────────────────────────────────────────
@@ -257,7 +303,7 @@ class AiOrderService {
                 throw new ApiException(HttpStatus.CONFLICT, "LINK_USED", "Link này đã được thanh toán.");
             }
             limiter.check("ai-checkout:link:" + link.id(), settings.getInt("ai.checkouts_per_hour"), Duration.ofHours(1));
-            return createOrder(link.studentId(), link.centerId(), link.credits(), link.amountVnd(), usdOf(link), link.id(), UUID.randomUUID(), null, null);
+            return createOrder(link.studentId(), link.centerId(), link.credits(), link.amountVnd(), usdOf(link), link.id(), UUID.randomUUID(), null, null, null, null);
         });
         return finish(placed, locale, clientIp);
     }
@@ -276,7 +322,7 @@ class AiOrderService {
 
     /** Chạy trong transaction của người gọi (khoá ví tới hết transaction). Dựng link thanh toán là việc của {@link #finish}, SAU transaction. */
     private Placed createOrder(UUID studentId, UUID centerId, int credits, long amountVnd, Long amountUsdCents, UUID payLinkId, UUID requestId, String providerChoice,
-                               String promoCode) {
+                               String promoCode, InvoiceDetails invoice, String locale) {
         String provider = providerChoice != null ? providerChoice : providerOf(centerId);
         requireGateway(provider);
         activeCenter(centerId);
@@ -310,6 +356,7 @@ class AiOrderService {
         }
         // Giá chụp theo cổng của nước trung tâm lúc tạo đơn; gói chưa có giá USD thì không bán ở nước ngoài.
         Price price = price(provider, amountVnd, amountUsdCents);
+        InvoiceDetails details = invoice == null ? null : invoices.check(centerId, InvoiceRequests.SELLER_MOOV, invoice);
         limiter.check("ai-order:" + studentId, settings.getInt("ai.orders_per_hour"), Duration.ofHours(1));
         UUID id = UUID.randomUUID();
         Instant expiresAt = Instant.now().plus(Duration.ofMinutes(settings.getInt(TopupService.CHECKOUT_MINUTES)));
@@ -329,6 +376,10 @@ class AiOrderService {
                 .param("promoCode", promo == null ? null : promo.code()).param("discount", promo == null ? 0L : promo.discountMinor())
                 .param("student", studentId).param("link", payLinkId).param("expires", expiresAt.atOffset(ZoneOffset.UTC))
                 .query((rs, i) -> order(rs)).single();
+        if (details != null) {
+            invoices.save(TopupService.invoiceOrder(id, centerId, TopupService.STUDENT_AI, credits, price.currency(), amountMinor, order.discountMinor(),
+                    order.status(), null, locale), details);
+        }
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("credits", credits);
         payload.put("amountVnd", payableVnd);
@@ -440,6 +491,6 @@ class AiOrderService {
     private static AiOrder order(java.sql.ResultSet rs) throws java.sql.SQLException {
         OffsetDateTime paid = rs.getObject("paid_at", OffsetDateTime.class);
         return new AiOrder(rs.getObject("id", UUID.class), rs.getInt("credits"), rs.getLong("amount_vnd"), rs.getString("provider"), rs.getString("currency"), rs.getLong("amount_minor"),
-                rs.getString("promo_code"), rs.getLong("discount_minor"), rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant());
+                rs.getString("promo_code"), rs.getLong("discount_minor"), rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant(), null);
     }
 }

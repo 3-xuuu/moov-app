@@ -19,6 +19,9 @@ public final class TestDb {
         // Tiến độ và lần nộp của học sinh trước học sinh (khoá ngoại tới students).
         // Ví AI, đơn nạp AI và link trả tiền trỏ tới students; doanh thu và yêu cầu chi trả trỏ tới trung tâm và nhân sự.
         // Mã giảm giá trỏ tới trung tâm và nhân sự; mã của Moov không thuộc trung tâm nào nên phải xoá riêng.
+        // Yêu cầu hoá đơn trỏ tới trung tâm và người xử lý.
+        jdbc.update("DELETE FROM invoice_requests");
+        jdbc.update("DELETE FROM invoice_center_settings");
         jdbc.update("DELETE FROM promo_redemptions");
         jdbc.update("DELETE FROM promo_codes");
         jdbc.update("DELETE FROM center_domains");

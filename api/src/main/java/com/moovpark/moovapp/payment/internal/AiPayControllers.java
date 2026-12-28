@@ -2,6 +2,8 @@ package com.moovpark.moovapp.payment.internal;
 
 import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.invoice.InvoiceDetails;
+import com.moovpark.moovapp.invoice.InvoiceRequests;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.promo.PromoCodes;
@@ -24,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -46,7 +49,7 @@ class AiPayControllers {
 
     /** @param requestId do giao diện sinh mỗi lần mở form; gửi lại cùng giá trị thì chỉ có một đơn */
     record AiBuyRequest(@Min(1) int credits, @NotNull UUID requestId, @Pattern(regexp = "VNPAY|PAYPAL") String provider, @Pattern(regexp = UiLanguages.PATTERN) String locale,
-                        @Size(max = 40) String promoCode) {
+                        @Size(max = 40) String promoCode, InvoiceDetails invoice) {
     }
 
     record PromoAiQuoteRequest(@Min(1) int credits, @Pattern(regexp = "VNPAY|PAYPAL") String provider, @NotBlank @Size(max = 40) String code) {
@@ -96,9 +99,12 @@ class AiPayControllers {
         private final CenterLookup centers;
         private final ClientIp clientIp;
         private final PromoCodes promos;
+        private final InvoiceRequests invoices;
 
-        ParentOrders(AiOrderService orders, ParentMode parentMode, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp, PromoCodes promos) {
+        ParentOrders(AiOrderService orders, ParentMode parentMode, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp, PromoCodes promos,
+                     InvoiceRequests invoices) {
             this.promos = promos;
+            this.invoices = invoices;
             this.orders = orders;
             this.parentMode = parentMode;
             this.tenant = tenant;
@@ -110,7 +116,8 @@ class AiPayControllers {
         @PostMapping("/orders")
         ResponseEntity<AiOrderService.AiOrderCreated> buyAiCredit(HttpServletRequest http, @Valid @RequestBody AiBuyRequest request) {
             UUID studentId = parentMode.requireUnlocked(http);
-            AiOrderService.AiOrderCreated created = orders.buyNow(studentId, centerId(), request.credits(), request.requestId(), request.provider(), request.promoCode(), localeOf(request.locale()), clientIp.exact(http));
+            AiOrderService.AiOrderCreated created = orders.buyNow(studentId, centerId(), request.credits(), request.requestId(), request.provider(), request.promoCode(), request.invoice(),
+                    localeOf(request.locale()), clientIp.exact(http));
             return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).body(created);
         }
 
@@ -120,6 +127,16 @@ class AiPayControllers {
             UUID studentId = parentMode.requireUnlocked(http);
             promos.checkLimit("student", studentId.toString());
             return orders.promoQuote(studentId, centerId(), request.credits(), request.provider(), request.code());
+        }
+
+        /** Xin (hay sửa) hoá đơn do Moov xuất cho một đơn Kim cương của con. */
+        @PutMapping("/orders/{id}/invoice")
+        InvoiceRequests.InvoiceSummary saveInvoice(HttpServletRequest http, @PathVariable UUID id, @RequestBody InvoiceDetails request) {
+            UUID studentId = parentMode.requireUnlocked(http);
+            // Đơn của người khác là 404 trước khi tính hạn mức: không đốt được hạn mức của đơn không phải của mình.
+            orders.requireOrder(studentId, id);
+            invoices.checkSaveLimit(id);
+            return orders.saveInvoice(studentId, id, request);
         }
 
         /** Các đơn nạp AI của con ở trung tâm này, mới nhất trước (kể cả đơn chưa trả hay thất bại). */

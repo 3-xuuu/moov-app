@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.shop.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.invoice.InvoiceDetails;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
 import com.moovpark.moovapp.shared.web.ClientIp;
@@ -35,7 +36,8 @@ class UpgradeController {
     }
 
     record ShopUpgradeRequest(@NotNull UUID productId, @NotBlank @Size(max = 254) String email, @Size(max = 60) String childName, @Size(max = 5) String locale,
-                              @NotBlank @Size(max = 12) String provider, boolean acceptTerms, @NotNull UUID requestId, @Size(max = 40) String promoCode) {
+                              @NotBlank @Size(max = 12) String provider, boolean acceptTerms, @NotNull UUID requestId, @Size(max = 40) String promoCode,
+                              InvoiceDetails invoice) {
     }
 
     private final ParentMode parentMode;
@@ -69,7 +71,7 @@ class UpgradeController {
         UUID studentId = parentMode.requireUnlocked(http);
         OrderService.ShopOrderCreated created = orders.createUpgrade(tenant.requireCenterSlug(), studentId,
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), request.provider(), request.acceptTerms(),
-                        request.requestId(), null, request.promoCode()),
+                        request.requestId(), null, request.promoCode(), request.invoice()),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }

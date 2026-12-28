@@ -73,6 +73,12 @@ class MoovAdminSecurityIT {
                     .content("{\"active\":false}"), c),
             c -> withCookie(delete("/api/moov-admin/promo-codes/" + SOME_ID), c),
             c -> withCookie(get("/api/moov-admin/promo-codes/" + SOME_ID + "/redemptions"), c),
+            c -> withCookie(get("/api/moov-admin/invoices"), c),
+            c -> withCookie(get("/api/moov-admin/invoices/" + SOME_ID), c),
+            c -> withCookie(post("/api/moov-admin/invoices/" + SOME_ID + "/issue").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"invoiceNo\":\"SEC-1\"}"), c),
+            c -> withCookie(post("/api/moov-admin/invoices/" + SOME_ID + "/reject").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"reason\":\"test\"}"), c),
             c -> withCookie(get("/api/moov-admin/templates"), c),
             c -> withCookie(get("/api/moov-admin/templates/" + SOME_ID), c),
             c -> withCookie(get("/api/moov-admin/templates/source-courses"), c),

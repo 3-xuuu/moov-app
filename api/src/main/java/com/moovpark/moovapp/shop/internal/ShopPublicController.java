@@ -5,6 +5,8 @@ import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.content.CourseOverviews;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.invoice.InvoiceDetails;
+import com.moovpark.moovapp.invoice.InvoiceRequests;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.promo.PromoCodes;
@@ -24,6 +26,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -98,7 +101,7 @@ class ShopPublicController {
 
     record ShopCreateOrderRequest(@NotNull UUID productId, @NotBlank @Size(max = 254) String email, @Size(max = 60) String childName,
                               @Size(max = 5) String locale, @NotBlank @Size(max = 12) String provider, boolean acceptTerms, @NotNull UUID requestId,
-                              @Size(max = 2) String country, @Size(max = 40) String promoCode) {
+                              @Size(max = 2) String country, @Size(max = 40) String promoCode, InvoiceDetails invoice) {
     }
 
     record PromoShopQuoteRequest(@NotNull UUID productId, @NotBlank @Size(max = 12) String provider, @NotBlank @Size(max = 40) String code) {
@@ -233,7 +236,7 @@ class ShopPublicController {
         limit(http);
         OrderService.ShopOrderCreated created = orders.create(tenant.requireCenterSlug(),
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), request.provider(),
-                        request.acceptTerms(), request.requestId(), request.country(), request.promoCode()),
+                        request.acceptTerms(), request.requestId(), request.country(), request.promoCode(), request.invoice()),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }
@@ -244,7 +247,7 @@ class ShopPublicController {
         limit(http);
         OrderService.ShopOrderCreated created = orders.createTrial(tenant.requireCenterSlug(),
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), "FREE", request.acceptTerms(), request.requestId(),
-                        request.country(), request.promoCode()),
+                        request.country(), request.promoCode(), null),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }
@@ -263,6 +266,15 @@ class ShopPublicController {
                                                         @RequestHeader(value = "X-Order-Token", required = false) String token) {
         limit(http);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.cancelByBuyer(tenant.requireCenterSlug(), id, token));
+    }
+
+    /** Xin (hay sửa) hoá đơn do trung tâm xuất. Không trả lại thông tin đã điền. */
+    @PutMapping("/orders/{id}/invoice")
+    ResponseEntity<InvoiceRequests.InvoiceSummary> saveInvoice(HttpServletRequest http, @PathVariable UUID id,
+                                                              @RequestHeader(value = "X-Order-Token", required = false) String token,
+                                                              @RequestBody InvoiceDetails request) {
+        limit(http);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.saveInvoice(tenant.requireCenterSlug(), id, token, request));
     }
 
     private CenterLookup.CenterRef center() {

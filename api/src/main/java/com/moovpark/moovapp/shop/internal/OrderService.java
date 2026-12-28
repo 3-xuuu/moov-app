@@ -7,6 +7,8 @@ import com.moovpark.moovapp.code.CodeIssuing;
 import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.credit.CreditQuery;
+import com.moovpark.moovapp.invoice.InvoiceDetails;
+import com.moovpark.moovapp.invoice.InvoiceRequests;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.payment.CourseOrderSettlement;
 import com.moovpark.moovapp.payment.BankAccounts;
@@ -82,9 +84,10 @@ class OrderService implements CourseOrderSettlement {
     /**
      * @param country   nước người mua chọn (ISO alpha-2); chỉ cần khi gói giới hạn nước, đơn nâng cấp không xét
      * @param promoCode mã giảm giá người mua gõ, null hay trống là không dùng
+     * @param invoice   yêu cầu xuất hoá đơn, null là không; gửi lặp thì bỏ qua (lượt đầu đã ghi)
      */
     record NewOrder(UUID productId, String email, String childName, String locale, String provider, boolean acceptTerms, UUID requestId, String country,
-                    String promoCode) {
+                    String promoCode, InvoiceDetails invoice) {
     }
 
     /**
@@ -105,7 +108,8 @@ class OrderService implements CourseOrderSettlement {
 
     /** @param code mã kích hoạt, CHỈ khi đơn đã trả, token đúng và mã còn chưa kích hoạt; @param transfer chỉ đơn BANK_QR còn chờ trả */
     record ShopPublicOrder(String ref, String status, String productName, int durationMonths, String provider, String currency, long amountMinor,
-                       String promoCode, long discountMinor, Instant expiresAt, String code, ShopTransfer transfer, boolean upgrade, boolean trial) {
+                       String promoCode, long discountMinor, Instant expiresAt, String code, ShopTransfer transfer, boolean upgrade, boolean trial,
+                       InvoiceRequests.InvoiceSummary invoice) {
     }
 
     /** @param buyerEmail dạng che (ph***an@gmail.com), không bao giờ bản rõ */
@@ -150,12 +154,14 @@ class OrderService implements CourseOrderSettlement {
     private final CourseCatalog catalog;
     private final StudentEnrollments enrollments;
     private final PromoCodes promos;
+    private final InvoiceRequests invoices;
 
     OrderService(JdbcClient jdbc, TransactionTemplate tx, ProductService products, CenterLookup centers, CodeIssuing codes, CreditQuery credit,
                  EmailOutbox outbox, PlatformSettings settings, RateLimiter limiter, PiiCipher cipher, AuditLog audit, AppUrls urls, ObjectMapper json,
                  CoursePayments payments, CenterGateways centerGateways, BankAccounts bankAccounts, UpgradeService upgrades, CourseCatalog catalog,
-                 StudentEnrollments enrollments, PromoCodes promos) {
+                 StudentEnrollments enrollments, PromoCodes promos, InvoiceRequests invoices) {
         this.promos = promos;
+        this.invoices = invoices;
         this.enrollments = enrollments;
         this.upgrades = upgrades;
         this.catalog = catalog;
@@ -311,6 +317,8 @@ class OrderService implements CourseOrderSettlement {
         if (existing.isPresent()) {
             return replay(existing.get(), request, email, clientIp, signedInStudent);
         }
+        // Kiểm trước khi ghi bất cứ gì: mã số thuế sai thì không có đơn nào và không giữ lượt mã giảm giá.
+        InvoiceDetails invoice = request.invoice() == null ? null : invoices.check(center.id(), InvoiceRequests.SELLER_CENTER, request.invoice());
         limiter.check(RateLimiter.key("shop-order:ip", clientIp), settings.getInt("shop.orders_per_hour_per_ip"), HOUR);
         limiter.check(RateLimiter.key("shop-order:email", email), settings.getInt("shop.orders_per_day_per_email"), DAY);
         if (promoCode != null) {
@@ -402,6 +410,10 @@ class OrderService implements CourseOrderSettlement {
                         // Đơn cổng tạo cùng transaction với đơn mua: không có đơn mua cổng mà thiếu đơn cổng (hay ngược lại).
                         registerGateway(gatewayOwner, new CoursePayments.Registration(center.id(), id, provider, currency, amountMinor));
                     }
+                    if (invoice != null) {
+                        invoices.save(invoiceOrder(id, center.id(), ref, product.name(), currency, amountMinor, listMinor - amountMinor,
+                                locale(request.locale()), null, false), invoice);
+                    }
                     return promo;
                 });
                 saved = true;
@@ -468,9 +480,41 @@ class OrderService implements CourseOrderSettlement {
         CenterLookup.CenterRef center = centers.findBySlug(centerSlug).orElseThrow(OrderService::notFound);
         Row row = findOwnRow(center.id(), orderId, token);
         String code = "PAID".equals(row.status()) && row.codeId() != null ? codes.availableCode(center.id(), row.codeId()).orElse(null) : null;
+        InvoiceRequests.InvoiceOrderState state = invoiceOrder(row).state();
         return new ShopPublicOrder(row.ref(), row.displayStatus(Instant.now()), row.productName(), row.durationMonths(), row.provider(), row.currency(),
                 row.amountMinor(), row.promoCode(), row.discountMinor(), row.expiresAt(), code, pendingTransfer(row), "UPGRADE".equals(row.kind()),
-                "TRIAL".equals(row.kind()));
+                "TRIAL".equals(row.kind()), invoices.summary(InvoiceRequests.SELLER_CENTER, InvoiceRequests.ORDER_COURSE, List.of(state)).get(row.id()));
+    }
+
+    /**
+     * Người mua xin (hay sửa) hoá đơn do trung tâm xuất. Khoá dòng đơn như khi chốt tiền, để tiền về cùng lúc không làm người bán lỡ yêu cầu.
+     *
+     * @throws ApiException 404 {@code ORDER_NOT_FOUND}; và các lỗi của {@link InvoiceRequests#save}
+     */
+    InvoiceRequests.InvoiceSummary saveInvoice(String centerSlug, UUID orderId, String token, InvoiceDetails details) {
+        CenterLookup.CenterRef center = centers.findBySlug(centerSlug).orElseThrow(OrderService::notFound);
+        // Token sai là 404 trước khi tính hạn mức: không đốt được hạn mức của đơn không phải của mình.
+        findOwnRow(center.id(), orderId, token);
+        invoices.checkSaveLimit(orderId);
+        return tx.execute(status -> {
+            Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id AND center_id = :center FOR UPDATE")
+                    .param("id", orderId).param("center", center.id()).query(OrderService::mapRow).optional().orElseThrow(OrderService::notFound);
+            InvoiceRequests.InvoiceOrder order = invoiceOrder(row);
+            invoices.save(order, details);
+            return invoices.summary(InvoiceRequests.SELLER_CENTER, InvoiceRequests.ORDER_COURSE, List.of(order.state())).get(orderId);
+        });
+    }
+
+    private static InvoiceRequests.InvoiceOrder invoiceOrder(Row row) {
+        // Học thử không có hoá đơn; đơn huỷ chưa thu được tiền cũng không.
+        return invoiceOrder(row.id(), row.centerId(), row.ref(), row.productName(), row.currency(), row.amountMinor(), row.discountMinor(), row.locale(),
+                row.paidAt(), "CANCELLED".equals(row.status()) || "TRIAL".equals(row.kind()));
+    }
+
+    private static InvoiceRequests.InvoiceOrder invoiceOrder(UUID id, UUID centerId, String ref, String description, String currency, long amountMinor,
+                                                             long discountMinor, String locale, Instant paidAt, boolean closed) {
+        return new InvoiceRequests.InvoiceOrder(InvoiceRequests.SELLER_CENTER, centerId, InvoiceRequests.ORDER_COURSE, id, ref, description, currency,
+                amountMinor, discountMinor, locale, paidAt, closed);
     }
 
     /**
@@ -588,6 +632,7 @@ class OrderService implements CourseOrderSettlement {
                          WHERE id = :id AND status IN ('PENDING', 'CANCELLED')""")
                 .param("by", confirmedBy).param("batch", issued.batchId()).param("code", issued.codeId()).param("id", row.id()).update();
         promos.confirm(PromoCodes.ORDER_COURSE, orderId);
+        invoices.orderPaid(InvoiceRequests.ORDER_COURSE, orderId);
         if (!upgrade) {
             sendCode(center, row, issued.code());
         }
