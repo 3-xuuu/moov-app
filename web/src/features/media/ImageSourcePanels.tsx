@@ -3,7 +3,6 @@
 /* eslint-disable @next/next/no-img-element -- ảnh xem trước từ URL ký hay từ Pixabay, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { viOrEn } from '@/i18n/config';
 import { Button } from '@/shared/ui/Button';
 import { SearchIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
@@ -101,7 +100,7 @@ export function StockImagesPanel({ onImported }: { onImported: (media: Media) =>
   const [typed, setTyped] = useState('');
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
-  const stock = useStockImages(query, viOrEn(locale), page);
+  const stock = useStockImages(query, locale, page);
   const pick = useImportImage('stock');
   const hits: StockHit[] = stock.data?.hits ?? [];
 

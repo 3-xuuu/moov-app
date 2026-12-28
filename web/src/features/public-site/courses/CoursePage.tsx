@@ -5,6 +5,7 @@ import type { CenterShopProduct, DirectoryEntry, LandingCustom } from '@/shared/
 import { countryName } from '@/shared/countries';
 import type { Category } from '@/features/public-site/categories';
 import { CenterIcon } from '@/features/public-site/ui/CenterIcon';
+import { CountryGuess } from '@/features/public-site/ui/CountryGuess';
 import { CountryPicker } from '@/features/public-site/ui/CountryPicker';
 import { CONTACT } from '@/features/public-site/contact';
 import { JsonLd, pageUrl, SITE_ORIGIN } from '@/features/public-site/seo';
@@ -101,9 +102,10 @@ export async function CoursePage({ course, intro, world: worldSlug, products, pa
   const pickCountry = restricted || [...prices.single, ...prices.combo].some((p) => p.priceUsdCents);
   const buy = buyHref(appBase, { course: course.courseId, product: cheapest?.id, country: pickCountry ? country : '' });
 
-  // Chữ của khoá: tên khoá ở tiếng gốc (api chưa dịch tên), phần còn lại ở tiếng api đã chọn. Cùng tiếng giao diện thì không đặt `lang`.
+  // Chữ của khoá, kể cả tên khoá này, ở tiếng api đã chọn; tên gói và tên khoá khác vẫn ở tiếng gốc. Cùng tiếng giao diện thì không đặt `lang`.
   const otherLang = (code: string | null | undefined) => (code && code !== locale ? code : undefined);
-  const contentLang = { title: otherLang(intro.languages[0] ?? intro.language), text: otherLang(intro.language) };
+  const contentLang = { title: otherLang(intro.language), text: otherLang(intro.language) };
+  const originalLang = otherLang(intro.languages[0] ?? intro.language);
   const languageNames = new Intl.DisplayNames([tag], { type: 'language' });
   const languageName = (code: string) => {
     const name = languageNames.of(code) ?? code;
@@ -217,7 +219,9 @@ export async function CoursePage({ course, intro, world: worldSlug, products, pa
                     <CountryPicker value={country} locale={locale} label={td('countryLabel')} placeholder={td('countryPlaceholder')} className="h-12 w-full cursor-pointer appearance-none truncate rounded-full border border-site-line bg-white pr-10 pl-4 text-base outline-none focus:border-site-navy" />
                   </div>
                 </div>
-              ) : null}
+              ) : (
+                <CountryGuess value={country} />
+              )}
               {unavailable ? (
                 <div role="status" className="w-full max-w-[34rem] rounded-2xl bg-site-night p-5 text-white">
                   <p className="font-display text-xl leading-[1.3] font-extrabold">{td('course.unavailableTitle', { country: countryName(country, locale) })}</p>
@@ -273,7 +277,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, pa
                       ))}
                       {prices.combo.map((p) => (
                         <li key={p.id}>
-                          {tp.rich('summary.priceCombo', { b, n: (chunks) => <span lang={contentLang.title}>{chunks}</span>, price: priceOf(p), name: p.name, months: p.durationMonths, courses: p.courses.length })}
+                          {tp.rich('summary.priceCombo', { b, n: (chunks) => <span lang={originalLang}>{chunks}</span>, price: priceOf(p), name: p.name, months: p.durationMonths, courses: p.courses.length })}
                         </li>
                       ))}
                     </ul>
@@ -350,7 +354,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, pa
                   )}
                 </div>
               ) : (
-                <InquiryForm centerSlug={centerSlug} courses={formCourses} initialCourse={course.key} country={country} inVietnam={inVietnam} courseLang={contentLang.title} />
+                <InquiryForm centerSlug={centerSlug} courses={formCourses.map((item) => ({ ...item, lang: item.key === course.key ? contentLang.title : originalLang }))} initialCourse={course.key} country={country} inVietnam={inVietnam} />
               )}
             </div>
           </section>

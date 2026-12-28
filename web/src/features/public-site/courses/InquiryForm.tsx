@@ -8,7 +8,8 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_ORANGE, FOCUS } from '@/features/public-site/ui/styles';
 import { inquiryProblems, normalizePhone, type InquiryField, type InquiryProblem } from './inquiry';
 
-type Option = { key: string; name: string };
+/** `lang` của tên khoá khi khác tiếng giao diện. */
+type Option = { key: string; name: string; lang?: string };
 type Errors = Partial<Record<InquiryField, string>>;
 
 // scroll-my: ô được đưa con trỏ tới không nằm dưới thanh trên và thanh dính đáy.
@@ -29,15 +30,13 @@ const FIELD_OF_CODE: Record<string, InquiryField> = {
  * cần ít nhất email hoặc số điện thoại. Chỉ khách ở Việt Nam mới được hỏi tên của con (không bắt buộc): ít dữ liệu trẻ em nhất có thể.
  * Lỗi của api hiện theo mã (`errors.<CODE>`), không hiện câu của api.
  */
-export function InquiryForm({ centerSlug, courses, initialCourse, country, inVietnam, courseLang }: {
+export function InquiryForm({ centerSlug, courses, initialCourse, country, inVietnam }: {
   centerSlug: string;
   courses: readonly Option[];
   initialCourse: string;
   /** Nước của khách; rỗng là chưa biết. */
   country: string;
   inVietnam: boolean;
-  /** `lang` của tên khoá khi khác tiếng giao diện. */
-  courseLang?: string;
 }) {
   const t = useTranslations('site.coursePage.form');
   const locale = useLocale();
@@ -150,9 +149,9 @@ export function InquiryForm({ centerSlug, courses, initialCourse, country, inVie
       {courses.length === 1 ? <input type="hidden" name="course" value={courses[0]!.key} /> : null}
       <label hidden={courses.length === 1} className="flex flex-col gap-1.5 text-sm font-bold">
         {t('course')}
-        <select name={courses.length === 1 ? undefined : 'course'} defaultValue={initialCourse} lang={courseLang} className={FIELD}>
+        <select name={courses.length === 1 ? undefined : 'course'} defaultValue={initialCourse} className={FIELD}>
           {courses.map((course) => (
-            <option key={course.key} value={course.key}>
+            <option key={course.key} value={course.key} lang={course.lang}>
               {course.name}
             </option>
           ))}
