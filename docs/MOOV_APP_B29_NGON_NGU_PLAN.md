@@ -32,7 +32,7 @@
 
 **Api**
 
-- Migration V179 nới CHECK ngôn ngữ ở 5 bảng: `centers`, `staff_users`, `students`, `family_accounts`, `student_parent_contacts`. Không đụng các CHECK ngôn ngữ của khoá học (`courses`, `enrollments`, `exam_attempts`, `course_templates`, `media_assets`).
+- Migration V181 nới CHECK ngôn ngữ ở 5 bảng: `centers`, `staff_users`, `students`, `family_accounts`, `student_parent_contacts`. Không đụng các CHECK ngôn ngữ của khoá học (`courses`, `enrollments`, `exam_attempts`, `course_templates`, `media_assets`).
 - Danh sách ngôn ngữ giao diện nằm MỘT chỗ. Thay các `@Pattern("vi|en")` và các chỗ `"en".equals(locale) ? "en" : "vi"` liên quan tới giao diện, thư và thông báo. Chỗ nào là ngôn ngữ khoá học thì giữ nguyên.
 - `EmailTemplates` và `PushMessages` bỏ `boolean en`, `boolean vi`: chữ chuyển ra file theo từng tiếng. Bản Việt và Anh phải ra đúng chữ như trước.
 - Thẻ mã in và chứng chỉ có thêm 4 tiếng. Font chữ Trung là Noto Sans SC, bộ 8.105 chữ thông dụng, vì tên học sinh, trung tâm và khoá do người dùng gõ. PDF chỉ nhúng chữ dùng tới.
@@ -75,11 +75,11 @@
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | L0 | Bảng từ và cách xưng hô cho 4 tiếng | Xong 28/12 (`ebea17a8`) |
-| L1 | Api: V179, danh sách ngôn ngữ, thư, thông báo đẩy, thẻ in, font chữ Trung | Đang làm 28/12 |
+| L1 | Api: V181, danh sách ngôn ngữ, thư, thông báo đẩy, thẻ in, font chữ Trung | Đang làm 28/12 |
 | L2 | Web: ô chọn ngôn ngữ, định dạng, Blockly, tra từ, `check-i18n` cho 6 tiếng | Xong 28/12 (`5766a87e`); e2e chưa chạy, để L5 |
-| L3 | Dịch phần học sinh và phụ huynh, báo lỗi, mua khoá (4 agent song song) | Đang dịch 28/12 |
-| L4 | Dịch trang công khai và khu quản trị trung tâm (4 agent song song) | Chưa làm |
-| L6 | Trang bán khoá cho khách toàn cầu; làm sau L2, trước L4 để dịch chung một lượt | Đang làm 28/12: web trước, api sau khi L1 xong |
+| L3 | Dịch phần học sinh và phụ huynh, báo lỗi, mua khoá (4 agent song song) | Xong 28/12 (`0289f79e`, `42d20dbc`, `beafcd12`, `14e05bff`); chưa xem trên màn hình thật, để L5 |
+| L4 | Dịch trang công khai và khu quản trị trung tâm (4 agent song song) | Đang dịch 28/12 |
+| L6 | Trang bán khoá cho khách toàn cầu; làm sau L2, trước L4 để dịch chung một lượt | Web xong 28/12 (`533da5db`); còn api: V182, form nhận email, số điện thoại quốc tế, nước, ngôn ngữ. Không deploy web trước khi có phần api |
 | L5 | Duyệt code và bản dịch, e2e, `AGENTS.md`, `gen:api`, mở PR | Chưa làm |
 | L8 | Sân khấu Bé (`tools/jr-build`): gói hiện chỉ có tiếng Việt, cả giao diện tiếng Anh cũng ra tiếng Việt. Dựng lại gói có tiếng Anh và 4 tiếng mới; chủ dự án tải gói lên | Chưa làm |
 | L7 | App gửi 4 tiếng mới cho AI; lưu và chọn khoá học ở 4 tiếng mới | Chờ bên AI, làm ở nhánh sau |
@@ -93,7 +93,7 @@
 
 ## Điều phải giữ
 
-- Nhánh `feat/ai-bigger-limits` giữ V178 và phải lên `main` trước. V179 lên trước thì Flyway từ chối V178.
+- `main` đã có V178, V179, V180 nên migration của B29 là V181.
 - Làm ở worktree riêng (`.worktrees/moov-app-i18n`, nhánh `feat/ui-languages`).
 - Sau khi xong, thêm chuỗi mới là phải thêm đủ 6 tiếng. Ghi vào `AGENTS.md`.
 - Đây là bản dịch AI. Trước khi bán ở nước nào thì người bản ngữ đọc lại tiếng đó.
