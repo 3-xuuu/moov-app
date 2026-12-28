@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Xoá đăng ký tư vấn quá {@code shop.inquiries_keep_days} ngày (V123): có tên và số điện thoại của phụ huynh, tên con, nên không giữ mãi.
+ * Xoá đăng ký tư vấn quá {@code shop.inquiries_keep_days} ngày (V123): có tên, số điện thoại, email của phụ huynh, tên con, nên không giữ mãi.
  * Cùng kiểu {@code QuestProgressPurger}: khoá advisory để hai instance không chạy trùng, xoá từng lô.
  */
 @Component
