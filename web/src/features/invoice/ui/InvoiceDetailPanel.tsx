@@ -11,6 +11,9 @@ import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useInvoice, useInvoiceChange, type InvoiceArea, type InvoiceRow } from '../queries';
+
+/** Kết quả của lần xuất hay từ chối: {@code warning} khi đã ghi mà thư không gửi được (quá hạn mức). */
+type Saved = { tone: 'success' | 'warning'; text: string };
 import { InvoicePill, useOrderMoney } from './shared';
 
 export function InvoiceDetailPanel({ area, id }: { area: InvoiceArea; id: string }) {
@@ -21,7 +24,7 @@ export function InvoiceDetailPanel({ area, id }: { area: InvoiceArea; id: string
   const locale = useLocale();
   const money = useOrderMoney();
   const detail = useInvoice(area, id);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Saved | null>(null);
   const [rejecting, setRejecting] = useState(false);
 
   if (detail.isPending) {
@@ -42,6 +45,7 @@ export function InvoiceDetailPanel({ area, id }: { area: InvoiceArea; id: string
 
   const request: InvoiceRow = detail.data.request ?? {};
   const buyer = detail.data.buyer ?? {};
+  const detailsVersion = detail.data.detailsVersion ?? 0;
   const stamp = (iso: string | undefined) => format.dateTime(new Date(iso ?? 0), { dateStyle: 'medium', timeStyle: 'short' });
   const company = request.buyerType === 'COMPANY';
   const fields = [
@@ -55,7 +59,7 @@ export function InvoiceDetailPanel({ area, id }: { area: InvoiceArea; id: string
 
   return (
     <div className="flex max-w-[720px] flex-col gap-4">
-      {notice ? <Notice tone="success">{notice}</Notice> : null}
+      {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
 
       <Card>
         <div className="flex flex-wrap items-center gap-2">
@@ -95,8 +99,8 @@ export function InvoiceDetailPanel({ area, id }: { area: InvoiceArea; id: string
       ) : null}
       {request.status === 'REJECTED' ? <Notice tone="warning">{t('rejectedNote', { reason: request.rejectReason ?? '' })}</Notice> : null}
 
-      {/* Đổi số hay link thì dựng lại form để ô lấy giá trị mới. */}
-      <IssueForm key={`${request.status}:${request.invoiceNo}:${request.invoiceUrl}`} area={area} request={request} onSaved={setNotice} />
+      {/* Đổi số hay link thì dựng lại form để ô lấy giá trị mới. Trạng thái không nằm trong key: người mua sửa lại thì chữ người bán đang gõ còn nguyên. */}
+      <IssueForm key={`${request.invoiceNo}:${request.invoiceUrl}`} area={area} request={request} detailsVersion={detailsVersion} onSaved={setNotice} />
 
       {request.status === 'REQUESTED' ? (
         <Button
@@ -110,7 +114,7 @@ export function InvoiceDetailPanel({ area, id }: { area: InvoiceArea; id: string
           {t('reject')}
         </Button>
       ) : null}
-      {rejecting ? <RejectDialog area={area} id={id} onClose={() => setRejecting(false)} onSaved={setNotice} /> : null}
+      {rejecting ? <RejectDialog area={area} id={id} detailsVersion={detailsVersion} onClose={() => setRejecting(false)} onSaved={setNotice} /> : null}
     </div>
   );
 }
@@ -149,7 +153,7 @@ function CopyList({ fields }: { fields: { key: string; label: string; value: str
 }
 
 /** Ghi số hoá đơn đã xuất ở phần mềm của người bán; yêu cầu đã xuất thì đây là chỗ sửa số gõ nhầm. */
-function IssueForm({ area, request, onSaved }: { area: InvoiceArea; request: InvoiceRow; onSaved: (notice: string | null) => void }) {
+function IssueForm({ area, request, detailsVersion, onSaved }: { area: InvoiceArea; request: InvoiceRow; detailsVersion: number; onSaved: (notice: Saved | null) => void }) {
   const t = useTranslations('invoice');
   const errorText = useErrorMessage();
   const change = useInvoiceChange(area);
@@ -163,8 +167,15 @@ function IssueForm({ area, request, onSaved }: { area: InvoiceArea; request: Inv
     event.preventDefault();
     onSaved(null);
     change.mutate(
-      { kind: 'issue', id: request.id ?? '', body: { invoiceNo: invoiceNo.trim(), invoiceUrl: invoiceUrl.trim() || undefined } },
-      { onSuccess: () => onSaved(issued ? t('notice.corrected') : t('notice.issued')) },
+      { kind: 'issue', id: request.id ?? '', body: { detailsVersion, invoiceNo: invoiceNo.trim(), invoiceUrl: invoiceUrl.trim() || undefined } },
+      {
+        onSuccess: (saved) =>
+          onSaved(
+            saved.buyerNotified === false
+              ? { tone: 'warning', text: t('notice.notMailed') }
+              : { tone: 'success', text: issued ? t('notice.corrected') : t('notice.issued') },
+          ),
+      },
     );
   }
 
@@ -203,7 +214,7 @@ function IssueForm({ area, request, onSaved }: { area: InvoiceArea; request: Inv
   );
 }
 
-function RejectDialog({ area, id, onClose, onSaved }: { area: InvoiceArea; id: string; onClose: () => void; onSaved: (notice: string) => void }) {
+function RejectDialog({ area, id, detailsVersion, onClose, onSaved }: { area: InvoiceArea; id: string; detailsVersion: number; onClose: () => void; onSaved: (notice: Saved) => void }) {
   const t = useTranslations('invoice');
   const errorText = useErrorMessage();
   const change = useInvoiceChange(area);
@@ -218,10 +229,10 @@ function RejectDialog({ area, id, onClose, onSaved }: { area: InvoiceArea; id: s
       onCancel={onClose}
       onSubmit={(data) =>
         change.mutate(
-          { kind: 'reject', id, body: { reason: String(data.get('reason') ?? '').trim() } },
+          { kind: 'reject', id, body: { detailsVersion, reason: String(data.get('reason') ?? '').trim() } },
           {
-            onSuccess: () => {
-              onSaved(t('notice.rejected'));
+            onSuccess: (saved) => {
+              onSaved(saved.buyerNotified === false ? { tone: 'warning', text: t('notice.notMailed') } : { tone: 'success', text: t('notice.rejected') });
               onClose();
             },
           },

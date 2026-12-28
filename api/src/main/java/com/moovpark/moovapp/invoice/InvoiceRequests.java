@@ -190,7 +190,8 @@ public class InvoiceRequests {
                         ON CONFLICT (order_kind, order_id) DO UPDATE
                            SET buyer_type = excluded.buyer_type, country = excluded.country,
                                locale = COALESCE(CAST(:locale AS varchar), invoice_requests.locale), details_enc = excluded.details_enc,
-                               status = 'REQUESTED', reject_reason = NULL, handled_by = NULL, handled_at = NULL, updated_at = now()
+                               status = 'REQUESTED', reject_reason = NULL, handled_by = NULL, handled_at = NULL, updated_at = now(),
+                               details_version = invoice_requests.details_version + 1
                          WHERE invoice_requests.status <> 'ISSUED'""")
                 .param("seller", order.seller()).param("center", order.centerId()).param("kind", order.orderKind()).param("order", order.orderId())
                 .param("ref", order.orderRef()).param("description", order.description()).param("currency", order.currency())

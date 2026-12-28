@@ -532,7 +532,8 @@
     "COURSE_HAS_TRANSLATIONS": "Ce cours a d’autres langues. Retirez-les avant de changer la langue principale.",
     "INQUIRY_CONTACT_REQUIRED": "Veuillez indiquer une adresse e-mail ou un numéro de téléphone.",
     "INQUIRY_EMAIL_INVALID": "Cette adresse e-mail semble incorrecte.",
-    "ORDER_NOT_CANCELLABLE": "Cette commande ne peut pas être annulée ici. Contactez le centre."
+    "ORDER_NOT_CANCELLABLE": "Cette commande ne peut pas être annulée ici. Contactez le centre.",
+    "INVOICE_CHANGED": "L’acheteur vient de modifier les informations de facturation. Vérifiez-les, puis recommencez."
   },
   "platform": {
     "title": "Moov App",
@@ -9452,7 +9453,8 @@
     "notice": {
       "issued": "Facture saisie. L’acheteur est informé par e-mail.",
       "corrected": "Correction enregistrée. L’acheteur est de nouveau informé.",
-      "rejected": "Demande refusée."
+      "rejected": "Demande refusée.",
+      "notMailed": "Enregistré, mais aucun e-mail n’a été envoyé car cette adresse en a déjà reçu trop au cours de la dernière heure. L’acheteur voit le résultat sur la page de la commande."
     }
   }
 }

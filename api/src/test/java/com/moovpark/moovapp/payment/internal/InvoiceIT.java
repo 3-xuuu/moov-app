@@ -150,7 +150,7 @@ class InvoiceIT {
         sellerList("b", ownerB).andExpect(jsonPath("$.total").value(0));
         moov(HttpMethod.GET, "/api/moov-admin/invoices", null).andExpect(jsonPath("$.total").value(0));
         refused(moov(HttpMethod.GET, "/api/moov-admin/invoices/" + request, null), 404, "INVOICE_NOT_FOUND");
-        refused(moov(HttpMethod.POST, "/api/moov-admin/invoices/" + request + "/issue", Map.of("invoiceNo", "1C26/1")), 404, "INVOICE_NOT_FOUND");
+        refused(moov(HttpMethod.POST, "/api/moov-admin/invoices/" + request + "/issue", Map.of("invoiceNo", "1C26/1", "detailsVersion", 1)), 404, "INVOICE_NOT_FOUND");
     }
 
     @Test
@@ -236,12 +236,48 @@ class InvoiceIT {
         markPaid("b", ownerB, second.id()).andExpect(status().isOk());
         reject("a", ownerA, requestId(first.id()), "Lần một").andExpect(status().isOk());
         reject("a", ownerA, requestId(first.id()), "Lần hai").andExpect(status().isOk());
-        // Đếm theo người nhận, nên đổi đơn hay trung tâm cũng không gửi thêm được; lần bị chặn không đổi gì.
-        refused(reject("b", ownerB, requestId(second.id()), "Lần ba"), 429, "RATE_LIMITED");
-        refused(issue("a", ownerA, requestId(first.id()), "1C26/1", null), 429, "RATE_LIMITED");
-        assertThat(jdbc.queryForList("SELECT status FROM invoice_requests ORDER BY status", String.class)).containsExactly("REJECTED", "REQUESTED");
+        // Đếm theo người nhận, nên đổi đơn hay trung tâm cũng không gửi thêm được; lần đó vẫn được ghi, chỉ không có thư và phản hồi nói rõ.
+        reject("b", ownerB, requestId(second.id()), "Lần ba").andExpect(status().isOk()).andExpect(jsonPath("$.buyerNotified").value(false));
+        issue("a", ownerA, requestId(first.id()), "1C26/1", null).andExpect(status().isOk()).andExpect(jsonPath("$.buyerNotified").value(false));
+        assertThat(jdbc.queryForList("SELECT status FROM invoice_requests ORDER BY status", String.class)).containsExactly("ISSUED", "REJECTED");
         assertThat(mails("invoice-rejected")).hasSize(2);
         assertThat(mails("invoice-issued")).isEmpty();
+    }
+
+    @Test
+    void everyResultIsSavedButOnlyTenMailsAnHourReachOneBuyer() throws Exception {
+        Order order = courseOrder("a", productA, "BANK_QR", company());
+        markPaid("a", ownerA, order.id()).andExpect(status().isOk());
+        UUID request = requestId(order.id());
+        for (int i = 1; i <= 11; i++) {
+            reject("a", ownerA, request, "Cần sửa, lần " + (char) ('a' + i)).andExpect(status().isOk()).andExpect(jsonPath("$.buyerNotified").value(i <= 10));
+        }
+        assertThat(jdbc.queryForObject("SELECT reject_reason FROM invoice_requests", String.class)).isEqualTo("Cần sửa, lần l");
+        assertThat(mails("invoice-rejected")).hasSize(10);
+        // Danh sách và chi tiết không nói gì về thư: chỉ phản hồi của chính lần xử lý.
+        sellerGet("a", ownerA, request).andExpect(jsonPath("$.request.buyerNotified").isEmpty());
+    }
+
+    @Test
+    void theSellerCannotHandleDetailsTheBuyerChangedSinceTheyLooked() throws Exception {
+        Order order = courseOrder("a", productA, "BANK_QR", company());
+        markPaid("a", ownerA, order.id()).andExpect(status().isOk());
+        UUID request = requestId(order.id());
+        sellerGet("a", ownerA, request).andExpect(jsonPath("$.detailsVersion").value(1));
+        Map<String, Object> changed = company();
+        changed.put("name", "Ten moi");
+        save("a", order, changed).andExpect(status().isOk());
+        sellerGet("a", ownerA, request).andExpect(jsonPath("$.detailsVersion").value(2));
+
+        refused(handle("a", ownerA, request, "issue", Map.of("invoiceNo", "1C26/1", "detailsVersion", 1)), 409, "INVOICE_CHANGED");
+        refused(handle("a", ownerA, request, "reject", Map.of("reason", "Sai tên", "detailsVersion", 1)), 409, "INVOICE_CHANGED");
+        handle("a", ownerA, request, "issue", Map.of("invoiceNo", "1C26/1")).andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForMap("SELECT status, invoice_no, reject_reason FROM invoice_requests"))
+                .containsEntry("status", "REQUESTED").containsEntry("invoice_no", null).containsEntry("reject_reason", null);
+        assertThat(mails("invoice-issued")).isEmpty();
+        assertThat(mails("invoice-rejected")).isEmpty();
+
+        handle("a", ownerA, request, "issue", Map.of("invoiceNo", "1C26/1", "detailsVersion", 2)).andExpect(status().isOk());
     }
 
     @Test
@@ -442,7 +478,7 @@ class InvoiceIT {
         refused(sellerGet("a", ownerA, request), 404, "INVOICE_NOT_FOUND");
         refused(issue("a", ownerA, request, "A-1", null), 404, "INVOICE_NOT_FOUND");
         moov(HttpMethod.GET, "/api/moov-admin/invoices/" + request, null).andExpect(jsonPath("$.buyer.taxCode").value(TAX));
-        moov(HttpMethod.POST, "/api/moov-admin/invoices/" + request + "/issue", Map.of("invoiceNo", "1C26/7", "invoiceUrl", "https://einvoice.example/7"))
+        moov(HttpMethod.POST, "/api/moov-admin/invoices/" + request + "/issue", Map.of("invoiceNo", "1C26/7", "invoiceUrl", "https://einvoice.example/7", "detailsVersion", 1))
                 .andExpect(status().isOk());
         assertThat(mails("invoice-issued")).singleElement().satisfies(mail -> {
             assertThat(mail.get("to_email")).isEqualTo(BUYER);
@@ -629,15 +665,23 @@ class InvoiceIT {
     }
 
     private ResultActions issue(String suffix, Cookie by, UUID request, String number, String url) throws Exception {
-        Map<String, Object> body = new HashMap<>(Map.of("invoiceNo", number));
+        Map<String, Object> body = new HashMap<>(Map.of("invoiceNo", number, "detailsVersion", version(request)));
         if (url != null) {
             body.put("invoiceUrl", url);
         }
-        return send(HttpMethod.POST, suffix, by, "/api/admin/shop/invoices/" + request + "/issue", body);
+        return handle(suffix, by, request, "issue", body);
     }
 
     private ResultActions reject(String suffix, Cookie by, UUID request, String reason) throws Exception {
-        return send(HttpMethod.POST, suffix, by, "/api/admin/shop/invoices/" + request + "/reject", Map.of("reason", reason));
+        return handle(suffix, by, request, "reject", Map.of("reason", reason, "detailsVersion", version(request)));
+    }
+
+    private ResultActions handle(String suffix, Cookie by, UUID request, String action, Object body) throws Exception {
+        return send(HttpMethod.POST, suffix, by, "/api/admin/shop/invoices/" + request + "/" + action, body);
+    }
+
+    private int version(UUID request) {
+        return jdbc.queryForObject("SELECT details_version FROM invoice_requests WHERE id = ?", Integer.class, request);
     }
 
     private ResultActions markPaid(String suffix, Cookie by, UUID order) throws Exception {

@@ -4,6 +4,8 @@ import com.moovpark.moovapp.invoice.InvoiceRequests;
 import com.moovpark.moovapp.shared.security.CurrentStaff;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,10 +21,11 @@ import java.util.UUID;
 @RequestMapping("/api/moov-admin/invoices")
 class InvoiceMoovController {
 
-    record InvoiceIssueRequest(String invoiceNo, String invoiceUrl) {
+    /** @param detailsVersion bản thông tin người mua mà màn đang hiện ({@code InvoiceDetailView.detailsVersion}) */
+    record InvoiceIssueRequest(@NotNull Integer detailsVersion, String invoiceNo, String invoiceUrl) {
     }
 
-    record InvoiceRejectRequest(String reason) {
+    record InvoiceRejectRequest(@NotNull Integer detailsVersion, String reason) {
     }
 
     private final InvoiceDesk desk;
@@ -46,12 +49,12 @@ class InvoiceMoovController {
     }
 
     @PostMapping("/{id}/issue")
-    InvoiceDesk.InvoiceView issue(@PathVariable UUID id, @RequestBody InvoiceIssueRequest request) {
-        return desk.issue(InvoiceRequests.SELLER_MOOV, null, currentStaff.requireId(), id, request.invoiceNo(), request.invoiceUrl());
+    InvoiceDesk.InvoiceView issue(@PathVariable UUID id, @Valid @RequestBody InvoiceIssueRequest request) {
+        return desk.issue(InvoiceRequests.SELLER_MOOV, null, currentStaff.requireId(), id, request.detailsVersion(), request.invoiceNo(), request.invoiceUrl());
     }
 
     @PostMapping("/{id}/reject")
-    InvoiceDesk.InvoiceView reject(@PathVariable UUID id, @RequestBody InvoiceRejectRequest request) {
-        return desk.reject(InvoiceRequests.SELLER_MOOV, null, currentStaff.requireId(), id, request.reason());
+    InvoiceDesk.InvoiceView reject(@PathVariable UUID id, @Valid @RequestBody InvoiceRejectRequest request) {
+        return desk.reject(InvoiceRequests.SELLER_MOOV, null, currentStaff.requireId(), id, request.detailsVersion(), request.reason());
     }
 }

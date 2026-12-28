@@ -532,7 +532,8 @@
     "COURSE_HAS_TRANSLATIONS": "Kursus ini punya bahasa tambahan. Hapus dulu sebelum mengganti bahasa utama.",
     "INQUIRY_CONTACT_REQUIRED": "Isi alamat email atau nomor telepon.",
     "INQUIRY_EMAIL_INVALID": "Alamat email itu sepertinya salah.",
-    "ORDER_NOT_CANCELLABLE": "Pesanan ini tidak bisa dibatalkan di sini. Hubungi pusat belajar."
+    "ORDER_NOT_CANCELLABLE": "Pesanan ini tidak bisa dibatalkan di sini. Hubungi pusat belajar.",
+    "INVOICE_CHANGED": "Pembeli baru saja mengubah data faktur. Periksa lagi, lalu lanjutkan."
   },
   "platform": {
     "title": "Moov App",
@@ -9452,7 +9453,8 @@
     "notice": {
       "issued": "Faktur dicatat. Pembeli diberi tahu lewat email.",
       "corrected": "Perbaikan disimpan. Pembeli diberi tahu lagi.",
-      "rejected": "Permintaan ditolak."
+      "rejected": "Permintaan ditolak.",
+      "notMailed": "Tersimpan, tetapi email tidak dikirim karena alamat ini sudah menerima terlalu banyak dalam satu jam terakhir. Pembeli bisa melihatnya di halaman pesanan."
     }
   }
 }

@@ -124,6 +124,8 @@ Module mới, sở hữu `invoice_requests`, `invoice_center_settings`. Phụ th
 - Đơn khoá: trung tâm tắt nhận yêu cầu (`invoice_center_settings.enabled`, mặc định bật) thì trang mua ẩn phần hoá đơn, gửi lên là 409 `INVOICE_NOT_AVAILABLE`. Yêu cầu đã có vẫn xử lý được.
 - Học thử không có hoá đơn. Đơn nâng cấp Combo thì có.
 - Công tắc chung `invoice.enabled` (true).
+- Người bán xuất hay từ chối phải gửi `detailsVersion` của bản đang xem (tăng mỗi lần người mua sửa); khác là 409 `INVOICE_CHANGED`, không ghi và không gửi thư.
+- Yêu cầu của đơn không bao giờ trả bị xoá sau `invoice.unpaid_keep_days` (30) ngày kể từ lần sửa cuối (job `UnpaidInvoicePurger`).
 
 ### Public API `invoice.InvoiceRequests`
 
@@ -134,11 +136,11 @@ Module mới, sở hữu `invoice_requests`, `invoice_center_settings`. Phụ th
 
 ### Endpoint
 
-- Người bán: `GET /api/moov-admin/invoices?status=&page=&size=`, `GET /{id}` (có thông tin người mua), `POST /{id}/issue {invoiceNo, invoiceUrl?}`, `POST /{id}/reject {reason}`. Trung tâm: cùng bộ ở `/api/admin/shop/invoices` (OWNER, chỉ dòng `seller = CENTER` của chính mình), thêm `GET/PUT /settings {enabled}`. Moov admin chỉ thấy `seller = MOOV`.
+- Người bán: `GET /api/moov-admin/invoices?status=&page=&size=`, `GET /{id}` (có thông tin người mua), `POST /{id}/issue {detailsVersion, invoiceNo, invoiceUrl?}`, `POST /{id}/reject {detailsVersion, reason}` (cả hai trả `buyerNotified`; `GET /{id}` trả `detailsVersion`). Trung tâm: cùng bộ ở `/api/admin/shop/invoices` (OWNER, chỉ dòng `seller = CENTER` của chính mình), thêm `GET/PUT /settings {enabled}`. Moov admin chỉ thấy `seller = MOOV`.
 - `issue` trên yêu cầu đã `ISSUED` là sửa số hoá đơn gõ nhầm.
 - Người mua: `PUT /api/admin/topups/{id}/invoice`; `PUT /api/student/parent/ai-credit/orders/{id}/invoice`; `PUT /api/public/shop/orders/{id}/invoice` (header `X-Order-Token`, sai là cùng 404 `ORDER_NOT_FOUND`). Ba API đọc đơn trả thêm `invoice {status, invoiceNo, invoiceUrl, rejectReason, canRequest}`; không trả lại chi tiết đã điền ở đường công khai.
 - Web hỏi trước khi có đơn (chốt sau khi duyệt P2): `InvoiceOptions {available, windowDays}`, `available` là công tắc chung và với đơn khoá là công tắc của trung tâm. Trả ở trường `invoice` của `GET /api/admin/topups/options`, ở `GET /api/student/parent/ai-credit/invoice-options` (cần mở khoá phụ huynh) và `GET /api/public/shop/invoice-options` (trung tâm từ host, hạn mức như các API đọc công khai của cửa hàng). `available` false thì form ẩn phần hoá đơn.
-- Hạn mức `invoice.saves_per_hour` (10) theo đơn. Thư kết quả của đơn do trung tâm bán có thêm trần theo người nhận `invoice.mails_per_recipient_per_hour` (10).
+- Hạn mức `invoice.saves_per_hour` (10) theo đơn. Thư kết quả của đơn do trung tâm bán có thêm trần theo người nhận `invoice.mails_per_recipient_per_hour` (10): quá trần thì vẫn ghi kết quả, chỉ không gửi thư (`buyerNotified` false).
 - Nhật ký: `invoice.issue`, `invoice.reject`, `invoice.settings` (chỉ id và số hoá đơn).
 
 ### Thư (6 ngôn ngữ)

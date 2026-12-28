@@ -48,15 +48,15 @@ class InvoiceCenterController {
     }
 
     @PostMapping("/{id}/issue")
-    InvoiceDesk.InvoiceView issue(@PathVariable UUID id, @RequestBody InvoiceMoovController.InvoiceIssueRequest request) {
+    InvoiceDesk.InvoiceView issue(@PathVariable UUID id, @Valid @RequestBody InvoiceMoovController.InvoiceIssueRequest request) {
         CenterAccess.Context context = owner();
-        return desk.issue(InvoiceRequests.SELLER_CENTER, context.centerId(), context.staffId(), id, request.invoiceNo(), request.invoiceUrl());
+        return desk.issue(InvoiceRequests.SELLER_CENTER, context.centerId(), context.staffId(), id, request.detailsVersion(), request.invoiceNo(), request.invoiceUrl());
     }
 
     @PostMapping("/{id}/reject")
-    InvoiceDesk.InvoiceView reject(@PathVariable UUID id, @RequestBody InvoiceMoovController.InvoiceRejectRequest request) {
+    InvoiceDesk.InvoiceView reject(@PathVariable UUID id, @Valid @RequestBody InvoiceMoovController.InvoiceRejectRequest request) {
         CenterAccess.Context context = owner();
-        return desk.reject(InvoiceRequests.SELLER_CENTER, context.centerId(), context.staffId(), id, request.reason());
+        return desk.reject(InvoiceRequests.SELLER_CENTER, context.centerId(), context.staffId(), id, request.detailsVersion(), request.reason());
     }
 
     @GetMapping("/settings")

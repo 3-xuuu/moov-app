@@ -48,19 +48,26 @@ class InvoiceDesk {
     private static final int MAX_REASON = 200;
 
     private static final String COLUMNS = "id, center_id, order_kind, order_id, order_ref, description, currency, amount_minor, discount_minor, buyer_type,"
-            + " country, locale, details_enc, status, paid_at, created_at, invoice_no, invoice_url, reject_reason, handled_at";
+            + " country, locale, details_enc, details_version, status, paid_at, created_at, invoice_no, invoice_url, reject_reason, handled_at";
     /** Người bán MOOV thì :center bị bỏ qua; CENTER mà :center null thì không khớp dòng nào. */
     private static final String OWNED = " seller = :seller AND (:seller = 'MOOV' OR center_id = CAST(:center AS uuid)) AND paid_at IS NOT NULL";
 
+    /** @param buyerNotified chỉ có ở phản hồi xuất và từ chối: false là đã ghi nhưng KHÔNG gửi thư cho người mua vì quá hạn mức; không lưu */
     record InvoiceView(UUID id, String orderKind, UUID orderId, String orderRef, String description, String currency, long amountMinor, long discountMinor,
                        String buyerType, String country, String status, Instant paidAt, Instant createdAt, String invoiceNo, String invoiceUrl,
-                       String rejectReason, Instant handledAt) {
+                       String rejectReason, Instant handledAt, Boolean buyerNotified) {
+
+        InvoiceView notified(boolean sent) {
+            return new InvoiceView(id, orderKind, orderId, orderRef, description, currency, amountMinor, discountMinor, buyerType, country, status, paidAt,
+                    createdAt, invoiceNo, invoiceUrl, rejectReason, handledAt, sent);
+        }
     }
 
-    record InvoiceDetailView(InvoiceView request, InvoiceBuyer buyer) {
+    /** @param detailsVersion bản thông tin người mua đang xem: gửi lại khi xuất hay từ chối */
+    record InvoiceDetailView(InvoiceView request, InvoiceBuyer buyer, int detailsVersion) {
     }
 
-    private record Row(InvoiceView view, UUID centerId, String locale, byte[] detailsEnc) {
+    private record Row(InvoiceView view, UUID centerId, String locale, byte[] detailsEnc, int detailsVersion) {
     }
 
     private final JdbcClient jdbc;
@@ -103,21 +110,23 @@ class InvoiceDesk {
     @Transactional(readOnly = true)
     InvoiceDetailView get(String seller, UUID centerId, UUID id) {
         Row row = find(seller, centerId, id, "");
-        return new InvoiceDetailView(row.view(), buyer(row));
+        return new InvoiceDetailView(row.view(), buyer(row), row.detailsVersion());
     }
 
     /**
      * Ghi số hoá đơn đã xuất ở phần mềm của người bán. Gọi lại trên yêu cầu đã xuất là sửa số gõ nhầm (người mua nhận thư mới); không đổi gì thì
      * không gửi thư.
+     *
+     * @throws ApiException 409 {@code INVOICE_CHANGED} người mua đã sửa thông tin sau khi người bán mở yêu cầu
      */
     @Transactional
-    InvoiceView issue(String seller, UUID centerId, UUID staffId, UUID id, String invoiceNo, String invoiceUrl) {
+    InvoiceView issue(String seller, UUID centerId, UUID staffId, UUID id, int detailsVersion, String invoiceNo, String invoiceUrl) {
         String number = invoiceNo == null ? "" : invoiceNo.strip();
         if (!INVOICE_NO.matcher(number).matches()) {
             throw invalid("invoiceNo");
         }
         String url = httpsUrl(invoiceUrl);
-        Row row = find(seller, centerId, id, " FOR UPDATE");
+        Row row = findSeen(seller, centerId, id, detailsVersion);
         InvoiceView before = row.view();
         if ("ISSUED".equals(before.status()) && number.equals(before.invoiceNo()) && Objects.equals(url, before.invoiceUrl())) {
             return before;
@@ -134,18 +143,18 @@ class InvoiceDesk {
         if (InvoiceRequests.SELLER_MOOV.equals(seller) && url != null) {
             params.put("invoiceUrl", url);
         }
-        mailBuyer(seller, row, EmailOutbox.INVOICE_ISSUED_TEMPLATE, params);
-        return find(seller, centerId, id, "").view();
+        boolean notified = mailBuyer(seller, row, EmailOutbox.INVOICE_ISSUED_TEMPLATE, params);
+        return find(seller, centerId, id, "").view().notified(notified);
     }
 
-    /** @throws ApiException 409 {@code INVOICE_ALREADY_ISSUED} */
+    /** @throws ApiException 409 {@code INVOICE_ALREADY_ISSUED}, {@code INVOICE_CHANGED} */
     @Transactional
-    InvoiceView reject(String seller, UUID centerId, UUID staffId, UUID id, String reason) {
+    InvoiceView reject(String seller, UUID centerId, UUID staffId, UUID id, int detailsVersion, String reason) {
         String text = FreeTextPolicy.accept(reason, 1, MAX_REASON);
         if (text == null) {
             throw invalid("reason");
         }
-        Row row = find(seller, centerId, id, " FOR UPDATE");
+        Row row = findSeen(seller, centerId, id, detailsVersion);
         InvoiceView before = row.view();
         if ("ISSUED".equals(before.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "INVOICE_ALREADY_ISSUED", "Hoá đơn đã được xuất.");
@@ -159,8 +168,8 @@ class InvoiceDesk {
                 .param("reason", text).param("by", staffId).param("id", id).update();
         // Nhật ký chỉ có id: lý do là chữ tự do, có thể nhắc tới người mua.
         audit.record(AuditLog.ACTOR_STAFF, staffId, row.centerId(), "invoice.reject", "invoice_request", id.toString(), Map.of());
-        mailBuyer(seller, row, EmailOutbox.INVOICE_REJECTED_TEMPLATE, new LinkedHashMap<>(Map.of("reason", text)));
-        return find(seller, centerId, id, "").view();
+        boolean notified = mailBuyer(seller, row, EmailOutbox.INVOICE_REJECTED_TEMPLATE, new LinkedHashMap<>(Map.of("reason", text)));
+        return find(seller, centerId, id, "").view().notified(notified);
     }
 
     @Transactional(readOnly = true)
@@ -182,18 +191,30 @@ class InvoiceDesk {
     /**
      * Thư kết quả cho người mua. Không có tên, mã số thuế hay địa chỉ của họ; tên trung tâm chỉ có khi trung tâm là người bán.
      *
-     * @throws ApiException 429 {@code RATE_LIMITED} (cả lần xuất hay từ chối đó không được ghi)
+     * @return false khi quá hạn mức thư: không gửi, nhưng lần xuất hay từ chối vẫn được ghi (người mua thấy ở trang đơn)
      */
-    private void mailBuyer(String seller, Row row, String template, Map<String, Object> params) {
+    private boolean mailBuyer(String seller, Row row, String template, Map<String, Object> params) {
         params.put("orderRef", row.view().orderRef());
         String to = buyer(row).email();
         if (InvoiceRequests.SELLER_CENTER.equals(seller)) {
             params.put("centerName", centers.findById(row.centerId()).map(CenterLookup.CenterRef::name).orElse(""));
             // Địa chỉ nhận là chữ người mua gõ, và ai cũng mở được trung tâm: không chặn thì đổi số hay lý do liên tục là dội thư vào hộp của người
             // khác bằng địa chỉ của Moov. Đếm theo người nhận, chung mọi đơn và mọi trung tâm.
-            limiter.check(RateLimiter.key("invoice-mail", to), settings.getInt("invoice.mails_per_recipient_per_hour"), Duration.ofHours(1));
+            if (!limiter.tryAcquire(RateLimiter.key("invoice-mail", to), settings.getInt("invoice.mails_per_recipient_per_hour"), Duration.ofHours(1))) {
+                return false;
+            }
         }
         outbox.enqueue(to, template, row.locale(), EmailOutbox.branded(params, centers.hidesMoovBadge(row.centerId())));
+        return true;
+    }
+
+    /** Khoá yêu cầu để xử lý, chỉ khi người bán đang nhìn đúng bản thông tin hiện hành. */
+    private Row findSeen(String seller, UUID centerId, UUID id, int detailsVersion) {
+        Row row = find(seller, centerId, id, " FOR UPDATE");
+        if (row.detailsVersion() != detailsVersion) {
+            throw new ApiException(HttpStatus.CONFLICT, "INVOICE_CHANGED", "Người mua vừa sửa thông tin hoá đơn. Hãy kiểm lại rồi thao tác.");
+        }
+        return row;
     }
 
     private Row find(String seller, UUID centerId, UUID id, String lock) {
@@ -236,8 +257,8 @@ class InvoiceDesk {
         return new Row(new InvoiceView(rs.getObject("id", UUID.class), rs.getString("order_kind"), rs.getObject("order_id", UUID.class),
                 rs.getString("order_ref"), rs.getString("description"), rs.getString("currency"), rs.getLong("amount_minor"), rs.getLong("discount_minor"),
                 rs.getString("buyer_type"), rs.getString("country"), rs.getString("status"), instant(rs, "paid_at"), instant(rs, "created_at"),
-                rs.getString("invoice_no"), rs.getString("invoice_url"), rs.getString("reject_reason"), instant(rs, "handled_at")),
-                rs.getObject("center_id", UUID.class), rs.getString("locale"), rs.getBytes("details_enc"));
+                rs.getString("invoice_no"), rs.getString("invoice_url"), rs.getString("reject_reason"), instant(rs, "handled_at"), null),
+                rs.getObject("center_id", UUID.class), rs.getString("locale"), rs.getBytes("details_enc"), rs.getInt("details_version"));
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {

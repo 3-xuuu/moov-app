@@ -331,6 +331,7 @@ final class SettingValidator {
             case "invoice.saves_per_hour" -> integer(key, value, 1, 1_000);
             case "invoice.mails_per_recipient_per_hour" -> integer(key, value, 1, 1_000);
             case "invoice.moov_notify_email" -> optionalEmail(key, value);
+            case "invoice.unpaid_keep_days" -> integer(key, value, 7, 365);
             default -> throw invalid(key + " chưa có quy tắc kiểm tra nên chưa sửa được.");
         }
     }

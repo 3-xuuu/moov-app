@@ -532,7 +532,8 @@
     "INQUIRY_KIND_INVALID": "Không đọc được yêu cầu. Hãy tải lại trang.",
     "INQUIRY_CONTACT_REQUIRED": "Ba mẹ cho biết email hoặc số điện thoại nhé.",
     "INQUIRY_EMAIL_INVALID": "Email chưa đúng.",
-    "ORDER_NOT_CANCELLABLE": "Đơn này không tự huỷ được. Hãy liên hệ trung tâm."
+    "ORDER_NOT_CANCELLABLE": "Đơn này không tự huỷ được. Hãy liên hệ trung tâm.",
+    "INVOICE_CHANGED": "Người mua vừa sửa thông tin hoá đơn. Hãy kiểm lại rồi thao tác."
   },
   "platform": {
     "title": "Moov App",
@@ -5283,7 +5284,8 @@
           "request_window_days": "Hạn xin hoá đơn sau khi trả tiền",
           "saves_per_hour": "Số lần lưu thông tin hoá đơn",
           "mails_per_recipient_per_hour": "Thư kết quả hoá đơn của trung tâm, mỗi người nhận",
-          "moov_notify_email": "Email Moov nhận báo có yêu cầu hoá đơn (trống là không gửi)"
+          "moov_notify_email": "Email Moov nhận báo có yêu cầu hoá đơn (trống là không gửi)",
+          "unpaid_keep_days": "Giữ yêu cầu hoá đơn của đơn không trả"
         },
         "promo": {
           "min_payable_vnd": "Mã giảm giá: số tiền trả tối thiểu (VND)",
@@ -10687,7 +10689,8 @@
     "notice": {
       "issued": "Đã ghi hoá đơn. Người mua được báo qua email.",
       "corrected": "Đã lưu số mới. Người mua được báo lại.",
-      "rejected": "Đã từ chối yêu cầu."
+      "rejected": "Đã từ chối yêu cầu.",
+      "notMailed": "Đã lưu, nhưng chưa gửi email vì địa chỉ này đã nhận quá nhiều thư trong một giờ. Người mua xem được ở trang đơn."
     }
   }
 }

@@ -263,6 +263,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'invoice.saves_per_hour', group: 'shop', kind: 'int', unit: 'perHour' },
   { key: 'invoice.mails_per_recipient_per_hour', group: 'shop', kind: 'int', unit: 'perHour' },
   { key: 'invoice.moov_notify_email', group: 'shop', kind: 'text', optional: true },
+  { key: 'invoice.unpaid_keep_days', group: 'shop', kind: 'int', unit: 'days' },
   { key: 'promo.min_payable_vnd', group: 'shop', kind: 'int', unit: 'vnd' },
   { key: 'promo.min_payable_usd_cents', group: 'shop', kind: 'int', unit: 'usd', factor: 100 },
   { key: 'promo.max_percent', group: 'shop', kind: 'int', unit: 'percent' },

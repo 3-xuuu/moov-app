@@ -15,6 +15,8 @@ CREATE TABLE invoice_requests (
     country        varchar(2)   NOT NULL,
     locale         varchar(5)   NOT NULL,
     details_enc    bytea        NOT NULL,
+    -- +1 mỗi lần người mua sửa: người bán xuất hay từ chối phải đúng bản đã xem.
+    details_version integer     NOT NULL DEFAULT 1,
     status         varchar(10)  NOT NULL DEFAULT 'REQUESTED',
     paid_at        timestamptz,
     invoice_no     varchar(32),
@@ -57,4 +59,5 @@ INSERT INTO platform_settings (key, value) VALUES
     ('invoice.request_window_days', '7'),
     ('invoice.saves_per_hour', '10'),
     ('invoice.mails_per_recipient_per_hour', '10'),
-    ('invoice.moov_notify_email', '""');
+    ('invoice.moov_notify_email', '""'),
+    ('invoice.unpaid_keep_days', '30');

@@ -9098,6 +9098,8 @@ export interface components {
             createdAt?: string;
         };
         InvoiceRejectRequest: {
+            /** Format: int32 */
+            detailsVersion: number;
             reason?: string;
         };
         InvoiceView: {
@@ -9125,8 +9127,11 @@ export interface components {
             rejectReason?: string;
             /** Format: date-time */
             handledAt?: string;
+            buyerNotified?: boolean;
         };
         InvoiceIssueRequest: {
+            /** Format: int32 */
+            detailsVersion: number;
             invoiceNo?: string;
             invoiceUrl?: string;
         };
@@ -11544,6 +11549,8 @@ export interface components {
         InvoiceDetailView: {
             request?: components["schemas"]["InvoiceView"];
             buyer?: components["schemas"]["InvoiceBuyer"];
+            /** Format: int32 */
+            detailsVersion?: number;
         };
         PageResponseMediaView: {
             items?: components["schemas"]["MediaView"][];

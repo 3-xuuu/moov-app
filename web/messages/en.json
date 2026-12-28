@@ -532,7 +532,8 @@
     "INQUIRY_KIND_INVALID": "The request could not be read. Please reload the page.",
     "INQUIRY_CONTACT_REQUIRED": "Please give us an email address or a phone number.",
     "INQUIRY_EMAIL_INVALID": "That email address does not look right.",
-    "ORDER_NOT_CANCELLABLE": "This order cannot be cancelled here. Please contact the center."
+    "ORDER_NOT_CANCELLABLE": "This order cannot be cancelled here. Please contact the center.",
+    "INVOICE_CHANGED": "The buyer just changed the invoice details. Check them again, then continue."
   },
   "platform": {
     "title": "Moov App",
@@ -5283,7 +5284,8 @@
           "request_window_days": "Time to request an invoice after paying",
           "saves_per_hour": "Invoice detail saves",
           "mails_per_recipient_per_hour": "Center invoice result emails per recipient",
-          "moov_notify_email": "Moov email notified of invoice requests (empty sends none)"
+          "moov_notify_email": "Moov email notified of invoice requests (empty sends none)",
+          "unpaid_keep_days": "Keep invoice requests of unpaid orders for"
         },
         "promo": {
           "min_payable_vnd": "Discount codes: minimum amount to pay (VND)",
@@ -10687,7 +10689,8 @@
     "notice": {
       "issued": "Invoice recorded. The buyer is notified by email.",
       "corrected": "Correction saved. The buyer is notified again.",
-      "rejected": "Request rejected."
+      "rejected": "Request rejected.",
+      "notMailed": "Saved, but no email was sent because this address already received too many in the last hour. The buyer can see the result on the order page."
     }
   }
 }

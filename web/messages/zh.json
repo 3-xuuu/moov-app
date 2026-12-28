@@ -532,7 +532,8 @@
     "COURSE_HAS_TRANSLATIONS": "这门课程已添加其他语言。请先移除这些语言，再更改主要语言。",
     "INQUIRY_CONTACT_REQUIRED": "请留下您的邮箱或电话号码。",
     "INQUIRY_EMAIL_INVALID": "邮箱地址格式不正确。",
-    "ORDER_NOT_CANCELLABLE": "此订单无法自行取消，请联系培训中心。"
+    "ORDER_NOT_CANCELLABLE": "此订单无法自行取消，请联系培训中心。",
+    "INVOICE_CHANGED": "买家刚刚修改了开票信息，请重新核对后再操作。"
   },
   "platform": {
     "title": "Moov App",
@@ -9452,7 +9453,8 @@
     "notice": {
       "issued": "已登记发票，并邮件通知买家。",
       "corrected": "已保存更正，并再次通知买家。",
-      "rejected": "已拒绝申请。"
+      "rejected": "已拒绝申请。",
+      "notMailed": "已保存，但未发送邮件：该邮箱在过去一小时内收到的邮件过多。买家可在订单页面查看结果。"
     }
   }
 }
