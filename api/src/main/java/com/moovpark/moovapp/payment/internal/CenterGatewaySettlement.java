@@ -90,7 +90,7 @@ class CenterGatewaySettlement {
             return TopupService.CaptureHold.of(TopupService.CaptureStep.CLOSED);
         }
         return TopupService.CaptureHold.take(promos, PromoCodes.ORDER_COURSE, order.courseOrderId(),
-                until -> courseSettlement.reclaimPromo(order.courseOrderId(), until));
+                until -> courseSettlement.capturePromo(order.courseOrderId(), until));
     }
 
     /** Không capture vì mã đã hết lượt và PayPal chưa thu gì: đóng đơn cổng hẳn. */

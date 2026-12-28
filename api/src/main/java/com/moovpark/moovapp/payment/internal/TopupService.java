@@ -620,9 +620,7 @@ class TopupService {
         CaptureHold hold = self.holdForCapture(paypalOrderId);
         if (hold.step() == CaptureStep.CAPTURE) {
             PaymentGateway.Result captured = paypal.capture(paypalOrderId);
-            if (captured.kind() == Kind.DECLINED) {
-                hold.declined().run();
-            }
+            hold.captured(captured);
             return captured;
         }
         PaymentGateway.Result state = paypal.query(paypalOrderId);
@@ -638,20 +636,26 @@ class TopupService {
         CAPTURE, NO_ROOM, CLOSED
     }
 
-    /** @param declined đặt lại hạn giữ lượt như trước, chỉ chạy khi PayPal từ chối thẻ */
+    /** @param declined bỏ phần giữ lượt của đúng lần capture này ({@code PromoCodes.captureDeclined}) */
     record CaptureHold(CaptureStep step, Runnable declined) {
         static CaptureHold of(CaptureStep step) {
             return new CaptureHold(step, () -> { });
         }
 
-        /** Giữ lượt cho một lần capture và nhớ cách đặt lại. {@code reclaim} nhận hạn giữ mới, trả false khi mã hết chỗ. */
-        static CaptureHold take(PromoCodes promos, String orderKind, UUID orderId, Predicate<Instant> reclaim) {
-            Optional<PromoCodes.Snapshot> before = promos.snapshot(orderKind, orderId);
+        /** Giữ lượt cho một lần capture. {@code capture} nhận hạn giữ, trả false khi mã hết chỗ. */
+        static CaptureHold take(PromoCodes promos, String orderKind, UUID orderId, Predicate<Instant> capture) {
             Instant until = Instant.now().plus(CAPTURE_HOLD);
-            if (!reclaim.test(until)) {
+            if (!capture.test(until)) {
                 return of(CaptureStep.NO_ROOM);
             }
-            return new CaptureHold(CaptureStep.CAPTURE, () -> before.ifPresent(state -> promos.restore(orderKind, orderId, state)));
+            return new CaptureHold(CaptureStep.CAPTURE, () -> promos.captureDeclined(orderKind, orderId, until));
+        }
+
+        /** Gọi với kết quả capture: PayPal chắc chắn không thu tiền thì bỏ phần giữ của lần này; chưa rõ thì để nó tự hết hạn. */
+        void captured(PaymentGateway.Result result) {
+            if (result.kind() == Kind.DECLINED || result.kind() == Kind.FAILED || result.kind() == Kind.CANCELLED) {
+                declined.run();
+            }
         }
     }
 
@@ -672,9 +676,9 @@ class TopupService {
             return CaptureHold.of(CaptureStep.CLOSED);
         }
         if (COURSE.equals(order.kind())) {
-            return CaptureHold.take(promos, PromoCodes.ORDER_COURSE, order.courseOrderId(), until -> courseSettlement.reclaimPromo(order.courseOrderId(), until));
+            return CaptureHold.take(promos, PromoCodes.ORDER_COURSE, order.courseOrderId(), until -> courseSettlement.capturePromo(order.courseOrderId(), until));
         }
-        return CaptureHold.take(promos, PromoCodes.ORDER_TOPUP, order.id(), until -> promos.reclaim(PromoCodes.ORDER_TOPUP, order.id(), until));
+        return CaptureHold.take(promos, PromoCodes.ORDER_TOPUP, order.id(), until -> promos.capture(PromoCodes.ORDER_TOPUP, order.id(), until));
     }
 
     @Transactional

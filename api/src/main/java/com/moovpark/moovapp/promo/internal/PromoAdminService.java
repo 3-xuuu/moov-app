@@ -242,10 +242,9 @@ class PromoAdminService {
     PageResponse<PromoRedemptionView> redemptions(UUID centerId, UUID id, Paging paging) {
         get(centerId, id);
         long total = jdbc.sql("SELECT count(*) FROM promo_redemptions WHERE promo_id = :id").param("id", id).query(Long.class).single();
-        List<PromoRedemptionView> items = jdbc.sql("""
-                        SELECT order_kind, order_id, currency, discount_minor, created_at, paid_at,
-                               CASE WHEN paid_at IS NOT NULL THEN 'PAID' WHEN released_at IS NULL AND held_until > now() THEN 'HELD' ELSE 'RELEASED' END AS status
-                          FROM promo_redemptions WHERE promo_id = :id ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset""")
+        List<PromoRedemptionView> items = jdbc.sql("SELECT order_kind, order_id, currency, discount_minor, created_at, paid_at,"
+                        + " CASE WHEN paid_at IS NOT NULL THEN 'PAID' WHEN " + PromoCodes.HELD + " THEN 'HELD' ELSE 'RELEASED' END AS status"
+                        + " FROM promo_redemptions WHERE promo_id = :id ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset")
                 .param("id", id).param("limit", paging.size()).param("offset", paging.offset())
                 .query((rs, i) -> new PromoRedemptionView(rs.getString("order_kind"), rs.getObject("order_id", UUID.class), rs.getString("currency"),
                         rs.getLong("discount_minor"), rs.getString("status"), instant(rs, "created_at"), instant(rs, "paid_at")))

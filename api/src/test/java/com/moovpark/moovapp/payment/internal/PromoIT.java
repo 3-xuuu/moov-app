@@ -1087,23 +1087,23 @@ class PromoIT {
 
         // Lượt đã hết giữ thì vẫn hết giữ; đơn còn chờ để khách chọn thẻ khác.
         lapse(order);
-        String before = heldUntil(order);
+        String before = hold(order);
         paypalReturn(order, "PP-N");
         verify(paypal, times(1)).capture("PP-N");
-        assertThat(heldUntil(order)).isEqualTo(before);
+        assertThat(hold(order)).isEqualTo(before);
         assertThat(jdbc.queryForObject("SELECT status FROM topup_orders WHERE id = ?", String.class, order)).isEqualTo("PENDING");
 
         // Còn giữ: hạn không bị đẩy ra, kể cả sau nhiều lượt đối soát.
         jdbc.update("UPDATE promo_redemptions SET held_until = now() + interval '1 minute' WHERE order_id = ?", order);
-        before = heldUntil(order);
+        before = hold(order);
         paypalReturn(order, "PP-N");
         paypalReturn(order, "PP-N");
-        assertThat(heldUntil(order)).isEqualTo(before);
+        assertThat(hold(order)).isEqualTo(before);
 
-        // Chưa rõ kết quả (hết giờ chờ): tiền có thể đã đi, không được rút ngắn.
+        // Chưa rõ kết quả (hết giờ chờ): tiền có thể đã đi, phần giữ của lần capture ở lại tới khi tự hết hạn.
         doReturn(PaymentGateway.Result.of(PaymentGateway.Kind.INCONCLUSIVE)).when(paypal).capture("PP-N");
         paypalReturn(order, "PP-N");
-        assertThat(holdMinutes(order)).isBetween(9L, 10L);
+        assertThat(captureMinutes(order)).isBetween(9L, 10L);
     }
 
     @Test
@@ -1127,6 +1127,52 @@ class PromoIT {
                 assertThat(hold(order)).as("released=%s firstRestoresFirst=%s", released, firstRestoresFirst).isEqualTo(before);
             }
         }
+    }
+
+    @Test
+    void aDeclinedCaptureKeepsTheHoldALaterCaptureStillStandsOn() throws Exception {
+        jdbc.update("UPDATE centers SET billing_country = 'US'");
+        Map<String, Object> once = scoped(percent("PP-AB", 15), "CENTER_CREDIT");
+        once.put("maxUses", 1);
+        UUID code = id(moovCode(once).andExpect(status().isCreated()));
+        doReturn(new PaypalGateway.Checkout("PP-AB", "https://paypal.example/approve/ab")).when(paypal).create(any());
+        UUID order = UUID.fromString(body(topup("a", ownerA, UUID.randomUUID(), "PP-AB").andExpect(status().isCreated())).get("order").get("id").asText());
+        lapse(order);
+
+        TopupService.CaptureHold a = topups.holdForCapture("PP-AB");
+        TopupService.CaptureHold b = topups.holdForCapture("PP-AB");
+        a.declined().run();
+
+        // B còn đang chạy: lượt cuối vẫn thuộc đơn này ở MỌI nơi đọc.
+        refused(topup("b", ownerB, UUID.randomUUID(), "PP-AB"), 409, "PROMO_USED_UP");
+        String captureUntil = jdbc.queryForObject("SELECT capture_until FROM promo_redemptions WHERE order_id = ?", OffsetDateTime.class, order).toInstant().toString();
+        topup("a", ownerA, UUID.randomUUID(), "PP-AB").andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROMO_HELD"))
+                .andExpect(jsonPath("$.details.until").value(captureUntil));
+        moovSend(HttpMethod.GET, "/api/moov-admin/promo-codes/" + code + "/redemptions", null).andExpect(jsonPath("$.items[0].status").value("HELD"));
+
+        topups.settle(order.toString().replace("-", ""), new PaymentGateway.Result(PaymentGateway.Kind.SUCCESS, order.toString().replace("-", ""), "CAP-AB",
+                jdbc.queryForObject("SELECT amount_minor FROM topup_orders WHERE id = ?", Long.class, order), "COMPLETED"), "PAYPAL_RETURN");
+        assertThat(redemptionPaid(order)).isTrue();
+        b.declined().run();
+        assertThat(redemptionPaid(order)).isTrue();
+    }
+
+    @Test
+    void aResendDuringACaptureKeepsItsLongerHoldAfterTheCardIsDeclined() throws Exception {
+        centerCode("a", ownerA, percent("PPC-R", 10)).andExpect(status().isCreated());
+        doReturn(new PaypalGateway.Checkout("PP-R", "https://paypal.example/approve/r")).when(paypal).create(any());
+        UUID request = UUID.randomUUID();
+        UUID order = id(courseOrder("a", productA, "PAYPAL", request, "PPC-R", "p1@example.com").andExpect(status().isCreated()));
+        jdbc.update("UPDATE promo_redemptions SET held_until = now() + interval '1 minute' WHERE order_id = ?", order);
+
+        TopupService.CaptureHold capture = topups.holdForCapture("PP-R");
+        courseOrder("a", productA, "PAYPAL", request, "PPC-R", "p1@example.com").andExpect(status().isOk());
+        String extended = heldUntil(order);
+        capture.declined().run();
+
+        assertThat(heldUntil(order)).isEqualTo(extended);
+        assertThat(holdMinutes(order)).isGreaterThan(9L);
+        assertThat(jdbc.queryForObject("SELECT capture_until IS NULL FROM promo_redemptions WHERE order_id = ?", Boolean.class, order)).isTrue();
     }
 
     @Test
@@ -1243,9 +1289,14 @@ class PromoIT {
         jdbc.update("UPDATE promo_redemptions SET held_until = now() - interval '1 second' WHERE order_id = ?", orderId);
     }
 
-    /** Hạn giữ và mốc trả lại của lượt, như đang ghi. */
+    /** Hạn giữ, mốc trả lại và hạn của lần capture, như đang ghi. */
     private String hold(UUID orderId) {
-        return jdbc.queryForObject("SELECT held_until::text || ' ' || coalesce(released_at::text, '-') FROM promo_redemptions WHERE order_id = ?", String.class, orderId);
+        return jdbc.queryForObject("SELECT held_until::text || ' ' || coalesce(released_at::text, '-') || ' ' || coalesce(capture_until::text, '-')"
+                + " FROM promo_redemptions WHERE order_id = ?", String.class, orderId);
+    }
+
+    private long captureMinutes(UUID orderId) {
+        return jdbc.queryForObject("SELECT ceil(extract(epoch FROM capture_until - now()) / 60)::bigint FROM promo_redemptions WHERE order_id = ?", Long.class, orderId);
     }
 
     private long holdMinutes(UUID orderId) {

@@ -14,11 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -32,8 +32,8 @@ import java.util.stream.Collectors;
  * Áp mã giảm giá cho đơn hàng. {@code payment} và {@code shop} gọi vào đây; module này không gọi ngược.
  *
  * <p>Một lượt được giữ cùng transaction với câu INSERT đơn ({@link #reserve}), chốt cùng transaction nhận tiền ({@link #confirm}) và trả lại
- * khi đơn bị huỷ ({@link #release}). Đơn đã hết giữ hay đã trả lại lượt mà còn muốn nhận tiền thì phải giữ lại được trước ({@link #reclaim}). Lượt
- * còn giữ hay đã trả tính lúc đọc, không có job (AGENTS.md, quy tắc 9).</p>
+ * khi đơn bị huỷ ({@link #release}). Đơn đã hết giữ hay đã trả lại lượt mà còn muốn nhận tiền thì phải giữ lại được trước ({@link #reclaim}; riêng
+ * capture PayPal là {@link #capture}, ghi vào {@code capture_until}). Lượt còn giữ hay đã trả tính lúc đọc, không có job (AGENTS.md, quy tắc 9).</p>
  */
 @Service
 public class PromoCodes {
@@ -49,8 +49,12 @@ public class PromoCodes {
 
     public static final Pattern CODE = Pattern.compile("^[A-Z0-9-]{4,24}$");
 
-    /** Lượt tính là đã dùng: đã trả tiền, hoặc chưa trả lại và còn giữ chỗ. */
-    private static final String USED = "(paid_at IS NOT NULL OR (released_at IS NULL AND held_until > now()))";
+    /** Lượt của đơn chưa trả còn chiếm chỗ: chưa trả lại và còn giữ, hoặc đang có một lần capture. */
+    public static final String HELD = "(released_at IS NULL AND held_until > now() OR capture_until > now())";
+    /** Lượt tính là đã dùng: đã trả tiền, hoặc {@link #HELD}. */
+    private static final String USED = "(paid_at IS NOT NULL OR " + HELD + ")";
+    /** Lượt còn giữ thì giữ tới lúc nào: hạn muộn hơn của hạn đơn và hạn capture ({@code GREATEST} bỏ qua NULL). */
+    private static final String HELD_END = "CASE WHEN released_at IS NULL THEN GREATEST(held_until, capture_until) ELSE COALESCE(capture_until, held_until) END";
     private static final ObjectReader IDS = new ObjectMapper().readerForListOf(UUID.class);
 
     /**
@@ -155,73 +159,98 @@ public class PromoCodes {
     }
 
     /**
-     * Giữ lại lượt mã của một đơn trước khi để đơn đó nhận thêm tiền (link cổng mới, capture PayPal, chuyển khoản tự khớp): đơn giảm giá không
-     * được trả thêm khi lượt đã sang người khác. Chỉ xét lại hai giới hạn số lượt; ngày, công tắc và đơn tối thiểu đã chốt lúc tạo đơn. Người gọi
-     * đang giữ khoá dòng đơn (thứ tự khoá: đơn rồi mới tới mã). Tiền không từ chối được nữa (IPN, webhook, đối soát) thì đi thẳng {@link #confirm}.
+     * Giữ lại lượt mã của một đơn trước khi để đơn đó nhận thêm tiền (link cổng mới, chuyển khoản tự khớp): đơn giảm giá không được trả thêm khi lượt
+     * đã sang người khác. Chỉ xét lại hai giới hạn số lượt; ngày, công tắc và đơn tối thiểu đã chốt lúc tạo đơn. Người gọi đang giữ khoá dòng đơn
+     * (thứ tự khoá: đơn rồi mới tới mã). Tiền không từ chối được nữa (IPN, webhook, đối soát) thì đi thẳng {@link #confirm}. Capture PayPal dùng
+     * {@link #capture}.
      *
      * @return false khi lượt không còn giữ mà mã đã hết chỗ: người gọi không được thu tiền
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean reclaim(String orderKind, UUID orderId, Instant heldUntil) {
+        Optional<Standing> mine = standing(orderKind, orderId);
+        if (mine.isEmpty()) {
+            return true;
+        }
+        if (!mine.get().room()) {
+            return false;
+        }
+        // Đang giữ thì chỉ kéo dài, không rút ngắn: link cũ hơn của đơn còn trả được tới hạn cũ.
+        jdbc.sql("UPDATE promo_redemptions SET released_at = NULL, held_until = CASE WHEN :stillHeld THEN GREATEST(held_until, :held) ELSE :held END"
+                        + " WHERE order_kind = :kind AND order_id = :order")
+                .param("stillHeld", mine.get().held()).param("held", OffsetDateTime.ofInstant(heldUntil, ZoneOffset.UTC))
+                .param("kind", orderKind).param("order", orderId).update();
+        return true;
+    }
+
+    /**
+     * Như {@link #reclaim} cho một lần capture PayPal (khoá và điều kiện còn chỗ y hệt), nhưng chỉ ghi {@code capture_until}: hạn giữ của đơn không
+     * đổi, nên lần capture hỏng chỉ việc bỏ phần của nó ({@link #captureDeclined}). Đơn không có mã hay đã trả thì luôn được và không ghi gì.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean capture(String orderKind, UUID orderId, Instant until) {
+        Optional<Standing> mine = standing(orderKind, orderId);
+        if (mine.isEmpty()) {
+            return true;
+        }
+        if (!mine.get().room()) {
+            return false;
+        }
+        jdbc.sql("UPDATE promo_redemptions SET capture_until = :until WHERE order_kind = :kind AND order_id = :order")
+                .param("until", micros(until)).param("kind", orderKind).param("order", orderId).update();
+        return true;
+    }
+
+    /**
+     * Lần capture đã {@link #capture} với đúng {@code until} này chắc chắn không thu được tiền. Lần capture sau đã ghi giá trị khác thì để nguyên phần
+     * của nó. Chưa rõ kết quả (lỗi mạng, hết giờ) thì KHÔNG gọi: giá trị tự hết hạn.
+     */
+    @Transactional
+    public void captureDeclined(String orderKind, UUID orderId, Instant until) {
+        jdbc.sql("UPDATE promo_redemptions SET capture_until = NULL WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL AND capture_until = :until")
+                .param("until", micros(until)).param("kind", orderKind).param("order", orderId).update();
+    }
+
+    /** Postgres giữ tới micro giây: cắt trước khi ghi và khi so, không thì giá trị đọc lại khác giá trị đã ghi. */
+    private static OffsetDateTime micros(Instant instant) {
+        return OffsetDateTime.ofInstant(instant.truncatedTo(ChronoUnit.MICROS), ZoneOffset.UTC);
+    }
+
+    /** @param held lượt của đơn này đang chiếm chỗ; @param room đơn này được thu tiền (đang giữ, hoặc mã còn chỗ) */
+    private record Standing(boolean held, boolean room) {
+    }
+
+    /** Khoá dòng mã rồi xét lượt chưa trả của đơn; rỗng khi đơn không có mã hay đã trả. */
+    private Optional<Standing> standing(String orderKind, UUID orderId) {
         Optional<UUID> promoId = jdbc.sql("SELECT promo_id FROM promo_redemptions WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL")
                 .param("kind", orderKind).param("order", orderId).query(UUID.class).optional();
         if (promoId.isEmpty()) {
-            return true;
+            return Optional.empty();
         }
         // Khoá dòng mã cả khi lượt còn giữ: lượt hết hạn đúng lúc người khác giành (reserve) thì hai bên phải đi lần lượt.
         Promo promo = lock(promoId.get());
         record Redemption(String buyerKey, boolean held) {
         }
         // statement_timestamp: transaction này có thể đã chờ khoá, "còn giữ" phải tính ở lúc đọc chứ không phải lúc bắt đầu.
-        Redemption mine = jdbc.sql("SELECT buyer_key, released_at IS NULL AND held_until > statement_timestamp() AS held FROM promo_redemptions"
+        Redemption mine = jdbc.sql("SELECT buyer_key, " + HELD.replace("now()", "statement_timestamp()") + " AS held FROM promo_redemptions"
                         + " WHERE order_kind = :kind AND order_id = :order")
                 .param("kind", orderKind).param("order", orderId)
                 .query((rs, i) -> new Redemption(rs.getString("buyer_key"), rs.getBoolean("held"))).single();
-        if (!mine.held()) {
-            record Others(long total, long sameBuyer) {
-            }
-            Others others = jdbc.sql("SELECT count(*) AS total, count(*) FILTER (WHERE buyer_key = :buyer) AS same_buyer FROM promo_redemptions"
-                            + " WHERE promo_id = :id AND NOT (order_kind = :kind AND order_id = :order) AND " + USED)
-                    .param("id", promo.id()).param("buyer", mine.buyerKey()).param("kind", orderKind).param("order", orderId)
-                    .query((rs, i) -> new Others(rs.getLong("total"), rs.getLong("same_buyer"))).single();
-            if ((promo.maxUses() != null && others.total() >= promo.maxUses())
-                    || (promo.maxUsesPerBuyer() != null && others.sameBuyer() >= promo.maxUsesPerBuyer())) {
-                return false;
-            }
+        if (mine.held()) {
+            return Optional.of(new Standing(true, true));
         }
-        // Đang giữ thì chỉ kéo dài, không rút ngắn: link cũ hơn của đơn còn trả được tới hạn cũ.
-        jdbc.sql("UPDATE promo_redemptions SET released_at = NULL, held_until = CASE WHEN :stillHeld THEN GREATEST(held_until, :held) ELSE :held END"
-                        + " WHERE order_kind = :kind AND order_id = :order")
-                .param("stillHeld", mine.held()).param("held", OffsetDateTime.ofInstant(heldUntil, ZoneOffset.UTC))
-                .param("kind", orderKind).param("order", orderId).update();
-        return true;
+        record Others(long total, long sameBuyer) {
+        }
+        Others others = jdbc.sql("SELECT count(*) AS total, count(*) FILTER (WHERE buyer_key = :buyer) AS same_buyer FROM promo_redemptions"
+                        + " WHERE promo_id = :id AND NOT (order_kind = :kind AND order_id = :order) AND " + USED)
+                .param("id", promo.id()).param("buyer", mine.buyerKey()).param("kind", orderKind).param("order", orderId)
+                .query((rs, i) -> new Others(rs.getLong("total"), rs.getLong("same_buyer"))).single();
+        boolean full = (promo.maxUses() != null && others.total() >= promo.maxUses())
+                || (promo.maxUsesPerBuyer() != null && others.sameBuyer() >= promo.maxUsesPerBuyer());
+        return Optional.of(new Standing(false, !full));
     }
 
-    /** Lượt giữ của một đơn đúng như đang ghi, để {@link #restore} đặt lại được. */
-    public record Snapshot(OffsetDateTime heldUntil, OffsetDateTime releasedAt) {
-    }
-
-    /** Chụp TRƯỚC {@link #reclaim}; rỗng khi đơn không có mã hay đã trả. */
-    public Optional<Snapshot> snapshot(String orderKind, UUID orderId) {
-        return jdbc.sql("SELECT held_until, released_at FROM promo_redemptions WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL")
-                .param("kind", orderKind).param("order", orderId)
-                .query((rs, i) -> new Snapshot(rs.getObject("held_until", OffsetDateTime.class), rs.getObject("released_at", OffsetDateTime.class))).optional();
-    }
-
-    /**
-     * Lần capture vừa giữ lại lượt mà chắc chắn không thu được tiền: đặt lại như trước đó. Hai lần capture chồng nhau thì lần sau chụp đúng số lần trước
-     * vừa nâng, và hai bên đặt lại theo thứ tự nào cũng được, nên chỉ RÚT hạn về số sớm hơn và chỉ đặt lại {@code released_at} khi bản chụp có mà dòng
-     * đang không có. Hạn ngắn đi là an toàn: mọi lần capture đều {@link #reclaim} trước. Đã trả tiền thì để nguyên.
-     */
-    @Transactional
-    public void restore(String orderKind, UUID orderId, Snapshot before) {
-        jdbc.sql("UPDATE promo_redemptions SET held_until = LEAST(held_until, :held), released_at = COALESCE(released_at, CAST(:released AS timestamptz))"
-                        + " WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL")
-                .param("held", before.heldUntil()).param("released", before.releasedAt(), Types.TIMESTAMP_WITH_TIMEZONE)
-                .param("kind", orderKind).param("order", orderId).update();
-    }
-
-    /** @param until hạn giữ lượt; @param held lượt còn đang giữ */
+    /** @param until hạn giữ lượt (muộn hơn trong hạn đơn và hạn capture); @param held lượt còn đang giữ */
     public record Hold(Instant until, boolean held) {
     }
 
@@ -230,10 +259,10 @@ public class PromoCodes {
      * dài thì một trang để mở giữ mã mãi.
      */
     public Optional<Hold> hold(String orderKind, UUID orderId) {
-        return jdbc.sql("SELECT held_until, released_at IS NULL AND held_until > now() AS held FROM promo_redemptions"
+        return jdbc.sql("SELECT " + HELD_END + " AS until, " + HELD + " AS held FROM promo_redemptions"
                         + " WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL")
                 .param("kind", orderKind).param("order", orderId)
-                .query((rs, i) -> new Hold(rs.getObject("held_until", OffsetDateTime.class).toInstant(), rs.getBoolean("held"))).optional();
+                .query((rs, i) -> new Hold(rs.getObject("until", OffsetDateTime.class).toInstant(), rs.getBoolean("held"))).optional();
     }
 
     /** Số lượt đang tính là đã dùng của nhiều mã (một câu SELECT cho cả trang quản trị); mã chưa ai dùng không có trong map. */
@@ -293,11 +322,11 @@ public class PromoCodes {
             throw new ApiException(HttpStatus.CONFLICT, "PROMO_MIN_ORDER", "Đơn chưa đạt giá trị tối thiểu của mã giảm giá.",
                     Map.of("minMinor", min, "currency", use.currency()));
         }
-        // myHeldUntil: lượt chỉ đang GIỮ của người này (đã lọc USED nên paid_at NULL nghĩa là còn giữ), sớm nhất hết giữ trước.
+        // myHeldUntil: lượt chỉ đang GIỮ của người này (đã lọc USED nên paid_at NULL nghĩa là còn giữ), sớm nhất hết giữ trước; mỗi lượt tính hạn muộn hơn.
         record Uses(long total, long mine, OffsetDateTime myHeldUntil) {
         }
         Uses uses = jdbc.sql("SELECT count(*) AS total, count(*) FILTER (WHERE buyer_key = :buyer) AS mine,"
-                        + " min(held_until) FILTER (WHERE buyer_key = :buyer AND paid_at IS NULL) AS my_held_until"
+                        + " min(" + HELD_END + ") FILTER (WHERE buyer_key = :buyer AND paid_at IS NULL) AS my_held_until"
                         + " FROM promo_redemptions WHERE promo_id = :id AND " + USED)
                 .param("id", promo.id()).param("buyer", use.buyerKey() == null ? "" : use.buyerKey())
                 .query((rs, i) -> new Uses(rs.getLong("total"), rs.getLong("mine"), rs.getObject("my_held_until", OffsetDateTime.class))).single();

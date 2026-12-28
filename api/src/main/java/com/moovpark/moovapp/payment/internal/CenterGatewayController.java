@@ -148,9 +148,8 @@ class CenterGatewayController {
                     TopupService.CaptureHold hold = settlement.holdForCapture(centerId, paymentId);
                     if (hold.step() == TopupService.CaptureStep.CAPTURE) {
                         result = gateway.capture(paypalOrderId);
-                        if (result.kind() == PaymentGateway.Kind.DECLINED) {
-                            hold.declined().run();
-                        } else if (result.kind() == PaymentGateway.Kind.INCONCLUSIVE) {
+                        hold.captured(result);
+                        if (result.kind() == PaymentGateway.Kind.INCONCLUSIVE) {
                             // Capture không trả kết quả rõ (đã capture ở lần trước mà chốt lỗi nên PayPal báo "đã capture", hay lỗi mạng): hỏi lại trạng thái đơn PayPal.
                             result = gateway.query(paypalOrderId);
                         }

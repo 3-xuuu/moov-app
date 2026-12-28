@@ -57,6 +57,7 @@ CREATE TABLE promo_redemptions (
     held_until     timestamptz NOT NULL,
     paid_at        timestamptz,
     released_at    timestamptz,
+    capture_until  timestamptz,
     created_at     timestamptz DEFAULT now() NOT NULL,
     CONSTRAINT pk_promo_redemptions PRIMARY KEY (id),
     CONSTRAINT fk_promo_redemptions_promo_id FOREIGN KEY (promo_id) REFERENCES promo_codes(id),
@@ -67,8 +68,12 @@ CREATE TABLE promo_redemptions (
 );
 CREATE INDEX ix_promo_redemptions_promo ON promo_redemptions (promo_id, buyer_key);
 COMMENT ON TABLE promo_redemptions IS
-    'Lượt dùng mã, mỗi đơn tối đa một dòng. Tính là đã dùng khi paid_at có giá trị, hoặc chưa trả lại (released_at NULL) và còn giữ chỗ (held_until > now()): '
-    'tính lúc đọc, không có job. buyer_key là id trung tâm, id học sinh hay blind index của email, không bao giờ là email bản rõ.';
+    'Lượt dùng mã, mỗi đơn tối đa một dòng. Tính là đã dùng khi paid_at có giá trị, hoặc chưa trả lại (released_at NULL) và còn giữ chỗ (held_until > now()), '
+    'hoặc đang có một lần capture (capture_until > now()): tính lúc đọc, không có job. buyer_key là id trung tâm, id học sinh hay blind index của email, không bao giờ là email bản rõ.';
+-- Cột riêng cho capture chứ không sửa held_until/released_at: một lần capture bị từ chối chỉ phải bỏ đúng phần của nó (so bằng giá trị đã ghi), không phải
+-- đoán lại trạng thái trước đó trong khi một capture khác hay một lần gửi lại đơn có thể đã đổi nó.
+COMMENT ON COLUMN promo_redemptions.capture_until IS
+    'Lần capture PayPal mới nhất giữ lượt tới lúc này. PayPal từ chối thì xoá về NULL nếu vẫn là giá trị của lần đó; chưa rõ kết quả thì để tự hết hạn.';
 
 -- amount_minor và amount_vnd vẫn là số THỰC TRẢ (IPN, đối soát, doanh thu không đổi); giá gốc = amount_minor + discount_minor.
 ALTER TABLE topup_orders

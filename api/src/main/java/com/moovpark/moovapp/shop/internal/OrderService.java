@@ -46,6 +46,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -618,10 +619,19 @@ class OrderService implements CourseOrderSettlement {
 
     @Override
     public boolean reclaimPromo(UUID courseOrderId, Instant heldUntil) {
+        return lockedOrder(courseOrderId, () -> promos.reclaim(PromoCodes.ORDER_COURSE, courseOrderId, heldUntil));
+    }
+
+    @Override
+    public boolean capturePromo(UUID courseOrderId, Instant until) {
+        return lockedOrder(courseOrderId, () -> promos.capture(PromoCodes.ORDER_COURSE, courseOrderId, until));
+    }
+
+    /** Khoá đơn trước, mã sau: cùng thứ tự với chốt tiền và huỷ đơn. */
+    private boolean lockedOrder(UUID courseOrderId, BooleanSupplier promo) {
         return Boolean.TRUE.equals(tx.execute(status -> {
-            // Khoá đơn trước, mã sau: cùng thứ tự với chốt tiền và huỷ đơn.
             jdbc.sql("SELECT id FROM course_orders WHERE id = :id FOR UPDATE").param("id", courseOrderId).query(UUID.class).optional();
-            return promos.reclaim(PromoCodes.ORDER_COURSE, courseOrderId, heldUntil);
+            return promo.getAsBoolean();
         }));
     }
 
