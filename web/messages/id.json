@@ -8065,6 +8065,82 @@
       "pictureNote": "Soal bergambar memerlukan blok gambar di dalam soal.",
       "noMachine": "Percakapan bebas tidak dinilai: siswa merekam dan mendengarkan ulang di perangkatnya sendiri. Jika Moov mengaktifkan penilaian berbicara oleh AI, siswa bisa meminta AI menilainya; hanya saat itu rekaman dikirim, dan tidak disimpan.",
       "cuesHint": "Satu poin per baris, maksimal 6 poin, masing-masing 200 karakter."
+    },
+    "inbox": {
+      "title": "Notifikasi",
+      "bell": "{n, plural, =0 {Notifikasi} other {Notifikasi, # belum dibaca}}",
+      "viewAll": "Lihat semua",
+      "markAll": "Tandai semua dibaca",
+      "filterLabel": "Saring notifikasi",
+      "all": "Semua",
+      "unread": "Belum dibaca",
+      "unreadPrefix": "Belum dibaca:",
+      "empty": "Belum ada notifikasi.",
+      "emptyUnread": "Tidak ada notifikasi yang belum dibaca.",
+      "pages": "Halaman notifikasi",
+      "previous": "Sebelumnya",
+      "next": "Berikutnya",
+      "pageOf": "Halaman {page} dari {pages}",
+      "justNow": "Baru saja",
+      "kind": {
+        "OTHER": "Anda punya notifikasi baru",
+        "ORDER_PAID": {
+          "title": "Ada pesanan kursus yang sudah dibayar",
+          "ref": "Pesanan {ref}"
+        },
+        "INQUIRY_NEW": {
+          "title": "{n, plural, other {# permintaan info kursus baru}}"
+        },
+        "CAPSTONE_WAITING": {
+          "title": "{n, plural, other {# proyek akhir menunggu dinilai}}"
+        },
+        "CERTIFICATE_WAITING": {
+          "title": "{n, plural, other {# pengajuan sertifikat menunggu persetujuan}}"
+        },
+        "WRITING_WAITING": {
+          "title": "{n, plural, other {# tulisan menunggu dinilai}}"
+        },
+        "AI": {
+          "job": {
+            "GENERATE": "Latihan oleh AI",
+            "OUTLINE": "Kerangka kursus oleh AI",
+            "COURSE": "Penulisan kursus oleh AI",
+            "TRANSLATE": "Terjemahan kursus oleh AI",
+            "TTS": "Audio bacaan",
+            "EXAM": "Soal ujian oleh AI",
+            "OTHER": "Tugas AI"
+          },
+          "done": "{job}: selesai",
+          "partial": "{job}: selesai, ada yang gagal",
+          "failed": "{job}: gagal",
+          "failedItems": "{n, plural, other {# bagian gagal. Buka untuk memeriksa.}}",
+          "failedReason": "Buka untuk melihat detail."
+        },
+        "TOPUP_PAID": {
+          "title": "Kode sudah masuk ke dompet",
+          "credits": "{n, plural, other {+# kode}}",
+          "balance": "{n, plural, other {Saldo # kode}}"
+        },
+        "CREDIT_LOW": {
+          "title": "Kode di dompet hampir habis",
+          "body": "{n, plural, other {Tersisa # kode.}}"
+        },
+        "MIN_TOPUP_DUE": {
+          "title": "Tenggat isi ulang minimum sudah dekat",
+          "blocked": "Pembuatan kode dijeda: isi ulang minimum belum terpenuhi",
+          "progress": "Sudah diisi {done}/{required} kode",
+          "deadline": "Tenggat {date}"
+        },
+        "STORAGE_EXPIRING": {
+          "title": "Penyimpanan tambahan segera berakhir",
+          "expires": "Berakhir {date}"
+        },
+        "PAYMENT_MISMATCH": {
+          "title": "Jumlah pembayaran tidak cocok",
+          "expected": "Seharusnya {amount}",
+          "got": "Gateway melaporkan {amount}"
+        }
+      }
     }
   },
   "site": {

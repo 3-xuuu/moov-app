@@ -7,6 +7,12 @@ function Icon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export const BellIcon = () => (
+  <Icon>
+    <path d="M3.5 11.5V7a4.5 4.5 0 0 1 9 0v4.5M2.5 11.5h11M6.5 13.5h3" />
+  </Icon>
+);
+
 export const HomeIcon = () => (
   <Icon>
     <path d="M2.5 7 8 2.5 13.5 7v6a.5.5 0 0 1-.5.5H9.5V10h-3v3.5H3a.5.5 0 0 1-.5-.5V7Z" />

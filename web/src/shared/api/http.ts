@@ -38,6 +38,8 @@ type Options = {
   /** Header thêm (chỉ khi thật sự cần, ví dụ `X-Project-Version`). */
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** Lời gọi vẫn đi tiếp khi trang bị thay ngay sau đó (đánh dấu đã đọc rồi chuyển trang). Body tối đa 64 KB. */
+  keepalive?: boolean;
 };
 
 /**
@@ -95,6 +97,7 @@ async function send(path: string, opts: Options): Promise<Response> {
       body,
       credentials: 'same-origin',
       signal: opts.signal,
+      keepalive: opts.keepalive,
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;

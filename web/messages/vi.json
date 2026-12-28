@@ -5307,6 +5307,42 @@
           "expiry_reminder_days": "Nhắc sắp hết hạn khoá: còn bao nhiêu ngày thì gửi, giảm dần, tối đa 4 mốc (ví dụ 7, 1)"
         }
       }
+    },
+    "inbox": {
+      "title": "Thông báo",
+      "bell": "{n, plural, =0 {Thông báo} other {Thông báo, # chưa đọc}}",
+      "viewAll": "Xem tất cả",
+      "markAll": "Đánh dấu đọc hết",
+      "filterLabel": "Lọc thông báo",
+      "all": "Tất cả",
+      "unread": "Chưa đọc",
+      "unreadPrefix": "Chưa đọc:",
+      "empty": "Chưa có thông báo nào.",
+      "emptyUnread": "Không còn thông báo chưa đọc.",
+      "pages": "Phân trang thông báo",
+      "previous": "Trước",
+      "next": "Sau",
+      "pageOf": "Trang {page} / {pages}",
+      "justNow": "Vừa xong",
+      "kind": {
+        "OTHER": "Bạn có thông báo mới",
+        "CENTER_REGISTERED": {
+          "title": "Có trung tâm mới đăng ký"
+        },
+        "TOPUP_LARGE": {
+          "title": "Có đơn nạp lớn",
+          "credits": "{n, plural, other {# code}}"
+        },
+        "PAYMENT_MISMATCH": {
+          "title": "Tiền nạp về lệch số",
+          "expected": "Cần {amount}",
+          "got": "Cổng báo {amount}"
+        },
+        "AI_FAILURES": {
+          "title": "Nhiều lượt AI bị lỗi",
+          "body": "{n, plural, other {# lượt lỗi trong một giờ}} (ngưỡng {threshold})"
+        }
+      }
     }
   },
   "centerAdmin": {
@@ -9225,6 +9261,82 @@
       "pictureNote": "Đề tả tranh cần một khối ảnh trong đề bài.",
       "noMachine": "Nói tự do không tính điểm: em ghi âm và nghe lại trên máy của em. Khi Moov mở AI chấm bài nói, em có thể bấm để AI chấm thử; chỉ lúc đó bản ghi mới được gửi đi, không lưu lại.",
       "cuesHint": "Mỗi dòng một ý, tối đa 6 ý, mỗi ý 200 ký tự."
+    },
+    "inbox": {
+      "title": "Thông báo",
+      "bell": "{n, plural, =0 {Thông báo} other {Thông báo, # chưa đọc}}",
+      "viewAll": "Xem tất cả",
+      "markAll": "Đánh dấu đọc hết",
+      "filterLabel": "Lọc thông báo",
+      "all": "Tất cả",
+      "unread": "Chưa đọc",
+      "unreadPrefix": "Chưa đọc:",
+      "empty": "Chưa có thông báo nào.",
+      "emptyUnread": "Không còn thông báo chưa đọc.",
+      "pages": "Phân trang thông báo",
+      "previous": "Trước",
+      "next": "Sau",
+      "pageOf": "Trang {page} / {pages}",
+      "justNow": "Vừa xong",
+      "kind": {
+        "OTHER": "Bạn có thông báo mới",
+        "ORDER_PAID": {
+          "title": "Có đơn mua khoá đã trả tiền",
+          "ref": "Mã đơn {ref}"
+        },
+        "INQUIRY_NEW": {
+          "title": "{n, plural, other {# đăng ký tư vấn mới}}"
+        },
+        "CAPSTONE_WAITING": {
+          "title": "{n, plural, other {# dự án tốt nghiệp chờ chấm}}"
+        },
+        "CERTIFICATE_WAITING": {
+          "title": "{n, plural, other {# yêu cầu chứng chỉ chờ duyệt}}"
+        },
+        "WRITING_WAITING": {
+          "title": "{n, plural, other {# bài viết chờ chấm}}"
+        },
+        "AI": {
+          "job": {
+            "GENERATE": "AI soạn bài tập",
+            "OUTLINE": "AI lập dàn bài",
+            "COURSE": "AI soạn khoá học",
+            "TRANSLATE": "AI dịch khoá học",
+            "TTS": "Tạo giọng đọc",
+            "EXAM": "AI soạn đề thi",
+            "OTHER": "Việc AI"
+          },
+          "done": "{job}: đã xong",
+          "partial": "{job}: xong, còn phần lỗi",
+          "failed": "{job}: không thành công",
+          "failedItems": "{n, plural, other {# phần bị lỗi, mở để xem.}}",
+          "failedReason": "Mở để xem chi tiết."
+        },
+        "TOPUP_PAID": {
+          "title": "Đã nạp code vào ví",
+          "credits": "{n, plural, other {+# code}}",
+          "balance": "{n, plural, other {Số dư # code}}"
+        },
+        "CREDIT_LOW": {
+          "title": "Ví sắp hết code",
+          "body": "{n, plural, other {Còn # code.}}"
+        },
+        "MIN_TOPUP_DUE": {
+          "title": "Sắp tới hạn nạp mức tối thiểu",
+          "blocked": "Tạm khoá tạo mã: chưa nạp đủ mức tối thiểu",
+          "progress": "Đã nạp {done}/{required} code",
+          "deadline": "Hạn {date}"
+        },
+        "STORAGE_EXPIRING": {
+          "title": "Dung lượng mua thêm sắp hết hạn",
+          "expires": "Hết hạn {date}"
+        },
+        "PAYMENT_MISMATCH": {
+          "title": "Tiền về lệch số",
+          "expected": "Cần {amount}",
+          "got": "Cổng báo {amount}"
+        }
+      }
     }
   },
   "site": {
