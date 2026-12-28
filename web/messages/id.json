@@ -285,8 +285,8 @@
     "STOCK_OFF": "Pustaka gambar Pixabay sedang nonaktif.",
     "STOCK_UNAVAILABLE": "Gambar dari Pixabay tidak bisa diambil. Coba lagi beberapa menit lagi.",
     "STOCK_NOT_FOUND": "Gambar ini tidak ditemukan di Pixabay.",
-    "MEDIA_SHARED_OWN": "Ini gambar milik pusat MOOV sendiri.",
-    "MEDIA_SHARE_MOOV_ONLY": "Hanya pusat MOOV yang bisa membagikan gambar ke pustaka gambar bersama.",
+    "MEDIA_SHARED_OWN": "Ini gambar milik lembaga MOOV sendiri.",
+    "MEDIA_SHARE_MOOV_ONLY": "Hanya lembaga MOOV yang bisa membagikan gambar ke pustaka gambar bersama.",
     "INVALID_FONT": "Font itu tidak ada dalam daftar.",
     "INVALID_CORNER_STYLE": "Gaya sudut tidak valid.",
     "INVALID_MAP_NODE_SHAPE": "Gaya tombol peta ini tidak ada dalam daftar.",
@@ -361,7 +361,7 @@
     "HOLDER_NAME_INVALID": "Nama harus 2 sampai 80 karakter, tanpa tautan atau nomor telepon.",
     "REASON_REQUIRED": "Tulis alasan, 3 sampai 500 karakter.",
     "PARENT_EMAIL_INVALID": "Email orang tua tidak valid.",
-    "PARENT_LOCALE_INVALID": "Bahasa email harus bahasa Vietnam atau bahasa Inggris.",
+    "PARENT_LOCALE_INVALID": "Pilih bahasa email dari daftar.",
     "PARENT_EMAIL_IN_USE": "Email ini sudah dipakai untuk beberapa siswa. Gunakan email orang tua lain.",
     "TMN_CODE_INVALID": "TmnCode terdiri dari 4 sampai 32 huruf dan angka.",
     "HASH_SECRET_INVALID": "HashSecret tidak valid (8 sampai 255 karakter, tanpa spasi).",
@@ -414,6 +414,10 @@
     "READ_ALOUD_NEEDS_PAYMENT": "Sisa karakter suara AI tidak cukup.",
     "OWNER_REQUIRED": "Hanya pemilik lembaga yang bisa melakukan ini.",
     "LISTENING_AUDIO_IN_PROGRESS": "Audio untuk naskah ini sedang dibuat. Tunggu sebentar, lalu coba lagi."
+  },
+  "platform": {
+    "title": "Moov App",
+    "registerCta": "Daftarkan lembaga"
   },
   "auth": {
     "shell": {
@@ -756,9 +760,9 @@
         "PASSAGE": "Teks bacaan",
         "LISTENING": "Mendengarkan",
         "CODE_TEXT": "Koding Python / JavaScript",
-        "APP_BUILDER": "Bengkel aplikasi",
-        "BLOCK_STAGE": "Panggung blok",
-        "BLOCK_JR": "Panggung cilik"
+        "APP_BUILDER": "Bengkel Aplikasi",
+        "BLOCK_STAGE": "Panggung Blok",
+        "BLOCK_JR": "Panggung Cilik"
       },
       "complete": {
         "title": "Pelajaran selesai!",
@@ -944,7 +948,7 @@
         "ioPython": "Baca input dengan input(), cetak dengan print()",
         "ioJavascript": "Baca input dengan readline(), cetak dengan console.log()",
         "needRun": "Tekan Jalankan untuk mencoba kodemu pada tes, baru bisa dikumpulkan.",
-        "unavailable": "Penjalan kode belum bisa dibuka. Cek koneksi lalu tekan Jalankan lagi.",
+        "unavailable": "Kodemu belum bisa dijalankan. Cek koneksi lalu tekan Jalankan lagi.",
         "tests": "Tes",
         "testN": "Tes {n}",
         "input": "Input",
@@ -1225,7 +1229,7 @@
           "rotateConfirm": "Ganti tautan",
           "unpublish": "Hapus aplikasi",
           "unpublishTitle": "Hapus aplikasi dari ponsel?",
-          "unpublishBody": "Tautan dan kode QR tidak bisa dipakai lagi. Proyek di Bengkel aplikasi tetap utuh, dan bisa kamu terbitkan lagi kapan saja.",
+          "unpublishBody": "Tautan dan kode QR tidak bisa dipakai lagi. Proyek di Bengkel Aplikasi tetap utuh, dan bisa kamu terbitkan lagi kapan saja.",
           "unpublishConfirm": "Hapus aplikasi",
           "cancel": "Biarkan saja",
           "close": "Tutup",
@@ -1324,7 +1328,7 @@
         },
         "ok": "Terpenuhi",
         "notOk": "Belum",
-        "previewOnly": "Siswa mengerjakan aktivitas ini di panggung blok. Pratinjau hanya menampilkan tugas dan kriterianya.",
+        "previewOnly": "Siswa mengerjakan aktivitas ini di Panggung Blok. Pratinjau hanya menampilkan tugas dan kriterianya.",
         "runOnly": "Ponsel hanya bisa menjalankan proyek. Pakai komputer atau tablet untuk mengubah blok, ya.",
         "saveState": {
           "idle": "Belum ada perubahan",
@@ -1340,8 +1344,8 @@
         "loadFailed": "Editor belum bisa dibuka. Coba muat ulang, ya.",
         "saveNow": "Simpan",
         "loading": "Membuka panggung…",
-        "frameTitle": "Panggung blok",
-        "stage": "Panggung blok",
+        "frameTitle": "Panggung Blok",
+        "stage": "Panggung Blok",
         "leaveConfirm": "Proyekmu belum tersimpan semua. Kalau keluar sekarang, perubahan terakhir bisa hilang.",
         "licenseTitle": "Lisensi dan kode sumber",
         "licenseBody": "Panggung Blok adalah versi modifikasi TurboWarp (berbasis Scratch dari MIT Media Lab), dirilis dengan lisensi GNU GPL versi 3. Kamu boleh memakai, menyalin, mengubah, dan membagikannya sesuai lisensi itu; perubahan dari Moov ada di paket sumber di bawah.",
@@ -1622,7 +1626,8 @@
       "lessons": "{n, plural, other {# pelajaran}}",
       "weeks": "{n, plural, other {# minggu}}",
       "ages": "Usia {min}–{max}",
-      "openMap": "Buka peta belajar"
+      "openMap": "Buka peta belajar",
+      "startLesson": "Mulai pelajaran"
     },
     "intro": {
       "label": "Cerita pembuka kursus",
@@ -1778,7 +1783,20 @@
       "sound": "Efek suara",
       "leaderboard": "Papan peringkat",
       "leaderboardHint": "Lihat peringkatmu minggu ini",
-      "refer": "Ajak teman belajar"
+      "refer": "Ajak teman belajar",
+      "referHint": "Kalian berdua dapat energi",
+      "exams": "Ruang ujian",
+      "examsHint": "Ujian Cambridge, IELTS, dan TOEIC",
+      "practice_speaking": "Latihan berbicara",
+      "practice_speakingHint": "Baca nyaring dan Moov AI menilai pelafalanmu",
+      "practice_writing": "Latihan menulis",
+      "practice_writingHint": "Tugas menulis di kursusmu",
+      "showcase": "Galeri karya",
+      "showcaseHint": "Lihat dan bagikan karya teman-teman",
+      "arena": "Arena",
+      "arenaHint": "Bertanding dan berlatih bareng teman.",
+      "quests": "Misi",
+      "questsHint": "Tugas hari ini dan hadiah yang menunggumu."
     },
     "map": {
       "path": "Jalur belajar",
@@ -1934,7 +1952,7 @@
     "exam": {
       "title": "Ujian",
       "toMap": "Peta",
-      "signIn": "Masuk untuk masuk ruang ujian",
+      "signIn": "Masuk dulu untuk ke ruang ujian",
       "minutes": "{n} menit",
       "questions": "{n, plural, other {# soal}}",
       "rule1": "Waktu mulai berjalan saat kamu menekan “Mulai ujian”. Waktu tetap berjalan walau halaman ditutup.",
@@ -2836,7 +2854,7 @@
       "rereadSentence": "Baca lagi {label}",
       "chipRead": "Dibaca · Perkiraan {score}/100",
       "chipFresh": "Baru dibaca · Perkiraan {score}/100",
-      "yourTurn": "Berikutnya yang ini",
+      "yourTurn": "Giliran kalimat ini",
       "unread": "Belum dibaca",
       "detailTitle": "Kalimat {label}",
       "estimate": "Perkiraan",
@@ -2982,7 +3000,7 @@
         },
         "CERTIFICATE_ISSUED": {
           "title": "Sertifikat terbit: {course}",
-          "body": "Ayah atau Ibu bisa mengunduhnya dalam bahasa Vietnam atau Inggris di mode orang tua."
+          "body": "Orang tuamu bisa mengunduhnya di mode orang tua dan memilih bahasanya."
         },
         "CERTIFICATE_RETURNED": {
           "title": "Pengajuan sertifikat perlu diperbaiki: {course}",
@@ -3048,7 +3066,7 @@
         "resendWait": "Kirim ulang semenit lagi"
       },
       "dashboard": {
-        "title": "Bagaimana belajar anak Anda?",
+        "title": "Bagaimana anak Anda belajar?",
         "sub": "Data anak Anda di lembaga ini. Email orang tua: {email}",
         "subNoEmail": "Data anak Anda di lembaga ini."
       },
@@ -3100,7 +3118,7 @@
         "curfewOption": "Mulai {time}",
         "curfewHint": "Mulai jam ini sampai pagi berikutnya, anak Anda tidak bisa membuka pelajaran baru.",
         "ai": "Izinkan anak saya memakai asisten AI",
-        "aiHint": "Petunjuk dan latihan berbicara dengan Moov AI memakai Berlian yang Anda isi ulang.",
+        "aiHint": "Petunjuk dan latihan berbicara dengan Moov AI memakai berlian yang Anda isi ulang.",
         "hidden": "Sembunyikan anak saya dari papan peringkat",
         "hiddenHint": "Siswa lain tidak bisa melihat nama panggilan anak Anda di papan peringkat.",
         "report": "Kirim laporan mingguan lewat email",
@@ -3114,8 +3132,8 @@
         "credit": "Berlian",
         "creditUnit": "Berlian",
         "creditText": "Berlian dipakai untuk petunjuk dan latihan berbicara dengan Moov AI. Berlian tidak pernah hangus.",
-        "packCredits": "{count} Berlian",
-        "noPacks": "Belum ada paket Berlian yang dijual di negara lembaga ini. Silakan hubungi lembaga.",
+        "packCredits": "{count} berlian",
+        "noPacks": "Belum ada paket berlian yang dijual di negara lembaga ini. Silakan hubungi lembaga.",
         "buy": "Beli paket ini",
         "payFailed": "Gerbang pembayaran belum bisa dibuka. Tekan Beli paket ini sekali lagi.",
         "currency": "Mata uang",
@@ -3142,12 +3160,12 @@
         "refunded": "Berlian dikembalikan",
         "notCounted": "tidak dihitung",
         "free": "Gratis",
-        "ledger": "Riwayat Berlian",
+        "ledger": "Riwayat berlian",
         "ledgerNone": "Belum ada transaksi.",
         "type": {
           "PURCHASE": "Isi ulang",
           "USE": "Dipakai anak Anda",
-          "REFUND": "Pengembalian Berlian",
+          "REFUND": "Pengembalian berlian",
           "ADJUST": "Penyesuaian",
           "MERGE": "Digabung dari dompet lama"
         },
@@ -3217,6 +3235,1098 @@
         "save": "Simpan dan aktifkan",
         "cancel": "Batal"
       }
+    },
+    "ai": {
+      "gem": "Berlian",
+      "hint": {
+        "title": "Petunjuk dari Moov AI",
+        "show": "Petunjuk",
+        "hide": "Sembunyikan petunjuk",
+        "nudge": "Perlu petunjuk?",
+        "close": "Tutup petunjuk",
+        "received": "{n, plural, other {# petunjuk}} diterima",
+        "loading": "Membuka petunjuk…",
+        "offline": "Kamu sedang offline. Petunjuk akan muncul di sini saat online lagi.",
+        "retry": "Coba lagi",
+        "brand": "MOOV AI",
+        "heading": "Petunjuk langkah demi langkah",
+        "text": "Moov AI memberi petunjuk selangkah demi selangkah, tanpa membocorkan jawabannya.",
+        "ask": "Beri aku petunjuk",
+        "more": "Petunjuk berikutnya",
+        "step": "Petunjuk {n}",
+        "locked": "Langkah {n}",
+        "lockedText": "Terbuka saat kamu perlu petunjuk lagi.",
+        "noAnswer": "Moov AI tidak memberikan jawaban, hanya ide cara berpikir.",
+        "perHint": "Tiap petunjuk memakai {cost} berlian · kamu punya {balance}",
+        "wait": "Tunggu {n} detik untuk petunjuk berikutnya",
+        "allUsed": "Semua petunjuk untuk aktivitas ini sudah kamu pakai."
+      },
+      "buddy": {
+        "button": "Tanya Buddy",
+        "title": "Tanya Buddy",
+        "intro": "Buddy melihat proyek yang kamu simpan lalu menyarankan langkah selanjutnya. Buddy tidak mengerjakannya untukmu.",
+        "included": "Paketmu termasuk Buddy · sisa {left} giliran hari ini",
+        "perAsk": "Tiap pertanyaan memakai {cost} berlian · kamu punya {balance}",
+        "noUses": "Giliran Buddy hari ini sudah habis. Tanya lagi besok, ya.",
+        "noCredit": "Berlianmu habis. Minta Ayah atau Ibu mengisi ulang supaya bisa bertanya ke Buddy.",
+        "you": "Kamu bertanya",
+        "buddy": "Jawab Buddy",
+        "label": "Pertanyaanmu",
+        "privacy": "Jangan ketik nama, nomor telepon, atau alamat rumah, ya. Tulis nama blok pakai spasi, misalnya Button1 Click.",
+        "attach": "Tanya soal proyek di luar aplikasi (opsional)",
+        "attachFile": "Pilih file {ext} atau tangkapan layar",
+        "attachFileOnly": "Pilih file {ext}",
+        "attachImageOnly": "Pilih tangkapan layar",
+        "attachNote": "Buddy hanya membaca susunan blokmu dan tidak menyimpan filemu.",
+        "imageNote": "Satu tangkapan layar dihitung {n} giliran. Jangan foto wajah atau namamu, ya.",
+        "wrongFile": "Jenis file ini salah. Pilih file {ext}.",
+        "remove": "Hapus file",
+        "send": "Tanya Buddy",
+        "thinking": "Buddy sedang berpikir…",
+        "close": "Tutup"
+      },
+      "noCredit": {
+        "title": "Berlian habis",
+        "text": "Berlian diisi ulang oleh Ayah atau Ibu. Minta mereka menambah supaya kamu bisa lanjut.",
+        "ask": "Minta Ayah/Ibu",
+        "link": "Tautan untuk Ayah/Ibu",
+        "copy": "Salin tautan",
+        "copied": "Tersalin",
+        "emailed": "Tautan sudah dikirim ke email orang tuamu.",
+        "shareTitle": "Minta berlian ke Ayah atau Ibu",
+        "shareText": "Ayah, Ibu, aku perlu berlian lagi untuk memakai asisten Moov AI. Tolong buka tautan ini untuk isi ulang, ya.",
+        "share": "Kirim ke Ayah/Ibu",
+        "qr": "Tampilkan kode QR",
+        "qrAlt": "Kode QR tautan isi ulang berlian",
+        "qrHint": "Ayah atau Ibu memindainya dengan ponsel mereka sendiri.",
+        "qrError": "Kode QR belum bisa dibuat. Tekan “Kirim ke Ayah/Ibu” atau “Salin tautan”."
+      },
+      "plus": "Minta berlian ke Ayah atau Ibu",
+      "close": "Tutup",
+      "writing": {
+        "title": "Penilaian AI",
+        "button": "Nilai dengan AI",
+        "grading": "Menilai…",
+        "note": "Nilai dari AI hanya sebagai panduan. Tidak dihitung ke hasilmu.",
+        "writeFirst": "Tulis jawabanmu dulu, lalu minta dinilai.",
+        "band": "Perkiraan band",
+        "itemScore": "Perkiraan nilai soal ini",
+        "trial": "Penilaian AI untuk ujian ini masih uji coba, jadi nilai aslimu bisa berbeda. Tanya gurumu juga, ya.",
+        "cefr": "perkiraan {level}",
+        "strengths": "Sudah bagus",
+        "notRateable": "AI tidak bisa menilai jawaban ini.",
+        "reason": {
+          "NO_CONTENT": "Isinya belum cukup untuk dinilai.",
+          "WRONG_LANGUAGE": "Jawaban belum ditulis dalam bahasa Inggris.",
+          "COPIED_PROMPT": "Jawaban hanya menyalin soal.",
+          "CONTENT_BLOCKED": "AI tidak bisa menilai jawaban ini."
+        },
+        "refunded": "Berlianmu sudah dikembalikan.",
+        "notCounted": "Giliran ini tidak dihitung."
+      },
+      "speaking": {
+        "title": "Penilaian AI untuk berbicara",
+        "button": "Nilai bicaraku dengan AI",
+        "grading": "Menilai…",
+        "wait": "AI sedang mendengarkan, tunggu sebentar, ya.",
+        "note": "Nilai dari AI hanya sebagai panduan. Tidak dihitung ke hasilmu.",
+        "estimate": "Perkiraan nilai dari AI",
+        "notAssessed": "Belum dinilai",
+        "heard": "Yang didengar AI",
+        "instead": "Ucapkan:",
+        "unsure": "Kata yang pudar adalah yang AI belum yakin.",
+        "older": "Hasil ini untuk rekaman sebelumnya.",
+        "notRateable": "AI tidak bisa menilai rekaman ini.",
+        "reason": {
+          "NO_CONTENT": "Bicaramu belum cukup untuk dinilai.",
+          "WRONG_LANGUAGE": "Kamu belum bicara dalam bahasa Inggris.",
+          "COPIED_PROMPT": "Kamu hanya membacakan soal.",
+          "CONTENT_BLOCKED": "AI tidak bisa menilai rekaman ini."
+        }
+      },
+      "turn": {
+        "left": {
+          "turns": "Sisa {n, plural, other {# giliran gratis}}",
+          "today": "Sisa {n, plural, other {# giliran AI gratis}} hari ini",
+          "writing": "Sisa {n, plural, other {# penilaian gratis}}",
+          "speaking": "Sisa {n, plural, other {# penilaian bicara gratis}}"
+        },
+        "reason": {
+          "DAILY": "{n, plural, =0 {Giliran gratis hari ini habis.} other {Giliran gratis hari ini habis. Besok dapat # lagi.}}",
+          "POOL": "Semua giliran AI gratis dari kursusmu sudah terpakai.",
+          "WRITING": "Penilaian gratismu sudah terpakai.",
+          "SPEAKING": "Penilaian bicara gratismu sudah terpakai."
+        },
+        "title": {
+          "DAILY": "Giliran gratismu hari ini sudah habis",
+          "POOL": "Semua giliran AI gratis kursusmu sudah habis",
+          "WRITING": "Penilaian gratismu sudah terpakai",
+          "SPEAKING": "Penilaian bicara gratismu sudah terpakai"
+        },
+        "ask": {
+          "hint": "Petunjuk ini memakai <b>{cost} berlian<gem></gem></b>. Kamu punya <b>{balance}</b>.",
+          "debug": "Pencarian bug ini memakai <b>{cost} berlian<gem></gem></b>. Kamu punya <b>{balance}</b>.",
+          "buddy": "Pertanyaan ini memakai <b>{cost} berlian<gem></gem></b>. Kamu punya <b>{balance}</b>.",
+          "reread": "Membaca ulang kalimat ini memakai <b>{cost} berlian<gem></gem></b>. Kamu punya <b>{balance}</b>.",
+          "writing": "Menilai jawaban ini memakai <b>{cost} berlian<gem></gem></b>. Kamu punya <b>{balance}</b>.",
+          "speaking": "Menilai rekaman ini memakai <b>{cost} berlian<gem></gem></b>. Kamu punya <b>{balance}</b>."
+        },
+        "later": "Besok saja",
+        "notNow": "Nanti saja",
+        "use": "Pakai berlian",
+        "once": "Kalau kamu setuju, aplikasi tidak akan bertanya lagi hari ini. Harganya tetap tertulis di tombol.",
+        "broke": {
+          "title": "{n, plural, =0 {Berlian tidak cukup} other {Besok kamu dapat # giliran baru}}",
+          "text": {
+            "DAILY": "Giliran gratismu hari ini sudah habis dan berlianmu tidak cukup.",
+            "POOL": "Berlianmu tidak cukup untuk lanjut.",
+            "WRITING": "Berlianmu tidak cukup untuk penilaian lagi.",
+            "SPEAKING": "Berlianmu tidak cukup untuk penilaian lagi."
+          },
+          "carryOn": "Pelajaran tetap bisa dilanjutkan seperti biasa.",
+          "carryOnButton": "Lanjut belajar",
+          "parents": "Minta Ayah/Ibu"
+        },
+        "used": "Terpakai {cost} berlian, sisa {balance}",
+        "free": {
+          "AI_FAILED": "Moov AI sedang sibuk. Giliran ini tidak dihitung. Coba lagi nanti, ya.",
+          "SPEECH_OFF_SCRIPT": "Kalimatnya belum pas. Baca seluruh kalimat lagi, ya. Giliran ini tidak dihitung.",
+          "SPEECH_NOT_HEARD": "Moov AI tidak bisa mendengarmu. Coba baca lebih keras. Giliran ini tidak dihitung.",
+          "SPEECH_UNREADABLE": "Rekamannya bermasalah. Rekam lagi, ya. Giliran ini tidak dihitung.",
+          "SPEECH_BUSY": "Banyak siswa sedang dinilai bersamaan. Rekamanmu masih ada: tunggu sebentar, lalu ketuk Kirim lagi. Giliran ini tidak dihitung.",
+          "SPEECH_NOT_SUPPORTED": "Moov AI belum bisa menilai kalimat ini. Kamu tetap bisa mendengarkan dan berlatih. Giliran ini tidak dihitung.",
+          "SPEECH_RECORD_AGAIN": "Rekaman ini tidak bisa dipakai, mungkin terlalu panjang. Rekam yang lebih pendek. Giliran ini tidak dihitung.",
+          "TALK_NOT_HEARD": "Moov AI tidak bisa mendengarmu. Coba bicara lebih keras. Giliran ini tidak dihitung."
+        }
+      }
+    },
+    "refer": {
+      "title": "Ajak teman belajar",
+      "back": "Kembali",
+      "text": "Temanmu perlu kode aktivasi dari lembagamu. Saat ia menyelesaikan pelajaran pertama, kalian berdua dapat hadiah.",
+      "reward": "+{energy} energi untuk masing-masing",
+      "linkLabel": "Tautan undanganmu",
+      "copy": "Salin",
+      "copied": "Tersalin",
+      "share": "Kirim ke teman",
+      "shareText": "Ayo belajar bareng aku di Moov!",
+      "usage": "Bulan ini kamu sudah memakai {used}/{max} undangan",
+      "invitedTitle": "Teman yang kamu ajak · {count}",
+      "empty": "Kamu belum mengajak siapa pun.",
+      "unnamed": "Belum punya nama panggilan",
+      "status": {
+        "PENDING": "Menunggu temanmu menyelesaikan pelajaran pertama",
+        "COMPLETED": "Pelajaran pertama selesai · kalian berdua sudah dapat hadiah"
+      },
+      "signedOut": "Kamu belum masuk. Buka beranda untuk masuk."
+    },
+    "exams": {
+      "title": "Ruang ujian",
+      "filterByCourse": "Saring per kursus",
+      "allCourses": "Semua kursus",
+      "signedOut": "Kamu belum masuk. Buka beranda untuk masuk.",
+      "signIn": "Masuk",
+      "track": {
+        "CAMBRIDGE": "Cambridge",
+        "IELTS_TOEIC": "IELTS · TOEIC"
+      },
+      "empty": "Belum ada ujian di kelompok ini. Ujian muncul setelah lembagamu menerbitkan kursus yang ada ujiannya.",
+      "minutes": "{n} menit",
+      "minutesShort": "{n} mnt",
+      "inProgress": "Kamu sedang mengerjakan ujian ini.",
+      "lastAt": "Terakhir: {date}",
+      "band": "Band {score}",
+      "scaled": "{score} poin",
+      "pendingWriting": "Menunggu guru menilai Writing",
+      "raw": "{score}/{max} poin",
+      "points": "{earned}/{total} poin",
+      "neverTaken": "Kamu belum mengerjakan ujian ini.",
+      "open": "Lihat ujian",
+      "retake": "Ulang ujian",
+      "resume": "Lanjutkan",
+      "role": {
+        "CHECKPOINT": "Tantangan tahap",
+        "MOCK": "Simulasi ujian",
+        "CERT": "Ujian sertifikat"
+      },
+      "passScore": "Lulus mulai nilai {n}",
+      "attemptsOf": "Sudah {used}/{max} kali",
+      "best": "Terbaik {n} poin",
+      "passed": "Lulus",
+      "seeResult": "Lihat hasil terbaru",
+      "passCount": "Lulus dengan {n} benar",
+      "bestCorrect": "Terbaik: {n} benar",
+      "drawn": "{n} soal acak tiap kali"
+    },
+    "push": {
+      "title": "Notifikasi di perangkat ini",
+      "offHint": "Dapatkan kabar soal pelajaran baru, naik peringkat, dan kursus yang hampir habis. Hanya aktif kalau kamu memilihnya.",
+      "onHint": "Aktif di peramban ini.",
+      "iosInstall": "Di iPhone, tambahkan aplikasi ke Layar Utama (Bagikan, lalu Tambahkan ke Layar Utama) untuk menerima notifikasi.",
+      "denied": "Notifikasi diblokir. Buka setelan peramban untuk mengizinkannya lagi.",
+      "failed": "Notifikasi belum bisa diaktifkan. Coba lagi nanti, ya.",
+      "enable": "Aktifkan notifikasi",
+      "disable": "Matikan"
+    },
+    "levelTitle": {
+      "rookie": "Pemula",
+      "explorer": "Penjelajah",
+      "knight": "Kesatria",
+      "champion": "Juara",
+      "legend": "Legenda"
+    },
+    "levelUp": {
+      "title": "Kamu naik ke level {level}!",
+      "unlocked": "Baru terbuka di toko",
+      "toShop": "Lihat di toko",
+      "close": "Lanjut belajar"
+    },
+    "practiceHub": {
+      "tabs": {
+        "label": "Jenis latihan",
+        "SPEAKING": "Berbicara",
+        "WRITING": "Menulis"
+      },
+      "skill": {
+        "SPEAKING": "Berbicara",
+        "WRITING": "Menulis"
+      },
+      "systems": {
+        "label": "Jenis ujian",
+        "course": "Pelajaran kursus",
+        "count": "{n, plural, other {# latihan}}"
+      },
+      "summary": {
+        "graded": "{n} latihan dinilai",
+        "done": "{n} latihan selesai",
+        "waiting": "{n} latihan menunggu dinilai",
+        "doing": "{n} latihan sedang dikerjakan",
+        "new": "{n} latihan belum dikerjakan"
+      },
+      "number": "Latihan",
+      "variant": {
+        "ACADEMIC": "Academic",
+        "GENERAL": "General"
+      },
+      "sections": "{n, plural, other {# bagian}}",
+      "minutes": "{n} menit",
+      "questions": "{n, plural, other {# soal}}",
+      "speakingProgress": "{done}/{total} berbicara",
+      "task": {
+        "EMAIL": "Email",
+        "PICTURE_STORY": "Cerita bergambar",
+        "ARTICLE": "Artikel",
+        "STORY": "Cerita",
+        "MOVERS_COMPLETE_SENTENCE": "Lengkapi kalimat",
+        "MOVERS_ANSWER_QUESTION": "Jawab pertanyaan",
+        "MOVERS_WRITE_SENTENCE": "Tulis kalimat",
+        "IELTS_TASK_1": "Task 1",
+        "IELTS_TASK_2": "Task 2",
+        "TOEIC_W_PICTURE_SENTENCE": "Kalimat dari gambar",
+        "TOEIC_W_WRITTEN_REQUEST": "Balas email",
+        "TOEIC_W_OPINION_ESSAY": "Esai pendapat"
+      },
+      "state": {
+        "NEW": "Belum mulai",
+        "DOING": "Sedang dikerjakan",
+        "WAITING": "Menunggu gurumu",
+        "DONE": "Selesai",
+        "GRADED": "Sudah dinilai"
+      },
+      "best": "Nilai terbaik:",
+      "value": {
+        "BAND": "Band {value}",
+        "PERCENT": "{value}/{max}",
+        "RAW": "{value}/{max}"
+      },
+      "action": {
+        "start": "Kerjakan latihan ini",
+        "resume": "Lanjutkan latihan {n}",
+        "waiting": "Lihat jawabanku",
+        "result": "Lihat hasil",
+        "review": "Lihat tugasku",
+        "again": "Kerjakan lagi"
+      },
+      "actionFor": "{action}: {title}",
+      "pages": {
+        "label": "Ganti halaman",
+        "previous": "Halaman sebelumnya",
+        "next": "Halaman berikutnya",
+        "of": "Halaman {page} / {pages}"
+      }
+    },
+    "writingRoom": {
+      "keep": {
+        "opening": "Membuka tulisanmu…",
+        "draft": "Ini tulisan yang sudah kamu mulai. Lanjutkan, ya!",
+        "submitted": "Ini yang kamu kumpulkan terakhir kali. Ubah, lalu tekan “Selesai, lanjut” untuk mengumpulkan yang baru.",
+        "kept": "Tersimpan di perangkat ini. Tekan “Selesai, lanjut” kalau sudah selesai.",
+        "blocked": "Perangkat ini belum bisa menyimpan tulisanmu. Jangan tutup halaman, lalu tekan “Selesai, lanjut” kalau sudah selesai.",
+        "failed": "Tulisan yang sudah kamu kumpulkan belum bisa dibuka.",
+        "retry": "Coba lagi"
+      },
+      "tabs": {
+        "label": "Soal dan jawaban",
+        "prompt": "Soal",
+        "write": "Tulisanku"
+      },
+      "writeNow": "Mulai menulis",
+      "answerLabel": "Tulisanmu",
+      "placeholder": "Tulis jawabanmu di sini.",
+      "words": "kata",
+      "min": "minimal {n}",
+      "max": "maksimal sekitar {n}",
+      "over": "{n} kata lebih dari saran",
+      "short": "kurang {n} kata",
+      "enough": "sudah cukup panjang",
+      "progress": "Jumlah kata dibanding minimal",
+      "promptLabel": "Soal",
+      "exit": "Keluar",
+      "questionsLabel": "Tugas menulis",
+      "status": {
+        "empty": "Belum mulai",
+        "doing": "Sedang ditulis",
+        "enough": "Sudah cukup",
+        "written": "Sudah ditulis"
+      },
+      "chip": "{title} · {status}",
+      "pick": "Pilih soal",
+      "position": "Soal {n} dari {total}",
+      "next": "Ke {title}",
+      "savedAt": "Disimpan pukul {time}",
+      "autosave": "Tersimpan sambil kamu mengetik",
+      "fullscreen": "Layar penuh",
+      "exitFullscreen": "Keluar layar penuh",
+      "suggested": "Usahakan memakai sekitar {n} menit untuk tugas ini.",
+      "weight": "{second} dihitung dua kali lipat {first}. Untuk mengubah {first}, ketuk kotaknya di atas.",
+      "dialog": {
+        "titleShort": "{title} masih kurang {n} kata",
+        "titleBlank": "{title} masih kosong",
+        "titleMany": "{n} tugas belum selesai",
+        "written": "Kamu sudah menulis <b>{words} / {min}</b> kata.",
+        "itemShort": "{title}: kurang {n} kata ({words} / {min})",
+        "itemBlank": "{title}: belum ditulis",
+        "others": "{n, plural, other {# soal lain}} belum dijawab.",
+        "final": "Setelah dikumpulkan, kamu tidak bisa mengubahnya.",
+        "locked": "Setelah lanjut, kamu tidak bisa kembali.",
+        "time": "Masih ada <b>{time}</b> untuk menulis lagi.",
+        "lesson": "Kamu tetap bisa mengumpulkan, tapi usahakan mencapai jumlah katanya.",
+        "keep": "Lanjut menulis",
+        "submit": "Tetap kumpulkan",
+        "goNext": "Tetap lanjut"
+      },
+      "result": {
+        "back": "Daftar ujian",
+        "subtitle": "Menulis",
+        "submittedTitle": "Sudah kamu kumpulkan!",
+        "submittedText": "Gurumu akan membaca dan menilai tulisanmu, jadi tunggu sebentar, ya.",
+        "stepSubmitted": "Dikumpulkan",
+        "stepSubmittedAt": "Dikumpulkan pukul {time}",
+        "stepWaiting": "Menunggu gurumu",
+        "stepScore": "Nilai",
+        "steps": "Progres penilaian",
+        "currentStep": "kamu di sini",
+        "tasks": "Yang sudah dikumpulkan",
+        "task": "Tugas {n}",
+        "wordCount": "{n} kata",
+        "minimum": "/ minimal {n}",
+        "blank": "Dikosongkan",
+        "sent": "Terkirim",
+        "bell": "Lonceng notifikasi akan memberi tahu kamu saat gurumu sudah menilai.",
+        "view": "Lihat jawabanku",
+        "viewShort": "Lihat tulisanku",
+        "hide": "Sembunyikan tulisanku",
+        "other": "Pilih ujian lain",
+        "retake": "Kerjakan ujian ini lagi",
+        "yourWriting": "Tulisanmu",
+        "bandTitle": "Band Writing",
+        "scoreTitle": "Nilai Writing",
+        "marked": "Sudah dinilai gurumu",
+        "formula": "({first} + {second} × 2) : 3 = {mean}",
+        "rounded": "Dibulatkan ke 0,5 terdekat: {band}",
+        "criteria": "Nilai per kriteria",
+        "criterion": "Kriteria",
+        "perTask": "Band per Task",
+        "total": "Total",
+        "noMark": "Tidak ada nilai",
+        "comment": "Komentar guru",
+        "opening": "Membuka hasilmu…",
+        "lobby": "Kembali ke ujian"
+      },
+      "ai": {
+        "estimate": "Penilaian AI, perkiraan nilai",
+        "total": "Perkiraan total",
+        "tryNext": "Coba ini lain kali:",
+        "corrections": "{n, plural, other {# perbaikan}} supaya lebih bagus",
+        "instead": "Lebih baik:"
+      },
+      "criteria": {
+        "TASK_ACHIEVEMENT": {
+          "name": "Task Achievement",
+          "hint": "mengerjakan sesuai permintaan soal"
+        },
+        "TASK_RESPONSE": {
+          "name": "Task Response",
+          "hint": "menjawab pertanyaannya"
+        },
+        "COHERENCE_COHESION": {
+          "name": "Coherence and Cohesion",
+          "hint": "ide nyambung dengan jelas"
+        },
+        "LEXICAL_RESOURCE": {
+          "name": "Lexical Resource",
+          "hint": "ragam kosakata"
+        },
+        "GRAMMAR": {
+          "name": "Grammar",
+          "hint": "kalimatnya benar"
+        },
+        "CONTENT": {
+          "name": "Content",
+          "hint": "semua ide ada"
+        },
+        "COMMUNICATIVE_ACHIEVEMENT": {
+          "name": "Communicative Achievement",
+          "hint": "gaya pas untuk pembacanya"
+        },
+        "ORGANISATION": {
+          "name": "Organisation",
+          "hint": "urutan ide"
+        },
+        "LANGUAGE": {
+          "name": "Language",
+          "hint": "kosakata dan tata bahasa"
+        },
+        "HOLISTIC": {
+          "name": "Keseluruhan",
+          "hint": "satu nilai untuk seluruh jawaban"
+        },
+        "COMPREHENSIBLE": {
+          "name": "Mudah dipahami",
+          "hint": "dibaca langsung mengerti"
+        },
+        "ACCURACY": {
+          "name": "Ketepatan",
+          "hint": "ejaan dan tata bahasa"
+        },
+        "VOCABULARY": {
+          "name": "Vocabulary",
+          "hint": "ragam kosakata"
+        },
+        "PRONUNCIATION": {
+          "name": "Pronunciation",
+          "hint": "seberapa jelas suaramu"
+        },
+        "INTERACTION": {
+          "name": "Interaction",
+          "hint": "saling menanggapi"
+        },
+        "VOCABULARY_GRAMMAR": {
+          "name": "Vocabulary and Grammar",
+          "hint": "kosakata dan tata bahasa"
+        },
+        "GRAMMAR_VOCABULARY": {
+          "name": "Grammar and Vocabulary",
+          "hint": "tata bahasa dan kosakata"
+        },
+        "INTERACTIVE_COMMUNICATION": {
+          "name": "Interactive Communication",
+          "hint": "saling menanggapi"
+        },
+        "GLOBAL_ACHIEVEMENT": {
+          "name": "Global Achievement",
+          "hint": "percakapan secara keseluruhan"
+        },
+        "DISCOURSE_MANAGEMENT": {
+          "name": "Discourse Management",
+          "hint": "cukup ide dan saling nyambung"
+        },
+        "FLUENCY_COHERENCE": {
+          "name": "Fluency and Coherence",
+          "hint": "lancar dan jelas"
+        }
+      }
+    },
+    "practice": {
+      "signedOut": "Kamu belum masuk. Buka beranda untuk masuk.",
+      "signIn": "Masuk",
+      "SPEAKING": {
+        "title": "Latihan berbicara",
+        "emptyTitle": "Belum ada latihan berbicara",
+        "emptyText": "Kursusmu yang masih aktif belum punya pelajaran berbicara. Tanya gurumu, ya."
+      },
+      "WRITING": {
+        "title": "Latihan menulis",
+        "emptyTitle": "Belum ada tugas menulis",
+        "emptyText": "Kursusmu yang masih aktif belum punya tugas menulis. Tanya gurumu, ya."
+      }
+    },
+    "game": {
+      "hud": "Navigasi permainan",
+      "back": "Ke peta",
+      "arena": "Tantangan",
+      "speaking": "Berbicara",
+      "writing": "Menulis",
+      "vocab": "Kosakata",
+      "notebook": "Buku kosakata",
+      "leaderboard": "Peringkat",
+      "quests": "Misi",
+      "notifications": "Notifikasi",
+      "profile": "Profil",
+      "shop": "Toko",
+      "ribbon": {
+        "quests": "Misi hari ini",
+        "leaderboard": "Peringkat mingguan",
+        "profile": "Profil",
+        "shop": "Toko",
+        "vocab": "Buku kosakata",
+        "notifications": "Notifikasi",
+        "speaking": "Latihan berbicara",
+        "writing": "Latihan menulis"
+      }
+    },
+    "collectibles": {
+      "title": "Koleksi",
+      "hint": "Ketuk benda di ruangan pada peta untuk menemukan barang tersembunyi. Tidak ada hadiah, hanya untuk dikoleksi.",
+      "count": "{found}/{total} barang",
+      "empty": "Belum ada yang ditemukan",
+      "items": {
+        "castle-crown": "Mahkota",
+        "castle-key": "Kunci emas",
+        "castle-book": "Buku mantra",
+        "castle-candy": "Permen ajaib",
+        "castle-rainbow": "Permata pelangi",
+        "castle-bell": "Lonceng perak",
+        "castle-throne": "Kepingan takhta",
+        "castle-star": "Bintang istana",
+        "sky-1": "Balon udara kecil",
+        "sky-2": "Kepingan awan empuk",
+        "sky-3": "Pita pelangi",
+        "sky-4": "Bunga terbang",
+        "sky-5": "Kincir angin mainan",
+        "sky-6": "Roda gigi jam",
+        "sky-7": "Bintang mungil",
+        "sky-8": "Mahkota awan",
+        "jungle-1": "Daun emas",
+        "jungle-2": "Gulungan tali",
+        "jungle-3": "Tetes air ajaib",
+        "jungle-4": "Batu bercahaya",
+        "jungle-5": "Sarang burung",
+        "jungle-6": "Teratai merah muda",
+        "jungle-7": "Topeng kuno",
+        "jungle-8": "Peti harta kecil",
+        "ocean-1": "Cangkang siput melingkar",
+        "ocean-2": "Ranting karang",
+        "ocean-3": "Daun rumput laut",
+        "ocean-4": "Kompas tua",
+        "ocean-5": "Ubur-ubur kecil",
+        "ocean-6": "Cangkang kerang",
+        "ocean-7": "Kepingan mahkota kima",
+        "ocean-8": "Mutiara",
+        "pyramid-1": "Lentera",
+        "pyramid-2": "Buah kurma",
+        "pyramid-3": "Permadani kuno",
+        "pyramid-4": "Lempeng hieroglif",
+        "pyramid-5": "Cermin emas",
+        "pyramid-6": "Jimat mata",
+        "pyramid-7": "Peta bintang",
+        "pyramid-8": "Matahari emas",
+        "space-1": "Roket mini",
+        "space-2": "Helm astronaut",
+        "space-3": "Benih melayang",
+        "space-4": "Parabola radar kecil",
+        "space-5": "Batu bulan",
+        "space-6": "Kristal asteroid",
+        "space-7": "Awan nebula",
+        "space-8": "Lencana komandan",
+        "robot-1": "Baterai biru",
+        "robot-2": "Lengan robot kecil",
+        "robot-3": "Lampu sinyal",
+        "robot-4": "Tombol kendali",
+        "robot-5": "Roda gigi emas",
+        "robot-6": "Antena mungil",
+        "robot-7": "Cip memori",
+        "robot-8": "Kristal energi",
+        "ice-1": "Bongkah es kecil",
+        "ice-2": "Kristal ungu",
+        "ice-3": "Sepatu luncur es",
+        "ice-4": "Manusia salju kecil",
+        "ice-5": "Stalaktit es berkilau",
+        "ice-6": "Bintang jatuh kecil",
+        "ice-7": "Bendera kastel salju",
+        "ice-8": "Mahkota es"
+      }
+    },
+    "courseLanguage": {
+      "gateTitle": "Kamu mau belajar kursus ini dalam bahasa apa?",
+      "gateHint": "Pilih satu untuk mulai. Progres dan XP-mu tidak terpengaruh.",
+      "label": "Belajar dalam",
+      "hint": "Bisa diubah kapan saja di halaman kursus. Progresmu tetap ada."
+    },
+    "capstone": {
+      "title": "Proyek akhir",
+      "intro": "Buat proyekmu sendiri. Gurumu akan menilainya; proyek yang disetujui adalah salah satu syarat sertifikatmu.",
+      "state": {
+        "SUBMITTED": "Sudah dikumpulkan. Gurumu sedang menilai versi yang baru kamu kirim.",
+        "APPROVED": "Proyekmu disetujui. Hebat!",
+        "REVISION": "Gurumu minta sedikit perbaikan. Baca komentarnya lalu kumpulkan lagi."
+      },
+      "due": "Hasil paling lambat {date}",
+      "criterion": {
+        "idea": "Ide",
+        "technique": "Teknik",
+        "creativity": "Kreativitas",
+        "presentation": "Presentasi"
+      },
+      "openProject": "Buka proyekku",
+      "describe": "Perkenalkan proyekmu",
+      "describeHint": "10 sampai 600 karakter. Apa yang kamu buat dan bagaimana cara kerjanya?",
+      "submit": "Kumpulkan proyek",
+      "resubmit": "Kumpulkan lagi",
+      "locked": "{n, plural, other {Selesaikan # pelajaran lagi untuk membuka proyek.}}",
+      "step1": "Langkah 1: Buat dan simpan proyekmu",
+      "step2": "Langkah 2: Jelaskan lalu kumpulkan",
+      "notSaved": "Kamu belum menyimpan proyek. Buka, kerjakan, lalu tekan Simpan.",
+      "saved": "Proyek tersimpan.",
+      "missing": "{n, plural, other {# syarat belum terpenuhi.}} Perbaiki di proyekmu, lalu tekan Simpan.",
+      "total": "Total {n}/20"
+    },
+    "family": {
+      "pickTitle": "Siapa yang mau belajar?",
+      "pickLead": "Pilih profilmu untuk mulai.",
+      "unnamed": "Anak {n}",
+      "pinLabel": "PIN orang tua (4 angka) untuk ganti profil",
+      "pinSubmit": "Mulai belajar",
+      "pinNotSet": "Keluargamu belum punya PIN orang tua. Masuk lagi dengan email untuk ganti profil.",
+      "switchTitle": "Ganti ke orang lain",
+      "switchButton": "Ganti profil",
+      "cancel": "Batal",
+      "title": "Profil anak-anak",
+      "lead": "Satu email orang tua, satu profil untuk tiap anak (progres, nilai, kursus). Berlian dan PIN dipakai bersama seluruh keluarga.",
+      "current": "(sedang dipakai)",
+      "edit": "Edit",
+      "remove": "Nonaktifkan",
+      "removeConfirm": "Nonaktifkan profil “{name}”? Data belajar tetap disimpan, tetapi profil ini tidak bisa masuk lagi.",
+      "name": "Nama anak",
+      "avatar": "Avatar",
+      "save": "Simpan",
+      "add": "Tambah profil anak",
+      "ownDeviceTitle": "Perangkat khusus anak",
+      "ownDeviceLead": "Ketuk ini di perangkat anak Anda agar tidak bisa pindah ke profil saudaranya. Untuk membatalkan, masuk dengan email orang tua.",
+      "ownDeviceButton": "Jadikan perangkat khusus anak ini",
+      "ownDeviceDone": "Selesai: perangkat ini hanya belajar dengan profil saat ini.",
+      "avatars": {
+        "fox": "Rubah",
+        "owl": "Burung hantu",
+        "cat": "Kucing",
+        "dog": "Anjing",
+        "panda": "Panda",
+        "lion": "Singa",
+        "koala": "Koala",
+        "frog": "Katak",
+        "bear": "Beruang",
+        "robot": "Robot",
+        "bunny": "Kelinci",
+        "penguin": "Penguin"
+      },
+      "attach": {
+        "open": "Tautkan akun saudara yang sudah ada",
+        "title": "Tautkan akun yang sudah ada",
+        "lead": "Akun belajar terpisah (masuk dengan email lain) akan menjadi profil di keluarga ini dan progresnya tetap ada. Kode dikirim ke kedua email. Setelah ditautkan, email itu juga bisa masuk ke keluarga ini, jadi tautkan hanya email orang yang Anda percaya.",
+        "email": "Email akun yang akan ditautkan",
+        "send": "Kirim kode ke kedua email",
+        "codeOwn": "Kode yang dikirim ke email keluarga",
+        "codeOther": "Kode yang dikirim ke email yang ditautkan",
+        "confirm": "Tautkan ke keluarga",
+        "done": "Sudah ditautkan. Profil ini sekarang ada di keluarga."
+      }
+    },
+    "lookup": {
+      "title": "Cari arti",
+      "language": "Terjemahkan ke",
+      "close": "Tutup",
+      "loading": "Sedang mencari…",
+      "tooLong": "Teks yang dipilih terlalu panjang (maksimal {max, number} karakter). Coba yang lebih pendek.",
+      "sameLanguage": "Teks ini sudah berbahasa {language}. Pilih bahasa lain di atas.",
+      "freeUsed": "Kamu sudah memakai semua {count} pencarian gratis hari ini.",
+      "payAndLook": "Cari lagi",
+      "noCredit": "Berlianmu tidak cukup untuk mencari arti ini.",
+      "expired": "Kursusmu sudah kedaluwarsa, jadi pencarian dijeda.",
+      "dailyCap": "Kamu sudah mencapai batas {count} pencarian hari ini. Cari lagi besok, ya.",
+      "failed": "Belum bisa mencari artinya. Coba lagi, ya.",
+      "retry": "Coba lagi",
+      "listen": "Dengarkan",
+      "listenFailed": "Belum bisa diputar",
+      "copy": "Salin",
+      "copied": "Tersalin",
+      "more": "Lihat selengkapnya",
+      "less": "Ringkas",
+      "original": "Teks asli · {language}",
+      "originalUnknown": "Teks asli",
+      "translation": "Terjemahan {language}",
+      "pos": {
+        "noun": "Nomina",
+        "verb": "Verba",
+        "adjective": "Adjektiva",
+        "adverb": "Adverbia",
+        "pronoun": "Pronomina",
+        "preposition": "Preposisi",
+        "conjunction": "Konjungsi",
+        "interjection": "Interjeksi",
+        "determiner": "Determiner",
+        "numeral": "Numeralia",
+        "particle": "Partikel",
+        "classifier": "Kata penggolong",
+        "phrase": "Frasa"
+      },
+      "poolUsed": "Semua giliran AI gratis dari kursusmu sudah terpakai.",
+      "listenNoFree": "Jatah dengar gratis habis"
+    },
+    "scene": {
+      "open": "Pilih latar",
+      "title": "Latar pelajaran",
+      "course": "Ikut kursus",
+      "plain": "Polos",
+      "close": "Tutup"
+    },
+    "audio": {
+      "back": "Mundur {n} detik",
+      "forward": "Maju {n} detik",
+      "slow": "Putar lambat",
+      "slowShort": "Lambat",
+      "mine": "Dengar suaraku",
+      "block": "Klip audio",
+      "play": "Dengarkan",
+      "pause": "Jeda",
+      "seek": "Geser posisi audio",
+      "failed": "Audio belum bisa dimuat. Cek koneksimu lalu tekan lagi."
     }
+  },
+  "payments": {
+    "ai": {
+      "title": "Isi ulang berlian untuk anak Anda",
+      "loading": "Memuat…",
+      "intro": "Anak Anda di {center} meminta Anda mengisi ulang berlian untuk asisten Moov AI saat belajar.",
+      "credits": "Berlian",
+      "amount": "Jumlah",
+      "expires": "Tautan berlaku sampai {time}.",
+      "pay": "Bayar",
+      "payFailed": "Gerbang pembayaran belum bisa dibuka. Tekan Bayar sekali lagi.",
+      "note": "Pembayaran diproses lewat gerbang pembayaran; Moov App tidak menyimpan data kartu. Berlian tidak pernah hangus.",
+      "result": {
+        "title": "Hasil pembayaran",
+        "checking": "Memeriksa pembayaran…",
+        "notFound": "Pesanan ini tidak ditemukan.",
+        "paid": "Pembayaran diterima. Anak Anda mendapat {count} berlian.",
+        "pending": "Menunggu konfirmasi dari gerbang pembayaran. Halaman ini diperbarui otomatis.",
+        "stale": "Gerbang pembayaran belum mengirim kabar apa pun. Kalau Anda membatalkan pembayaran, buka lagi tautan yang dikirim anak Anda untuk membayar. Kalau sudah membayar, muat ulang halaman ini beberapa menit lagi.",
+        "failed": "Pembayaran belum berhasil. Anda bisa membuka lagi tautan dari anak Anda untuk mencoba ulang.",
+        "back": "Kembali ke aplikasi anak Anda",
+        "receipt": {
+          "title": "Bukti pembayaran",
+          "order": "Pesanan",
+          "credits": "Berlian",
+          "amount": "Jumlah",
+          "method": "Metode pembayaran",
+          "paidAt": "Dibayar pada"
+        }
+      }
+    }
+  },
+  "showcase": {
+    "stage": {
+      "stage": "Panggung",
+      "frameTitle": "Panggung blok karya ini",
+      "loading": "Membuka panggung…",
+      "flag": "Bendera hijau: jalankan",
+      "failed": "Karya ini belum bisa dibuka.",
+      "off": "Galeri karya sedang ditutup.",
+      "retry": "Coba lagi"
+    },
+    "app": {
+      "failed": "Karya ini belum bisa dibuka.",
+      "off": "Galeri karya sedang ditutup.",
+      "retry": "Coba lagi"
+    },
+    "student": {
+      "title": "Galeri karya",
+      "subtitle": "Lihat karya teman-teman di lembagamu, kirim reaksi, dan bagikan proyekmu sendiri.",
+      "signedOut": "Kamu belum masuk. Buka beranda untuk masuk.",
+      "signIn": "Ke beranda",
+      "share": "Bagikan proyek",
+      "submitted": "Terkirim! Gurumu akan memeriksanya dulu sebelum teman-teman bisa melihat karyamu.",
+      "tabAll": "Semua",
+      "tabMine": "Punyaku",
+      "filter": "Saring menurut jenis",
+      "kindAll": "Semua",
+      "kind": {
+        "STAGE": "Panggung Blok",
+        "APP": "Bengkel Aplikasi",
+        "JR": "Panggung Cilik"
+      },
+      "loading": "Memuat…",
+      "empty": "Belum ada karya. Jadilah yang pertama membagikan!",
+      "emptyKind": "Belum ada karya jenis ini.",
+      "emptyMine": "Kamu belum membagikan karya apa pun.",
+      "closedTitle": "Galeri karya sedang ditutup",
+      "closedBody": "Galeri karya sedang istirahat. Mampir lagi nanti, ya!",
+      "notFoundTitle": "Karya tidak ditemukan",
+      "notFound": "Karya ini sudah tidak ada di galeri, atau sedang menunggu diperiksa guru.",
+      "back": "Ke galeri karya",
+      "by": "Karya {author}",
+      "mineBadge": "Punyaku",
+      "play": "Lihat dan mainkan",
+      "pages": "Ganti halaman",
+      "prev": "Halaman sebelumnya",
+      "next": "Halaman berikutnya",
+      "pageOf": "Halaman {page} dari {pages}",
+      "status": {
+        "PENDING": "Menunggu guru",
+        "APPROVED": "Tampil di galeri",
+        "HIDDEN": "Disembunyikan"
+      },
+      "pendingHint": "Gurumu akan melihat dulu, baru teman-teman bisa melihat karya ini.",
+      "hiddenHint": "Karya ini disembunyikan, jadi teman-teman tidak bisa melihatnya. Tanya gurumu, ya.",
+      "reactions": "Kirim reaksi",
+      "react": {
+        "LIKE": "Suka",
+        "LOVE": "Cinta",
+        "WOW": "Wow",
+        "CLAP": "Tepuk tangan",
+        "STAR": "Bintang"
+      },
+      "likes": "{count, plural, =0 {Belum ada reaksi} other {# reaksi}}",
+      "report": "Laporkan",
+      "reported": "Sudah dilaporkan",
+      "reportTitle": "Laporkan karya ini?",
+      "reportBody": "Gurumu akan memeriksanya lagi. Pilih alasannya:",
+      "reportConfirm": "Kirim laporan",
+      "reason": {
+        "UNKIND": "Tidak baik ke orang lain",
+        "CONTACT": "Ada nomor telepon atau kontak",
+        "COPY": "Menyalin karya orang lain",
+        "OTHER": "Alasan lain"
+      },
+      "delete": "Hapus",
+      "deleteTitle": "Hapus karya ini?",
+      "deleteBody": "Karya ini akan dicabut dari galeri. Proyekmu di pelajaran tetap seperti semula.",
+      "deleteConfirm": "Hapus karya",
+      "cancel": "Biarkan",
+      "shareTitle": "Bagikan proyekmu",
+      "shareDesc": "Pilih proyek yang kamu buat. Gurumu akan memeriksanya sebelum teman-teman di lembagamu bisa melihatnya.",
+      "shareSubmit": "Kirim ke galeri",
+      "pick": "Pilih proyek",
+      "noProjects": "Kamu belum punya pelajaran berproyek. Kerjakan pelajaran Bengkel Aplikasi, Panggung Blok, atau Panggung Cilik, lalu kembali ke sini.",
+      "titleLabel": "Judul karyamu",
+      "titleHint": "Maksimal {max} karakter. Tanpa nomor telepon, email, atau tautan.",
+      "resubmitHint": "Kamu sudah membagikan pelajaran ini. Kalau dikirim lagi, yang lama diganti dan gurumu memeriksanya lagi.",
+      "needPick": "Pilih proyek yang sudah disimpan dan beri judul, ya.",
+      "notSaved": "Belum disimpan di pelajaran",
+      "tabFree": "Proyek bebas",
+      "freeHint": "Proyek hasil remix dari karya temanmu. Hanya kamu yang bisa melihatnya, dan tidak dinilai.",
+      "emptyFree": "Kamu belum me-remix apa pun. Buka sebuah karya di galeri lalu tekan Remix!",
+      "remix": "Remix proyek ini",
+      "remixing": "Menyalin…",
+      "remixTitle": "Remix",
+      "remixHint": "Salin karya ini jadi proyek bebasmu sendiri supaya bisa dilihat dan dijalankan kapan saja. Tidak dinilai dan tidak dihitung untuk lencana.",
+      "remixOf": "Remix dari proyek {author}",
+      "remixes": "{count, plural, other {# remix}}",
+      "seeSource": "Lihat karya aslinya",
+      "backFree": "Ke proyek bebas",
+      "freeViewOnly": "Kamu bisa melihat dan menjalankannya. Fitur mengedit proyek bebas menyusul.",
+      "freeNotFoundTitle": "Proyek tidak ditemukan",
+      "freeNotFound": "Proyek ini sudah tidak ada di daftarmu.",
+      "freeDeleteTitle": "Hapus proyek ini?",
+      "freeDeleteBody": "Proyek bebas “{title}” akan dihapus dari daftarmu. Karya asli di galeri tetap ada.",
+      "freeDeleteConfirm": "Hapus proyek",
+      "freeUnavailable": "Proyek ini ditutup sementara karena karya aslinya sedang diperiksa guru. Tunggu sebentar, atau hapus kalau kamu tidak memerlukannya."
+    },
+    "admin": {
+      "title": "Galeri karya",
+      "subtitle": "Periksa karya yang dikirim siswa. Siswa hanya tampil dengan nama panggilan. Teks di dalam proyek Panggung Blok dan Panggung Cilik belum bisa diperiksa sistem, jadi lihat pratinjaunya dengan teliti sebelum menyetujui.",
+      "statusLabel": "Saring menurut status",
+      "status": {
+        "PENDING": "Menunggu",
+        "APPROVED": "Disetujui",
+        "HIDDEN": "Disembunyikan",
+        "ALL": "Semua"
+      },
+      "empty": {
+        "PENDING": "Tidak ada karya yang menunggu diperiksa.",
+        "APPROVED": "Belum ada karya yang disetujui.",
+        "HIDDEN": "Tidak ada karya yang disembunyikan.",
+        "ALL": "Belum ada karya."
+      },
+      "kind": {
+        "STAGE": "Panggung Blok",
+        "APP": "Bengkel Aplikasi",
+        "JR": "Panggung Cilik"
+      },
+      "hiddenReason": {
+        "TEACHER": "Disembunyikan guru",
+        "REPORTED": "Dilaporkan"
+      },
+      "reports": "{count, plural, other {# laporan}}",
+      "meta": "Karya {nickname} · {likes} reaksi · dikirim {date}",
+      "noNickname": "siswa tanpa nama panggilan",
+      "preview": "Pratinjau",
+      "approve": "Setujui",
+      "hide": "Sembunyikan",
+      "delete": "Hapus",
+      "previewTitle": "Pratinjau: {title}",
+      "previewHint": "Pratinjau tidak dihitung sebagai permainan dan tidak menyimpan apa pun. Panggung Cilik belum bisa dipratinjau di web.",
+      "close": "Tutup",
+      "deleteTitle": "Hapus karya ini?",
+      "deleteBody": "“{title}” akan dihapus dari galeri beserta reaksi dan laporannya. Proyek siswa di pelajaran tidak terpengaruh.",
+      "deleteConfirm": "Hapus karya",
+      "cancel": "Biarkan",
+      "pages": "Ganti halaman",
+      "prev": "Halaman sebelumnya",
+      "next": "Halaman berikutnya",
+      "pageOf": "Halaman {page} dari {pages}"
+    }
+  },
+  "buy": {
+    "metaTitle": "Beli kursus untuk anak Anda",
+    "title": "Beli kursus untuk anak Anda",
+    "lead": "Pilih kursus dan isi email orang tua. Kode aktivasi dikirim ke email begitu pembayaran diterima.",
+    "closedTitle": "Toko kursus sedang tutup",
+    "closed": "Lembaga ini sedang tidak menerima pesanan. Silakan kembali nanti atau hubungi lembaga.",
+    "loadError": "Daftar kursus belum bisa dimuat.",
+    "retry": "Coba lagi",
+    "empty": "Lembaga ini belum punya kursus yang dijual.",
+    "product": {
+      "chooseTitle": "Pilih paket",
+      "courseGone": "Kursus yang Anda pilih sedang tidak dijual di sini. Silakan pilih paket lain di bawah.",
+      "trialBelow": "Kursus yang Anda pilih punya uji coba gratis. Daftar di bagian bawah halaman ini.",
+      "pickFirst": "Pilih satu paket untuk melihat totalnya.",
+      "months": "{months} bulan",
+      "learnFor": "akses {months} bulan",
+      "combo": "Paket bundel",
+      "includes": "Termasuk: {courses}",
+      "buddy": "Termasuk AI Buddy: tanpa batas dengan pemakaian wajar (maksimal {cap} kali per hari)",
+      "save": "Harga normal {price}"
+    },
+    "session": {
+      "lost": "Anda sudah keluar, jadi kami tidak bisa mengecek apakah anak Anda sudah punya kursus ini. Masuk lagi, atau tekan tombolnya sekali lagi untuk membeli tanpa masuk.",
+      "unknown": "Kami belum bisa mengecek apakah anak Anda sudah punya kursus ini. Silakan coba lagi."
+    },
+    "owned": {
+      "order": "Akun yang sedang masuk di sini ({contact}) sudah punya “{course}” sampai {date}, jadi pesanan ini belum bisa dibayar. Kalau pesanan ini untuk anak lain, ganti ke profil anak itu atau keluar dulu, lalu kembali ke halaman ini. Untuk memperpanjang, bayar mulai {renewFrom}.",
+      "badge": "Sudah dimiliki, berlaku sampai {date}",
+      "text": "Akun yang sedang masuk di sini ({contact}) sudah punya kursus ini sampai {date}. Perpanjangan bisa dibeli mulai {renewFrom}. Untuk membeli bagi anak lain, ganti ke profil anak itu atau keluar dulu.",
+      "combo": "Akun yang sedang masuk di sini ({contact}) sudah punya semua kursus di paket bundel ini sampai {date}. Perpanjangan bisa dibeli mulai {renewFrom}. Untuk membeli bagi anak lain, ganti ke profil anak itu atau keluar dulu."
+    },
+    "form": {
+      "parentTitle": "Data orang tua",
+      "email": "Email orang tua",
+      "emailHint": "Kode aktivasi dikirim ke alamat ini.",
+      "child": "Nama anak (opsional)",
+      "language": "Bahasa email",
+      "payTitle": "Metode pembayaran",
+      "methods": {
+        "VNPAY": {
+          "title": "Kartu atau QR aplikasi bank",
+          "hint": "Lewat VNPAY. Kode dikirim begitu pembayaran selesai."
+        },
+        "BANK_QR": {
+          "title": "Transfer bank (VietQR)",
+          "hint": "Lembaga memeriksa transfer lalu mengirim kode, biasanya dalam satu hari kerja."
+        },
+        "PAYPAL": {
+          "title": "PayPal (bayar dalam USD)",
+          "hint": "Untuk orang tua di luar negeri. Kode dikirim begitu pembayaran selesai."
+        },
+        "STRIPE": {
+          "title": "Kartu internasional (Stripe, bayar dalam USD)",
+          "hint": "Untuk orang tua di luar negeri. Kode dikirim begitu pembayaran selesai."
+        }
+      },
+      "terms": "Saya menyetujui Ketentuan dan Kebijakan Privasi. Saya paham paket yang sudah dibeli tidak bisa dikembalikan.",
+      "summaryTitle": "Pesanan Anda",
+      "listPrice": "Harga normal",
+      "discount": "Diskon",
+      "total": "Total",
+      "pay": "Bayar {amount}",
+      "payTransfer": "Transfer {amount}",
+      "fine": "Kode berlaku {months} bulan sejak anak Anda mengaktifkannya.",
+      "needTerms": "Silakan setujui ketentuan untuk melanjutkan."
+    },
+    "order": {
+      "metaTitle": "Pesanan kursus",
+      "loading": "Memuat pesanan Anda…",
+      "notFound": "Pesanan ini tidak bisa dibuka. Gunakan peramban yang dipakai saat memesan, atau cek email orang tua.",
+      "refLabel": "Pesanan {ref}",
+      "back": "Ke toko kursus",
+      "transferTitle": "Pindai untuk transfer",
+      "qrAlt": "Kode QR transfer bank VietQR",
+      "bank": "Bank",
+      "accountNumber": "Nomor rekening",
+      "accountName": "Nama pemilik rekening",
+      "amount": "Jumlah",
+      "content": "Berita transfer",
+      "copy": "Salin",
+      "copied": "Tersalin",
+      "transferNote": "Transfer dengan jumlah dan berita transfer yang persis sama. Setelah uang diterima, lembaga mengirim kode ke email yang Anda isi.",
+      "holdUntil": "Pesanan disimpan sampai {date}.",
+      "waitingTitle": "Menunggu pembayaran",
+      "waitingGateway": "Penyedia pembayaran sedang mengonfirmasi. Halaman ini diperbarui saat uang diterima.",
+      "payNow": "Lanjut ke pembayaran",
+      "paidTitle": "Pembayaran diterima",
+      "paidFor": "{name} · akses {months} bulan",
+      "codeLabel": "Kode aktivasi anak Anda",
+      "copyCode": "Salin kode",
+      "mailed": "Kode juga sudah dikirim ke email orang tua.",
+      "activate": "Aktifkan untuk anak saya",
+      "step1": "Tekan “Aktifkan untuk anak saya” di bawah.",
+      "step2": "Anak Anda masuk dengan email, kodenya sudah terisi.",
+      "step3": "Masa {months} bulan mulai saat kode diaktifkan.",
+      "codeUsed": "Kode pesanan ini sudah diaktifkan atau tidak bisa dipakai lagi.",
+      "expiredTitle": "Pesanan kedaluwarsa",
+      "expired": "Pesanan ini kedaluwarsa tanpa pembayaran. Kalau Anda sudah membayar, hubungi lembaga dengan menyertakan kode pesanan.",
+      "cancelledTitle": "Pesanan dibatalkan",
+      "cancelled": "Lembaga membatalkan pesanan ini. Kalau Anda sudah membayar, hubungi lembaga dengan menyertakan kode pesanan.",
+      "upgradedTitle": "Paket sudah dinaikkan",
+      "upgradedBody": "Kursus dalam paket bundel sudah terbuka untuk anak Anda selama {months} bulan mulai hari ini. Anak Anda membuka aplikasi seperti biasa.",
+      "openApp": "Buka aplikasi anak Anda"
+    },
+    "return": {
+      "title": "Hasil pembayaran",
+      "redirecting": "Mengembalikan Anda ke halaman pesanan lembaga…",
+      "open": "Buka pesanan",
+      "notFound": "Pesanan ini tidak ditemukan.",
+      "retry": "Coba lagi"
+    },
+    "errors": {
+      "INVALID_EMAIL": "Alamat email tidak valid."
+    },
+    "trial": {
+      "title": "Uji coba gratis",
+      "lead": "Biarkan anak Anda mencoba pelajaran awal sebelum membeli, tanpa bayar. Kode uji coba langsung dikirim ke email.",
+      "cta": "Coba gratis",
+      "email": "Email orang tua",
+      "emailHint": "Kode uji coba dikirim ke alamat ini. Satu kali uji coba per anak: kalau punya beberapa anak, isi nama masing-masing.",
+      "child": "Nama anak (satu uji coba per anak)",
+      "terms": "Saya menyetujui Ketentuan dan Kebijakan Privasi.",
+      "submit": "Minta kode uji coba",
+      "title2": "Kode uji coba Anda sudah siap",
+      "for": "{name} · uji coba {months} bulan",
+      "note": "Kode uji coba sudah dikirim ke email orang tua. Untuk lanjut belajar setelah uji coba, beli kursusnya di halaman toko kursus."
+    },
+    "country": {
+      "label": "Anda di negara mana?",
+      "hint": "Beberapa paket hanya dijual di negara tertentu.",
+      "placeholder": "Pilih negara",
+      "none": "Lembaga tidak menjual paket apa pun di negara yang Anda pilih.",
+      "choose": "Pilih negara Anda untuk melihat paket."
+    }
+  },
+  "sharePlay": {
+    "title": "Proyek anak Anda",
+    "goneTitle": "Tautan ini sudah tidak bisa dipakai",
+    "gone": "Tautan ini sudah kedaluwarsa atau dicabut. Buka aplikasi anak Anda atau tunggu email berikutnya.",
+    "failed": "Proyek belum bisa dibuka. Periksa koneksi Anda lalu coba lagi.",
+    "retry": "Coba lagi",
+    "note": "Hanya untuk dimainkan. Tautan berlaku sampai {date}."
   }
 }
