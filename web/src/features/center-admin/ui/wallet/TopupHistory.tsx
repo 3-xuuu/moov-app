@@ -32,7 +32,7 @@ export function TopupHistory() {
       </h2>
       {orders.isPending ? (
         <p role="status" className="mt-3 text-sm text-muted">{tCommon('loading')}</p>
-      ) : orders.isError ? (
+      ) : orders.isError && !orders.data ? (
         <div className="mt-3 flex flex-col items-start gap-3">
           <Notice tone="error">{errorText(orders.error)}</Notice>
           <Button onClick={() => orders.refetch()}>{tCommon('retry')}</Button>

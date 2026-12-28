@@ -43,7 +43,7 @@ export function TopupScreen() {
 
       {options.isPending || wallet.isPending ? (
         <p className="text-sm text-muted">{tCommon('loading')}</p>
-      ) : options.isError || wallet.isError ? (
+      ) : !options.data || !wallet.data ? (
         <div className="flex flex-col items-start gap-3">
           <Notice tone="error">{errorText(options.error ?? wallet.error)}</Notice>
           <Button

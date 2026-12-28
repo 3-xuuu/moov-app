@@ -50,7 +50,7 @@ export function AiPayLink({ token }: { token: string }) {
   }, []);
 
   if (info.isPending) return <p role="status" className="text-[15px] text-muted">{t('loading')}</p>;
-  if (info.isError) return <Notice tone="error">{errorText(info.error)}</Notice>;
+  if (info.isError && !info.data) return <Notice tone="error">{errorText(info.error)}</Notice>;
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[15px]">{t('intro', { center: info.data.centerName ?? '' })}</p>
@@ -98,7 +98,8 @@ export function AiPayResult({ orderId }: { orderId: string }) {
   });
 
   if (info.isPending) return <p role="status" className="text-[15px] text-muted">{t('checking')}</p>;
-  if (info.isError) {
+  // Hỏi lại mỗi 3 giây: một lượt hỏng không được thay trạng thái đang hiện bằng lỗi.
+  if (info.isError && !info.data) {
     const missing = info.error instanceof ApiError && info.error.status === 404;
     return <Notice tone="error">{missing ? t('notFound') : errorText(info.error)}</Notice>;
   }

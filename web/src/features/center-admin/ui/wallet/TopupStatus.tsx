@@ -59,7 +59,8 @@ export function TopupStatus({ orderId, onDismiss }: { orderId: string; onDismiss
   );
 
   if (order.isPending) return <Notice>{t('checking')}</Notice>;
-  if (order.isError) {
+  // Lượt hỏi lại nền bị lỗi mà đã có trạng thái thì giữ trạng thái đang hiện.
+  if (!order.data) {
     return (
       <Notice tone="error">
         <span className="flex flex-wrap items-center justify-between gap-2">

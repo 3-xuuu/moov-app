@@ -36,7 +36,7 @@ export function TopupReturn({ orderId }: { orderId: string }) {
     if (target) window.location.replace(target);
   }, [target]);
 
-  if (info.isError) {
+  if (info.isError && !info.data) {
     const missing = info.error instanceof ApiError && (info.error.status === 404 || info.error.status === 400);
     return (
       <div className="flex flex-col items-start gap-3">
