@@ -100,6 +100,7 @@
     "LESSON_NOT_FOUND": "找不到该课，可能刚被别人删除。请刷新页面。",
     "MODULE_LIMIT": "这门课程的单元数量已达上限。",
     "LESSON_LIMIT": "这个单元的课数量已达上限。",
+    "COURSE_LESSON_LIMIT": "本课程的课数已达上限。",
     "ORDER_STALE": "刚刚有人修改了这门课程，顺序未保存。页面已重新加载，请再排一次。",
     "COURSE_EMPTY": "课程还没有任何单元，无法发布。",
     "MODULE_EMPTY": "有单元还没有课。发布前请添加课，或删除该单元。",
@@ -163,14 +164,15 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "AI 暂时还不支持这种练习类型。",
     "SOURCE_URL_INVALID": "链接必须是公开的 https 网址，指向网页或文本内容。",
     "SOURCE_EMPTY": "资料中没有找到文字。扫描成图片的 PDF 无法读取。",
-    "SOURCE_TOO_MANY_FILES": "文件太多。请删掉一些后再试。",
-    "SOURCE_READ_TIMEOUT": "读取资料耗时过长。请减少文件数量，或稍后再试。",
-    "SOURCE_FILES_TOO_LARGE": "文件总大小超过 30MB。请压缩 PDF（降低图片质量）或删掉一些文件后重新上传。",
+    "SOURCE_READ_TIMEOUT": "读取资料耗时过长。请重新上传、删掉一些文件或拆分大文件。",
+    "SOURCE_FILES_TOO_LARGE": "文件总大小超过 400MB。请压缩 PDF（降低图片质量）或删掉一些文件后重新上传。",
+    "SOURCE_NOT_PDF_TOO_LARGE": "超过 30MB 的文件必须是 PDF。请将文件另存为 PDF，或拆分为小于 30MB 的文件。",
+    "SOURCE_SCAN_TOO_LARGE": "超过 30MB 的扫描版 PDF 暂时无法读取。请压缩 PDF（降低图片质量），或拆分为小于 30MB 的文件。",
     "SOURCE_FETCH_FAILED": "无法打开该网页。请检查链接，或直接粘贴文字内容。",
     "FILE_EXTRACT_FAILED": "暂时无法读取文件，请过几分钟再试。",
     "JOB_NOT_FOUND": "找不到这个 AI 任务。",
     "INVALID_REQUEST": "请填写主题、要求或资料（文字、链接、文件），并至少选择一道练习。",
-    "FILE_INVALID": "无法读取文件（文件损坏、有密码保护或超过 30MB）。",
+    "FILE_INVALID": "无法读取文件（文件损坏、有密码保护或超过 400MB）。",
     "FILE_TYPE_UNSUPPORTED": "无法读取这种类型的文件。请使用 PDF、DOCX、PPTX、XLSX、TXT、MD、CSV 或 HTML。图片和旧版 Word、PowerPoint 文件请另存为 PDF 或 DOCX。",
     "CHAPTER_NO_TEXT": "这个章节没有可用来出题的文字（只有图片、视频等）。请取消勾选。",
     "OUTLINE_NOTES_TOO_LONG": "附加要求、课程名称和学生已有知识合计超过 {max} 个字符，请缩短。",
@@ -383,7 +385,8 @@
     "ALREADY_IN_FAMILY": "这个账号已经在您的家庭中了。",
     "ATTACH_NOT_POSSIBLE": "无法关联这个账号。请检查邮箱和两个验证码后再试。",
     "ATTACH_SAME_EMAIL": "请输入另一个账号的邮箱，不能是家庭邮箱。",
-    "AI_QUOTA_EXCEEDED": "本机构今天的 AI 备课次数已用完。请明天再试，或由机构负责人在“钱包与账单”中购买更多次数。",
+    "AI_COURSE_QUOTA_EXCEEDED": "本月课程、翻译和试卷的生成次数已用完。请等到下月 1 日，或购买更多次数。",
+    "AI_QUOTA_EXCEEDED": "本机构本月的 AI 备课次数已用完。请下月再试，或由机构负责人在“钱包与账单”中购买更多次数。",
     "QUOTA_PRICE_CHANGED": "套餐价格刚刚有变动。请查看新价格后再确认。",
     "CERT_PROJECT_MISSING": "这门课程有证书考试，但没有结业项目：请标记一节项目课，或在证书考试上勾选“考试通过即可”。",
     "CAPSTONE_LOCKED": "再学几节课，就可以提交结业项目了。",
@@ -935,9 +938,9 @@
         "script": "听力原文",
         "review": "重听并查看原文",
         "tfng": {
-          "TRUE": "对",
-          "FALSE": "错",
-          "NOT_GIVEN": "没提到"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "seekFree": "随时可以暂停、倒回去或放慢速度。",
         "seekLimited": "可以随意暂停、倒回或放慢。听到结尾才算一次。"
@@ -1505,7 +1508,7 @@
           "offline": "断网了，还没保存到服务器"
         },
         "draftKept": "草稿留在这台设备上。",
-        "exitSaved": "已保存。做完记得提交。",
+        "exitSaved": "已保存。做完记得点“检查答案”。",
         "downloadMine": "下载我的版本",
         "reload": "加载新版本",
         "loadFailed": "小小舞台没有打开，刷新试试吧。",
@@ -3028,7 +3031,7 @@
       "historyEmpty": "这段时间还没有学过课。",
       "today": "今天",
       "yesterday": "昨天",
-      "truncated": "只显示最近几天。选短一点的范围可以看更早的记录。",
+      "truncated": "只显示最近几天，更早的记录不在列表中。",
       "removedLesson": "已移除的课",
       "activities": "{count, plural, other {# 道练习}}",
       "minutes": "{count} 分钟",
@@ -5744,9 +5747,9 @@
           "FILL": "填空题"
         },
         "tfng": {
-          "TRUE": "正确",
-          "FALSE": "错误",
-          "NOT_GIVEN": "未提及"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillHint": "答案必须是原文中出现的词。",
         "record": {
@@ -6102,6 +6105,7 @@
         "aiTitle": "AI 备课",
         "courseRuns": "生成课程、翻译课程、生成试卷",
         "lessonRuns": "课纲与单节课生成",
+        "monthlyRunsLine": "本月免费次数 {used, number}/{free, number}",
         "runsLine": "今日免费次数 {used, number}/{free, number}",
         "extra": "加购次数剩余 {extra, number}",
         "aiPack": "每个包增加 {courses, number} 次课程、翻译或试卷生成，以及 {lessons, number} 次单节生成。免费次数用完后才扣减，永不过期。",
@@ -6326,9 +6330,10 @@
         "urlHint": "仅支持公开的 https 链接。",
         "text": "或粘贴阅读内容",
         "file": "上传文件",
-        "fileHint": "支持 PDF、Word（.docx）、PowerPoint（.pptx）、Excel（.xlsx）、TXT、MD、CSV 或 HTML，最大 30MB，且须含可读取的文字（无法读取图片和扫描页）。",
-        "fileInvalid": "请选择不超过 30MB 的 PDF、DOCX、PPTX、XLSX、TXT、MD、CSV 或 HTML 文件。",
-        "fileTooLarge": "文件超过 30MB。请压缩 PDF（降低图片质量）后重新上传。"
+        "fileHint": "支持 PDF、Word（.docx）、PowerPoint（.pptx）、Excel（.xlsx）、TXT、MD、CSV 或 HTML，最大 400MB，且须含可读取的文字（无法读取图片和扫描页）。",
+        "fileInvalid": "请选择不超过 400MB 的 PDF、DOCX、PPTX、XLSX、TXT、MD、CSV 或 HTML 文件。",
+        "fileTooLarge": "文件超过 400MB。请压缩 PDF（降低图片质量）后重新上传。",
+        "fileNotPdf": "超过 30MB 的文件必须是 PDF。请将文件另存为 PDF，或拆分为小于 30MB 的文件。"
       },
       "request": {
         "title": "2. 生成要求",
@@ -6806,7 +6811,7 @@
       "askAi": "让 AI 按模板编写",
       "askingAi": "发送中…",
       "useHint": "使用模板会创建一门草稿课程，含章节和课，每课附“按模板完成”提示。草稿仅归您的机构，模板本身不会改变。",
-      "aiHint": "AI 按框架编写练习（AI 暂无法编写的类型除外，它们保留为提示供您自行编写）。消耗每日额度中的一次课程生成。",
+      "aiHint": "AI 按框架编写练习（AI 暂无法编写的类型除外，它们保留为提示供您自行编写）。消耗每月额度中的一次课程生成。",
       "skeleton": "模板框架",
       "jobMissing": "未找到该 AI 任务。"
     },
@@ -7596,19 +7601,19 @@
       }
     },
     "aiSources": {
-      "hint": "选择或拖入最多 {max} 个文件：PDF、Word（.docx）、PowerPoint（.pptx）、Excel（.xlsx）、TXT、MD、CSV 或 HTML，总计不超过 30MB，须含文字（图片及纯图片扫描件可能无法读取）。",
+      "hint": "选择或拖入文件：PDF、Word（.docx）、PowerPoint（.pptx）、Excel（.xlsx）、TXT、MD、CSV 或 HTML，总计不超过 400MB，须含文字（图片及纯图片扫描件可能无法读取）。",
       "choose": "选择文件",
       "more": "添加文件",
       "remove": "移除",
       "removeNamed": "移除 {name}",
       "size": "{mb} MB",
-      "summary": "{count}/{max} 个文件 · {mb}/30 MB",
+      "summary": "{count} 个文件 · {mb}/400 MB",
       "rejected": {
         "duplicate": "已跳过 {names}：列表中已存在（名称、大小和日期相同）。",
         "type": "未添加 {names}：仅支持 PDF、DOCX、PPTX、XLSX、TXT、MD、CSV 或 HTML。",
-        "size": "未添加 {names}：超过 30MB。请压缩 PDF（降低图片质量）后重新上传。",
-        "count": "未添加 {names}：最多 {max} 个文件。",
-        "total": "未添加 {names}：文件总大小将超过 30MB。请压缩 PDF（降低图片质量）后重新上传。"
+        "size": "未添加 {names}：超过 400MB。请压缩 PDF（降低图片质量）后重新上传。",
+        "notPdf": "未添加 {names}：超过 30MB 的文件必须是 PDF。请另存为 PDF，或拆分为小于 30MB 的文件。",
+        "total": "未添加 {names}：文件总大小将超过 400MB。请压缩 PDF（降低图片质量）后重新上传。"
       },
       "cut": {
         "title": "AI 未读完整个文档",

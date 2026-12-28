@@ -100,6 +100,7 @@
     "LESSON_NOT_FOUND": "Pelajaran tidak ditemukan. Mungkin baru saja dihapus orang lain, muat ulang halaman.",
     "MODULE_LIMIT": "Jumlah modul kursus ini sudah maksimal.",
     "LESSON_LIMIT": "Jumlah pelajaran di modul ini sudah maksimal.",
+    "COURSE_LESSON_LIMIT": "Kursus ini sudah mencapai jumlah pelajaran maksimum.",
     "ORDER_STALE": "Orang lain baru saja mengubah kursus ini, jadi urutan belum tersimpan. Halaman sudah dimuat ulang, urutkan lagi.",
     "COURSE_EMPTY": "Kursus belum punya modul untuk diterbitkan.",
     "MODULE_EMPTY": "Ada modul tanpa pelajaran. Tambahkan pelajaran atau hapus modul itu sebelum menerbitkan.",
@@ -163,14 +164,15 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "AI belum mendukung jenis aktivitas ini.",
     "SOURCE_URL_INVALID": "Tautan harus berupa alamat https publik menuju halaman web atau teks.",
     "SOURCE_EMPTY": "Tidak ada teks di sumber. PDF hasil pindai berupa gambar tidak bisa dibaca.",
-    "SOURCE_TOO_MANY_FILES": "File terlalu banyak. Kurangi lalu coba lagi.",
-    "SOURCE_READ_TIMEOUT": "Membaca dokumen terlalu lama. Kurangi file atau coba lagi nanti.",
-    "SOURCE_FILES_TOO_LARGE": "Total ukuran file lebih dari 30MB. Kompres PDF (turunkan kualitas gambar) atau kurangi file, lalu unggah lagi.",
+    "SOURCE_READ_TIMEOUT": "Membaca dokumen terlalu lama. Unggah lagi, kurangi file, atau pecah file yang besar.",
+    "SOURCE_FILES_TOO_LARGE": "Total ukuran file lebih dari 400MB. Kompres PDF (turunkan kualitas gambar) atau kurangi file, lalu unggah lagi.",
+    "SOURCE_NOT_PDF_TOO_LARGE": "File di atas 30MB harus berupa PDF. Simpan file sebagai PDF, atau pecah menjadi file di bawah 30MB.",
+    "SOURCE_SCAN_TOO_LARGE": "PDF hasil pindai di atas 30MB belum bisa dibaca. Kompres PDF (turunkan kualitas gambar) atau pecah menjadi file di bawah 30MB.",
     "SOURCE_FETCH_FAILED": "Halaman tidak bisa dimuat. Periksa tautannya atau tempel teksnya saja.",
     "FILE_EXTRACT_FAILED": "File belum bisa dibaca saat ini. Coba lagi beberapa menit lagi.",
     "JOB_NOT_FOUND": "Tugas AI ini tidak ditemukan.",
     "INVALID_REQUEST": "Isi topik, instruksi, atau sumber (teks, tautan, file) dan pilih minimal satu aktivitas.",
-    "FILE_INVALID": "File tidak bisa dibaca (rusak, berkata sandi, atau lebih dari 30MB).",
+    "FILE_INVALID": "File tidak bisa dibaca (rusak, berkata sandi, atau lebih dari 400MB).",
     "FILE_TYPE_UNSUPPORTED": "Jenis file ini belum bisa dibaca. Pakai PDF, DOCX, PPTX, XLSX, TXT, MD, CSV, atau HTML. Untuk gambar dan Word atau PowerPoint lama, simpan ulang sebagai PDF atau DOCX.",
     "CHAPTER_NO_TEXT": "Bab ini tidak punya teks untuk dijadikan soal (hanya gambar, video...). Hapus centangnya.",
     "OUTLINE_NOTES_TOO_LONG": "Gabungan instruksi tambahan, nama kursus, dan pengetahuan awal melebihi {max} karakter. Persingkat.",
@@ -209,7 +211,7 @@
     "SPEECH_OFF_SCRIPT": "Bacaanmu belum sesuai dengan kalimat ini. Baca lagi seluruh kalimatnya, ya. Berlianmu sudah dikembalikan.",
     "SPEECH_NOT_HEARD": "Moov AI belum bisa mendengar suaramu. Coba baca lebih keras, ya. Berlianmu sudah dikembalikan.",
     "SPEECH_UNREADABLE": "Rekamannya gagal. Rekam lagi, ya. Berlianmu sudah dikembalikan.",
-    "SPEECH_BUSY": "Sedang banyak teman yang dinilai. Rekamanmu masih ada: tunggu sebentar, lalu tekan Kirim lagi. Berlianmu sudah dikembalikan.",
+    "SPEECH_BUSY": "Sedang banyak teman yang dinilai. Rekamanmu masih ada: tunggu sebentar, lalu tekan Kirim lagi rekaman ini. Berlianmu sudah dikembalikan.",
     "TALK_NOT_HEARD": "Moov AI belum bisa mendengar suaramu. Coba bicara lebih keras, ya. Berlianmu sudah dikembalikan.",
     "AUDIO_TOO_LONG": "Rekamanmu terlalu panjang. Rekam yang lebih pendek, ya.",
     "AUDIO_TOO_LARGE": "Rekamanmu terlalu besar. Rekam yang lebih pendek, ya.",
@@ -383,7 +385,8 @@
     "ALREADY_IN_FAMILY": "Akun ini sudah ada di keluarga Anda.",
     "ATTACH_NOT_POSSIBLE": "Akun ini tidak bisa digabungkan. Periksa email dan kedua kode verifikasi, lalu coba lagi.",
     "ATTACH_SAME_EMAIL": "Masukkan email akun lain, bukan email keluarga.",
-    "AI_QUOTA_EXCEEDED": "Lembaga Anda sudah menghabiskan jatah penyusunan dengan AI hari ini. Coba lagi besok, atau pemilik lembaga bisa membeli tambahan di Dompet & pembayaran.",
+    "AI_COURSE_QUOTA_EXCEEDED": "Jatah kursus, terjemahan, dan ujian bulan ini sudah habis. Tunggu sampai tanggal 1 bulan depan atau beli jatah tambahan.",
+    "AI_QUOTA_EXCEEDED": "Lembaga Anda sudah menghabiskan jatah penyusunan dengan AI bulan ini. Coba lagi bulan depan, atau pemilik lembaga bisa membeli tambahan di Dompet & pembayaran.",
     "QUOTA_PRICE_CHANGED": "Harga paket baru saja berubah. Cek harga baru, lalu konfirmasi.",
     "CERT_PROJECT_MISSING": "Kursus ini punya ujian sertifikat tetapi belum punya proyek akhir: tandai satu pelajaran proyek, atau centang “Cukup lulus ujian” di ujian sertifikat.",
     "CAPSTONE_LOCKED": "Selesaikan beberapa pelajaran lagi sebelum mengumpulkan proyek akhirmu.",
@@ -935,9 +938,9 @@
         "script": "Naskah",
         "review": "Dengar lagi dan baca naskahnya",
         "tfng": {
-          "TRUE": "Benar",
-          "FALSE": "Salah",
-          "NOT_GIVEN": "Tidak disebutkan"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "seekFree": "Kamu bisa jeda, mundur, atau memperlambat kapan saja.",
         "seekLimited": "Kamu bisa jeda, mundur, atau memperlambat sesukamu. Baru terhitung satu kali kalau didengar sampai habis."
@@ -1505,7 +1508,7 @@
           "offline": "Offline, belum tersimpan di server"
         },
         "draftKept": "Draf disimpan di perangkat ini.",
-        "exitSaved": "Tersimpan. Kalau sudah selesai, tekan Kumpulkan, ya.",
+        "exitSaved": "Tersimpan. Kalau sudah selesai, tekan Cek jawaban, ya.",
         "downloadMine": "Unduh versiku",
         "reload": "Muat versi baru",
         "loadFailed": "Panggung Cilik belum bisa dibuka. Coba muat ulang, ya.",
@@ -3028,7 +3031,7 @@
       "historyEmpty": "Belum ada pelajaran di rentang ini.",
       "today": "Hari ini",
       "yesterday": "Kemarin",
-      "truncated": "Hanya hari-hari terbaru yang ditampilkan. Pilih rentang lebih pendek untuk melihat hari yang lebih lama.",
+      "truncated": "Hanya hari-hari terbaru yang ditampilkan. Hari yang lebih lama tidak ada di daftar.",
       "removedLesson": "Pelajaran yang dihapus",
       "activities": "{count, plural, other {# aktivitas}}",
       "minutes": "{count} menit",
@@ -3399,7 +3402,7 @@
           "SPEECH_OFF_SCRIPT": "Kalimatnya belum pas. Baca seluruh kalimat lagi, ya. Giliran ini tidak dihitung.",
           "SPEECH_NOT_HEARD": "Moov AI tidak bisa mendengarmu. Coba baca lebih keras. Giliran ini tidak dihitung.",
           "SPEECH_UNREADABLE": "Rekamannya bermasalah. Rekam lagi, ya. Giliran ini tidak dihitung.",
-          "SPEECH_BUSY": "Banyak siswa sedang dinilai bersamaan. Rekamanmu masih ada: tunggu sebentar, lalu ketuk Kirim lagi. Giliran ini tidak dihitung.",
+          "SPEECH_BUSY": "Banyak siswa sedang dinilai bersamaan. Rekamanmu masih ada: tunggu sebentar, lalu ketuk Kirim lagi rekaman ini. Giliran ini tidak dihitung.",
           "SPEECH_NOT_SUPPORTED": "Moov AI belum bisa menilai kalimat ini. Kamu tetap bisa mendengarkan dan berlatih. Giliran ini tidak dihitung.",
           "SPEECH_RECORD_AGAIN": "Rekaman ini tidak bisa dipakai, mungkin terlalu panjang. Rekam yang lebih pendek. Giliran ini tidak dihitung.",
           "TALK_NOT_HEARD": "Moov AI tidak bisa mendengarmu. Coba bicara lebih keras. Giliran ini tidak dihitung."
@@ -5744,9 +5747,9 @@
           "FILL": "Isian"
         },
         "tfng": {
-          "TRUE": "Benar",
-          "FALSE": "Salah",
-          "NOT_GIVEN": "Tidak disebutkan"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillHint": "Jawaban harus berupa kata yang ada di naskah.",
         "record": {
@@ -6102,6 +6105,7 @@
         "aiTitle": "Penyusunan dengan AI",
         "courseRuns": "Buat kursus, terjemahkan kursus, buat ujian",
         "lessonRuns": "Kerangka dan pelajaran satuan",
+        "monthlyRunsLine": "{used, number}/{free, number} jatah gratis bulan ini",
         "runsLine": "{used, number}/{free, number} jatah gratis hari ini",
         "extra": "sisa {extra, number} jatah tambahan",
         "aiPack": "Satu paket menambah {courses, number} jatah kursus, terjemahan, atau ujian dan {lessons, number} jatah satuan. Baru terpakai setelah jatah gratis habis, dan tidak kedaluwarsa.",
@@ -6326,9 +6330,10 @@
         "urlHint": "Hanya tautan https publik.",
         "text": "Atau tempel teks bacaan",
         "file": "Unggah file",
-        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV, atau HTML, maksimal 30MB, berisi teks asli (gambar dan halaman hasil pindai tidak bisa dibaca).",
-        "fileInvalid": "Pilih file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV, atau HTML berukuran maksimal 30MB.",
-        "fileTooLarge": "File ini lebih dari 30MB. Kompres PDF (turunkan kualitas gambar), lalu unggah lagi."
+        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV, atau HTML, maksimal 400MB, berisi teks asli (gambar dan halaman hasil pindai tidak bisa dibaca).",
+        "fileInvalid": "Pilih file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV, atau HTML berukuran maksimal 400MB.",
+        "fileTooLarge": "File ini lebih dari 400MB. Kompres PDF (turunkan kualitas gambar), lalu unggah lagi.",
+        "fileNotPdf": "File di atas 30MB harus berupa PDF. Simpan file sebagai PDF, atau pecah menjadi file di bawah 30MB."
       },
       "request": {
         "title": "2. Permintaan",
@@ -6806,7 +6811,7 @@
       "askAi": "Minta AI mengisi",
       "askingAi": "Mengirim…",
       "useHint": "Memakai templat akan membuat draf kursus berisi bab dan pelajarannya, plus petunjuk “Ikuti templat” di tiap pelajaran. Draf itu hanya milik lembaga Anda; templat aslinya tidak berubah.",
-      "aiHint": "AI menulis aktivitas dari kerangka (kecuali jenis yang belum bisa ditulis AI: itu tetap jadi petunjuk untuk Anda tulis sendiri). Memakai satu jatah pembuatan kursus dari batas harian Anda.",
+      "aiHint": "AI menulis aktivitas dari kerangka (kecuali jenis yang belum bisa ditulis AI: itu tetap jadi petunjuk untuk Anda tulis sendiri). Memakai satu jatah pembuatan kursus dari batas bulanan Anda.",
       "skeleton": "Kerangka templat",
       "jobMissing": "Proses AI ini tidak ditemukan."
     },
@@ -7596,19 +7601,19 @@
       }
     },
     "aiSources": {
-      "hint": "Pilih atau seret maksimal {max} file: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV, atau HTML, total 30MB, berisi teks (gambar dan pindaian tanpa teks mungkin tidak terbaca).",
+      "hint": "Pilih atau seret file: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV, atau HTML, total 400MB, berisi teks (gambar dan pindaian tanpa teks mungkin tidak terbaca).",
       "choose": "Pilih file",
       "more": "Tambah file",
       "remove": "Hapus",
       "removeNamed": "Hapus {name}",
       "size": "{mb} MB",
-      "summary": "{count}/{max} file · {mb}/30 MB",
+      "summary": "{count} file · {mb}/400 MB",
       "rejected": {
         "duplicate": "{names} dilewati: sudah ada di daftar (nama, ukuran, dan tanggal sama).",
         "type": "{names} tidak ditambahkan: hanya PDF, DOCX, PPTX, XLSX, TXT, MD, CSV, atau HTML.",
-        "size": "{names} tidak ditambahkan: lebih dari 30MB. Kompres PDF (turunkan kualitas gambar), lalu unggah lagi.",
-        "count": "{names} tidak ditambahkan: maksimal {max} file.",
-        "total": "{names} tidak ditambahkan: total file akan melebihi 30MB. Kompres PDF (turunkan kualitas gambar), lalu unggah lagi."
+        "size": "{names} tidak ditambahkan: lebih dari 400MB. Kompres PDF (turunkan kualitas gambar), lalu unggah lagi.",
+        "notPdf": "{names} tidak ditambahkan: file di atas 30MB harus berupa PDF. Simpan sebagai PDF, atau pecah menjadi file di bawah 30MB.",
+        "total": "{names} tidak ditambahkan: total file akan melebihi 400MB. Kompres PDF (turunkan kualitas gambar), lalu unggah lagi."
       },
       "cut": {
         "title": "AI tidak membaca seluruh dokumen",

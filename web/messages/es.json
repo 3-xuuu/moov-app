@@ -100,6 +100,7 @@
     "LESSON_NOT_FOUND": "No se encontró la lección. Quizá alguien acaba de eliminarla; recargue la página.",
     "MODULE_LIMIT": "El curso alcanzó el máximo de módulos.",
     "LESSON_LIMIT": "El módulo alcanzó el máximo de lecciones.",
+    "COURSE_LESSON_LIMIT": "Este curso alcanzó el número máximo de lecciones.",
     "ORDER_STALE": "Otra persona acaba de editar este curso y no se guardó el orden. Ya se recargó; ordénelo de nuevo.",
     "COURSE_EMPTY": "El curso todavía no tiene módulos para publicar.",
     "MODULE_EMPTY": "Hay un módulo sin lecciones. Añada una lección o elimine el módulo antes de publicar.",
@@ -163,14 +164,15 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "La IA todavía no admite este tipo de actividad.",
     "SOURCE_URL_INVALID": "El enlace debe ser una dirección https pública de una página web o un texto.",
     "SOURCE_EMPTY": "La fuente no tiene texto. Los PDF escaneados como imagen no se pueden leer.",
-    "SOURCE_TOO_MANY_FILES": "Demasiados archivos. Quite algunos y vuelva a intentarlo.",
-    "SOURCE_READ_TIMEOUT": "La lectura de los documentos tardó demasiado. Quite archivos o inténtelo más tarde.",
-    "SOURCE_FILES_TOO_LARGE": "Los archivos suman más de 30MB. Comprima el PDF (baje la calidad de las imágenes) o quite archivos y súbalos de nuevo.",
+    "SOURCE_READ_TIMEOUT": "La lectura de los documentos tardó demasiado. Súbalos de nuevo, quite algunos archivos o divida los grandes.",
+    "SOURCE_FILES_TOO_LARGE": "Los archivos suman más de 400 MB. Comprima el PDF (baje la calidad de las imágenes) o quite archivos y súbalos de nuevo.",
+    "SOURCE_NOT_PDF_TOO_LARGE": "Los archivos de más de 30 MB deben ser PDF. Guarde el archivo como PDF o divídalo en archivos de menos de 30 MB.",
+    "SOURCE_SCAN_TOO_LARGE": "Todavía no se pueden leer PDF escaneados de más de 30 MB. Comprima el PDF (baje la calidad de las imágenes) o divídalo en archivos de menos de 30 MB.",
     "SOURCE_FETCH_FAILED": "No se pudo cargar esa página. Revise el enlace o pegue el texto.",
     "FILE_EXTRACT_FAILED": "No se pudo leer el archivo en este momento. Vuelva a intentarlo en unos minutos.",
     "JOB_NOT_FOUND": "No se encontró esta tarea de IA.",
     "INVALID_REQUEST": "Indique un tema, instrucciones o una fuente (texto, enlace, archivo) y elija al menos una actividad.",
-    "FILE_INVALID": "No se pudo leer el archivo (está dañado, tiene contraseña o supera 30MB).",
+    "FILE_INVALID": "No se pudo leer el archivo (está dañado, tiene contraseña o supera los 400 MB).",
     "FILE_TYPE_UNSUPPORTED": "No se puede leer este tipo de archivo. Use PDF, DOCX, PPTX, XLSX, TXT, MD, CSV o HTML. Las imágenes y los Word o PowerPoint antiguos, guárdelos como PDF o DOCX.",
     "CHAPTER_NO_TEXT": "Este capítulo no tiene texto para hacer preguntas (solo imágenes, videos…). Desmárquelo.",
     "OUTLINE_NOTES_TOO_LONG": "Las instrucciones adicionales, el nombre del curso y los conocimientos previos superan juntos {max} caracteres. Acórtelos.",
@@ -383,7 +385,8 @@
     "ALREADY_IN_FAMILY": "Esta cuenta ya está en su familia.",
     "ATTACH_NOT_POSSIBLE": "No se puede vincular esta cuenta. Revise el correo y los dos códigos de verificación e inténtelo de nuevo.",
     "ATTACH_SAME_EMAIL": "Escriba el correo de otra cuenta, no el de la familia.",
-    "AI_QUOTA_EXCEEDED": "Su centro ya usó todos los usos de IA para crear contenido de hoy. Vuelva mañana, o el titular del centro puede comprar más en Monedero y pagos.",
+    "AI_COURSE_QUOTA_EXCEEDED": "Se han agotado los usos de este mes para cursos, traducciones y exámenes. Espere al día 1 del mes que viene o compre más usos.",
+    "AI_QUOTA_EXCEEDED": "Su centro ya usó todos los usos de IA para crear contenido de este mes. Vuelva a intentarlo el mes que viene, o el titular del centro puede comprar más en Monedero y pagos.",
     "QUOTA_PRICE_CHANGED": "El precio del paquete acaba de cambiar. Revise el nuevo precio y confirme.",
     "CERT_PROJECT_MISSING": "Este curso tiene examen de certificado pero no proyecto final: marque una lección como proyecto o active “Basta con aprobar el examen” en el examen de certificado.",
     "CAPSTONE_LOCKED": "Termina unas lecciones más antes de entregar tu proyecto final.",
@@ -935,9 +938,9 @@
         "script": "Transcripción",
         "review": "Volver a escuchar y leer la transcripción",
         "tfng": {
-          "TRUE": "Verdadero",
-          "FALSE": "Falso",
-          "NOT_GIVEN": "No se menciona"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "seekFree": "Pausa, retrocede o ponlo más lento cuando quieras.",
         "seekLimited": "Pausa, retrocede o ponlo más lento como quieras. Cuenta como una escucha cuando llegas al final."
@@ -1505,7 +1508,7 @@
           "offline": "Sin conexión, aún no guardado en el servidor"
         },
         "draftKept": "Se conserva un borrador en este dispositivo.",
-        "exitSaved": "Guardado. Cuando termines, toca Entregar.",
+        "exitSaved": "Guardado. Cuando termines, toca Comprobar.",
         "downloadMine": "Descargar mi versión",
         "reload": "Cargar la versión nueva",
         "loadFailed": "No se abrió el mini escenario. Prueba a recargar.",
@@ -3028,7 +3031,7 @@
       "historyEmpty": "Todavía no hay lecciones en este periodo.",
       "today": "Hoy",
       "yesterday": "Ayer",
-      "truncated": "Solo se muestran los días más recientes. Elige un periodo más corto para ver días anteriores.",
+      "truncated": "Solo se muestran los días más recientes. Los días anteriores no aparecen en la lista.",
       "removedLesson": "Lección retirada",
       "activities": "{count, plural, one {# actividad} many {# de actividades} other {# actividades}}",
       "minutes": "{count} min",
@@ -5744,9 +5747,9 @@
           "FILL": "Completar"
         },
         "tfng": {
-          "TRUE": "Verdadero",
-          "FALSE": "Falso",
-          "NOT_GIVEN": "No se menciona"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillHint": "La respuesta debe ser palabras que aparezcan en el guion.",
         "record": {
@@ -6102,6 +6105,7 @@
         "aiTitle": "Creación de contenido con IA",
         "courseRuns": "Crear curso, traducir curso, crear examen",
         "lessonRuns": "Esquemas y lecciones sueltas",
+        "monthlyRunsLine": "Usos gratuitos este mes: {used, number}/{free, number}",
         "runsLine": "Usos gratuitos de hoy: {used, number}/{free, number}",
         "extra": "Usos comprados disponibles: {extra, number}",
         "aiPack": "Cada paquete añade {courses, number} usos para cursos, traducciones o exámenes y {lessons, number} usos sueltos. Solo se gastan cuando se agotan los gratuitos y no caducan.",
@@ -6326,9 +6330,10 @@
         "urlHint": "Solo enlaces https públicos.",
         "text": "O pegue el texto de lectura",
         "file": "Subir un archivo",
-        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV o HTML, de hasta 30 MB, con texto real (no se leen imágenes ni páginas escaneadas).",
-        "fileInvalid": "Elija un archivo PDF, DOCX, PPTX, XLSX, TXT, MD, CSV o HTML de hasta 30 MB.",
-        "fileTooLarge": "El archivo supera los 30 MB. Comprima el PDF (baje la calidad de las imágenes) y súbalo de nuevo."
+        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV o HTML, de hasta 400 MB, con texto real (no se leen imágenes ni páginas escaneadas).",
+        "fileInvalid": "Elija un archivo PDF, DOCX, PPTX, XLSX, TXT, MD, CSV o HTML de hasta 400 MB.",
+        "fileTooLarge": "El archivo supera los 400 MB. Comprima el PDF (baje la calidad de las imágenes) y súbalo de nuevo.",
+        "fileNotPdf": "Los archivos de más de 30 MB deben ser PDF. Guarde el archivo como PDF o divídalo en archivos de menos de 30 MB."
       },
       "request": {
         "title": "2. Indicaciones",
@@ -6806,7 +6811,7 @@
       "askAi": "Pedir a la IA que la complete",
       "askingAi": "Enviando…",
       "useHint": "Al usar una plantilla se crea un curso en borrador con sus capítulos y lecciones, y sugerencias «Seguir la plantilla» en cada lección. El borrador es solo de su centro; la plantilla no cambia.",
-      "aiHint": "La IA escribe las actividades a partir de la estructura (salvo los tipos que aún no puede escribir: quedan como sugerencias para que las escriba usted). Gasta un uso de creación de cursos de su límite diario.",
+      "aiHint": "La IA escribe las actividades a partir de la estructura (salvo los tipos que aún no puede escribir: quedan como sugerencias para que las escriba usted). Gasta un uso de creación de cursos de su límite mensual.",
       "skeleton": "Estructura de la plantilla",
       "jobMissing": "No se ha encontrado este trabajo de IA."
     },
@@ -7596,19 +7601,19 @@
       }
     },
     "aiSources": {
-      "hint": "Elija o arrastre hasta {max} archivos: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV o HTML, 30 MB en total, con texto (las imágenes y los escaneados pueden no leerse).",
+      "hint": "Elija o arrastre archivos: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV o HTML, 400 MB en total, con texto (las imágenes y los escaneados pueden no leerse).",
       "choose": "Elegir archivos",
       "more": "Añadir archivos",
       "remove": "Quitar",
       "removeNamed": "Quitar {name}",
       "size": "{mb} MB",
-      "summary": "Archivos: {count}/{max} · {mb}/30 MB",
+      "summary": "Archivos: {count} · {mb}/400 MB",
       "rejected": {
         "duplicate": "Se omiten {names}: ya están en la lista (mismo nombre, tamaño y fecha).",
         "type": "No se añaden {names}: solo PDF, DOCX, PPTX, XLSX, TXT, MD, CSV o HTML.",
-        "size": "No se añaden {names}: superan los 30 MB. Comprima el PDF (baje la calidad de las imágenes) y súbalo de nuevo.",
-        "count": "No se añaden {names}: como máximo {max} archivos.",
-        "total": "No se añaden {names}: los archivos superarían los 30 MB en total. Comprima el PDF (baje la calidad de las imágenes) y súbalo de nuevo."
+        "size": "No se añaden {names}: superan los 400 MB. Comprima el PDF (baje la calidad de las imágenes) y súbalo de nuevo.",
+        "notPdf": "No se añaden {names}: los archivos de más de 30 MB deben ser PDF. Guárdelos como PDF o divídalos en archivos de menos de 30 MB.",
+        "total": "No se añaden {names}: los archivos superarían los 400 MB en total. Comprima el PDF (baje la calidad de las imágenes) y súbalo de nuevo."
       },
       "cut": {
         "title": "La IA no ha leído el documento completo",

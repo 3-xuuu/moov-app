@@ -100,6 +100,7 @@
     "LESSON_NOT_FOUND": "Leçon introuvable. Quelqu’un vient peut-être de la supprimer, rechargez la page.",
     "MODULE_LIMIT": "Ce cours a atteint le nombre maximum de modules.",
     "LESSON_LIMIT": "Ce module a atteint le nombre maximum de leçons.",
+    "COURSE_LESSON_LIMIT": "Ce cours a atteint le nombre maximal de leçons.",
     "ORDER_STALE": "Quelqu’un d’autre vient de modifier ce cours : l’ordre n’a pas été enregistré. Le cours a été rechargé, recommencez le tri.",
     "COURSE_EMPTY": "Ce cours n’a encore aucun module à publier.",
     "MODULE_EMPTY": "Un module n’a aucune leçon. Ajoutez une leçon ou supprimez le module avant de publier.",
@@ -163,14 +164,15 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "L’IA ne prend pas encore en charge ce type d’activité.",
     "SOURCE_URL_INVALID": "Le lien doit être une adresse https publique menant à une page web ou à un texte.",
     "SOURCE_EMPTY": "Aucun texte trouvé dans la source. Les PDF scannés en images ne peuvent pas être lus.",
-    "SOURCE_TOO_MANY_FILES": "Trop de fichiers. Retirez-en, puis réessayez.",
-    "SOURCE_READ_TIMEOUT": "La lecture des documents a pris trop de temps. Retirez des fichiers ou réessayez plus tard.",
-    "SOURCE_FILES_TOO_LARGE": "Les fichiers dépassent 30 Mo au total. Compressez le PDF (baissez la qualité des images) ou retirez des fichiers, puis importez à nouveau.",
+    "SOURCE_READ_TIMEOUT": "La lecture des documents a pris trop de temps. Importez à nouveau, retirez des fichiers ou divisez les plus gros.",
+    "SOURCE_FILES_TOO_LARGE": "Les fichiers dépassent 400 Mo au total. Compressez le PDF (baissez la qualité des images) ou retirez des fichiers, puis importez à nouveau.",
+    "SOURCE_NOT_PDF_TOO_LARGE": "Au-delà de 30 Mo, seuls les PDF sont acceptés. Enregistrez le fichier en PDF, ou divisez-le en fichiers de moins de 30 Mo.",
+    "SOURCE_SCAN_TOO_LARGE": "Les PDF scannés de plus de 30 Mo ne peuvent pas encore être lus. Compressez le PDF (réduisez la qualité des images) ou divisez-le en fichiers de moins de 30 Mo.",
     "SOURCE_FETCH_FAILED": "Impossible de charger cette page. Vérifiez le lien ou collez plutôt le texte.",
     "FILE_EXTRACT_FAILED": "Impossible de lire le fichier pour le moment. Réessayez dans quelques minutes.",
     "JOB_NOT_FOUND": "Cette tâche IA est introuvable.",
     "INVALID_REQUEST": "Indiquez un sujet, des consignes ou une source (texte, lien, fichier) et choisissez au moins une activité.",
-    "FILE_INVALID": "Impossible de lire le fichier (endommagé, protégé par mot de passe ou de plus de 30 Mo).",
+    "FILE_INVALID": "Impossible de lire le fichier (endommagé, protégé par mot de passe ou de plus de 400 Mo).",
     "FILE_TYPE_UNSUPPORTED": "Ce type de fichier ne peut pas être lu. Utilisez PDF, DOCX, PPTX, XLSX, TXT, MD, CSV ou HTML. Pour les images et les anciens fichiers Word ou PowerPoint, enregistrez-les en PDF ou DOCX.",
     "CHAPTER_NO_TEXT": "Ce chapitre n’a aucun texte sur lequel poser des questions (images, vidéos… seulement). Décochez-le.",
     "OUTLINE_NOTES_TOO_LONG": "Les consignes, le nom du cours et les acquis dépassent {max} caractères au total. Veuillez les raccourcir.",
@@ -383,7 +385,8 @@
     "ALREADY_IN_FAMILY": "Ce compte fait déjà partie de votre famille.",
     "ATTACH_NOT_POSSIBLE": "Impossible de rattacher ce compte. Vérifiez l’e-mail et les deux codes de vérification, puis réessayez.",
     "ATTACH_SAME_EMAIL": "Saisissez l’e-mail d’un autre compte, pas celui de la famille.",
-    "AI_QUOTA_EXCEEDED": "Votre centre a utilisé toutes les créations par IA d’aujourd’hui. Réessayez demain, ou le responsable du centre peut en acheter dans Portefeuille et facturation.",
+    "AI_COURSE_QUOTA_EXCEEDED": "Les créations de cours, traductions et examens de ce mois sont épuisées. Attendez le 1er du mois prochain ou achetez-en d’autres.",
+    "AI_QUOTA_EXCEEDED": "Votre centre a utilisé toutes les créations par IA de ce mois. Réessayez le mois prochain, ou le responsable du centre peut en acheter dans Portefeuille et facturation.",
     "QUOTA_PRICE_CHANGED": "Le prix du pack vient de changer. Vérifiez le nouveau prix, puis confirmez.",
     "CERT_PROJECT_MISSING": "Ce cours a un examen de certification mais pas de projet final : désignez une leçon de projet, ou cochez « Réussir l’examen suffit » sur l’examen de certification.",
     "CAPSTONE_LOCKED": "Termine encore quelques leçons avant d’envoyer ton projet final.",
@@ -935,9 +938,9 @@
         "script": "Transcription",
         "review": "Réécouter et lire la transcription",
         "tfng": {
-          "TRUE": "Vrai",
-          "FALSE": "Faux",
-          "NOT_GIVEN": "Non mentionné"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "seekFree": "Mets en pause, reviens en arrière ou ralentis quand tu veux.",
         "seekLimited": "Mets en pause, reviens en arrière ou ralentis comme tu veux. Une écoute est comptée quand tu arrives à la fin."
@@ -3028,7 +3031,7 @@
       "historyEmpty": "Aucune leçon sur cette période.",
       "today": "Aujourd’hui",
       "yesterday": "Hier",
-      "truncated": "Seuls les jours les plus récents sont affichés. Choisis une période plus courte pour voir les plus anciens.",
+      "truncated": "Seuls les jours les plus récents sont affichés. Les plus anciens ne sont pas dans la liste.",
       "removedLesson": "Leçon retirée",
       "activities": "{count, plural, one {# activité} many {# d’activités} other {# activités}}",
       "minutes": "{count} min",
@@ -5744,9 +5747,9 @@
           "FILL": "À compléter"
         },
         "tfng": {
-          "TRUE": "Vrai",
-          "FALSE": "Faux",
-          "NOT_GIVEN": "Non mentionné"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillHint": "La réponse doit reprendre des mots du script.",
         "record": {
@@ -6102,6 +6105,7 @@
         "aiTitle": "Création de contenu par IA",
         "courseRuns": "Créer un cours, traduire un cours, créer un examen",
         "lessonRuns": "Plans et leçons à l’unité",
+        "monthlyRunsLine": "Utilisations gratuites ce mois-ci : {used, number}/{free, number}",
         "runsLine": "{used, number}/{free, number} utilisations gratuites aujourd’hui",
         "extra": "Utilisations supplémentaires restantes : {extra, number}",
         "aiPack": "Un pack ajoute des utilisations pour cours, traductions et examens ({courses, number}) et des utilisations à l’unité ({lessons, number}). Elles ne sont consommées qu’après les gratuites et n’expirent pas.",
@@ -6326,9 +6330,10 @@
         "urlHint": "Liens https publics uniquement.",
         "text": "Ou collez le texte",
         "file": "Importer un fichier",
-        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV ou HTML, 30 Mo maximum, avec du vrai texte (les images et pages scannées ne sont pas lisibles).",
-        "fileInvalid": "Choisissez un fichier PDF, DOCX, PPTX, XLSX, TXT, MD, CSV ou HTML de 30 Mo maximum.",
-        "fileTooLarge": "Ce fichier dépasse 30 Mo. Compressez le PDF (réduisez la qualité des images), puis importez-le de nouveau."
+        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV ou HTML, 400 Mo maximum, avec du vrai texte (les images et pages scannées ne sont pas lisibles).",
+        "fileInvalid": "Choisissez un fichier PDF, DOCX, PPTX, XLSX, TXT, MD, CSV ou HTML de 400 Mo maximum.",
+        "fileTooLarge": "Ce fichier dépasse 400 Mo. Compressez le PDF (réduisez la qualité des images), puis importez-le de nouveau.",
+        "fileNotPdf": "Au-delà de 30 Mo, seuls les PDF sont acceptés. Enregistrez le fichier en PDF, ou divisez-le en fichiers de moins de 30 Mo."
       },
       "request": {
         "title": "2. Demande",
@@ -6806,7 +6811,7 @@
       "askAi": "Faire remplir par l’IA",
       "askingAi": "Envoi…",
       "useHint": "Utiliser un modèle crée un cours en brouillon avec ses chapitres et leçons, et des indications « Suivre le modèle » dans chaque leçon. Le brouillon n’appartient qu’à votre centre ; le modèle ne change pas.",
-      "aiHint": "L’IA rédige les activités à partir de la trame (sauf les types qu’elle ne sait pas encore rédiger : ils restent sous forme d’indications pour vous). Cela compte pour une création de cours dans votre quota du jour.",
+      "aiHint": "L’IA rédige les activités à partir de la trame (sauf les types qu’elle ne sait pas encore rédiger : ils restent sous forme d’indications pour vous). Cela compte pour une création de cours dans votre quota du mois.",
       "skeleton": "Trame du modèle",
       "jobMissing": "Tâche IA introuvable."
     },
@@ -7596,19 +7601,19 @@
       }
     },
     "aiSources": {
-      "hint": "Choisissez ou déposez jusqu’à {max} fichiers : PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV ou HTML, 30 Mo au total, avec du texte (les images et les scans en image peuvent être illisibles).",
+      "hint": "Choisissez ou déposez des fichiers : PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV ou HTML, 400 Mo au total, avec du texte (les images et les scans en image peuvent être illisibles).",
       "choose": "Choisir des fichiers",
       "more": "Ajouter des fichiers",
       "remove": "Retirer",
       "removeNamed": "Retirer {name}",
       "size": "{mb} Mo",
-      "summary": "Fichiers : {count}/{max} · {mb}/30 Mo",
+      "summary": "Fichiers : {count} · {mb}/400 Mo",
       "rejected": {
         "duplicate": "{names} : ignoré, déjà dans la liste (même nom, taille et date).",
         "type": "{names} : non ajouté, seuls PDF, DOCX, PPTX, XLSX, TXT, MD, CSV ou HTML sont acceptés.",
-        "size": "{names} : non ajouté, plus de 30 Mo. Compressez le PDF (réduisez la qualité des images), puis importez-le de nouveau.",
-        "count": "{names} : non ajouté, {max} fichiers maximum.",
-        "total": "{names} : non ajouté, le total dépasserait 30 Mo. Compressez le PDF (réduisez la qualité des images), puis importez-le de nouveau."
+        "size": "{names} : non ajouté, plus de 400 Mo. Compressez le PDF (réduisez la qualité des images), puis importez-le de nouveau.",
+        "notPdf": "{names} : non ajouté, au-delà de 30 Mo seuls les PDF sont acceptés. Enregistrez en PDF, ou divisez en fichiers de moins de 30 Mo.",
+        "total": "{names} : non ajouté, le total dépasserait 400 Mo. Compressez le PDF (réduisez la qualité des images), puis importez-le de nouveau."
       },
       "cut": {
         "title": "L’IA n’a pas lu tout le document",
