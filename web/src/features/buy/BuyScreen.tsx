@@ -3,7 +3,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useId, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { InvoiceSection } from '@/features/invoice/ui/BuyerInvoice';
+import { useInvoiceDraft, type InvoiceOptions } from '@/features/invoice/useInvoiceDraft';
+import { DiscountLines, PromoField, usePromoErrorText } from '@/features/promo/ui/PromoField';
+import { usePromo, type PromoQuote } from '@/features/promo/usePromo';
 import { useStudentMe } from '@/features/student/ui/useStudentMe';
 import { defaultLocale, isLocale } from '@/i18n/config';
 import { LanguageOptions } from '@/shared/ui/languageChoice';
@@ -14,6 +18,7 @@ import { useConsentLinks } from '@/shared/ui/LegalLinks';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { isUsdProvider, placeOrder, PROVIDER_ORDER, saveOrder, type CreatedOrder, type HeldCourse, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
+import { SavedUnpaidOrders } from './SavedUnpaidOrders';
 import { SessionUnknown } from './SessionUnknown';
 
 const FOCUS = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy';
@@ -49,10 +54,12 @@ export function BuyScreen() {
   const consent = useConsentLinks();
   const errorText = useErrorMessage();
   const formId = useId();
-  // requestId đi cùng nội dung đơn (gói, cách trả, email, ngôn ngữ thư, tên bé): đổi một trong số đó là đơn khác nên cấp requestId mới, nếu không api trả lại đơn cũ
-  // (hoặc 409 IDEMPOTENCY_KEY_REUSED) khi phụ huynh quay lại từ trang cổng thanh toán rồi đổi ý. Giữ nguyên nội dung thì gửi lại ra đúng đơn cũ.
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
-  const renewRequest = () => setRequestId(crypto.randomUUID());
+  // requestId đi cùng nội dung đơn (gói, cách trả, email, ngôn ngữ thư, tên bé, mã giảm giá, thông tin hoá đơn): đổi một trong số đó là đơn khác nên cấp requestId
+  // mới, nếu không api trả lại đơn cũ (hoặc 409 IDEMPOTENCY_KEY_REUSED) khi phụ huynh quay lại từ trang cổng thanh toán rồi đổi ý. Giữ nguyên nội dung thì gửi
+  // lại ra đúng đơn cũ. Chỉ nằm trong bộ nhớ.
+  const request = useRef<{ content: string; id: string } | null>(null);
+  // Đơn vừa tạo có số tiền khác số đã hiện (giá vừa đổi): nói rõ rồi mới đưa đi trả.
+  const [repriced, setRepriced] = useState<{ created: CreatedOrder; content: string } | null>(null);
 
   const products = useQuery({ queryKey: ['public', 'shop', 'products'], queryFn: () => api.get<PublicProduct[]>('/api/public/shop/products') });
   const methods = useQuery({ queryKey: ['public', 'shop', 'methods'], queryFn: () => api.get<string[]>('/api/public/shop/payment-methods') });
@@ -122,32 +129,54 @@ export function BuyScreen() {
   const listInUsd = provider ? isUsdProvider(provider) : defaultUsd;
   const showsUsd = (p: PublicProduct) => listInUsd && (p.priceUsdCents ?? 0) > 0;
 
+  const promo = usePromo(product?.id && chosen && !mustPick ? [product.id, chosen] : null, (code) =>
+    api.post<PromoQuote>('/api/public/shop/promo-quote', { productId: product!.id, provider: chosen, code }),
+  );
+  const promoErrorText = usePromoErrorText();
+  const invoiceOptions = useQuery({ queryKey: ['public', 'shop', 'invoice-options'], queryFn: () => api.get<InvoiceOptions>('/api/public/shop/invoice-options') });
+  const invoice = useInvoiceDraft();
+
+  // Số phải trả, đơn vị nhỏ nhất của api: đúng số trên nút trả tiền.
+  const listDue = isUsdProvider(chosen) ? (product?.priceUsdCents ?? 0) : (product?.priceVnd ?? 0) * 100;
+  const due = promo.quote?.payableMinor ?? listDue;
+  const amountLabel = (minor: number) => (isUsdProvider(chosen) ? formatUsd(minor) : money(minor / 100));
+
+  const draft: Omit<OrderRequest, 'requestId'> = {
+    productId: product?.id ?? '',
+    email: email.trim(),
+    childName: child.trim() || undefined,
+    locale: mailLocale,
+    provider: chosen ?? '',
+    acceptTerms: agreed,
+    country: restricted && country ? country : undefined,
+    promoCode: promo.quote?.code,
+    invoice: invoice.request(invoiceOptions.data),
+  };
+  const content = JSON.stringify(draft);
+
+  const go = (created: CreatedOrder) => {
+    // Cổng thanh toán (VNPAY, PayPal, Stripe): sang trang của cổng; cổng đưa khách về trang đơn. Chuyển khoản: thẳng tới trang đơn có mã QR.
+    if (created.paymentUrl) window.location.assign(created.paymentUrl);
+    else router.push(`/buy/orders/${created.id}`);
+  };
+
   const place = useMutation({
-    mutationFn: async () => {
-      const request: OrderRequest = {
-        productId: product!.id!,
-        email: email.trim(),
-        childName: child.trim() || undefined,
-        locale: mailLocale,
-        provider: chosen!,
-        acceptTerms: agreed,
-        requestId,
-        country: restricted && country ? country : undefined,
-      };
-      return { created: await placeOrder(request, studentId !== undefined), request };
-    },
-    // Em vừa có khoá này ở máy khác, hay phiên vừa hết: tải lại để trang hiện đúng.
+    mutationFn: async (sent: { body: OrderRequest; due: number; content: string }) => placeOrder(sent.body, studentId !== undefined),
+    // Thân đơn có thể mang thông tin hoá đơn: không giữ lại trong bộ nhớ đệm.
+    gcTime: 0,
+    // Em vừa có khoá này ở máy khác, hay phiên vừa hết: tải lại để trang hiện đúng. Mã vừa hết lượt: hỏi giá lại để bỏ mức giảm.
     onError: (error) => {
       if (isApiError(error, 'COURSE_ALREADY_OWNED')) void held.refetch();
       if (isApiError(error, 'UNAUTHENTICATED')) void me.refetch();
+      if (error instanceof ApiError && error.code.startsWith('PROMO_')) promo.recheck();
     },
-    onSuccess: ({ created, request }) => {
-      saveOrder(created.id!, { token: created.accessToken!, request });
-      // Cổng thanh toán (VNPAY, PayPal, Stripe): sang trang của cổng; cổng đưa khách về trang đơn. Chuyển khoản: thẳng tới trang đơn có mã QR.
-      if (created.paymentUrl) window.location.assign(created.paymentUrl);
-      else router.push(`/buy/orders/${created.id}`);
+    onSuccess: (created, sent) => {
+      saveOrder(created.id!, { token: created.accessToken!, request: sent.body });
+      if (created.amountMinor === sent.due) go(created);
+      else setRepriced({ created, content: sent.content });
     },
   });
+  const newPrice = repriced && repriced.content === content ? repriced.created : null;
 
   if (products.isPending || methods.isPending) {
     return <p role="status" className="text-site-muted">{t('order.loading')}</p>;
@@ -165,7 +194,7 @@ export function BuyScreen() {
   // Gói học thử tính cả ở nước khác: không cần cách trả tiền, chỉ cần chọn đúng nước.
   const anyTrial = (products.data ?? []).some((p) => p.kind === 'TRIAL');
   // Nước còn quyết định loại tiền và cổng chọn sẵn: gói có giá USD thì cũng phải đổi được nước đoán sai.
-  const countryField = restricted || list.some((p) => p.priceUsdCents) ? <CountryField value={country} onChange={(code) => { setPickedCountry(code); renewRequest(); }} /> : null;
+  const countryField = restricted || list.some((p) => p.priceUsdCents) ? <CountryField value={country} onChange={setPickedCountry} /> : null;
   // Gói có đó nhưng không gói nào bán ở nước đang chọn: giữ ô chọn nước để đổi được.
   if (restricted && sellable.length === 0 && ((methods.data ?? []).length > 0 || anyTrial)) {
     return (
@@ -200,14 +229,19 @@ export function BuyScreen() {
   }
 
   const listPrice = (product.listPriceVnd ?? 0) > (product.priceVnd ?? 0) ? product.listPriceVnd! : null;
+  const quote = promo.quote;
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const canPay = !mustPick && !owned && !checkingOwned && !sessionUnknown && emailOk && agreed && chosen !== null && !place.isPending;
+  const canPay = !mustPick && !owned && !checkingOwned && !sessionUnknown && emailOk && agreed && chosen !== null && !promo.checking && !place.isPending;
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
     setTouched(true);
-    if (canPay) place.mutate();
+    if (promo.holdSubmit() || !canPay) return;
+    if (request.current?.content !== content) request.current = { content, id: crypto.randomUUID() };
+    setRepriced(null);
+    place.mutate({ body: { ...draft, requestId: request.current.id }, due, content });
   };
+  const usedCode = isApiError(place.error, 'PROMO_ALREADY_USED') ? (place.variables?.body.promoCode ?? null) : null;
 
   return (
     <div className="flex flex-col gap-12">
@@ -228,7 +262,7 @@ export function BuyScreen() {
             const has = heldOf(p);
             return (
               <label key={p.id} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl px-4 py-3 ${on ? 'bg-site-navy text-white' : 'bg-site-paper-2 text-site-text'} has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-site-navy`}>
-                <input type="radio" name={`${formId}-product`} checked={on} onChange={() => { setSelected(p.id!); renewRequest(); }} className="size-5 flex-none accent-site-orange" />
+                <input type="radio" name={`${formId}-product`} checked={on} onChange={() => setSelected(p.id!)} className="size-5 flex-none accent-site-orange" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-base font-bold">{p.name}</span>
                   <span className={`block text-sm ${on ? 'text-white/80' : 'text-site-muted'}`}>
@@ -251,14 +285,14 @@ export function BuyScreen() {
         <section className="flex flex-col gap-4">
           <h2 className="font-display text-xl font-bold">{t('form.parentTitle')}</h2>
           <Field label={t('form.email')} hint={t('form.emailHint')} error={touched && !emailOk ? t('errors.INVALID_EMAIL') : undefined}>
-            <input type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); renewRequest(); }} className={INPUT} maxLength={254} />
+            <input type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT} maxLength={254} />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t('form.child')}>
-              <input type="text" autoComplete="off" value={child} onChange={(e) => { setChild(e.target.value); renewRequest(); }} className={INPUT} maxLength={60} />
+              <input type="text" autoComplete="off" value={child} onChange={(e) => setChild(e.target.value)} className={INPUT} maxLength={60} />
             </Field>
             <Field label={t('form.language')}>
-              <select value={mailLocale} onChange={(e) => { setMailLocale(e.target.value); renewRequest(); }} className={INPUT}>
+              <select value={mailLocale} onChange={(e) => setMailLocale(e.target.value)} className={INPUT}>
                 <LanguageOptions />
               </select>
             </Field>
@@ -271,7 +305,7 @@ export function BuyScreen() {
             const on = p === chosen;
             return (
               <label key={p} className={`flex min-h-16 cursor-pointer items-center gap-4 rounded-2xl px-4 py-3 ${on ? 'bg-site-navy text-white' : 'bg-site-paper-2 text-site-text'} has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-site-navy`}>
-                <input type="radio" name={`${formId}-pay`} checked={on} onChange={() => { setProvider(p); renewRequest(); }} className="size-5 flex-none accent-site-orange" />
+                <input type="radio" name={`${formId}-pay`} checked={on} onChange={() => setProvider(p)} className="size-5 flex-none accent-site-orange" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-base font-bold">{t(`form.methods.${p}.title`)}</span>
                   <span className={`block text-sm ${on ? 'text-white/80' : 'text-site-muted'}`}>{t(`form.methods.${p}.hint`)}</span>
@@ -280,6 +314,8 @@ export function BuyScreen() {
             );
           })}
         </fieldset>
+
+        <InvoiceSection options={invoiceOptions.data} draft={invoice} error={place.error} />
 
         <label className="flex cursor-pointer items-start gap-3 text-base">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
@@ -295,7 +331,10 @@ export function BuyScreen() {
         ) : (
           <>
             <p className="text-base font-bold">{product.name}</p>
-            {listPrice && !isUsdProvider(chosen) ? (
+            <PromoField promo={promo} />
+            {quote ? (
+              <DiscountLines code={quote.code ?? ''} list={amountLabel(quote.listMinor ?? 0)} discount={amountLabel(quote.discountMinor ?? 0)} />
+            ) : listPrice && !isUsdProvider(chosen) ? (
               <>
                 <Line label={t('form.listPrice')} value={money(listPrice)} />
                 <Line label={t('form.discount')} value={`−${money(listPrice - (product.priceVnd ?? 0))}`} />
@@ -303,7 +342,7 @@ export function BuyScreen() {
             ) : null}
             <div className="flex items-baseline justify-between gap-3 text-lg font-bold">
               <span>{t('form.total')}</span>
-              <span className="num text-2xl">{priceLabel(product, chosen)}</span>
+              <span className="num text-2xl">{chosen ? amountLabel(due) : priceLabel(product, chosen)}</span>
             </div>
             {owned ? (
               <Notice tone="error">
@@ -312,11 +351,29 @@ export function BuyScreen() {
             ) : sessionUnknown ? (
               <SessionUnknown onRetry={() => void me.refetch()} />
             ) : place.isError ? (
-              <Notice tone="error">{isApiError(place.error, 'UNAUTHENTICATED') ? t('session.lost') : place.error instanceof ApiError ? errorText(place.error) : errorText(null)}</Notice>
+              <Notice tone="error">
+                {isApiError(place.error, 'UNAUTHENTICATED')
+                  ? t('session.lost')
+                  : place.error instanceof ApiError
+                    ? place.error.code.startsWith('PROMO_')
+                      ? promoErrorText(place.error)
+                      : errorText(place.error)
+                    : errorText(null)}
+              </Notice>
             ) : null}
-            <button type="submit" disabled={chosen === null || owned !== null || checkingOwned || sessionUnknown || place.isPending} aria-busy={place.isPending || undefined} className={BTN}>
-              {chosen === 'BANK_QR' ? t('form.payTransfer', { amount: priceLabel(product, chosen) }) : t('form.pay', { amount: priceLabel(product, chosen) })}
-            </button>
+            {usedCode ? <SavedUnpaidOrders code={usedCode} onCancelled={() => { request.current = null; }} /> : null}
+            {newPrice ? (
+              <>
+                <Notice tone="warning">{t('form.repriced', { amount: amountLabel(newPrice.amountMinor ?? 0) })}</Notice>
+                <button type="button" onClick={() => go(newPrice)} className={BTN}>
+                  {t('form.continuePay', { amount: amountLabel(newPrice.amountMinor ?? 0) })}
+                </button>
+              </>
+            ) : (
+              <button type="submit" disabled={chosen === null || owned !== null || checkingOwned || sessionUnknown || promo.checking || place.isPending} aria-busy={place.isPending || undefined} className={BTN}>
+                {chosen === 'BANK_QR' ? t('form.payTransfer', { amount: amountLabel(due) }) : t('form.pay', { amount: chosen ? amountLabel(due) : priceLabel(product, chosen) })}
+              </button>
+            )}
             <p className="text-sm text-site-muted">{t('form.fine', { months: product.durationMonths ?? 0 })}</p>
           </>
         )}

@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { api } from '@/shared/api/http';
+import { api, apiRequest } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 
 export type PublicProduct = components['schemas']['ShopPublicProduct'];
@@ -35,8 +35,11 @@ export type SavedOrder = { token: string; request: OrderRequest };
 const KEY = (orderId: string) => `moov:buy:${orderId}`;
 
 export function saveOrder(orderId: string, saved: SavedOrder): void {
+  // Thông tin xuất hoá đơn (tên, mã số thuế, địa chỉ, email, ghi chú) KHÔNG BAO GIỜ ghi vào trình duyệt. Gửi lại cùng `requestId` thì api bỏ qua trường
+  // này nên bỏ đi không mất gì.
+  const request = { ...saved.request, invoice: undefined };
   try {
-    window.localStorage.setItem(KEY(orderId), JSON.stringify(saved));
+    window.localStorage.setItem(KEY(orderId), JSON.stringify({ token: saved.token, request }));
   } catch {
     // Trình duyệt chặn lưu (chế độ riêng tư): vẫn đặt được đơn, chỉ không xem lại được ở trang đơn.
   }
@@ -66,6 +69,35 @@ const noopSubscribe = () => () => undefined;
 export function useSavedOrder(orderId: string): SavedOrder | null | undefined {
   const raw = useSyncExternalStore(noopSubscribe, () => readRaw(orderId), () => undefined);
   return useMemo(() => (raw === undefined ? undefined : parseSaved(raw)), [raw]);
+}
+
+const orderPath = (orderId: string) => `/api/public/shop/orders/${encodeURIComponent(orderId)}`;
+const withToken = (token: string) => ({ 'X-Order-Token': token });
+
+export const readOrder = (orderId: string, token: string): Promise<PublicOrder> => apiRequest<PublicOrder>(orderPath(orderId), { headers: withToken(token) });
+
+/** Người mua tự huỷ đơn mua mới chưa trả của mình (để lượt mã giảm giá đang giữ được trả lại). */
+export const cancelOrder = (orderId: string, token: string): Promise<PublicOrder> =>
+  apiRequest<PublicOrder>(`${orderPath(orderId)}/cancel`, { method: 'POST', headers: withToken(token) });
+
+export const saveOrderInvoice = (orderId: string, token: string, body: components['schemas']['InvoiceDetails']) =>
+  apiRequest<components['schemas']['InvoiceSummary']>(`${orderPath(orderId)}/invoice`, { method: 'PUT', headers: withToken(token), json: body });
+
+/** Đơn đã đặt trên trình duyệt này (mỗi tên miền một trung tâm) có kèm mã giảm giá `code`. */
+export function savedOrdersWithCode(code: string): Array<{ orderId: string; token: string }> {
+  const prefix = KEY('');
+  const found: Array<{ orderId: string; token: string }> = [];
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const name = window.localStorage.key(i);
+      if (!name?.startsWith(prefix)) continue;
+      const saved = parseSaved(window.localStorage.getItem(name));
+      if (saved && saved.request.promoCode?.trim().toUpperCase() === code) found.push({ orderId: name.slice(prefix.length), token: saved.token });
+    }
+  } catch {
+    // Trình duyệt chặn đọc: không đề nghị được gì.
+  }
+  return found;
 }
 
 /** Số tiền của đơn theo đơn vị chính: VND tính theo đơn vị nhỏ nhất x 100, USD theo cent, nên cả hai chia 100. */

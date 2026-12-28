@@ -3,8 +3,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { saveOrder, type CreatedOrder, type OrderRequest } from '@/features/buy/buyApi';
+import { InvoiceSection } from '@/features/invoice/ui/BuyerInvoice';
+import { useInvoiceDraft, type InvoiceOptions } from '@/features/invoice/useInvoiceDraft';
 import { useConsentLinks } from '@/shared/ui/LegalLinks';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
@@ -50,31 +52,41 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
   const errorText = useErrorMessage();
   const id = useId();
   const locale = useLocale();
-  // requestId đi cùng nội dung đơn (email, cách trả): đổi một trong hai là đơn khác nên cấp requestId mới (xem BuyScreen).
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
-  const renewRequest = () => setRequestId(crypto.randomUUID());
+  // requestId đi cùng nội dung đơn (email, cách trả, thông tin hoá đơn): đổi một trong số đó là đơn khác nên cấp requestId mới (xem BuyScreen).
+  const request = useRef<{ content: string; id: string } | null>(null);
+  const [repriced, setRepriced] = useState<CreatedOrder | null>(null);
+  const invoiceOptions = useQuery({ queryKey: ['public', 'shop', 'invoice-options'], queryFn: () => api.get<InvoiceOptions>('/api/public/shop/invoice-options') });
+  const invoice = useInvoiceDraft();
   const [email, setEmail] = useState('');
   const [provider, setProvider] = useState(methods[0]);
   const [agreed, setAgreed] = useState(false);
   const money = (vnd: number) => format.number(vnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
+  const go = (created: CreatedOrder) => {
+    if (created.paymentUrl) window.location.assign(created.paymentUrl);
+    else router.push(`/buy/orders/${created.id}`);
+  };
   const place = useMutation({
-    mutationFn: async () => {
-      const request: OrderRequest = { productId: option.productId!, email: email.trim(), locale, provider, acceptTerms: agreed, requestId };
-      const created = await api.post<CreatedOrder>('/api/student/parent/shop/upgrade-orders', request);
-      return { created, request };
-    },
-    onSuccess: ({ created, request }) => {
-      saveOrder(created.id!, { token: created.accessToken!, request });
-      if (created.paymentUrl) window.location.assign(created.paymentUrl);
-      else router.push(`/buy/orders/${created.id}`);
+    mutationFn: async (body: OrderRequest) => api.post<CreatedOrder>('/api/student/parent/shop/upgrade-orders', body),
+    // Thân đơn có thể mang thông tin hoá đơn: không giữ lại trong bộ nhớ đệm.
+    gcTime: 0,
+    onSuccess: (created, body) => {
+      saveOrder(created.id!, { token: created.accessToken!, request: body });
+      // Giá nâng cấp tính lại ở server: khác số trên nút thì nói rõ trước khi đưa đi trả.
+      if (created.amountMinor === (option.payableVnd ?? 0) * 100) go(created);
+      else setRepriced(created);
     },
   });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (emailOk && agreed) place.mutate();
+    if (!emailOk || !agreed) return;
+    const draft = { productId: option.productId!, email: email.trim(), locale, provider, acceptTerms: agreed, invoice: invoice.request(invoiceOptions.data) };
+    const content = JSON.stringify(draft);
+    if (request.current?.content !== content) request.current = { content, id: crypto.randomUUID() };
+    setRepriced(null);
+    place.mutate({ ...draft, requestId: request.current.id });
   };
 
   return (
@@ -98,26 +110,36 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
         <form onSubmit={submit} noValidate className="flex flex-col gap-3 border-t-2 border-site-lift pt-3">
           <label className="block">
             <span className="mb-1.5 block text-sm font-semibold">{tBuy('email')}</span>
-            <input type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); renewRequest(); }} placeholder={emailHint} className={KID_INPUT} maxLength={254} />
+            <input type="email" inputMode="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder={emailHint} className={KID_INPUT} maxLength={254} />
             <span className="mt-1 block text-sm text-site-muted">{t('emailHint')}</span>
           </label>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-semibold">{tBuy('payTitle')}</legend>
             {methods.map((m) => (
               <label key={m} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ${m === provider ? 'bg-site-navy text-white' : 'bg-white text-site-ink'} has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-site-navy`}>
-                <input type="radio" name={`${id}-pay`} checked={m === provider} onChange={() => { setProvider(m); renewRequest(); }} className="size-5 flex-none accent-site-orange" />
+                <input type="radio" name={`${id}-pay`} checked={m === provider} onChange={() => setProvider(m)} className="size-5 flex-none accent-site-orange" />
                 <span className="text-base font-semibold">{tBuy(`methods.${m as 'VNPAY'}.title`)}</span>
               </label>
             ))}
           </fieldset>
+          <InvoiceSection options={invoiceOptions.data} draft={invoice} error={place.error} />
           <label className="flex cursor-pointer items-start gap-3 text-[15px]">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
             <span>{tBuy.rich('terms', consent.tags)}</span>
           </label>
           {place.isError ? <Notice tone="error">{errorText(place.error)}</Notice> : null}
-          <button type="submit" disabled={!emailOk || !agreed || place.isPending} aria-busy={place.isPending || undefined} className={`${BTN_ORANGE} w-full disabled:opacity-60 ${FOCUS}`}>
-            {t('submit', { amount: money(option.payableVnd ?? 0) })}
-          </button>
+          {repriced ? (
+            <>
+              <Notice tone="warning">{tBuy('repriced', { amount: money((repriced.amountMinor ?? 0) / 100) })}</Notice>
+              <button type="button" onClick={() => go(repriced)} className={`${BTN_ORANGE} w-full ${FOCUS}`}>
+                {tBuy('continuePay', { amount: money((repriced.amountMinor ?? 0) / 100) })}
+              </button>
+            </>
+          ) : (
+            <button type="submit" disabled={!emailOk || !agreed || place.isPending} aria-busy={place.isPending || undefined} className={`${BTN_ORANGE} w-full disabled:opacity-60 ${FOCUS}`}>
+              {t('submit', { amount: money(option.payableVnd ?? 0) })}
+            </button>
+          )}
         </form>
       ) : null}
     </div>
