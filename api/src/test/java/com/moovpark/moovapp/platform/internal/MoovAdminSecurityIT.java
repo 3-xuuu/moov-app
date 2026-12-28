@@ -55,6 +55,9 @@ class MoovAdminSecurityIT {
             c -> withCookie(get("/api/moov-admin/centers/" + SOME_ID + "/credit-ledger"), c),
             c -> withCookie(post("/api/moov-admin/centers/" + SOME_ID + "/credit-adjustments").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"delta\":5,\"note\":\"test\",\"requestId\":\"" + UUID.randomUUID() + "\"}"), c),
+            c -> withCookie(get("/api/moov-admin/notifications"), c),
+            c -> withCookie(get("/api/moov-admin/notifications/unread-count"), c),
+            c -> withCookie(post("/api/moov-admin/notifications/read"), c),
             c -> withCookie(get("/api/moov-admin/settings"), c),
             c -> withCookie(put("/api/moov-admin/settings/device.max_active").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"value\":3}"), c),

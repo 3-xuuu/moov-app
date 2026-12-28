@@ -51,6 +51,11 @@ final class SettingValidator {
             // Nhóm 10 (J1): Sân khấu Bé. Cùng trần 10MB với Sân khấu Khối (Caddy `@jr_upload` cho 11MB; `JrInspector.MAX_BYTES` là trần cứng).
             case "jr.max_project_bytes" -> integer(key, value, 1, 10 * 1024 * 1024);
             case "jr.saves_per_minute", "jr.submits_per_hour", "jr.starter_uploads_per_hour" -> integer(key, value, 1, 10_000);
+            // Nhóm 17 (N1): ngưỡng của chuông nhân sự.
+            case "notice.ai_job_min_seconds" -> integer(key, value, 0, 86_400);
+            case "notice.credit_low" -> integer(key, value, 0, 1_000_000);
+            case "notice.moov_topup_vnd" -> integer(key, value, 1, 2_000_000_000);
+            case "notice.moov_ai_failures_per_hour" -> integer(key, value, 1, 10_000);
             // Nhóm 11 (K1): cửa hàng khoá. Số đơn tạo ra là số mã sẽ phát, nên có trần theo IP và theo người mua.
             case "shop.max_products_per_center" -> integer(key, value, 1, 100);
             case "shop.orders_per_hour_per_ip", "shop.orders_per_day_per_email" -> integer(key, value, 1, 1_000);
