@@ -4,7 +4,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
-import { planetImage, worldOfCourse } from '@/shared/worlds';
+import { planetImage, worldMapImg, worldOfCourse } from '@/shared/worlds';
 import { useNow } from '@/shared/useNow';
 import { daysLeft, preparingCourses, type Enrollment, type StudentHomeData } from './queries';
 import { CARD, FOCUS, H2 } from './styles';
@@ -72,10 +72,11 @@ function WorldCard({ course, current }: { course: Course; current: boolean }) {
         current ? 'border-site-cyan shadow-[0_4px_0_var(--site-cyan)]' : ''
       } ${FOCUS}`}
     >
-      <div className={`relative grid aspect-[16/11] place-items-center ${course.expired ? 'bg-site-paper-2' : 'bg-site-cyan-soft'}`}>
+      <div className={`relative grid overflow-hidden aspect-[16/11] place-items-center ${course.expired ? 'bg-site-paper-2' : 'bg-site-cyan-soft'}`}>
+        <img {...worldMapImg(world)} sizes="320px" alt="" loading="lazy" className="absolute inset-0 size-full object-cover opacity-60 blur-sm" />
         {current || course.expired ? (
           <span
-            className={`absolute top-3 left-3 rounded-lg px-2.5 py-1 font-display text-[13px] font-bold ${course.expired ? 'bg-site-text-2 text-white' : 'bg-site-navy text-white'}`}
+            className={`absolute top-3 left-3 z-10 rounded-lg px-2.5 py-1 font-display text-[13px] font-bold ${course.expired ? 'bg-site-text-2 text-white' : 'bg-site-navy text-white'}`}
           >
             {course.expired ? t('expiredPill') : t('learningPill')}
           </span>
@@ -85,7 +86,7 @@ function WorldCard({ course, current }: { course: Course; current: boolean }) {
           alt=""
           width={200}
           height={200}
-          className={`w-[62%] max-w-[200px] transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none ${course.expired ? 'opacity-60 grayscale' : ''}`}
+          className={`relative w-[62%] max-w-[200px] transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none ${course.expired ? 'opacity-60 grayscale' : ''}`}
         />
       </div>
       <div className="flex flex-1 flex-col px-4 pt-3.5 pb-4 lg:px-5">
@@ -109,11 +110,12 @@ function PreparingCard({ enrollment }: { enrollment: Enrollment }) {
   const world = worldOfCourse(enrollment.courseId ?? '', null);
   return (
     <div className={`flex h-full flex-col overflow-hidden ${CARD}`}>
-      <div className="relative grid aspect-[16/11] place-items-center bg-site-paper-2">
-        <span className="absolute top-3 left-3 rounded-lg bg-site-text-2 px-2.5 py-1 font-display text-[13px] font-bold text-white">
+      <div className="relative grid overflow-hidden aspect-[16/11] place-items-center bg-site-paper-2">
+        <img {...worldMapImg(world)} sizes="320px" alt="" loading="lazy" className="absolute inset-0 size-full object-cover opacity-60 blur-sm" />
+        <span className="absolute top-3 left-3 z-10 rounded-lg bg-site-text-2 px-2.5 py-1 font-display text-[13px] font-bold text-white">
           {enrollment.expired ? t('expiredPill') : t('preparingPill')}
         </span>
-        <img src={planetImage(world)} alt="" width={200} height={200} className="w-[62%] max-w-[200px] opacity-60" />
+        <img src={planetImage(world)} alt="" width={200} height={200} className="relative w-[62%] max-w-[200px] opacity-60" />
       </div>
       <div className="flex flex-1 flex-col px-4 pt-3.5 pb-4 lg:px-5">
         <h3 className="line-clamp-2 font-display text-base font-bold text-site-ink lg:text-lg">{enrollment.courseTitle}</h3>
