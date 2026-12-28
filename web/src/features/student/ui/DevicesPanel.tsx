@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { STUDENT_ME_KEY } from './useStudentMe';
 
 type DeviceList = components['schemas']['DeviceList'];
@@ -18,7 +19,6 @@ const DEVICES_KEY = ['student', 'devices'] as const;
 export function DevicesPanel() {
   const t = useTranslations('student.devices');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const devices = useQuery({ queryKey: DEVICES_KEY, queryFn: () => api.get<DeviceList>('/api/student/devices') });
@@ -31,7 +31,7 @@ export function DevicesPanel() {
   const remove = useMutation({ mutationFn: (id: string) => api.del<void>(`/api/student/devices/${id}`), onSuccess: () => changed() });
   const register = useMutation({ mutationFn: () => api.post<DeviceList>('/api/student/devices/current'), onSuccess: changed });
 
-  if (!devices.data) return devices.isError ? <Notice tone="error">{errorText(devices.error)}</Notice> : null;
+  if (!devices.data) return devices.isError ? <LoadError error={devices.error} onRetry={() => void devices.refetch()} /> : null;
   const list = devices.data;
   const error = remove.error ?? register.error;
   const used = (list.devices ?? []).length;
@@ -55,7 +55,7 @@ export function DevicesPanel() {
       {list.currentRegistered ? null : (
         <div className="mt-3"><Notice tone="info">{t('notRegistered')}</Notice></div>
       )}
-      {error ? <div className="mt-3"><Notice tone="error">{errorText(error)}</Notice></div> : null}
+      {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
       <ul className="mt-3 flex flex-col gap-2">
         {(list.devices ?? []).map((device) => (
           <li key={device.id} className="flex min-h-16 items-center gap-3 rounded-xl border-2 border-site-lift px-3 py-2">

@@ -2,8 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { useNickname } from './gamification';
 import { BTN_NAVY, KID_INPUT } from './styles';
 
@@ -13,7 +12,6 @@ import { BTN_NAVY, KID_INPUT } from './styles';
  */
 export function NicknameForm({ current, onDone }: { current: string | null; onDone?: () => void }) {
   const t = useTranslations('student.nickname');
-  const errorText = useErrorMessage();
   const { save } = useNickname();
   const [value, setValue] = useState(current ?? '');
   const id = useId();
@@ -43,7 +41,7 @@ export function NicknameForm({ current, onDone }: { current: string | null; onDo
       <p id={`${id}-hint`} className="text-sm text-site-muted">
         {t('hint')}
       </p>
-      {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+      {save.isError ? <ErrorNotice error={save.error} /> : null}
       <button type="submit" disabled={save.isPending || !value.trim()} aria-busy={save.isPending} className={`${BTN_NAVY} self-start disabled:opacity-60`}>
         {current ? t('change') : t('save')}
       </button>

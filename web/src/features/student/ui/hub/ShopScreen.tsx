@@ -4,7 +4,7 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Notice } from '@/shared/ui/Notice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { Confetti } from '../fx/Confetti';
 import { useStudentMe } from '../useStudentMe';
@@ -21,7 +21,6 @@ export function ShopScreen() {
   const t = useTranslations('student.shop');
   const me = useStudentMe();
   const shop = useShop();
-  const errorText = useErrorMessage();
   const [tab, setTab] = useState<ShopCategory>('OUTFIT');
   const [picked, setPicked] = useState<string | null>(null);
 
@@ -39,9 +38,7 @@ export function ShopScreen() {
   if (shop.isPending) return <ShopSkeleton />;
   if (shop.isError) {
     return (
-      <Notice tone="error">
-        {errorText(shop.error)}
-      </Notice>
+      <LoadError error={shop.error} onRetry={() => void shop.refetch()} />
     );
   }
 

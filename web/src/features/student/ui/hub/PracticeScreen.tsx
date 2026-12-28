@@ -4,8 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useStudentMe } from '../useStudentMe';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 import { usePractice, type PracticeItem, type PracticeType } from './practice';
@@ -24,7 +23,6 @@ export function PracticeScreen({ type }: { type: PracticeType }) {
   const t = useTranslations('student.practice');
   const tType = useTranslations(`student.practice.${type}`);
   const tHub = useTranslations('student.practiceHub');
-  const errorText = useErrorMessage();
   const me = useStudentMe();
   const practice = usePractice(type);
   const params = useSearchParams();
@@ -70,7 +68,7 @@ export function PracticeScreen({ type }: { type: PracticeType }) {
           </Link>
         ))}
       </nav>
-      {practice.isError ? <Notice tone="error">{errorText(practice.error)}</Notice> : null}
+      {practice.isError ? <LoadError error={practice.error} onRetry={() => practice.refetch()} /> : null}
       {practice.isPending ? (
         <div className={`h-40 animate-pulse motion-reduce:animate-none ${CARD}`} aria-hidden="true" />
       ) : all.length > 0 && system ? (

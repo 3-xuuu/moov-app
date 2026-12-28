@@ -3,8 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { AVATAR_KEYS, avatarImage } from './avatars';
 import { useAvatar } from './gamification';
 import { FOCUS } from './styles';
@@ -15,7 +14,6 @@ import { FOCUS } from './styles';
  */
 export function AvatarPicker({ current }: { current: string | null | undefined }) {
   const t = useTranslations('student.avatar');
-  const errorText = useErrorMessage();
   const { mutate, isPending, isError, error, variables } = useAvatar();
   const labelId = useId();
   const shown = isPending && variables ? variables : current;
@@ -49,7 +47,7 @@ export function AvatarPicker({ current }: { current: string | null | undefined }
           );
         })}
       </div>
-      {isError ? <Notice tone="error">{errorText(error)}</Notice> : null}
+      {isError ? <ErrorNotice error={error} /> : null}
     </div>
   );
 }

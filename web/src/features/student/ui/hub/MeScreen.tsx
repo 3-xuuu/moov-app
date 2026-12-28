@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { ComponentType } from 'react';
 import { rememberLocale, type Locale } from '@/i18n/config';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
 import { api } from '@/shared/api/http';
 import { shown, type AppLayout, type MenuItem } from '@/shared/appLayout';
@@ -431,16 +432,19 @@ function SignOutButton() {
     },
   });
   return (
-    <button
-      type="button"
-      disabled={signOut.isPending}
-      onClick={() => signOut.mutate()}
-      className={`flex min-h-[60px] touch-manipulation items-center gap-3 px-4 font-display text-base font-bold text-site-red-ink disabled:opacity-60 ${CARD} ${FOCUS}`}
-    >
-      <span className="grid size-10 place-items-center rounded-xl bg-site-red-soft">
-        <LogOutIcon size={20} />
-      </span>
-      {t('signOut')}
-    </button>
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        disabled={signOut.isPending}
+        onClick={() => signOut.mutate()}
+        className={`flex min-h-[60px] touch-manipulation items-center gap-3 px-4 font-display text-base font-bold text-site-red-ink disabled:opacity-60 ${CARD} ${FOCUS}`}
+      >
+        <span className="grid size-10 place-items-center rounded-xl bg-site-red-soft">
+          <LogOutIcon size={20} />
+        </span>
+        {t('signOut')}
+      </button>
+      {signOut.isError ? <ErrorNotice error={signOut.error} /> : null}
+    </div>
   );
 }

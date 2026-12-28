@@ -5,11 +5,10 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
 import { saveOrder, type CreatedOrder, type OrderRequest } from '@/features/buy/buyApi';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { useConsentLinks } from '@/shared/ui/LegalLinks';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS, H2, KID_INPUT } from './styles';
 
 type Quote = components['schemas']['ShopUpgradeQuote'];
@@ -47,7 +46,6 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
   const consent = useConsentLinks();
   const format = useFormatter();
   const router = useRouter();
-  const errorText = useErrorMessage();
   const id = useId();
   const locale = useLocale();
   // requestId đi cùng nội dung đơn (email, cách trả): đổi một trong hai là đơn khác nên cấp requestId mới (xem BuyScreen).
@@ -114,7 +112,7 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
             <span>{tBuy.rich('terms', consent.tags)}</span>
           </label>
-          {place.isError ? <Notice tone="error">{errorText(place.error)}</Notice> : null}
+          {place.isError ? <ErrorNotice error={place.error} /> : null}
           <button type="submit" disabled={!emailOk || !agreed || place.isPending} aria-busy={place.isPending || undefined} className={`${BTN_ORANGE} w-full disabled:opacity-60 ${FOCUS}`}>
             {t('submit', { amount: money(option.payableVnd ?? 0) })}
           </button>

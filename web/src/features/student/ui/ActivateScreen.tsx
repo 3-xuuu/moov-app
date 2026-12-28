@@ -7,8 +7,9 @@ import { useState, type FormEvent } from 'react';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { CODE_LENGTH, cleanCode, groupCode } from '@/shared/passCode';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { useConsentLinks } from '@/shared/ui/LegalLinks';
-import { Notice } from '@/shared/ui/Notice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { Confetti } from './fx/Confetti';
@@ -20,7 +21,6 @@ import { useStudentHome } from './hub/queries';
 import { ArrowRightIcon } from './hub/icons';
 import { BTN_ORANGE, FOCUS } from './hub/styles';
 import { CourseLanguageSwitch } from './CourseLanguage';
-import { RetryNotice } from './RetryNotice';
 import { StudentLogin } from './StudentLogin';
 import { claimPendingReferral } from './referral';
 import { clearOffline, confirmSignOut } from '../offline/sync';
@@ -59,7 +59,7 @@ export function ActivateScreen({ initialCode, center }: { initialCode: string; c
   if (me.isError && !me.data) {
     return (
       <NightShell center={center}>
-        <RetryNotice error={me.error} onRetry={() => void me.refetch()} />
+        <LoadError error={me.error} onRetry={() => void me.refetch()} />
       </NightShell>
     );
   }
@@ -213,7 +213,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
             <p className="mt-0.5 text-[15px]">{errorText(activate.error)}</p>
           </div>
         ) : activate.isError && !renew && !owned ? (
-          <Notice tone="error">{errorText(activate.error)}</Notice>
+          <ErrorNotice error={activate.error} />
         ) : null}
         {owned ? (
           <div role="alert" className="flex flex-col gap-2 rounded-2xl border-2 border-site-sky-text/40 bg-white px-4 py-3 text-site-text">
@@ -236,7 +236,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
             </div>
           </div>
         ) : null}
-        {context.isError ? <Notice tone="error">{errorText(context.error)}</Notice> : null}
+        {context.isError ? <LoadError error={context.error} onRetry={() => void context.refetch()} /> : null}
         {needsTerms ? (
           // Vùng bấm cả dòng, tối thiểu 44px (AGENTS.md, mục Giao diện).
           <label className="flex min-h-11 items-start gap-3 text-[15px] text-site-text">
@@ -258,6 +258,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
             {t('signOut')}
           </button>
         </p>
+        {signOut.isError ? <ErrorNotice error={signOut.error} /> : null}
       </form>
     </NightShell>
   );

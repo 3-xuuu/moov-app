@@ -7,8 +7,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useStudentMe } from '../useStudentMe';
 import { BTN_ORANGE, CARD, FOCUS } from './styles';
 
@@ -21,7 +20,6 @@ export const EXAMS_KEY = ['student', 'exams'] as const;
  */
 export function ExamsScreen() {
   const t = useTranslations('student.exams');
-  const errorText = useErrorMessage();
   const me = useStudentMe();
   const exams = useQuery({ queryKey: EXAMS_KEY, queryFn: () => api.get<ExamItem[]>('/api/student/exams'), enabled: !!me.data, staleTime: 0 });
   const [pickedCourse, setPickedCourse] = useState<string | null>(null);
@@ -38,7 +36,7 @@ export function ExamsScreen() {
     );
   }
   if (exams.isPending) return <div aria-busy="true" className="h-40 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />;
-  if (exams.isError) return <Notice tone="error">{errorText(exams.error)}</Notice>;
+  if (exams.isError) return <LoadError error={exams.error} onRetry={() => exams.refetch()} />;
 
   const all = exams.data;
   const inTrack = all;

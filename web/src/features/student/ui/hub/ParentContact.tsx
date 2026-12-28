@@ -6,9 +6,9 @@ import { useId, useState } from 'react';
 import { defaultLocale, isLocale, LANGUAGES, type Locale } from '@/i18n/config';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_ORANGE, CARD, H2, KID_INPUT } from './styles';
 
 type Contact = components['schemas']['ParentContactView'];
@@ -21,7 +21,6 @@ const KEY = ['student', 'parent', 'contact'] as const;
 export function ParentContact() {
   const t = useTranslations('student.parent.contact');
   const uiLocale = useUiLocale();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
   const contact = useQuery({ queryKey: KEY, queryFn: () => api.get<Contact>('/api/student/parent/contact'), retry: false });
@@ -51,7 +50,7 @@ export function ParentContact() {
         <h2 id={`${id}-title`} className={H2}>{t('title')}</h2>
         <p className="mt-1 text-[15px] text-site-text-2">{t('lead')}</p>
       </div>
-      {contact.isError ? <Notice tone="error">{errorText(contact.error)}</Notice> : null}
+      {contact.isError ? <LoadError error={contact.error} onRetry={() => contact.refetch()} /> : null}
       {configured && !editing ? (
         <div className="flex flex-col gap-2">
           <p className="text-[15px] text-site-ink">{t('sendingTo', { email: contact.data?.maskedEmail ?? '', language: LANGUAGES[isLocale(contact.data?.locale) ? contact.data.locale : defaultLocale].name })}</p>
@@ -59,7 +58,7 @@ export function ParentContact() {
             <button type="button" onClick={() => setEditing(true)} className="h-11 rounded-xl border-2 border-site-lift bg-white px-4 font-display text-[15px] font-bold text-site-ink">{t('change')}</button>
             <button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className="h-11 rounded-xl border-2 border-site-lift bg-white px-4 font-display text-[15px] font-bold text-site-ink">{t('stop')}</button>
           </div>
-          {remove.isError ? <Notice tone="error">{errorText(remove.error)}</Notice> : null}
+          {remove.isError ? <ErrorNotice error={remove.error} /> : null}
         </div>
       ) : null}
       {showForm && contact.isSuccess ? (
@@ -80,7 +79,7 @@ export function ParentContact() {
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
             <span>{t('consent')}</span>
           </label>
-          {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+          {save.isError ? <ErrorNotice error={save.error} /> : null}
           <div className="flex flex-wrap gap-2">
             <button type="submit" disabled={!agree || !email.trim() || save.isPending} aria-busy={save.isPending || undefined} className={`${BTN_ORANGE} h-12 text-base disabled:opacity-60`}>{t('save')}</button>
             {editing ? <button type="button" onClick={() => setEditing(false)} className="h-12 rounded-xl border-2 border-site-lift bg-white px-4 font-display text-[15px] font-bold text-site-ink">{t('cancel')}</button> : null}

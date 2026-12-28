@@ -6,7 +6,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Notice } from '@/shared/ui/Notice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { orderMoney } from '@/features/payments/money';
 import { useAiCredit } from '../ai/ai';
@@ -105,7 +105,7 @@ function Credit() {
           ))}
         </div>
       ) : null}
-      {credit.isError ? <div className="mt-3"><Notice tone="error">{errorText(credit.error)}</Notice></div> : null}
+      {credit.isError ? <LoadError error={credit.error} onRetry={() => void credit.refetch()} className="mt-3" /> : null}
       {credit.isSuccess && packs.length === 0 ? <p className="mt-4 text-[15px] text-site-text-2">{t('noPacks')}</p> : null}
       <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
         {packs.map((pack) => (
@@ -154,7 +154,6 @@ function Pager({ page, total, onPage }: { page: number; total: number; onPage: (
 function AiLog() {
   const t = useTranslations('student.parent.ai');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const [page, setPage] = useState(0);
   const log = useQuery({ queryKey: [...PARENT_KEY, 'ai-log', page], queryFn: () => api.get<LogPage>('/api/student/parent/ai-log', { page, size: PAGE }), placeholderData: keepPreviousData });
   const locked = useLockedWatcher(log.error);
@@ -165,7 +164,7 @@ function AiLog() {
         {t('log')}
       </h2>
       <p className="text-[13px] text-site-muted">{t('logHint')}</p>
-      {log.isError && !locked ? <div className="mt-3"><Notice tone="error">{errorText(log.error)}</Notice></div> : null}
+      {log.isError && !locked ? <LoadError error={log.error} onRetry={() => void log.refetch()} className="mt-3" /> : null}
       {log.data && items.length === 0 ? <p className="mt-3 text-[15px] text-site-text-2">{t('logNone')}</p> : null}
       {items.length > 0 ? (
         <ul className="mt-3 grid grid-cols-1 gap-2">
@@ -194,7 +193,6 @@ function AiLog() {
 function Ledger() {
   const t = useTranslations('student.parent.ai');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const [page, setPage] = useState(0);
   const ledger = useQuery({ queryKey: [...PARENT_KEY, 'ai-ledger', page], queryFn: () => api.get<LedgerPage>('/api/student/parent/ai-credit/ledger', { page, size: PAGE }), placeholderData: keepPreviousData });
   const locked = useLockedWatcher(ledger.error);
@@ -209,7 +207,7 @@ function Ledger() {
       <h2 id="ai-ledger-title" className="font-display text-lg font-bold text-site-ink">
         {t('ledger')}
       </h2>
-      {ledger.isError && !locked ? <div className="mt-3"><Notice tone="error">{errorText(ledger.error)}</Notice></div> : null}
+      {ledger.isError && !locked ? <LoadError error={ledger.error} onRetry={() => void ledger.refetch()} className="mt-3" /> : null}
       {ledger.data && items.length === 0 ? <p className="mt-3 text-[15px] text-site-text-2">{t('ledgerNone')}</p> : null}
       {items.length > 0 ? (
         <ul className="mt-3 grid grid-cols-1 gap-2">

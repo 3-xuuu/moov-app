@@ -55,7 +55,7 @@ export function ReferScreen() {
         {hud}
         <main className="mx-auto w-full max-w-xl px-4 py-8">
           <div className="rounded-2xl bg-white p-3 text-site-ink">
-            <StudentError error={referrals.error} onResolved={() => void referrals.refetch()} />
+            <StudentError error={referrals.error} onResolved={() => void referrals.refetch()} onRetry={() => void referrals.refetch()} />
           </div>
         </main>
       </ArenaShell>

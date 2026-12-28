@@ -149,7 +149,7 @@ export function LessonReviewScreen({ courseId, lessonId }: { courseId: string; l
       <p className={`p-5 ${CARD}`}>{t('unavailable')}</p>
     ) : (
       <div className={`p-5 ${CARD}`}>
-        <StudentError error={review.error} onResolved={() => void review.refetch()} />
+        <StudentError error={review.error} onResolved={() => void review.refetch()} onRetry={() => void review.refetch()} />
       </div>
     );
   } else if (review.isPending) body = <p className="text-site-muted">…</p>;

@@ -52,7 +52,7 @@ export function CourseMap({ courseId }: { courseId: string }) {
   if (course.isError) {
     return (
       <PlainFrame>
-        <StudentError error={course.error} onResolved={() => void course.refetch()} />
+        <StudentError error={course.error} onResolved={() => void course.refetch()} onRetry={() => void course.refetch()} />
       </PlainFrame>
     );
   }

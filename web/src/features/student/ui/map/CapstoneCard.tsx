@@ -6,8 +6,8 @@ import Link from 'next/link';
 import { useId, useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { BTN_NAVY, BTN_ORANGE, FOCUS, KID_INPUT } from '../hub/styles';
 import { lessonPath } from './model';
 
@@ -23,7 +23,6 @@ const CRITERIA = ['idea', 'technique', 'creativity', 'presentation'] as const;
 export function CapstoneCard({ courseId }: { courseId: string }) {
   const t = useTranslations('student.capstone');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
   const key = ['student', 'capstone', courseId] as const;
@@ -72,7 +71,7 @@ export function CapstoneCard({ courseId }: { courseId: string }) {
           {sub.comment ? <p className="mt-1 rounded-xl bg-white p-3">{sub.comment}</p> : null}
         </div>
       ) : null}
-      {open && readiness.isError ? <div className="mt-2"><Notice tone="error">{errorText(readiness.error)}</Notice></div> : null}
+      {open && readiness.isError ? <LoadError error={readiness.error} onRetry={() => void readiness.refetch()} className="mt-2" /> : null}
       {open && locked ? <p className="num mt-2 rounded-xl bg-white p-3 text-sm font-semibold text-site-ink">{t('locked', { n: ready?.lessonsNeeded ?? 0 })}</p> : null}
       {open && ready && !locked && data.lessonId ? (
         <>
@@ -103,7 +102,7 @@ export function CapstoneCard({ courseId }: { courseId: string }) {
           </button>
         </form>
       ) : null}
-      {submit.isError ? <div className="mt-2"><Notice tone="error">{errorText(submit.error)}</Notice></div> : null}
+      {submit.isError ? <div className="mt-2"><ErrorNotice error={submit.error} /></div> : null}
     </section>
   );
 }

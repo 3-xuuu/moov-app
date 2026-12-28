@@ -5,9 +5,9 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
 import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS, H2, KID_INPUT } from './styles';
 
 type CourseView = components['schemas']['CertificateCourseView'];
@@ -84,7 +84,6 @@ function Waiting({ course }: { course: CourseView }) {
 
 function Claim({ course, onSent }: { course: CourseView; onSent?: () => void }) {
   const t = useTranslations('student.parent.certificates');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
   // Điền sẵn tên hồ sơ của bé; phụ huynh sửa cho đúng tên thật rồi tự xác nhận.
@@ -122,7 +121,7 @@ function Claim({ course, onSent }: { course: CourseView; onSent?: () => void }) 
         <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
         <span>{t('showProject')}</span>
       </label>
-      {send.isError ? <Notice tone="error">{errorText(send.error)}</Notice> : null}
+      {send.isError ? <ErrorNotice error={send.error} /> : null}
       <button type="submit" disabled={!ready || send.isPending} aria-busy={send.isPending || undefined} className={`${BTN_ORANGE} h-12 text-base disabled:opacity-60`}>{t(course.request ? 'resend' : 'claim')}</button>
     </form>
   );
@@ -131,7 +130,6 @@ function Claim({ course, onSent }: { course: CourseView; onSent?: () => void }) 
 function Issued({ cert }: { cert: Certificate }) {
   const t = useTranslations('student.parent.certificates');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(cert.holderName ?? '');
@@ -177,7 +175,7 @@ function Issued({ cert }: { cert: Certificate }) {
           <p className="break-all text-xs text-site-muted">{t('shareLink')}: {link}</p>
         </>
       )}
-      {patch.isError ? <Notice tone="error">{errorText(patch.error)}</Notice> : null}
+      {patch.isError ? <ErrorNotice error={patch.error} /> : null}
     </div>
   );
 }

@@ -4,8 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useId, useRef } from 'react';
 import { api } from '@/shared/api/http';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { CheckIcon, GlobeIcon } from './hub/icons';
 import { FOCUS } from './hub/styles';
 
@@ -30,7 +29,6 @@ export function useSetCourseLanguage(courseId: string) {
  */
 export function CourseLanguageSwitch({ courseId, languages, language, compact = false }: { courseId: string; languages: string[]; language: string; compact?: boolean }) {
   const t = useTranslations('student.courseLanguage');
-  const errorText = useErrorMessage();
   const labelId = useId();
   const set = useSetCourseLanguage(courseId);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -82,7 +80,7 @@ export function CourseLanguageSwitch({ courseId, languages, language, compact = 
         })}
       </div>
       {compact ? null : <p className="text-sm text-site-muted">{t('hint')}</p>}
-      {set.isError ? <Notice tone="error">{errorText(set.error)}</Notice> : null}
+      {set.isError ? <ErrorNotice error={set.error} /> : null}
     </div>
   );
 }
@@ -93,7 +91,6 @@ export function CourseLanguageSwitch({ courseId, languages, language, compact = 
  */
 export function CourseLanguageGate({ courseId, languages }: { courseId: string; languages: string[] }) {
   const t = useTranslations('student.courseLanguage');
-  const errorText = useErrorMessage();
   const set = useSetCourseLanguage(courseId);
   return (
     <div className="grid min-h-dvh place-items-center bg-site-paper px-4 py-10">
@@ -120,7 +117,7 @@ export function CourseLanguageGate({ courseId, languages }: { courseId: string; 
             </button>
           ))}
         </div>
-        {set.isError ? <Notice tone="error">{errorText(set.error)}</Notice> : null}
+        {set.isError ? <ErrorNotice error={set.error} /> : null}
       </div>
     </div>
   );

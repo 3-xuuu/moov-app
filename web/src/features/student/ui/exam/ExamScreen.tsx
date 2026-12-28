@@ -14,6 +14,8 @@ import { examPlays, type ListeningPlays } from '@/features/activities/listening/
 import { ListeningReview } from '@/features/activities/listening/Review';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -26,7 +28,6 @@ import { flattenLessons, type CourseState } from '../map/model';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { sfx } from '../fx/sfx';
 import { useOnline } from '../pwa/pwa';
-import { RetryNotice } from '../RetryNotice';
 import { StudentError } from '../StudentError';
 import { SceneBackdrop, ScenePicker } from '../scene/SceneBackdrop';
 import { useStudentMe } from '../useStudentMe';
@@ -88,7 +89,7 @@ export function ExamScreen({ courseId, lessonId, initialResult = null }: { cours
   if (me.isError && !me.data) {
     return (
       <Frame courseId={courseId}>
-        <RetryNotice error={me.error} onRetry={() => void me.refetch()} />
+        <LoadError error={me.error} onRetry={() => void me.refetch()} />
       </Frame>
     );
   }
@@ -104,7 +105,7 @@ export function ExamScreen({ courseId, lessonId, initialResult = null }: { cours
   if (course.isError) {
     return (
       <Frame courseId={courseId}>
-        <StudentError error={course.error} onResolved={() => void course.refetch()} />
+        <StudentError error={course.error} onResolved={() => void course.refetch()} onRetry={() => void course.refetch()} />
       </Frame>
     );
   }
@@ -634,7 +635,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
         </button>
         {saveError || submit.isError || nextSection.isError ? (
           <div className="w-full">
-            <Notice tone="error">{errorText(submit.error ?? nextSection.error ?? saveError)}</Notice>
+            <ErrorNotice error={submit.error ?? nextSection.error ?? saveError} />
           </div>
         ) : null}
         {confirming && writing.short.length > 0 ? (

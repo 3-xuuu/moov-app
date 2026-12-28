@@ -7,8 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { api, isApiError } from '@/shared/api/http';
 import { cleanCode } from '@/shared/passCode';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ArrowRightIcon } from './hub/icons';
 import { BTN_ORANGE, FOCUS, KID_INPUT } from './hub/styles';
 
@@ -18,11 +18,10 @@ import { BTN_ORANGE, FOCUS, KID_INPUT } from './hub/styles';
  * - 409 DEVICE_NOT_REGISTERED: dẫn tới Thiết bị ở menu Em.
  * - 403 ENROLLMENT_EXPIRED (V3-15): báo tiến độ vẫn giữ, ô nhập mã gia hạn chuyển sang màn kích hoạt.
  * - lỗi khác: câu báo theo `code`.
- * `onResolved` chạy sau khi đổi máy xong, để màn hình tải lại.
+ * `onResolved` chạy sau khi đổi máy xong, để màn hình tải lại. `onRetry` chỉ truyền khi đây là lỗi TẢI: lỗi khác khi đó có nút Thử lại.
  */
-export function StudentError({ error, onResolved }: { error: unknown; onResolved?: () => void }) {
+export function StudentError({ error, onResolved, onRetry }: { error: unknown; onResolved?: () => void; onRetry?: () => void }) {
   const t = useTranslations('student.learn.error');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const claim = useMutation({
     mutationFn: () => api.post<void>('/api/student/devices/current/claim'),
@@ -36,7 +35,7 @@ export function StudentError({ error, onResolved }: { error: unknown; onResolved
     return (
       <State icon={<DeviceSwitch />} title={t('otherDeviceTitle')} text={t('otherDevice')}>
         <p className="rounded-xl bg-site-paper-2 px-4 py-3 text-[15px] text-site-text-2">{t('otherDeviceNote')}</p>
-        {claim.isError ? <Notice tone="error">{errorText(claim.error)}</Notice> : null}
+        {claim.isError ? <ErrorNotice error={claim.error} /> : null}
         <button type="button" disabled={claim.isPending} aria-busy={claim.isPending} onClick={() => claim.mutate()} className={`${BTN_ORANGE} w-full disabled:opacity-60`}>
           {t('claim')}
         </button>
@@ -56,7 +55,7 @@ export function StudentError({ error, onResolved }: { error: unknown; onResolved
     );
   }
   if (isApiError(error, 'ENROLLMENT_EXPIRED')) return <Expired />;
-  return <Notice tone="error">{errorText(error)}</Notice>;
+  return onRetry ? <LoadError error={error} onRetry={onRetry} /> : <ErrorNotice error={error} />;
 }
 
 function State({ icon, title, text, children }: { icon: ReactNode; title: string; text: string; children: ReactNode }) {
