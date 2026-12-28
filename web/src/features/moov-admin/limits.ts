@@ -268,6 +268,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'promo.max_percent', group: 'shop', kind: 'int', unit: 'percent' },
   { key: 'promo.checks_per_minute', group: 'shop', kind: 'int', unit: 'perMinute' },
   { key: 'promo.max_codes_per_center', group: 'shop', kind: 'int' },
+  { key: 'promo.transfer_hold_minutes', group: 'shop', kind: 'int', unit: 'minutes' },
   { key: 'payment.bank_account_changes_per_hour', group: 'shop', kind: 'int', unit: 'perHour' },
   { key: 'payment.bank_feed_changes_per_hour', group: 'shop', kind: 'int', unit: 'perHour' },
   { key: 'payment.bank_feed_events_keep_days', group: 'shop', kind: 'int', unit: 'days' },

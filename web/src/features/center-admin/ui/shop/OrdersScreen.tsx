@@ -86,6 +86,8 @@ export function OrdersScreen() {
                 {rows.map((o) => {
                   const gateway = o.provider !== 'BANK_QR';
                   const status = (o.status ?? 'PENDING') as keyof typeof TONE;
+                  // Người mua huỷ sau khi đã chuyển tiền thì vẫn phải xác nhận được.
+                  const buyerCancelled = status === 'CANCELLED' && o.cancelledByBuyer;
                   return (
                     <tr key={o.id} className="border-t border-control align-top">
                       <td className="px-4 py-3">
@@ -111,10 +113,11 @@ export function OrdersScreen() {
                       <td className="px-4 py-3">
                         <StatusPill tone={TONE[status] ?? 'neutral'}>{t(`status.${status}`)}</StatusPill>
                         {o.codeActivated ? <div className="mt-1 text-xs text-muted">{t('codeActivated')}</div> : null}
+                        {buyerCancelled ? <div className="mt-1 text-xs text-muted">{t('cancelledByBuyer')}</div> : null}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">
-                          {!gateway && (status === 'PENDING' || status === 'EXPIRED') ? (
+                          {!gateway && (status === 'PENDING' || status === 'EXPIRED' || buyerCancelled) ? (
                             <Button variant="primary" onClick={() => { action.reset(); setAsking({ order: o, kind: 'mark-paid' }); }}>
                               <CheckIcon />
                               {t('markPaid')}

@@ -62,13 +62,16 @@ Một lượt được tính là đã dùng khi `paid_at IS NOT NULL`, hoặc `r
 - `reserve(Use use, String orderKind, UUID orderId, Instant heldUntil)`: `Propagation.MANDATORY`; khoá dòng `promo_codes` `FOR UPDATE`, kiểm lại mọi điều kiện, ghi redemption. Hai người cùng giành lượt cuối thì đúng một người được.
 - `confirm(orderKind, orderId)`: đặt `paid_at`. Không ném lỗi, gọi lặp không sao, đơn không có mã thì không làm gì. Tiền về trễ sau khi hết giữ chỗ vẫn tính (có thể vượt `max_uses` vài lượt, chấp nhận: tiền đã thu thì phải giao hàng).
 - `release(orderKind, orderId)`: đơn bị huỷ, trả lại lượt.
+- `reclaim(orderKind, orderId, heldUntil)`: `Propagation.MANDATORY`, người gọi đang giữ khoá dòng đơn; khoá dòng mã. Đơn không có mã hay đã trả: true, không ghi. Còn giữ: kéo dài tới `heldUntil` nếu muộn hơn. Đã trả lại hay hết giữ: đếm lượt đang dùng trừ chính đơn này, còn chỗ theo `max_uses` và `max_uses_per_buyer` thì giữ lại, không thì false. Chỉ xét hai giới hạn đó (ngày, công tắc, đơn tối thiểu đã chốt lúc tạo đơn).
+
+**Đơn giảm giá không được trả thêm khi lượt đã sang người khác, trừ khi tiền không từ chối được nữa** (chốt sau review P1 và P2). Hỏi `reclaim` trước khi: phát thêm link cổng cho đơn khoá (gửi lặp cùng `requestId`; hết chỗ là 409 `PROMO_USED_UP`), capture PayPal (cổng Moov và cổng riêng; hết chỗ thì không capture, PayPal đã thu rồi thì vẫn chốt, chưa thu thì đơn cổng sang `EXPIRED`), tự khớp chuyển khoản (SePay, Casso; hết chỗ thì ghi sự kiện `PROMO_LIMIT` cho người bán xem tay). Vẫn nhận không hỏi: IPN VNPAY, webhook Stripe, đối soát querydr (tiền đã thu), và nút "Đã nhận tiền" của người bán.
 
 `Use(scope, centerId, targetId, code, currency, listMinor, buyerKey)`; `buyerKey` null ở `quote` thì bỏ qua giới hạn theo người mua.
 
 **Người mua bỏ dở đơn rồi đặt lại (chốt sau khi duyệt P1).** Đơn chưa trả vẫn giữ lượt, không tự nhả: nhả ngầm thì một người giữ nhiều đơn giảm giá cùng lúc rồi trả hết, vượt số lượt. Cách ra:
 
-- Nạp code, Kim cương (giữ tối đa bằng hạn thanh toán, 15 phút): người mua hết lượt mà còn lượt đang GIỮ thì trả 409 `PROMO_HELD` kèm `details.until`, thay cho `PROMO_ALREADY_USED`.
-- Mua khoá (giữ tới 72 giờ): người mua tự huỷ đơn chưa trả của mình, `POST /api/public/shop/orders/{id}/cancel` (header `X-Order-Token`), lượt được trả lại ngay. Lỗi vẫn là `PROMO_ALREADY_USED`, chữ nói cả hai khả năng (đã dùng, hoặc có đơn chưa trả đang giữ), không nói email nào đang có đơn.
+- Nạp code, Kim cương (giữ tối đa bằng hạn thanh toán, 15 phút): người mua hết lượt mà còn lượt đang GIỮ thì trả 409 `PROMO_HELD` kèm `details.until`, thay cho `PROMO_ALREADY_USED`. Cổng báo hỏng hay khách lùi ra mà link chưa hết hạn thì gửi lặp `requestId` trả lại đúng link đó (trừ đơn lệch số tiền).
+- Mua khoá: đơn sống tới 72 giờ nhưng lượt mã chỉ giữ tới hạn link cổng (VNPAY, PayPal: `payment.checkout_minutes`; cổng riêng: `payment.center_gateway_window_minutes`, Stripe tối thiểu khoảng 30 phút), chuyển khoản giữ `promo.transfer_hold_minutes` (60). Người mua tự huỷ đơn mua mới chưa trả của mình, `POST /api/public/shop/orders/{id}/cancel` (header `X-Order-Token`): đơn chuyển khoản và PayPal trả lượt ngay; đơn VNPAY, Stripe giữ tới hạn link vì link vẫn trả được. Lỗi vẫn là `PROMO_ALREADY_USED`, chữ nói cả hai khả năng (đã dùng, hoặc có đơn chưa trả đang giữ), không nói email nào đang có đơn.
 
 Mã lỗi (đều có chữ ở 6 ngôn ngữ, xem CI "every API error code"): 404 `PROMO_NOT_FOUND` (không có, đang tắt, hay của trung tâm khác: cùng một lỗi), 409 `PROMO_NOT_STARTED`, `PROMO_EXPIRED`, `PROMO_USED_UP`, `PROMO_ALREADY_USED` (quá lượt của người mua), `PROMO_MIN_ORDER` (kèm `details.minMinor`, `details.currency`), `PROMO_NOT_APPLICABLE` (sai sản phẩm, sai trung tâm, sai tiền tệ, hay giảm ra 0).
 
@@ -82,7 +85,7 @@ Mã lỗi (đều có chữ ở 6 ngôn ngữ, xem CI "every API error code"): 4
 
 - `topup_orders` và `course_orders` thêm `promo_code varchar(24)`, `discount_minor bigint NOT NULL DEFAULT 0`. `amount_minor` và `amount_vnd` vẫn là số THỰC TRẢ, nên IPN, đối soát, doanh thu, khoản trừ khi nâng cấp Combo không phải sửa. Giá gốc = `amount_minor + discount_minor`. CHECK `discount_minor >= 0` và `(promo_code IS NULL) = (discount_minor = 0)`.
 - `reserve` nằm CÙNG transaction với câu INSERT đơn. `confirm` nằm cùng transaction chốt đơn (`TopupService.confirm` với `CENTER_CREDIT`, `STUDENT_AI`; `OrderService.issue` với đơn khoá). `release` ở `OrderService.cancel`.
-- Thứ tự khoá: dòng trung tâm hay ví trước, dòng mã sau. Chốt đơn không khoá dòng `promo_codes`.
+- Thứ tự khoá: dòng trung tâm hay ví trước, dòng mã sau; với đơn đã có: dòng đơn trước, dòng mã sau (`reclaim`). Chốt đơn không khoá dòng `promo_codes`.
 - Gửi lặp cùng `requestId`: mã giảm giá khác với đơn cũ là 409 `IDEMPOTENCY_KEY_REUSED`; giống thì trả đơn cũ với giá đã chụp, không kiểm mã lại, không tốn lượt nữa.
 - Đơn nâng cấp và học thử có mã giảm giá: 400 `PROMO_NOT_APPLICABLE`.
 - Số credit và Kim cương nhận được không đổi khi có mã; mức nạp tối thiểu vẫn tính theo credit.
@@ -91,7 +94,7 @@ Mã lỗi (đều có chữ ở 6 ngôn ngữ, xem CI "every API error code"): 4
 
 - Moov admin: `GET/POST /api/moov-admin/promo-codes`, `PATCH/DELETE /{id}`, `GET /{id}/redemptions` (đơn, tiền giảm, ngày; không có thông tin người mua).
 - Trung tâm (OWNER, trung tâm lấy từ host): cùng bộ ở `/api/admin/shop/promo-codes`. Không có ở trung tâm MOOV.
-- Người mua tự huỷ đơn khoá chưa trả: `POST /api/public/shop/orders/{id}/cancel`, token sai là 404 `ORDER_NOT_FOUND`, đã trả là 409 `ORDER_ALREADY_PAID`, gọi lặp không sao. Tiền về sau khi huỷ vẫn theo luật cũ (cổng và đối soát tự động vẫn phát mã).
+- Người mua tự huỷ đơn khoá chưa trả: `POST /api/public/shop/orders/{id}/cancel`, token sai là 404 `ORDER_NOT_FOUND`, đã trả là 409 `ORDER_ALREADY_PAID`, đơn nâng cấp là 409 `ORDER_NOT_CANCELLABLE` (huỷ rồi đặt đơn khác sẽ trừ gói lẻ hai lần khi cả hai được trả), gọi lặp không sao. Tiền về sau khi huỷ vẫn theo luật cũ (cổng và đối soát tự động vẫn phát mã); đơn chuyển khoản do người mua huỷ (`course_orders.cancelled_by_buyer`) người bán vẫn bấm "Đã nhận tiền" được, đơn người bán tự huỷ thì không.
 - Báo giá: `POST /api/admin/topups/promo-quote {credits, code}`; `POST /api/student/parent/ai-credit/promo-quote {credits, provider, code}` (`ParentMode.requireUnlocked`); `POST /api/public/shop/promo-quote {productId, provider, code}`.
 - Tạo đơn: ba body hiện có thêm `promoCode` tuỳ chọn. Client cũ không gửi thì chạy y như trước.
 - Hạn mức dò mã: setting `promo.checks_per_minute` (10), theo IP ở trang công khai, theo trung tâm hay học sinh ở hai đường kia. Đơn tạo KÈM mã cũng qua hạn mức này, không thì tạo đơn thành đường dò mã.

@@ -324,6 +324,7 @@ final class SettingValidator {
             case "promo.max_percent" -> integer(key, value, 1, 99);
             case "promo.checks_per_minute" -> integer(key, value, 1, 1_000);
             case "promo.max_codes_per_center" -> integer(key, value, 1, 10_000);
+            case "promo.transfer_hold_minutes" -> integer(key, value, 10, 1_440);
             // Yêu cầu xuất hoá đơn (V185). Địa chỉ nhận thư báo có yêu cầu của Moov; chuỗi trống là không gửi.
             case "invoice.enabled" -> bool(key, value);
             case "invoice.request_window_days" -> integer(key, value, 1, 365);

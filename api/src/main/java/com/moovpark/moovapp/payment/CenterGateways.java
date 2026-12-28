@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.payment;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Optional;
@@ -26,6 +27,9 @@ public interface CenterGateways {
      * @throws com.moovpark.moovapp.shared.error.ApiException 503 {@code PAYMENT_NOT_CONFIGURED} nếu trung tâm chưa kết nối cổng đó
      */
     void register(CoursePayments.Registration registration);
+
+    /** Link vừa phát còn trả được bao lâu (Stripe đòi tối thiểu 30 phút): cửa hàng giữ lượt mã giảm giá đúng chừng đó. */
+    Duration linkLifetime(String provider);
 
     /**
      * Link để khách sang trả tiền. Gọi NGOÀI transaction (PayPal và Stripe là HTTP ra ngoài). Rỗng nếu đơn cổng không còn chờ trả.

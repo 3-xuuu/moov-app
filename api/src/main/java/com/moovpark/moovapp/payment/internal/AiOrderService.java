@@ -329,12 +329,12 @@ class AiOrderService {
         requireProfile(studentId, centerId);
         // Khoá dòng ví TRƯỚC khi tra requestId: hai request song song cùng requestId đi lần lượt, bên sau thấy đơn của bên trước (như nạp credit của trung tâm).
         wallets.lock(studentId);
-        record Existing(UUID id, String kind, UUID studentId, int credits, String provider, String promoCode) {
+        record Existing(UUID id, String kind, UUID studentId, int credits, String provider, String promoCode, String failureCode) {
         }
         // KHÔNG lọc theo kind: UNIQUE (center_id, request_id) dùng chung với đơn nạp credit của trung tâm, nên requestId của đơn kia cũng phải ra 409 chứ không phải 500.
-        Optional<Existing> existing = jdbc.sql("SELECT id, kind, student_id, credits, provider, promo_code FROM topup_orders WHERE center_id = :center AND request_id = :request")
+        Optional<Existing> existing = jdbc.sql("SELECT id, kind, student_id, credits, provider, promo_code, failure_code FROM topup_orders WHERE center_id = :center AND request_id = :request")
                 .param("center", centerId).param("request", requestId)
-                .query((rs, i) -> new Existing(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getInt("credits"), rs.getString("provider"), rs.getString("promo_code"))).optional();
+                .query((rs, i) -> new Existing(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getInt("credits"), rs.getString("provider"), rs.getString("promo_code"), rs.getString("failure_code"))).optional();
         if (existing.isPresent()) {
             // requestId của người khác hay đơn nạp credit của trung tâm cùng khoá: không trả đơn đó ra.
             if (!"STUDENT_AI".equals(existing.get().kind()) || !studentId.equals(existing.get().studentId()) || existing.get().credits() != credits
@@ -343,7 +343,8 @@ class AiOrderService {
                 throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một yêu cầu khác.");
             }
             AiOrder order = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id").param("id", existing.get().id()).query((rs, i) -> order(rs)).single();
-            return new Placed(order, false, isPayable(order));
+            // Khách lùi ra ở VNPAY rồi quay lại: đưa lại đúng link cũ (xem TopupService.payable).
+            return new Placed(order, false, TopupService.payable(order.status(), existing.get().failureCode(), order.expiresAt()));
         }
         if (payLinkId != null) {
             // Bấm "Trả tiền" hai lần (hay mở hai tab) khi đơn trước còn sống: dùng lại đơn đó, không tạo đơn thứ hai cùng thanh toán được (trả hai lần cho một gói).
@@ -396,10 +397,6 @@ class AiOrderService {
     }
 
     private static final String COLUMNS = "id, credits, amount_vnd, provider, currency, amount_minor, promo_code, discount_minor, status, created_at, expires_at, paid_at";
-
-    private static boolean isPayable(AiOrder order) {
-        return "PENDING".equals(order.status()) && order.expiresAt().isAfter(Instant.now());
-    }
 
     /** Dựng link thanh toán cho đơn còn chờ trả, NGOÀI transaction (PayPal là HTTP ra ngoài). */
     private AiOrderCreated finish(Placed placed, String locale, String clientIp) {

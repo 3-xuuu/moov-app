@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.payment;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -12,6 +13,14 @@ public interface CourseOrderSettlement {
 
     /** @param source nơi báo (IPN, RECONCILE, PAYPAL_RETURN, PAYPAL_WEBHOOK, BANK_FEED), để ghi nhật ký */
     void markPaid(UUID courseOrderId, UUID centerId, String currency, long amountMinor, String source);
+
+    /**
+     * Khoá dòng đơn mua rồi giữ lại lượt mã giảm giá của nó tới {@code heldUntil} ({@code PromoCodes.reclaim}); đơn không có mã thì luôn được. Gọi
+     * TRƯỚC khi thu thêm tiền của đơn. Chạy trong transaction của người gọi (hoặc tự mở).
+     *
+     * @return false khi mã đã hết lượt: không được thu tiền
+     */
+    boolean reclaimPromo(UUID courseOrderId, Instant heldUntil);
 
     /**
      * Đơn chuyển khoản (BANK_QR) của trung tâm theo mã đơn ngắn (K11: webhook SePay hay Casso). KHOÁ dòng đơn (FOR UPDATE) tới hết transaction của người gọi, để hai giao dịch cùng mã đơn đến song song không cùng thấy đơn chưa trả. Chỉ đơn của {@code centerId}; đơn khác loại hay trung tâm khác thì rỗng.

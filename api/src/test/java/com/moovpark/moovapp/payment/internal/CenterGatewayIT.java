@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -356,6 +357,49 @@ class CenterGatewayIT {
     }
 
     // ── PayPal riêng ──────────────────────────────────────────────────────────
+
+    @Test
+    void theSecondOwnPaypalOrderOfAOneUseCodeIsNeitherCapturedNorPaidUnlessPaypalAlreadyTookTheMoney() throws Exception {
+        setPaypal("a", ownerA, PAYPAL_ID_A, PAYPAL_SECRET_A).andExpect(status().isOk());
+        PaypalGateway fake = mock(PaypalGateway.class);
+        doReturn(fake).when(paypalFactory).create(any(), any());
+        when(fake.create(any())).thenReturn(new PaypalGateway.Checkout("PP-1", "https://paypal.example/approve/1"),
+                new PaypalGateway.Checkout("PP-2", "https://paypal.example/approve/2"), new PaypalGateway.Checkout("PP-3", "https://paypal.example/approve/3"));
+        mvc.perform(post("/api/admin/shop/promo-codes").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("code", "ONE-PP", "discountType", "PERCENT", "percent", 50, "maxUses", 1)))).andExpect(status().isCreated());
+        long payable = 1200;
+
+        // Ba đơn lần lượt: mỗi đơn trước hết giữ chỗ rồi đơn sau mới đặt được.
+        UUID[] orders = new UUID[3];
+        for (int i = 0; i < 3; i++) {
+            jdbc.update("UPDATE promo_redemptions SET held_until = now() - interval '1 second'");
+            orders[i] = UUID.fromString(body(discountedPaypalOrder("ONE-PP", "p" + i + "@example.com").andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.amountMinor").value(payable))).get("id").asText());
+        }
+
+        // Đơn thứ ba đang giữ lượt: đơn thứ nhất không được capture.
+        UUID first = paymentOf(orders[0]);
+        when(fake.query("PP-1")).thenReturn(new PaymentGateway.Result(PaymentGateway.Kind.INCONCLUSIVE, CenterGatewayPayments.ref(first), null, null, "APPROVED"));
+        mvc.perform(get("/api/public/payments/centers/" + centerA + "/paypal/return/" + first).param("token", "PP-1")).andExpect(status().isFound());
+        verify(fake, never()).capture("PP-1");
+        assertThat(jdbc.queryForMap("SELECT status, failure_code FROM center_gateway_payments WHERE id = ?", first))
+                .containsEntry("status", "EXPIRED").containsEntry("failure_code", "PROMO");
+        assertThat(count("activation_codes")).isZero();
+
+        // Đơn thứ hai cũng đã hết giữ, nhưng PayPal báo tiền đã thu: vẫn chốt.
+        UUID second = paymentOf(orders[1]);
+        when(fake.query("PP-2")).thenReturn(new PaymentGateway.Result(PaymentGateway.Kind.SUCCESS, CenterGatewayPayments.ref(second), "CAP-2", payable, "COMPLETED"));
+        mvc.perform(get("/api/public/payments/centers/" + centerA + "/paypal/return/" + second).param("token", "PP-2")).andExpect(status().isFound());
+        verify(fake, never()).capture("PP-2");
+        assertThat(jdbc.queryForObject("SELECT status FROM course_orders WHERE id = ?", String.class, orders[1])).isEqualTo("PAID");
+    }
+
+    private ResultActions discountedPaypalOrder(String code, String email) throws Exception {
+        Map<String, Object> request = new HashMap<>(Map.of("productId", productA, "email", email, "childName", "Minh An", "locale", "vi", "provider", "PAYPAL",
+                "acceptTerms", true, "requestId", UUID.randomUUID(), "country", "VN", "promoCode", code));
+        return mvc.perform(post("/api/public/shop/orders").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).header("X-Client-IP", "198.51.100.9")
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(request)));
+    }
 
     @Test
     void anOwnPaypalOrderIsCapturedOnTheServerWithTheCentersKeysAndReturnsToTheCentersHost() throws Exception {

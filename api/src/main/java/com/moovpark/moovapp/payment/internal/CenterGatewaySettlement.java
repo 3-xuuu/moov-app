@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -68,6 +69,26 @@ class CenterGatewaySettlement {
             }
             default -> TopupService.Outcome.UNCHANGED;
         };
+    }
+
+    /** Như {@code TopupService.holdForCapture}, cho đơn PayPal của cổng riêng: khoá đơn cổng rồi giữ lại lượt mã của đơn mua. */
+    @Transactional
+    boolean holdForCapture(UUID centerId, UUID paymentId) {
+        record Order(UUID courseOrderId, String failureCode) {
+        }
+        Order order = jdbc.sql("SELECT course_order_id, failure_code FROM center_gateway_payments WHERE id = :id AND center_id = :center FOR UPDATE")
+                .param("id", paymentId).param("center", centerId)
+                .query((rs, i) -> new Order(rs.getObject("course_order_id", UUID.class), rs.getString("failure_code"))).single();
+        return !TopupService.PROMO_REFUSED_CODE.equals(order.failureCode())
+                && courseSettlement.reclaimPromo(order.courseOrderId(), Instant.now().plus(TopupService.CAPTURE_HOLD));
+    }
+
+    /** Không capture vì mã đã hết lượt và PayPal chưa thu gì: đóng đơn cổng hẳn. */
+    @Transactional
+    void closeRefused(UUID centerId, UUID paymentId) {
+        jdbc.sql("UPDATE center_gateway_payments SET status = 'EXPIRED', failure_code = :code WHERE id = :id AND center_id = :center AND status <> 'PAID'")
+                .param("code", TopupService.PROMO_REFUSED_CODE).param("id", paymentId).param("center", centerId).update();
+        log.info("Không capture đơn PayPal của cổng riêng {}: mã giảm giá đã hết lượt", paymentId);
     }
 
     /** Link của cổng hết hạn mà khách không trả (Stripe {@code checkout.session.expired}): đóng đơn cổng đang chờ. Không đụng đơn đã trả. */

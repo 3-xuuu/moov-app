@@ -52,6 +52,11 @@ class CoursePaymentsService implements CoursePayments {
     }
 
     @Override
+    public Duration linkLifetime(String provider) {
+        return Duration.ofMinutes(settings.getInt(TopupService.CHECKOUT_MINUTES));
+    }
+
+    @Override
     @Transactional
     public void register(Registration r) {
         if (!"VNPAY".equals(r.provider()) && !"PAYPAL".equals(r.provider())) {
@@ -83,7 +88,7 @@ class CoursePaymentsService implements CoursePayments {
                 .param("amountVnd", "VND".equals(r.currency()) ? r.amountMinor() / 100 : 0L)
                 .param("provider", r.provider()).param("currency", r.currency()).param("minor", r.amountMinor())
                 .param("ref", id.toString().replace("-", "")).param("course", r.courseOrderId())
-                .param("expires", Instant.now().plus(Duration.ofMinutes(settings.getInt(TopupService.CHECKOUT_MINUTES))).atOffset(ZoneOffset.UTC))
+                .param("expires", Instant.now().plus(linkLifetime(r.provider())).atOffset(ZoneOffset.UTC))
                 .update();
     }
 

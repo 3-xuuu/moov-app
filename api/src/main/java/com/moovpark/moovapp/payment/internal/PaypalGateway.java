@@ -101,6 +101,14 @@ class PaypalGateway {
         }
     }
 
+    /** PayPal trả lời rõ là chưa thu đồng nào của đơn (chưa capture, hay capture hỏng). Hỏi không ra hay tiền đang xử lý thì KHÔNG tính. */
+    static boolean uncharged(PaymentGateway.Result state) {
+        return state.kind() == PaymentGateway.Kind.CANCELLED || state.kind() == PaymentGateway.Kind.FAILED
+                || (state.code() != null && UNCHARGED_STATES.contains(state.code()));
+    }
+
+    private static final java.util.Set<String> UNCHARGED_STATES = java.util.Set.of("CREATED", "SAVED", "APPROVED", "PAYER_ACTION_REQUIRED");
+
     boolean verifyWebhook(Map<String, String> headers, JsonNode event) {
         if (!configured() || event == null) {
             return false;

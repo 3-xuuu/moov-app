@@ -531,7 +531,8 @@
     "COURSE_PUBLISHED": "Kursus ini sudah pernah diterbitkan, jadi tidak bisa dihapus permanen. Arsipkan saja.",
     "COURSE_HAS_TRANSLATIONS": "Kursus ini punya bahasa tambahan. Hapus dulu sebelum mengganti bahasa utama.",
     "INQUIRY_CONTACT_REQUIRED": "Isi alamat email atau nomor telepon.",
-    "INQUIRY_EMAIL_INVALID": "Alamat email itu sepertinya salah."
+    "INQUIRY_EMAIL_INVALID": "Alamat email itu sepertinya salah.",
+    "ORDER_NOT_CANCELLABLE": "Pesanan ini tidak bisa dibatalkan di sini. Hubungi pusat belajar."
   },
   "platform": {
     "title": "Moov App",
@@ -7339,7 +7340,8 @@
         "loadMore": "Muat lagi",
         "shown": "{shown} dari {total} pesanan",
         "upgrade": "Peningkatan paket",
-        "trial": "Uji coba"
+        "trial": "Uji coba",
+        "cancelledByBuyer": "Dibatalkan pembeli"
       },
       "products": {
         "subtitle": "Kursus satuan atau paket bundel yang dijual kepada orang tua. Anda menentukan harga dan masa berlakunya.",
@@ -7593,7 +7595,8 @@
           "outcome": {
             "AMOUNT_MISMATCH": "Jumlah salah",
             "WRONG_ACCOUNT": "Rekening salah",
-            "NO_ORDER": "Kode pesanan tidak ditemukan"
+            "NO_ORDER": "Kode pesanan tidak ditemukan",
+            "PROMO_LIMIT": "Kode diskon sudah habis"
           }
         }
       }

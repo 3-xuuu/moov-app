@@ -531,7 +531,8 @@
     "COURSE_PUBLISHED": "Este curso ya se publicó y no se puede eliminar definitivamente. Archívelo.",
     "COURSE_HAS_TRANSLATIONS": "Este curso tiene otros idiomas. Quítelos antes de cambiar el idioma principal.",
     "INQUIRY_CONTACT_REQUIRED": "Indíquenos un correo electrónico o un número de teléfono.",
-    "INQUIRY_EMAIL_INVALID": "Ese correo electrónico no parece correcto."
+    "INQUIRY_EMAIL_INVALID": "Ese correo electrónico no parece correcto.",
+    "ORDER_NOT_CANCELLABLE": "Este pedido no se puede cancelar aquí. Ponte en contacto con el centro."
   },
   "platform": {
     "title": "Moov App",
@@ -7339,7 +7340,8 @@
         "loadMore": "Ver más",
         "shown": "Pedidos: {shown} de {total}",
         "upgrade": "Mejorar",
-        "trial": "Prueba"
+        "trial": "Prueba",
+        "cancelledByBuyer": "Cancelado por el comprador"
       },
       "products": {
         "subtitle": "Cursos sueltos o paquetes que se venden a los padres. Usted fija el precio y la duración.",
@@ -7593,7 +7595,8 @@
           "outcome": {
             "AMOUNT_MISMATCH": "Importe distinto",
             "WRONG_ACCOUNT": "Cuenta incorrecta",
-            "NO_ORDER": "Sin código de pedido"
+            "NO_ORDER": "Sin código de pedido",
+            "PROMO_LIMIT": "Código de descuento agotado"
           }
         }
       }

@@ -531,7 +531,8 @@
     "COURSE_INVALID": "Khoá học không hợp lệ. Hãy tải lại trang.",
     "INQUIRY_KIND_INVALID": "Không đọc được yêu cầu. Hãy tải lại trang.",
     "INQUIRY_CONTACT_REQUIRED": "Ba mẹ cho biết email hoặc số điện thoại nhé.",
-    "INQUIRY_EMAIL_INVALID": "Email chưa đúng."
+    "INQUIRY_EMAIL_INVALID": "Email chưa đúng.",
+    "ORDER_NOT_CANCELLABLE": "Đơn này không tự huỷ được. Hãy liên hệ trung tâm."
   },
   "platform": {
     "title": "Moov App",
@@ -5289,7 +5290,8 @@
           "min_payable_usd_cents": "Mã giảm giá: số tiền trả tối thiểu (USD)",
           "max_percent": "Mã giảm giá: giảm tối đa",
           "checks_per_minute": "Mã giảm giá: số lần thử mã",
-          "max_codes_per_center": "Mã giảm giá: số mã tối đa mỗi trung tâm"
+          "max_codes_per_center": "Mã giảm giá: số mã tối đa mỗi trung tâm",
+          "transfer_hold_minutes": "Mã giảm giá: thời gian giữ lượt cho đơn chuyển khoản"
         }
       }
     }
@@ -8512,7 +8514,8 @@
         "loadMore": "Xem thêm",
         "shown": "{shown} trên {total} đơn",
         "upgrade": "Nâng cấp",
-        "trial": "Học thử"
+        "trial": "Học thử",
+        "cancelledByBuyer": "Người mua đã huỷ"
       },
       "products": {
         "subtitle": "Khoá lẻ hoặc Combo bán cho phụ huynh. Giá và thời hạn do trung tâm đặt.",
@@ -8766,7 +8769,8 @@
           "outcome": {
             "AMOUNT_MISMATCH": "Lệch số tiền",
             "WRONG_ACCOUNT": "Sai tài khoản",
-            "NO_ORDER": "Không thấy mã đơn"
+            "NO_ORDER": "Không thấy mã đơn",
+            "PROMO_LIMIT": "Mã giảm giá đã hết lượt"
           }
         }
       }

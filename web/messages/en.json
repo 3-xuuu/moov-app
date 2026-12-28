@@ -531,7 +531,8 @@
     "COURSE_INVALID": "That course is not valid. Please reload the page.",
     "INQUIRY_KIND_INVALID": "The request could not be read. Please reload the page.",
     "INQUIRY_CONTACT_REQUIRED": "Please give us an email address or a phone number.",
-    "INQUIRY_EMAIL_INVALID": "That email address does not look right."
+    "INQUIRY_EMAIL_INVALID": "That email address does not look right.",
+    "ORDER_NOT_CANCELLABLE": "This order cannot be cancelled here. Please contact the center."
   },
   "platform": {
     "title": "Moov App",
@@ -5289,7 +5290,8 @@
           "min_payable_usd_cents": "Discount codes: minimum amount to pay (USD)",
           "max_percent": "Discount codes: largest percentage",
           "checks_per_minute": "Discount codes: code attempts",
-          "max_codes_per_center": "Discount codes: maximum per center"
+          "max_codes_per_center": "Discount codes: maximum per center",
+          "transfer_hold_minutes": "Discount codes: how long a bank transfer order holds a use"
         }
       }
     }
@@ -8512,7 +8514,8 @@
         "loadMore": "Show more",
         "shown": "{shown} of {total} orders",
         "upgrade": "Upgrade",
-        "trial": "Trial"
+        "trial": "Trial",
+        "cancelledByBuyer": "Cancelled by the buyer"
       },
       "products": {
         "subtitle": "Single courses or bundles sold to parents. You set the price and the duration.",
@@ -8766,7 +8769,8 @@
           "outcome": {
             "AMOUNT_MISMATCH": "Wrong amount",
             "WRONG_ACCOUNT": "Wrong account",
-            "NO_ORDER": "No order code found"
+            "NO_ORDER": "No order code found",
+            "PROMO_LIMIT": "Discount code used up"
           }
         }
       }

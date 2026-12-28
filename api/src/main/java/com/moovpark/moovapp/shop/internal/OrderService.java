@@ -60,7 +60,9 @@ import java.util.regex.Pattern;
  *   <li>Giá, tên, thời hạn và danh sách khoá chụp vào đơn lúc tạo; sửa sản phẩm sau đó không đổi đơn.</li>
  *   <li>Trước khi nhận tiền, hỏi trung tâm còn tạo được mã không (ACTIVE, không bị khoá, đủ credit nếu phải trừ):
  *       không thu tiền của một đơn mà sau đó không ra được mã.</li>
- *   <li>Mã giảm giá ({@link PromoCodes}): {@code amount_minor} là số THỰC TRẢ; lượt dùng giữ cùng transaction tạo đơn, chốt ở {@link #issue}, trả lại khi huỷ.</li>
+ *   <li>Mã giảm giá ({@link PromoCodes}): {@code amount_minor} là số THỰC TRẢ; lượt dùng giữ cùng transaction tạo đơn, chốt ở {@link #issue}, trả lại khi huỷ
+ *       (người mua huỷ đơn VNPAY, Stripe thì giữ tới hạn link). Lượt giữ ngắn hơn đơn: tới hạn link cổng, hoặc {@code promo.transfer_hold_minutes} với
+ *       chuyển khoản; hết giữ mà còn muốn thu tiền thì phải giữ lại được ({@link #reclaimPromo}).</li>
  *   <li>Email người mua mã hoá AES-GCM, tra bằng blind index; hiện cho nhân viên dạng che. Email vào hàng đợi thư cùng
  *       transaction với việc đổi sang PAID.</li>
  *   <li>EXPIRED tính lúc đọc từ {@code expires_at}, không có job. Đơn quá hạn vẫn xác nhận được: tiền đã về thì phải có mã.</li>
@@ -112,17 +114,21 @@ class OrderService implements CourseOrderSettlement {
                        InvoiceRequests.InvoiceSummary invoice) {
     }
 
-    /** @param buyerEmail dạng che (ph***an@gmail.com), không bao giờ bản rõ */
+    /**
+     * @param buyerEmail       dạng che (ph***an@gmail.com), không bao giờ bản rõ
+     * @param cancelledByBuyer đơn huỷ do chính người mua: đơn chuyển khoản vẫn xác nhận tiền được
+     */
     record ShopOrderView(UUID id, String ref, String status, String provider, String currency, long amountMinor, String promoCode, long discountMinor,
                      String productName, int durationMonths,
-                     String buyerEmail, String childName, Instant createdAt, Instant expiresAt, Instant paidAt, boolean codeActivated, String transferAccount, boolean upgrade, boolean trial) {
+                     String buyerEmail, String childName, Instant createdAt, Instant expiresAt, Instant paidAt, boolean codeActivated, String transferAccount, boolean upgrade, boolean trial,
+                     boolean cancelledByBuyer) {
     }
 
     private record Row(UUID id, UUID centerId, UUID productId, UUID requestId, String ref, String status, String provider, String currency,
                        long amountMinor, String productName, int durationMonths, List<UUID> courseIds, byte[] emailEnc, String childName,
                        String locale, String tokenHash, Instant expiresAt, Instant paidAt, UUID codeId, Instant createdAt,
                        String transferBankName, String transferBankBin, String transferAccountNo, String transferAccountName, String kind, UUID studentId, String gatewayOwner,
-                       String promoCode, long discountMinor) {
+                       String promoCode, long discountMinor, boolean cancelledByBuyer) {
 
         /** PENDING quá hạn thì hiện EXPIRED (AGENTS.md, quy tắc 9). */
         String displayStatus(Instant now) {
@@ -132,7 +138,7 @@ class OrderService implements CourseOrderSettlement {
 
     private static final String COLUMNS = "id, center_id, product_id, request_id, ref, status, provider, currency, amount_minor, product_name,"
             + " duration_months, course_ids, buyer_email_enc, child_name, locale, access_token_hash, expires_at, paid_at, code_id, created_at,"
-            + " transfer_bank_name, transfer_bank_bin, transfer_account_no, transfer_account_name, kind, student_id, gateway_owner, promo_code, discount_minor";
+            + " transfer_bank_name, transfer_bank_bin, transfer_account_no, transfer_account_name, kind, student_id, gateway_owner, promo_code, discount_minor, cancelled_by_buyer";
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -361,6 +367,8 @@ class OrderService implements CourseOrderSettlement {
         String token = token(id);
         String childName = request.childName() == null || request.childName().isBlank() ? null : request.childName().trim();
         Instant expiresAt = Instant.now().plus(Duration.ofHours(settings.getInt("shop.pending_order_hours")));
+        // Lượt mã không giữ suốt đời đơn (đơn ảo sẽ khoá mã): tới hạn link cổng, hoặc một khoảng ngắn cho chuyển khoản.
+        Instant holdUntil = gateway ? Instant.now().plus(linkLifetime(gatewayOwner, provider)) : transferHold(expiresAt);
         for (int attempt = 0; ; attempt++) {
             String ref = newRef();
             boolean saved = false;
@@ -368,7 +376,7 @@ class OrderService implements CourseOrderSettlement {
                 PromoCodes.Applied applied = tx.execute(status -> {
                     // Giữ lượt mã CÙNG transaction với câu INSERT đơn: đơn không tạo được thì lượt cũng không mất.
                     PromoCodes.Applied promo = promoCode == null ? null : promos.reserve(new PromoCodes.Use(PromoCodes.COURSE, center.id(), product.id(),
-                            promoCode, currency, listMinor, cipher.blindIndex(EMAIL_CONTEXT, email)), PromoCodes.ORDER_COURSE, id, expiresAt);
+                            promoCode, currency, listMinor, cipher.blindIndex(EMAIL_CONTEXT, email)), PromoCodes.ORDER_COURSE, id, holdUntil);
                     long amountMinor = promo == null ? listMinor : promo.payableMinor();
                     if (upgradeStudent != null) {
                         // Hai lượt nâng cấp của một em đi lần lượt, và khoản trừ phải còn tự do: không có hai đơn cùng trừ một gói lẻ.
@@ -518,10 +526,11 @@ class OrderService implements CourseOrderSettlement {
     }
 
     /**
-     * Người mua tự huỷ đơn CHƯA trả của mình, để lượt mã giảm giá đang giữ được trả lại ngay. Gọi lặp không sao. Tiền về sau khi huỷ vẫn theo luật cũ:
-     * cổng và đối soát tự động vẫn phát mã.
+     * Người mua tự huỷ đơn mua mới CHƯA trả của mình, để lượt mã giảm giá đang giữ được trả lại (đơn VNPAY, Stripe giữ tới hạn link vì link còn trả
+     * được). Gọi lặp không sao. Tiền về sau khi huỷ vẫn theo luật cũ: cổng và đối soát tự động vẫn phát mã, người bán vẫn xác nhận chuyển khoản được.
+     * Đơn nâng cấp không huỷ được: huỷ rồi đặt đơn khác sẽ dùng khoản trừ của gói lẻ hai lần khi cả hai cùng được trả.
      *
-     * @throws ApiException 404 {@code ORDER_NOT_FOUND}; 409 {@code ORDER_ALREADY_PAID}
+     * @throws ApiException 404 {@code ORDER_NOT_FOUND}; 409 {@code ORDER_ALREADY_PAID}, {@code ORDER_NOT_CANCELLABLE}
      */
     ShopPublicOrder cancelByBuyer(String centerSlug, UUID orderId, String token) {
         CenterLookup.CenterRef center = centers.findBySlug(centerSlug).orElseThrow(OrderService::notFound);
@@ -595,6 +604,15 @@ class OrderService implements CourseOrderSettlement {
                 .optional();
     }
 
+    @Override
+    public boolean reclaimPromo(UUID courseOrderId, Instant heldUntil) {
+        return Boolean.TRUE.equals(tx.execute(status -> {
+            // Khoá đơn trước, mã sau: cùng thứ tự với chốt tiền và huỷ đơn.
+            jdbc.sql("SELECT id FROM course_orders WHERE id = :id FOR UPDATE").param("id", courseOrderId).query(UUID.class).optional();
+            return promos.reclaim(PromoCodes.ORDER_COURSE, courseOrderId, heldUntil);
+        }));
+    }
+
     private void doSettle(UUID centerId, UUID orderId, UUID confirmedBy) {
         Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id AND center_id = :center FOR UPDATE")
                 .param("id", orderId).param("center", centerId).query(OrderService::mapRow).optional().orElseThrow(OrderService::notFound);
@@ -612,7 +630,8 @@ class OrderService implements CourseOrderSettlement {
         if ("PAID".equals(row.status())) {
             return;
         }
-        if ("CANCELLED".equals(row.status()) && !fromGateway) {
+        // Người mua huỷ sau khi đã chuyển tiền thì người bán vẫn phải giao được hàng. Đơn người bán tự huỷ thì không.
+        if ("CANCELLED".equals(row.status()) && !fromGateway && !row.cancelledByBuyer()) {
             throw new ApiException(HttpStatus.CONFLICT, "ORDER_CANCELLED", "Đơn này đã bị huỷ.");
         }
         CenterLookup.CenterRef center = centers.findById(centerId).orElseThrow(OrderService::centerGone);
@@ -657,11 +676,19 @@ class OrderService implements CourseOrderSettlement {
         if ("PAID".equals(row.status())) {
             throw new ApiException(HttpStatus.CONFLICT, "ORDER_ALREADY_PAID", "Đơn đã trả tiền, không huỷ được ở đây.");
         }
+        boolean byBuyer = staffId == null;
+        if (byBuyer && !"NEW".equals(row.kind())) {
+            throw new ApiException(HttpStatus.CONFLICT, "ORDER_NOT_CANCELLABLE", "Đơn này không tự huỷ được. Hãy liên hệ trung tâm.");
+        }
         if ("CANCELLED".equals(row.status())) {
             return;
         }
-        jdbc.sql("UPDATE course_orders SET status = 'CANCELLED', updated_at = now() WHERE id = :id").param("id", row.id()).update();
-        promos.release(PromoCodes.ORDER_COURSE, row.id());
+        jdbc.sql("UPDATE course_orders SET status = 'CANCELLED', cancelled_by_buyer = :byBuyer, updated_at = now() WHERE id = :id")
+                .param("byBuyer", byBuyer).param("id", row.id()).update();
+        // Người mua huỷ đơn VNPAY hay Stripe: link đã phát vẫn trả được, nên lượt giữ tới hạn link. Trả lại ngay thì huỷ rồi trả là giảm giá vô hạn.
+        if (!byBuyer || !("VNPAY".equals(row.provider()) || "STRIPE".equals(row.provider()))) {
+            promos.release(PromoCodes.ORDER_COURSE, row.id());
+        }
         audit.record(staffId == null ? AuditLog.ACTOR_SYSTEM : AuditLog.ACTOR_STAFF, staffId, centerId, "shop.order_cancel", "course_order", row.id().toString(),
                 staffId == null ? Map.of("ref", row.ref(), "byBuyer", true) : Map.of("ref", row.ref()));
     }
@@ -752,6 +779,11 @@ class OrderService implements CourseOrderSettlement {
             // Đơn cổng sống 15 phút, đơn mua sống lâu hơn: link hết hạn thì cấp đơn cổng mới (đơn cũ đóng, trả muộn vào nó vẫn được chốt).
             // Đơn đi đúng đường đã chọn lúc tạo (cổng Moov hay cổng riêng), dù sau đó trung tâm đổi cờ miễn credit.
             String owner = existing.gatewayOwner();
+            // Sắp đưa link: lượt đã hết giữ thì phải giành lại được. Làm TRƯỚC khi đăng ký đơn cổng và ở transaction riêng: giữ khoá mã hay khoá đơn
+            // trong lúc đăng ký sẽ ngược thứ tự khoá với lúc tạo đơn và lúc chốt tiền.
+            if (existing.promoCode() != null && !reclaimPromo(existing.id(), linkExpiry(owner, existing))) {
+                throw new ApiException(HttpStatus.CONFLICT, "PROMO_USED_UP", "Mã giảm giá đã hết lượt.");
+            }
             registerGateway(owner, new CoursePayments.Registration(existing.centerId(), existing.id(), existing.provider(), existing.currency(), existing.amountMinor()));
             paymentUrl = checkoutUrl(owner, existing.id(), "Moov App course " + existing.ref(), locale(request.locale()), clientIp).orElse(null);
             paymentExpiresAt = gatewayExpiresAt(owner, existing.id()).orElse(null);
@@ -803,6 +835,25 @@ class OrderService implements CourseOrderSettlement {
         return "PAYPAL".equals(provider) || "STRIPE".equals(provider);
     }
 
+    private Duration linkLifetime(String owner, String provider) {
+        return "CENTER".equals(owner) ? centerGateways.linkLifetime(provider) : payments.linkLifetime(provider);
+    }
+
+    /** Hạn của link sắp đưa cho khách: link VNPAY còn sống thì đúng hạn của nó; còn lại là một link mới (Stripe có thể được nâng hạn lúc tạo). */
+    private Instant linkExpiry(String owner, Row order) {
+        Instant fresh = Instant.now().plus(linkLifetime(owner, order.provider()));
+        if ("STRIPE".equals(order.provider())) {
+            return fresh;
+        }
+        return gatewayExpiresAt(owner, order.id()).filter(live -> live.isAfter(Instant.now())).orElse(fresh);
+    }
+
+    /** Chuyển khoản: giữ lượt {@code promo.transfer_hold_minutes}, không bao giờ lâu hơn đơn. */
+    private Instant transferHold(Instant orderExpiresAt) {
+        Instant hold = Instant.now().plus(Duration.ofMinutes(settings.getInt("promo.transfer_hold_minutes")));
+        return hold.isBefore(orderExpiresAt) ? hold : orderExpiresAt;
+    }
+
     private void registerGateway(String owner, CoursePayments.Registration registration) {
         if ("CENTER".equals(owner)) {
             centerGateways.register(registration);
@@ -838,7 +889,8 @@ class OrderService implements CourseOrderSettlement {
         return rows.stream().map(r -> new ShopOrderView(r.id(), r.ref(), r.displayStatus(now), r.provider(), r.currency(), r.amountMinor(), r.promoCode(),
                 r.discountMinor(), r.productName(),
                 r.durationMonths(), maskEmail(cipher.decrypt(EMAIL_CONTEXT, r.emailEnc())), r.childName(), r.createdAt(), r.expiresAt(), r.paidAt(),
-                r.codeId() != null && unavailable.contains(r.codeId()), transferAccountLabel(r), "UPGRADE".equals(r.kind()), "TRIAL".equals(r.kind()))).toList();
+                r.codeId() != null && unavailable.contains(r.codeId()), transferAccountLabel(r), "UPGRADE".equals(r.kind()), "TRIAL".equals(r.kind()),
+                r.cancelledByBuyer())).toList();
     }
 
     /** Tài khoản nhận tiền đã chụp vào đơn chuyển khoản (ngân hàng và 4 số cuối): chủ trung tâm thấy đơn đang chờ trỏ tới tài khoản nào sau khi đổi tài khoản. */
@@ -924,7 +976,7 @@ class OrderService implements CourseOrderSettlement {
                     rs.getObject("paid_at", OffsetDateTime.class) == null ? null : rs.getObject("paid_at", OffsetDateTime.class).toInstant(),
                     rs.getObject("code_id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                     rs.getString("transfer_bank_name"), rs.getString("transfer_bank_bin"), rs.getString("transfer_account_no"), rs.getString("transfer_account_name"), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getString("gateway_owner"),
-                    rs.getString("promo_code"), rs.getLong("discount_minor"));
+                    rs.getString("promo_code"), rs.getLong("discount_minor"), rs.getBoolean("cancelled_by_buyer"));
         } catch (JsonProcessingException e) {
             throw new java.sql.SQLException("course_ids hỏng", e);
         }

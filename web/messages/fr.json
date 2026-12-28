@@ -531,7 +531,8 @@
     "COURSE_PUBLISHED": "Ce cours a déjà été publié : impossible de le supprimer définitivement. Archivez-le.",
     "COURSE_HAS_TRANSLATIONS": "Ce cours a d’autres langues. Retirez-les avant de changer la langue principale.",
     "INQUIRY_CONTACT_REQUIRED": "Veuillez indiquer une adresse e-mail ou un numéro de téléphone.",
-    "INQUIRY_EMAIL_INVALID": "Cette adresse e-mail semble incorrecte."
+    "INQUIRY_EMAIL_INVALID": "Cette adresse e-mail semble incorrecte.",
+    "ORDER_NOT_CANCELLABLE": "Cette commande ne peut pas être annulée ici. Contactez le centre."
   },
   "platform": {
     "title": "Moov App",
@@ -7339,7 +7340,8 @@
         "loadMore": "Voir plus",
         "shown": "Commandes : {shown} sur {total}",
         "upgrade": "Mise à niveau",
-        "trial": "Essai"
+        "trial": "Essai",
+        "cancelledByBuyer": "Annulée par l’acheteur"
       },
       "products": {
         "subtitle": "Cours à l’unité ou packs vendus aux parents. Vous fixez le prix et la durée.",
@@ -7593,7 +7595,8 @@
           "outcome": {
             "AMOUNT_MISMATCH": "Montant incorrect",
             "WRONG_ACCOUNT": "Mauvais compte",
-            "NO_ORDER": "Numéro de commande absent"
+            "NO_ORDER": "Numéro de commande absent",
+            "PROMO_LIMIT": "Code de réduction épuisé"
           }
         }
       }

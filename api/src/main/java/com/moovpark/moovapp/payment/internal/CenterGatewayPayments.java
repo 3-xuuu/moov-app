@@ -89,6 +89,16 @@ class CenterGatewayPayments implements CenterGateways {
     }
 
     @Override
+    public java.time.Duration linkLifetime(String provider) {
+        java.time.Duration window = java.time.Duration.ofMinutes(settings.getInt("payment.center_gateway_window_minutes"));
+        if (!GatewayAccountService.STRIPE.equals(provider)) {
+            return window;
+        }
+        // Link Stripe tạo sau lúc này một chút và có hạn sàn riêng (xem checkoutUrl): thêm một phút để lượt mã không hết trước link.
+        return (window.compareTo(STRIPE_MIN_LIFETIME) > 0 ? window : STRIPE_MIN_LIFETIME).plusMinutes(1);
+    }
+
+    @Override
     @Transactional
     public void register(CoursePayments.Registration r) {
         if (!ORDER.contains(r.provider())) {

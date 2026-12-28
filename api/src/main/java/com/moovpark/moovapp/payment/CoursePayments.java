@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.payment;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -17,6 +18,9 @@ public interface CoursePayments {
 
     /** Cổng đã đủ cấu hình để nhận đơn chưa (VNPAY hay PAYPAL). */
     boolean available(String provider);
+
+    /** Link vừa phát còn trả được bao lâu: cửa hàng giữ lượt mã giảm giá đúng chừng đó. */
+    Duration linkLifetime(String provider);
 
     /**
      * Bảo đảm đơn mua có MỘT đơn cổng còn dùng được: gọi lặp không tạo thêm khi đơn cổng đang chờ còn sống. VNPAY hết hạn (link sống 15 phút, chết đúng

@@ -531,7 +531,8 @@
     "COURSE_PUBLISHED": "这门课程发布过，无法彻底删除。请改为归档。",
     "COURSE_HAS_TRANSLATIONS": "这门课程已添加其他语言。请先移除这些语言，再更改主要语言。",
     "INQUIRY_CONTACT_REQUIRED": "请留下您的邮箱或电话号码。",
-    "INQUIRY_EMAIL_INVALID": "邮箱地址格式不正确。"
+    "INQUIRY_EMAIL_INVALID": "邮箱地址格式不正确。",
+    "ORDER_NOT_CANCELLABLE": "此订单无法自行取消，请联系培训中心。"
   },
   "platform": {
     "title": "Moov App",
@@ -7339,7 +7340,8 @@
         "loadMore": "查看更多",
         "shown": "已显示 {shown} / {total} 笔订单",
         "upgrade": "升级",
-        "trial": "试学"
+        "trial": "试学",
+        "cancelledByBuyer": "买家已取消"
       },
       "products": {
         "subtitle": "向家长销售的单门课程或组合套餐。价格和时长由您设定。",
@@ -7593,7 +7595,8 @@
           "outcome": {
             "AMOUNT_MISMATCH": "金额不符",
             "WRONG_ACCOUNT": "账户错误",
-            "NO_ORDER": "未找到订单号"
+            "NO_ORDER": "未找到订单号",
+            "PROMO_LIMIT": "优惠码次数已用完"
           }
         }
       }

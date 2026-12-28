@@ -31,7 +31,8 @@ import java.util.stream.Collectors;
  * Áp mã giảm giá cho đơn hàng. {@code payment} và {@code shop} gọi vào đây; module này không gọi ngược.
  *
  * <p>Một lượt được giữ cùng transaction với câu INSERT đơn ({@link #reserve}), chốt cùng transaction nhận tiền ({@link #confirm}) và trả lại
- * khi đơn bị huỷ ({@link #release}). Lượt còn giữ hay đã trả tính lúc đọc, không có job (AGENTS.md, quy tắc 9).</p>
+ * khi đơn bị huỷ ({@link #release}). Đơn đã hết giữ hay đã trả lại lượt mà còn muốn nhận tiền thì phải giữ lại được trước ({@link #reclaim}). Lượt
+ * còn giữ hay đã trả tính lúc đọc, không có job (AGENTS.md, quy tắc 9).</p>
  */
 @Service
 public class PromoCodes {
@@ -125,9 +126,7 @@ public class PromoCodes {
     public Applied reserve(Use use, String orderKind, UUID orderId, Instant heldUntil) {
         // Tìm và xét phạm vi TRƯỚC khi khoá: gõ mã Kim cương ở màn nạp code không được khoá dòng mã của luồng khác (tránh deadlock).
         UUID id = find(use).id();
-        Promo locked = jdbc.sql("SELECT " + COLUMNS + " FROM promo_codes WHERE id = :id FOR UPDATE").param("id", id)
-                .query(PromoCodes::map).optional().orElseThrow(PromoCodes::notFound);
-        Applied applied = apply(locked, use);
+        Applied applied = apply(lock(id), use);
         jdbc.sql("""
                         INSERT INTO promo_redemptions (promo_id, order_kind, order_id, buyer_key, currency, discount_minor, held_until)
                         VALUES (:promo, :kind, :order, :buyer, :currency, :discount, :held)""")
@@ -154,6 +153,49 @@ public class PromoCodes {
                 .param("kind", orderKind).param("order", orderId).update();
     }
 
+    /**
+     * Giữ lại lượt mã của một đơn trước khi để đơn đó nhận thêm tiền (link cổng mới, capture PayPal, chuyển khoản tự khớp): đơn giảm giá không
+     * được trả thêm khi lượt đã sang người khác. Chỉ xét lại hai giới hạn số lượt; ngày, công tắc và đơn tối thiểu đã chốt lúc tạo đơn. Người gọi
+     * đang giữ khoá dòng đơn (thứ tự khoá: đơn rồi mới tới mã). Tiền không từ chối được nữa (IPN, webhook, đối soát) thì đi thẳng {@link #confirm}.
+     *
+     * @return false khi lượt không còn giữ mà mã đã hết chỗ: người gọi không được thu tiền
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean reclaim(String orderKind, UUID orderId, Instant heldUntil) {
+        Optional<UUID> promoId = jdbc.sql("SELECT promo_id FROM promo_redemptions WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL")
+                .param("kind", orderKind).param("order", orderId).query(UUID.class).optional();
+        if (promoId.isEmpty()) {
+            return true;
+        }
+        // Khoá dòng mã cả khi lượt còn giữ: lượt hết hạn đúng lúc người khác giành (reserve) thì hai bên phải đi lần lượt.
+        Promo promo = lock(promoId.get());
+        record Redemption(String buyerKey, boolean held) {
+        }
+        // statement_timestamp: transaction này có thể đã chờ khoá, "còn giữ" phải tính ở lúc đọc chứ không phải lúc bắt đầu.
+        Redemption mine = jdbc.sql("SELECT buyer_key, released_at IS NULL AND held_until > statement_timestamp() AS held FROM promo_redemptions"
+                        + " WHERE order_kind = :kind AND order_id = :order")
+                .param("kind", orderKind).param("order", orderId)
+                .query((rs, i) -> new Redemption(rs.getString("buyer_key"), rs.getBoolean("held"))).single();
+        if (!mine.held()) {
+            record Others(long total, long sameBuyer) {
+            }
+            Others others = jdbc.sql("SELECT count(*) AS total, count(*) FILTER (WHERE buyer_key = :buyer) AS same_buyer FROM promo_redemptions"
+                            + " WHERE promo_id = :id AND NOT (order_kind = :kind AND order_id = :order) AND " + USED)
+                    .param("id", promo.id()).param("buyer", mine.buyerKey()).param("kind", orderKind).param("order", orderId)
+                    .query((rs, i) -> new Others(rs.getLong("total"), rs.getLong("same_buyer"))).single();
+            if ((promo.maxUses() != null && others.total() >= promo.maxUses())
+                    || (promo.maxUsesPerBuyer() != null && others.sameBuyer() >= promo.maxUsesPerBuyer())) {
+                return false;
+            }
+        }
+        // Đang giữ thì chỉ kéo dài, không rút ngắn: link cũ hơn của đơn còn trả được tới hạn cũ.
+        jdbc.sql("UPDATE promo_redemptions SET released_at = NULL, held_until = CASE WHEN :stillHeld THEN GREATEST(held_until, :held) ELSE :held END"
+                        + " WHERE order_kind = :kind AND order_id = :order")
+                .param("stillHeld", mine.held()).param("held", OffsetDateTime.ofInstant(heldUntil, ZoneOffset.UTC))
+                .param("kind", orderKind).param("order", orderId).update();
+        return true;
+    }
+
     /** Số lượt đang tính là đã dùng của nhiều mã (một câu SELECT cho cả trang quản trị); mã chưa ai dùng không có trong map. */
     public Map<UUID, Long> usedCounts(Collection<UUID> promoIds) {
         if (promoIds.isEmpty()) {
@@ -165,6 +207,11 @@ public class PromoCodes {
                 .param("ids", promoIds)
                 .query((rs, i) -> new Count(rs.getObject("promo_id", UUID.class), rs.getLong("used"))).list()
                 .stream().collect(Collectors.toMap(Count::id, Count::used));
+    }
+
+    private Promo lock(UUID id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM promo_codes WHERE id = :id FOR UPDATE").param("id", id)
+                .query(PromoCodes::map).optional().orElseThrow(PromoCodes::notFound);
     }
 
     /** Mã của đúng chủ (trung tâm hay Moov). Không có, đang tắt hay của trung tâm khác là cùng một lỗi. */

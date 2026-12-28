@@ -9286,6 +9286,7 @@ export interface components {
             transferAccount?: string;
             upgrade?: boolean;
             trial?: boolean;
+            cancelledByBuyer?: boolean;
         };
         ExportRequest: {
             /** Format: uuid */

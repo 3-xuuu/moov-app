@@ -52,6 +52,7 @@ import java.util.stream.Stream;
  *       số code nhận được không đổi.</li>
  *   <li>Giá, gói nạp đọc từ {@code platform_settings} và chụp vào đơn lúc tạo.</li>
  *   <li>Thanh toán thành công được nhận từ mọi trạng thái trừ PAID (xem V19): tiền đã thu thì phải cộng credit.</li>
+ *   <li>PayPal thì TA là người thu tiền (capture), nên đơn có mã giảm giá phải giữ lại được lượt mã trước mỗi lần capture ({@link #captureHeld}).</li>
  * </ul>
  */
 @Service
@@ -65,6 +66,10 @@ class TopupService {
     private static final Duration EXPIRE_GRACE = Duration.ofMinutes(30);
     /** Hỏi mãi mà VNPAY không trả lời rõ thì sau chừng này bỏ đơn (EXPIRED); IPN thành công đến trễ vẫn cộng được. */
     private static final Duration GIVE_UP_AFTER = Duration.ofDays(2);
+    /** {@code failure_code} của đơn PayPal bị từ chối capture vì mã giảm giá đã hết lượt: đóng hẳn, không bao giờ capture nữa. */
+    static final String PROMO_REFUSED_CODE = "PROMO";
+    /** Lượt mã giữ lại trước khi capture: đủ cho lời gọi PayPal và việc chốt đơn. */
+    static final Duration CAPTURE_HOLD = Duration.ofMinutes(10);
     /** Khoảng số tiền VNPAY nhận mỗi giao dịch (VND). */
     static final long MIN_AMOUNT_VND = 5_000L;
     static final long MAX_AMOUNT_VND = 500_000_000L;
@@ -276,12 +281,21 @@ class TopupService {
         return new Created(view(existing, null), null, false);
     }
 
+    /**
+     * Đơn còn đưa link cho khách được: đang chờ, hay vừa hỏng hoặc bị khách huỷ mà link chưa hết hạn (VNPAY cho trả lại trên CÙNG link, và đơn đó vẫn
+     * giữ lượt mã giảm giá của khách). Đơn lệch số tiền thì không: phải có người xem.
+     */
+    static boolean payable(String status, String failureCode, Instant expiresAt) {
+        return expiresAt.isAfter(Instant.now()) && ("PENDING".equals(status)
+                || (("FAILED".equals(status) || "CANCELLED".equals(status)) && !AMOUNT_MISMATCH_CODE.equals(failureCode)));
+    }
+
     /** Gọi SAU transaction tạo đơn: PayPal là HTTP ra ngoài, không được giữ khoá DB trong lúc chờ. */
     String paymentUrl(CenterAccess.Context context, UUID orderId, String clientIp) {
         Row row = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id")
                 .param("id", orderId).query(TopupService::mapRow).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
-        if (!"PENDING".equals(row.status()) || !row.expiresAt().isAfter(Instant.now())) {
+        if (!payable(row.status(), row.failureCode(), row.expiresAt())) {
             return null;
         }
         PaymentGateway.Checkout checkout = new PaymentGateway.Checkout(row.id().toString().replace("-", ""), row.currency(), row.amountMinor(),
@@ -580,13 +594,52 @@ class TopupService {
         if (!paypalOrderId.equals(order.providerRef())) {
             return Outcome.INVALID;
         }
-        PaymentGateway.Result result = paypal.capture(paypalOrderId);
+        PaymentGateway.Result result = captureHeld(paypalOrderId);
         if (result.kind() == Kind.INCONCLUSIVE) {
             // Capture lặp (làm mới trang, nút Back) bị PayPal từ chối 422 ORDER_ALREADY_CAPTURED: hỏi lại trạng thái thật thay vì chốt
             // một kết quả "chưa rõ" (nhánh mặc định của settle có thể đóng đơn cũ thành EXPIRED dù PayPal đã thu tiền).
             result = paypalState(paypalOrderId);
         }
         return self.settle(order.id().toString().replace("-", ""), result, "PAYPAL_RETURN");
+    }
+
+    /**
+     * Chỗ DUY NHẤT capture đơn PayPal của cổng Moov. Lượt mã giảm giá được giữ lại trong transaction ngắn riêng trước đã; không giữ được thì không
+     * capture: PayPal đã thu rồi (lần capture trước chưa chốt được) thì chốt là đã trả, chưa thu thì đóng đơn. Gọi NGOÀI transaction (HTTP ra ngoài).
+     */
+    private PaymentGateway.Result captureHeld(String paypalOrderId) {
+        if (self.holdForCapture(paypalOrderId)) {
+            return paypal.capture(paypalOrderId);
+        }
+        PaymentGateway.Result state = paypal.query(paypalOrderId);
+        if (state.kind() == Kind.SUCCESS || !PaypalGateway.uncharged(state)) {
+            return state;
+        }
+        self.closeRefused(paypalOrderId);
+        return new PaymentGateway.Result(Kind.CANCELLED, state.orderRef(), null, null, PROMO_REFUSED_CODE);
+    }
+
+    /** Khoá đơn rồi giữ lại lượt mã. Đơn cổng của đơn mua khoá thì lượt thuộc đơn mua ({@link CourseOrderSettlement#reclaimPromo}). */
+    @Transactional
+    boolean holdForCapture(String paypalOrderId) {
+        Optional<Row> found = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE provider = 'PAYPAL' AND provider_ref = :ref FOR UPDATE")
+                .param("ref", paypalOrderId).query(TopupService::mapRow).optional();
+        if (found.isEmpty()) {
+            return true;
+        }
+        Row order = found.get();
+        if (PROMO_REFUSED_CODE.equals(order.failureCode())) {
+            return false;
+        }
+        Instant until = Instant.now().plus(CAPTURE_HOLD);
+        return COURSE.equals(order.kind()) ? courseSettlement.reclaimPromo(order.courseOrderId(), until) : promos.reclaim(PromoCodes.ORDER_TOPUP, order.id(), until);
+    }
+
+    @Transactional
+    void closeRefused(String paypalOrderId) {
+        jdbc.sql("UPDATE topup_orders SET status = 'EXPIRED', failure_code = :code WHERE provider = 'PAYPAL' AND provider_ref = :ref AND status <> 'PAID'")
+                .param("code", PROMO_REFUSED_CODE).param("ref", paypalOrderId).update();
+        log.info("Không capture một đơn PayPal: mã giảm giá đã hết lượt");
     }
 
     /** Đơn PayPal này có phải của moov-app (nạp credit, Kim cương, mua khoá qua cổng Moov) không. */
@@ -624,7 +677,7 @@ class TopupService {
     PaymentGateway.Result paypalState(String paypalOrderId) {
         PaymentGateway.Result state = paypal.query(paypalOrderId);
         if (state.kind() == Kind.INCONCLUSIVE && "APPROVED".equals(state.code())) {
-            PaymentGateway.Result captured = paypal.capture(paypalOrderId);
+            PaymentGateway.Result captured = captureHeld(paypalOrderId);
             return captured.kind() != Kind.INCONCLUSIVE ? captured : paypal.query(paypalOrderId);
         }
         return state;

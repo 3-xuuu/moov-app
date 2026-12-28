@@ -41,6 +41,7 @@ import java.util.regex.Pattern;
  *       chốt lỗi (thiếu credit...) thì sự kiện cũng rollback, dịch vụ gọi lại sau.</li>
  *   <li>Chỉ tự chốt khi: là tiền vào, thấy mã đơn của chính trung tâm này, tài khoản nhận khớp tài khoản đã chụp trong đơn (nếu dịch vụ gửi số tài khoản) và số tiền BẰNG số tiền đơn.
  *       Còn lại ghi sự kiện (AMOUNT_MISMATCH, WRONG_ACCOUNT, NO_ORDER) cho người bán xem tay. Chốt đi qua {@link CourseOrderSettlement#markPaid}, cùng đường với cổng.</li>
+ *   <li>Đơn có mã giảm giá mà lượt đã hết giữ và mã không còn chỗ thì không tự chốt (PROMO_LIMIT): người bán quyết bằng "Đã nhận tiền".</li>
  * </ul>
  */
 @Service
@@ -53,7 +54,9 @@ public class BankFeedService {
     private static final Pattern SECRET = Pattern.compile("[\\x21-\\x7E]{20,128}");
     private static final int MAX_CONTENT = 140;
     /** Kết quả cần người bán xem tay: chỉ các dòng này giữ nội dung chuyển khoản. */
-    private static final java.util.Set<String> PROBLEMS = java.util.Set.of("AMOUNT_MISMATCH", "WRONG_ACCOUNT", "NO_ORDER");
+    private static final java.util.Set<String> PROBLEMS = java.util.Set.of("AMOUNT_MISMATCH", "WRONG_ACCOUNT", "NO_ORDER", "PROMO_LIMIT");
+    /** Lượt giữ lại lúc khớp tiền chỉ cần sống tới hết transaction chốt đơn, nơi nó thành "đã trả". */
+    private static final Duration PROMO_HOLD = Duration.ofMinutes(10);
     private static final long PURGE_LOCK = 0x4b31315f50524745L;
 
     /** Trạng thái kết nối cho màn quản trị. Không có khoá. */
@@ -139,7 +142,7 @@ public class BankFeedService {
     public List<EventView> events(UUID centerId, boolean problemsOnly, int limit) {
         return jdbc.sql("""
                         SELECT id, provider, amount_vnd, content, outcome, order_ref, received_at FROM bank_feed_events
-                         WHERE center_id = :center AND (NOT :problems OR outcome IN ('AMOUNT_MISMATCH', 'WRONG_ACCOUNT', 'NO_ORDER'))
+                         WHERE center_id = :center AND (NOT :problems OR outcome IN ('AMOUNT_MISMATCH', 'WRONG_ACCOUNT', 'NO_ORDER', 'PROMO_LIMIT'))
                          ORDER BY id DESC LIMIT :limit""")
                 .param("center", centerId).param("problems", problemsOnly).param("limit", Math.min(Math.max(limit, 1), 100))
                 .query((rs, i) -> new EventView(rs.getLong("id"), rs.getString("provider"), rs.getLong("amount_vnd"), rs.getString("content"), rs.getString("outcome"),
@@ -232,6 +235,8 @@ public class BankFeedService {
         } else if (!"VND".equals(o.currency()) || o.amountMinor() % 100 != 0 || t.amountVnd() != o.amountMinor() / 100) {
             // So bằng chia (không nhân 100): số tiền khổng lồ từ ngoài không tràn long rồi vô tình khớp.
             outcome(feed, t, "AMOUNT_MISMATCH", ref.get(), o.orderId());
+        } else if (!settlement.reclaimPromo(o.orderId(), Instant.now().plus(PROMO_HOLD))) {
+            outcome(feed, t, "PROMO_LIMIT", ref.get(), o.orderId());
         } else {
             // Ném lỗi thì cả transaction (kể cả dòng sự kiện vừa chiếm) rollback và dịch vụ gọi lại: tiền đã về thì không được mất mã.
             settlement.markPaid(o.orderId(), feed.centerId(), o.currency(), o.amountMinor(), "BANK_FEED");

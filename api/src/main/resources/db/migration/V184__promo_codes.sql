@@ -83,10 +83,20 @@ ALTER TABLE course_orders
     ADD CONSTRAINT ck_course_orders_discount CHECK (discount_minor >= 0),
     ADD CONSTRAINT ck_course_orders_promo CHECK ((promo_code IS NULL) = (discount_minor = 0));
 
+-- Người mua tự huỷ đơn chuyển khoản sau khi đã chuyển tiền thì người bán vẫn phải xác nhận được; đơn người bán tự huỷ thì không.
+ALTER TABLE course_orders
+    ADD COLUMN cancelled_by_buyer boolean NOT NULL DEFAULT false;
+
+-- Tiền chuyển khoản về cho một đơn giảm giá mà mã đã hết lượt: không tự chốt, người bán quyết.
+ALTER TABLE bank_feed_events
+    DROP CONSTRAINT ck_bank_feed_events_outcome,
+    ADD CONSTRAINT ck_bank_feed_events_outcome CHECK (outcome IN ('MATCHED', 'ALREADY_PAID', 'AMOUNT_MISMATCH', 'WRONG_ACCOUNT', 'NO_ORDER', 'IGNORED', 'PROMO_LIMIT'));
+
 -- Giới hạn của mã giảm giá (Moov admin đổi được; AGENTS.md quy tắc 8).
 INSERT INTO platform_settings (key, value) VALUES
     ('promo.min_payable_vnd', '10000'),
     ('promo.min_payable_usd_cents', '100'),
     ('promo.max_percent', '90'),
     ('promo.checks_per_minute', '10'),
-    ('promo.max_codes_per_center', '100');
+    ('promo.max_codes_per_center', '100'),
+    ('promo.transfer_hold_minutes', '60');
