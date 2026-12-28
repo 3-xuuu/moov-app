@@ -164,8 +164,10 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "The AI does not support this activity type yet.",
     "SOURCE_URL_INVALID": "The link must be a public https address to a web page or text.",
     "SOURCE_EMPTY": "No text found in the source. Scanned image PDFs cannot be read.",
-    "SOURCE_READ_TIMEOUT": "Reading the documents took too long. Remove some files or try again later.",
+    "SOURCE_READ_TIMEOUT": "Reading the documents took too long. Upload again, remove some files or split large ones.",
     "SOURCE_FILES_TOO_LARGE": "The files are over 400MB in total. Compress the PDF (lower the image quality) or remove some files, then upload again.",
+    "SOURCE_NOT_PDF_TOO_LARGE": "Files over 30MB must be PDF. Save the file as PDF, or split it into files under 30MB.",
+    "SOURCE_SCAN_TOO_LARGE": "Scanned PDFs over 30MB cannot be read yet. Compress the PDF (lower the image quality) or split it into files under 30MB.",
     "SOURCE_FETCH_FAILED": "Could not load that page. Check the link or paste the text instead.",
     "FILE_EXTRACT_FAILED": "The file could not be read right now. Try again in a few minutes.",
     "JOB_NOT_FOUND": "This AI job was not found.",
@@ -7503,7 +7505,8 @@
         "file": "Upload a file",
         "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, up to 400MB, with real text (images and scanned pages cannot be read).",
         "fileInvalid": "Choose a PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML file up to 400MB.",
-        "fileTooLarge": "This file is over 400MB. Compress the PDF (lower the image quality), then upload it again."
+        "fileTooLarge": "This file is over 400MB. Compress the PDF (lower the image quality), then upload it again.",
+        "fileNotPdf": "Files over 30MB must be PDF. Save the file as PDF, or split it into files under 30MB."
       },
       "request": {
         "title": "2. Request",
@@ -8781,6 +8784,7 @@
         "duplicate": "{names} skipped: already in the list (same name, size and date).",
         "type": "{names} not added: only PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML.",
         "size": "{names} not added: over 400MB. Compress the PDF (lower the image quality), then upload it again.",
+        "notPdf": "{names} not added: files over 30MB must be PDF. Save as PDF, or split into files under 30MB.",
         "total": "{names} not added: the files would exceed 400MB in total. Compress the PDF (lower the image quality), then upload it again."
       },
       "cut": {

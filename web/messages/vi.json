@@ -164,8 +164,10 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "Loại bài này chưa được AI hỗ trợ.",
     "SOURCE_URL_INVALID": "Link phải là địa chỉ https công khai, là trang web hoặc văn bản.",
     "SOURCE_EMPTY": "Không tìm thấy chữ trong nguồn. PDF scan thành ảnh thì không đọc được.",
-    "SOURCE_READ_TIMEOUT": "Đọc tài liệu quá lâu. Hãy bớt file hoặc thử lại sau.",
+    "SOURCE_READ_TIMEOUT": "Đọc tài liệu quá lâu. Hãy tải lại, bớt file hoặc tách nhỏ file.",
     "SOURCE_FILES_TOO_LARGE": "Tổng dung lượng các file vượt 400MB. Hãy nén PDF (giảm chất lượng ảnh) hoặc bỏ bớt file rồi tải lại.",
+    "SOURCE_NOT_PDF_TOO_LARGE": "File trên 30MB chỉ nhận PDF. Hãy lưu file thành PDF, hoặc tách thành các file dưới 30MB.",
+    "SOURCE_SCAN_TOO_LARGE": "PDF scan trên 30MB chưa đọc được. Hãy nén PDF (giảm chất lượng ảnh) hoặc tách file xuống dưới 30MB.",
     "SOURCE_FETCH_FAILED": "Không tải được trang từ link này. Hãy kiểm tra link hoặc dán nội dung vào.",
     "FILE_EXTRACT_FAILED": "Không đọc được file lúc này. Hãy thử lại sau ít phút.",
     "JOB_NOT_FOUND": "Không tìm thấy công việc AI này.",
@@ -7503,7 +7505,8 @@
         "file": "Tải file lên",
         "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tối đa 400MB, có chữ (ảnh và bản scan thành ảnh không đọc được).",
         "fileInvalid": "Chọn file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML không quá 400MB.",
-        "fileTooLarge": "File quá 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại."
+        "fileTooLarge": "File quá 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.",
+        "fileNotPdf": "File trên 30MB chỉ nhận PDF. Hãy lưu file thành PDF, hoặc tách thành các file dưới 30MB."
       },
       "request": {
         "title": "2. Yêu cầu",
@@ -8781,6 +8784,7 @@
         "duplicate": "Bỏ qua {names}: đã có trong danh sách (trùng tên, dung lượng và ngày sửa).",
         "type": "Không nhận {names}: chỉ PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML.",
         "size": "Không nhận {names}: quá 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.",
+        "notPdf": "Không nhận {names}: file trên 30MB chỉ nhận PDF. Hãy lưu file thành PDF, hoặc tách thành các file dưới 30MB.",
         "total": "Chưa thêm {names}: tổng các file vượt 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại."
       },
       "cut": {

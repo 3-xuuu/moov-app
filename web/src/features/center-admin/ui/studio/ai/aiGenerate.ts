@@ -75,11 +75,13 @@ export const DEFAULT_COURSE_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'MA
 export const FILE_EXTENSIONS = ['.pdf', '.docx', '.pptx', '.xlsx', '.txt', '.md', '.csv', '.html', '.htm'] as const;
 export const FILE_ACCEPT = FILE_EXTENSIONS.join(',');
 export const FILE_MAX_BYTES = 400 * 1024 * 1024;
+/** Trên mức này ai-service chỉ đọc PDF có chữ (moov-ai-be#21): Word, PowerPoint... thì chặn trước khi tải lên. PDF scan thì api báo. */
+export const NON_PDF_MAX_BYTES = 30 * 1024 * 1024;
 
 /** Vì sao không nhận file này; null là nhận. Quá dung lượng thì giáo viên sửa được (nén PDF), nên báo riêng với sai loại. */
-export function fileProblem(file: File): 'type' | 'size' | null {
+export function fileProblem(file: File): 'type' | 'size' | 'notPdf' | null {
   const name = file.name.toLowerCase();
-  return !FILE_EXTENSIONS.some((ext) => name.endsWith(ext)) ? 'type' : file.size > FILE_MAX_BYTES ? 'size' : null;
+  return !FILE_EXTENSIONS.some((ext) => name.endsWith(ext)) ? 'type' : file.size > FILE_MAX_BYTES ? 'size' : file.size > NON_PDF_MAX_BYTES && !name.endsWith('.pdf') ? 'notPdf' : null;
 }
 
 /** Ngôn ngữ bài tập: `auto` theo chữ nguồn (api nhận dạng), không có chữ thì theo khoá. */

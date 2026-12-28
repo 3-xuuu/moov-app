@@ -5,7 +5,7 @@ import { useRef, useState, type DragEvent } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { FILE_ACCEPT, FILE_MAX_BYTES, fileProblem } from './aiGenerate';
 
-type Reason = 'duplicate' | 'type' | 'size' | 'total';
+type Reason = 'duplicate' | 'type' | 'size' | 'notPdf' | 'total';
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;

@@ -639,7 +639,12 @@ class StudioJobService {
             throw switch (e.code()) {
                 case "FILE_TYPE_NOT_SUPPORTED" -> new ApiException(HttpStatus.BAD_REQUEST, "FILE_TYPE_UNSUPPORTED",
                         "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML (ảnh và Word, PowerPoint cũ thì lưu lại thành PDF hay DOCX).");
-                case "FILE_UNREADABLE", "FILE_TOO_LARGE", "INVALID_REQUEST" -> new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
+                case "FILE_UNREADABLE", "INVALID_REQUEST" -> new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
+                // Trần 400MB đã chặn ở trên, nên tới đây là file trên 30MB: ai-service chỉ đọc cỡ đó khi là PDF có chữ.
+                case "FILE_TOO_LARGE" -> isPdf(file)
+                        ? new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_SCAN_TOO_LARGE", "PDF scan trên 30MB chưa đọc được. Hãy nén PDF (giảm chất lượng ảnh) hoặc tách file xuống dưới 30MB.")
+                        : new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_NOT_PDF_TOO_LARGE", "File trên 30MB chỉ nhận PDF. Hãy lưu file thành PDF, hoặc tách thành các file dưới 30MB.");
+                case "UPLOAD_TIMEOUT", "EXTRACT_TIMEOUT" -> new ApiException(HttpStatus.BAD_GATEWAY, "SOURCE_READ_TIMEOUT", "Đọc tài liệu quá lâu, hãy tải lại hoặc tách nhỏ file.");
                 case "TOO_MANY_PAGES" -> new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_TOO_MANY_PAGES", "PDF scan có quá nhiều trang. Hãy tách file thành các phần nhỏ hơn.");
                 case "FILE_NO_TEXT" -> new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_EMPTY", "Không tìm thấy chữ trong nguồn (PDF scan thành ảnh không đọc được).");
                 default -> new ApiException(HttpStatus.BAD_GATEWAY, "FILE_EXTRACT_FAILED", "Không đọc được file lúc này, thử lại sau.");
@@ -651,6 +656,15 @@ class StudioJobService {
         }
         // Khoảng trắng bị strip không phải chữ bị mất: chỉ giữ độ dài gốc khi ai-service đã cắt.
         return new AiGateway.ExtractedText(clean, text.totalChars() > text.text().length() ? text.totalChars() : clean.length(), text.skippedPages());
+    }
+
+    /** Theo byte đầu như ai-service, không theo đuôi file. */
+    private static boolean isPdf(SourceFile file) {
+        try (java.io.InputStream in = file.content().getInputStream()) {
+            return new String(in.readNBytes(5), java.nio.charset.StandardCharsets.ISO_8859_1).equals("%PDF-");
+        } catch (java.io.IOException e) {
+            return false;
+        }
     }
 
     private static String spread(String text) {
