@@ -102,13 +102,15 @@ export function AiPayResult({ orderId }: { orderId: string }) {
     const missing = info.error instanceof ApiError && info.error.status === 404;
     return <Notice tone="error">{missing ? t('notFound') : errorText(info.error)}</Notice>;
   }
-  const home = info.data.centerSlug && origin ? centerUrl(origin, info.data.centerSlug, '/') : null;
   const status = info.data.status;
+  // Bị từ chối vì mã: chưa thu tiền, đưa thẳng tới khu phụ huynh để đặt đơn mới.
+  const refused = info.data.promoRefused === true && status !== 'PAID';
+  const home = info.data.centerSlug && origin ? centerUrl(origin, info.data.centerSlug, refused ? '/parent' : '/') : null;
   return (
     <div className="flex flex-col gap-3">
       {status === 'PAID' ? (
         <Notice tone="success">{t('paid', { count: info.data.credits ?? 0 })}</Notice>
-      ) : info.data.promoRefused ? (
+      ) : refused ? (
         // Mã giảm giá hết lượt lúc thanh toán: chưa thu tiền, không "đang chờ xác nhận".
         <Notice tone="warning">{t('refused')}</Notice>
       ) : status === 'PENDING' ? (
@@ -119,7 +121,7 @@ export function AiPayResult({ orderId }: { orderId: string }) {
       {status === 'PAID' ? <Receipt orderId={orderId} info={info.data} /> : null}
       {home ? (
         <a href={home} className="font-semibold text-primary underline underline-offset-2">
-          {t('back')}
+          {t(refused ? 'newOrder' : 'back')}
         </a>
       ) : null}
     </div>

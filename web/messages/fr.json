@@ -8921,7 +8921,8 @@
           "method": "Moyen de paiement",
           "paidAt": "Payé le"
         },
-        "refused": "Le code promo est épuisé : rien n’a été débité. Ouvrez l’espace parents de l’application pour recommander."
+        "refused": "Le code promo est épuisé : rien n’a été débité. Ouvrez l’espace parents de l’application pour recommander.",
+        "newOrder": "Passer une nouvelle commande"
       }
     }
   },

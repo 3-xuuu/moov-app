@@ -8921,7 +8921,8 @@
           "method": "Metode pembayaran",
           "paidAt": "Dibayar pada"
         },
-        "refused": "Kode diskon sudah habis, jadi tidak ada tagihan. Buka area orang tua di aplikasi untuk memesan lagi."
+        "refused": "Kode diskon sudah habis, jadi tidak ada tagihan. Buka area orang tua di aplikasi untuk memesan lagi.",
+        "newOrder": "Buat pesanan baru"
       }
     }
   },

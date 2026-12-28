@@ -10157,7 +10157,8 @@
           "method": "Payment method",
           "paidAt": "Paid at"
         },
-        "refused": "The discount code ran out, so nothing was charged. Open the parent area in the app to order again."
+        "refused": "The discount code ran out, so nothing was charged. Open the parent area in the app to order again.",
+        "newOrder": "Place a new order"
       }
     }
   },

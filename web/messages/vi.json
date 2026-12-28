@@ -10157,7 +10157,8 @@
           "method": "Cổng thanh toán",
           "paidAt": "Thanh toán lúc"
         },
-        "refused": "Mã giảm giá đã hết lượt nên chưa thu tiền. Mở khu phụ huynh trong app để đặt đơn mới."
+        "refused": "Mã giảm giá đã hết lượt nên chưa thu tiền. Mở khu phụ huynh trong app để đặt đơn mới.",
+        "newOrder": "Đặt đơn mới"
       }
     }
   },

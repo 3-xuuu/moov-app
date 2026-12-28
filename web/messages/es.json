@@ -8921,7 +8921,8 @@
           "method": "Medio de pago",
           "paidAt": "Fecha de pago"
         },
-        "refused": "El código de descuento se agotó: no se cobró nada. Abra la zona de padres de la app para pedir de nuevo."
+        "refused": "El código de descuento se agotó: no se cobró nada. Abra la zona de padres de la app para pedir de nuevo.",
+        "newOrder": "Hacer un pedido nuevo"
       }
     }
   },
