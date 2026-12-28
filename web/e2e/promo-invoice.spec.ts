@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { grantCredits, lapsePromoHold, latestOtp, moovPromo, resetRateLimits } from './devDb';
+import { grantCredits, lapsePromoHold, latestOtp, moovPromo, resetRateLimits, setBillingCountry, setSetting, settingValue, setShopPrice } from './devDb';
 import { adminUrl, ownerOfNewCenter, signInAsMoovAdmin, unique } from './helpers';
 import { studentWithCourse } from './studentFlow';
 import { payViaIpn } from './vnpay';
@@ -76,6 +76,27 @@ async function fillOrder(page: Page, email: string) {
 
 const qr = (page: Page) => page.getByAltText('Mã QR chuyển khoản VietQR');
 
+/** Mở chế độ phụ huynh lần đầu: xác minh email rồi đặt PIN. */
+async function openParentMode(student: Page, home: string, email: string) {
+  await student.goto(`${home}/parent`);
+  await student.getByRole('button', { name: 'Gửi mã xác minh' }).click();
+  await student.getByLabel('Mã xác minh 6 số').fill(latestOtp(email, 'parent-pin-otp'));
+  await student.getByLabel('PIN mới (4 số)').fill('4827');
+  await student.getByLabel('Nhập lại PIN').fill('4827');
+  await student.getByRole('button', { name: 'Lưu PIN' }).click();
+}
+
+/** Số tiền trên một nút hay dòng, bỏ mọi thứ không phải chữ số. */
+const digits = async (target: ReturnType<Page['getByRole']>) => Number((await target.textContent())!.replace(/[^0-9]/g, ''));
+
+/** Gọi API quản trị bằng phiên của chủ trung tâm đang mở ở `page`. */
+async function adminPost(page: Page, path: string, data: unknown = {}) {
+  const origin = new URL(page.url()).origin;
+  const res = await page.request.post(`${origin}/api/admin${path}`, { headers: { Origin: origin }, data });
+  expect(res.ok(), `${path}: ${await res.text()}`).toBeTruthy();
+  return res.status() === 204 ? null : res.json();
+}
+
 test('mua khoá bằng chuyển khoản kèm mã và yêu cầu hoá đơn; chủ trung tâm nhận tiền, ghi số hoá đơn; người mua thấy mã kích hoạt và số hoá đơn', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const { buy } = await shopWithCode(page);
@@ -95,7 +116,12 @@ test('mua khoá bằng chuyển khoản kèm mã và yêu cầu hoá đơn; ch�
   await buyer.getByRole('button', { name: /^Chuyển khoản 479\.200/ }).click();
   await expect(buyer.getByLabel('Số định danh (không bắt buộc)')).toBeFocused();
   await expect(buyer.getByLabel('Số định danh (không bắt buộc)')).toHaveAttribute('aria-invalid', 'true');
+  // Người ở Việt Nam mua cá nhân: câu lỗi nói "số định danh" ở cả ô lẫn chỗ trên nút; sửa ô thì cả hai mất.
+  await expect(buyer.getByText(/^Số định danh chưa đúng/)).toHaveCount(2);
+  await expect(buyer.getByText('Mã số thuế chưa đúng.')).toHaveCount(0);
   await buyer.getByLabel('Số định danh (không bắt buộc)').fill(BUYER.taxCode);
+  await expect(buyer.getByLabel('Số định danh (không bắt buộc)')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(buyer.getByText(/^Số định danh chưa đúng/)).toHaveCount(0);
   await noOverflow(buyer);
   await shot(buyer, 'buy-code-invoice');
   await buyer.getByRole('button', { name: /^Chuyển khoản 479\.200/ }).click();
@@ -135,6 +161,17 @@ test('hết thời gian giữ mức giảm: không có mã QR, "giữ mức gi�
   const { buy } = await shopWithCode(page, 1);
   const first = await newBuyer(browser);
   const orderId = await orderWithCode(first.page, buy, 'dau-tien@example.com');
+
+  // Lượt hỏi lại nền bị lỗi (cả hai lần thử lại): trang và mã QR vẫn còn.
+  let failed = 0;
+  await first.page.route('**/api/public/shop/orders/*', (route) => {
+    failed++;
+    return route.fulfill({ status: 500, json: { code: 'HTTP_500', detail: 'down' } });
+  });
+  await expect.poll(() => failed, { timeout: 40_000 }).toBeGreaterThanOrEqual(3);
+  await first.page.waitForTimeout(1_000);
+  await expect(qr(first.page)).toBeVisible();
+  await first.page.unroute('**/api/public/shop/orders/*');
 
   lapsePromoHold(orderId);
   await first.page.reload();
@@ -183,9 +220,305 @@ test('mã đã dùng cho đơn chưa trả: mở hay huỷ đơn đó ngay ở t
   await buyer.getByRole('dialog').getByRole('button', { name: 'Huỷ đơn' }).click();
   await expect(buyer.getByRole('heading', { level: 1, name: /huỷ/i })).toBeVisible();
   await expect(qr(buyer)).toHaveCount(0);
-  await orderWithCode(buyer, buy, 'mot-lan@example.com');
+  const last = await orderWithCode(buyer, buy, 'mot-lan@example.com');
   await expect(qr(buyer)).toBeVisible();
+
+  // Tiền vừa về trong lúc ô "mở hay huỷ" đang hiện: huỷ không được, và lời báo "đã thanh toán" ở lại để không trả lần nữa.
+  resetRateLimits(); // bài này đã đặt nhiều đơn
+  await buyer.goto(buy);
+  await fillOrder(buyer, 'mot-lan@example.com');
+  await buyer.getByRole('button', { name: /^Chuyển khoản 479\.200/ }).click();
+  await expect(buyer.getByRole('link', { name: 'Mở đơn đó' })).toBeVisible();
+  await adminPost(page, `/shop/orders/${last}/mark-paid`);
+  await buyer.getByRole('button', { name: 'Huỷ đơn' }).click();
+  await buyer.getByRole('dialog').getByRole('button', { name: 'Huỷ đơn' }).click();
+  await expect(buyer.getByText(/đã được thanh toán\. Đừng trả thêm lần nữa\./)).toBeVisible();
+  await expect(buyer.getByRole('link', { name: 'Mở đơn đó' })).toHaveAttribute('href', `/buy/orders/${last}`);
+  await expect(buyer.getByRole('button', { name: 'Huỷ đơn' })).toHaveCount(0);
+  await shot(buyer, 'buy-code-paid');
   await context.close();
+});
+
+test('lượt cuối của mã đang giữ cho đơn của chính mình: báo lúc đặt hay lúc hỏi giá đều mở hay huỷ được đơn đó', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { buy } = await shopWithCode(page, 1);
+  const { context, page: buyer } = await newBuyer(browser);
+  await buyer.goto(buy);
+  await fillOrder(buyer, 'luot-cuoi@example.com');
+  const other = await context.newPage();
+  const orderId = await orderWithCode(other, buy, 'luot-cuoi@example.com');
+  await other.close();
+
+  // Lúc đặt: báo giá ở tab này còn cũ.
+  await buyer.getByRole('button', { name: /^Chuyển khoản 479\.200/ }).click();
+  await expect(buyer.getByRole('link', { name: 'Mở đơn đó' })).toHaveAttribute('href', `/buy/orders/${orderId}`);
+
+  // Lúc hỏi giá: mở lại trang rồi áp mã.
+  await buyer.goto(buy);
+  await buyer.getByLabel('Mã giảm giá', { exact: true }).fill('e2e20');
+  await buyer.getByRole('button', { name: 'Áp dụng' }).click();
+  await expect(buyer.getByRole('link', { name: 'Mở đơn đó' })).toHaveAttribute('href', `/buy/orders/${orderId}`);
+  await shot(buyer, 'buy-code-used-up');
+  await buyer.getByRole('button', { name: 'Huỷ đơn' }).click();
+  await buyer.getByRole('dialog').getByRole('button', { name: 'Huỷ đơn' }).click();
+  // Lượt được trả lại: mức giảm hiện lại ngay.
+  await expect(buyer.getByText('Đang dùng mã giảm giá E2E20')).toBeVisible();
+  await expect(buyer.getByRole('button', { name: /^Chuyển khoản 479\.200/ })).toBeVisible();
+  await context.close();
+});
+
+test('thử mã quá nhiều lần: báo chờ một phút, mã đã gõ vẫn còn; giá đổi giữa chừng: dòng tổng, lời báo và nút cùng một số', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { center, buy } = await shopWithCode(page);
+  const { context, page: buyer } = await newBuyer(browser);
+
+  const limit = settingValue('promo.checks_per_minute');
+  try {
+    setSetting('promo.checks_per_minute', '1');
+    await buyer.goto(buy);
+    const field = buyer.getByLabel('Mã giảm giá', { exact: true });
+    await field.fill('saima');
+    await buyer.getByRole('button', { name: 'Áp dụng' }).click();
+    await expect(buyer.locator('[aria-invalid="true"]')).toBeVisible();
+    await field.fill('e2e20');
+    await buyer.getByRole('button', { name: 'Áp dụng' }).click();
+    await expect(buyer.getByText('Bạn thử quá nhiều lần. Chờ một phút rồi thử lại.')).toBeVisible();
+    await expect(field).toHaveValue('e2e20');
+    await shot(buyer, 'buy-code-too-many', [390]);
+  } finally {
+    setSetting('promo.checks_per_minute', limit);
+  }
+  resetRateLimits();
+
+  await buyer.goto(buy);
+  await fillOrder(buyer, 'doi-gia@example.com');
+  setShopPrice(center.slug, 'E2E-6', 699000);
+  await buyer.getByRole('button', { name: /^Chuyển khoản 479\.200/ }).click();
+  const summary = buyer.getByRole('complementary', { name: 'Đơn của bạn' });
+  await expect(summary.getByText(/^Giá vừa thay đổi\. Đơn này phải trả 559\.200/)).toBeVisible();
+  await expect(summary.getByText('Tổng cộng', { exact: true }).locator('xpath=..')).toContainText('559.200');
+  await expect(summary.locator('s')).toContainText('699.000');
+  await expect(summary.getByText(/479\.200/)).toHaveCount(0);
+  await noOverflow(buyer);
+  await shot(buyer, 'buy-repriced');
+  await summary.getByRole('button', { name: /^Tiếp tục trả 559\.200/ }).click();
+  await expect(buyer).toHaveURL(/\/buy\/orders\/[0-9a-f-]{36}$/);
+  await expect(buyer.getByText(/559\.200/).first()).toBeVisible();
+  await context.close();
+});
+
+test('học sinh đang đăng nhập mua kèm mã; nâng cấp lên Combo kèm hoá đơn: giá đổi, sửa email hay hoá đơn sau khi đơn đã tạo', async ({ page, browser }) => {
+  test.setTimeout(240_000);
+  const { center, student, home, email } = await studentWithCourse(page, browser, 1);
+  const origin = new URL(page.url()).origin;
+  const bank = await page.request.put(`${origin}/api/admin/payment-accounts/bank`, { headers: { Origin: origin }, data: { bankCode: 'VCB', accountNumber: '0123456789', accountName: 'TRUNG TAM E2E' } });
+  expect(bank.ok()).toBeTruthy();
+  const courseB = await adminPost(page, '/courses', { title: 'Khoa B' });
+  const courseC = await adminPost(page, '/courses', { title: 'Khoa C' });
+  await adminPost(page, '/shop/products', { sku: 'LE-B', kind: 'SINGLE', name: 'Khoá lẻ B', durationMonths: 6, priceVnd: 599000, active: true, courseIds: [courseB.id] });
+  await adminPost(page, '/shop/products', { sku: 'COMBO-BC', kind: 'COMBO', name: 'Combo B và C', durationMonths: 6, priceVnd: 999000, active: true, sortOrder: 9, courseIds: [courseB.id, courseC.id] });
+  await adminPost(page, '/shop/promo-codes', { scope: 'COURSE', code: 'E2E20', discountType: 'PERCENT', percent: 20 });
+
+  // Đang đăng nhập: báo giá và đặt đơn đều kèm mã, đơn đi đường của em.
+  await student.goto(`${home}/buy`);
+  await student.getByRole('radio', { name: /Khoá lẻ B/ }).check();
+  await fillOrder(student, 'con-dang-nhap@example.com');
+  await expect(student.getByRole('button', { name: /^Chuyển khoản 479\.200/ })).toBeVisible();
+  const [placed] = await Promise.all([
+    student.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/orders')),
+    student.getByRole('button', { name: /^Chuyển khoản 479\.200/ }).click(),
+  ]);
+  expect(new URL(placed.url()).pathname).toBe('/api/student/course-store/orders');
+  expect(await placed.json()).toMatchObject({ amountMinor: 47_920_000, promoCode: 'E2E20', discountMinor: 11_980_000 });
+  await expect(student).toHaveURL(/\/buy\/orders\/[0-9a-f-]{36}$/);
+  const singleOrder = student.url().split('/').pop()!;
+  await expect(student.getByText(/E2E20/)).toBeVisible();
+  await adminPost(page, `/shop/orders/${singleOrder}/mark-paid`);
+  await student.reload();
+  await student.getByRole('link', { name: 'Kích hoạt cho bé' }).click();
+  await student.getByRole('button', { name: 'Kích hoạt', exact: true }).click();
+  await expect(student.getByRole('link', { name: 'Vào thế giới' })).toBeVisible();
+
+  await openParentMode(student, home, email);
+  const card = student.getByRole('region', { name: 'Nâng lên Combo' });
+  await expect(card.getByText('Trả thêm 519.800')).toBeVisible();
+  await card.getByRole('button', { name: 'Nâng lên Combo' }).click();
+  const mail = card.getByLabel('Email phụ huynh');
+  await mail.fill('phu-huynh@example.com');
+  await card.getByLabel(/Tôi đồng ý/).check();
+  await card.getByLabel('Tôi cần xuất hoá đơn').check();
+  await card.getByLabel('Họ tên người mua').fill(BUYER.name);
+  await card.getByLabel('Số định danh (không bắt buộc)').fill('123');
+  await card.getByLabel('Email nhận hoá đơn').fill(BUYER.email);
+  const submit = card.getByRole('button', { name: /và nâng cấp$/ });
+  await submit.click();
+  await expect(card.getByText(/^Số định danh chưa đúng/)).toHaveCount(2);
+  await card.getByLabel('Số định danh (không bắt buộc)').fill(BUYER.taxCode);
+  await expect(card.getByText(/^Số định danh chưa đúng/)).toHaveCount(0);
+  await noOverflow(student);
+  await shot(student, 'parent-upgrade-invoice');
+
+  // Giá đổi sau khi trang đã mở: đơn tạo ra khác số trên nút nên hỏi lại.
+  setShopPrice(center.slug, 'COMBO-BC', 1_099_000);
+  const [first] = await Promise.all([student.waitForResponse((r) => r.url().endsWith('/shop/upgrade-orders') && r.ok()), submit.click()]);
+  const orderId = ((await first.json()) as { id: string }).id;
+  await expect(card.getByText(/^Giá vừa thay đổi\. Đơn này phải trả 619\.800/)).toBeVisible();
+  await expect(card.getByText('Trả thêm 619.800')).toBeVisible();
+  const confirm = card.getByRole('button', { name: /^Tiếp tục trả 619\.800/ });
+  await expect(confirm).toBeVisible();
+  await shot(student, 'parent-upgrade-repriced');
+
+  // Đổi email: nút của đơn cũ không còn; đơn mới bị api từ chối nên dẫn tới đơn chưa trả.
+  await mail.fill('email-khac@example.com');
+  await expect(confirm).toHaveCount(0);
+  await submit.click();
+  await expect(card.getByRole('link', { name: 'Mở đơn đó' })).toHaveAttribute('href', `/buy/orders/${orderId}`);
+  await shot(student, 'parent-upgrade-unpaid');
+
+  // Chỉ sửa hoá đơn: vẫn là đơn đó, thông tin mới đi qua đường hoá đơn của đơn rồi mới sang trang đơn.
+  await mail.fill('phu-huynh@example.com');
+  await card.getByLabel('Họ tên người mua').fill('Nguyen Van Ten Moi');
+  const [saved] = await Promise.all([
+    student.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith(`/api/public/shop/orders/${orderId}/invoice`)),
+    submit.click(),
+  ]);
+  expect(saved.ok()).toBeTruthy();
+  expect(saved.request().postDataJSON()).toMatchObject({ name: 'Nguyen Van Ten Moi' });
+  await expect(student).toHaveURL(new RegExp(`/buy/orders/${orderId}$`));
+  await expect(qr(student)).toBeVisible();
+  await expectNoBuyerDetails(student, []);
+  await student.context().close();
+});
+
+test('mã giữ cho đơn nạp cũ không còn link: nút của mã khác vẫn hiện', async ({ page }) => {
+  const center = await ownerOfNewCenter(page);
+  await page.route('**/api/admin/topups/promo-quote', (route) =>
+    route.fulfill({ status: 409, json: { code: 'PROMO_HELD', detail: 'held', until: new Date(Date.now() + 600_000).toISOString() } }),
+  );
+  await page.route('**/api/admin/topups', (route) => (route.request().method() === 'POST' ? route.fulfill({ json: { order: {}, created: false } }) : route.fallback()));
+  await page.goto(adminUrl(center.slug, '/wallet/topup'));
+  await page.evaluate(() => {
+    for (const code of ['CU-MOT', 'CU-HAI']) {
+      localStorage.setItem(`moov:promo-order:topup:${code}`, JSON.stringify({ requestId: `req-${code}`, credits: 100, amountMinor: 200_000_000, currency: 'VND' }));
+    }
+  });
+  const summary = page.getByRole('region', { name: 'Tóm tắt' });
+  const field = summary.getByLabel('Mã giảm giá', { exact: true });
+  const resume = summary.getByRole('button', { name: /^Tiếp tục đơn trước/ });
+  await field.fill('cu-mot');
+  await summary.getByRole('button', { name: 'Áp dụng' }).click();
+  await resume.click();
+  await expect(summary.getByText(/^Đơn trước không còn link thanh toán/)).toBeVisible();
+  await expect(resume).toHaveCount(0);
+  await field.fill('cu-hai');
+  await summary.getByRole('button', { name: 'Áp dụng' }).click();
+  await expect(resume).toBeEnabled();
+  await expect(summary.getByText(/^Đơn trước không còn link thanh toán/)).toHaveCount(0);
+});
+
+/** Chữ trong thẻ gói không tràn ra ngoài thẻ, nút chọn không đè lên chữ. */
+async function expectPacksFit(page: Page) {
+  const before = page.viewportSize()!;
+  for (const width of [390, 1024, 1280, 1536]) {
+    await page.setViewportSize({ width, height: before.height });
+    const bad = await page.locator('label:has(input[name="credits"])').evaluateAll((labels) =>
+      labels.flatMap((label) => {
+        const box = label.getBoundingClientRect();
+        const radio = label.querySelector('input')!.getBoundingClientRect();
+        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+        const out: string[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          for (const r of range.getClientRects()) {
+            const outside = r.left < box.left - 0.5 || r.right > box.right + 0.5;
+            const covered = r.left < radio.right && r.right > radio.left && r.top < radio.bottom && r.bottom > radio.top;
+            if (outside || covered) out.push(`${node.textContent} ${outside ? 'tràn' : 'bị đè'}`);
+          }
+        }
+        return out;
+      }),
+    );
+    expect(bad, `bề rộng ${width}`).toEqual([]);
+    await noOverflow(page);
+  }
+  await page.setViewportSize(before);
+}
+
+test('nạp code: thẻ gói không tràn ở mọi bề rộng; giá đổi giữa chừng thì tổng và nút cùng số; lịch sử đổi theo khi đơn thôi chờ', async ({ page }) => {
+  const center = await ownerOfNewCenter(page);
+  await page.route('https://sandbox.vnpayment.vn/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>VNPAY sandbox (e2e)</h1>' }));
+  await page.goto(adminUrl(center.slug, '/wallet/topup'));
+  await page.getByRole('radio', { name: /^100 code/ }).check();
+  await expectPacksFit(page);
+  await shot(page, 'topup-packs', [1280, 1024, 390]);
+
+  const price = settingValue('topup.vnd_per_credit');
+  const summary = page.getByRole('region', { name: 'Tóm tắt' });
+  try {
+    setSetting('topup.vnd_per_credit', '26000');
+    await summary.getByRole('button', { name: /^Thanh toán 2\.500\.000/ }).click();
+    await expect(summary.getByText(/^Giá vừa thay đổi\. Đơn này phải trả 2\.600\.000/)).toBeVisible();
+    await expect(summary.getByRole('button', { name: /^Thanh toán 2\.600\.000/ })).toBeVisible();
+    await expect(summary.getByText(/2\.500\.000/)).toHaveCount(0);
+    await shot(page, 'topup-repriced');
+    await summary.getByRole('button', { name: /^Thanh toán 2\.600\.000/ }).click();
+    await page.waitForURL(/sandbox\.vnpayment\.vn/);
+  } finally {
+    setSetting('topup.vnd_per_credit', price);
+  }
+  const paymentUrl = page.url();
+  const ref = new URL(paymentUrl).searchParams.get('vnp_TxnRef')!;
+  const id = `${ref.slice(0, 8)}-${ref.slice(8, 12)}-${ref.slice(12, 16)}-${ref.slice(16, 20)}-${ref.slice(20)}`;
+  await page.goto(adminUrl(center.slug, `/wallet?order=${id}`));
+  const history = page.getByRole('region', { name: 'Đơn nạp code' });
+  await expect(history).toContainText('Chờ thanh toán');
+  await payViaIpn(page.request, paymentUrl, '24');
+  await expect(history).not.toContainText('Chờ thanh toán');
+});
+
+test('trung tâm tính USD: số tiền và báo giá ở form nạp code và form Kim cương', async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  const topupCode = unique('USN').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
+  const gemCode = 'KIMCUONG50';
+  moovPromo('CENTER_CREDIT', topupCode, 20);
+  const { center, student, home, email } = await studentWithCourse(page, browser, 1);
+  setBillingCountry(center.slug, 'US');
+
+  // Dev không có khoá PayPal nên api báo chưa nạp được: giả riêng cờ đó, mọi số tiền và báo giá là của api.
+  await page.route('**/api/admin/topups/options', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), available: true } });
+  });
+  await page.goto(adminUrl(center.slug, '/wallet/topup'));
+  await page.getByRole('radio', { name: /^100 code/ }).check();
+  const summary = page.getByRole('region', { name: 'Tóm tắt' });
+  await expect(summary.getByRole('button', { name: /^Thanh toán 100,00/ })).toBeVisible();
+  await summary.getByLabel('Mã giảm giá', { exact: true }).fill(topupCode);
+  await summary.getByRole('button', { name: 'Áp dụng' }).click();
+  await expect(summary.getByText(`Đang dùng mã giảm giá ${topupCode}`)).toBeVisible();
+  await expect(summary.locator('s')).toContainText('100,00');
+  await expect(summary.getByRole('button', { name: /^Thanh toán 80,00/ })).toBeVisible();
+  await noOverflow(page);
+  await shot(page, 'topup-usd');
+
+  await openParentMode(student, home, email);
+  const section = student.getByRole('region', { name: 'Kim cương', exact: true });
+  const pay = section.getByRole('button', { name: /^Trả \d/ });
+  await expect(pay).toContainText('US$');
+  const full = await digits(pay); // "4,99 US$" đọc thành 499 cent
+  // Báo giá Kim cương đòi cổng PayPal đã cấu hình (dev không có khoá): giả câu trả lời, kiểm web viết đúng cent thành USD.
+  await student.route('**/api/student/parent/ai-credit/promo-quote', (route) =>
+    route.fulfill({ json: { code: gemCode, currency: 'USD', listMinor: full, discountMinor: Math.floor(full / 2), payableMinor: full - Math.floor(full / 2) } }),
+  );
+  await section.getByLabel('Mã giảm giá', { exact: true }).fill(gemCode);
+  await section.getByRole('button', { name: 'Áp dụng' }).click();
+  await expect(section.getByText(`Đang dùng mã giảm giá ${gemCode}`)).toBeVisible();
+  await expect(pay).toContainText('US$');
+  expect(await digits(pay)).toBe(full - Math.floor(full / 2));
+  await noOverflow(student);
+  await shot(student, 'parent-diamonds-usd');
+  await student.context().close();
 });
 
 test('nạp code kèm mã của Moov và hoá đơn: VNPAY thu đúng số đã giảm, ví nhận đủ code, Moov admin thấy yêu cầu', async ({ page, browser }) => {
@@ -245,36 +578,77 @@ test('nạp code kèm mã của Moov và hoá đơn: VNPAY thu đúng số đã 
   await moov.context().close();
 });
 
-test('mua Kim cương ở chế độ phụ huynh kèm mã giảm giá: nút và cổng thu cùng một số; đơn hiện trong danh sách', async ({ page, browser }) => {
+test('mua Kim cương ở chế độ phụ huynh kèm mã giảm giá: đổi gói lúc đang gửi, giá đổi giữa chừng, đi tiếp đơn cũ; nút và cổng thu cùng một số', async ({ page, browser }) => {
   test.setTimeout(150_000);
   const code = unique('KC').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24);
   moovPromo('STUDENT_AI', code, 50);
   const { student, home, email } = await studentWithCourse(page, browser, 1);
   await student.route('https://sandbox.vnpayment.vn/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>VNPAY sandbox (e2e)</h1>' }));
-
-  await student.goto(`${home}/parent`);
-  await student.getByRole('button', { name: 'Gửi mã xác minh' }).click();
-  await student.getByLabel('Mã xác minh 6 số').fill(latestOtp(email, 'parent-pin-otp'));
-  await student.getByLabel('PIN mới (4 số)').fill('4827');
-  await student.getByLabel('Nhập lại PIN').fill('4827');
-  await student.getByRole('button', { name: 'Lưu PIN' }).click();
+  await openParentMode(student, home, email);
 
   const section = student.getByRole('region', { name: 'Kim cương', exact: true });
   const pay = section.getByRole('button', { name: /^Trả \d/ });
   await expect(pay).toBeVisible();
-  const money = async () => Number((await pay.textContent())!.replace(/[^0-9]/g, ''));
-  const full = await money();
+  const full = await digits(pay);
+  const amountAtGate = () => new URL(student.url()).searchParams.get('vnp_Amount');
+
+  // Đổi gói trong lúc đơn đang gửi: vẫn đưa đi trả đúng đơn đã bấm, không gắn nó vào gói vừa chọn.
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  await student.route('**/api/student/parent/ai-credit/orders', async (route) => {
+    if (route.request().method() === 'POST') await gate;
+    await route.fallback();
+  });
+  await pay.click();
+  await section.getByRole('radio').nth(1).check();
+  release();
+  await student.waitForURL(/sandbox\.vnpayment\.vn/);
+  expect(amountAtGate()).toBe(String(full * 100));
+  await student.unroute('**/api/student/parent/ai-credit/orders');
+
+  await student.goto(`${home}/parent`);
+  await expect(pay).toBeVisible();
   await section.getByLabel('Mã giảm giá', { exact: true }).fill(code);
   await section.getByRole('button', { name: 'Áp dụng' }).click();
   await expect(section.getByText(`Đang dùng mã giảm giá ${code}`)).toBeVisible();
-  const discounted = await money();
+  const discounted = await digits(pay);
   expect(discounted).toBe(full - Math.floor(full / 2));
   await noOverflow(student);
   await shot(student, 'parent-diamonds-code');
-  await pay.click();
 
+  // Giá gói đổi sau khi đã báo giá: dòng tổng, lời báo và nút cùng số của đơn vừa tạo.
+  const packs = settingValue('ai.packs');
+  let expected = 0;
+  try {
+    const changed = JSON.parse(packs) as Array<{ vnd: number }>;
+    changed[0].vnd += 10_000;
+    expected = changed[0].vnd - Math.floor(changed[0].vnd / 2);
+    setSetting('ai.packs', JSON.stringify(changed));
+    await pay.click();
+    await expect(section.getByText(/^Giá vừa thay đổi/)).toBeVisible();
+    await expect(pay).toBeVisible();
+    expect(await digits(pay)).toBe(expected);
+    expect(await digits(section.getByText('Phải trả', { exact: true }).locator('xpath=..'))).toBe(expected);
+    await noOverflow(student);
+    await shot(student, 'parent-diamonds-repriced');
+    await pay.click();
+    await student.waitForURL(/sandbox\.vnpayment\.vn/);
+  } finally {
+    setSetting('ai.packs', packs);
+  }
+  expect(amountAtGate()).toBe(String(expected * 100));
+  const ref = new URL(student.url()).searchParams.get('vnp_TxnRef');
+
+  // Bỏ dở rồi nhập lại mã: đi tiếp đúng đơn đó.
+  await student.goto(`${home}/parent`);
+  await section.getByLabel('Mã giảm giá', { exact: true }).fill(code);
+  await section.getByRole('button', { name: 'Áp dụng' }).click();
+  await shot(student, 'parent-diamonds-held');
+  await section.getByRole('button', { name: /^Tiếp tục đơn trước, trả/ }).click();
   await student.waitForURL(/sandbox\.vnpayment\.vn/);
-  expect(new URL(student.url()).searchParams.get('vnp_Amount')).toBe(String(discounted * 100));
+  expect(new URL(student.url()).searchParams.get('vnp_TxnRef')).toBe(ref);
+  expect(amountAtGate()).toBe(String(expected * 100));
+
   await payViaIpn(student.request, student.url());
   await student.goto(`${home}/parent`);
   const orders = student.getByRole('region', { name: 'Đơn mua Kim cương' });

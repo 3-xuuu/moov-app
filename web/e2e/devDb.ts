@@ -209,3 +209,16 @@ export function lapsePromoHold(orderId: string): void {
   if (!/^[0-9a-f-]{36}$/.test(orderId)) throw new Error('id đơn lạ');
   sql(`UPDATE promo_redemptions SET held_until = now() - interval '1 minute' WHERE order_id = '${orderId}'`);
 }
+
+/** Đổi giá VND của một gói ngay trong DB (người bán sửa giá lúc người mua đang mở trang). */
+export function setShopPrice(slug: string, sku: string, priceVnd: number): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !/^[A-Za-z0-9-]+$/.test(sku) || !Number.isInteger(priceVnd) || priceVnd <= 0) throw new Error('slug, sku hoặc giá lạ');
+  sql(`UPDATE course_products SET price_vnd = ${priceVnd} WHERE sku = '${sku}' AND center_id = (SELECT id FROM centers WHERE slug = '${slug}')`);
+}
+
+/** Nước thanh toán của trung tâm (ngoài `VN` là trả USD). */
+export function setBillingCountry(slug: string, country: string): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !/^[A-Z]{2}$/.test(country)) throw new Error('slug hoặc nước lạ');
+  sql(`UPDATE centers SET billing_country = '${country}' WHERE slug = '${slug}'`);
+}
+
