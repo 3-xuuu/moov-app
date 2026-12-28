@@ -622,7 +622,7 @@ class StudioCourseService {
         // Trần của lượt AI VÀ chỗ còn lại của một bài học trong khoá: ngân hàng quá lớn thì apply sẽ bị từ chối sau khi đã tốn tiền AI.
         int max = Math.min(settings.getInt("ai.studio_course_max_activities"), room);
         if (total > max) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "EXAM_TOO_LARGE", "Một đề tối đa " + max + " câu (ngân hàng đang yêu cầu " + total + " câu): giảm số câu mỗi lần thi hay hệ số.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "EXAM_TOO_LARGE", "Một đề tối đa " + max + " câu (ngân hàng đang yêu cầu " + total + " câu): giảm số câu mỗi lần thi hay hệ số.", Map.of("max", max));
         }
         int[] mix = mix(c.easyPercent(), c.mediumPercent(), c.hardPercent());
         List<String> types = examTypes(c.activityTypes(), course.subject());

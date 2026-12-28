@@ -217,7 +217,7 @@ export type ExamInput = {
   rules: ExamRulesInput | null;
 };
 
-/** Ngân hàng câu = số câu mỗi lần thi nhân hệ số; trần chung của một lượt AI là `ai.studio_course_max_activities` (api từ chối khi vượt). */
+/** Ngân hàng câu = số câu mỗi lần thi nhân hệ số; trần là `examMaxQuestions` của api (cả đề nằm trong một bài học: `content.max_activities_per_lesson`), khoá gần đầy thì api còn trả trần thấp hơn. */
 export const bankSize = (input: Pick<ExamInput, 'perAttempt' | 'bankFactor'>) => input.perAttempt * input.bankFactor;
 
 export function useStartExam() {
