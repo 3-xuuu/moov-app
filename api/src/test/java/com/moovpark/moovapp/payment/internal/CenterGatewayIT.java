@@ -371,10 +371,13 @@ class CenterGatewayIT {
 
         // Ba đơn lần lượt: mỗi đơn trước hết giữ chỗ rồi đơn sau mới đặt được.
         UUID[] orders = new UUID[3];
+        String[] tokens = new String[3];
         for (int i = 0; i < 3; i++) {
             jdbc.update("UPDATE promo_redemptions SET held_until = now() - interval '1 second'");
-            orders[i] = UUID.fromString(body(discountedPaypalOrder("ONE-PP", "p" + i + "@example.com").andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.amountMinor").value(payable))).get("id").asText());
+            JsonNode created = body(discountedPaypalOrder("ONE-PP", "p" + i + "@example.com").andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.amountMinor").value(payable)));
+            orders[i] = UUID.fromString(created.get("id").asText());
+            tokens[i] = created.get("accessToken").asText();
         }
 
         // Đơn thứ ba đang giữ lượt: đơn thứ nhất không được capture.
@@ -385,6 +388,8 @@ class CenterGatewayIT {
         assertThat(jdbc.queryForMap("SELECT status, failure_code FROM center_gateway_payments WHERE id = ?", first))
                 .containsEntry("status", "EXPIRED").containsEntry("failure_code", "PROMO");
         assertThat(count("activation_codes")).isZero();
+        mvc.perform(get("/api/public/shop/orders/" + orders[0]).header("X-Forwarded-Host", host("a")).header("X-Order-Token", tokens[0]))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.promoRefused").value(true));
 
         // Đơn thứ hai cũng đã hết giữ, nhưng PayPal báo tiền đã thu: vẫn chốt.
         UUID second = paymentOf(orders[1]);

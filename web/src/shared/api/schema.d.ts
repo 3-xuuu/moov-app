@@ -8166,6 +8166,8 @@ export interface components {
             /** Format: date-time */
             paymentExpiresAt?: string;
             transfer?: components["schemas"]["ShopTransfer"];
+            /** Format: date-time */
+            promoHeldUntil?: string;
             created?: boolean;
         };
         ShopTransfer: {
@@ -8948,6 +8950,10 @@ export interface components {
             upgrade?: boolean;
             trial?: boolean;
             invoice?: components["schemas"]["InvoiceSummary"];
+            /** Format: date-time */
+            promoHeldUntil?: string;
+            promoHeld?: boolean;
+            promoRefused?: boolean;
         };
         ShopInquiryRequest: {
             courseKey: string;
@@ -9026,6 +9032,7 @@ export interface components {
             /** Format: date-time */
             paidAt?: string;
             invoice?: components["schemas"]["InvoiceSummary"];
+            promoRefused?: boolean;
         };
         ReconcileResponse: {
             order?: components["schemas"]["OrderView"];
@@ -11274,6 +11281,7 @@ export interface components {
         ReturnInfo: {
             centerSlug?: string;
             status?: string;
+            promoRefused?: boolean;
         };
         CourseReturnLink: {
             url?: string;
@@ -11291,6 +11299,7 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             paidAt?: string;
+            promoRefused?: boolean;
         };
         DirectoryEntry: {
             slug?: string;

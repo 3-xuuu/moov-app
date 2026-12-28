@@ -41,7 +41,8 @@ import java.util.regex.Pattern;
  *       chốt lỗi (thiếu credit...) thì sự kiện cũng rollback, dịch vụ gọi lại sau.</li>
  *   <li>Chỉ tự chốt khi: là tiền vào, thấy mã đơn của chính trung tâm này, tài khoản nhận khớp tài khoản đã chụp trong đơn (nếu dịch vụ gửi số tài khoản) và số tiền BẰNG số tiền đơn.
  *       Còn lại ghi sự kiện (AMOUNT_MISMATCH, WRONG_ACCOUNT, NO_ORDER) cho người bán xem tay. Chốt đi qua {@link CourseOrderSettlement#markPaid}, cùng đường với cổng.</li>
- *   <li>Đơn có mã giảm giá mà lượt đã hết giữ và mã không còn chỗ thì không tự chốt (PROMO_LIMIT): người bán quyết bằng "Đã nhận tiền".</li>
+ *   <li>Đơn có mã giảm giá mà lượt đã hết giữ và mã không còn chỗ thì không tự chốt (PROMO_LIMIT): người bán quyết bằng "Đã nhận tiền".
+ *       Trừ đơn người bán đã huỷ (không xác nhận tay được): chốt như đơn không mã.</li>
  * </ul>
  */
 @Service
@@ -235,7 +236,8 @@ public class BankFeedService {
         } else if (!"VND".equals(o.currency()) || o.amountMinor() % 100 != 0 || t.amountVnd() != o.amountMinor() / 100) {
             // So bằng chia (không nhân 100): số tiền khổng lồ từ ngoài không tràn long rồi vô tình khớp.
             outcome(feed, t, "AMOUNT_MISMATCH", ref.get(), o.orderId());
-        } else if (!settlement.reclaimPromo(o.orderId(), Instant.now().plus(PROMO_HOLD))) {
+        } else if (!o.sellerCancelled() && !settlement.reclaimPromo(o.orderId(), Instant.now().plus(PROMO_HOLD))) {
+            // Đơn người bán đã huỷ thì không xét lượt: để PROMO_LIMIT thì không ai giao được (xác nhận tay từ chối đơn người bán huỷ).
             outcome(feed, t, "PROMO_LIMIT", ref.get(), o.orderId());
         } else {
             // Ném lỗi thì cả transaction (kể cả dòng sự kiện vừa chiếm) rollback và dịch vụ gọi lại: tiền đã về thì không được mất mã.

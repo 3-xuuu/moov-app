@@ -839,6 +839,9 @@ class PromoIT {
         assertThat(jdbc.queryForMap("SELECT status, failure_code FROM topup_orders WHERE id = ?", first))
                 .containsEntry("status", "EXPIRED").containsEntry("failure_code", "PROMO");
         assertThat(redemptionPaid(first)).isFalse();
+        send(HttpMethod.GET, "a", ownerA, "/api/admin/topups/" + first, null).andExpect(jsonPath("$.promoRefused").value(true));
+        mvc.perform(get("/api/public/payments/topups/" + first)).andExpect(jsonPath("$.promoRefused").value(true));
+        mvc.perform(get("/api/public/payments/topups/" + second)).andExpect(jsonPath("$.promoRefused").value(false));
     }
 
     @Test
@@ -879,9 +882,151 @@ class PromoIT {
         paypalReturn(first, "PP-E");
         verify(paypal, never()).capture("PP-E");
         assertThat(jdbc.queryForList("SELECT status FROM topup_orders WHERE id IN (?, ?) ORDER BY status", String.class, first, second)).containsExactly("EXPIRED", "PAID");
+        mvc.perform(get("/api/public/payments/ai/" + first)).andExpect(jsonPath("$.promoRefused").value(true));
+        mvc.perform(get("/api/public/payments/ai/" + second)).andExpect(jsonPath("$.promoRefused").value(false));
+    }
+
+    // ── Sau khi hết giữ: người bán huỷ, QR cũ, PayPal từ chối ─────────────────
+
+    @Test
+    void moneyForASellerCancelledTransferOrderIsStillDeliveredWhenTheUseIsGone() throws Exception {
+        Map<String, Object> once = percent("SELL-1", 10);
+        once.put("maxUses", 1);
+        centerCode("a", ownerA, once).andExpect(status().isCreated());
+        UUID feed = connectFeed();
+        UUID first = id(courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "SELL-1", "p1@example.com").andExpect(status().isCreated()));
+        send(HttpMethod.POST, "a", ownerA, "/api/admin/shop/orders/" + first + "/cancel", null).andExpect(status().isOk());
+        UUID second = id(courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "SELL-1", "p2@example.com").andExpect(status().isCreated()));
+        markPaid("a", ownerA, second).andExpect(status().isOk());
+        // Xác nhận tay từ chối đơn người bán huỷ, nên báo có ngân hàng là đường duy nhất còn giao được.
+        refused(markPaid("a", ownerA, first), 409, "ORDER_CANCELLED");
+
+        transferred(feed, first, PRICE_VND * 9 / 10);
+        assertThat(jdbc.queryForObject("SELECT status FROM course_orders WHERE id = ?", String.class, first)).isEqualTo("PAID");
+        assertThat(count("activation_codes")).isEqualTo(2);
+        send(HttpMethod.GET, "a", ownerA, "/api/admin/payment-accounts/bank-feed/events?problemsOnly=true", null).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void theDiscountedQrIsWithdrawnWhenTheHoldLapsesAndOnlyAResendWinsItBack() throws Exception {
+        Map<String, Object> once = percent("QRH-1", 10);
+        once.put("maxUses", 1);
+        centerCode("a", ownerA, once).andExpect(status().isCreated());
+        UUID request = UUID.randomUUID();
+        JsonNode created = body(courseOrder("a", productA, "BANK_QR", request, "QRH-1", "p1@example.com").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.promoHeldUntil").isNotEmpty()));
+        UUID order = UUID.fromString(created.get("id").asText());
+        String token = created.get("accessToken").asText();
+        publicOrder("a", order, token).andExpect(jsonPath("$.transfer.qrPayload").isNotEmpty()).andExpect(jsonPath("$.promoHeld").value(true))
+                .andExpect(jsonPath("$.promoHeldUntil").isNotEmpty());
+
+        lapse(order);
+        String heldUntil = heldUntil(order);
+        publicOrder("a", order, token).andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.transfer").isEmpty())
+                .andExpect(jsonPath("$.promoHeld").value(false));
+        // Trang đơn hỏi lại liên tục: đọc không được kéo dài hạn giữ.
+        assertThat(heldUntil(order)).isEqualTo(heldUntil);
+
+        courseOrder("a", productA, "BANK_QR", request, "QRH-1", "p1@example.com").andExpect(status().isOk())
+                .andExpect(jsonPath("$.transfer.qrPayload").isNotEmpty()).andExpect(jsonPath("$.promoHeldUntil").isNotEmpty());
+        assertThat(holdMinutes(order)).isBetween(58L, 60L);
+
+        lapse(order);
+        courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "QRH-1", "p2@example.com").andExpect(status().isCreated());
+        refused(courseOrder("a", productA, "BANK_QR", request, "QRH-1", "p1@example.com"), 409, "PROMO_USED_UP");
+
+        // Đơn không có mã thì không có lượt giữ nào để nói.
+        JsonNode plain = body(courseOrder("a", productA2, "BANK_QR", UUID.randomUUID(), null, "p3@example.com").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.promoHeldUntil").isEmpty()));
+        publicOrder("a", UUID.fromString(plain.get("id").asText()), plain.get("accessToken").asText())
+                .andExpect(jsonPath("$.transfer.qrPayload").isNotEmpty()).andExpect(jsonPath("$.promoHeld").isEmpty()).andExpect(jsonPath("$.promoHeldUntil").isEmpty());
+    }
+
+    @Test
+    void aDeclinedPaypalTopupOrDiamondOrderGivesNoOldLinkAndFreesTheCode() throws Exception {
+        jdbc.update("UPDATE centers SET billing_country = 'US'");
+        Map<String, Object> once = scoped(percent("PP-DEC", 15), "CENTER_CREDIT");
+        once.put("maxUses", 1);
+        moovCode(once).andExpect(status().isCreated());
+        Map<String, Object> gem = scoped(percent("PP-DECG", 15), "STUDENT_AI");
+        gem.put("maxUses", 1);
+        moovCode(gem).andExpect(status().isCreated());
+        doReturn(new PaypalGateway.Checkout("PP-G", "https://paypal.example/approve/g"), new PaypalGateway.Checkout("PP-H", "https://paypal.example/approve/h"),
+                new PaypalGateway.Checkout("PP-I", "https://paypal.example/approve/i"), new PaypalGateway.Checkout("PP-J", "https://paypal.example/approve/j"))
+                .when(paypal).create(any());
+
+        UUID request = UUID.randomUUID();
+        UUID first = UUID.fromString(body(topup("a", ownerA, request, "PP-DEC").andExpect(status().isCreated())).get("order").get("id").asText());
+        declines("PP-G", first);
+        paypalReturn(first, "PP-G");
+        assertThat(jdbc.queryForObject("SELECT status FROM topup_orders WHERE id = ?", String.class, first)).isEqualTo("FAILED");
+        topup("a", ownerA, request, "PP-DEC").andExpect(status().isOk()).andExpect(jsonPath("$.paymentUrl").isEmpty());
+        topup("a", ownerA, UUID.randomUUID(), "PP-DEC").andExpect(status().isCreated());
+
+        Parent parent = parent("kid@example.com");
+        int pack = wallets.packs().getFirst().credits();
+        UUID gemRequest = UUID.randomUUID();
+        UUID gemOrder = UUID.fromString(body(diamonds(parent, pack, gemRequest, "PP-DECG").andExpect(status().isCreated())).get("order").get("id").asText());
+        String gemRef = jdbc.queryForObject("SELECT provider_ref FROM topup_orders WHERE id = ?", String.class, gemOrder);
+        declines(gemRef, gemOrder);
+        paypalReturn(gemOrder, gemRef);
+        diamonds(parent, pack, gemRequest, "PP-DECG").andExpect(status().isOk()).andExpect(jsonPath("$.paymentUrl").isEmpty());
+        diamonds(parent, pack, UUID.randomUUID(), "PP-DECG").andExpect(status().isCreated());
+    }
+
+    @Test
+    void aRefusedPaypalCourseOrderSaysSoAndNeverHandsItsOldLinkOutAgain() throws Exception {
+        Map<String, Object> once = percent("PPC-1", 10);
+        once.put("maxUses", 1);
+        centerCode("a", ownerA, once).andExpect(status().isCreated());
+        doReturn(new PaypalGateway.Checkout("PP-K", "https://paypal.example/approve/k")).when(paypal).create(any());
+        UUID request = UUID.randomUUID();
+        JsonNode created = body(courseOrder("a", productA, "PAYPAL", request, "PPC-1", "p1@example.com").andExpect(status().isCreated()));
+        UUID first = UUID.fromString(created.get("id").asText());
+        String token = created.get("accessToken").asText();
+        publicOrder("a", first, token).andExpect(jsonPath("$.promoRefused").value(false));
+        lapse(first);
+        UUID second = id(courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "PPC-1", "p2@example.com").andExpect(status().isCreated()));
+
+        UUID gatewayOrder = jdbc.queryForObject("SELECT id FROM topup_orders WHERE course_order_id = ?", UUID.class, first);
+        approvedOnly("PP-K", gatewayOrder);
+        paypalReturn(gatewayOrder, "PP-K");
+        verify(paypal, never()).capture("PP-K");
+        publicOrder("a", first, token).andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.promoRefused").value(true));
+        refused(courseOrder("a", productA, "PAYPAL", request, "PPC-1", "p1@example.com"), 409, "PROMO_USED_UP");
+        // Lượt của đơn kia được trả lại cũng không hồi sinh đơn PayPal đã đóng.
+        send(HttpMethod.POST, "a", ownerA, "/api/admin/shop/orders/" + second + "/cancel", null).andExpect(status().isOk());
+        refused(courseOrder("a", productA, "PAYPAL", request, "PPC-1", "p1@example.com"), 409, "PROMO_USED_UP");
+    }
+
+    @Test
+    void aResendHoldsTheUseForAWholeNewLinkEvenWhenTheOldOneIsAboutToExpire() throws Exception {
+        centerCode("a", ownerA, percent("LIVE-1", 10)).andExpect(status().isCreated());
+        UUID request = UUID.randomUUID();
+        UUID order = id(courseOrder("a", productA, "VNPAY", request, "LIVE-1", "p1@example.com").andExpect(status().isCreated()));
+        jdbc.update("UPDATE topup_orders SET expires_at = now() + interval '1 minute' WHERE course_order_id = ?", order);
+        jdbc.update("UPDATE promo_redemptions SET held_until = now() + interval '1 minute' WHERE order_id = ?", order);
+
+        // Link cũ có thể hết hạn ngay trước khi đăng ký đơn cổng: khi đó link mới dài trọn, lượt giữ phải dài bằng.
+        courseOrder("a", productA, "VNPAY", request, "LIVE-1", "p1@example.com").andExpect(status().isOk()).andExpect(jsonPath("$.paymentUrl").isNotEmpty());
+        long checkout = Long.parseLong(jdbc.queryForObject("SELECT value::text FROM platform_settings WHERE key = 'payment.checkout_minutes'", String.class));
+        assertThat(holdMinutes(order)).isBetween(checkout - 1, checkout);
     }
 
     // ── Trợ giúp ──────────────────────────────────────────────────────────────
+
+    /** PayPal từ chối thu (thẻ hỏng). */
+    private void declines(String paypalOrder, UUID order) {
+        doReturn(new PaymentGateway.Result(PaymentGateway.Kind.FAILED, order.toString().replace("-", ""), null, null, "DECLINED")).when(paypal).capture(paypalOrder);
+    }
+
+    private ResultActions publicOrder(String suffix, UUID order, String token) throws Exception {
+        return mvc.perform(get("/api/public/shop/orders/" + order).header("X-Forwarded-Host", host(suffix)).header("X-Order-Token", token)).andExpect(status().isOk());
+    }
+
+    private String heldUntil(UUID orderId) {
+        return jdbc.queryForObject("SELECT held_until::text FROM promo_redemptions WHERE order_id = ?", String.class, orderId);
+    }
 
     /** PayPal đã thu: hỏi hay capture đều báo COMPLETED với đúng số tiền của đơn. */
     private void captures(String paypalOrder, UUID order) {

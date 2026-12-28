@@ -178,6 +178,12 @@ class CenterGatewayPayments implements CenterGateways {
     }
 
     @Override
+    public boolean promoRefused(UUID courseOrderId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM center_gateway_payments WHERE course_order_id = :course AND failure_code = :code)")
+                .param("course", courseOrderId).param("code", TopupService.PROMO_REFUSED_CODE).query(Boolean.class).single();
+    }
+
+    @Override
     public Optional<Instant> expiresAt(UUID courseOrderId) {
         return jdbc.sql("""
                         SELECT expires_at FROM center_gateway_payments WHERE course_order_id = :course AND status = 'PENDING' AND provider <> 'PAYPAL'

@@ -130,6 +130,12 @@ class CoursePaymentsService implements CoursePayments {
     }
 
     @Override
+    public boolean promoRefused(UUID courseOrderId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM topup_orders WHERE course_order_id = :course AND failure_code = :code)")
+                .param("course", courseOrderId).param("code", TopupService.PROMO_REFUSED_CODE).query(Boolean.class).single();
+    }
+
+    @Override
     public Optional<Instant> expiresAt(UUID courseOrderId) {
         return jdbc.sql("SELECT expires_at FROM topup_orders WHERE course_order_id = :course AND kind = 'COURSE' AND status = 'PENDING' AND provider = 'VNPAY' ORDER BY created_at DESC LIMIT 1")
                 .param("course", courseOrderId)

@@ -89,8 +89,9 @@ class AiOrderService {
      * Thông tin đơn cho trang kết quả thanh toán (công khai, mã đơn là UUID không đoán được) và cũng là "biên nhận" của phụ huynh: số Kim cương, số tiền thật đã
      * thanh toán (`currency` VND hay USD, `amountMinor` = VND x 100 hay cent USD), cổng thanh toán và thời điểm. Không có thông tin nào về em.
      * `paidAt` chỉ có khi đơn đã PAID.
+     * `promoRefused`: PayPal không thu vì mã giảm giá đã hết lượt, đơn đóng hẳn.
      */
-    record AiReturnInfo(String status, int credits, String centerSlug, String provider, String currency, long amountMinor, Instant createdAt, Instant paidAt) {
+    record AiReturnInfo(String status, int credits, String centerSlug, String provider, String currency, long amountMinor, Instant createdAt, Instant paidAt, boolean promoRefused) {
     }
 
     private final JdbcClient jdbc;
@@ -311,11 +312,12 @@ class AiOrderService {
     @Transactional(readOnly = true)
     Optional<AiReturnInfo> returnInfo(UUID orderId) {
         return jdbc.sql("""
-                SELECT o.status, o.credits, c.slug, o.provider, o.currency, o.amount_minor, o.created_at, o.paid_at
+                SELECT o.status, o.credits, c.slug, o.provider, o.currency, o.amount_minor, o.created_at, o.paid_at, o.failure_code
                 FROM topup_orders o JOIN centers c ON c.id = o.center_id WHERE o.id = :id AND o.kind = 'STUDENT_AI'""")
                 .param("id", orderId).query((rs, i) -> new AiReturnInfo(rs.getString("status"), rs.getInt("credits"), rs.getString("slug"), rs.getString("provider"), rs.getString("currency"),
                         rs.getLong("amount_minor"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-                        rs.getObject("paid_at", OffsetDateTime.class) == null ? null : rs.getObject("paid_at", OffsetDateTime.class).toInstant())).optional();
+                        rs.getObject("paid_at", OffsetDateTime.class) == null ? null : rs.getObject("paid_at", OffsetDateTime.class).toInstant(),
+                        TopupService.PROMO_REFUSED_CODE.equals(rs.getString("failure_code")))).optional();
     }
 
     // ── Tạo đơn ───────────────────────────────────────────────────────────────
@@ -344,7 +346,7 @@ class AiOrderService {
             }
             AiOrder order = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id").param("id", existing.get().id()).query((rs, i) -> order(rs)).single();
             // Khách lùi ra ở VNPAY rồi quay lại: đưa lại đúng link cũ (xem TopupService.payable).
-            return new Placed(order, false, TopupService.payable(order.status(), existing.get().failureCode(), order.expiresAt()));
+            return new Placed(order, false, TopupService.payable(order.provider(), order.status(), existing.get().failureCode(), order.expiresAt()));
         }
         if (payLinkId != null) {
             // Bấm "Trả tiền" hai lần (hay mở hai tab) khi đơn trước còn sống: dùng lại đơn đó, không tạo đơn thứ hai cùng thanh toán được (trả hai lần cho một gói).

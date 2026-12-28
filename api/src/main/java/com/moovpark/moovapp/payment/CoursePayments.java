@@ -38,6 +38,9 @@ public interface CoursePayments {
      */
     Optional<String> checkoutUrl(UUID courseOrderId, String description, String locale, String clientIp);
 
+    /** Đơn PayPal của đơn mua này đã bị từ chối capture vì mã giảm giá hết lượt: đóng hẳn, không trả được nữa. */
+    boolean promoRefused(UUID courseOrderId);
+
     /** Hạn của link VNPAY đang chờ trả, để hiện cho khách; rỗng nếu không có hay là PayPal (không có hạn cứng do ta đặt). */
     Optional<Instant> expiresAt(UUID courseOrderId);
 }

@@ -103,15 +103,22 @@ class OrderService implements CourseOrderSettlement {
      * @param accessToken token của trình duyệt đã tạo đơn, để xem lại trạng thái và mã ở trang cảm ơn; không có ở nơi nào khác
      * @param paymentUrl  link sang cổng (VNPAY, PayPal) để khách trả tiền; null với chuyển khoản (BANK_QR) hay đơn không còn chờ trả
      * @param paymentExpiresAt hạn của link sang cổng (ngắn hơn {@code expiresAt}: gửi lại cùng {@code requestId} để lấy link mới khi nó hết hạn); null với chuyển khoản
+     * @param promoHeldUntil đơn chuyển khoản có mã giảm giá còn chờ trả: mã được giữ tới lúc này; đơn khác là null
      */
     record ShopOrderCreated(UUID id, String ref, String status, String provider, String currency, long amountMinor, String promoCode, long discountMinor,
-                   String productName, Instant expiresAt, String accessToken, String paymentUrl, Instant paymentExpiresAt, ShopTransfer transfer, boolean created) {
+                   String productName, Instant expiresAt, String accessToken, String paymentUrl, Instant paymentExpiresAt, ShopTransfer transfer, Instant promoHeldUntil,
+                   boolean created) {
     }
 
-    /** @param code mã kích hoạt, CHỈ khi đơn đã trả, token đúng và mã còn chưa kích hoạt; @param transfer chỉ đơn BANK_QR còn chờ trả */
+    /**
+     * @param code          mã kích hoạt, CHỈ khi đơn đã trả, token đúng và mã còn chưa kích hoạt
+     * @param transfer      chỉ đơn BANK_QR còn chờ trả và, nếu có mã giảm giá, còn đang giữ lượt
+     * @param promoHeld     đơn BANK_QR có mã giảm giá còn chờ trả: lượt còn giữ không. false thì không đưa tài khoản ra, gửi lại cùng requestId để giữ lại; đơn khác là null
+     * @param promoRefused  PayPal không thu vì mã đã hết lượt: đơn này không trả được nữa, phải đặt đơn khác
+     */
     record ShopPublicOrder(String ref, String status, String productName, int durationMonths, String provider, String currency, long amountMinor,
                        String promoCode, long discountMinor, Instant expiresAt, String code, ShopTransfer transfer, boolean upgrade, boolean trial,
-                       InvoiceRequests.InvoiceSummary invoice) {
+                       InvoiceRequests.InvoiceSummary invoice, Instant promoHeldUntil, Boolean promoHeld, boolean promoRefused) {
     }
 
     /**
@@ -277,7 +284,7 @@ class OrderService implements CourseOrderSettlement {
                     Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id FOR UPDATE").param("id", id).query(OrderService::mapRow).single();
                     issue(row, null, true);
                 });
-                return new ShopOrderCreated(id, ref, "PAID", "FREE", "VND", 0L, null, 0L, product.name(), expiresAt, token, null, null, null, true);
+                return new ShopOrderCreated(id, ref, "PAID", "FREE", "VND", 0L, null, 0L, product.name(), expiresAt, token, null, null, null, null, true);
             } catch (DuplicateKeyException e) {
                 Optional<Row> winner = findByRequest(center.id(), request.requestId());
                 if (winner.isPresent()) {
@@ -300,7 +307,7 @@ class OrderService implements CourseOrderSettlement {
             throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một đơn khác.");
         }
         return new ShopOrderCreated(existing.id(), existing.ref(), existing.displayStatus(Instant.now()), "FREE", "VND", 0L, null, 0L, existing.productName(),
-                existing.expiresAt(), token(existing.id()), null, null, null, false);
+                existing.expiresAt(), token(existing.id()), null, null, null, null, false);
     }
 
     private ShopOrderCreated place(String centerSlug, NewOrder request, String clientIp, UUID upgradeStudent, UUID signedInStudent) {
@@ -430,7 +437,8 @@ class OrderService implements CourseOrderSettlement {
                 String paymentUrl = gateway ? checkoutUrl(gatewayOwner, id, "Moov App course " + ref, locale(request.locale()), clientIp).orElse(null) : null;
                 return new ShopOrderCreated(id, ref, "PENDING", provider, currency, amountMinor, promoCode, listMinor - amountMinor, product.name(), expiresAt,
                         token, paymentUrl, gateway ? gatewayExpiresAt(gatewayOwner, id).orElse(null) : null,
-                        bank == null ? null : transfer(ref, amountMinor, bank.bankName(), bank.bin(), bank.accountNumber(), bank.accountName()), true);
+                        bank == null ? null : transfer(ref, amountMinor, bank.bankName(), bank.bin(), bank.accountNumber(), bank.accountName()),
+                        bank == null || applied == null ? null : holdUntil, true);
             } catch (DuplicateKeyException e) {
                 // Trùng (center, request_id): hai lượt song song, trả đơn của lượt thắng. Trùng (center, ref): sinh mã khác, thử lại.
                 Optional<Row> winner = findByRequest(center.id(), request.requestId());
@@ -489,9 +497,13 @@ class OrderService implements CourseOrderSettlement {
         Row row = findOwnRow(center.id(), orderId, token);
         String code = "PAID".equals(row.status()) && row.codeId() != null ? codes.availableCode(center.id(), row.codeId()).orElse(null) : null;
         InvoiceRequests.InvoiceOrderState state = invoiceOrder(row).state();
+        boolean heldTransfer = discountedTransfer(row);
+        Optional<PromoCodes.Hold> hold = heldTransfer ? promos.hold(PromoCodes.ORDER_COURSE, row.id()) : Optional.empty();
+        Boolean promoHeld = heldTransfer ? hold.map(PromoCodes.Hold::held).orElse(false) : null;
         return new ShopPublicOrder(row.ref(), row.displayStatus(Instant.now()), row.productName(), row.durationMonths(), row.provider(), row.currency(),
-                row.amountMinor(), row.promoCode(), row.discountMinor(), row.expiresAt(), code, pendingTransfer(row), "UPGRADE".equals(row.kind()),
-                "TRIAL".equals(row.kind()), invoices.summary(InvoiceRequests.SELLER_CENTER, InvoiceRequests.ORDER_COURSE, List.of(state)).get(row.id()));
+                row.amountMinor(), row.promoCode(), row.discountMinor(), row.expiresAt(), code, Boolean.FALSE.equals(promoHeld) ? null : pendingTransfer(row), "UPGRADE".equals(row.kind()),
+                "TRIAL".equals(row.kind()), invoices.summary(InvoiceRequests.SELLER_CENTER, InvoiceRequests.ORDER_COURSE, List.of(state)).get(row.id()),
+                hold.map(PromoCodes.Hold::until).orElse(null), promoHeld, promoRefused(row));
     }
 
     /**
@@ -598,9 +610,9 @@ class OrderService implements CourseOrderSettlement {
 
     @Override
     public java.util.Optional<BankTransferOrder> findBankTransfer(UUID centerId, String ref) {
-        return jdbc.sql("SELECT id, status, currency, amount_minor, transfer_account_no FROM course_orders WHERE center_id = :center AND ref = :ref AND provider = 'BANK_QR' AND kind IN ('NEW', 'UPGRADE') FOR UPDATE")
+        return jdbc.sql("SELECT id, status, currency, amount_minor, transfer_account_no, status = 'CANCELLED' AND NOT cancelled_by_buyer AS seller_cancelled FROM course_orders WHERE center_id = :center AND ref = :ref AND provider = 'BANK_QR' AND kind IN ('NEW', 'UPGRADE') FOR UPDATE")
                 .param("center", centerId).param("ref", ref)
-                .query((rs, i) -> new BankTransferOrder(rs.getObject("id", UUID.class), rs.getString("status"), rs.getString("currency"), rs.getLong("amount_minor"), rs.getString("transfer_account_no")))
+                .query((rs, i) -> new BankTransferOrder(rs.getObject("id", UUID.class), rs.getString("status"), rs.getString("currency"), rs.getLong("amount_minor"), rs.getString("transfer_account_no"), rs.getBoolean("seller_cancelled")))
                 .optional();
     }
 
@@ -773,6 +785,14 @@ class OrderService implements CourseOrderSettlement {
         if (signedInStudent != null && "NEW".equals(existing.kind()) && "PENDING".equals(existing.displayStatus(Instant.now()))) {
             enrollments.requireNotHeld(signedInStudent, existing.centerId(), existing.courseIds());
         }
+        // PayPal đã bị từ chối capture vì mã hết lượt thì đơn đó đóng hẳn (kể cả khi mã có chỗ lại): không bao giờ đưa lại link cũ.
+        if (promoRefused(existing)) {
+            throw promoUsedUp();
+        }
+        // Chuyển khoản: hỏi lại là giữ thêm một lượt giữ nữa (không quá hạn đơn); người khác đã lấy lượt cuối thì không đưa tài khoản ra.
+        if (discountedTransfer(existing) && !reclaimPromo(existing.id(), transferHold(existing.expiresAt()))) {
+            throw promoUsedUp();
+        }
         String paymentUrl = null;
         Instant paymentExpiresAt = null;
         if (!"BANK_QR".equals(existing.provider()) && "PENDING".equals(existing.status()) && existing.expiresAt().isAfter(Instant.now())) {
@@ -781,8 +801,9 @@ class OrderService implements CourseOrderSettlement {
             String owner = existing.gatewayOwner();
             // Sắp đưa link: lượt đã hết giữ thì phải giành lại được. Làm TRƯỚC khi đăng ký đơn cổng và ở transaction riêng: giữ khoá mã hay khoá đơn
             // trong lúc đăng ký sẽ ngược thứ tự khoá với lúc tạo đơn và lúc chốt tiền.
-            if (existing.promoCode() != null && !reclaimPromo(existing.id(), linkExpiry(owner, existing))) {
-                throw new ApiException(HttpStatus.CONFLICT, "PROMO_USED_UP", "Mã giảm giá đã hết lượt.");
+            // Giữ trọn một đời link mới: link cũ còn sống lúc này có thể hết hạn ngay trước khi đăng ký, và đơn cổng mới sống đủ lâu. Giữ dư vài phút không sao.
+            if (existing.promoCode() != null && !reclaimPromo(existing.id(), Instant.now().plus(linkLifetime(owner, existing.provider())))) {
+                throw promoUsedUp();
             }
             registerGateway(owner, new CoursePayments.Registration(existing.centerId(), existing.id(), existing.provider(), existing.currency(), existing.amountMinor()));
             paymentUrl = checkoutUrl(owner, existing.id(), "Moov App course " + existing.ref(), locale(request.locale()), clientIp).orElse(null);
@@ -790,7 +811,24 @@ class OrderService implements CourseOrderSettlement {
         }
         return new ShopOrderCreated(existing.id(), existing.ref(), existing.displayStatus(Instant.now()), existing.provider(), existing.currency(),
                 existing.amountMinor(), existing.promoCode(), existing.discountMinor(), existing.productName(), existing.expiresAt(), token(existing.id()), paymentUrl, paymentExpiresAt,
-                pendingTransfer(existing), false);
+                pendingTransfer(existing), discountedTransfer(existing) ? promos.hold(PromoCodes.ORDER_COURSE, existing.id()).map(PromoCodes.Hold::until).orElse(null) : null,
+                false);
+    }
+
+    /** Đơn chuyển khoản có mã giảm giá còn chờ trả: chỉ loại này có "lượt giữ" để nói với người mua. */
+    private static boolean discountedTransfer(Row row) {
+        return "BANK_QR".equals(row.provider()) && row.promoCode() != null && "PENDING".equals(row.displayStatus(Instant.now()));
+    }
+
+    private boolean promoRefused(Row row) {
+        if (row.promoCode() == null || row.gatewayOwner() == null || "PAID".equals(row.status())) {
+            return false;
+        }
+        return "CENTER".equals(row.gatewayOwner()) ? centerGateways.promoRefused(row.id()) : payments.promoRefused(row.id());
+    }
+
+    private static ApiException promoUsedUp() {
+        return new ApiException(HttpStatus.CONFLICT, "PROMO_USED_UP", "Mã giảm giá đã hết lượt.");
     }
 
     /**
@@ -837,15 +875,6 @@ class OrderService implements CourseOrderSettlement {
 
     private Duration linkLifetime(String owner, String provider) {
         return "CENTER".equals(owner) ? centerGateways.linkLifetime(provider) : payments.linkLifetime(provider);
-    }
-
-    /** Hạn của link sắp đưa cho khách: link VNPAY còn sống thì đúng hạn của nó; còn lại là một link mới (Stripe có thể được nâng hạn lúc tạo). */
-    private Instant linkExpiry(String owner, Row order) {
-        Instant fresh = Instant.now().plus(linkLifetime(owner, order.provider()));
-        if ("STRIPE".equals(order.provider())) {
-            return fresh;
-        }
-        return gatewayExpiresAt(owner, order.id()).filter(live -> live.isAfter(Instant.now())).orElse(fresh);
     }
 
     /** Chuyển khoản: giữ lượt {@code promo.transfer_hold_minutes}, không bao giờ lâu hơn đơn. */

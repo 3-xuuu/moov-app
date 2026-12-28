@@ -196,6 +196,21 @@ public class PromoCodes {
         return true;
     }
 
+    /** @param until hạn giữ lượt; @param held lượt còn đang giữ */
+    public record Hold(Instant until, boolean held) {
+    }
+
+    /**
+     * Lượt giữ của một đơn chưa trả; rỗng khi đơn không có mã hay đã trả. Chỉ ĐỌC, không bao giờ kéo dài hạn: trang đơn hỏi lại liên tục, đọc mà kéo
+     * dài thì một trang để mở giữ mã mãi.
+     */
+    public Optional<Hold> hold(String orderKind, UUID orderId) {
+        return jdbc.sql("SELECT held_until, released_at IS NULL AND held_until > now() AS held FROM promo_redemptions"
+                        + " WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL")
+                .param("kind", orderKind).param("order", orderId)
+                .query((rs, i) -> new Hold(rs.getObject("held_until", OffsetDateTime.class).toInstant(), rs.getBoolean("held"))).optional();
+    }
+
     /** Số lượt đang tính là đã dùng của nhiều mã (một câu SELECT cho cả trang quản trị); mã chưa ai dùng không có trong map. */
     public Map<UUID, Long> usedCounts(Collection<UUID> promoIds) {
         if (promoIds.isEmpty()) {

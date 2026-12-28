@@ -91,9 +91,12 @@ class TopupService {
     }
 
     /** @param amountMinor số tiền theo đơn vị nhỏ nhất của {@code currency} (VND x 100, hoặc cent USD); {@code amountVnd} là 0 với đơn không phải VND */
-    /** @param invoice trạng thái hoá đơn, chỉ có ở các API đọc đơn (null ở phản hồi tạo đơn) */
+    /**
+     * @param invoice      trạng thái hoá đơn, chỉ có ở các API đọc đơn (null ở phản hồi tạo đơn)
+     * @param promoRefused PayPal không thu vì mã giảm giá đã hết lượt: đơn này đóng hẳn, không phải "đang xác nhận"
+     */
     record OrderView(UUID id, int credits, long amountVnd, String currency, long amountMinor, String promoCode, long discountMinor, String status,
-                     Instant createdAt, Instant expiresAt, Instant paidAt, InvoiceRequests.InvoiceSummary invoice) {
+                     Instant createdAt, Instant expiresAt, Instant paidAt, InvoiceRequests.InvoiceSummary invoice, boolean promoRefused) {
     }
 
     /** @param paymentUrl null nếu đơn không còn chờ thanh toán (lần gửi lặp sau khi đã trả hay hết hạn) */
@@ -282,12 +285,12 @@ class TopupService {
     }
 
     /**
-     * Đơn còn đưa link cho khách được: đang chờ, hay vừa hỏng hoặc bị khách huỷ mà link chưa hết hạn (VNPAY cho trả lại trên CÙNG link, và đơn đó vẫn
-     * giữ lượt mã giảm giá của khách). Đơn lệch số tiền thì không: phải có người xem.
+     * Đơn còn đưa link cho khách được: đang chờ; riêng VNPAY thì cả đơn vừa hỏng hoặc bị khách huỷ mà link chưa hết hạn (VNPAY cho trả lại trên CÙNG link,
+     * và đơn đó vẫn giữ lượt mã giảm giá của khách). PayPal bị từ chối thì link đó chết hẳn. Đơn lệch số tiền thì không: phải có người xem.
      */
-    static boolean payable(String status, String failureCode, Instant expiresAt) {
+    static boolean payable(String provider, String status, String failureCode, Instant expiresAt) {
         return expiresAt.isAfter(Instant.now()) && ("PENDING".equals(status)
-                || (("FAILED".equals(status) || "CANCELLED".equals(status)) && !AMOUNT_MISMATCH_CODE.equals(failureCode)));
+                || ("VNPAY".equals(provider) && ("FAILED".equals(status) || "CANCELLED".equals(status)) && !AMOUNT_MISMATCH_CODE.equals(failureCode)));
     }
 
     /** Gọi SAU transaction tạo đơn: PayPal là HTTP ra ngoài, không được giữ khoá DB trong lúc chờ. */
@@ -295,7 +298,7 @@ class TopupService {
         Row row = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE id = :id")
                 .param("id", orderId).query(TopupService::mapRow).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "TOPUP_NOT_FOUND", "Không tìm thấy đơn nạp."));
-        if (!payable(row.status(), row.failureCode(), row.expiresAt())) {
+        if (!payable(row.provider(), row.status(), row.failureCode(), row.expiresAt())) {
             return null;
         }
         PaymentGateway.Checkout checkout = new PaymentGateway.Checkout(row.id().toString().replace("-", ""), row.currency(), row.amountMinor(),
@@ -375,12 +378,12 @@ class TopupService {
     /** Cho trang kết quả ở trang Moov: slug trung tâm và trạng thái. Id đơn là uuid ngẫu nhiên nên không đoán được. */
     @Transactional(readOnly = true)
     Optional<ReturnInfo> returnInfo(UUID orderId) {
-        return jdbc.sql("SELECT c.slug, o.status FROM topup_orders o JOIN centers c ON c.id = o.center_id WHERE o.id = :id AND o.kind = 'CENTER_CREDIT'")
-                .param("id", orderId).query((rs, i) -> new ReturnInfo(rs.getString("slug"), rs.getString("status"))).optional();
+        return jdbc.sql("SELECT c.slug, o.status, o.failure_code FROM topup_orders o JOIN centers c ON c.id = o.center_id WHERE o.id = :id AND o.kind = 'CENTER_CREDIT'")
+                .param("id", orderId).query((rs, i) -> new ReturnInfo(rs.getString("slug"), rs.getString("status"), PROMO_REFUSED_CODE.equals(rs.getString("failure_code")))).optional();
     }
 
     /** Chỉ đơn nạp credit: đơn mua khoá có đường riêng ({@link #courseReturn}) vì trang kết quả của nó nằm ở host trung tâm. */
-    record ReturnInfo(String centerSlug, String status) {
+    record ReturnInfo(String centerSlug, String status, boolean promoRefused) {
     }
 
     /** Đơn cổng của một đơn mua khoá: id đơn mua và slug trung tâm, để đưa khách về trang cảm ơn trên host trung tâm. Rỗng nếu không phải đơn COURSE. */
@@ -423,6 +426,11 @@ class TopupService {
             case FAILED, CANCELLED -> {
                 if ("PENDING".equals(order.status())) {
                     markUnpaid(order.id(), result.kind() == Kind.CANCELLED ? "CANCELLED" : "FAILED", result.code());
+                    // PayPal từ chối thì link chết, khách phải tạo đơn khác: nhả lượt để đơn mới dùng được mã ngay. Nhả an toàn vì mọi lần capture đều giành
+                    // lại lượt trước. Đơn mua khoá không nhả ở đây: lượt thuộc đơn mua, đơn mua còn đăng ký được đơn cổng mới.
+                    if ("PAYPAL".equals(order.provider()) && !COURSE.equals(order.kind())) {
+                        promos.release(PromoCodes.ORDER_TOPUP, order.id());
+                    }
                 }
                 yield Outcome.RECORDED;
             }
@@ -749,7 +757,7 @@ class TopupService {
 
     private static OrderView view(Row row, InvoiceRequests.InvoiceSummary invoice) {
         return new OrderView(row.id(), row.credits(), row.amountVnd(), row.currency(), row.amountMinor(), row.promoCode(), row.discountMinor(), row.status(),
-                row.createdAt(), row.expiresAt(), row.paidAt(), invoice);
+                row.createdAt(), row.expiresAt(), row.paidAt(), invoice, PROMO_REFUSED_CODE.equals(row.failureCode()));
     }
 
     private static Row mapRow(ResultSet rs, int i) throws SQLException {
