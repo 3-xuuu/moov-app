@@ -180,6 +180,13 @@ class StudioTreeIT {
         addLesson("a", ownerA, courseA, m1, "L1", "STANDARD");
         send(post(base(courseA) + "/modules/" + m1 + "/lessons"), "a", ownerA, Map.of("title", "L2", "kind", "STANDARD"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("LESSON_LIMIT"));
+
+        // Trần cả khoá tính mọi chương, kể cả chương còn trống.
+        jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'content.max_lessons_per_module'");
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'content.max_lessons_per_course'");
+        UUID m2 = jdbc.queryForObject("SELECT id FROM course_modules WHERE course_id = ? AND title = '2'", UUID.class, courseA);
+        send(post(base(courseA) + "/modules/" + m2 + "/lessons"), "a", ownerA, Map.of("title", "L2", "kind", "STANDARD"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_LESSON_LIMIT"));
     }
 
     // ── Đổi thứ tự ────────────────────────────────────────────────────────────
@@ -466,6 +473,7 @@ class StudioTreeIT {
 
     private void resetSettings() {
         jdbc.update("UPDATE platform_settings SET value = '50' WHERE key = 'content.max_modules_per_course'");
+        jdbc.update("UPDATE platform_settings SET value = '2000' WHERE key = 'content.max_lessons_per_course'");
         jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'content.max_lessons_per_module'");
     }
 

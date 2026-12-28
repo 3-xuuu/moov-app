@@ -19,7 +19,7 @@ final class SettingValidator {
     private static final Set<String> CREDIT_SOURCES = Set.of("OWN", "LIBRARY");
     private static final Set<String> CREDIT_MONTHS = Set.of("1", "3", "6", "9", "12");
     private static final long MAX_QUOTA_BYTES = 1L << 40; // 1 TiB
-    private static final long MAX_UPLOAD_BYTES = 30L * 1024 * 1024; // = spring.servlet.multipart.max-file-size
+    private static final long MAX_UPLOAD_BYTES = 30L * 1024 * 1024; // dưới trần 32MB Caddy mở cho /api/admin/media
     private static final long MAX_IMAGE_PIXELS = 40_000_000L;
 
     private SettingValidator() {
@@ -149,7 +149,7 @@ final class SettingValidator {
             case "quota.max_packs_per_purchase" -> integer(key, value, 1, 100);
             case "quota.storage_reminder_first_days", "quota.storage_reminder_last_days" -> integer(key, value, 1, 90);
             case "ai.studio_course_jobs_per_day" -> integer(key, value, 1, 100);
-            case "ai.studio_course_max_activities" -> integer(key, value, 1, 600); // ai-service tối đa 600 bài tập mỗi dàn bài (OUTLINE_MAX_ACTIVITIES)
+            case "ai.studio_course_max_activities" -> integer(key, value, 1, 5_000); // ai-service phải nhận được cỡ này (OUTLINE_MAX_ACTIVITIES)
             case "ai.studio_job_keep_days" -> integer(key, value, 1, 90);
             // K8 (V111): đọc to cho khoá Scratch Jr. 1.000 ký tự mỗi đoạn là trần của endpoint TTS đề xuất; 5 MiB mỗi file thấp hơn trần đọc phản hồi của HttpAiGateway (6 MiB).
             // Nhóm 11 (K9): proxy đọc to và dịch cho Sân khấu Khối và Xưởng App. Trần chữ 500 vì extension `translate` của Scratch nhận câu ngắn, và AI tính tiền theo ký tự.
@@ -300,7 +300,7 @@ final class SettingValidator {
             case "code.send_cooldown_seconds" -> integer(key, value, 0, 86_400);
             case "code.lookups_per_minute" -> integer(key, value, 1, 10_000);
             case "content.max_activities_per_lesson" -> integer(key, value, 1, 500);
-            case "content.max_activities_per_course" -> integer(key, value, 1, 5_000);
+            case "content.max_activities_per_course" -> integer(key, value, 1, 20_000);
             case "content.imports_per_hour" -> integer(key, value, 1, 1_000);
             case "content.import_media_pull_seconds" -> integer(key, value, 10, 3_600);
             case "content.import_checks_per_hour" -> integer(key, value, 1, 10_000);
@@ -308,6 +308,7 @@ final class SettingValidator {
             case "content.default_activity_points" -> integer(key, value, 0, 1_000);
             case "content.max_modules_per_course" -> integer(key, value, 1, 500);
             case "content.max_lessons_per_module" -> integer(key, value, 1, 1_000);
+            case "content.max_lessons_per_course" -> integer(key, value, 1, 10_000);
             case "directory.searches_per_minute" -> integer(key, value, 1, 100_000);
             case "directory.max_subjects" -> integer(key, value, 1, 20);
             case "topup.vnd_per_credit" -> integer(key, value, 1, 10_000_000);

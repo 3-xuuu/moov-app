@@ -277,7 +277,7 @@ interface AiGateway {
      * @return chữ đã chuẩn hoá, KHÔNG rỗng, đã cắt theo trần của ai-service, kèm phần không đọc được (xem {@link ExtractedText})
      * @throws AiGatewayException mã {@code FILE_TYPE_NOT_SUPPORTED}, {@code FILE_UNREADABLE}, {@code FILE_NO_TEXT}, {@code FILE_TOO_LARGE} (lỗi của file), còn lại là lỗi dịch vụ
      */
-    ExtractedText extractText(UUID requestId, byte[] file, String fileName, String contentType);
+    ExtractedText extractText(UUID requestId, org.springframework.core.io.Resource file, String fileName, String contentType);
 
     /**
      * @param totalChars độ dài chữ của cả file trước khi cắt; bằng độ dài {@code text} khi không cắt

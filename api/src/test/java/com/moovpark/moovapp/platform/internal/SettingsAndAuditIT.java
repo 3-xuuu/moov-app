@@ -76,6 +76,7 @@ class SettingsAndAuditIT {
             Map.entry("content.default_activity_points", "10"),
             Map.entry("content.max_modules_per_course", "50"),
             Map.entry("content.max_lessons_per_module", "100"),
+            Map.entry("content.max_lessons_per_course", "2000"),
             Map.entry("content.max_activities_per_lesson", "50"),
             Map.entry("code.send_max_per_request", "100"),
             Map.entry("code.sends_per_hour", "300"),
@@ -126,7 +127,9 @@ class SettingsAndAuditIT {
     void theUploadSizeCapInTheValidatorMatchesTheMultipartLimit() {
         // SettingValidator.MAX_UPLOAD_BYTES chép tay giới hạn multipart của api: lệch thì Moov admin đặt được một trần mà
         // Spring chặn trước, hoặc bị từ chối một trần vẫn dùng được.
-        long limit = multipartMaxFile.toBytes();
+        // Trần multipart chung lớn hơn hẳn (400MB cho file giáo án); ảnh và audio đi qua Caddy 32MB nên trần của setting vẫn là 30MB.
+        long limit = 30L * 1024 * 1024;
+        org.assertj.core.api.Assertions.assertThat(multipartMaxFile.toBytes()).isGreaterThanOrEqualTo(limit);
         SettingValidator.validate("media.max_audio_bytes", new com.fasterxml.jackson.databind.node.LongNode(limit));
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> SettingValidator.validate("media.max_audio_bytes", new com.fasterxml.jackson.databind.node.LongNode(limit + 1)))
                 .isInstanceOf(com.moovpark.moovapp.shared.error.ApiException.class);
@@ -136,7 +139,7 @@ class SettingsAndAuditIT {
     void listReturnsEverySeededSettingSortedByKey() throws Exception {
         mvc.perform(get("/api/moov-admin/settings").cookie(admin.cookie()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(333))
+                .andExpect(jsonPath("$.length()").value(334))
                 // ai.* (B17 8 khoá, B18 13 khoá) đứng đầu theo thứ tự khoá. Tìm theo khoá, không theo chỉ số: thêm khoá không làm lệch.
                 .andExpect(jsonPath("$[0].key").value("ai.audio_max_bytes"))
                 .andExpect(jsonPath("$[0].value").value(1048576));
@@ -205,7 +208,7 @@ class SettingsAndAuditIT {
     void unknownSettingsAreNotFoundAndCannotBeCreated() throws Exception {
         put("made.up_key", "1").andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SETTING_NOT_FOUND"));
 
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(333);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM platform_settings", Integer.class)).isEqualTo(334);
     }
 
     /**

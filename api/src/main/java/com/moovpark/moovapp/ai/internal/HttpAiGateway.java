@@ -6,7 +6,9 @@ import com.moovpark.moovapp.ai.ParentPulseAi;
 import com.moovpark.moovapp.shared.web.OutboundHttp;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.io.AbstractResource;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -15,6 +17,8 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestClient;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,7 +70,8 @@ class HttpAiGateway implements AiGateway {
     /** Giới hạn độ dài lời giải thích AI trả về (ký tự). */
     private static final int MAX_EXPLANATION = 1_200;
     /** Dàn bài cả khoá: ai-service cắt ở {@code COURSE_OUTLINE_DEADLINE_MS} 180 giây (BE phải chờ lâu hơn). */
-    private static final java.time.Duration OUTLINE_READ_TIMEOUT = java.time.Duration.ofSeconds(200);
+    private static final java.time.Duration OUTLINE_READ_TIMEOUT = java.time.Duration.ofSeconds(480); // tới 500 bài học; phải dưới khoá 10 phút của job
+    private static final java.time.Duration EXTRACT_READ_TIMEOUT = java.time.Duration.ofSeconds(180); // file tới 400MB
     private static final String OUTLINE_PATH = "/api/moov-app/courses/outline";
     private static final String TRANSLATE_PATH = "/api/moov-app/activities/translate";
     private static final String TEXTS_TRANSLATE_PATH = "/api/moov-app/texts/translate";
@@ -99,6 +104,7 @@ class HttpAiGateway implements AiGateway {
 
     private final RestClient hintClient;
     private final RestClient outlineClient;
+    private final RestClient extractClient;
     private final RestClient slowClient;
     private final RestClient speechClient;
     private final RestClient linesClient;
@@ -130,6 +136,8 @@ class HttpAiGateway implements AiGateway {
         RestClient.Builder hints = builder.clone();
         RestClient.Builder outlines = builder.clone();
         this.outlineClient = outlines.requestFactory(OutboundHttp.requestFactory(OUTLINE_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
+        this.extractClient = builder.clone().requestFactory(OutboundHttp.requestFactory(EXTRACT_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.hintClient = hints.requestFactory(OutboundHttp.requestFactory(HINT_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
@@ -550,18 +558,13 @@ class HttpAiGateway implements AiGateway {
 
     /** Đọc file là việc nhanh (không gọi AI) nhưng PDF nhiều trang cần vài giây: dùng cùng client với gợi ý (đọc 20 giây). */
     @Override
-    public ExtractedText extractText(UUID requestId, byte[] file, String fileName, String contentType) {
+    public ExtractedText extractText(UUID requestId, Resource file, String fileName, String contentType) {
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         HttpHeaders part = new HttpHeaders();
         part.setContentType(parseMediaType(contentType));
         String name = fileName == null || fileName.isBlank() ? "source" : fileName;
-        body.add("file", new HttpEntity<>(new ByteArrayResource(file) {
-            @Override
-            public String getFilename() {
-                return name;
-            }
-        }, part));
-        JsonNode response = send(hintClient, EXTRACT_PATH, requestId, MediaType.MULTIPART_FORM_DATA, body);
+        body.add("file", new HttpEntity<>(new NamedResource(file, name), part));
+        JsonNode response = send(extractClient, EXTRACT_PATH, requestId, MediaType.MULTIPART_FORM_DATA, body);
         JsonNode text = response.path("text");
         if (!text.isTextual() || text.asText().isBlank()) {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi đọc file thiếu text");
@@ -1087,4 +1090,37 @@ class HttpAiGateway implements AiGateway {
         String text = value.isTextual() ? value.asText() : "";
         return text.length() > MAX_TEXT ? text.substring(0, MAX_TEXT) : text;
     }
+
+    /** File gửi đi dưới tên giáo viên đặt, đọc từng đoạn từ đĩa tạm thay vì nạp cả vào heap. */
+    private static final class NamedResource extends AbstractResource {
+
+        private final Resource file;
+        private final String name;
+
+        private NamedResource(Resource file, String name) {
+            this.file = file;
+            this.name = name;
+        }
+
+        @Override
+        public InputStream getInputStream() throws IOException {
+            return file.getInputStream();
+        }
+
+        @Override
+        public long contentLength() throws IOException {
+            return file.contentLength();
+        }
+
+        @Override
+        public String getFilename() {
+            return name;
+        }
+
+        @Override
+        public String getDescription() {
+            return "file giáo án";
+        }
+    }
+
 }

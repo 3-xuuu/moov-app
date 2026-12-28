@@ -333,6 +333,10 @@ public class StudioDrafts {
         if (lessons >= maxLessons) {
             throw new ApiException(org.springframework.http.HttpStatus.CONFLICT, "LESSON_LIMIT", "Mỗi chương tối đa " + maxLessons + " bài học.");
         }
+        int perCourse = settings.getInt("content.max_lessons_per_course");
+        if (jdbc.sql("SELECT count(*) FROM lessons WHERE course_id = :course").param("course", courseId).query(Integer.class).single() >= perCourse) {
+            throw new ApiException(org.springframework.http.HttpStatus.CONFLICT, "COURSE_LESSON_LIMIT", "Mỗi khoá tối đa " + perCourse + " bài học.");
+        }
         int inCourse = jdbc.sql("SELECT count(*) FROM activities WHERE course_id = :course").param("course", courseId).query(Integer.class).single();
         return Math.max(0, Math.min(settings.getInt("content.max_activities_per_lesson"), settings.getInt("content.max_activities_per_course") - inCourse));
     }

@@ -16,6 +16,7 @@ import com.moovpark.moovapp.quota.AiRunKind;
 import com.moovpark.moovapp.quota.CenterQuotas;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -23,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -89,7 +89,7 @@ class StudioJobService {
 
     private static final Duration DAY = Duration.ofDays(1);
     /** Thời gian đọc file tối đa của một lượt (trần kỹ thuật, không phải con số nghiệp vụ); file đang đọc dở vẫn được đọc xong. */
-    private static final Duration SOURCE_READ_BUDGET = Duration.ofSeconds(60);
+    private static final Duration SOURCE_READ_BUDGET = Duration.ofMinutes(5);
 
     /**
      * Yêu cầu sinh bài. Cần ít nhất một trong {@code topic}, {@code instructions}, {@code sourceText}, {@code sourceUrl}, {@code file}. Nếu có nhiều nguồn chữ
@@ -105,7 +105,12 @@ class StudioJobService {
     }
 
     /** File giáo án giáo viên tải lên: tên và loại do trình duyệt khai, chỉ để ai-service đoán loại khi nội dung không tự nói (TXT, MD, CSV). */
-    record SourceFile(byte[] bytes, String name, String contentType) {
+    record SourceFile(Resource content, long size, String name, String contentType) {
+
+        /** File của request: chỉ đọc được trong lúc request còn chạy. */
+        static SourceFile of(MultipartFile file) {
+            return new SourceFile(file.getResource(), file.getSize(), file.getOriginalFilename(), file.getContentType());
+        }
     }
 
     /** Một bản nháp giáo viên có thể lưu bằng {@code activities/batch}: đã qua {@code ActivityCodec}, CHƯA lưu. */
@@ -518,7 +523,7 @@ class StudioJobService {
     }
 
     /**
-     * Đọc các file tải lên của dàn bài và đề thi: tối đa {@code ai.studio_source_max_files} file, TỔNG tới 30MB (trần multipart của api và Caddy tính cả request). Kiểm trước khi nạp byte vào bộ nhớ.
+     * Đọc các file tải lên của dàn bài và đề thi: tối đa {@code ai.studio_source_max_files} file, TỔNG tới 400MB (trần multipart của api và Caddy tính cả request). Kiểm trước khi nạp byte vào bộ nhớ.
      *
      * @throws ApiException 400 {@code SOURCE_TOO_MANY_FILES}, {@code SOURCE_FILES_TOO_LARGE}, {@code FILE_INVALID}
      */
@@ -528,15 +533,11 @@ class StudioJobService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_TOO_MANY_FILES", "Mỗi lần tối đa " + max + " file.", Map.of("max", max));
         }
         if (files.stream().mapToLong(MultipartFile::getSize).sum() > StudioSources.MAX_FILE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_FILES_TOO_LARGE", "Tổng dung lượng các file tối đa 30MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_FILES_TOO_LARGE", "Tổng dung lượng các file tối đa 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.");
         }
         List<SourceFile> out = new ArrayList<>(files.size());
         for (MultipartFile file : files) {
-            try {
-                out.add(new SourceFile(file.getBytes(), file.getOriginalFilename(), file.getContentType()));
-            } catch (IOException e) {
-                throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
-            }
+            out.add(SourceFile.of(file));
         }
         return out;
     }
@@ -549,7 +550,7 @@ class StudioJobService {
         return joinSources(files, url, text, maxChars, SOURCE_READ_BUDGET);
     }
 
-    /** Các file được đọc lần lượt ngay trong request của giáo viên (mỗi file tối đa 20 giây): hết {@code budget} thì không đọc thêm file nào (502 {@code SOURCE_READ_TIMEOUT}), để request không treo nhiều phút. */
+    /** Các file được đọc lần lượt ngay trong request của giáo viên (mỗi file tối đa 3 phút): hết {@code budget} thì không đọc thêm file nào (502 {@code SOURCE_READ_TIMEOUT}), để request không treo nhiều phút. */
     Source joinSources(List<SourceFile> files, String url, String text, int maxChars, Duration budget) {
         List<Part> parts = new ArrayList<>();
         long started = System.nanoTime();
@@ -632,12 +633,12 @@ class StudioJobService {
 
     /** Chữ của file giáo án, do ai-service đọc (không tốn token). Lỗi của file thành 400 như trước khi việc đọc chuyển sang ai-service; lỗi dịch vụ là 502. */
     private AiGateway.ExtractedText readFile(SourceFile file) {
-        if (file.bytes().length == 0 || file.bytes().length > StudioSources.MAX_FILE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 30MB.");
+        if (file.size() == 0 || file.size() > StudioSources.MAX_FILE_BYTES) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 400MB.");
         }
         AiGateway.ExtractedText text;
         try {
-            text = gateway.extractText(UUID.randomUUID(), file.bytes(), file.name(), file.contentType());
+            text = gateway.extractText(UUID.randomUUID(), file.content(), file.name(), file.contentType());
         } catch (AiGatewayException e) {
             throw switch (e.code()) {
                 case "FILE_TYPE_NOT_SUPPORTED" -> new ApiException(HttpStatus.BAD_REQUEST, "FILE_TYPE_UNSUPPORTED",

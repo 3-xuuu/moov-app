@@ -167,8 +167,13 @@ class StudioExamIT {
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("FILE_TYPE_UNSUPPORTED")).andExpect(jsonPath("$.details.file").value("anh.png"));
         MockMultipartFile[] six = java.util.stream.IntStream.range(0, 6).mapToObj(i -> textFile(i + ".txt", "x")).toArray(MockMultipartFile[]::new);
         upload(request, six).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_TOO_MANY_FILES"));
-        byte[] big = new byte[16 * 1024 * 1024];
-        upload(request, new MockMultipartFile("file", "a.txt", "text/plain", big), new MockMultipartFile("file", "b.txt", "text/plain", big))
+        byte[] big = new byte[1];
+        upload(request, new MockMultipartFile("file", "a.txt", "text/plain", big) {
+            @Override
+            public long getSize() {
+                return StudioSources.MAX_FILE_BYTES;
+            }
+        }, new MockMultipartFile("file", "b.txt", "text/plain", big))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_FILES_TOO_LARGE"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
     }
@@ -182,9 +187,9 @@ class StudioExamIT {
         MockMultipartFile bad = new MockMultipartFile("file", "anh.png", "image/png", new byte[]{1, 2, 3});
         upload(request, bad).andExpect(status().isBadRequest());
         upload(request, bad).andExpect(status().isBadRequest());
-        // Lần hỏng thứ ba hết lượt trả lại: nó ăn lượt duy nhất trong ngày.
+        // Lần hỏng thứ ba hết lượt trả lại: nó ăn lượt duy nhất trong tháng.
         upload(request, bad).andExpect(status().isBadRequest());
-        upload(request, textFile("ok.txt", "Whales sing.")).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_QUOTA_EXCEEDED"));
+        upload(request, textFile("ok.txt", "Whales sing.")).andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_COURSE_QUOTA_EXCEEDED"));
         jdbc.update("DELETE FROM rate_limits WHERE limit_key LIKE 'ai-studio%'");
         upload(request, bad).andExpect(status().isBadRequest());
         upload(request, textFile("ok.txt", "Whales sing.")).andExpect(status().isAccepted());
@@ -192,7 +197,7 @@ class StudioExamIT {
 
     @Test
     void readingStopsWhenTheTimeBudgetIsSpentAndTheFirstFileIsAlwaysRead() {
-        var files = List.of(new StudioJobService.SourceFile("Dolphins".getBytes(), "a.txt", "text/plain"), new StudioJobService.SourceFile("Sharks".getBytes(), "b.txt", "text/plain"));
+        var files = List.of(new StudioJobService.SourceFile(new org.springframework.core.io.ByteArrayResource("Dolphins".getBytes()), 8, "a.txt", "text/plain"), new StudioJobService.SourceFile(new org.springframework.core.io.ByteArrayResource("Sharks".getBytes()), 6, "b.txt", "text/plain"));
         assertThat(jobs.joinSources(files.subList(0, 1), null, null, 1000, java.time.Duration.ZERO).text()).isEqualTo("Dolphins");
         assertThatThrownBy(() -> jobs.joinSources(files, null, null, 1000, java.time.Duration.ZERO)).isInstanceOfSatisfying(ApiException.class, e -> {
             assertThat(e.code()).isEqualTo("SOURCE_READ_TIMEOUT");

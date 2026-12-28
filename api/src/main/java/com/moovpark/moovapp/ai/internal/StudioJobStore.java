@@ -129,6 +129,23 @@ class StudioJobStore {
         }
     }
 
+    /** Có trong {@code result} khi job đã chạy ít nhất một đợt ({@link #nextSlice}): dừng nó lúc đang chờ đợt kế thì không trả lượt mua thêm. */
+    static final String SLICED = "sliced";
+
+    /** Vị trí đợt kế bắt đầu; không có thì từ đầu. */
+    static final String CURSOR = "cursor";
+
+    /**
+     * Xong một đợt của job lớn: ghi tiến độ, nhớ chỗ làm tiếp và trả job về hàng đợi để job khác chen vào. Số lần thử tính lại từ đầu, không thì vài lần deploy
+     * trong lúc một job dài đang chạy là đủ làm nó hỏng.
+     */
+    @Transactional
+    void nextSlice(Claimed job, ObjectNode result, int cursor) {
+        result.put(CURSOR, cursor).put(SLICED, true).put(ATTEMPT_BASE, job.attempts() - 1);
+        save(job, result);
+        requeue(job);
+    }
+
     /** @param keepSource true giữ chữ nguồn (job OUTLINE: bước sinh bài cần nó; {@code AiMaintenance} xoá sau một ngày) */
     void finish(Claimed job, ObjectNode result, String status, String errorCode, boolean keepSource) {
         int updated = jdbc.sql("""
@@ -179,7 +196,7 @@ class StudioJobStore {
         }
         List<Failed> failed = jdbc.sql("""
                         UPDATE ai_studio_jobs SET extra_run = false
-                         WHERE extra_run AND status = 'FAILED' AND (error_code IS DISTINCT FROM 'CANCELLED' OR attempts = 0) RETURNING center_id, kind""")
+                         WHERE extra_run AND status = 'FAILED' AND (error_code IS DISTINCT FROM 'CANCELLED' OR attempts = 0 AND NOT jsonb_exists(result, 'sliced')) RETURNING center_id, kind""")
                 .query((rs, i) -> new Failed(rs.getObject("center_id", UUID.class), rs.getString("kind"))).list();
         for (Failed job : failed) {
             quotas.refund(job.centerId(), "GENERATE".equals(job.kind()) || "OUTLINE".equals(job.kind()) ? AiRunKind.LESSON : AiRunKind.COURSE);

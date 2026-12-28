@@ -250,6 +250,14 @@ class ImportValidator {
             if (node.size() > max) {
                 err("modules", "MODULE_LIMIT", "Mỗi khoá tối đa " + max + " chương (bản nháp có " + node.size() + ").");
             }
+            int lessons = 0;
+            for (JsonNode module : node) {
+                lessons += module.path("lessons").size();
+            }
+            int perCourse = settings.getInt("content.max_lessons_per_course");
+            if (lessons > perCourse) {
+                err("modules", "COURSE_LESSON_LIMIT", "Mỗi khoá tối đa " + perCourse + " bài học (bản nháp có " + lessons + ").");
+            }
             for (int i = 0; i < node.size(); i++) {
                 out.add(module(node.get(i), "modules[" + i + "]"));
             }

@@ -170,7 +170,7 @@ function Runs({ label, runs }: { label: string; runs: AiRuns | undefined }) {
   const used = runs?.usedToday ?? 0;
   const free = runs?.freePerDay ?? 0;
   const extra = runs?.extra ?? 0;
-  return <Meter label={label} used={used} total={free} text={`${t('runsLine', { used, free })}${extra > 0 ? ` · ${t('extra', { extra })}` : ''}`} />;
+  return <Meter label={label} used={used} total={free} text={`${t('monthlyRunsLine', { used, free })}${extra > 0 ? ` · ${t('extra', { extra })}` : ''}`} />;
 }
 
 function Meter({ label, used, total, text }: { label: string; used: number; total: number; text: string }) {

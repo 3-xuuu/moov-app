@@ -134,6 +134,7 @@ class StudioCourseController {
     /** Phần {@code request} (JSON) của multipart, kiểm như {@code @Valid @RequestBody}. */
     private <T> T requestPart(HttpServletRequest http, Class<T> type) {
         MultipartFile part = UploadedFile.require(http, "request");
+        UploadedFile.requireSmallJson(part);
         T request;
         try {
             request = json.readValue(part.getBytes(), type);

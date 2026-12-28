@@ -67,7 +67,7 @@ class StudioController {
 
     /**
      * Có file (PDF, DOCX, PPTX, XLSX, TXT, MD, CSV, HTML): phần {@code request} là JSON như trên, phần {@code file} là file. Cả hai phần chỉ được đọc SAU {@code access.require} ({@code resolve-lazily}:
-     * khai {@code @RequestPart} thì Spring ghi tới 21MB ra đĩa tạm trước các cổng quyền, AGENTS.md mục multipart), và file được kiểm dung lượng trước khi {@code getBytes()}.
+     * khai {@code @RequestPart} thì Spring ghi tới 21MB ra đĩa tạm trước các cổng quyền, AGENTS.md mục multipart), và file được kiểm dung lượng; nội dung đọc thẳng từ đĩa tạm, không nạp vào heap.
      */
     @PostMapping(value = "/generate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
@@ -76,8 +76,9 @@ class StudioController {
         MultipartFile part = UploadedFile.require(http, "request");
         MultipartFile file = UploadedFile.require(http, "file");
         if (file.getSize() > StudioSources.MAX_FILE_BYTES) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 30MB.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "File phải có dung lượng từ 1 byte tới 400MB.");
         }
+        UploadedFile.requireSmallJson(part);
         GenerateRequest request;
         try {
             request = json.readValue(part.getBytes(), GenerateRequest.class);
@@ -87,11 +88,7 @@ class StudioController {
         if (request == null || !validator.validate(request).isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Phần request không hợp lệ.");
         }
-        try {
-            return start(center, request, new StudioJobService.SourceFile(file.getBytes(), file.getOriginalFilename(), file.getContentType()));
-        } catch (IOException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "FILE_INVALID", "Không đọc được file.");
-        }
+        return start(center, request, StudioJobService.SourceFile.of(file));
     }
 
     record SpeechCheckRequest(@jakarta.validation.constraints.NotBlank @Size(max = 1000) String text) {

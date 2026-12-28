@@ -527,6 +527,10 @@ class CourseTreeService {
         if (count >= max) {
             throw new ApiException(HttpStatus.CONFLICT, "LESSON_LIMIT", "Mỗi module tối đa " + max + " bài học.");
         }
+        int perCourse = settings.getInt("content.max_lessons_per_course");
+        if (jdbc.sql("SELECT count(*) FROM lessons WHERE course_id = :course").param("course", courseId).query(Integer.class).single() >= perCourse) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_LESSON_LIMIT", "Mỗi khoá tối đa " + perCourse + " bài học.");
+        }
         return jdbc.sql("""
                         INSERT INTO lessons (center_id, course_id, module_id, title, kind, time_limit_minutes, position)
                         VALUES (:center, :course, :module, :title, :kind, :limit,
