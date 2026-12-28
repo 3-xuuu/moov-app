@@ -24,7 +24,7 @@ export function isLocale(value: unknown): value is Locale {
 }
 
 /**
- * Chỗ chỉ có tiếng Việt và tiếng Anh (chữ của khoá học, AI trả lời, ảnh Pixabay...): người dùng tiếng Việt nhận tiếng Việt, MỌI ngôn ngữ khác nhận tiếng Anh. Đừng viết
+ * Chỗ chỉ có tiếng Việt và tiếng Anh (chữ của khoá học, AI trả lời...): người dùng tiếng Việt nhận tiếng Việt, MỌI ngôn ngữ khác nhận tiếng Anh. Đừng viết
  * `locale === 'en' ? 'en' : 'vi'`: bốn ngôn ngữ mới sẽ thành tiếng Việt.
  */
 export function viOrEn(locale: string): 'vi' | 'en' {

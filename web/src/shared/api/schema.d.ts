@@ -8450,10 +8450,13 @@ export interface components {
             courseKey: string;
             kind: string;
             parentName: string;
-            phone: string;
-            childName: string;
+            phone?: string;
+            email?: string;
+            childName?: string;
             /** Format: int32 */
             childAge?: number;
+            country?: string;
+            locale?: string;
         };
         LookupRequest: {
             code: string;
@@ -11224,9 +11227,12 @@ export interface components {
             kind?: string;
             parentName?: string;
             phone?: string;
+            email?: string;
             childName?: string;
             /** Format: int32 */
             childAge?: number;
+            country?: string;
+            locale?: string;
             status?: string;
             /** Format: date-time */
             createdAt?: string;
