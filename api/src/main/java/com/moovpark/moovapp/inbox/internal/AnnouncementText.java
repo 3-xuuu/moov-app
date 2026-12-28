@@ -24,6 +24,9 @@ final class AnnouncementText {
     // Số điện thoại bẻ làm hai dòng ("0901234\n567"): nối hai dòng khi dòng trên kết thúc và dòng dưới bắt đầu bằng chữ số.
     private static final Pattern SPLIT_NUMBER = Pattern.compile("(?<=\\p{Nd})[\\p{Z}\\s]*\\n[\\p{Z}\\s]*(?=\\p{Nd})");
 
+    // Ngày viết "28/12" hay "28/12/2026" không được nối thành "số điện thoại" khi mỗi dòng một ngày.
+    private static final Pattern DATE = Pattern.compile("\\p{Nd}{1,2}/\\p{Nd}{1,2}(/\\p{Nd}{2,4})?");
+
     private AnnouncementText() {
     }
 
@@ -43,13 +46,14 @@ final class AnnouncementText {
                 || (!multiline && text.indexOf('\n') >= 0)) {
             return null;
         }
-        if (!contactsAllowed) {
-            for (String line : SPLIT_NUMBER.matcher(text).replaceAll("").split("\n")) {
-                if (FreeTextPolicy.hasContact(line)) {
-                    return null;
-                }
-            }
+        if (!contactsAllowed && (anyLineHasContact(text)
+                || anyLineHasContact(SPLIT_NUMBER.matcher(DATE.matcher(text).replaceAll("-")).replaceAll("")))) {
+            return null;
         }
         return text;
+    }
+
+    private static boolean anyLineHasContact(String text) {
+        return text.lines().anyMatch(FreeTextPolicy::hasContact);
     }
 }

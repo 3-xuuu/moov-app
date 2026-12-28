@@ -46,6 +46,11 @@ final class PushMessages {
 
     private static String shorten(String text) {
         String clean = text.strip();
-        return clean.length() <= MAX_TITLE ? clean : clean.substring(0, MAX_TITLE - 1) + "…";
+        if (clean.length() <= MAX_TITLE) {
+            return clean;
+        }
+        // Không cắt đôi một emoji (cặp surrogate).
+        int end = Character.isHighSurrogate(clean.charAt(MAX_TITLE - 2)) ? MAX_TITLE - 2 : MAX_TITLE - 1;
+        return clean.substring(0, end) + "…";
     }
 }

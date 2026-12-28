@@ -211,6 +211,7 @@ class AnnouncementIT {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.title").value("x".repeat(80)))
                 .andExpect(jsonPath("$.body").value("Lịch:\n- 28/12\n- 29/12\n👨‍👩‍👧"));
         send(ownerA, "a", request("CENTER_STUDENTS", null, "abc", "x".repeat(500))).andExpect(status().isCreated());
+        send(ownerA, "a", request("CENTER_STUDENTS", null, "Lịch nghỉ", "Nghỉ các ngày:\n28/12/2026\n29/12/2026\n30/12")).andExpect(status().isCreated());
     }
 
     // ── Vai trò và hai trung tâm ──────────────────────────────────────────────
