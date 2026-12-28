@@ -1,0 +1,156 @@
+# Nhóm 16: Mã giảm giá và yêu cầu xuất hoá đơn
+
+Chủ dự án yêu cầu 28/12/2026. Opus lên plan và duyệt từng lát, Sonnet viết code. Nhánh `feat/promo-invoice`, worktree `.worktrees/moov-app-promo`.
+
+## Tiến độ
+
+| Lát | Nội dung | Trạng thái |
+|---|---|---|
+| P1 | api: module `promo`, gắn vào 3 đường tạo đơn | chưa làm |
+| P2 | api: module `invoice`, gắn vào 3 loại đơn | chưa làm |
+| P3 | web: màn quản trị (Moov admin, trung tâm) | chưa làm |
+| P4 | web: chỗ người mua nhập mã, điền hoá đơn; e2e | chưa làm |
+
+Migration: P1 là **V184**, P2 là **V185** (V183 đã thuộc PR #60 `feat/legal-pages`; PR đó phải lên main TRƯỚC nhánh này). Kiểm lại số ngay trước khi push.
+
+## Phạm vi
+
+Tiền của ai thì người đó phát mã và xuất hoá đơn:
+
+| Khoản tiền | Bảng đơn | Mã giảm giá do | Hoá đơn do |
+|---|---|---|---|
+| Trung tâm nạp code | `topup_orders` `CENTER_CREDIT` | Moov admin | Moov |
+| Phụ huynh mua Kim cương | `topup_orders` `STUDENT_AI` | Moov admin | Moov |
+| Phụ huynh mua khoá | `course_orders` `NEW` | chủ trung tâm | trung tâm (kể cả Future Education) |
+
+Không làm trong nhóm này:
+
+- Mã giảm 100% (đơn 0 đồng). Trung tâm muốn tặng khoá thì phát mã kích hoạt như trước.
+- Mã giảm cho đơn nâng cấp Combo (giá đã trừ tiền gói lẻ), học thử, gói hạn mức mua bằng code.
+- Ô mã giảm giá và hoá đơn ở link trả tiền con gửi (`/ai-pay`). Trả xong, phụ huynh xin hoá đơn được ở chế độ phụ huynh.
+- Tự phát hành hoá đơn điện tử, tự tính thuế VAT. App chỉ nhận yêu cầu; người bán xuất ở phần mềm hoá đơn của họ rồi ghi số vào app.
+- Lưu file PDF hoá đơn.
+
+## Mã giảm giá (module `promo`)
+
+Module mới, sở hữu `promo_codes`, `promo_redemptions`. Phụ thuộc `center` (`CenterAccess`), `platform`, `shared`. `payment` và `shop` gọi nó; nó KHÔNG gọi ngược.
+
+### Bảng `promo_codes`
+
+- `center_id` NULL là mã của Moov. `scope`: `CENTER_CREDIT`, `STUDENT_AI`, `COURSE`. CHECK: `(center_id IS NULL) = (scope <> 'COURSE')`.
+- `code`: chữ hoa, `^[A-Z0-9-]{4,24}$`, chuẩn hoá trim và chữ hoa trước khi tra. Duy nhất trong mã của Moov (`WHERE center_id IS NULL`) và trong từng trung tâm.
+- `name`: ghi chú nội bộ, không ra trang mua.
+- `discount_type`: `PERCENT` (`percent`, trần giảm tuỳ chọn `max_discount_vnd`, `max_discount_usd_cents`) hay `AMOUNT` (`amount_vnd` và/hoặc `amount_usd_cents`; mã chỉ dùng được với tiền tệ có số tiền).
+- `min_order_vnd`, `min_order_usd_cents`: tuỳ chọn, so với giá TRƯỚC giảm.
+- `target_ids` jsonb, `[]` là áp cho tất cả. `COURSE`: id sản phẩm. `CENTER_CREDIT`: id trung tâm được dùng. `STUDENT_AI`: phải rỗng. Tối đa 50.
+- `starts_at`, `ends_at` tuỳ chọn; `max_uses` tuỳ chọn; `max_uses_per_buyer` mặc định 1, NULL là không giới hạn; `active`.
+- `created_by`, `created_at`, `updated_at`.
+
+Sau khi tạo chỉ sửa được `name`, `active`, `starts_at`, `ends_at`, `max_uses`, `max_uses_per_buyer`. Mức giảm và phạm vi không đổi được: giá người mua đã thấy phải đúng là giá họ trả. Muốn khác thì tạo mã mới. Mã chưa ai dùng thì xoá được; đã có lượt dùng thì chỉ tắt (409 `PROMO_IN_USE`).
+
+### Bảng `promo_redemptions`
+
+`promo_id`, `order_kind`, `order_id` (UNIQUE cặp này), `buyer_key` (varchar 64), `currency`, `discount_minor`, `held_until`, `paid_at`, `released_at`, `created_at`.
+
+Một lượt được tính là đã dùng khi `paid_at IS NOT NULL`, hoặc `released_at IS NULL AND held_until > now()`. Tính lúc đọc, không có job (quy tắc 9).
+
+`buyer_key`: id trung tâm (nạp code), id học sinh (Kim cương), blind index của email (mua khoá). Không bao giờ là email bản rõ.
+
+### Public API `promo.PromoCodes`
+
+- `quote(Use use)`: kiểm mã, trả `Applied(promoId, code, listMinor, discountMinor, payableMinor)`. Không ghi gì.
+- `reserve(Use use, String orderKind, UUID orderId, Instant heldUntil)`: `Propagation.MANDATORY`; khoá dòng `promo_codes` `FOR UPDATE`, kiểm lại mọi điều kiện, ghi redemption. Hai người cùng giành lượt cuối thì đúng một người được.
+- `confirm(orderKind, orderId)`: đặt `paid_at`. Không ném lỗi, gọi lặp không sao, đơn không có mã thì không làm gì. Tiền về trễ sau khi hết giữ chỗ vẫn tính (có thể vượt `max_uses` vài lượt, chấp nhận: tiền đã thu thì phải giao hàng).
+- `release(orderKind, orderId)`: đơn bị huỷ, trả lại lượt.
+
+`Use(scope, centerId, targetId, code, currency, listMinor, buyerKey)`; `buyerKey` null ở `quote` thì bỏ qua giới hạn theo người mua.
+
+Mã lỗi (đều có chữ ở 6 ngôn ngữ, xem CI "every API error code"): 404 `PROMO_NOT_FOUND` (không có, đang tắt, hay của trung tâm khác: cùng một lỗi), 409 `PROMO_NOT_STARTED`, `PROMO_EXPIRED`, `PROMO_USED_UP`, `PROMO_ALREADY_USED` (quá lượt của người mua), `PROMO_MIN_ORDER` (kèm `details.minMinor`, `details.currency`), `PROMO_NOT_APPLICABLE` (sai sản phẩm, sai trung tâm, sai tiền tệ, hay giảm ra 0).
+
+### Tính tiền
+
+- Tính theo đơn vị nhỏ nhất, chỉ số nguyên. VND: mức giảm làm tròn XUỐNG tới 1 đồng (`amount_minor` luôn chia hết cho 100). USD: làm tròn xuống tới 1 cent.
+- Số phải trả không thấp hơn setting `promo.min_payable_vnd` (10000) và `promo.min_payable_usd_cents` (100): mức giảm bị kẹp lại, không từ chối.
+- `percent` từ 1 tới setting `promo.max_percent` (90).
+
+### Gắn vào đơn
+
+- `topup_orders` và `course_orders` thêm `promo_code varchar(24)`, `discount_minor bigint NOT NULL DEFAULT 0`. `amount_minor` và `amount_vnd` vẫn là số THỰC TRẢ, nên IPN, đối soát, doanh thu, khoản trừ khi nâng cấp Combo không phải sửa. Giá gốc = `amount_minor + discount_minor`. CHECK `discount_minor >= 0` và `(promo_code IS NULL) = (discount_minor = 0)`.
+- `reserve` nằm CÙNG transaction với câu INSERT đơn. `confirm` nằm cùng transaction chốt đơn (`TopupService.confirm` với `CENTER_CREDIT`, `STUDENT_AI`; `OrderService.issue` với đơn khoá). `release` ở `OrderService.cancel`.
+- Thứ tự khoá: dòng trung tâm hay ví trước, dòng mã sau. Chốt đơn không khoá dòng `promo_codes`.
+- Gửi lặp cùng `requestId`: mã giảm giá khác với đơn cũ là 409 `IDEMPOTENCY_KEY_REUSED`; giống thì trả đơn cũ với giá đã chụp, không kiểm mã lại, không tốn lượt nữa.
+- Đơn nâng cấp và học thử có mã giảm giá: 400 `PROMO_NOT_APPLICABLE`.
+- Số credit và Kim cương nhận được không đổi khi có mã; mức nạp tối thiểu vẫn tính theo credit.
+
+### Endpoint
+
+- Moov admin: `GET/POST /api/moov-admin/promo-codes`, `PATCH/DELETE /{id}`, `GET /{id}/redemptions` (đơn, tiền giảm, ngày; không có thông tin người mua).
+- Trung tâm (OWNER, trung tâm lấy từ host): cùng bộ ở `/api/admin/shop/promo-codes`. Không có ở trung tâm MOOV.
+- Báo giá: `POST /api/admin/topups/promo-quote {credits, code}`; `POST /api/student/parent/ai-credit/promo-quote {credits, provider, code}` (`ParentMode.requireUnlocked`); `POST /api/public/shop/promo-quote {productId, provider, code}`.
+- Tạo đơn: ba body hiện có thêm `promoCode` tuỳ chọn. Client cũ không gửi thì chạy y như trước.
+- Hạn mức dò mã: setting `promo.checks_per_minute` (10), theo IP ở trang công khai, theo trung tâm hay học sinh ở hai đường kia. Đơn tạo KÈM mã cũng qua hạn mức này, không thì tạo đơn thành đường dò mã.
+- Trần số mã: `promo.max_codes_per_center` (100).
+- Nhật ký: `promo.create`, `promo.update`, `promo.delete`.
+
+## Yêu cầu xuất hoá đơn (module `invoice`)
+
+Module mới, sở hữu `invoice_requests`, `invoice_center_settings`. Phụ thuộc `center`, `staff` (liên hệ chủ trung tâm), `notification`, `platform`, `shared`. `payment` và `shop` gọi nó.
+
+### Bảng `invoice_requests`
+
+- `seller` (`MOOV`, `CENTER`), `center_id`, `order_kind`, `order_id` (UNIQUE cặp), `order_ref`, `description`, `currency`, `amount_minor` (thực trả), `discount_minor`.
+- `buyer_type` (`COMPANY`, `PERSONAL`), `country`, `locale`, `details_enc` bytea.
+- `status` (`REQUESTED`, `ISSUED`, `REJECTED`), `paid_at`, `invoice_no`, `invoice_url`, `reject_reason`, `handled_by`, `handled_at`, `created_at`, `updated_at`.
+- CHECK: `ISSUED` phải có `invoice_no` và `paid_at`.
+
+`details_enc` là một JSON `{name, taxCode, address, email, note}` mã hoá AES-GCM (AAD `invoice_requests.details`). Lý do mã hoá cả khối: mã số thuế của cá nhân ở Việt Nam là số định danh cá nhân. Không vào log, `audit_log`, hay payload thư (trừ địa chỉ nhận thư).
+
+### Luật
+
+- Điền lúc tạo đơn (`invoice` tuỳ chọn trong body tạo đơn) hoặc sau khi trả tiền, trong `invoice.request_window_days` (7) ngày từ `paid_at`, quá là 409 `INVOICE_WINDOW_CLOSED`.
+- Người bán chỉ thấy yêu cầu của đơn ĐÃ TRẢ (`paid_at IS NOT NULL`).
+- Gửi lại (PUT) thì ghi đè khi chưa `ISSUED` (409 `INVOICE_ALREADY_ISSUED`); đang `REJECTED` thì quay về `REQUESTED`.
+- `COMPANY`: tên, mã số thuế, địa chỉ, email bắt buộc. `PERSONAL`: tên, email bắt buộc; mã số thuế và địa chỉ tuỳ chọn.
+- Mã số thuế khi `country = VN`: `^\d{10}(-\d{3})?$` hoặc `^\d{12}$`. Nước khác: `^[A-Za-z0-9 ./-]{4,32}$`. Lỗi: 400 `INVOICE_TAX_CODE_INVALID`, `INVOICE_DETAILS_INVALID` (kèm `details.field`).
+- Đơn khoá: trung tâm tắt nhận yêu cầu (`invoice_center_settings.enabled`, mặc định bật) thì trang mua ẩn phần hoá đơn, gửi lên là 409 `INVOICE_NOT_AVAILABLE`. Yêu cầu đã có vẫn xử lý được.
+- Học thử không có hoá đơn. Đơn nâng cấp Combo thì có.
+- Công tắc chung `invoice.enabled` (true).
+
+### Public API `invoice.InvoiceRequests`
+
+- `save(Order order, Details details)`: MANDATORY; dùng cho cả hai lúc.
+- `orderPaid(orderKind, orderId)`: đặt `paid_at`, xếp thư báo người bán. Không ném lỗi nghiệp vụ, gọi lặp không gửi thư hai lần.
+- `summary(orderKind, Collection<UUID> orderIds)`: một câu SELECT cho cả trang danh sách đơn.
+- `available(centerId, seller)`.
+
+### Endpoint
+
+- Người bán: `GET /api/moov-admin/invoices?status=&page=&size=`, `GET /{id}` (có thông tin người mua), `POST /{id}/issue {invoiceNo, invoiceUrl?}`, `POST /{id}/reject {reason}`. Trung tâm: cùng bộ ở `/api/admin/shop/invoices` (OWNER, chỉ dòng `seller = CENTER` của chính mình), thêm `GET/PUT /settings {enabled}`. Moov admin chỉ thấy `seller = MOOV`.
+- `issue` trên yêu cầu đã `ISSUED` là sửa số hoá đơn gõ nhầm.
+- Người mua: `PUT /api/admin/topups/{id}/invoice`; `PUT /api/student/parent/ai-credit/orders/{id}/invoice`; `PUT /api/public/shop/orders/{id}/invoice` (header `X-Order-Token`, sai là cùng 404 `ORDER_NOT_FOUND`). Ba API đọc đơn trả thêm `invoice {status, invoiceNo, invoiceUrl, rejectReason, canRequest}`; không trả lại chi tiết đã điền ở đường công khai.
+- Hạn mức `invoice.saves_per_hour` (10) theo đơn.
+- Nhật ký: `invoice.issue`, `invoice.reject`, `invoice.settings` (chỉ id và số hoá đơn).
+
+### Thư (6 ngôn ngữ)
+
+- `invoice-requested`: gửi chủ trung tâm khi đơn đã trả có yêu cầu; chỉ có mã đơn và link tới màn quản trị. Với Moov gửi tới setting `invoice.moov_notify_email` (trống thì không gửi).
+- `invoice-issued`, `invoice-rejected`: gửi người mua, qua `EmailOutbox.branded`.
+- **Chống lừa đảo:** ai cũng đăng ký trung tâm và tự bấm "Đã nhận tiền" được, nên thư của đơn `seller = CENTER` KHÔNG BAO GIỜ kèm `invoice_url` (chỉ hiện link ở trang đơn). `invoice_no` theo `^[A-Za-z0-9/-]{1,32}$`, `reject_reason` qua `FreeTextPolicy` (tối đa 200 ký tự). `invoice_url` chỉ `https`, tối đa 500 ký tự.
+
+## Web
+
+Theo màn sẵn có: dùng lại component, token màu và cách gọi api của màn bên cạnh; mọi nút cao từ 44px; có trạng thái tải, rỗng, lỗi; chạy được ở 390px. Chữ đủ 6 file `web/messages/*.json` (khu Moov admin theo quy ước hiện có của khu đó).
+
+- **P3 quản trị.** Component danh sách và form mã dùng chung cho hai khu (`web/src/features/promo/`), khác nhau ở phạm vi và chỗ chọn đối tượng (sản phẩm hay trung tâm); tương tự `web/src/features/invoice/`. Moov admin: mục `Mã giảm giá` và `Yêu cầu hoá đơn` ở menu. Trung tâm: hai tab mới ở `ShopTabs`. Form mã có câu xem trước, ví dụ "Giảm 20%, tối đa 100.000đ, đơn từ 500.000đ". Màn hoá đơn mở mặc định ở "Chờ xuất", có nút chép từng trường. Danh sách đơn mua và đơn nạp hiện mã và số tiền giảm. Setting mới vào `limits.ts`.
+- **P4 người mua.** Ô "Mã giảm giá" (nhập, bấm Áp dụng, hiện giá gốc gạch, tiền giảm, số phải trả, nút bỏ mã) và phần "Yêu cầu xuất hoá đơn" (tick mới mở form) dùng chung cho `/buy`, form nạp code, màn mua Kim cương ở chế độ phụ huynh. Đổi gói hay cách trả tiền thì báo giá lại. Đổi mã hay thông tin hoá đơn thì sinh `requestId` mới. Trang đơn, lịch sử nạp và lịch sử Kim cương có trạng thái hoá đơn và nút xin hoá đơn. Thông tin hoá đơn KHÔNG lưu vào `localStorage` (`saveOrder` lưu nguyên yêu cầu: phải bỏ `invoice` ra).
+
+## Test bắt buộc
+
+- P1 `PromoIT`: tính tiền (phần trăm, số tiền, trần giảm, kẹp mức tối thiểu, làm tròn, USD); từng mã lỗi; hai đơn song song giành lượt cuối; hết giữ chỗ thì trả lượt; huỷ đơn trả lượt; tiền về trễ vẫn tính; IPN lặp không tính hai lần; gửi lặp `requestId`; IPN phải khớp số tiền ĐÃ GIẢM ở cả ba loại đơn (và cổng riêng của trung tâm, VietQR); đơn không có mã chạy như trước; A/B giữa hai trung tâm; mã Moov không dùng được ở cửa hàng khoá và ngược lại.
+- P2 `InvoiceIT`: đơn chưa trả không hiện với người bán; điền sau khi trả, quá hạn; ghi đè, đã xuất thì khoá; mã số thuế; A/B; Moov không thấy đơn của trung tâm; thư `CENTER` không có link; dữ liệu trong DB, nhật ký, outbox không có bản rõ; token sai là 404.
+- P4 e2e `promo-invoice.spec.ts`: mua khoá bằng chuyển khoản có mã và hoá đơn, chủ trung tâm xác nhận tiền, xuất hoá đơn, phụ huynh thấy số hoá đơn; chủ trung tâm nạp code có mã của Moov.
+
+## Chờ chủ dự án
+
+- Hạn xin hoá đơn sau khi trả tiền (đang đặt 7 ngày) và cách ghi thuế: hỏi kế toán.
+- Trang Chính sách bảo mật (PR #60) cần thêm một dòng về thông tin xuất hoá đơn.
