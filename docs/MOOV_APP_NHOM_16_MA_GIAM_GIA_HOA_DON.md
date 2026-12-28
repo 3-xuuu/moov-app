@@ -6,7 +6,7 @@ Chủ dự án yêu cầu 28/12/2026. Opus lên plan và duyệt từng lát, So
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
-| P1 | api: module `promo`, gắn vào 3 đường tạo đơn | chưa làm |
+| P1 | api: module `promo`, gắn vào 3 đường tạo đơn | xong, chờ duyệt (`schema.d.ts` sinh lại ở P3) |
 | P2 | api: module `invoice`, gắn vào 3 loại đơn | chưa làm |
 | P3 | web: màn quản trị (Moov admin, trung tâm) | chưa làm |
 | P4 | web: chỗ người mua nhập mã, điền hoá đơn; e2e | chưa làm |

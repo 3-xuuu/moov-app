@@ -318,6 +318,12 @@ final class SettingValidator {
             case "topup.packages" -> topupPackages(value);
             case "min_topup" -> minTopup(value);
             case "code.credit_cost" -> creditCost(value);
+            // Mã giảm giá (V184). Sàn số phải trả không thấp hơn mức cổng nhận (VNPAY 5.000đ, Stripe 50 cent). Mã giảm 100% không làm: trần phần trăm là 99.
+            case "promo.min_payable_vnd" -> integer(key, value, 5_000, 10_000_000);
+            case "promo.min_payable_usd_cents" -> integer(key, value, 50, 1_000_000);
+            case "promo.max_percent" -> integer(key, value, 1, 99);
+            case "promo.checks_per_minute" -> integer(key, value, 1, 1_000);
+            case "promo.max_codes_per_center" -> integer(key, value, 1, 10_000);
             default -> throw invalid(key + " chưa có quy tắc kiểm tra nên chưa sửa được.");
         }
     }

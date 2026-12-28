@@ -9,6 +9,7 @@ import com.moovpark.moovapp.payment.internal.PaymentGateway.Kind;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.promo.PromoCodes;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.PageResponse;
@@ -32,6 +33,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -44,7 +46,8 @@ import java.util.stream.Stream;
  * <ul>
  *   <li>Credit chỉ được cộng ở MỘT chỗ: {@link #settle}, trong cùng transaction với việc khoá dòng đơn và đổi sang PAID.
  *       Dòng sổ {@code TOPUP} khoá {@code topup:<orderId>} (UNIQUE) là lớp chặn thứ hai nếu có lỗi lập trình.</li>
- *   <li>Số tiền cổng báo phải BẰNG {@code amount_vnd * 100}. Lệch thì không cộng gì.</li>
+ *   <li>Số tiền cổng báo phải BẰNG {@code amount_minor}. Lệch thì không cộng gì. Đơn có mã giảm giá ({@link PromoCodes}) thì đó là số ĐÃ giảm;
+ *       số code nhận được không đổi.</li>
  *   <li>Giá, gói nạp đọc từ {@code platform_settings} và chụp vào đơn lúc tạo.</li>
  *   <li>Thanh toán thành công được nhận từ mọi trạng thái trừ PAID (xem V19): tiền đã thu thì phải cộng credit.</li>
  * </ul>
@@ -81,7 +84,8 @@ class TopupService {
     }
 
     /** @param amountMinor số tiền theo đơn vị nhỏ nhất của {@code currency} (VND x 100, hoặc cent USD); {@code amountVnd} là 0 với đơn không phải VND */
-    record OrderView(UUID id, int credits, long amountVnd, String currency, long amountMinor, String status, Instant createdAt, Instant expiresAt, Instant paidAt) {
+    record OrderView(UUID id, int credits, long amountVnd, String currency, long amountMinor, String promoCode, long discountMinor, String status,
+                     Instant createdAt, Instant expiresAt, Instant paidAt) {
     }
 
     /** @param paymentUrl null nếu đơn không còn chờ thanh toán (lần gửi lặp sau khi đã trả hay hết hạn) */
@@ -105,13 +109,13 @@ class TopupService {
     private record Row(UUID id, UUID centerId, int credits, long amountVnd, String provider, String currency, long amountMinor,
                        String providerRef, String status, Instant createdAt, Instant expiresAt,
                        Instant paidAt, String failureCode, String kind, UUID studentId, Integer centerSharePercent, UUID payLinkId,
-                       String checkoutUrl, UUID courseOrderId) {
+                       String checkoutUrl, UUID courseOrderId, String promoCode, long discountMinor) {
     }
 
     /** {@code failure_code} của đơn mà cổng báo thành công nhưng số tiền lệch (không phải mã của cổng). */
     private static final String AMOUNT_MISMATCH_CODE = "AMOUNT";
 
-    private static final String COLUMNS = "id, center_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, status, created_at, expires_at, paid_at, failure_code, kind, student_id, center_share_percent, pay_link_id, checkout_url, course_order_id";
+    private static final String COLUMNS = "id, center_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, status, created_at, expires_at, paid_at, failure_code, kind, student_id, center_share_percent, pay_link_id, checkout_url, course_order_id, promo_code, discount_minor";
 
     private final JdbcClient jdbc;
     private final PaymentGateway gateway;
@@ -125,10 +129,12 @@ class TopupService {
     private final AiWallets aiWallets;
     /** Cài đặt ở module shop (K1b): chốt đơn mua khoá khi cổng báo đã trả. */
     private final CourseOrderSettlement courseSettlement;
+    private final PromoCodes promos;
 
     TopupService(JdbcClient jdbc, PaymentGateway gateway, PaypalGateway paypal, CenterStatusGuard centerStatus, CreditLedger ledger,
                  PlatformSettings settings, RateLimiter limiter, AuditLog audit, AppUrls urls, AiWallets aiWallets,
-                 CourseOrderSettlement courseSettlement) {
+                 CourseOrderSettlement courseSettlement, PromoCodes promos) {
+        this.promos = promos;
         this.courseSettlement = courseSettlement;
         this.paypal = paypal;
         this.aiWallets = aiWallets;
@@ -159,9 +165,11 @@ class TopupService {
     /**
      * Một transaction ngắn: khoá dòng {@code centers} (đòi ACTIVE), tra {@code requestId}, chèn đơn PENDING. Dựng link là phép tính cục bộ, không
      * gọi mạng. {@code requestId} do giao diện sinh mỗi lần mở form: gửi lặp thì trả đơn cũ, không tạo đơn thứ hai.
+     *
+     * @param promoCode mã giảm giá của Moov, null hay trống là không dùng; hạn mức dò mã do người gọi đếm ({@link PromoCodes#checkLimit})
      */
     @Transactional
-    Created create(CenterAccess.Context context, int credits, UUID requestId, String clientIp) {
+    Created create(CenterAccess.Context context, int credits, String promoCode, UUID requestId, String clientIp) {
         // Khoá dòng centers TRƯỚC khi tra requestId: hai request song song cùng requestId (bấm đúp, mạng lỗi gửi lại) đi lần
         // lượt, bên sau thấy đơn của bên trước và trả đơn đó, thay vì cùng vượt qua bước tra rồi một bên nổ UNIQUE (500).
         centerStatus.lockActive(context.centerId());
@@ -176,32 +184,32 @@ class TopupService {
             throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một yêu cầu khác.");
         }
         if (existing.isPresent()) {
-            return replay(context, existing.get(), credits, clientIp);
+            return replay(existing.get(), credits, PromoCodes.normalize(promoCode));
         }
         // Chỉ đơn MỚI cần cổng của nước hiện tại đã cấu hình; gửi lặp đơn cũ (của cổng khác sau khi đổi nước) vẫn trả đơn đó.
         if (!configured(provider)) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "PAYMENT_NOT_CONFIGURED", "Nạp code chưa được bật.");
         }
-        if (!packages().contains(credits)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PACKAGE", "Mức nạp này không có trong danh sách.");
-        }
-        long amountVnd = "VNPAY".equals(provider) ? (long) credits * settings.getInt("topup.vnd_per_credit") : 0L;
-        long amountMinor = "VNPAY".equals(provider) ? amountVnd * 100L : (long) credits * settings.getInt("topup.usd_cents_per_credit");
-        if (("VNPAY".equals(provider) && (amountVnd < MIN_AMOUNT_VND || amountVnd > MAX_AMOUNT_VND)) || amountMinor <= 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "Số tiền ngoài khoảng cổng thanh toán nhận.");
-        }
+        Price price = price(provider, credits);
         limiter.check("topup-create:" + context.centerId(), settings.getInt("topup.orders_per_hour"), Duration.ofHours(1));
 
         UUID id = UUID.randomUUID();
         Instant expiresAt = Instant.now().plus(Duration.ofMinutes(settings.getInt(CHECKOUT_MINUTES)));
+        // Sau khoá dòng centers: thứ tự khoá là trung tâm rồi mới tới mã.
+        PromoCodes.Applied promo = PromoCodes.normalize(promoCode) == null ? null
+                : promos.reserve(promoUse(context.centerId(), promoCode, price), PromoCodes.ORDER_TOPUP, id, expiresAt);
+        long amountMinor = promo == null ? price.listMinor() : promo.payableMinor();
+        long amountVnd = "VND".equals(price.currency()) ? amountMinor / 100 : 0L;
         Row row = jdbc.sql("""
-                        INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, created_by, expires_at)
-                        VALUES (:id, :center, :request, :credits, :amount, :provider, :currency, :minor, :providerRef, :staff, :expires)
+                        INSERT INTO topup_orders (id, center_id, request_id, credits, amount_vnd, provider, currency, amount_minor, provider_ref, created_by, expires_at,
+                                                  promo_code, discount_minor)
+                        VALUES (:id, :center, :request, :credits, :amount, :provider, :currency, :minor, :providerRef, :staff, :expires, :promoCode, :discount)
                         RETURNING """ + " " + COLUMNS)
                 .param("id", id).param("center", context.centerId()).param("request", requestId).param("credits", credits)
-                .param("amount", amountVnd).param("provider", provider).param("currency", "VNPAY".equals(provider) ? "VND" : "USD")
+                .param("amount", amountVnd).param("provider", provider).param("currency", price.currency())
                 .param("minor", amountMinor).param("providerRef", id.toString().replace("-", ""))
                 .param("staff", context.staffId()).param("expires", expiresAt.atOffset(java.time.ZoneOffset.UTC))
+                .param("promoCode", promo == null ? null : promo.code()).param("discount", promo == null ? 0L : promo.discountMinor())
                 .query(TopupService::mapRow).single();
 
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -210,12 +218,44 @@ class TopupService {
         payload.put("provider", provider);
         payload.put("currency", row.currency());
         payload.put("amountMinor", amountMinor);
+        if (promo != null) {
+            payload.put("promoCode", promo.code());
+            payload.put("discountMinor", promo.discountMinor());
+        }
         audit.record(AuditLog.ACTOR_STAFF, context.staffId(), context.centerId(), "credit.topup_create", "topup_order", id.toString(), payload);
         return new Created(view(row), null, true);
     }
 
-    private Created replay(CenterAccess.Context context, Row existing, int credits, String clientIp) {
-        if (existing.credits() != credits) {
+    /** Báo giá một mức nạp kèm mã giảm giá, chưa tạo đơn. Mức nạp và giá tính như {@link #create}. */
+    @Transactional(readOnly = true)
+    PromoCodes.PromoQuote promoQuote(CenterAccess.Context context, int credits, String code) {
+        Price price = price(providerOf(context), credits);
+        return promos.quote(promoUse(context.centerId(), code, price)).quoteIn(price.currency());
+    }
+
+    private static PromoCodes.Use promoUse(UUID centerId, String code, Price price) {
+        return new PromoCodes.Use(PromoCodes.CENTER_CREDIT, null, centerId, code, price.currency(), price.listMinor(), centerId.toString());
+    }
+
+    /** Giá TRƯỚC giảm của một mức nạp theo cổng. */
+    private record Price(String currency, long listMinor) {
+    }
+
+    private Price price(String provider, int credits) {
+        if (!packages().contains(credits)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_PACKAGE", "Mức nạp này không có trong danh sách.");
+        }
+        boolean vnpay = "VNPAY".equals(provider);
+        long amountVnd = vnpay ? (long) credits * settings.getInt("topup.vnd_per_credit") : 0L;
+        long amountMinor = vnpay ? amountVnd * 100L : (long) credits * settings.getInt("topup.usd_cents_per_credit");
+        if ((vnpay && (amountVnd < MIN_AMOUNT_VND || amountVnd > MAX_AMOUNT_VND)) || amountMinor <= 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_AMOUNT", "Số tiền ngoài khoảng cổng thanh toán nhận.");
+        }
+        return new Price(vnpay ? "VND" : "USD", amountMinor);
+    }
+
+    private Created replay(Row existing, int credits, String promoCode) {
+        if (existing.credits() != credits || !Objects.equals(existing.promoCode(), promoCode)) {
             throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một yêu cầu khác.");
         }
         return new Created(view(existing), null, false);
@@ -364,6 +404,8 @@ class TopupService {
                         UPDATE topup_orders SET status = 'PAID', paid_at = now(), transaction_no = :txn, failure_code = NULL
                          WHERE id = :id AND status <> 'PAID'""")
                 .param("txn", truncate(result.transactionNo(), 40)).param("id", order.id()).update();
+        // Đơn không có mã (và đơn cổng COURSE: mã thuộc đơn mua khoá) thì không làm gì.
+        promos.confirm(PromoCodes.ORDER_TOPUP, order.id());
         if (STUDENT_AI.equals(order.kind())) {
             // Duy nhất chỗ rẽ nhánh theo loại đơn (V46): cộng AI credit cho em và phần chia cho trung tâm, cùng transaction với việc chuyển đơn sang PAID.
             return confirmAi(order, source);
@@ -599,7 +641,8 @@ class TopupService {
     }
 
     private static OrderView view(Row row) {
-        return new OrderView(row.id(), row.credits(), row.amountVnd(), row.currency(), row.amountMinor(), row.status(), row.createdAt(), row.expiresAt(), row.paidAt());
+        return new OrderView(row.id(), row.credits(), row.amountVnd(), row.currency(), row.amountMinor(), row.promoCode(), row.discountMinor(), row.status(),
+                row.createdAt(), row.expiresAt(), row.paidAt());
     }
 
     private static Row mapRow(ResultSet rs, int i) throws SQLException {
@@ -609,6 +652,7 @@ class TopupService {
                 rs.getString("status"), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("expires_at", OffsetDateTime.class).toInstant(), paid == null ? null : paid.toInstant(),
                 rs.getString("failure_code"), rs.getString("kind"), rs.getObject("student_id", UUID.class), (Integer) rs.getObject("center_share_percent"),
-                rs.getObject("pay_link_id", UUID.class), rs.getString("checkout_url"), rs.getObject("course_order_id", UUID.class));
+                rs.getObject("pay_link_id", UUID.class), rs.getString("checkout_url"), rs.getObject("course_order_id", UUID.class),
+                rs.getString("promo_code"), rs.getLong("discount_minor"));
     }
 }

@@ -7,6 +7,7 @@ import com.moovpark.moovapp.content.CourseOverviews;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.promo.PromoCodes;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
 import com.moovpark.moovapp.shared.web.ClientIp;
@@ -55,10 +56,12 @@ class ShopPublicController {
     private final PublishedCourses published;
     private final CourseOverviews overviews;
     private final UsdSales usdSales;
+    private final PromoCodes promos;
 
     ShopPublicController(ProductService products, OrderService orders, CourseCatalog catalog, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp,
                          RateLimiter limiter, PlatformSettings settings, LandingService landingContent, PublishedCourses published, CourseOverviews overviews,
-                         UsdSales usdSales) {
+                         UsdSales usdSales, PromoCodes promos) {
+        this.promos = promos;
         this.published = published;
         this.overviews = overviews;
         this.usdSales = usdSales;
@@ -88,13 +91,17 @@ class ShopPublicController {
                          List<ShopPublicCourse> courseDetails, List<String> countries) {
     }
 
+    /** @param promoCode học thử miễn phí nên gửi mã là 400 {@code PROMO_NOT_APPLICABLE} */
     record ShopTrialRequest(@NotNull UUID productId, @NotBlank @Size(max = 254) String email, @Size(max = 60) String childName, @Size(max = 5) String locale,
-                            boolean acceptTerms, @NotNull UUID requestId, @Size(max = 2) String country) {
+                            boolean acceptTerms, @NotNull UUID requestId, @Size(max = 2) String country, @Size(max = 40) String promoCode) {
     }
 
     record ShopCreateOrderRequest(@NotNull UUID productId, @NotBlank @Size(max = 254) String email, @Size(max = 60) String childName,
                               @Size(max = 5) String locale, @NotBlank @Size(max = 12) String provider, boolean acceptTerms, @NotNull UUID requestId,
-                              @Size(max = 2) String country) {
+                              @Size(max = 2) String country, @Size(max = 40) String promoCode) {
+    }
+
+    record PromoShopQuoteRequest(@NotNull UUID productId, @NotBlank @Size(max = 12) String provider, @NotBlank @Size(max = 40) String code) {
     }
 
     @GetMapping("/products")
@@ -212,12 +219,21 @@ class ShopPublicController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.paymentMethods(center()));
     }
 
+    /** Giá sau khi áp mã, để trang mua hiện trước khi đặt đơn. Đơn tạo ra kiểm lại mã từ đầu. */
+    @PostMapping("/promo-quote")
+    ResponseEntity<PromoCodes.PromoQuote> promoQuote(HttpServletRequest http, @Valid @RequestBody PromoShopQuoteRequest request) {
+        limit(http);
+        promos.checkLimit("ip", clientIp.of(http));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(orders.promoQuote(tenant.requireCenterSlug(), request.productId(), request.provider(), request.code()));
+    }
+
     @PostMapping("/orders")
     ResponseEntity<OrderService.ShopOrderCreated> create(HttpServletRequest http, @Valid @RequestBody ShopCreateOrderRequest request) {
         limit(http);
         OrderService.ShopOrderCreated created = orders.create(tenant.requireCenterSlug(),
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), request.provider(),
-                        request.acceptTerms(), request.requestId(), request.country()),
+                        request.acceptTerms(), request.requestId(), request.country(), request.promoCode()),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }
@@ -228,7 +244,7 @@ class ShopPublicController {
         limit(http);
         OrderService.ShopOrderCreated created = orders.createTrial(tenant.requireCenterSlug(),
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), "FREE", request.acceptTerms(), request.requestId(),
-                        request.country()),
+                        request.country(), request.promoCode()),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }

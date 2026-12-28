@@ -16,6 +16,7 @@ import com.moovpark.moovapp.payment.VietQr;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.promo.PromoCodes;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.crypto.PiiCipher;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -40,6 +41,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -56,6 +58,7 @@ import java.util.regex.Pattern;
  *   <li>Giá, tên, thời hạn và danh sách khoá chụp vào đơn lúc tạo; sửa sản phẩm sau đó không đổi đơn.</li>
  *   <li>Trước khi nhận tiền, hỏi trung tâm còn tạo được mã không (ACTIVE, không bị khoá, đủ credit nếu phải trừ):
  *       không thu tiền của một đơn mà sau đó không ra được mã.</li>
+ *   <li>Mã giảm giá ({@link PromoCodes}): {@code amount_minor} là số THỰC TRẢ; lượt dùng giữ cùng transaction tạo đơn, chốt ở {@link #issue}, trả lại khi huỷ.</li>
  *   <li>Email người mua mã hoá AES-GCM, tra bằng blind index; hiện cho nhân viên dạng che. Email vào hàng đợi thư cùng
  *       transaction với việc đổi sang PAID.</li>
  *   <li>EXPIRED tính lúc đọc từ {@code expires_at}, không có job. Đơn quá hạn vẫn xác nhận được: tiền đã về thì phải có mã.</li>
@@ -76,8 +79,12 @@ class OrderService implements CourseOrderSettlement {
     private static final Duration DAY = Duration.ofDays(1);
     private static final com.fasterxml.jackson.databind.ObjectReader COURSE_IDS = new ObjectMapper().readerForListOf(UUID.class);
 
-    /** @param country nước người mua chọn (ISO alpha-2); chỉ cần khi gói giới hạn nước, đơn nâng cấp không xét */
-    record NewOrder(UUID productId, String email, String childName, String locale, String provider, boolean acceptTerms, UUID requestId, String country) {
+    /**
+     * @param country   nước người mua chọn (ISO alpha-2); chỉ cần khi gói giới hạn nước, đơn nâng cấp không xét
+     * @param promoCode mã giảm giá người mua gõ, null hay trống là không dùng
+     */
+    record NewOrder(UUID productId, String email, String childName, String locale, String provider, boolean acceptTerms, UUID requestId, String country,
+                    String promoCode) {
     }
 
     /**
@@ -92,24 +99,26 @@ class OrderService implements CourseOrderSettlement {
      * @param paymentUrl  link sang cổng (VNPAY, PayPal) để khách trả tiền; null với chuyển khoản (BANK_QR) hay đơn không còn chờ trả
      * @param paymentExpiresAt hạn của link sang cổng (ngắn hơn {@code expiresAt}: gửi lại cùng {@code requestId} để lấy link mới khi nó hết hạn); null với chuyển khoản
      */
-    record ShopOrderCreated(UUID id, String ref, String status, String provider, String currency, long amountMinor, String productName, Instant expiresAt,
-                   String accessToken, String paymentUrl, Instant paymentExpiresAt, ShopTransfer transfer, boolean created) {
+    record ShopOrderCreated(UUID id, String ref, String status, String provider, String currency, long amountMinor, String promoCode, long discountMinor,
+                   String productName, Instant expiresAt, String accessToken, String paymentUrl, Instant paymentExpiresAt, ShopTransfer transfer, boolean created) {
     }
 
     /** @param code mã kích hoạt, CHỈ khi đơn đã trả, token đúng và mã còn chưa kích hoạt; @param transfer chỉ đơn BANK_QR còn chờ trả */
     record ShopPublicOrder(String ref, String status, String productName, int durationMonths, String provider, String currency, long amountMinor,
-                       Instant expiresAt, String code, ShopTransfer transfer, boolean upgrade, boolean trial) {
+                       String promoCode, long discountMinor, Instant expiresAt, String code, ShopTransfer transfer, boolean upgrade, boolean trial) {
     }
 
     /** @param buyerEmail dạng che (ph***an@gmail.com), không bao giờ bản rõ */
-    record ShopOrderView(UUID id, String ref, String status, String provider, String currency, long amountMinor, String productName, int durationMonths,
+    record ShopOrderView(UUID id, String ref, String status, String provider, String currency, long amountMinor, String promoCode, long discountMinor,
+                     String productName, int durationMonths,
                      String buyerEmail, String childName, Instant createdAt, Instant expiresAt, Instant paidAt, boolean codeActivated, String transferAccount, boolean upgrade, boolean trial) {
     }
 
     private record Row(UUID id, UUID centerId, UUID productId, UUID requestId, String ref, String status, String provider, String currency,
                        long amountMinor, String productName, int durationMonths, List<UUID> courseIds, byte[] emailEnc, String childName,
                        String locale, String tokenHash, Instant expiresAt, Instant paidAt, UUID codeId, Instant createdAt,
-                       String transferBankName, String transferBankBin, String transferAccountNo, String transferAccountName, String kind, UUID studentId, String gatewayOwner) {
+                       String transferBankName, String transferBankBin, String transferAccountNo, String transferAccountName, String kind, UUID studentId, String gatewayOwner,
+                       String promoCode, long discountMinor) {
 
         /** PENDING quá hạn thì hiện EXPIRED (AGENTS.md, quy tắc 9). */
         String displayStatus(Instant now) {
@@ -119,7 +128,7 @@ class OrderService implements CourseOrderSettlement {
 
     private static final String COLUMNS = "id, center_id, product_id, request_id, ref, status, provider, currency, amount_minor, product_name,"
             + " duration_months, course_ids, buyer_email_enc, child_name, locale, access_token_hash, expires_at, paid_at, code_id, created_at,"
-            + " transfer_bank_name, transfer_bank_bin, transfer_account_no, transfer_account_name, kind, student_id, gateway_owner";
+            + " transfer_bank_name, transfer_bank_bin, transfer_account_no, transfer_account_name, kind, student_id, gateway_owner, promo_code, discount_minor";
 
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
@@ -140,11 +149,13 @@ class OrderService implements CourseOrderSettlement {
     private final UpgradeService upgrades;
     private final CourseCatalog catalog;
     private final StudentEnrollments enrollments;
+    private final PromoCodes promos;
 
     OrderService(JdbcClient jdbc, TransactionTemplate tx, ProductService products, CenterLookup centers, CodeIssuing codes, CreditQuery credit,
                  EmailOutbox outbox, PlatformSettings settings, RateLimiter limiter, PiiCipher cipher, AuditLog audit, AppUrls urls, ObjectMapper json,
                  CoursePayments payments, CenterGateways centerGateways, BankAccounts bankAccounts, UpgradeService upgrades, CourseCatalog catalog,
-                 StudentEnrollments enrollments) {
+                 StudentEnrollments enrollments, PromoCodes promos) {
+        this.promos = promos;
         this.enrollments = enrollments;
         this.upgrades = upgrades;
         this.catalog = catalog;
@@ -213,6 +224,9 @@ class OrderService implements CourseOrderSettlement {
             throw new ApiException(HttpStatus.BAD_REQUEST, "TERMS_REQUIRED", "Bạn cần đồng ý Điều khoản và chính sách bảo mật.");
         }
         String email = normalizeEmail(request.email());
+        if (PromoCodes.normalize(request.promoCode()) != null) {
+            throw promoNotApplicable();
+        }
         Optional<Row> existing = findByRequest(center.id(), request.requestId());
         if (existing.isPresent()) {
             return replayTrial(existing.get(), request, email);
@@ -251,7 +265,7 @@ class OrderService implements CourseOrderSettlement {
                     Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id FOR UPDATE").param("id", id).query(OrderService::mapRow).single();
                     issue(row, null, true);
                 });
-                return new ShopOrderCreated(id, ref, "PAID", "FREE", "VND", 0L, product.name(), expiresAt, token, null, null, null, true);
+                return new ShopOrderCreated(id, ref, "PAID", "FREE", "VND", 0L, null, 0L, product.name(), expiresAt, token, null, null, null, true);
             } catch (DuplicateKeyException e) {
                 Optional<Row> winner = findByRequest(center.id(), request.requestId());
                 if (winner.isPresent()) {
@@ -273,8 +287,8 @@ class OrderService implements CourseOrderSettlement {
         if (!existing.productId().equals(request.productId()) || !"TRIAL".equals(existing.kind()) || !sameBuyer(existing, email)) {
             throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một đơn khác.");
         }
-        return new ShopOrderCreated(existing.id(), existing.ref(), existing.displayStatus(Instant.now()), "FREE", "VND", 0L, existing.productName(), existing.expiresAt(),
-                token(existing.id()), null, null, null, false);
+        return new ShopOrderCreated(existing.id(), existing.ref(), existing.displayStatus(Instant.now()), "FREE", "VND", 0L, null, 0L, existing.productName(),
+                existing.expiresAt(), token(existing.id()), null, null, null, false);
     }
 
     private ShopOrderCreated place(String centerSlug, NewOrder request, String clientIp, UUID upgradeStudent, UUID signedInStudent) {
@@ -287,6 +301,11 @@ class OrderService implements CourseOrderSettlement {
         if (!PROVIDERS.contains(request.provider())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "PROVIDER_NOT_AVAILABLE", "Cách thanh toán này chưa dùng được.");
         }
+        String promoCode = PromoCodes.normalize(request.promoCode());
+        // Giá nâng cấp đã trừ tiền gói lẻ nên không giảm thêm.
+        if (promoCode != null && upgradeStudent != null) {
+            throw promoNotApplicable();
+        }
         // Gửi lặp (mạng lỗi, bấm đúp) không tốn hạn mức và không đòi sản phẩm còn bán: trả đơn đã tạo.
         Optional<Row> existing = findByRequest(center.id(), request.requestId());
         if (existing.isPresent()) {
@@ -294,12 +313,11 @@ class OrderService implements CourseOrderSettlement {
         }
         limiter.check(RateLimiter.key("shop-order:ip", clientIp), settings.getInt("shop.orders_per_hour_per_ip"), HOUR);
         limiter.check(RateLimiter.key("shop-order:email", email), settings.getInt("shop.orders_per_day_per_email"), DAY);
-
-        ProductService.ShopProductView product = products.findActive(center.id(), request.productId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
-        if ("TRIAL".equals(product.kind())) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "PRODUCT_IS_TRIAL", "Sản phẩm học thử không mua được: hãy đăng ký học thử.");
+        if (promoCode != null) {
+            promos.checkLimit("ip", clientIp);
         }
+
+        ProductService.ShopProductView product = buyableProduct(center.id(), request.productId());
         // Nâng cấp là của học sinh đã mua ở đây: không xét nước lại.
         if (upgradeStudent == null) {
             requireCountry(product, request.country());
@@ -328,8 +346,8 @@ class OrderService implements CourseOrderSettlement {
         // Chuyển khoản: chụp tài khoản nhận tiền lúc này (đổi tài khoản sau đó không đổi nơi nhận của đơn đang chờ). requireProvider đã bảo đảm có.
         BankAccounts.Account bank = gateway ? null : bankAccounts.active(center.id()).orElseThrow(OrderService::providerUnavailable);
         String currency = usd(provider) ? "USD" : "VND";
-        // VND x 100 như đơn nạp credit; USD theo cent. Giá chụp theo cổng khách chọn lúc tạo đơn.
-        long amountMinor = option != null ? option.payableVnd() * 100 : usd(provider) ? product.priceUsdCents() : product.priceVnd() * 100;
+        // Giá chụp theo cổng khách chọn lúc tạo đơn; có mã giảm giá thì đây là giá TRƯỚC giảm.
+        long listMinor = option != null ? option.payableVnd() * 100 : priceMinor(product, provider);
 
         UUID id = UUID.randomUUID();
         String token = token(id);
@@ -337,8 +355,13 @@ class OrderService implements CourseOrderSettlement {
         Instant expiresAt = Instant.now().plus(Duration.ofHours(settings.getInt("shop.pending_order_hours")));
         for (int attempt = 0; ; attempt++) {
             String ref = newRef();
+            boolean saved = false;
             try {
-                tx.executeWithoutResult(status -> {
+                PromoCodes.Applied applied = tx.execute(status -> {
+                    // Giữ lượt mã CÙNG transaction với câu INSERT đơn: đơn không tạo được thì lượt cũng không mất.
+                    PromoCodes.Applied promo = promoCode == null ? null : promos.reserve(new PromoCodes.Use(PromoCodes.COURSE, center.id(), product.id(),
+                            promoCode, currency, listMinor, cipher.blindIndex(EMAIL_CONTEXT, email)), PromoCodes.ORDER_COURSE, id, expiresAt);
+                    long amountMinor = promo == null ? listMinor : promo.payableMinor();
                     if (upgradeStudent != null) {
                         // Hai lượt nâng cấp của một em đi lần lượt, và khoản trừ phải còn tự do: không có hai đơn cùng trừ một gói lẻ.
                         jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", "shop-upgrade:" + center.id() + ":" + upgradeStudent)
@@ -352,11 +375,13 @@ class OrderService implements CourseOrderSettlement {
                                                            duration_months, course_ids, buyer_email_enc, buyer_email_bi, child_name, locale,
                                                            access_token_hash, terms_accepted_at, expires_at,
                                                            transfer_bank_name, transfer_bank_bin, transfer_account_no, transfer_account_name,
-                                                           kind, student_id, credit_minor, credited_order_ids, gateway_owner, ai_buddy_included, ai_buddy_daily_cap)
+                                                           kind, student_id, credit_minor, credited_order_ids, gateway_owner, ai_buddy_included, ai_buddy_daily_cap,
+                                                           promo_code, discount_minor)
                                 VALUES (:id, :center, :product, :request, :ref, :provider, :currency, :amount, :name, :months, CAST(:courses AS jsonb),
                                         :emailEnc, :emailBi, :child, :locale, :tokenHash, now(), :expires,
                                         :bankName, :bankBin, :accountNo, :accountName,
-                                        :kind, :student, :creditMinor, CAST(:credited AS jsonb), :gatewayOwner, :buddy, :buddyCap)""")
+                                        :kind, :student, :creditMinor, CAST(:credited AS jsonb), :gatewayOwner, :buddy, :buddyCap,
+                                        :promoCode, :discount)""")
                         .param("id", id).param("center", center.id()).param("product", product.id()).param("request", request.requestId())
                         .param("ref", ref).param("provider", provider).param("currency", currency)
                         .param("amount", amountMinor).param("name", product.name()).param("months", product.durationMonths())
@@ -371,15 +396,20 @@ class OrderService implements CourseOrderSettlement {
                         .param("credited", optionFinal == null ? "[]" : upgrades.creditedJson(creditedFinal))
                         .param("gatewayOwner", gateway ? gatewayOwner : null)
                         .param("buddy", product.aiBuddyIncluded()).param("buddyCap", product.aiBuddyIncluded() ? product.aiBuddyDailyCap() : null)
+                        .param("promoCode", promo == null ? null : promo.code()).param("discount", promo == null ? 0L : promo.discountMinor())
                         .update();
                     if (gateway) {
                         // Đơn cổng tạo cùng transaction với đơn mua: không có đơn mua cổng mà thiếu đơn cổng (hay ngược lại).
                         registerGateway(gatewayOwner, new CoursePayments.Registration(center.id(), id, provider, currency, amountMinor));
                     }
+                    return promo;
                 });
+                saved = true;
+                long amountMinor = applied == null ? listMinor : applied.payableMinor();
                 // Link sang cổng dựng NGOÀI transaction (PayPal là HTTP ra ngoài). Lỗi PayPal thì đơn còn PENDING: khách gửi lại cùng requestId để lấy link.
                 String paymentUrl = gateway ? checkoutUrl(gatewayOwner, id, "Moov App course " + ref, locale(request.locale()), clientIp).orElse(null) : null;
-                return new ShopOrderCreated(id, ref, "PENDING", provider, currency, amountMinor, product.name(), expiresAt, token, paymentUrl, gateway ? gatewayExpiresAt(gatewayOwner, id).orElse(null) : null,
+                return new ShopOrderCreated(id, ref, "PENDING", provider, currency, amountMinor, promoCode, listMinor - amountMinor, product.name(), expiresAt,
+                        token, paymentUrl, gateway ? gatewayExpiresAt(gatewayOwner, id).orElse(null) : null,
                         bank == null ? null : transfer(ref, amountMinor, bank.bankName(), bank.bin(), bank.accountNumber(), bank.accountName()), true);
             } catch (DuplicateKeyException e) {
                 // Trùng (center, request_id): hai lượt song song, trả đơn của lượt thắng. Trùng (center, ref): sinh mã khác, thử lại.
@@ -390,8 +420,47 @@ class OrderService implements CourseOrderSettlement {
                 if (attempt >= 5) {
                     throw e;
                 }
+            } catch (ApiException e) {
+                // Hai lượt song song cùng requestId: lượt kia đã giữ lượt cuối của mã trong lúc lượt này chờ khoá dòng mã. Trả đơn của lượt kia.
+                // Đơn đã lưu rồi thì lỗi là của cổng thanh toán: trả nguyên lỗi, khách gửi lại để lấy link.
+                Optional<Row> winner = promoCode == null || saved ? Optional.empty() : findByRequest(center.id(), request.requestId());
+                if (winner.isPresent()) {
+                    return replay(winner.get(), request, email, clientIp, signedInStudent);
+                }
+                throw e;
             }
         }
+    }
+
+    /**
+     * Báo giá một gói kèm mã giảm giá, chưa tạo đơn. Chưa biết người mua (không hỏi email) nên giới hạn theo người mua chỉ xét lúc tạo đơn.
+     *
+     * @throws ApiException 404 {@code CENTER_NOT_FOUND}, {@code PRODUCT_NOT_FOUND}; 400 {@code PROVIDER_NOT_AVAILABLE}, {@code PRODUCT_IS_TRIAL}; và các lỗi của {@link PromoCodes#quote}
+     */
+    PromoCodes.PromoQuote promoQuote(String centerSlug, UUID productId, String provider, String code) {
+        CenterLookup.CenterRef center = centers.findBySlug(centerSlug)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
+        if (!PROVIDERS.contains(provider)) {
+            throw providerUnavailable();
+        }
+        ProductService.ShopProductView product = buyableProduct(center.id(), productId);
+        requireProvider(center, product, provider);
+        String currency = usd(provider) ? "USD" : "VND";
+        return promos.quote(new PromoCodes.Use(PromoCodes.COURSE, center.id(), product.id(), code, currency, priceMinor(product, provider), null)).quoteIn(currency);
+    }
+
+    private ProductService.ShopProductView buyableProduct(UUID centerId, UUID productId) {
+        ProductService.ShopProductView product = products.findActive(centerId, productId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
+        if ("TRIAL".equals(product.kind())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PRODUCT_IS_TRIAL", "Sản phẩm học thử không mua được: hãy đăng ký học thử.");
+        }
+        return product;
+    }
+
+    /** VND x 100 như đơn nạp credit; USD theo cent. */
+    private static long priceMinor(ProductService.ShopProductView product, String provider) {
+        return usd(provider) ? product.priceUsdCents() : product.priceVnd() * 100;
     }
 
     /** Trạng thái đơn cho trình duyệt đã tạo đơn. Token sai, đơn của trung tâm khác hay không có đều là cùng một 404. */
@@ -403,7 +472,8 @@ class OrderService implements CourseOrderSettlement {
         }
         String code = "PAID".equals(row.status()) && row.codeId() != null ? codes.availableCode(center.id(), row.codeId()).orElse(null) : null;
         return new ShopPublicOrder(row.ref(), row.displayStatus(Instant.now()), row.productName(), row.durationMonths(), row.provider(), row.currency(),
-                row.amountMinor(), row.expiresAt(), code, pendingTransfer(row), "UPGRADE".equals(row.kind()), "TRIAL".equals(row.kind()));
+                row.amountMinor(), row.promoCode(), row.discountMinor(), row.expiresAt(), code, pendingTransfer(row), "UPGRADE".equals(row.kind()),
+                "TRIAL".equals(row.kind()));
     }
 
     // ── Trung tâm ─────────────────────────────────────────────────────────────
@@ -498,6 +568,7 @@ class OrderService implements CourseOrderSettlement {
                         UPDATE course_orders SET status = 'PAID', paid_at = now(), confirmed_by = :by, batch_id = :batch, code_id = :code, updated_at = now()
                          WHERE id = :id AND status IN ('PENDING', 'CANCELLED')""")
                 .param("by", confirmedBy).param("batch", issued.batchId()).param("code", issued.codeId()).param("id", row.id()).update();
+        promos.confirm(PromoCodes.ORDER_COURSE, orderId);
         if (!upgrade) {
             sendCode(center, row, issued.code());
         }
@@ -521,6 +592,7 @@ class OrderService implements CourseOrderSettlement {
                 return;
             }
             jdbc.sql("UPDATE course_orders SET status = 'CANCELLED', updated_at = now() WHERE id = :id").param("id", row.id()).update();
+            promos.release(PromoCodes.ORDER_COURSE, row.id());
             audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "shop.order_cancel", "course_order", row.id().toString(), Map.of("ref", row.ref()));
         });
         return get(centerId, orderId);
@@ -597,7 +669,9 @@ class OrderService implements CourseOrderSettlement {
     }
 
     private ShopOrderCreated replay(Row existing, NewOrder request, String email, String clientIp, UUID signedInStudent) {
-        if (!existing.productId().equals(request.productId()) || !existing.provider().equals(request.provider()) || !sameBuyer(existing, email)) {
+        // Giá là giá đã chụp vào đơn: không kiểm mã lại, không tốn lượt nữa. Đổi mã là một đơn khác.
+        if (!existing.productId().equals(request.productId()) || !existing.provider().equals(request.provider()) || !sameBuyer(existing, email)
+                || !Objects.equals(existing.promoCode(), PromoCodes.normalize(request.promoCode()))) {
             throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED", "requestId này đã được dùng cho một đơn khác.");
         }
         // Đơn chưa trả mà em đã có khoá từ nguồn khác: không đưa lại link hay tài khoản để trả tiền. Đơn nâng cấp có luật riêng.
@@ -615,7 +689,7 @@ class OrderService implements CourseOrderSettlement {
             paymentExpiresAt = gatewayExpiresAt(owner, existing.id()).orElse(null);
         }
         return new ShopOrderCreated(existing.id(), existing.ref(), existing.displayStatus(Instant.now()), existing.provider(), existing.currency(),
-                existing.amountMinor(), existing.productName(), existing.expiresAt(), token(existing.id()), paymentUrl, paymentExpiresAt,
+                existing.amountMinor(), existing.promoCode(), existing.discountMinor(), existing.productName(), existing.expiresAt(), token(existing.id()), paymentUrl, paymentExpiresAt,
                 pendingTransfer(existing), false);
     }
 
@@ -693,7 +767,8 @@ class OrderService implements CourseOrderSettlement {
         Map<UUID, UUID> codeOwners = new java.util.HashMap<>();
         rows.stream().filter(r -> r.codeId() != null).forEach(r -> codeOwners.put(r.codeId(), r.centerId()));
         Set<UUID> unavailable = codeOwners.isEmpty() ? Set.of() : codes.unavailable(rows.getFirst().centerId(), codeOwners.keySet());
-        return rows.stream().map(r -> new ShopOrderView(r.id(), r.ref(), r.displayStatus(now), r.provider(), r.currency(), r.amountMinor(), r.productName(),
+        return rows.stream().map(r -> new ShopOrderView(r.id(), r.ref(), r.displayStatus(now), r.provider(), r.currency(), r.amountMinor(), r.promoCode(),
+                r.discountMinor(), r.productName(),
                 r.durationMonths(), maskEmail(cipher.decrypt(EMAIL_CONTEXT, r.emailEnc())), r.childName(), r.createdAt(), r.expiresAt(), r.paidAt(),
                 r.codeId() != null && unavailable.contains(r.codeId()), transferAccountLabel(r), "UPGRADE".equals(r.kind()), "TRIAL".equals(r.kind()))).toList();
     }
@@ -780,7 +855,8 @@ class OrderService implements CourseOrderSettlement {
                     rs.getObject("expires_at", OffsetDateTime.class).toInstant(),
                     rs.getObject("paid_at", OffsetDateTime.class) == null ? null : rs.getObject("paid_at", OffsetDateTime.class).toInstant(),
                     rs.getObject("code_id", UUID.class), rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-                    rs.getString("transfer_bank_name"), rs.getString("transfer_bank_bin"), rs.getString("transfer_account_no"), rs.getString("transfer_account_name"), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getString("gateway_owner"));
+                    rs.getString("transfer_bank_name"), rs.getString("transfer_bank_bin"), rs.getString("transfer_account_no"), rs.getString("transfer_account_name"), rs.getString("kind"), rs.getObject("student_id", UUID.class), rs.getString("gateway_owner"),
+                    rs.getString("promo_code"), rs.getLong("discount_minor"));
         } catch (JsonProcessingException e) {
             throw new java.sql.SQLException("course_ids hỏng", e);
         }
@@ -821,6 +897,10 @@ class OrderService implements CourseOrderSettlement {
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static ApiException promoNotApplicable() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "PROMO_NOT_APPLICABLE", "Mã giảm giá không áp dụng được cho đơn này.");
     }
 
     private static ApiException notFound() {

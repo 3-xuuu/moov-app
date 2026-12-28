@@ -1,0 +1,829 @@
+package com.moovpark.moovapp.payment.internal;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.aicredit.AiWallets;
+import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.payment.VietQr;
+import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.crypto.TokenCodec;
+import com.moovpark.moovapp.testsupport.StaffFixtures;
+import com.moovpark.moovapp.testsupport.StudentFixtures;
+import com.moovpark.moovapp.testsupport.TestDb;
+import jakarta.servlet.http.Cookie;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Mã giảm giá (Nhóm 16, P1): quyền và luật của mã; báo giá; ba đường tạo đơn (nạp code, Kim cương, mua khoá) và số tiền cổng phải khớp; lượt dùng
+ * được giữ, chốt, trả lại đúng, kể cả khi tranh chấp. Nằm ở package này để ký IPN và thay PayPal bằng bản giả như các test thanh toán khác.
+ * Trung tâm A là trung tâm bán lẻ của Moov (cổng Moov), trung tâm B dùng cổng VNPAY riêng; cả hai nhận chuyển khoản.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+class PromoIT {
+
+    private static final String ORIGIN = StaffFixtures.ORIGIN;
+    private static final String VNPAY_IP = "203.0.113.10";
+    private static final String TMN_B = "CENTERB1";
+    private static final String HASH_B = "center-b-vnpay-hash-secret-0002";
+    private static final long PRICE_VND = 599_000;
+
+    @Autowired
+    MockMvc mvc;
+    @Autowired
+    JdbcTemplate jdbc;
+    @Autowired
+    PasswordEncoder encoder;
+    @Autowired
+    EmailOutbox outbox;
+    @Autowired
+    AiWallets wallets;
+    @MockitoSpyBean
+    PaypalGateway paypal;
+    final ObjectMapper json = new ObjectMapper();
+    private final AtomicInteger ips = new AtomicInteger();
+
+    StaffFixtures staff;
+    UUID centerA;
+    UUID centerB;
+    Cookie admin;
+    Cookie ownerA;
+    Cookie teacherA;
+    Cookie ownerB;
+    UUID productA;
+    UUID productA2;
+    UUID productB;
+    int credits;
+    long topupVnd;
+    /** Giá trị mặc định của các setting test này đổi, để trả lại: cả context test dùng chung một DB. */
+    private List<Map<String, Object>> defaults;
+
+    @BeforeEach
+    void setUp() throws Exception {
+        defaults = jdbc.queryForList("SELECT key, value::text AS value FROM platform_settings WHERE key LIKE 'promo.%' OR key IN ('shop.orders_per_hour_per_ip',"
+                + " 'shop.orders_per_day_per_email', 'shop.public_reads_per_minute', 'topup.orders_per_hour', 'ai.orders_per_hour')");
+        clean();
+        staff = new StaffFixtures(mvc, jdbc, encoder);
+        centerA = staff.createCenter("center-a");
+        centerB = staff.createCenter("center-b");
+        admin = staff.newAdmin().cookie();
+        ownerA = member(centerA, "owner-a@example.com", "OWNER");
+        teacherA = member(centerA, "teacher-a@example.com", "TEACHER");
+        ownerB = member(centerB, "owner-b@example.com", "OWNER");
+        jdbc.update("UPDATE centers SET shop_credit_exempt = true WHERE id = ?", centerA);
+        jdbc.update("UPDATE centers SET credit_balance = 50 WHERE id = ?", centerB);
+        for (UUID center : List.of(centerA, centerB)) {
+            jdbc.update("INSERT INTO center_payment_accounts (center_id, kind, bank_code, bank_bin, account_number, account_name) VALUES (?, 'BANK_QR', 'VCB', '970436', '0123456789', 'TRUNG TAM')", center);
+        }
+        send(HttpMethod.PUT, "b", ownerB, "/api/admin/payment-accounts/gateways/vnpay", Map.of("tmnCode", TMN_B, "hashSecret", HASH_B)).andExpect(status().isOk());
+        productA = product("a", ownerA, "P-1", "Sân khấu Khối");
+        productA2 = product("a", ownerA, "P-2", "Sân khấu Bé");
+        productB = product("b", ownerB, "P-1", "STEAM 1");
+        credits = json.readTree(jdbc.queryForObject("SELECT value::text FROM platform_settings WHERE key = 'topup.packages'", String.class)).get(0).asInt();
+        topupVnd = credits * Long.parseLong(jdbc.queryForObject("SELECT value::text FROM platform_settings WHERE key = 'topup.vnd_per_credit'", String.class));
+        doReturn(true).when(paypal).configured();
+    }
+
+    @AfterEach
+    void cleanUp() {
+        TestDb.resetStaffAndCenters(jdbc);
+        jdbc.update("DELETE FROM email_outbox");
+        defaults.forEach(row -> setting((String) row.get("key"), (String) row.get("value")));
+    }
+
+    private void clean() {
+        TestDb.resetStaffAndCenters(jdbc);
+        jdbc.update("DELETE FROM email_outbox");
+        jdbc.update("UPDATE platform_settings SET value = '1000' WHERE key IN ('shop.orders_per_hour_per_ip', 'shop.orders_per_day_per_email',"
+                + " 'shop.public_reads_per_minute', 'topup.orders_per_hour', 'ai.orders_per_hour', 'promo.checks_per_minute')");
+    }
+
+    // ── Quản trị mã ───────────────────────────────────────────────────────────
+
+    @Test
+    void eachSellerManagesOnlyTheirOwnCodesAndTheRulesAreChecked() throws Exception {
+        Map<String, Object> body = percent("he-2027", 20);
+        send(HttpMethod.POST, "a", teacherA, "/api/admin/shop/promo-codes", body).andExpect(status().isForbidden());
+        send(HttpMethod.POST, "a", ownerB, "/api/admin/shop/promo-codes", body).andExpect(status().isForbidden());
+
+        UUID id = id(centerCode("a", ownerA, body).andExpect(status().isCreated()).andExpect(jsonPath("$.code").value("HE-2027"))
+                .andExpect(jsonPath("$.scope").value("COURSE")).andExpect(jsonPath("$.maxUsesPerBuyer").value(1)).andExpect(jsonPath("$.usedCount").value(0)));
+        centerCode("a", ownerA, percent(" He-2027 ", 10)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROMO_CODE_TAKEN"));
+        // Cùng chữ ở trung tâm khác và ở mã của Moov là mã khác.
+        centerCode("b", ownerB, percent("HE-2027", 10)).andExpect(status().isCreated());
+        Map<String, Object> moov = percent("HE-2027", 10);
+        moov.put("scope", "STUDENT_AI");
+        moovCode(moov).andExpect(status().isCreated());
+        moovCode(moov).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROMO_CODE_TAKEN"));
+
+        invalid(centerCode("a", ownerA, percent("ab", 10)), "code");
+        invalid(centerCode("a", ownerA, percent("BIG-91", 91)), "percent");
+        Map<String, Object> noAmount = new HashMap<>(Map.of("code", "EMPTY-1", "discountType", "AMOUNT"));
+        invalid(centerCode("a", ownerA, noAmount), "amountVnd");
+        Map<String, Object> wrongScope = percent("SCOPE-1", 10);
+        wrongScope.put("scope", "CENTER_CREDIT");
+        invalid(centerCode("a", ownerA, wrongScope), "scope");
+        invalid(moovCode(percent("SCOPE-2", 10)), "scope");
+        Map<String, Object> aiTargets = percent("SCOPE-3", 10);
+        aiTargets.put("scope", "STUDENT_AI");
+        aiTargets.put("targetIds", List.of(centerA));
+        invalid(moovCode(aiTargets), "targetIds");
+
+        // Trung tâm B không thấy, không sửa, không xoá được mã của A; Moov cũng không qua khu của mình.
+        send(HttpMethod.GET, "b", ownerB, "/api/admin/shop/promo-codes", null).andExpect(jsonPath("$.total").value(1));
+        notFound(send(HttpMethod.PATCH, "b", ownerB, "/api/admin/shop/promo-codes/" + id, Map.of("active", false)));
+        notFound(send(HttpMethod.DELETE, "b", ownerB, "/api/admin/shop/promo-codes/" + id, null));
+        notFound(send(HttpMethod.GET, "b", ownerB, "/api/admin/shop/promo-codes/" + id + "/redemptions", null));
+        notFound(moovSend(HttpMethod.PATCH, "/api/moov-admin/promo-codes/" + id, Map.of("active", false)));
+        send(HttpMethod.GET, "a", teacherA, "/api/admin/shop/promo-codes", null).andExpect(status().isForbidden());
+
+        // PATCH: trường không gửi giữ nguyên, gửi null bỏ giới hạn, mức giảm không đổi được.
+        send(HttpMethod.PATCH, "a", ownerA, "/api/admin/shop/promo-codes/" + id, Map.of("maxUses", 5, "name", "Hè", "percent", 80)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.maxUses").value(5)).andExpect(jsonPath("$.percent").value(20)).andExpect(jsonPath("$.maxUsesPerBuyer").value(1))
+                .andExpect(jsonPath("$.active").value(true));
+        Map<String, Object> clear = new HashMap<>();
+        clear.put("maxUsesPerBuyer", null);
+        clear.put("active", false);
+        send(HttpMethod.PATCH, "a", ownerA, "/api/admin/shop/promo-codes/" + id, clear).andExpect(status().isOk()).andExpect(jsonPath("$.maxUses").value(5))
+                .andExpect(jsonPath("$.name").value("Hè")).andExpect(jsonPath("$.maxUsesPerBuyer").doesNotExist()).andExpect(jsonPath("$.active").value(false));
+        send(HttpMethod.DELETE, "a", ownerA, "/api/admin/shop/promo-codes/" + id, null).andExpect(status().isNoContent());
+        assertThat(jdbc.queryForList("SELECT action FROM audit_log WHERE target_id = ? ORDER BY id", String.class, id.toString()))
+                .containsExactly("promo.create", "promo.update", "promo.update", "promo.delete");
+
+        // Trung tâm kho giáo trình của Moov không bán khoá nên không có mã.
+        String moovSlug = jdbc.queryForObject("SELECT slug FROM centers WHERE kind = 'MOOV'", String.class);
+        UUID moovOwner = staff.createStaff("owner-moov@example.com", "NONE");
+        staff.addMember(jdbc.queryForObject("SELECT id FROM centers WHERE kind = 'MOOV'", UUID.class), moovOwner, "OWNER", "ACTIVE");
+        notFound(mvc.perform(get("/api/admin/shop/promo-codes").header("X-Forwarded-Host", moovSlug + ".app.moovpark.com").cookie(staff.login("owner-moov@example.com"))));
+
+        setting("promo.max_codes_per_center", "1");
+        centerCode("a", ownerA, percent("ONE-1", 10)).andExpect(status().isCreated());
+        centerCode("a", ownerA, percent("TWO-2", 10)).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PROMO_LIMIT"));
+    }
+
+    // ── Báo giá và các mã lỗi ─────────────────────────────────────────────────
+
+    @Test
+    void aQuoteChecksEveryRuleAndWritesNothing() throws Exception {
+        centerCode("a", ownerA, percent("SALE-20", 20)).andExpect(status().isCreated());
+        courseQuote("a", productA, "BANK_QR", " sale-20 ").andExpect(status().isOk()).andExpect(jsonPath("$.code").value("SALE-20"))
+                .andExpect(jsonPath("$.currency").value("VND")).andExpect(jsonPath("$.listMinor").value(59_900_000))
+                .andExpect(jsonPath("$.discountMinor").value(11_980_000)).andExpect(jsonPath("$.payableMinor").value(47_920_000));
+        courseQuote("a", productA, "PAYPAL", "SALE-20").andExpect(jsonPath("$.currency").value("USD")).andExpect(jsonPath("$.payableMinor").value(1920));
+        assertThat(count("promo_redemptions")).isZero();
+
+        refused(courseQuote("a", productA, "BANK_QR", "NOPE-1"), 404, "PROMO_NOT_FOUND");
+        refused(courseQuote("a", productA, "BANK_QR", "' OR 1=1"), 404, "PROMO_NOT_FOUND");
+        // Mã của trung tâm khác hay đang tắt: cùng một lỗi với không có.
+        refused(courseQuote("b", productB, "BANK_QR", "SALE-20"), 404, "PROMO_NOT_FOUND");
+        UUID off = id(centerCode("a", ownerA, percent("OFF-10", 10)));
+        send(HttpMethod.PATCH, "a", ownerA, "/api/admin/shop/promo-codes/" + off, Map.of("active", false)).andExpect(status().isOk());
+        refused(courseQuote("a", productA, "BANK_QR", "OFF-10"), 404, "PROMO_NOT_FOUND");
+
+        Map<String, Object> later = percent("LATER-1", 10);
+        later.put("startsAt", Instant.now().plus(1, ChronoUnit.DAYS).toString());
+        centerCode("a", ownerA, later).andExpect(status().isCreated());
+        refused(courseQuote("a", productA, "BANK_QR", "LATER-1"), 409, "PROMO_NOT_STARTED");
+        Map<String, Object> past = percent("PAST-1", 10);
+        past.put("endsAt", Instant.now().minus(1, ChronoUnit.MINUTES).toString());
+        centerCode("a", ownerA, past).andExpect(status().isCreated());
+        refused(courseQuote("a", productA, "BANK_QR", "PAST-1"), 409, "PROMO_EXPIRED");
+
+        Map<String, Object> onlyOther = percent("ONLY-P2", 10);
+        onlyOther.put("targetIds", List.of(productA2));
+        centerCode("a", ownerA, onlyOther).andExpect(status().isCreated());
+        refused(courseQuote("a", productA, "BANK_QR", "ONLY-P2"), 409, "PROMO_NOT_APPLICABLE");
+        courseQuote("a", productA2, "BANK_QR", "ONLY-P2").andExpect(status().isOk());
+
+        // Mã số tiền chỉ có VND thì đơn USD không dùng được.
+        centerCode("a", ownerA, amountVnd("VND-50K", 50_000)).andExpect(status().isCreated());
+        courseQuote("a", productA, "BANK_QR", "VND-50K").andExpect(jsonPath("$.payableMinor").value(54_900_000));
+        refused(courseQuote("a", productA, "PAYPAL", "VND-50K"), 409, "PROMO_NOT_APPLICABLE");
+
+        Map<String, Object> minimum = percent("MIN-1M", 10);
+        minimum.put("minOrderVnd", 1_000_000);
+        centerCode("a", ownerA, minimum).andExpect(status().isCreated());
+        refused(courseQuote("a", productA, "BANK_QR", "MIN-1M"), 409, "PROMO_MIN_ORDER");
+        courseQuote("a", productA, "BANK_QR", "MIN-1M").andExpect(jsonPath("$.details.minMinor").value(100_000_000)).andExpect(jsonPath("$.details.currency").value("VND"));
+
+        // Mức giảm bị kẹp để còn phải trả tối thiểu; kẹp xuống 0 thì không áp dụng.
+        centerCode("a", ownerA, amountVnd("HUGE-1", 10_000_000)).andExpect(status().isCreated());
+        courseQuote("a", productA, "BANK_QR", "HUGE-1").andExpect(jsonPath("$.payableMinor").value(1_000_000));
+        setting("promo.min_payable_vnd", "600000");
+        refused(courseQuote("a", productA, "BANK_QR", "HUGE-1"), 409, "PROMO_NOT_APPLICABLE");
+    }
+
+    @Test
+    void moovCodesDoNotWorkInTheCourseShopAndCenterCodesDoNotWorkForTopups() throws Exception {
+        moovCode(scoped(percent("MOOV-TOPUP", 10), "CENTER_CREDIT")).andExpect(status().isCreated());
+        moovCode(scoped(percent("MOOV-DIAMOND", 10), "STUDENT_AI")).andExpect(status().isCreated());
+        centerCode("a", ownerA, percent("SHOP-10", 10)).andExpect(status().isCreated());
+
+        refused(courseQuote("a", productA, "BANK_QR", "MOOV-TOPUP"), 404, "PROMO_NOT_FOUND");
+        refused(topupQuote("a", ownerA, "SHOP-10"), 404, "PROMO_NOT_FOUND");
+        refused(courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "MOOV-TOPUP", "p1@example.com"), 404, "PROMO_NOT_FOUND");
+        refused(topup("a", ownerA, UUID.randomUUID(), "SHOP-10"), 404, "PROMO_NOT_FOUND");
+        // Mã Moov sai phạm vi.
+        refused(topupQuote("a", ownerA, "MOOV-DIAMOND"), 409, "PROMO_NOT_APPLICABLE");
+        refused(topup("a", ownerA, UUID.randomUUID(), "MOOV-DIAMOND"), 409, "PROMO_NOT_APPLICABLE");
+
+        // Mã nạp code giới hạn trung tâm.
+        Map<String, Object> onlyB = scoped(percent("ONLY-B", 10), "CENTER_CREDIT");
+        onlyB.put("targetIds", List.of(centerB));
+        moovCode(onlyB).andExpect(status().isCreated());
+        refused(topupQuote("a", ownerA, "ONLY-B"), 409, "PROMO_NOT_APPLICABLE");
+        topupQuote("b", ownerB, "ONLY-B").andExpect(status().isOk());
+        assertThat(count("topup_orders")).isZero();
+        assertThat(count("course_orders")).isZero();
+        assertThat(count("promo_redemptions")).isZero();
+
+        send(HttpMethod.POST, "a", teacherA, "/api/admin/topups/promo-quote", Map.of("credits", credits, "code", "MOOV-TOPUP")).andExpect(status().isForbidden());
+    }
+
+    // ── Số tiền của ba loại đơn ───────────────────────────────────────────────
+
+    @Test
+    void aTopupWithACodeIsPaidOnlyWithTheDiscountedAmountAndGivesTheSameCredits() throws Exception {
+        UUID promo = id(moovCode(scoped(percent("NAP-20", 20), "CENTER_CREDIT")));
+        long payable = topupVnd - topupVnd * 20 / 100;
+        topupQuote("a", ownerA, "nap-20").andExpect(status().isOk()).andExpect(jsonPath("$.payableMinor").value(payable * 100));
+
+        JsonNode created = body(topup("a", ownerA, UUID.randomUUID(), "nap-20").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.order.amountVnd").value(payable)).andExpect(jsonPath("$.order.amountMinor").value(payable * 100))
+                .andExpect(jsonPath("$.order.promoCode").value("NAP-20")).andExpect(jsonPath("$.order.discountMinor").value((topupVnd - payable) * 100))
+                .andExpect(jsonPath("$.order.credits").value(credits)));
+        UUID order = UUID.fromString(created.at("/order/id").asText());
+        assertThat(created.get("paymentUrl").asText()).contains("vnp_Amount=" + payable * 100);
+        // Trung tâm đã dùng lượt của mình: báo giá biết người mua nên từ chối ngay.
+        refused(topupQuote("a", ownerA, "NAP-20"), 409, "PROMO_ALREADY_USED");
+        topupQuote("b", ownerB, "NAP-20").andExpect(status().isOk());
+
+        // Trả giá gốc là lệch số tiền: không cộng, mã chưa tính là đã trả.
+        ipn(VnPayTestSupport.success(order, topupVnd)).andExpect(jsonPath("$.RspCode").value("04"));
+        assertThat(redemptionPaid(order)).isFalse();
+        ipn(VnPayTestSupport.success(order, payable)).andExpect(jsonPath("$.RspCode").value("00"));
+        ipn(VnPayTestSupport.success(order, payable)).andExpect(jsonPath("$.RspCode").value("02"));
+        assertThat(redemptionPaid(order)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT credit_balance FROM centers WHERE id = ?", Integer.class, centerA)).isEqualTo(credits);
+        assertThat(count("promo_redemptions")).isEqualTo(1);
+
+        moovSend(HttpMethod.GET, "/api/moov-admin/topups", null).andExpect(jsonPath("$.items[0].promoCode").value("NAP-20"))
+                .andExpect(jsonPath("$.items[0].discountMinor").value((topupVnd - payable) * 100));
+        moovSend(HttpMethod.GET, "/api/moov-admin/promo-codes/" + promo + "/redemptions", null).andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].orderId").value(order.toString())).andExpect(jsonPath("$.items[0].status").value("PAID"))
+                .andExpect(jsonPath("$.items[0].buyerKey").doesNotExist());
+        moovSend(HttpMethod.GET, "/api/moov-admin/promo-codes", null).andExpect(jsonPath("$.items[0].usedCount").value(1));
+        refused(moovSend(HttpMethod.DELETE, "/api/moov-admin/promo-codes/" + promo, null), 409, "PROMO_IN_USE");
+    }
+
+    @Test
+    void aPaypalTopupDiscountsInCents() throws Exception {
+        jdbc.update("UPDATE centers SET billing_country = 'US' WHERE id = ?", centerA);
+        doReturn(new PaypalGateway.Checkout("PP-PROMO-1", "https://paypal.example/approve/1")).when(paypal).create(any());
+        moovCode(scoped(percent("USD-15", 15), "CENTER_CREDIT")).andExpect(status().isCreated());
+        long list = credits * Long.parseLong(jdbc.queryForObject("SELECT value::text FROM platform_settings WHERE key = 'topup.usd_cents_per_credit'", String.class));
+        long payable = list - list * 15 / 100;
+        topup("a", ownerA, UUID.randomUUID(), "USD-15").andExpect(status().isCreated()).andExpect(jsonPath("$.order.currency").value("USD"))
+                .andExpect(jsonPath("$.order.amountVnd").value(0)).andExpect(jsonPath("$.order.amountMinor").value(payable))
+                .andExpect(jsonPath("$.order.discountMinor").value(list - payable));
+    }
+
+    @Test
+    void diamondOrdersWithACodeArePaidOnlyWithTheDiscountedAmount() throws Exception {
+        Parent parent = parent("kid1@example.com");
+        Map<String, Object> code = scoped(percent("GEM-10", 10), "STUDENT_AI");
+        moovCode(code).andExpect(status().isCreated());
+        AiWallets.Pack pack = wallets.packs().getFirst();
+        long payable = pack.vnd() - pack.vnd() / 10;
+
+        diamondQuote(parent, pack.credits(), "gem-10").andExpect(status().isOk()).andExpect(jsonPath("$.currency").value("VND"))
+                .andExpect(jsonPath("$.listMinor").value(pack.vnd() * 100)).andExpect(jsonPath("$.payableMinor").value(payable * 100));
+        UUID request = UUID.randomUUID();
+        JsonNode created = body(diamonds(parent, pack.credits(), request, "GEM-10").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.order.amountVnd").value(payable)).andExpect(jsonPath("$.order.amountMinor").value(payable * 100))
+                .andExpect(jsonPath("$.order.promoCode").value("GEM-10")));
+        UUID order = UUID.fromString(created.at("/order/id").asText());
+        assertThat(created.get("paymentUrl").asText()).contains("vnp_Amount=" + payable * 100);
+
+        // Gửi lặp: cùng mã trả đơn cũ; khác mã hay bỏ mã là 409.
+        diamonds(parent, pack.credits(), request, "gem-10").andExpect(status().isOk()).andExpect(jsonPath("$.order.id").value(order.toString()))
+                .andExpect(jsonPath("$.order.amountMinor").value(payable * 100));
+        refused(diamonds(parent, pack.credits(), request, null), 409, "IDEMPOTENCY_KEY_REUSED");
+        refused(diamonds(parent, pack.credits(), request, "OTHER-1"), 409, "IDEMPOTENCY_KEY_REUSED");
+        assertThat(count("promo_redemptions")).isEqualTo(1);
+
+        ipn(VnPayTestSupport.success(order, pack.vnd())).andExpect(jsonPath("$.RspCode").value("04"));
+        assertThat(wallets.balance(parent.student().studentId())).isZero();
+        ipn(VnPayTestSupport.success(order, payable)).andExpect(jsonPath("$.RspCode").value("00"));
+        ipn(VnPayTestSupport.success(order, payable)).andExpect(jsonPath("$.RspCode").value("02"));
+        assertThat(wallets.balance(parent.student().studentId())).isEqualTo(pack.credits());
+        assertThat(redemptionPaid(order)).isTrue();
+        refused(diamonds(parent, pack.credits(), UUID.randomUUID(), "GEM-10"), 409, "PROMO_ALREADY_USED");
+        refused(diamondQuote(parent, pack.credits(), "GEM-10"), 409, "PROMO_ALREADY_USED");
+    }
+
+    @Test
+    void aBankTransferCourseOrderShowsTheDiscountedAmountInTheVietQr() throws Exception {
+        UUID promo = id(centerCode("a", ownerA, percent("QR-25", 25)));
+        long payable = PRICE_VND - PRICE_VND / 4;
+        UUID request = UUID.randomUUID();
+        JsonNode created = body(courseOrder("a", productA, "BANK_QR", request, "qr-25", "p1@example.com").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amountMinor").value(payable * 100)).andExpect(jsonPath("$.promoCode").value("QR-25"))
+                .andExpect(jsonPath("$.discountMinor").value((PRICE_VND - payable) * 100)).andExpect(jsonPath("$.transfer.amountVnd").value(payable)));
+        String expected = VietQr.payload("970436", "0123456789", payable, "MOOV" + created.get("ref").asText());
+        assertThat(created.at("/transfer/qrPayload").asText()).isEqualTo(expected);
+        mvc.perform(get("/api/public/shop/orders/" + created.get("id").asText()).header("X-Forwarded-Host", host("a"))
+                        .header("X-Order-Token", created.get("accessToken").asText()))
+                .andExpect(jsonPath("$.amountMinor").value(payable * 100)).andExpect(jsonPath("$.promoCode").value("QR-25"))
+                .andExpect(jsonPath("$.transfer.qrPayload").value(expected));
+
+        // Gửi lặp: giá đã chụp, không kiểm mã lại (mã đã tắt vẫn trả đơn cũ) và không tốn lượt.
+        send(HttpMethod.PATCH, "a", ownerA, "/api/admin/shop/promo-codes/" + promo, Map.of("active", false)).andExpect(status().isOk());
+        courseOrder("a", productA, "BANK_QR", request, "QR-25", "p1@example.com").andExpect(status().isOk())
+                .andExpect(jsonPath("$.amountMinor").value(payable * 100)).andExpect(jsonPath("$.transfer.qrPayload").value(expected));
+        refused(courseOrder("a", productA, "BANK_QR", request, null, "p1@example.com"), 409, "IDEMPOTENCY_KEY_REUSED");
+        refused(courseOrder("a", productA, "BANK_QR", request, "ZZZZ-1", "p1@example.com"), 409, "IDEMPOTENCY_KEY_REUSED");
+        assertThat(count("promo_redemptions")).isEqualTo(1);
+        // Khoá người mua là blind index, không phải email.
+        assertThat(jdbc.queryForObject("SELECT buyer_key FROM promo_redemptions", String.class)).doesNotContain("@").hasSizeLessThanOrEqualTo(64);
+
+        UUID order = UUID.fromString(created.get("id").asText());
+        markPaid("a", ownerA, order).andExpect(status().isOk()).andExpect(jsonPath("$.promoCode").value("QR-25"))
+                .andExpect(jsonPath("$.amountMinor").value(payable * 100));
+        markPaid("a", ownerA, order).andExpect(status().isOk());
+        assertThat(redemptionPaid(order)).isTrue();
+        assertThat(count("activation_codes")).isEqualTo(1);
+    }
+
+    @Test
+    void aMoovGatewayCourseOrderIsMatchedAgainstTheDiscountedAmount() throws Exception {
+        centerCode("a", ownerA, amountVnd("VNP-99K", 99_000)).andExpect(status().isCreated());
+        long payable = PRICE_VND - 99_000;
+        UUID request = UUID.randomUUID();
+        JsonNode created = body(courseOrder("a", productA, "VNPAY", request, "VNP-99K", "p1@example.com").andExpect(status().isCreated()));
+        UUID order = UUID.fromString(created.get("id").asText());
+        assertThat(created.get("paymentUrl").asText()).contains("vnp_Amount=" + payable * 100);
+        UUID gateway = jdbc.queryForObject("SELECT id FROM topup_orders WHERE course_order_id = ?", UUID.class, order);
+        assertThat(jdbc.queryForMap("SELECT amount_minor, amount_vnd, promo_code, discount_minor FROM topup_orders"))
+                .containsEntry("amount_minor", payable * 100).containsEntry("amount_vnd", payable).containsEntry("promo_code", null).containsEntry("discount_minor", 0L);
+
+        // Đơn cổng hết hạn rồi gửi lại: đơn cổng mới vẫn mang giá đã giảm.
+        jdbc.update("UPDATE topup_orders SET expires_at = now() - interval '1 minute'");
+        assertThat(body(courseOrder("a", productA, "VNPAY", request, "VNP-99K", "p1@example.com").andExpect(status().isOk())).get("paymentUrl").asText())
+                .contains("vnp_Amount=" + payable * 100);
+        assertThat(jdbc.queryForList("SELECT DISTINCT amount_minor FROM topup_orders", Long.class)).containsExactly(payable * 100);
+
+        ipn(VnPayTestSupport.success(gateway, PRICE_VND)).andExpect(jsonPath("$.RspCode").value("04"));
+        assertThat(count("activation_codes")).isZero();
+        ipn(VnPayTestSupport.success(gateway, payable)).andExpect(jsonPath("$.RspCode").value("00"));
+        ipn(VnPayTestSupport.success(gateway, payable)).andExpect(jsonPath("$.RspCode").value("02"));
+        assertThat(count("activation_codes")).isEqualTo(1);
+        assertThat(count("promo_redemptions")).isEqualTo(1);
+        assertThat(redemptionPaid(order)).isTrue();
+    }
+
+    @Test
+    void theCentersOwnGatewayIsMatchedAgainstTheDiscountedAmount() throws Exception {
+        centerCode("b", ownerB, percent("B-HALF", 50)).andExpect(status().isCreated());
+        long payable = PRICE_VND / 2;
+        UUID order = UUID.fromString(body(courseOrder("b", productB, "VNPAY", UUID.randomUUID(), "B-HALF", "p1@example.com").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amountMinor").value(payable * 100))).get("id").asText());
+        UUID payment = jdbc.queryForObject("SELECT id FROM center_gateway_payments WHERE course_order_id = ?", UUID.class, order);
+        assertThat(jdbc.queryForObject("SELECT amount_minor FROM center_gateway_payments", Long.class)).isEqualTo(payable * 100);
+
+        centerIpn(centerB, payment, PRICE_VND * 100).andExpect(jsonPath("$.RspCode").value("04"));
+        assertThat(redemptionPaid(order)).isFalse();
+        centerIpn(centerB, payment, payable * 100).andExpect(jsonPath("$.RspCode").value("00"));
+        centerIpn(centerB, payment, payable * 100).andExpect(status().isOk());
+        assertThat(count("activation_codes")).isEqualTo(1);
+        assertThat(redemptionPaid(order)).isTrue();
+        assertThat(count("promo_redemptions")).isEqualTo(1);
+    }
+
+    @Test
+    void aGatewayErrorAfterTheOrderIsSavedIsReportedAndAResendUsesTheSameUse() throws Exception {
+        centerCode("a", ownerA, percent("PP-10", 10)).andExpect(status().isCreated());
+        doThrow(new ApiException(HttpStatus.BAD_GATEWAY, "PAYMENT_UNAVAILABLE", "PayPal đang lỗi."))
+                .doReturn(new PaypalGateway.Checkout("PP-PROMO-2", "https://paypal.example/approve/2")).when(paypal).create(any());
+        UUID request = UUID.randomUUID();
+
+        refused(courseOrder("a", productA, "PAYPAL", request, "PP-10", "p1@example.com"), 502, "PAYMENT_UNAVAILABLE");
+        verify(paypal, times(1)).create(any());
+        courseOrder("a", productA, "PAYPAL", request, "PP-10", "p1@example.com").andExpect(status().isOk())
+                .andExpect(jsonPath("$.amountMinor").value(2160)).andExpect(jsonPath("$.discountMinor").value(240))
+                .andExpect(jsonPath("$.paymentUrl").value("https://paypal.example/approve/2"));
+        assertThat(count("course_orders")).isEqualTo(1);
+        assertThat(count("promo_redemptions")).isEqualTo(1);
+    }
+
+    @Test
+    void ordersWithoutACodeWorkAsBefore() throws Exception {
+        courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), null, "p1@example.com").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.amountMinor").value(PRICE_VND * 100)).andExpect(jsonPath("$.discountMinor").value(0))
+                .andExpect(jsonPath("$.promoCode").doesNotExist());
+        // Ô mã để trống cũng là không dùng mã, và không tính vào hạn mức dò mã.
+        setting("promo.checks_per_minute", "1");
+        for (int i = 0; i < 3; i++) {
+            courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "   ", "p" + i + "@example.com").andExpect(status().isCreated());
+            topup("a", ownerA, UUID.randomUUID(), null).andExpect(status().isCreated()).andExpect(jsonPath("$.order.amountVnd").value(topupVnd))
+                    .andExpect(jsonPath("$.order.discountMinor").value(0));
+        }
+        assertThat(count("promo_redemptions")).isZero();
+    }
+
+    @Test
+    void trialsAndUpgradesDoNotTakeACode() throws Exception {
+        centerCode("a", ownerA, percent("ANY-10", 10)).andExpect(status().isCreated());
+        Map<String, Object> trial = new HashMap<>(Map.of("productId", productA, "email", "p1@example.com", "acceptTerms", true, "requestId", UUID.randomUUID(),
+                "promoCode", "ANY-10"));
+        refused(publicPost("a", "/api/public/shop/trials", trial), 400, "PROMO_NOT_APPLICABLE");
+
+        Parent parent = parent("kid1@example.com");
+        Map<String, Object> upgrade = new HashMap<>(Map.of("productId", productA, "email", "p1@example.com", "provider", "BANK_QR", "acceptTerms", true,
+                "requestId", UUID.randomUUID(), "promoCode", "ANY-10"));
+        refused(asParent(parent, "/api/student/parent/shop/upgrade-orders", upgrade), 400, "PROMO_NOT_APPLICABLE");
+        assertThat(count("course_orders")).isZero();
+        assertThat(count("promo_redemptions")).isZero();
+    }
+
+    // ── Lượt dùng ─────────────────────────────────────────────────────────────
+
+    @Test
+    void parallelBuyersOfTheLastUseGetExactlyOneOrder() throws Exception {
+        Map<String, Object> once = percent("LAST-1", 10);
+        once.put("maxUses", 1);
+        centerCode("a", ownerA, once).andExpect(status().isCreated());
+        AtomicInteger buyer = new AtomicInteger();
+
+        List<Integer> statuses = parallel(8, () -> {
+            int i = buyer.incrementAndGet();
+            return courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "LAST-1", "race" + i + "@example.com").andReturn().getResponse().getStatus();
+        });
+
+        assertThat(statuses).filteredOn(s -> s == 201).hasSize(1);
+        assertThat(statuses).filteredOn(s -> s == 409).hasSize(7);
+        assertThat(count("course_orders")).isEqualTo(1);
+        assertThat(count("promo_redemptions")).isEqualTo(1);
+    }
+
+    @Test
+    void parallelTopupsOfTwoCentersShareTheLastUse() throws Exception {
+        Map<String, Object> once = scoped(percent("LAST-TOPUP", 10), "CENTER_CREDIT");
+        once.put("maxUses", 1);
+        moovCode(once).andExpect(status().isCreated());
+        AtomicInteger turn = new AtomicInteger();
+
+        List<Integer> statuses = parallel(2, () -> {
+            boolean a = turn.incrementAndGet() == 1;
+            return topup(a ? "a" : "b", a ? ownerA : ownerB, UUID.randomUUID(), "LAST-TOPUP").andReturn().getResponse().getStatus();
+        });
+
+        assertThat(statuses).containsExactlyInAnyOrder(201, 409);
+        assertThat(count("topup_orders")).isEqualTo(1);
+        assertThat(count("promo_redemptions")).isEqualTo(1);
+    }
+
+    @Test
+    void aDoubleSubmitOfTheSameRequestWithTheLastUseReturnsTheOneOrder() throws Exception {
+        Map<String, Object> once = percent("TWICE-1", 10);
+        once.put("maxUses", 1);
+        centerCode("a", ownerA, once).andExpect(status().isCreated());
+        UUID request = UUID.randomUUID();
+
+        List<Integer> statuses = parallel(6, () -> courseOrder("a", productA, "BANK_QR", request, "TWICE-1", "p1@example.com").andReturn().getResponse().getStatus());
+
+        assertThat(statuses).filteredOn(s -> s == 201).hasSize(1);
+        assertThat(statuses).filteredOn(s -> s == 200).hasSize(5);
+        assertThat(count("course_orders")).isEqualTo(1);
+        assertThat(count("promo_redemptions")).isEqualTo(1);
+    }
+
+    @Test
+    void anExpiredHoldFreesTheUseAndLatePaymentStillCounts() throws Exception {
+        Map<String, Object> once = percent("HOLD-1", 10);
+        once.put("maxUses", 1);
+        UUID promo = id(centerCode("a", ownerA, once));
+        UUID first = UUID.fromString(body(courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "HOLD-1", "p1@example.com")
+                .andExpect(status().isCreated())).get("id").asText());
+        refused(courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "HOLD-1", "p2@example.com"), 409, "PROMO_USED_UP");
+        refused(courseQuote("a", productA, "BANK_QR", "HOLD-1"), 409, "PROMO_USED_UP");
+
+        jdbc.update("UPDATE promo_redemptions SET held_until = now() - interval '1 second'");
+        send(HttpMethod.GET, "a", ownerA, "/api/admin/shop/promo-codes/" + promo + "/redemptions", null).andExpect(jsonPath("$.items[0].status").value("RELEASED"));
+        UUID second = UUID.fromString(body(courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "HOLD-1", "p2@example.com")
+                .andExpect(status().isCreated())).get("id").asText());
+
+        // Đã từng có lượt thì không xoá được, dù lượt đầu đã hết giữ chỗ.
+        refused(send(HttpMethod.DELETE, "a", ownerA, "/api/admin/shop/promo-codes/" + promo, null), 409, "PROMO_IN_USE");
+        // Tiền của đơn đầu về trễ: vẫn nhận, tính cả hai lượt (vượt max_uses, chấp nhận).
+        markPaid("a", ownerA, first).andExpect(status().isOk());
+        markPaid("a", ownerA, second).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM promo_redemptions WHERE paid_at IS NOT NULL", Long.class)).isEqualTo(2);
+        send(HttpMethod.GET, "a", ownerA, "/api/admin/shop/promo-codes", null).andExpect(jsonPath("$.items[0].usedCount").value(2));
+    }
+
+    @Test
+    void cancellingAnOrderReturnsTheUseAndAGatewayPaymentAfterThatStillCounts() throws Exception {
+        Map<String, Object> once = percent("BACK-1", 10);
+        once.put("maxUses", 1);
+        centerCode("a", ownerA, once).andExpect(status().isCreated());
+        UUID first = UUID.fromString(body(courseOrder("a", productA, "VNPAY", UUID.randomUUID(), "BACK-1", "p1@example.com")
+                .andExpect(status().isCreated())).get("id").asText());
+        send(HttpMethod.POST, "a", ownerA, "/api/admin/shop/orders/" + first + "/cancel", null).andExpect(status().isOk());
+        courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "BACK-1", "p2@example.com").andExpect(status().isCreated());
+
+        UUID gateway = jdbc.queryForObject("SELECT id FROM topup_orders WHERE course_order_id = ?", UUID.class, first);
+        ipn(VnPayTestSupport.success(gateway, PRICE_VND * 9 / 10)).andExpect(jsonPath("$.RspCode").value("00"));
+        assertThat(redemptionPaid(first)).isTrue();
+        assertThat(count("activation_codes")).isEqualTo(1);
+    }
+
+    @Test
+    void oneBuyerUsesACodeOnceByDefault() throws Exception {
+        centerCode("a", ownerA, percent("ONCE-10", 10)).andExpect(status().isCreated());
+        courseOrder("a", productA, "BANK_QR", UUID.randomUUID(), "ONCE-10", "p1@example.com").andExpect(status().isCreated());
+        // Cùng email viết hoa, sản phẩm khác: vẫn một người mua.
+        refused(courseOrder("a", productA2, "BANK_QR", UUID.randomUUID(), "ONCE-10", " P1@Example.com "), 409, "PROMO_ALREADY_USED");
+        courseOrder("a", productA2, "BANK_QR", UUID.randomUUID(), "ONCE-10", "p2@example.com").andExpect(status().isCreated());
+    }
+
+    @Test
+    void guessingCodesIsRateLimitedEvenWhenTheOrderRollsBack() throws Exception {
+        setting("promo.checks_per_minute", "2");
+        // Trang công khai: theo IP, chung cho báo giá và tạo đơn.
+        refused(courseQuoteFrom("a", productA, "GUESS-1", "198.51.100.7"), 404, "PROMO_NOT_FOUND");
+        refused(courseOrderFrom("a", "GUESS-2", "198.51.100.7"), 404, "PROMO_NOT_FOUND");
+        refused(courseOrderFrom("a", "GUESS-3", "198.51.100.7"), 429, "RATE_LIMITED");
+        refused(courseQuoteFrom("a", productA, "GUESS-4", "198.51.100.7"), 429, "RATE_LIMITED");
+        refused(courseQuoteFrom("a", productA, "GUESS-4", "198.51.100.8"), 404, "PROMO_NOT_FOUND");
+
+        // Nạp code: theo trung tâm; đơn rollback vì mã sai vẫn bị đếm.
+        refused(topup("a", ownerA, UUID.randomUUID(), "GUESS-1"), 404, "PROMO_NOT_FOUND");
+        refused(topup("a", ownerA, UUID.randomUUID(), "GUESS-2"), 404, "PROMO_NOT_FOUND");
+        refused(topup("a", ownerA, UUID.randomUUID(), "GUESS-3"), 429, "RATE_LIMITED");
+        refused(topupQuote("a", ownerA, "GUESS-4"), 429, "RATE_LIMITED");
+        refused(topupQuote("b", ownerB, "GUESS-4"), 404, "PROMO_NOT_FOUND");
+
+        // Kim cương: theo học sinh.
+        Parent parent = parent("kid1@example.com");
+        setting("promo.checks_per_minute", "2");
+        int pack = wallets.packs().getFirst().credits();
+        refused(diamonds(parent, pack, UUID.randomUUID(), "GUESS-1"), 404, "PROMO_NOT_FOUND");
+        refused(diamonds(parent, pack, UUID.randomUUID(), "GUESS-2"), 404, "PROMO_NOT_FOUND");
+        refused(diamonds(parent, pack, UUID.randomUUID(), "GUESS-3"), 429, "RATE_LIMITED");
+        refused(diamondQuote(parent, pack, "GUESS-4"), 429, "RATE_LIMITED");
+    }
+
+    // ── Trợ giúp ──────────────────────────────────────────────────────────────
+
+    private record Parent(StudentFixtures.Browser student, Cookie pm) {
+    }
+
+    /** Học sinh có khoá ở trung tâm A, đã mở chế độ phụ huynh. */
+    private Parent parent(String email) throws Exception {
+        StudentFixtures.Browser student = new StudentFixtures(mvc, jdbc, outbox).login(email, null);
+        UUID course = jdbc.queryForObject("SELECT id FROM courses WHERE center_id = ? LIMIT 1", UUID.class, centerA);
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')",
+                student.studentId(), centerA, course);
+        jdbc.update("DELETE FROM email_outbox");
+        String token = TokenCodec.newRawToken();
+        jdbc.update("INSERT INTO parent_mode_sessions (student_id, device_uid, token_hash, expires_at) VALUES (?, ?, ?, now() + interval '15 minutes')",
+                student.studentId(), UUID.fromString(student.device().getValue()), TokenCodec.hash(token));
+        // Đăng nhập học sinh xoá bộ đếm: đặt lại trần cao cho phần còn lại của test.
+        setting("promo.checks_per_minute", "1000");
+        return new Parent(student, new Cookie("moov_pm", token));
+    }
+
+    private ResultActions asParent(Parent parent, String path, Object body) throws Exception {
+        return mvc.perform(request(HttpMethod.POST, path).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN)
+                .cookie(parent.student().access(), parent.student().device(), parent.pm())
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    private ResultActions diamonds(Parent parent, int pack, UUID requestId, String code) throws Exception {
+        Map<String, Object> body = new HashMap<>(Map.of("credits", pack, "requestId", requestId));
+        if (code != null) {
+            body.put("promoCode", code);
+        }
+        return asParent(parent, "/api/student/parent/ai-credit/orders", body);
+    }
+
+    private ResultActions diamondQuote(Parent parent, int pack, String code) throws Exception {
+        return asParent(parent, "/api/student/parent/ai-credit/promo-quote", Map.of("credits", pack, "code", code));
+    }
+
+    private ResultActions send(HttpMethod method, String suffix, Cookie by, String path, Object body) throws Exception {
+        MockHttpServletRequestBuilder builder = request(method, path).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by);
+        if (body != null) {
+            builder.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
+        }
+        return mvc.perform(builder);
+    }
+
+    private ResultActions moovSend(HttpMethod method, String path, Object body) throws Exception {
+        MockHttpServletRequestBuilder builder = request(method, path).header("Origin", ORIGIN).cookie(admin);
+        if (body != null) {
+            builder.contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body));
+        }
+        return mvc.perform(builder);
+    }
+
+    private ResultActions moovCode(Map<String, Object> body) throws Exception {
+        return moovSend(HttpMethod.POST, "/api/moov-admin/promo-codes", body);
+    }
+
+    private ResultActions centerCode(String suffix, Cookie by, Map<String, Object> body) throws Exception {
+        return send(HttpMethod.POST, suffix, by, "/api/admin/shop/promo-codes", body);
+    }
+
+    private static Map<String, Object> percent(String code, int percent) {
+        return new HashMap<>(Map.of("code", code, "discountType", "PERCENT", "percent", percent));
+    }
+
+    private static Map<String, Object> amountVnd(String code, long amount) {
+        return new HashMap<>(Map.of("code", code, "discountType", "AMOUNT", "amountVnd", amount));
+    }
+
+    private static Map<String, Object> scoped(Map<String, Object> body, String scope) {
+        body.put("scope", scope);
+        return body;
+    }
+
+    private ResultActions publicPost(String suffix, String path, Object body) throws Exception {
+        return publicPost(suffix, path, body, "198.51.100." + (ips.incrementAndGet() % 250 + 1));
+    }
+
+    private ResultActions publicPost(String suffix, String path, Object body, String ip) throws Exception {
+        return mvc.perform(request(HttpMethod.POST, path).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).header("X-Client-IP", ip)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    private ResultActions courseQuote(String suffix, UUID product, String provider, String code) throws Exception {
+        return publicPost(suffix, "/api/public/shop/promo-quote", Map.of("productId", product, "provider", provider, "code", code));
+    }
+
+    private ResultActions courseQuoteFrom(String suffix, UUID product, String code, String ip) throws Exception {
+        return publicPost(suffix, "/api/public/shop/promo-quote", Map.of("productId", product, "provider", "BANK_QR", "code", code), ip);
+    }
+
+    private static Map<String, Object> orderBody(UUID product, String provider, UUID requestId, String code, String email) {
+        Map<String, Object> body = new HashMap<>(Map.of("productId", product, "email", email, "childName", "Minh An", "locale", "vi", "provider", provider,
+                "acceptTerms", true, "requestId", requestId, "country", "VN"));
+        if (code != null) {
+            body.put("promoCode", code);
+        }
+        return body;
+    }
+
+    private ResultActions courseOrder(String suffix, UUID product, String provider, UUID requestId, String code, String email) throws Exception {
+        return publicPost(suffix, "/api/public/shop/orders", orderBody(product, provider, requestId, code, email));
+    }
+
+    private ResultActions courseOrderFrom(String suffix, String code, String ip) throws Exception {
+        return publicPost(suffix, "/api/public/shop/orders", orderBody(productA, "BANK_QR", UUID.randomUUID(), code, "guess@example.com"), ip);
+    }
+
+    private ResultActions markPaid(String suffix, Cookie by, UUID order) throws Exception {
+        return send(HttpMethod.POST, suffix, by, "/api/admin/shop/orders/" + order + "/mark-paid", null);
+    }
+
+    private ResultActions topup(String suffix, Cookie by, UUID requestId, String code) throws Exception {
+        Map<String, Object> body = new HashMap<>(Map.of("credits", credits, "requestId", requestId));
+        if (code != null) {
+            body.put("promoCode", code);
+        }
+        return send(HttpMethod.POST, suffix, by, "/api/admin/topups", body);
+    }
+
+    private ResultActions topupQuote(String suffix, Cookie by, String code) throws Exception {
+        return send(HttpMethod.POST, suffix, by, "/api/admin/topups/promo-quote", Map.of("credits", credits, "code", code));
+    }
+
+    private ResultActions ipn(Map<String, String> params) throws Exception {
+        MockHttpServletRequestBuilder builder = get("/api/public/payments/vnpay/ipn").header("X-Client-IP", VNPAY_IP);
+        params.forEach(builder::param);
+        return mvc.perform(builder);
+    }
+
+    /** IPN của cổng VNPAY riêng của trung tâm B, ký bằng khoá của họ. */
+    private ResultActions centerIpn(UUID center, UUID payment, long amountMinor) throws Exception {
+        Map<String, String> params = new HashMap<>(VnPayTestSupport.signed(payment, amountMinor, "00", "00"));
+        params.remove("vnp_SecureHash");
+        params.put("vnp_TmnCode", TMN_B);
+        String query = VnPayLibrary.signedQuery(params, HASH_B);
+        params.put("vnp_SecureHash", query.substring(query.indexOf("vnp_SecureHash=") + "vnp_SecureHash=".length()));
+        MockHttpServletRequestBuilder builder = get("/api/public/payments/centers/" + center + "/vnpay/ipn").header("X-Client-IP", VNPAY_IP);
+        params.forEach(builder::param);
+        return mvc.perform(builder);
+    }
+
+    private <T> List<T> parallel(int times, Callable<T> task) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(times);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            List<Future<T>> futures = new ArrayList<>();
+            for (int i = 0; i < times; i++) {
+                futures.add(pool.submit(() -> {
+                    start.await();
+                    return task.call();
+                }));
+            }
+            start.countDown();
+            List<T> results = new ArrayList<>();
+            for (Future<T> future : futures) {
+                results.add(future.get());
+            }
+            return results;
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private UUID product(String suffix, Cookie owner, String sku, String title) throws Exception {
+        UUID course = id(send(HttpMethod.POST, suffix, owner, "/api/admin/courses", Map.of("title", title)).andExpect(status().isCreated()));
+        Map<String, Object> product = new HashMap<>(Map.of("sku", sku, "kind", "SINGLE", "name", title, "durationMonths", 6, "priceVnd", PRICE_VND,
+                "priceUsdCents", 2400, "active", true, "sortOrder", 0, "courseIds", List.of(course)));
+        return id(send(HttpMethod.POST, suffix, owner, "/api/admin/shop/products", product).andExpect(status().isCreated()));
+    }
+
+    private Cookie member(UUID centerId, String email, String role) throws Exception {
+        UUID id = staff.createStaff(email, "NONE");
+        staff.addMember(centerId, id, role, "ACTIVE");
+        return staff.login(email);
+    }
+
+    private static void refused(ResultActions result, int status, String code) throws Exception {
+        result.andExpect(status().is(status)).andExpect(jsonPath("$.code").value(code));
+    }
+
+    private static void notFound(ResultActions result) throws Exception {
+        refused(result, 404, "PROMO_NOT_FOUND");
+    }
+
+    private static void invalid(ResultActions result, String field) throws Exception {
+        result.andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("PROMO_INVALID")).andExpect(jsonPath("$.details.field").value(field));
+    }
+
+    private boolean redemptionPaid(UUID orderId) {
+        return jdbc.queryForObject("SELECT paid_at IS NOT NULL FROM promo_redemptions WHERE order_id = ?", Boolean.class, orderId);
+    }
+
+    private void setting(String key, String value) {
+        jdbc.update("UPDATE platform_settings SET value = ?::jsonb WHERE key = ?", value, key);
+    }
+
+    private JsonNode body(ResultActions result) throws Exception {
+        return json.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+
+    private UUID id(ResultActions result) throws Exception {
+        return UUID.fromString(body(result).get("id").asText());
+    }
+
+    private static String host(String suffix) {
+        return "center-" + suffix + ".app.moovpark.com";
+    }
+
+    private long count(String table) {
+        return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class);
+    }
+}

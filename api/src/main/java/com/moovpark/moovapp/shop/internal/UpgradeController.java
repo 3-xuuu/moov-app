@@ -35,7 +35,7 @@ class UpgradeController {
     }
 
     record ShopUpgradeRequest(@NotNull UUID productId, @NotBlank @Size(max = 254) String email, @Size(max = 60) String childName, @Size(max = 5) String locale,
-                              @NotBlank @Size(max = 12) String provider, boolean acceptTerms, @NotNull UUID requestId) {
+                              @NotBlank @Size(max = 12) String provider, boolean acceptTerms, @NotNull UUID requestId, @Size(max = 40) String promoCode) {
     }
 
     private final ParentMode parentMode;
@@ -69,7 +69,7 @@ class UpgradeController {
         UUID studentId = parentMode.requireUnlocked(http);
         OrderService.ShopOrderCreated created = orders.createUpgrade(tenant.requireCenterSlug(), studentId,
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), request.provider(), request.acceptTerms(),
-                        request.requestId(), null),
+                        request.requestId(), null, request.promoCode()),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }
