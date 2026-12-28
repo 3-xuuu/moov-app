@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { api, ApiError, apiBytes } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { BlocksEditor, Checkbox, ExplanationField, TextInput } from '../editor/fields';
 import { GuideEditor } from '../editor/GuideEditor';
 import type { EditorProps } from '../editor/model';
@@ -136,7 +136,7 @@ function StarterComposer({ starterId, onSaved, onClose }: { starterId: string; o
             {t('composerSave')}
           </Button>
         </div>
-        {save.isError ? <Notice tone="error">{errorText(save.error, t('uploadFailed'))}</Notice> : null}
+        {save.isError ? <ErrorNotice error={save.error} message={errorText(save.error, t('uploadFailed'))} /> : null}
         <JrFrame
           mode="edit"
           load={load}
@@ -223,7 +223,7 @@ function StarterPicker({ value, onChange }: { value: string; onChange: (id: stri
         {value ? <Button onClick={() => onChange('')}>{t('starterRemove')}</Button> : null}
       </div>
       {!wide ? <p className="text-xs text-muted">{t('composeNarrow')}</p> : null}
-      {upload.isError ? <Notice tone="error">{errorText(upload.error, t('uploadFailed'))}</Notice> : null}
+      {upload.isError ? <ErrorNotice error={upload.error} message={errorText(upload.error, t('uploadFailed'))} /> : null}
       {composing ? <StarterComposer starterId={value} onSaved={onChange} onClose={() => setComposing(false)} /> : null}
     </div>
   );

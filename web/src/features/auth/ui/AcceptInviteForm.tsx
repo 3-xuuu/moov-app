@@ -7,8 +7,8 @@ import { useState, type FormEvent } from 'react';
 import { api, isApiError } from '@/shared/api/http';
 import { ArrowRightIcon } from '@/features/public-site/ui/icons';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { NewPasswordFields, readNewPassword } from './NewPasswordFields';
 
 /**
@@ -19,7 +19,6 @@ export function AcceptInviteForm({ token, needsPassword }: { token: string | und
   const t = useTranslations('auth.acceptInvite');
   const tSet = useTranslations('auth.setPassword');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const [mismatch, setMismatch] = useState(false);
   const accept = useMutation({
     mutationFn: (password: string | undefined) => api.post<void>('/api/auth/accept-invite', { token, password }),
@@ -53,7 +52,7 @@ export function AcceptInviteForm({ token, needsPassword }: { token: string | und
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <p className="text-sm">{askPassword ? t('subtitleNew') : t('subtitleExisting')}</p>
-      {accept.isError ? <Notice tone="error">{errorText(accept.error)}</Notice> : null}
+      {accept.isError ? <ErrorNotice error={accept.error} /> : null}
       {askPassword ? <NewPasswordFields mismatch={mismatch} /> : null}
       <Button type="submit" variant="primary" pending={accept.isPending} className="mt-2 w-full">
         {t('submit')}

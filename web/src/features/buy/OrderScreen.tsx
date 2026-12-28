@@ -7,8 +7,9 @@ import { useStudentMe } from '@/features/student/ui/useStudentMe';
 import { apiRequest, ApiError, isApiError } from '@/shared/api/http';
 import { cleanCode, groupCode } from '@/shared/passCode';
 import { formatUsd } from '@/shared/price';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { majorAmount, placeOrder, useSavedOrder, type PublicOrder, type SavedOrder } from './buyApi';
 import { SessionUnknown } from './SessionUnknown';
 import { CopyButton, TransferCard } from './TransferCard';
@@ -42,7 +43,10 @@ export function OrderScreen({ orderId }: { orderId: string }) {
     return <Missing />;
   }
   const data = order.data;
-  if (order.isError || !data) {
+  if (order.isError) {
+    return <LoadError error={order.error} onRetry={() => void order.refetch()} />;
+  }
+  if (!data) {
     return <Notice tone="error">{t('notFound')}</Notice>;
   }
   switch (data.status) {
@@ -84,7 +88,6 @@ function Pending({ order, orderId, saved }: { order: PublicOrder; orderId: strin
   const tSession = useTranslations('buy.session');
   const tOwned = useTranslations('buy.owned');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   // Đang đăng nhập thì đi đường của em, như lúc đặt: có khoá từ mã khác trong lúc chờ thì api không cho trả tiền đơn này nữa.
   const me = useStudentMe();
   const sessionUnknown = me.isError && !me.data;
@@ -130,7 +133,7 @@ function Pending({ order, orderId, saved }: { order: PublicOrder; orderId: strin
       {sessionUnknown ? (
         <SessionUnknown onRetry={() => void me.refetch()} />
       ) : resume.isError ? (
-        <Notice tone="error">{isApiError(resume.error, 'UNAUTHENTICATED') ? tSession('lost') : (ownedText(resume.error) ?? errorText(resume.error))}</Notice>
+        <ErrorNotice error={resume.error} message={isApiError(resume.error, 'UNAUTHENTICATED') ? tSession('lost') : (ownedText(resume.error) ?? undefined)} />
       ) : null}
       <button type="button" onClick={() => resume.mutate()} disabled={resume.isPending || me.isPending || sessionUnknown} aria-busy={resume.isPending || undefined} className={BTN}>
         {t('payNow')}

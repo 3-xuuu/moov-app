@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { BlocksEditor, Checkbox, ExplanationField, TextArea, TextInput } from '../editor/fields';
 import { GuideEditor } from '../editor/GuideEditor';
 import type { EditorProps } from '../editor/model';
@@ -68,7 +68,7 @@ function StarterPicker({ value, onChange }: { value: string; onChange: (id: stri
         <Button pending={upload.isPending} onClick={() => input.current?.click()}>{t('upload')}</Button>
         {value ? <Button onClick={() => onChange('')}>{t('starterRemove')}</Button> : null}
       </div>
-      {upload.isError ? <Notice tone="error">{upload.error instanceof ApiError ? upload.error.message : t('uploadFailed')}</Notice> : null}
+      {upload.isError ? <ErrorNotice error={upload.error} message={upload.error instanceof ApiError ? upload.error.message : t('uploadFailed')} /> : null}
     </div>
   );
 }

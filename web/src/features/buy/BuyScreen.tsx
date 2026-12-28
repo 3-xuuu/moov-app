@@ -6,13 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useId, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useStudentMe } from '@/features/student/ui/useStudentMe';
 import { defaultLocale, isLocale } from '@/i18n/config';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { LanguageOptions } from '@/shared/ui/languageChoice';
-import { api, ApiError, isApiError } from '@/shared/api/http';
+import { api, isApiError } from '@/shared/api/http';
 import { COUNTRY_CODES, countryName, guessCountry } from '@/shared/countries';
 import { cheapestFor, formatUsd, paysInUsd } from '@/shared/price';
 import { useConsentLinks } from '@/shared/ui/LegalLinks';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { isUsdProvider, placeOrder, PROVIDER_ORDER, saveOrder, type CreatedOrder, type HeldCourse, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
 import { SessionUnknown } from './SessionUnknown';
 
@@ -47,7 +47,6 @@ export function BuyScreen() {
   const locale = useLocale();
   const router = useRouter();
   const consent = useConsentLinks();
-  const errorText = useErrorMessage();
   const formId = useId();
   // requestId đi cùng nội dung đơn (gói, cách trả, email, ngôn ngữ thư, tên bé): đổi một trong số đó là đơn khác nên cấp requestId mới, nếu không api trả lại đơn cũ
   // (hoặc 409 IDEMPOTENCY_KEY_REUSED) khi phụ huynh quay lại từ trang cổng thanh toán rồi đổi ý. Giữ nguyên nội dung thì gửi lại ra đúng đơn cũ.
@@ -155,7 +154,7 @@ export function BuyScreen() {
   if (products.isError || methods.isError) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(products.error ?? methods.error)}</Notice>
+        <ErrorNotice error={products.error ?? methods.error} />
         <button type="button" onClick={() => { void products.refetch(); void methods.refetch(); }} className={`h-11 rounded-xl px-4 font-semibold text-site-navy underline ${FOCUS}`}>
           {t('retry')}
         </button>
@@ -312,7 +311,7 @@ export function BuyScreen() {
             ) : sessionUnknown ? (
               <SessionUnknown onRetry={() => void me.refetch()} />
             ) : place.isError ? (
-              <Notice tone="error">{isApiError(place.error, 'UNAUTHENTICATED') ? t('session.lost') : place.error instanceof ApiError ? errorText(place.error) : errorText(null)}</Notice>
+              <ErrorNotice error={place.error} message={isApiError(place.error, 'UNAUTHENTICATED') ? t('session.lost') : undefined} />
             ) : null}
             <button type="submit" disabled={chosen === null || owned !== null || checkingOwned || sessionUnknown || place.isPending} aria-busy={place.isPending || undefined} className={BTN}>
               {chosen === 'BANK_QR' ? t('form.payTransfer', { amount: priceLabel(product, chosen) }) : t('form.pay', { amount: priceLabel(product, chosen) })}
@@ -334,7 +333,6 @@ export function BuyScreen() {
 function TrialSection({ trials, country }: { trials: PublicProduct[]; country: string }) {
   const t = useTranslations('buy.trial');
   const consent = useConsentLinks();
-  const errorText = useErrorMessage();
   const router = useRouter();
   const locale = useLocale();
   const [open, setOpen] = useState<string | null>(null);
@@ -394,7 +392,7 @@ function TrialSection({ trials, country }: { trials: PublicProduct[]; country: s
                 <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
                 <span>{t.rich('terms', consent.tags)}</span>
               </label>
-              {start.isError ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
+              {start.isError ? <ErrorNotice error={start.error} /> : null}
               <button type="submit" disabled={!emailOk || !agreed || start.isPending} aria-busy={start.isPending || undefined} className={BTN}>
                 {t('submit')}
               </button>

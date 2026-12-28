@@ -6,8 +6,9 @@ import { useEffect, useState } from 'react';
 import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { centerUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
 import { orderMoney } from '../money';
@@ -24,7 +25,6 @@ export function AiPayLink({ token }: { token: string }) {
   const t = useTranslations('payments.ai');
   const format = useFormatter();
   const locale = useLocale();
-  const errorText = useErrorMessage();
   const [leaving, setLeaving] = useState(false);
   const info = useQuery({
     queryKey: ['public', 'ai-pay', token],
@@ -50,7 +50,7 @@ export function AiPayLink({ token }: { token: string }) {
   }, []);
 
   if (info.isPending) return <p role="status" className="text-[15px] text-muted">{t('loading')}</p>;
-  if (info.isError) return <Notice tone="error">{errorText(info.error)}</Notice>;
+  if (info.isError) return <LoadError error={info.error} onRetry={() => void info.refetch()} />;
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[15px]">{t('intro', { center: info.data.centerName ?? '' })}</p>
@@ -68,7 +68,7 @@ export function AiPayLink({ token }: { token: string }) {
       <Button variant="primary" pending={pay.isPending || leaving} onClick={() => pay.mutate()}>
         {t('pay')}
       </Button>
-      {pay.isError ? <Notice tone="error">{errorText(pay.error)}</Notice> : null}
+      {pay.isError ? <ErrorNotice error={pay.error} /> : null}
       {pay.isSuccess && !pay.data.paymentUrl ? <Notice tone="warning">{t('payFailed')}</Notice> : null}
       <p className="text-xs text-muted">{t('note')}</p>
     </div>
@@ -84,7 +84,6 @@ const POLL_LIMIT = 40;
  */
 export function AiPayResult({ orderId }: { orderId: string }) {
   const t = useTranslations('payments.ai.result');
-  const errorText = useErrorMessage();
   const origin = useOrigin();
   const queryClient = useQueryClient();
   const key = ['public', 'ai-payments', orderId];
@@ -100,7 +99,7 @@ export function AiPayResult({ orderId }: { orderId: string }) {
   if (info.isPending) return <p role="status" className="text-[15px] text-muted">{t('checking')}</p>;
   if (info.isError) {
     const missing = info.error instanceof ApiError && info.error.status === 404;
-    return <Notice tone="error">{missing ? t('notFound') : errorText(info.error)}</Notice>;
+    return missing ? <Notice tone="error">{t('notFound')}</Notice> : <LoadError error={info.error} onRetry={() => void info.refetch()} />;
   }
   const home = info.data.centerSlug && origin ? centerUrl(origin, info.data.centerSlug, '/') : null;
   const status = info.data.status;
