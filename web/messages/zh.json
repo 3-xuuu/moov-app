@@ -3315,7 +3315,9 @@
         "pay": "补付 {amount}",
         "upgrade": "升级到组合套餐",
         "emailHint": "用于接收订单确认的邮箱。",
-        "submit": "支付 {amount} 并升级"
+        "submit": "支付 {amount} 并升级",
+        "unpaid": "此设备上还有未支付的升级订单 {ref}，暂时无法下新订单。",
+        "openUnpaid": "打开该订单"
       },
       "certificates": {
         "confirm": "我确认这是孩子的真实姓名",
@@ -9237,7 +9239,8 @@
       "pending": "此设备上还有未支付的订单 {ref}（{amount}）正在使用这个优惠码。",
       "open": "打开该订单",
       "cancelled": "订单已取消，点付款即可下新订单。",
-      "cancelledLater": "订单已取消。该订单的支付链接过期后（几十分钟）优惠码才会释放。"
+      "cancelledLater": "订单已取消。该订单的支付链接过期后（几十分钟）优惠码才会释放。",
+      "paid": "使用此优惠码的订单 {ref} 已经付款，请不要重复支付。"
     }
   },
   "sharePlay": {
@@ -9569,7 +9572,8 @@
       "request": "申请发票",
       "sendAgain": "重新提交开票信息",
       "send": "提交申请",
-      "sent": "开票信息已提交。"
+      "sent": "开票信息已提交。",
+      "personalIdWrong": "身份识别号不正确。应为 12 位数字；不填也可以。"
     }
   }
 }

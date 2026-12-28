@@ -3315,7 +3315,9 @@
         "pay": "Payer {amount} de plus",
         "upgrade": "Passer au pack",
         "emailHint": "E-mail pour la confirmation de commande.",
-        "submit": "Payer {amount} et passer au pack"
+        "submit": "Payer {amount} et passer au pack",
+        "unpaid": "Sur cet appareil, la commande de mise à niveau {ref} n’est pas encore payée : impossible d’en créer une nouvelle.",
+        "openUnpaid": "Ouvrir cette commande"
       },
       "certificates": {
         "confirm": "Je confirme que c’est le vrai nom complet de mon enfant",
@@ -9237,7 +9239,8 @@
       "pending": "Sur cet appareil, la commande {ref} ({amount}) n’est pas payée et utilise ce code.",
       "open": "Ouvrir cette commande",
       "cancelled": "Commande annulée. Touchez le bouton de paiement pour en créer une nouvelle.",
-      "cancelledLater": "Commande annulée. Le code sera de nouveau disponible quand le lien de paiement de cette commande expirera (quelques dizaines de minutes)."
+      "cancelledLater": "Commande annulée. Le code sera de nouveau disponible quand le lien de paiement de cette commande expirera (quelques dizaines de minutes).",
+      "paid": "La commande {ref}, qui utilise ce code, est déjà payée. Ne payez pas une seconde fois."
     }
   },
   "sharePlay": {
@@ -9569,7 +9572,8 @@
       "request": "Demander une facture",
       "sendAgain": "Renvoyer les informations de facturation",
       "send": "Envoyer la demande",
-      "sent": "Informations de facturation envoyées."
+      "sent": "Informations de facturation envoyées.",
+      "personalIdWrong": "Le numéro d’identité n’est pas valide. Il compte 12 chiffres ; vous pouvez laisser le champ vide."
     }
   }
 }

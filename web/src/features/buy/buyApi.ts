@@ -83,8 +83,8 @@ export const cancelOrder = (orderId: string, token: string): Promise<PublicOrder
 export const saveOrderInvoice = (orderId: string, token: string, body: components['schemas']['InvoiceDetails']) =>
   apiRequest<components['schemas']['InvoiceSummary']>(`${orderPath(orderId)}/invoice`, { method: 'PUT', headers: withToken(token), json: body });
 
-/** Đơn đã đặt trên trình duyệt này (mỗi tên miền một trung tâm) có kèm mã giảm giá `code`. */
-export function savedOrdersWithCode(code: string): Array<{ orderId: string; token: string }> {
+/** Đơn đã đặt trên trình duyệt này (mỗi tên miền một trung tâm) mà yêu cầu đã gửi khớp `match`. */
+function savedOrders(match: (request: OrderRequest) => boolean): Array<{ orderId: string; token: string }> {
   const prefix = KEY('');
   const found: Array<{ orderId: string; token: string }> = [];
   try {
@@ -92,12 +92,24 @@ export function savedOrdersWithCode(code: string): Array<{ orderId: string; toke
       const name = window.localStorage.key(i);
       if (!name?.startsWith(prefix)) continue;
       const saved = parseSaved(window.localStorage.getItem(name));
-      if (saved && saved.request.promoCode?.trim().toUpperCase() === code) found.push({ orderId: name.slice(prefix.length), token: saved.token });
+      if (saved && match(saved.request)) found.push({ orderId: name.slice(prefix.length), token: saved.token });
     }
   } catch {
     // Trình duyệt chặn đọc: không đề nghị được gì.
   }
   return found;
+}
+
+/**
+ * Đọc trạng thái các đơn đã lưu khớp `match`. Tối đa 5 đơn: mỗi đơn một lượt đọc công khai, có hạn mức theo IP. Đơn đọc lỗi thì bỏ qua.
+ */
+export async function readSavedOrders(match: (request: OrderRequest) => boolean): Promise<Array<{ orderId: string; token: string; order: PublicOrder }>> {
+  const read = await Promise.allSettled(
+    savedOrders(match)
+      .slice(0, 5)
+      .map(async (saved) => ({ ...saved, order: await readOrder(saved.orderId, saved.token) })),
+  );
+  return read.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
 }
 
 /** Số tiền của đơn theo đơn vị chính: VND tính theo đơn vị nhỏ nhất x 100, USD theo cent, nên cả hai chia 100. */

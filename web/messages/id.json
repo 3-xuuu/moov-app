@@ -3315,7 +3315,9 @@
         "pay": "Bayar {amount} lagi",
         "upgrade": "Naik ke paket bundel",
         "emailHint": "Email untuk konfirmasi pesanan.",
-        "submit": "Bayar {amount} dan naik paket"
+        "submit": "Bayar {amount} dan naik paket",
+        "unpaid": "Di perangkat ini pesanan peningkatan {ref} belum dibayar, jadi pesanan baru belum bisa dibuat.",
+        "openUnpaid": "Buka pesanan itu"
       },
       "certificates": {
         "confirm": "Saya memastikan ini nama lengkap asli anak saya",
@@ -9237,7 +9239,8 @@
       "pending": "Di perangkat ini, pesanan {ref} ({amount}) belum dibayar dan memakai kode ini.",
       "open": "Buka pesanan itu",
       "cancelled": "Pesanan dibatalkan. Tekan bayar untuk membuat pesanan baru.",
-      "cancelledLater": "Pesanan dibatalkan. Kode bisa dipakai lagi setelah tautan bayar pesanan itu kedaluwarsa (beberapa puluh menit)."
+      "cancelledLater": "Pesanan dibatalkan. Kode bisa dipakai lagi setelah tautan bayar pesanan itu kedaluwarsa (beberapa puluh menit).",
+      "paid": "Pesanan {ref} yang memakai kode ini sudah dibayar. Jangan bayar lagi."
     }
   },
   "sharePlay": {
@@ -9569,7 +9572,8 @@
       "request": "Minta faktur",
       "sendAgain": "Kirim ulang data faktur",
       "send": "Kirim permintaan",
-      "sent": "Data faktur sudah dikirim."
+      "sent": "Data faktur sudah dikirim.",
+      "personalIdWrong": "Nomor identitas tidak valid. Isinya 12 angka; boleh juga dikosongkan."
     }
   }
 }

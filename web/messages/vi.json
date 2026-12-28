@@ -3315,7 +3315,9 @@
         "pay": "Trả thêm {amount}",
         "upgrade": "Nâng lên Combo",
         "emailHint": "Email nhận xác nhận đơn.",
-        "submit": "Trả {amount} và nâng cấp"
+        "submit": "Trả {amount} và nâng cấp",
+        "unpaid": "Máy này còn đơn nâng cấp {ref} chưa trả nên chưa đặt được đơn mới.",
+        "openUnpaid": "Mở đơn đó"
       },
       "certificates": {
         "confirm": "Tôi xác nhận đây là họ và tên thật của bé",
@@ -10473,7 +10475,8 @@
       "pending": "Trên máy này còn đơn {ref} chưa trả ({amount}) đang dùng mã giảm giá này.",
       "open": "Mở đơn đó",
       "cancelled": "Đã huỷ đơn. Bấm trả tiền để đặt đơn mới.",
-      "cancelledLater": "Đã huỷ đơn. Mã giảm giá được trả lại khi link thanh toán của đơn đó hết hạn (vài chục phút)."
+      "cancelledLater": "Đã huỷ đơn. Mã giảm giá được trả lại khi link thanh toán của đơn đó hết hạn (vài chục phút).",
+      "paid": "Đơn {ref} dùng mã giảm giá này đã được thanh toán. Đừng trả thêm lần nữa."
     }
   },
   "sharePlay": {
@@ -10805,7 +10808,8 @@
       "request": "Yêu cầu xuất hoá đơn",
       "sendAgain": "Gửi lại thông tin hoá đơn",
       "send": "Gửi yêu cầu",
-      "sent": "Đã gửi thông tin hoá đơn."
+      "sent": "Đã gửi thông tin hoá đơn.",
+      "personalIdWrong": "Số định danh chưa đúng. Số định danh có 12 chữ số; không có thì để trống."
     }
   }
 }

@@ -3315,7 +3315,9 @@
         "pay": "Pay {amount} more",
         "upgrade": "Upgrade to the bundle",
         "emailHint": "Email for the order confirmation.",
-        "submit": "Pay {amount} and upgrade"
+        "submit": "Pay {amount} and upgrade",
+        "unpaid": "This device still has an unpaid upgrade order {ref}, so a new one cannot be placed.",
+        "openUnpaid": "Open that order"
       },
       "certificates": {
         "confirm": "I confirm this is my child's real full name",
@@ -10473,7 +10475,8 @@
       "pending": "On this device, order {ref} ({amount}) is still unpaid and uses this code.",
       "open": "Open that order",
       "cancelled": "Order cancelled. Press pay to place a new one.",
-      "cancelledLater": "Order cancelled. The code comes back when that order’s payment link expires (within an hour or so)."
+      "cancelledLater": "Order cancelled. The code comes back when that order’s payment link expires (within an hour or so).",
+      "paid": "Order {ref}, which uses this code, has already been paid. Do not pay again."
     }
   },
   "sharePlay": {
@@ -10805,7 +10808,8 @@
       "request": "Request an invoice",
       "sendAgain": "Send the invoice details again",
       "send": "Send request",
-      "sent": "Invoice details sent."
+      "sent": "Invoice details sent.",
+      "personalIdWrong": "The personal ID number is not valid. It has 12 digits; leave it empty if you prefer."
     }
   }
 }

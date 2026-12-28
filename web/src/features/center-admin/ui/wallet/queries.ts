@@ -45,9 +45,11 @@ export function useLedger(type: LedgerType | null, page: number) {
   });
 }
 
+export const TOPUP_OPTIONS_KEY = ['admin', 'topups', 'options'] as const;
+
 export function useTopupOptions(enabled = true) {
   return useQuery({
-    queryKey: ['admin', 'topups', 'options'],
+    queryKey: TOPUP_OPTIONS_KEY,
     queryFn: () => api.get<TopupOptions>('/api/admin/topups/options'),
     enabled,
   });
@@ -88,11 +90,12 @@ export function useCreateTopup() {
 }
 
 export const TOPUP_PAGE_SIZE = 5;
+export const TOPUP_LIST_KEY = ['admin', 'topups', 'list'] as const;
 
 /** Đơn nạp của trung tâm, mới nhất trước (chỉ OWNER). */
 export function useTopupOrders(page: number) {
   return useQuery({
-    queryKey: ['admin', 'topups', 'list', page],
+    queryKey: [...TOPUP_LIST_KEY, page],
     queryFn: () => api.get<TopupPage>('/api/admin/topups', { page, size: TOPUP_PAGE_SIZE }),
     placeholderData: keepPreviousData,
     staleTime: 0,

@@ -1,10 +1,11 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
+import { useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { InvoiceSection } from '@/features/invoice/ui/BuyerInvoice';
+import { InvoiceSection, useInvoiceErrorText } from '@/features/invoice/ui/BuyerInvoice';
 import { useInvoiceDraft } from '@/features/invoice/useInvoiceDraft';
 import { rememberOrder } from '@/features/promo/earlierOrder';
 import { EarlierOrderNotice } from '@/features/promo/ui/EarlierOrderNotice';
@@ -15,7 +16,7 @@ import { Button } from '@/shared/ui/Button';
 import { ArrowLeftIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { createTopup, packageFor, useCreateTopup, useTopupOptions, useWallet, type TopupCreated, type TopupOptions, type Wallet } from './queries';
+import { createTopup, packageFor, TOPUP_OPTIONS_KEY, useCreateTopup, useTopupOptions, useWallet, type TopupCreated, type TopupOptions, type Wallet } from './queries';
 
 /**
  * Nạp credit (Figma V5-03; api B8): chọn gói, cổng VNPAY, tóm tắt, rồi chuyển sang trang thanh toán của VNPAY. Khác Figma:
@@ -68,7 +69,6 @@ const CARD = 'rounded-[var(--radius-card)] border border-border bg-surface p-5';
 function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet }) {
   const t = useTranslations('centerAdmin.wallet.topup');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const params = useSearchParams();
   const create = useCreateTopup();
   const [leaving, setLeaving] = useState(false);
@@ -102,6 +102,8 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
   const promo = usePromo([credits], (code) => api.post<PromoQuote>('/api/admin/topups/promo-quote', { credits, code }));
   const promoErrorText = usePromoErrorText();
   const invoice = useInvoiceDraft('COMPANY');
+  const invoiceErrorText = useInvoiceErrorText(invoice);
+  const queryClient = useQueryClient();
   const [repriced, setRepriced] = useState<{ created: TopupCreated; content: string } | null>(null);
   // Số phải trả theo đơn vị nhỏ nhất của api (VND x 100, cent USD): đúng số trên nút.
   const listMinor = Math.round(amount * 100);
@@ -110,6 +112,15 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
   const draft = { credits, promoCode: promo.quote?.code, invoice: invoice.request(options.invoice) };
   const content = JSON.stringify(draft);
   const newPrice = repriced && repriced.content === content ? repriced.created : null;
+  // Đơn vừa tạo khác giá đã hiện: dòng giảm, dòng tổng và nút cùng theo ĐƠN đó.
+  const newAmount = newPrice?.order?.amountMinor ?? null;
+  const discounted = newPrice
+    ? newPrice.order?.promoCode
+      ? { code: newPrice.order.promoCode, list: (newPrice.order.amountMinor ?? 0) + (newPrice.order.discountMinor ?? 0), discount: newPrice.order.discountMinor ?? 0 }
+      : null
+    : promo.quote
+      ? { code: promo.quote.code ?? '', list: promo.quote.listMinor ?? 0, discount: promo.quote.discountMinor ?? 0 }
+      : null;
 
   const go = (url: string) => {
     setLeaving(true);
@@ -136,8 +147,13 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
           if (draft.promoCode) {
             rememberOrder('topup', draft.promoCode, { requestId, credits, amountMinor: created.order?.amountMinor ?? due, currency });
           }
-          if (created.order?.amountMinor === due) go(created.paymentUrl);
-          else setRepriced({ created, content });
+          if (created.order?.amountMinor === due) {
+            go(created.paymentUrl);
+            return;
+          }
+          setRepriced({ created, content });
+          // Giá nạp vừa đổi: đọc lại đơn giá. KHÔNG hỏi lại mã: lượt đang giữ cho chính đơn vừa tạo.
+          void queryClient.invalidateQueries({ queryKey: TOPUP_OPTIONS_KEY });
         },
         // Mã vừa hết lượt, hay đang giữ cho đơn khác: hỏi giá lại để bỏ mức giảm và nói vì sao.
         onError: (error) => {
@@ -152,7 +168,7 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
       <div className="flex flex-col gap-5">
         <fieldset className={CARD}>
           <legend className="float-left mb-4 w-full text-base font-semibold">{t('step1')}</legend>
-          <div className="clear-left grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          <div className="clear-left grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
             {packages.map((option) => {
               const checked = option === credits;
               return (
@@ -203,7 +219,7 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
 
         {options.invoice?.available ? (
           <div className={CARD}>
-            <InvoiceSection options={options.invoice} draft={invoice} error={create.error} />
+            <InvoiceSection options={options.invoice} draft={invoice} error={create.error} onFix={create.reset} />
           </div>
         ) : null}
       </div>
@@ -233,20 +249,18 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
             scope="topup"
             resume={async (earlier, code) => (await createTopup({ credits: earlier.credits, requestId: earlier.requestId, promoCode: code })).paymentUrl}
           />
-          {promo.quote ? (
-            <DiscountLines code={promo.quote.code ?? ''} list={amountLabel(promo.quote.listMinor ?? 0)} discount={amountLabel(promo.quote.discountMinor ?? 0)} />
-          ) : null}
+          {discounted ? <DiscountLines code={discounted.code} list={amountLabel(discounted.list)} discount={amountLabel(discounted.discount)} /> : null}
         </div>
         <dl className="text-sm">
           <div className="mt-3 flex items-baseline justify-between border-t border-dashed border-control pt-3.5">
             <dt className="font-semibold">{t('total')}</dt>
-            <dd className="num text-[26px] font-bold">{t('vnd', { amount: amountLabel(due) })}</dd>
+            <dd className="num text-[26px] font-bold">{t('vnd', { amount: amountLabel(newAmount ?? due) })}</dd>
           </div>
         </dl>
 
         {create.isError ? (
           <div className="mt-4">
-            <Notice tone="error">{create.error instanceof ApiError && create.error.code.startsWith('PROMO_') ? promoErrorText(create.error) : errorText(create.error)}</Notice>
+            <Notice tone="error">{create.error instanceof ApiError && create.error.code.startsWith('PROMO_') ? promoErrorText(create.error) : invoiceErrorText(create.error)}</Notice>
           </div>
         ) : null}
         {noLink ? (

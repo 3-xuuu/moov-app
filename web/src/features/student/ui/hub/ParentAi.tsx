@@ -4,7 +4,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { InvoiceSection, InvoiceStatusBlock } from '@/features/invoice/ui/BuyerInvoice';
+import { InvoiceSection, InvoiceStatusBlock, useInvoiceErrorText } from '@/features/invoice/ui/BuyerInvoice';
 import { useInvoiceDraft, type InvoiceOptions, type InvoiceSummary } from '@/features/invoice/useInvoiceDraft';
 import { rememberOrder } from '@/features/promo/earlierOrder';
 import { EarlierOrderNotice } from '@/features/promo/ui/EarlierOrderNotice';
@@ -73,6 +73,7 @@ function Credit() {
   const promoErrorText = usePromoErrorText();
   const invoiceOptions = useQuery({ queryKey: [...PARENT_KEY, 'invoice-options'], queryFn: () => api.get<InvoiceOptions>('/api/student/parent/ai-credit/invoice-options') });
   const invoice = useInvoiceDraft();
+  const invoiceErrorText = useInvoiceErrorText(invoice);
   const money = useMinorMoney();
   const currency = usd ? 'USD' : 'VND';
   // Số phải trả, đơn vị nhỏ nhất của api: đúng số trên nút.
@@ -81,19 +82,30 @@ function Credit() {
   const draft = { credits: pack?.credits ?? 0, provider, locale, promoCode: promo.quote?.code, invoice: invoice.request(invoiceOptions.data) };
   const content = JSON.stringify(draft);
   const newPrice = repriced && repriced.content === content ? repriced.created : null;
+  // Đơn vừa tạo khác giá đã hiện: dòng giảm, dòng tổng và nút cùng theo ĐƠN đó.
+  const newAmount = newPrice?.order?.amountMinor ?? null;
+  const discounted = newPrice
+    ? newPrice.order?.promoCode
+      ? { code: newPrice.order.promoCode, list: (newPrice.order.amountMinor ?? 0) + (newPrice.order.discountMinor ?? 0), discount: newPrice.order.discountMinor ?? 0 }
+      : null
+    : promo.quote
+      ? { code: promo.quote.code ?? '', list: promo.quote.listMinor ?? 0, discount: promo.quote.discountMinor ?? 0 }
+      : null;
 
   const go = (url: string) => {
     setLeaving(true);
     window.location.assign(url);
   };
   const buy = useMutation({
-    mutationFn: (body: typeof draft & { requestId: string }) => api.post<Created>('/api/student/parent/ai-credit/orders', body),
+    // Số đã hiện trên nút, nội dung đơn và loại tiền đi CÙNG lượt gửi: đổi gói trong lúc chờ thì đơn cũ không dính vào lựa chọn mới.
+    mutationFn: (sent: { body: typeof draft & { requestId: string }; due: number; content: string; currency: string }) =>
+      api.post<Created>('/api/student/parent/ai-credit/orders', sent.body),
     // Thân đơn có thể mang thông tin hoá đơn: không giữ lại trong bộ nhớ đệm.
     gcTime: 0,
     onError: (error) => {
       if (error instanceof ApiError && error.code.startsWith('PROMO_')) promo.recheck();
     },
-    onSuccess: (created, body) => {
+    onSuccess: (created, { body, due: shown, content: sentContent, currency: sentCurrency }) => {
       if (!created.paymentUrl) {
         // Đơn cũ của mã này đã trả, hết hạn hay bị huỷ nên api không cho link: lần bấm sau dùng mã mới (đơn mới).
         request.current = null;
@@ -101,10 +113,15 @@ function Credit() {
       }
       const amount = created.order?.amountMinor ?? 0;
       if (body.promoCode) {
-        rememberOrder(`ai:${studentId}`, body.promoCode, { requestId: body.requestId, credits: body.credits, provider: body.provider, amountMinor: amount, currency });
+        rememberOrder(`ai:${studentId}`, body.promoCode, { requestId: body.requestId, credits: body.credits, provider: body.provider, amountMinor: amount, currency: sentCurrency });
       }
-      if (amount === due) go(created.paymentUrl);
-      else setRepriced({ created, content });
+      if (amount === shown) {
+        go(created.paymentUrl);
+        return;
+      }
+      setRepriced({ created, content: sentContent });
+      // Giá gói vừa đổi: đọc lại danh sách gói. KHÔNG hỏi lại mã: lượt đang giữ cho chính đơn vừa tạo.
+      void credit.refetch();
     },
   });
   // Quay lại bằng nút Back thì trình duyệt có thể khôi phục trang từ bộ nhớ đệm với `leaving` còn bật: mở khoá nút.
@@ -122,7 +139,7 @@ function Credit() {
     if (!pack?.credits || promo.holdSubmit() || promo.checking) return;
     setRepriced(null);
     if (request.current?.content !== content) request.current = { content, id: crypto.randomUUID() };
-    buy.mutate({ ...draft, requestId: request.current.id });
+    buy.mutate({ body: { ...draft, requestId: request.current.id }, due, content, currency });
   };
 
   return (
@@ -183,16 +200,14 @@ function Credit() {
               (await api.post<Created>('/api/student/parent/ai-credit/orders', { credits: earlier.credits, provider: earlier.provider, requestId: earlier.requestId, locale, promoCode: code })).paymentUrl
             }
           />
-          {promo.quote ? (
-            <>
-              <DiscountLines code={promo.quote.code ?? ''} list={money(promo.quote.listMinor, currency)} discount={money(promo.quote.discountMinor, currency)} />
-              <p className="flex items-baseline justify-between gap-3 text-base font-bold text-site-ink">
-                <span>{t('total')}</span>
-                <span className="num">{money(due, currency)}</span>
-              </p>
-            </>
+          {discounted ? <DiscountLines code={discounted.code} list={money(discounted.list, currency)} discount={money(discounted.discount, currency)} /> : null}
+          {discounted || newAmount !== null ? (
+            <p className="flex items-baseline justify-between gap-3 text-base font-bold text-site-ink">
+              <span>{t('total')}</span>
+              <span className="num">{money(newAmount ?? due, currency)}</span>
+            </p>
           ) : null}
-          <InvoiceSection options={invoiceOptions.data} draft={invoice} error={buy.error} />
+          <InvoiceSection options={invoiceOptions.data} draft={invoice} error={buy.error} onFix={buy.reset} />
           {newPrice?.paymentUrl ? (
             <>
               <Notice tone="warning">{t('repriced', { amount: money(newPrice.order?.amountMinor, currency) })}</Notice>
@@ -209,7 +224,7 @@ function Credit() {
       ) : null}
       {buy.isError && !locked ? (
         <p role="alert" className="mt-3 text-sm text-site-red-ink">
-          {buy.error instanceof ApiError && buy.error.code.startsWith('PROMO_') ? promoErrorText(buy.error) : errorText(buy.error)}
+          {buy.error instanceof ApiError && buy.error.code.startsWith('PROMO_') ? promoErrorText(buy.error) : invoiceErrorText(buy.error)}
         </p>
       ) : null}
       {buy.isSuccess && !buy.data.paymentUrl ? (

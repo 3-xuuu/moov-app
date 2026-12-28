@@ -14,7 +14,14 @@ import { useHeldUntil } from './PromoField';
  *
  * @param resume gửi lại đúng đơn đó; trả link thanh toán, hay `undefined` khi đơn không còn link
  */
-export function EarlierOrderNotice({ promo, scope, resume }: { promo: Promo; scope: string; resume: (order: EarlierOrder, code: string) => Promise<string | undefined> }) {
+export function EarlierOrderNotice(props: Props) {
+  // Theo từng mã: lỗi và lời báo "đơn cũ không trả được nữa" của mã này không dính sang mã khác.
+  return <CodeNotice key={props.promo.applied ?? ''} {...props} />;
+}
+
+type Props = { promo: Promo; scope: string; resume: (order: EarlierOrder, code: string) => Promise<string | undefined> };
+
+function CodeNotice({ promo, scope, resume }: Props) {
   const t = useTranslations('promo.buyer');
   const errorText = useErrorMessage();
   const money = useMinorMoney();
@@ -48,13 +55,13 @@ export function EarlierOrderNotice({ promo, scope, resume }: { promo: Promo; sco
   return (
     <div className="flex flex-col items-start gap-2 rounded-[var(--radius-card)] bg-pill-warning-bg p-3 text-sm text-pill-warning-ink">
       <p>{t('heldUntil', { time })}</p>
-      {gone ? <p role="alert">{t('earlierGone', { time })}</p> : null}
+      {gone && (!earlier || earlier.requestId === gone) ? <p role="alert">{t('earlierGone', { time })}</p> : null}
       {go.isError ? <p role="alert">{errorText(go.error)}</p> : null}
-      {earlier && !gone ? (
+      {earlier && earlier.requestId !== gone ? (
         <button
           type="button"
           onClick={() => go.mutate(earlier)}
-          disabled={go.isPending || go.isSuccess}
+          disabled={go.isPending || (go.isSuccess && go.variables.requestId === earlier.requestId)}
           aria-busy={go.isPending || undefined}
           className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-control bg-surface px-4 py-2 font-semibold text-ink hover:bg-raised focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
         >

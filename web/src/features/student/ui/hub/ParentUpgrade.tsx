@@ -2,13 +2,14 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { saveOrder, type CreatedOrder, type OrderRequest } from '@/features/buy/buyApi';
-import { InvoiceSection } from '@/features/invoice/ui/BuyerInvoice';
+import { readSavedOrders, saveOrder, saveOrderInvoice, type CreatedOrder, type OrderRequest } from '@/features/buy/buyApi';
+import { InvoiceSection, useInvoiceErrorText } from '@/features/invoice/ui/BuyerInvoice';
 import { useInvoiceDraft, type InvoiceOptions } from '@/features/invoice/useInvoiceDraft';
 import { useConsentLinks } from '@/shared/ui/LegalLinks';
-import { api } from '@/shared/api/http';
+import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -52,41 +53,58 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
   const errorText = useErrorMessage();
   const id = useId();
   const locale = useLocale();
-  // requestId đi cùng nội dung đơn (email, cách trả, thông tin hoá đơn): đổi một trong số đó là đơn khác nên cấp requestId mới (xem BuyScreen).
+  // requestId đi cùng nội dung đơn (email, cách trả), KHÔNG cùng thông tin hoá đơn: còn một đơn nâng cấp chưa trả thì api không cho đơn thứ hai và người mua
+  // không tự huỷ được, nên sửa hoá đơn là gửi lại đúng đơn đó rồi ghi hoá đơn qua đường của đơn.
   const request = useRef<{ content: string; id: string } | null>(null);
-  const [repriced, setRepriced] = useState<CreatedOrder | null>(null);
+  // Số tiền của đơn đã tạo cho đúng nội dung này: nút ghi số đó.
+  const [known, setKnown] = useState<{ base: string; amountMinor: number } | null>(null);
+  // Đơn vừa tạo có số tiền khác số đã hiện: chỉ đưa đi trả khi form còn đúng nội dung đó.
+  const [repriced, setRepriced] = useState<{ created: CreatedOrder; content: string } | null>(null);
   const invoiceOptions = useQuery({ queryKey: ['public', 'shop', 'invoice-options'], queryFn: () => api.get<InvoiceOptions>('/api/public/shop/invoice-options') });
   const invoice = useInvoiceDraft();
+  const invoiceErrorText = useInvoiceErrorText(invoice);
   const [email, setEmail] = useState('');
   const [provider, setProvider] = useState(methods[0]);
   const [agreed, setAgreed] = useState(false);
   const money = (vnd: number) => format.number(vnd, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
+  const draft = { productId: option.productId!, email: email.trim(), locale, provider, acceptTerms: agreed, invoice: invoice.request(invoiceOptions.data) };
+  const base = JSON.stringify({ ...draft, invoice: undefined });
+  const content = JSON.stringify(draft);
+  const newPrice = repriced && repriced.content === content ? repriced.created : null;
+  const due = newPrice?.amountMinor ?? (known?.base === base ? known.amountMinor : (option.payableVnd ?? 0) * 100);
+
   const go = (created: CreatedOrder) => {
     if (created.paymentUrl) window.location.assign(created.paymentUrl);
     else router.push(`/buy/orders/${created.id}`);
   };
   const place = useMutation({
-    mutationFn: async (body: OrderRequest) => api.post<CreatedOrder>('/api/student/parent/shop/upgrade-orders', body),
+    mutationFn: async (sent: { body: OrderRequest; due: number; base: string; content: string }) => {
+      const created = await api.post<CreatedOrder>('/api/student/parent/shop/upgrade-orders', sent.body);
+      saveOrder(created.id!, { token: created.accessToken!, request: sent.body });
+      // Đơn đã có từ lượt trước: api bỏ qua hoá đơn khi gửi lặp, nên ghi qua đường của đơn TRƯỚC khi đưa đi trả.
+      if (!created.created && created.status === 'PENDING' && sent.body.invoice) await saveOrderInvoice(created.id!, created.accessToken!, sent.body.invoice);
+      return created;
+    },
     // Thân đơn có thể mang thông tin hoá đơn: không giữ lại trong bộ nhớ đệm.
     gcTime: 0,
-    onSuccess: (created, body) => {
-      saveOrder(created.id!, { token: created.accessToken!, request: body });
+    onSuccess: (created, sent) => {
+      setKnown({ base: sent.base, amountMinor: created.amountMinor ?? 0 });
       // Giá nâng cấp tính lại ở server: khác số trên nút thì nói rõ trước khi đưa đi trả.
-      if (created.amountMinor === (option.payableVnd ?? 0) * 100) go(created);
-      else setRepriced(created);
+      if (created.amountMinor === sent.due) go(created);
+      else setRepriced({ created, content: sent.content });
     },
   });
+  // Đơn nâng cấp chưa trả đang giữ khoản trừ: api từ chối đơn mới.
+  const reserved = isApiError(place.error, 'UPGRADE_CHANGED') || isApiError(place.error, 'UPGRADE_NOT_AVAILABLE');
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!emailOk || !agreed) return;
-    const draft = { productId: option.productId!, email: email.trim(), locale, provider, acceptTerms: agreed, invoice: invoice.request(invoiceOptions.data) };
-    const content = JSON.stringify(draft);
-    if (request.current?.content !== content) request.current = { content, id: crypto.randomUUID() };
+    if (request.current?.content !== base) request.current = { content: base, id: crypto.randomUUID() };
     setRepriced(null);
-    place.mutate({ ...draft, requestId: request.current.id });
+    place.mutate({ body: { ...draft, requestId: request.current.id }, due, base, content });
   };
 
   return (
@@ -100,7 +118,7 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
-          <p className="num font-display text-2xl font-bold text-site-ink">{t('pay', { amount: money(option.payableVnd ?? 0) })}</p>
+          <p className="num font-display text-2xl font-bold text-site-ink">{t('pay', { amount: money(due / 100) })}</p>
           <button type="button" aria-expanded={open} onClick={onToggle} className={`${BTN_NAVY} h-11`}>
             {t('upgrade')}
           </button>
@@ -122,26 +140,50 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
               </label>
             ))}
           </fieldset>
-          <InvoiceSection options={invoiceOptions.data} draft={invoice} error={place.error} />
+          <InvoiceSection options={invoiceOptions.data} draft={invoice} error={place.error} onFix={place.reset} />
           <label className="flex cursor-pointer items-start gap-3 text-[15px]">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
             <span>{tBuy.rich('terms', consent.tags)}</span>
           </label>
-          {place.isError ? <Notice tone="error">{errorText(place.error)}</Notice> : null}
-          {repriced ? (
+          {reserved ? (
+            <UnpaidUpgrade productId={option.productId!} fallback={errorText(place.error)} />
+          ) : place.isError ? (
+            <Notice tone="error">{invoiceErrorText(place.error)}</Notice>
+          ) : null}
+          {newPrice ? (
             <>
-              <Notice tone="warning">{tBuy('repriced', { amount: money((repriced.amountMinor ?? 0) / 100) })}</Notice>
-              <button type="button" onClick={() => go(repriced)} className={`${BTN_ORANGE} w-full ${FOCUS}`}>
-                {tBuy('continuePay', { amount: money((repriced.amountMinor ?? 0) / 100) })}
+              <Notice tone="warning">{tBuy('repriced', { amount: money(due / 100) })}</Notice>
+              <button type="button" onClick={() => go(newPrice)} className={`${BTN_ORANGE} w-full ${FOCUS}`}>
+                {tBuy('continuePay', { amount: money(due / 100) })}
               </button>
             </>
           ) : (
             <button type="submit" disabled={!emailOk || !agreed || place.isPending} aria-busy={place.isPending || undefined} className={`${BTN_ORANGE} w-full disabled:opacity-60 ${FOCUS}`}>
-              {t('submit', { amount: money(option.payableVnd ?? 0) })}
+              {t('submit', { amount: money(due / 100) })}
             </button>
           )}
         </form>
       ) : null}
     </div>
+  );
+}
+
+/** Đơn nâng cấp chưa trả mà trình duyệt này đã đặt cho gói đó: dẫn tới để trả. Không có (đặt ở máy khác) thì nói lỗi của api. */
+function UnpaidUpgrade({ productId, fallback }: { productId: string; fallback: string }) {
+  const t = useTranslations('student.parent.upgrade');
+  const unpaid = useQuery({
+    queryKey: ['public', 'shop', 'saved-upgrade', productId],
+    gcTime: 0,
+    queryFn: async () => (await readSavedOrders((request) => request.productId === productId)).find(({ order }) => order.upgrade && order.status === 'PENDING') ?? null,
+  });
+  if (unpaid.isPending) return null;
+  if (!unpaid.data) return <Notice tone="error">{fallback}</Notice>;
+  return (
+    <Notice tone="warning">
+      <span className="block">{t('unpaid', { ref: unpaid.data.order.ref ?? '' })}</span>
+      <Link href={`/buy/orders/${unpaid.data.orderId}`} className={`inline-flex min-h-11 items-center font-semibold underline underline-offset-2 ${FOCUS}`}>
+        {t('openUnpaid')}
+      </Link>
+    </Notice>
   );
 }

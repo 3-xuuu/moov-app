@@ -16,7 +16,7 @@ export function CancelOrder({ orderId, token, onCancelled, onFailed, className }
   token: string;
   onCancelled: (order: PublicOrder) => void;
   /** Đơn đã đổi trạng thái ở nơi khác (vừa được trả...): nơi gọi đọc lại. */
-  onFailed?: () => void;
+  onFailed?: (error: unknown) => void;
   className: string;
 }) {
   const t = useTranslations('buy.cancel');
@@ -28,7 +28,7 @@ export function CancelOrder({ orderId, token, onCancelled, onFailed, className }
       setAsking(false);
       onCancelled(order);
     },
-    onError: () => onFailed?.(),
+    onError: (error) => onFailed?.(error),
   });
   return (
     <>

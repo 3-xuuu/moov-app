@@ -49,7 +49,8 @@ export function OrderScreen({ orderId }: { orderId: string }) {
     return <Missing />;
   }
   const data = order.data;
-  if (order.isError || !data) {
+  // Lượt hỏi lại nền bị lỗi (mạng chập chờn) mà đã có dữ liệu thì giữ trang: mã kích hoạt, mã QR đang xem không được biến mất.
+  if (!data) {
     return <Notice tone="error">{t('notFound')}</Notice>;
   }
   // Cổng đã từ chối thu tiền vì mã hết lượt: không bao giờ "đang chờ xác nhận", cũng không đưa chỗ trả tiền.

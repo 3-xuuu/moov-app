@@ -7,6 +7,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { isApiError } from '@/shared/api/http';
 import { COUNTRY_CODES, countryName } from '@/shared/countries';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { invoiceErrorField, useInvoiceDraft, type BuyerType, type InvoiceBody, type InvoiceDraft, type InvoiceOptions, type InvoiceSummary, type InvoiceTextField } from '../useInvoiceDraft';
@@ -16,7 +17,13 @@ const INPUT = 'block h-11 w-full min-w-0 rounded-[var(--radius-control)] border 
 const BUTTON = `inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-control bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-raised disabled:cursor-not-allowed disabled:opacity-60 ${FOCUS}`;
 
 /** Ô tích "Tôi cần xuất hoá đơn"; ẩn hẳn khi người bán không nhận. */
-export function InvoiceSection({ options, draft, error }: { options: InvoiceOptions | undefined; draft: InvoiceDraft; error?: unknown }) {
+export function InvoiceSection({ options, draft, error, onFix }: {
+  options: InvoiceOptions | undefined;
+  draft: InvoiceDraft;
+  error?: unknown;
+  /** Người mua vừa sửa chỗ api báo sai: nơi gọi bỏ lỗi đó (`reset` của mutation). */
+  onFix?: () => void;
+}) {
   const t = useTranslations('invoice.ask');
   if (!options?.available) return null;
   return (
@@ -28,15 +35,23 @@ export function InvoiceSection({ options, draft, error }: { options: InvoiceOpti
         </label>
         <p className="text-sm text-muted">{t('window', { days: options.windowDays ?? 0 })}</p>
       </div>
-      {draft.wanted ? <InvoiceFields draft={draft} error={error} /> : null}
+      {draft.wanted ? <InvoiceFields draft={draft} error={error} onFix={onFix} /> : null}
     </div>
   );
 }
 
-function InvoiceFields({ draft, error }: { draft: InvoiceDraft; error?: unknown }) {
+/** Người ở Việt Nam mua với tư cách cá nhân khai "số định danh": câu lỗi dùng chung của api gọi nó là "mã số thuế" nên đổi câu. */
+export function useInvoiceErrorText(draft: InvoiceDraft) {
+  const t = useTranslations('invoice.ask');
+  const errorText = useErrorMessage();
+  return (error: unknown) =>
+    draft.buyerType === 'PERSONAL' && draft.values.country === 'VN' && isApiError(error, 'INVOICE_TAX_CODE_INVALID') ? t('personalIdWrong') : errorText(error);
+}
+
+function InvoiceFields({ draft, error, onFix }: { draft: InvoiceDraft; error?: unknown; onFix?: () => void }) {
   const t = useTranslations('invoice.ask');
   const locale = useLocale();
-  const errorText = useErrorMessage();
+  const errorText = useInvoiceErrorText(draft);
   const id = useId();
   const bad = invoiceErrorField(error);
   const company = draft.buyerType === 'COMPANY';
@@ -45,11 +60,16 @@ function InvoiceFields({ draft, error }: { draft: InvoiceDraft; error?: unknown 
   useEffect(() => {
     if (bad) document.getElementById(`${id}-${bad}`)?.focus();
   }, [bad, error, id]);
+  // Sửa đúng ô bị báo sai thì bỏ lỗi. Loại người mua và nước đổi luật của các ô nên cũng bỏ.
+  const set = (name: InvoiceTextField, value: string) => {
+    draft.set(name, value);
+    if (bad && (name === bad || name === 'country')) onFix?.();
+  };
 
   const field = (name: InvoiceTextField, label: string, extra: { required?: boolean; maxLength: number; type?: string; autoComplete?: string; inputMode?: 'email' | 'text' }) => (
     <Field id={`${id}-${name}`} label={label} error={bad === name ? (name === 'taxCode' ? errorText(error) : t('fieldError')) : null}>
       {(aria) => (
-        <input {...aria} {...extra} value={draft.values[name]} onChange={(e) => draft.set(name, e.target.value)} className={INPUT} />
+        <input {...aria} {...extra} value={draft.values[name]} onChange={(e) => set(name, e.target.value)} className={INPUT} />
       )}
     </Field>
   );
@@ -60,14 +80,14 @@ function InvoiceFields({ draft, error }: { draft: InvoiceDraft; error?: unknown 
         <legend className="mb-1 text-sm font-semibold">{t('buyerType')}</legend>
         {(['PERSONAL', 'COMPANY'] as const).map((type) => (
           <label key={type} className="flex min-h-11 cursor-pointer items-center gap-2 text-base">
-            <input type="radio" name={`${id}-type`} checked={draft.buyerType === type} onChange={() => draft.setBuyerType(type)} className={`size-5 accent-primary ${FOCUS}`} />
+            <input type="radio" name={`${id}-type`} checked={draft.buyerType === type} onChange={() => { draft.setBuyerType(type); if (bad) onFix?.(); }} className={`size-5 accent-primary ${FOCUS}`} />
             {t(type === 'COMPANY' ? 'company' : 'personal')}
           </label>
         ))}
       </fieldset>
       <Field id={`${id}-country`} label={t('country')} error={bad === 'country' ? t('fieldError') : null}>
         {(aria) => (
-          <select {...aria} value={draft.values.country} onChange={(e) => draft.set('country', e.target.value)} className={INPUT}>
+          <select {...aria} value={draft.values.country} onChange={(e) => set('country', e.target.value)} className={INPUT}>
             {COUNTRY_CODES.map((code) => ({ code, name: countryName(code, locale) }))
               .sort((a, b) => a.name.localeCompare(b.name, locale))
               .map((c) => (
@@ -186,8 +206,8 @@ export function InvoiceStatusBlock({ summary, save, onSaved, defaultType, plain 
 
 function InvoiceForm({ defaultType, save, onSaved }: { defaultType?: BuyerType; save: (body: InvoiceBody) => Promise<InvoiceSummary>; onSaved: () => void }) {
   const t = useTranslations('invoice.ask');
-  const errorText = useErrorMessage();
   const draft = useInvoiceDraft(defaultType);
+  const errorText = useInvoiceErrorText(draft);
   // gcTime 0: thông tin người mua không ở lại trong bộ nhớ đệm sau khi rời form.
   const send = useMutation({ mutationFn: save, onSuccess: onSaved, gcTime: 0 });
   const submit = (event: FormEvent) => {
@@ -197,7 +217,7 @@ function InvoiceForm({ defaultType, save, onSaved }: { defaultType?: BuyerType; 
   };
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3 pt-1">
-      <InvoiceFields draft={draft} error={send.error} />
+      <InvoiceFields draft={draft} error={send.error} onFix={send.reset} />
       {send.isError && !invoiceErrorField(send.error) ? (
         <p role="alert" className="text-sm font-semibold text-negative">
           {errorText(send.error)}

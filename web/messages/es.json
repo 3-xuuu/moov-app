@@ -3315,7 +3315,9 @@
         "pay": "Pagar {amount} más",
         "upgrade": "Pasar al paquete",
         "emailHint": "Correo para la confirmación del pedido.",
-        "submit": "Pagar {amount} y cambiar"
+        "submit": "Pagar {amount} y cambiar",
+        "unpaid": "En este dispositivo el pedido de mejora {ref} sigue sin pagar, así que no se puede hacer otro.",
+        "openUnpaid": "Abrir ese pedido"
       },
       "certificates": {
         "confirm": "Confirmo que este es el nombre completo real de mi hijo",
@@ -9237,7 +9239,8 @@
       "pending": "En este dispositivo, el pedido {ref} ({amount}) sigue sin pagar y usa este código.",
       "open": "Abrir ese pedido",
       "cancelled": "Pedido cancelado. Toque pagar para hacer uno nuevo.",
-      "cancelledLater": "Pedido cancelado. El código vuelve cuando caduque el enlace de pago de ese pedido (en unas decenas de minutos)."
+      "cancelledLater": "Pedido cancelado. El código vuelve cuando caduque el enlace de pago de ese pedido (en unas decenas de minutos).",
+      "paid": "El pedido {ref}, que usa este código, ya está pagado. No vuelva a pagar."
     }
   },
   "sharePlay": {
@@ -9569,7 +9572,8 @@
       "request": "Solicitar factura",
       "sendAgain": "Volver a enviar los datos de factura",
       "send": "Enviar solicitud",
-      "sent": "Datos de factura enviados."
+      "sent": "Datos de factura enviados.",
+      "personalIdWrong": "El número de identidad no es válido. Tiene 12 cifras; puede dejarlo vacío."
     }
   }
 }

@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
-import { InvoiceSection } from '@/features/invoice/ui/BuyerInvoice';
+import { InvoiceSection, useInvoiceErrorText } from '@/features/invoice/ui/BuyerInvoice';
 import { useInvoiceDraft, type InvoiceOptions } from '@/features/invoice/useInvoiceDraft';
 import { DiscountLines, PromoField, usePromoErrorText } from '@/features/promo/ui/PromoField';
 import { usePromo, type PromoQuote } from '@/features/promo/usePromo';
@@ -135,6 +135,7 @@ export function BuyScreen() {
   const promoErrorText = usePromoErrorText();
   const invoiceOptions = useQuery({ queryKey: ['public', 'shop', 'invoice-options'], queryFn: () => api.get<InvoiceOptions>('/api/public/shop/invoice-options') });
   const invoice = useInvoiceDraft();
+  const invoiceErrorText = useInvoiceErrorText(invoice);
 
   // Số phải trả, đơn vị nhỏ nhất của api: đúng số trên nút trả tiền.
   const listDue = isUsdProvider(chosen) ? (product?.priceUsdCents ?? 0) : (product?.priceVnd ?? 0) * 100;
@@ -172,8 +173,13 @@ export function BuyScreen() {
     },
     onSuccess: (created, sent) => {
       saveOrder(created.id!, { token: created.accessToken!, request: sent.body });
-      if (created.amountMinor === sent.due) go(created);
-      else setRepriced({ created, content: sent.content });
+      if (created.amountMinor === sent.due) {
+        go(created);
+        return;
+      }
+      setRepriced({ created, content: sent.content });
+      // Giá gói vừa đổi: đọc lại để danh sách gói và lần đặt sau theo giá mới. KHÔNG hỏi lại mã: lượt đang giữ cho chính đơn vừa tạo.
+      void products.refetch();
     },
   });
   const newPrice = repriced && repriced.content === content ? repriced.created : null;
@@ -241,7 +247,18 @@ export function BuyScreen() {
     setRepriced(null);
     place.mutate({ body: { ...draft, requestId: request.current.id }, due, content });
   };
-  const usedCode = isApiError(place.error, 'PROMO_ALREADY_USED') ? (place.variables?.body.promoCode ?? null) : null;
+  // Mã hết lượt (báo lúc hỏi giá hay lúc đặt): có thể chính đơn chưa trả của người mua đang giữ lượt đó.
+  const noUseLeft = (error: unknown) => isApiError(error, 'PROMO_ALREADY_USED') || isApiError(error, 'PROMO_USED_UP');
+  const usedCode = noUseLeft(promo.error) ? promo.applied : noUseLeft(place.error) ? (place.variables?.body.promoCode ?? null) : null;
+  // Đơn vừa tạo khác giá đã hiện: mọi dòng tiền bên dưới theo ĐƠN đó, không theo báo giá cũ.
+  const newAmount = newPrice?.amountMinor ?? null;
+  const discounted = newPrice
+    ? newPrice.promoCode
+      ? { code: newPrice.promoCode, list: (newPrice.amountMinor ?? 0) + (newPrice.discountMinor ?? 0), discount: newPrice.discountMinor ?? 0 }
+      : null
+    : quote
+      ? { code: quote.code ?? '', list: quote.listMinor ?? 0, discount: quote.discountMinor ?? 0 }
+      : null;
 
   return (
     <div className="flex flex-col gap-12">
@@ -315,7 +332,7 @@ export function BuyScreen() {
           })}
         </fieldset>
 
-        <InvoiceSection options={invoiceOptions.data} draft={invoice} error={place.error} />
+        <InvoiceSection options={invoiceOptions.data} draft={invoice} error={place.error} onFix={place.reset} />
 
         <label className="flex cursor-pointer items-start gap-3 text-base">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
@@ -332,9 +349,9 @@ export function BuyScreen() {
           <>
             <p className="text-base font-bold">{product.name}</p>
             <PromoField promo={promo} />
-            {quote ? (
-              <DiscountLines code={quote.code ?? ''} list={amountLabel(quote.listMinor ?? 0)} discount={amountLabel(quote.discountMinor ?? 0)} />
-            ) : listPrice && !isUsdProvider(chosen) ? (
+            {discounted ? (
+              <DiscountLines code={discounted.code} list={amountLabel(discounted.list)} discount={amountLabel(discounted.discount)} />
+            ) : !newPrice && listPrice && !isUsdProvider(chosen) ? (
               <>
                 <Line label={t('form.listPrice')} value={money(listPrice)} />
                 <Line label={t('form.discount')} value={`−${money(listPrice - (product.priceVnd ?? 0))}`} />
@@ -342,7 +359,7 @@ export function BuyScreen() {
             ) : null}
             <div className="flex items-baseline justify-between gap-3 text-lg font-bold">
               <span>{t('form.total')}</span>
-              <span className="num text-2xl">{chosen ? amountLabel(due) : priceLabel(product, chosen)}</span>
+              <span className="num text-2xl">{newAmount !== null ? amountLabel(newAmount) : chosen ? amountLabel(due) : priceLabel(product, chosen)}</span>
             </div>
             {owned ? (
               <Notice tone="error">
@@ -357,11 +374,11 @@ export function BuyScreen() {
                   : place.error instanceof ApiError
                     ? place.error.code.startsWith('PROMO_')
                       ? promoErrorText(place.error)
-                      : errorText(place.error)
+                      : invoiceErrorText(place.error)
                     : errorText(null)}
               </Notice>
             ) : null}
-            {usedCode ? <SavedUnpaidOrders code={usedCode} onCancelled={() => { request.current = null; }} /> : null}
+            {usedCode ? <SavedUnpaidOrders code={usedCode} onCancelled={() => { request.current = null; promo.recheck(); }} /> : null}
             {newPrice ? (
               <>
                 <Notice tone="warning">{t('form.repriced', { amount: amountLabel(newPrice.amountMinor ?? 0) })}</Notice>
