@@ -6,7 +6,7 @@ Chủ dự án yêu cầu 28/12/2026. Opus lên plan và duyệt từng lát, So
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
-| P1 | api: module `promo`, gắn vào 3 đường tạo đơn | xong, chờ duyệt (`schema.d.ts` sinh lại ở P3) |
+| P1 | api: module `promo`, gắn vào 3 đường tạo đơn | xong, đã duyệt; phần "bỏ dở đơn rồi đặt lại" làm ở đầu P2 (`schema.d.ts` sinh lại ở P3) |
 | P2 | api: module `invoice`, gắn vào 3 loại đơn | chưa làm |
 | P3 | web: màn quản trị (Moov admin, trung tâm) | chưa làm |
 | P4 | web: chỗ người mua nhập mã, điền hoá đơn; e2e | chưa làm |
@@ -65,6 +65,11 @@ Một lượt được tính là đã dùng khi `paid_at IS NOT NULL`, hoặc `r
 
 `Use(scope, centerId, targetId, code, currency, listMinor, buyerKey)`; `buyerKey` null ở `quote` thì bỏ qua giới hạn theo người mua.
 
+**Người mua bỏ dở đơn rồi đặt lại (chốt sau khi duyệt P1).** Đơn chưa trả vẫn giữ lượt, không tự nhả: nhả ngầm thì một người giữ nhiều đơn giảm giá cùng lúc rồi trả hết, vượt số lượt. Cách ra:
+
+- Nạp code, Kim cương (giữ tối đa bằng hạn thanh toán, 15 phút): người mua hết lượt mà còn lượt đang GIỮ thì trả 409 `PROMO_HELD` kèm `details.until`, thay cho `PROMO_ALREADY_USED`.
+- Mua khoá (giữ tới 72 giờ): người mua tự huỷ đơn chưa trả của mình, `POST /api/public/shop/orders/{id}/cancel` (header `X-Order-Token`), lượt được trả lại ngay. Lỗi vẫn là `PROMO_ALREADY_USED`, chữ nói cả hai khả năng (đã dùng, hoặc có đơn chưa trả đang giữ), không nói email nào đang có đơn.
+
 Mã lỗi (đều có chữ ở 6 ngôn ngữ, xem CI "every API error code"): 404 `PROMO_NOT_FOUND` (không có, đang tắt, hay của trung tâm khác: cùng một lỗi), 409 `PROMO_NOT_STARTED`, `PROMO_EXPIRED`, `PROMO_USED_UP`, `PROMO_ALREADY_USED` (quá lượt của người mua), `PROMO_MIN_ORDER` (kèm `details.minMinor`, `details.currency`), `PROMO_NOT_APPLICABLE` (sai sản phẩm, sai trung tâm, sai tiền tệ, hay giảm ra 0).
 
 ### Tính tiền
@@ -86,6 +91,7 @@ Mã lỗi (đều có chữ ở 6 ngôn ngữ, xem CI "every API error code"): 4
 
 - Moov admin: `GET/POST /api/moov-admin/promo-codes`, `PATCH/DELETE /{id}`, `GET /{id}/redemptions` (đơn, tiền giảm, ngày; không có thông tin người mua).
 - Trung tâm (OWNER, trung tâm lấy từ host): cùng bộ ở `/api/admin/shop/promo-codes`. Không có ở trung tâm MOOV.
+- Người mua tự huỷ đơn khoá chưa trả: `POST /api/public/shop/orders/{id}/cancel`, token sai là 404 `ORDER_NOT_FOUND`, đã trả là 409 `ORDER_ALREADY_PAID`, gọi lặp không sao. Tiền về sau khi huỷ vẫn theo luật cũ (cổng và đối soát tự động vẫn phát mã).
 - Báo giá: `POST /api/admin/topups/promo-quote {credits, code}`; `POST /api/student/parent/ai-credit/promo-quote {credits, provider, code}` (`ParentMode.requireUnlocked`); `POST /api/public/shop/promo-quote {productId, provider, code}`.
 - Tạo đơn: ba body hiện có thêm `promoCode` tuỳ chọn. Client cũ không gửi thì chạy y như trước.
 - Hạn mức dò mã: setting `promo.checks_per_minute` (10), theo IP ở trang công khai, theo trung tâm hay học sinh ở hai đường kia. Đơn tạo KÈM mã cũng qua hạn mức này, không thì tạo đơn thành đường dò mã.
@@ -142,7 +148,7 @@ Module mới, sở hữu `invoice_requests`, `invoice_center_settings`. Phụ th
 Theo màn sẵn có: dùng lại component, token màu và cách gọi api của màn bên cạnh; mọi nút cao từ 44px; có trạng thái tải, rỗng, lỗi; chạy được ở 390px. Chữ đủ 6 file `web/messages/*.json` (khu Moov admin theo quy ước hiện có của khu đó).
 
 - **P3 quản trị.** Component danh sách và form mã dùng chung cho hai khu (`web/src/features/promo/`), khác nhau ở phạm vi và chỗ chọn đối tượng (sản phẩm hay trung tâm); tương tự `web/src/features/invoice/`. Moov admin: mục `Mã giảm giá` và `Yêu cầu hoá đơn` ở menu. Trung tâm: hai tab mới ở `ShopTabs`. Form mã có câu xem trước, ví dụ "Giảm 20%, tối đa 100.000đ, đơn từ 500.000đ". Màn hoá đơn mở mặc định ở "Chờ xuất", có nút chép từng trường. Danh sách đơn mua và đơn nạp hiện mã và số tiền giảm. Setting mới vào `limits.ts`.
-- **P4 người mua.** Ô "Mã giảm giá" (nhập, bấm Áp dụng, hiện giá gốc gạch, tiền giảm, số phải trả, nút bỏ mã) và phần "Yêu cầu xuất hoá đơn" (tick mới mở form) dùng chung cho `/buy`, form nạp code, màn mua Kim cương ở chế độ phụ huynh. Đổi gói hay cách trả tiền thì báo giá lại. Đổi mã hay thông tin hoá đơn thì sinh `requestId` mới. Trang đơn, lịch sử nạp và lịch sử Kim cương có trạng thái hoá đơn và nút xin hoá đơn. Thông tin hoá đơn KHÔNG lưu vào `localStorage` (`saveOrder` lưu nguyên yêu cầu: phải bỏ `invoice` ra).
+- **P4 người mua.** Ô "Mã giảm giá" (nhập, bấm Áp dụng, hiện giá gốc gạch, tiền giảm, số phải trả, nút bỏ mã) và phần "Yêu cầu xuất hoá đơn" (tick mới mở form) dùng chung cho `/buy`, form nạp code, màn mua Kim cương ở chế độ phụ huynh. Đổi gói hay cách trả tiền thì báo giá lại. Đổi mã hay thông tin hoá đơn thì sinh `requestId` mới. Gặp `PROMO_ALREADY_USED` ở `/buy` mà trình duyệt còn giữ đơn chưa trả dùng mã đó thì cho mở lại hoặc huỷ đơn cũ; trang đơn chờ trả có nút "Huỷ đơn" kèm cảnh báo đừng huỷ nếu đã chuyển tiền. Gặp `PROMO_HELD` thì hiện giờ hết giữ và nút trả tiếp đơn cũ. Trang đơn, lịch sử nạp và lịch sử Kim cương có trạng thái hoá đơn và nút xin hoá đơn. Thông tin hoá đơn KHÔNG lưu vào `localStorage` (`saveOrder` lưu nguyên yêu cầu: phải bỏ `invoice` ra).
 
 ## Test bắt buộc
 
