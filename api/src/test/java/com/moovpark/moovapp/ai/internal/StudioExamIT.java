@@ -166,7 +166,8 @@ class StudioExamIT {
         upload(request, textFile("ok.txt", "Whales sing."), new MockMultipartFile("file", "anh.png", "image/png", new byte[]{1, 2, 3}))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("FILE_TYPE_UNSUPPORTED")).andExpect(jsonPath("$.details.file").value("anh.png"));
         MockMultipartFile[] six = java.util.stream.IntStream.range(0, 6).mapToObj(i -> textFile(i + ".txt", "x")).toArray(MockMultipartFile[]::new);
-        upload(request, six).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_TOO_MANY_FILES"));
+        upload(request, six).andExpect(status().isAccepted());
+        jdbc.update("DELETE FROM ai_studio_jobs");
         byte[] big = new byte[1];
         upload(request, new MockMultipartFile("file", "a.txt", "text/plain", big) {
             @Override

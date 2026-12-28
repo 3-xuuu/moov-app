@@ -312,12 +312,12 @@ class StudioJobService {
      *
      * @param speakingGraded đang bật chấm phát âm; tắt thì AI không tự soạn bài đọc to từ mẫu khoá (em nộp chỉ được 0 điểm)
      */
-    record Status(boolean available, int maxItems, int sourceMaxChars, int sourceMaxFiles, int courseMaxActivities, boolean speakingGraded) {
+    record Status(boolean available, int maxItems, int sourceMaxChars, int courseMaxActivities, boolean speakingGraded) {
     }
 
     Status status() {
         return new Status(settings.getBoolean("ai.enabled") && gateway.canGenerate(), settings.getInt("ai.studio_max_items"), settings.getInt("ai.studio_source_max_chars"),
-                settings.getInt("ai.studio_source_max_files"), settings.getInt("ai.studio_course_max_activities"), settings.getBoolean("ai.pronunciation_enabled"));
+                settings.getInt("ai.studio_course_max_activities"), settings.getBoolean("ai.pronunciation_enabled"));
     }
 
     @Transactional(readOnly = true)
@@ -523,15 +523,11 @@ class StudioJobService {
     }
 
     /**
-     * Đọc các file tải lên của dàn bài và đề thi: tối đa {@code ai.studio_source_max_files} file, TỔNG tới 400MB (trần multipart của api và Caddy tính cả request). Kiểm trước khi nạp byte vào bộ nhớ.
+     * Đọc các file tải lên của dàn bài và đề thi: TỔNG tới 400MB (trần multipart của api và Caddy tính cả request). Kiểm trước khi nạp byte vào bộ nhớ.
      *
-     * @throws ApiException 400 {@code SOURCE_TOO_MANY_FILES}, {@code SOURCE_FILES_TOO_LARGE}, {@code FILE_INVALID}
+     * @throws ApiException 400 {@code SOURCE_FILES_TOO_LARGE}, {@code FILE_INVALID}
      */
     List<SourceFile> uploads(List<MultipartFile> files) {
-        int max = settings.getInt("ai.studio_source_max_files");
-        if (files.size() > max) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_TOO_MANY_FILES", "Mỗi lần tối đa " + max + " file.", Map.of("max", max));
-        }
         if (files.stream().mapToLong(MultipartFile::getSize).sum() > StudioSources.MAX_FILE_BYTES) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "SOURCE_FILES_TOO_LARGE", "Tổng dung lượng các file tối đa 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.");
         }

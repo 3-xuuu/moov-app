@@ -164,7 +164,6 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "Loại bài này chưa được AI hỗ trợ.",
     "SOURCE_URL_INVALID": "Link phải là địa chỉ https công khai, là trang web hoặc văn bản.",
     "SOURCE_EMPTY": "Không tìm thấy chữ trong nguồn. PDF scan thành ảnh thì không đọc được.",
-    "SOURCE_TOO_MANY_FILES": "Quá nhiều file. Bỏ bớt rồi thử lại.",
     "SOURCE_READ_TIMEOUT": "Đọc tài liệu quá lâu. Hãy bớt file hoặc thử lại sau.",
     "SOURCE_FILES_TOO_LARGE": "Tổng dung lượng các file vượt 400MB. Hãy nén PDF (giảm chất lượng ảnh) hoặc bỏ bớt file rồi tải lại.",
     "SOURCE_FETCH_FAILED": "Không tải được trang từ link này. Hãy kiểm tra link hoặc dán nội dung vào.",
@@ -4836,7 +4835,6 @@
           "studio_job_keep_days": "Số ngày giữ lượt AI sinh bài của Studio",
           "studio_source_max_chars": "Độ dài tối đa nguồn đưa cho AI sinh bài",
           "studio_source_refunds_per_day": "Số lần trả lại lượt khi nguồn hỏng, mỗi trung tâm mỗi ngày",
-          "studio_source_max_files": "Số file tài liệu tối đa mỗi lần AI lập dàn bài hay tạo đề",
           "writing_grade_daily_cap": "Lượt AI chấm nháp bài viết mỗi trung tâm",
           "lookup_ip_max_per_minute": "Số lượt tra từ, nghe từ tối đa mỗi IP",
           "pay_link_keep_days": "Số ngày giữ link trả tiền Kim cương đã hết hạn",
@@ -8772,18 +8770,17 @@
       }
     },
     "aiSources": {
-      "hint": "Chọn hoặc kéo thả tối đa {max} file: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tổng tối đa 400MB, có chữ (ảnh và bản scan thành ảnh có thể không đọc được).",
+      "hint": "Chọn hoặc kéo thả file: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tổng tối đa 400MB, có chữ (ảnh và bản scan thành ảnh có thể không đọc được).",
       "choose": "Chọn file",
       "more": "Thêm file",
       "remove": "Bỏ",
       "removeNamed": "Bỏ file {name}",
       "size": "{mb} MB",
-      "summary": "{count}/{max} file · {mb}/400 MB",
+      "summary": "{count} file · {mb}/400 MB",
       "rejected": {
         "duplicate": "Bỏ qua {names}: đã có trong danh sách (trùng tên, dung lượng và ngày sửa).",
         "type": "Không nhận {names}: chỉ PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML.",
         "size": "Không nhận {names}: quá 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.",
-        "count": "Chưa thêm {names}: tối đa {max} file.",
         "total": "Chưa thêm {names}: tổng các file vượt 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại."
       },
       "cut": {

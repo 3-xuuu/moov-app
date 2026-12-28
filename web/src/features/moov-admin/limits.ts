@@ -157,7 +157,6 @@ export const LIMITS: LimitItem[] = [
   { key: 'ai.studio_item_retries', group: 'ai', kind: 'int' },
   { key: 'ai.studio_job_keep_days', group: 'ai', kind: 'int', unit: 'days' },
   { key: 'ai.studio_source_max_chars', group: 'ai', kind: 'int' },
-  { key: 'ai.studio_source_max_files', group: 'ai', kind: 'int' },
   { key: 'ai.studio_source_refunds_per_day', group: 'ai', kind: 'int' },
   { key: 'ai.writing_grade_daily_cap', group: 'ai', kind: 'int', unit: 'perDay' },
   { key: 'ai.writing_grade_runs_cambridge', group: 'ai', kind: 'int' },

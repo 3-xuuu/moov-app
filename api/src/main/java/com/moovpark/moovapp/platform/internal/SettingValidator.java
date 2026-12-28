@@ -138,7 +138,6 @@ final class SettingValidator {
             case "ai.studio_max_items" -> integer(key, value, 1, 20);
             case "ai.studio_source_max_chars" -> integer(key, value, 1_000, 500_000);
             // Trần 8: Tomcat nhận mặc định tối đa 10 phần mỗi multipart (file cộng phần request).
-            case "ai.studio_source_max_files" -> integer(key, value, 1, 8);
             case "ai.studio_item_retries" -> integer(key, value, 0, 10);
             case "ai.studio_source_refunds_per_day" -> integer(key, value, 0, 200);
             // Gói nâng hạn mức bán bằng credit (V148).

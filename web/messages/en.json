@@ -164,7 +164,6 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "The AI does not support this activity type yet.",
     "SOURCE_URL_INVALID": "The link must be a public https address to a web page or text.",
     "SOURCE_EMPTY": "No text found in the source. Scanned image PDFs cannot be read.",
-    "SOURCE_TOO_MANY_FILES": "Too many files. Remove some and try again.",
     "SOURCE_READ_TIMEOUT": "Reading the documents took too long. Remove some files or try again later.",
     "SOURCE_FILES_TOO_LARGE": "The files are over 400MB in total. Compress the PDF (lower the image quality) or remove some files, then upload again.",
     "SOURCE_FETCH_FAILED": "Could not load that page. Check the link or paste the text instead.",
@@ -4836,7 +4835,6 @@
           "studio_job_keep_days": "Days to keep Studio AI jobs",
           "studio_source_max_chars": "Max source length given to AI generation",
           "studio_source_refunds_per_day": "Failed sources refunded per center per day",
-          "studio_source_max_files": "Max source files per AI outline or exam",
           "writing_grade_daily_cap": "AI writing drafts per center",
           "lookup_ip_max_per_minute": "Word lookups and listens per IP",
           "pay_link_keep_days": "Days to keep expired diamond payment links",
@@ -8772,18 +8770,17 @@
       }
     },
     "aiSources": {
-      "hint": "Choose or drop up to {max} files: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, 400MB in total, with text (images and image-only scans may not be readable).",
+      "hint": "Choose or drop files: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, 400MB in total, with text (images and image-only scans may not be readable).",
       "choose": "Choose files",
       "more": "Add files",
       "remove": "Remove",
       "removeNamed": "Remove {name}",
       "size": "{mb} MB",
-      "summary": "{count}/{max} files · {mb}/400 MB",
+      "summary": "{count} files · {mb}/400 MB",
       "rejected": {
         "duplicate": "{names} skipped: already in the list (same name, size and date).",
         "type": "{names} not added: only PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML.",
         "size": "{names} not added: over 400MB. Compress the PDF (lower the image quality), then upload it again.",
-        "count": "{names} not added: at most {max} files.",
         "total": "{names} not added: the files would exceed 400MB in total. Compress the PDF (lower the image quality), then upload it again."
       },
       "cut": {
