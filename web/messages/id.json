@@ -9311,7 +9311,9 @@
       "percent": "Diskon {percent}%",
       "amount": "Potongan {amount}",
       "max": ", maksimal {amount}",
-      "min": ", untuk pesanan mulai {amount}"
+      "min": ", untuk pesanan mulai {amount}",
+      "noMax": " (pesanan {currency}: tanpa batas)",
+      "noMin": " (pesanan {currency}: tanpa minimum)"
     },
     "targets": {
       "allCenters": "Semua pusat",
@@ -9319,7 +9321,9 @@
       "allBuyers": "Semua orang tua",
       "only": "Hanya: {names}",
       "centers": "{count, plural, other {# pusat}}",
-      "products": "{count, plural, other {# produk}}"
+      "products": "{count, plural, other {# produk}}",
+      "product": "{name} · {months, plural, other {# bulan}}",
+      "hidden": "{label} (disembunyikan)"
     },
     "window": {
       "both": "{from} sampai {to}",
@@ -9378,7 +9382,10 @@
       "preview": "Yang diterima pembeli",
       "previewEmpty": "Isi diskon untuk melihat pratinjau.",
       "locked": "Diskon, cakupan, dan sasaran tidak bisa diubah: pesanan dibuat dengan ketentuan ini. Untuk mengubahnya, nonaktifkan kode ini dan buat yang baru.",
-      "fieldError": "Periksa isian ini."
+      "fieldError": "Periksa isian ini.",
+      "maxHint": "Jika satu mata uang dikosongkan, pesanan dalam mata uang itu mendapat diskon tanpa batas maksimum.",
+      "minHint": "Jika satu mata uang dikosongkan, pesanan dalam mata uang itu tidak perlu nilai minimum.",
+      "dateError": "Tanggal tidak valid. Tahun paling besar 9999."
     }
   },
   "invoice": {

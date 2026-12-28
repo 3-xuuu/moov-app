@@ -10547,7 +10547,9 @@
       "percent": "{percent}% off",
       "amount": "{amount} off",
       "max": ", up to {amount}",
-      "min": ", on orders of {amount} or more"
+      "min": ", on orders of {amount} or more",
+      "noMax": " ({currency} orders: no limit)",
+      "noMin": " ({currency} orders: no minimum)"
     },
     "targets": {
       "allCenters": "All centers",
@@ -10555,7 +10557,9 @@
       "allBuyers": "All parents",
       "only": "Only: {names}",
       "centers": "{count, plural, one {# center} other {# centers}}",
-      "products": "{count, plural, one {# product} other {# products}}"
+      "products": "{count, plural, one {# product} other {# products}}",
+      "product": "{name} · {months, plural, one {# month} other {# months}}",
+      "hidden": "{label} (hidden)"
     },
     "window": {
       "both": "{from} to {to}",
@@ -10614,7 +10618,10 @@
       "preview": "What the buyer gets",
       "previewEmpty": "Enter a discount to see the preview.",
       "locked": "The discount, scope and targets cannot be changed: orders were placed on these terms. To change them, turn this code off and create a new one.",
-      "fieldError": "Check this field."
+      "fieldError": "Check this field.",
+      "maxHint": "Leave a currency empty and orders paid in it get the discount with no maximum.",
+      "minHint": "Leave a currency empty and orders paid in it need no minimum value.",
+      "dateError": "Invalid date. The year can be at most 9999."
     }
   },
   "invoice": {

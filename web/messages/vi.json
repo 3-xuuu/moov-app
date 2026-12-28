@@ -10547,7 +10547,9 @@
       "percent": "Giảm {percent}%",
       "amount": "Giảm {amount}",
       "max": ", tối đa {amount}",
-      "min": ", đơn từ {amount}"
+      "min": ", đơn từ {amount}",
+      "noMax": " (đơn {currency}: không giới hạn)",
+      "noMin": " (đơn {currency}: không yêu cầu tối thiểu)"
     },
     "targets": {
       "allCenters": "Mọi trung tâm",
@@ -10555,7 +10557,9 @@
       "allBuyers": "Mọi phụ huynh",
       "only": "Chỉ: {names}",
       "centers": "{count, plural, other {# trung tâm}}",
-      "products": "{count, plural, other {# sản phẩm}}"
+      "products": "{count, plural, other {# sản phẩm}}",
+      "product": "{name} · {months, plural, other {# tháng}}",
+      "hidden": "{label} (đang ẩn)"
     },
     "window": {
       "both": "{from} đến {to}",
@@ -10614,7 +10618,10 @@
       "preview": "Người mua sẽ được",
       "previewEmpty": "Nhập mức giảm để xem trước.",
       "locked": "Mức giảm, phạm vi và đối tượng không sửa được: đơn đã đặt theo các điều kiện này. Muốn đổi thì tắt mã giảm giá này và tạo mã mới.",
-      "fieldError": "Kiểm tra lại ô này."
+      "fieldError": "Kiểm tra lại ô này.",
+      "maxHint": "Để trống loại nào thì đơn trả bằng loại đó được giảm không giới hạn mức tối đa.",
+      "minHint": "Để trống loại nào thì đơn trả bằng loại đó không cần đạt giá trị tối thiểu.",
+      "dateError": "Ngày không hợp lệ. Năm tối đa là 9999."
     }
   },
   "invoice": {

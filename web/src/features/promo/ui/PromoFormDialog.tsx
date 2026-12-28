@@ -26,6 +26,9 @@ function toLocalInput(iso: string | null | undefined): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+// Năm quá 4 chữ số thì Date không đọc được và toISOString() ném lỗi: ô chặn ở max, phần còn lọt thì báo ở ô.
+const MAX_DATE = '9999-12-31T23:59';
+const badDate = (value: string) => value !== '' && Number.isNaN(new Date(value).getTime());
 const fromLocalInput = (value: string) => (value ? new Date(value).toISOString() : null);
 
 /**
@@ -68,6 +71,9 @@ export function PromoFormDialog({ area, promo, targetNames, onClose, onSaved }: 
   const centers = useCenterTargets(q, picksCenters);
   const products = useProductTargets(picksProducts);
   const picker = picksCenters ? centers : products;
+  // Chưa có danh sách (đang tải hay lỗi) thì không tạo được: mã áp cho tất cả không sửa lại được.
+  const targetsMissing = (picksCenters || picksProducts) && (picker.isPending || picker.isError);
+  const invalidDates = badDate(form.startsAt) || badDate(form.endsAt);
 
   const percent = form.type === 'PERCENT';
   const draft: PromoTerms = promo ?? {
@@ -86,6 +92,7 @@ export function PromoFormDialog({ area, promo, targetNames, onClose, onSaved }: 
   const bad = (field: string) => (badField === field ? t('fieldError') : undefined);
 
   function submit() {
+    if (targetsMissing || invalidDates) return;
     const limits = { maxUses: whole(form.maxUses), maxUsesPerBuyer: whole(form.perBuyer) };
     if (promo) {
       // Chỉ gửi ô đã đổi: ô ngày chỉ tới phút, gửi lại nguyên sẽ làm tròn mốc đang lưu.
@@ -134,6 +141,7 @@ export function PromoFormDialog({ area, promo, targetNames, onClose, onSaved }: 
       submitLabel={promo ? t('save') : t('create')}
       cancelLabel={t('cancel')}
       pending={change.isPending}
+      submitDisabled={targetsMissing}
       error={change.isError ? errorText(change.error) : null}
       onSubmit={submit}
       onCancel={onClose}
@@ -173,6 +181,7 @@ export function PromoFormDialog({ area, promo, targetNames, onClose, onSaved }: 
                 <TextField className="sm:col-span-2" required label={t('percent')} type="number" inputMode="numeric" min={1} max={99} step={1} value={form.percent} onChange={set('percent')} error={bad('percent')} />
                 {vnd('maxVnd', t('maxVnd'), 'maxDiscountVnd')}
                 {usd('maxUsd', t('maxUsd'), 'maxDiscountUsdCents')}
+                <p className="-mt-2 text-xs text-muted sm:col-span-2">{t('maxHint')}</p>
               </>
             ) : (
               <>
@@ -183,6 +192,7 @@ export function PromoFormDialog({ area, promo, targetNames, onClose, onSaved }: 
             )}
             {vnd('minVnd', t('minVnd'), 'minOrderVnd')}
             {usd('minUsd', t('minUsd'), 'minOrderUsdCents')}
+            <p className="-mt-2 text-xs text-muted sm:col-span-2">{t('minHint')}</p>
           </div>
           {picksCenters || picksProducts ? (
             <TargetPicker
@@ -191,6 +201,9 @@ export function PromoFormDialog({ area, promo, targetNames, onClose, onSaved }: 
               selected={targets}
               onChange={setTargets}
               loading={picker.isPending}
+              error={picker.isError ? picker.error : null}
+              retrying={picker.isFetching}
+              onRetry={() => void picker.refetch()}
               {...(picksCenters ? { searchLabel: t('searchCenters'), search, onSearch: setSearch } : {})}
             />
           ) : null}
@@ -199,8 +212,8 @@ export function PromoFormDialog({ area, promo, targetNames, onClose, onSaved }: 
 
       <div className="grid gap-4 sm:grid-cols-2">
         {promo ? <TextField className="sm:col-span-2" autoFocus label={t('name')} hint={t('nameHint')} value={form.name} onChange={set('name')} maxLength={120} error={bad('name')} /> : null}
-        <TextField label={t('startsAt')} type="datetime-local" value={form.startsAt} onChange={set('startsAt')} />
-        <TextField label={t('endsAt')} type="datetime-local" value={form.endsAt} onChange={set('endsAt')} error={bad('endsAt')} />
+        <TextField label={t('startsAt')} type="datetime-local" max={MAX_DATE} value={form.startsAt} onChange={set('startsAt')} error={badDate(form.startsAt) ? t('dateError') : undefined} />
+        <TextField label={t('endsAt')} type="datetime-local" max={MAX_DATE} value={form.endsAt} onChange={set('endsAt')} error={badDate(form.endsAt) ? t('dateError') : bad('endsAt')} />
         <TextField label={t('maxUses')} hint={t('blankUnlimited')} type="number" inputMode="numeric" min={1} step={1} value={form.maxUses} onChange={set('maxUses')} error={bad('maxUses')} />
         <TextField label={t('perBuyer')} hint={t('blankUnlimited')} type="number" inputMode="numeric" min={1} step={1} value={form.perBuyer} onChange={set('perBuyer')} error={bad('maxUsesPerBuyer')} />
       </div>

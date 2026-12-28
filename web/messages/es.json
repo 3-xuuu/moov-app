@@ -9311,7 +9311,9 @@
       "percent": "{percent}% de descuento",
       "amount": "{amount} de descuento",
       "max": ", hasta {amount}",
-      "min": ", en pedidos desde {amount}"
+      "min": ", en pedidos desde {amount}",
+      "noMax": " (pedidos en {currency}: sin límite)",
+      "noMin": " (pedidos en {currency}: sin mínimo)"
     },
     "targets": {
       "allCenters": "Todos los centros",
@@ -9319,7 +9321,9 @@
       "allBuyers": "Todos los padres",
       "only": "Solo: {names}",
       "centers": "{count, plural, one {# centro} other {# centros}}",
-      "products": "{count, plural, one {# producto} other {# productos}}"
+      "products": "{count, plural, one {# producto} other {# productos}}",
+      "product": "{name} · {months, plural, one {# mes} other {# meses}}",
+      "hidden": "{label} (oculto)"
     },
     "window": {
       "both": "Del {from} al {to}",
@@ -9378,7 +9382,10 @@
       "preview": "Lo que recibe el comprador",
       "previewEmpty": "Introduzca un descuento para ver la vista previa.",
       "locked": "El descuento, el alcance y los destinatarios no se pueden cambiar: hay pedidos hechos con estas condiciones. Para cambiarlos, desactive este código y cree otro.",
-      "fieldError": "Revise este campo."
+      "fieldError": "Revise este campo.",
+      "maxHint": "Si dejas una moneda vacía, los pedidos pagados en ella reciben el descuento sin límite máximo.",
+      "minHint": "Si dejas una moneda vacía, los pedidos pagados en ella no necesitan un importe mínimo.",
+      "dateError": "Fecha no válida. El año puede ser como máximo 9999."
     }
   },
   "invoice": {

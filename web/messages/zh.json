@@ -9311,7 +9311,9 @@
       "percent": "优惠 {percent}%",
       "amount": "立减 {amount}",
       "max": "，最多减 {amount}",
-      "min": "，订单满 {amount}"
+      "min": "，订单满 {amount}",
+      "noMax": "（{currency} 订单：无上限）",
+      "noMin": "（{currency} 订单：无最低金额）"
     },
     "targets": {
       "allCenters": "所有中心",
@@ -9319,7 +9321,9 @@
       "allBuyers": "所有家长",
       "only": "仅限：{names}",
       "centers": "{count, plural, other {# 个中心}}",
-      "products": "{count, plural, other {# 个商品}}"
+      "products": "{count, plural, other {# 个商品}}",
+      "product": "{name} · {months, plural, other {# 个月}}",
+      "hidden": "{label}（已隐藏）"
     },
     "window": {
       "both": "{from} 至 {to}",
@@ -9378,7 +9382,10 @@
       "preview": "买家将获得",
       "previewEmpty": "填写折扣后可预览。",
       "locked": "折扣、适用范围和对象无法修改：已有订单按此条件下单。如需更改，请停用此优惠码并新建一个。",
-      "fieldError": "请检查此项。"
+      "fieldError": "请检查此项。",
+      "maxHint": "某种货币留空时，用该货币支付的订单折扣不设上限。",
+      "minHint": "某种货币留空时，用该货币支付的订单不要求最低金额。",
+      "dateError": "日期无效，年份最大为 9999。"
     }
   },
   "invoice": {

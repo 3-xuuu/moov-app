@@ -9311,7 +9311,9 @@
       "percent": "Remise de {percent} %",
       "amount": "Remise de {amount}",
       "max": ", jusqu’à {amount}",
-      "min": ", dès {amount} d’achat"
+      "min": ", dès {amount} d’achat",
+      "noMax": " (commandes en {currency} : sans plafond)",
+      "noMin": " (commandes en {currency} : sans minimum)"
     },
     "targets": {
       "allCenters": "Tous les centres",
@@ -9319,7 +9321,9 @@
       "allBuyers": "Tous les parents",
       "only": "Seulement : {names}",
       "centers": "{count, plural, one {# centre} other {# centres}}",
-      "products": "{count, plural, one {# produit} other {# produits}}"
+      "products": "{count, plural, one {# produit} other {# produits}}",
+      "product": "{name} · {months, plural, one {# mois} other {# mois}}",
+      "hidden": "{label} (masqué)"
     },
     "window": {
       "both": "Du {from} au {to}",
@@ -9378,7 +9382,10 @@
       "preview": "Ce que l’acheteur obtient",
       "previewEmpty": "Saisissez une remise pour voir l’aperçu.",
       "locked": "La remise, la portée et les cibles ne peuvent pas être modifiées : des commandes ont été passées à ces conditions. Pour les changer, désactivez ce code et créez-en un nouveau.",
-      "fieldError": "Vérifiez ce champ."
+      "fieldError": "Vérifiez ce champ.",
+      "maxHint": "Si une devise reste vide, les commandes payées dans cette devise sont remisées sans plafond.",
+      "minHint": "Si une devise reste vide, les commandes payées dans cette devise n’ont pas de montant minimum.",
+      "dateError": "Date non valide. L’année ne peut pas dépasser 9999."
     }
   },
   "invoice": {
