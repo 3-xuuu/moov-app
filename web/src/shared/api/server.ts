@@ -309,19 +309,20 @@ export type LandingCustom = {
   images: Record<string, string>;
 };
 
-/** Trang giới thiệu một khoá cho phụ huynh: phần tự dựng từ khoá đã xuất bản (chặng, bài, tuổi) và các gói đang bán. Không có khoá, lỗi mạng hay api cũ thì null. */
+/**
+ * Trang giới thiệu một khoá cho phụ huynh: phần tự dựng từ khoá đã xuất bản (chặng, bài, tuổi) và các gói đang bán. Null CHỈ khi api nói không có khoá: trang
+ * trả HTTP 404 thật, nên lỗi tạm thời (quá giờ, 429, 5xx) mà thành null thì công cụ tìm kiếm gỡ mất trang của khoá đang bán.
+ */
 export const getCourseLanding = cache(async (slug: string, courseId: string, lang?: string): Promise<CourseLanding | null> => {
   const clientIp = clientIpOf(await headers());
-  try {
-    const res = await apiFetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/courses/${encodeURIComponent(courseId)}/landing${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`, {
-      headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5_000),
-    });
-    return res.ok ? ((await res.json()) as CourseLanding) : null;
-  } catch {
-    return null;
-  }
+  const res = await apiFetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/courses/${encodeURIComponent(courseId)}/landing${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`, {
+    headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`/api/public/shop/centers/<slug>/courses/<khoá>/landing trả ${res.status}`);
+  return (await res.json()) as CourseLanding;
 });
 
 export type CertificateVerify = components['schemas']['CertificateVerifyView'];
