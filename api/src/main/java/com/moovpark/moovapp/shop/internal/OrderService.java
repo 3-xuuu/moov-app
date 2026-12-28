@@ -806,6 +806,9 @@ class OrderService implements CourseOrderSettlement {
             // trong lúc đăng ký sẽ ngược thứ tự khoá với lúc tạo đơn và lúc chốt tiền.
             // Giữ trọn một đời link mới: link cũ còn sống lúc này có thể hết hạn ngay trước khi đăng ký, và đơn cổng mới sống đủ lâu. Giữ dư vài phút không sao.
             if (existing.promoCode() != null) {
+                // Mỗi lần như vậy giữ lượt thêm một đời link nên tính như một lượt đặt đơn theo IP, không thì một đơn chưa trả khoá mã tới hết hạn đơn.
+                // Không tính theo email: người mua bấm "Tiếp tục thanh toán" vài lần không được bị chặn cả ngày.
+                limiter.check(RateLimiter.key("shop-order:ip", clientIp), settings.getInt("shop.orders_per_hour_per_ip"), HOUR);
                 existing = reclaimForResend(existing.id(), Instant.now().plus(linkLifetime(owner, existing.provider())));
             }
             if ("PENDING".equals(existing.displayStatus(Instant.now()))) {

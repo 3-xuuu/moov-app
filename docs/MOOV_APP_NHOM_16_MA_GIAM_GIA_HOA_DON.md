@@ -74,7 +74,7 @@ Bốn chỗ đi kèm (chốt sau review các bản sửa):
 - Đơn cổng PayPal đã `FAILED` hay `CANCELLED` (PayPal không còn cho duyệt): không `reclaim`, không capture, không đổi đơn, chỉ hỏi PayPal; tiền đã thu thì vẫn chốt.
 - Capture trả 422 `INSTRUMENT_DECLINED` (PayPal chưa thu, khách chọn thẻ khác trên cùng link): đơn còn `PENDING`, lượt giữ đặt lại đúng như trước lần capture (đã hết giữ thì vẫn hết). Hết giờ chờ hay trả lời không rõ thì KHÔNG rút ngắn.
 - PayPal bị từ chối capture vì mã hết lượt: `promoRefused: true` ở trang đơn công khai (cổng Moov và cổng riêng), đơn nạp code (`GET /api/admin/topups...`, `GET /api/public/payments/topups/{id}`) và đơn Kim cương (`GET /api/public/payments/ai/{id}`). Gửi lặp `requestId` của đơn khoá đó là 409 `PROMO_USED_UP`, không bao giờ đưa lại link cũ (đơn cổng đã đóng hẳn, kể cả khi mã có chỗ lại).
-- Gửi lặp đơn khoá qua VNPAY giữ lượt trọn một đời link MỚI: link cũ có thể hết hạn ngay trước khi đăng ký và được thay bằng link mới. Giữ dư vài phút không sao.
+- Gửi lặp đơn khoá qua VNPAY giữ lượt trọn một đời link MỚI: link cũ có thể hết hạn ngay trước khi đăng ký và được thay bằng link mới. Giữ dư vài phút không sao. Vì vậy mỗi lần gửi lại như thế tính vào `shop-order:ip` như một đơn mới (429 `RATE_LIMITED`); không tính theo email (bấm "Tiếp tục thanh toán" vài lần không được bị chặn cả ngày). Đơn không có mã gửi lại không tốn gì.
 
 `Use(scope, centerId, targetId, code, currency, listMinor, buyerKey)`; `buyerKey` null ở `quote` thì bỏ qua giới hạn theo người mua.
 

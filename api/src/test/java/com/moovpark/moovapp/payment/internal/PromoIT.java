@@ -1022,6 +1022,33 @@ class PromoIT {
     }
 
     @Test
+    void aResendOfADiscountedGatewayOrderCountsAgainstTheIpLimit() throws Exception {
+        centerCode("a", ownerA, percent("GATE-1", 10)).andExpect(status().isCreated());
+        setting("shop.orders_per_hour_per_ip", "2");
+        setting("shop.orders_per_day_per_email", "1");
+        String path = "/api/public/shop/orders";
+        String ip = "203.0.113.20";
+        Map<String, Object> request = orderBody(productA, "VNPAY", UUID.randomUUID(), "GATE-1", "gate@example.com");
+        UUID order = id(publicPost("a", path, request, ip).andExpect(status().isCreated()));
+
+        // Mỗi lần gửi lại giữ lượt thêm một đời link nên tính một lượt đặt đơn theo IP; hạn mức theo email không đụng tới.
+        publicPost("a", path, request, ip).andExpect(status().isOk()).andExpect(jsonPath("$.paymentUrl").isNotEmpty());
+        jdbc.update("UPDATE promo_redemptions SET held_until = now() + interval '1 minute' WHERE order_id = ?", order);
+        String before = heldUntil(order);
+        refused(publicPost("a", path, request, ip), 429, "RATE_LIMITED");
+        assertThat(heldUntil(order)).isEqualTo(before);
+
+        // Đơn không có mã không giữ gì: gửi lại không tốn hạn mức.
+        String other = "203.0.113.21";
+        setting("shop.orders_per_hour_per_ip", "1");
+        Map<String, Object> plain = orderBody(productA, "VNPAY", UUID.randomUUID(), null, "plain@example.com");
+        publicPost("a", path, plain, other).andExpect(status().isCreated());
+        for (int i = 0; i < 3; i++) {
+            publicPost("a", path, plain, other).andExpect(status().isOk()).andExpect(jsonPath("$.paymentUrl").isNotEmpty());
+        }
+    }
+
+    @Test
     void refreshingThePaypalReturnAfterADeclineNeverTakesTheUseBack() throws Exception {
         jdbc.update("UPDATE centers SET billing_country = 'US'");
         Map<String, Object> once = scoped(percent("PP-F5", 15), "CENTER_CREDIT");
