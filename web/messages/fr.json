@@ -3255,8 +3255,7 @@
         "creditText": "Les diamants paient les indices et l’entraînement à l’oral avec Moov AI. Ils n’expirent jamais.",
         "packCredits": "{count} diamants",
         "noPacks": "Aucun pack de diamants n’est encore vendu dans le pays de ce centre. Contactez le centre.",
-        "buy": "Acheter ce pack",
-        "payFailed": "Impossible d’ouvrir la passerelle de paiement. Touchez de nouveau « Acheter ce pack ».",
+        "payFailed": "Impossible d’ouvrir la passerelle de paiement. Touchez de nouveau le bouton de paiement.",
         "currency": "Devise",
         "currencyVnd": "Payer en VND (VNPAY)",
         "currencyUsd": "Payer en USD (PayPal)",
@@ -3292,7 +3291,21 @@
         },
         "at": "Au centre {center}",
         "balanceAfter": "solde : {count}",
-        "paid": "Payé : {amount}"
+        "paid": "Payé : {amount}",
+        "choosePack": "Choisir un pack de Diamants",
+        "pay": "Payer {amount}",
+        "total": "À payer",
+        "repriced": "Le prix vient de changer. Cette commande coûte {amount}.",
+        "orders": "Commandes de Diamants",
+        "ordersLoading": "Chargement des commandes…",
+        "orderPromo": "Code promo {code} : {amount} de remise",
+        "orderStatus": {
+          "PENDING": "En attente de paiement",
+          "PAID": "Payée",
+          "FAILED": "Échouée",
+          "CANCELLED": "Annulée",
+          "EXPIRED": "Expirée"
+        }
       },
       "upgrade": {
         "title": "Passer au pack",
@@ -6174,7 +6187,8 @@
         "expired": "La commande de {credits} codes a expiré avant le paiement.",
         "again": "Recharger à nouveau",
         "retry": "Réessayer",
-        "dismiss": "Fermer"
+        "dismiss": "Fermer",
+        "refused": "Le code promo est épuisé : rien n’a été débité et aucun code n’a été ajouté."
       },
       "topup": {
         "back": "Solde et facturation",
@@ -6201,7 +6215,8 @@
         "paypalHint": "Compte PayPal ou carte internationale",
         "redirectHintPaypal": "Vous allez être redirigé vers PayPal pour payer, puis ramené ici.",
         "once": "Chaque commande n’est créditée qu’une fois, même si la passerelle la confirme plusieurs fois.",
-        "noLink": "Cette commande a expiré. Appuyez à nouveau sur « Payer » pour en créer une autre."
+        "noLink": "Cette commande a expiré. Appuyez à nouveau sur « Payer » pour en créer une autre.",
+        "repriced": "Le prix vient de changer. Cette commande coûte {amount}."
       },
       "blocked": {
         "bannerTitle": "La création de nouveaux codes est suspendue.",
@@ -6225,7 +6240,9 @@
         "redirecting": "Retour au portefeuille de votre centre…",
         "openWallet": "Ouvrir le portefeuille",
         "notFound": "Cette commande de recharge est introuvable.",
-        "retry": "Réessayer"
+        "retry": "Réessayer",
+        "refused": "Le code promo est épuisé : rien n’a été débité. Passez une nouvelle recharge.",
+        "newOrder": "Nouvelle recharge"
       },
       "quota": {
         "title": "Augmenter vos limites",
@@ -6270,6 +6287,23 @@
         "writingDialog": "Acheter des corrections",
         "writingHint": "Aucune utilisation gratuite. Les packs ne sont pas remboursables et les utilisations n’expirent pas. Corriger à nouveau compte comme une nouvelle correction. Si l’IA échoue, les utilisations sont rendues.",
         "getWritingRuns": "Corrections"
+      },
+      "history": {
+        "title": "Commandes de recharge",
+        "empty": "Aucune recharge pour le moment.",
+        "credits": "Recharge de {credits} codes",
+        "refused": "Code promo épuisé ; rien n’a été débité.",
+        "status": {
+          "PENDING": "En attente de paiement",
+          "PAID": "Payée",
+          "FAILED": "Échouée",
+          "CANCELLED": "Annulée",
+          "EXPIRED": "Expirée"
+        },
+        "pages": "Pages des recharges",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "pageOf": "Page {page}/{pages}"
       }
     },
     "exam": {
@@ -8886,7 +8920,8 @@
           "amount": "Montant",
           "method": "Moyen de paiement",
           "paidAt": "Payé le"
-        }
+        },
+        "refused": "Le code promo est épuisé : rien n’a été débité. Ouvrez l’espace parents de l’application pour recommander."
       }
     }
   },
@@ -9107,7 +9142,9 @@
       "pay": "Payer {amount}",
       "payTransfer": "Virer {amount}",
       "fine": "Le code est valable {months} mois à partir du jour où votre enfant l’active.",
-      "needTerms": "Acceptez les conditions pour continuer."
+      "needTerms": "Acceptez les conditions pour continuer.",
+      "repriced": "Le prix vient de changer. Cette commande coûte {amount}.",
+      "continuePay": "Continuer et payer {amount}"
     },
     "order": {
       "metaTitle": "Commande de cours",
@@ -9142,10 +9179,21 @@
       "expiredTitle": "Commande expirée",
       "expired": "Cette commande a expiré sans paiement. Si vous avez déjà payé, contactez le centre avec le numéro de commande.",
       "cancelledTitle": "Commande annulée",
-      "cancelled": "Le centre a annulé cette commande. Si vous avez déjà payé, contactez le centre avec le numéro de commande.",
+      "cancelled": "Cette commande a été annulée. Si vous avez déjà payé, contactez le centre avec le numéro de commande.",
       "upgradedTitle": "Pack activé",
       "upgradedBody": "Les cours du pack sont ouverts à votre enfant pour {months} mois à partir d’aujourd’hui. Votre enfant ouvre l’appli comme d’habitude.",
-      "openApp": "Ouvrir l’appli de l’enfant"
+      "openApp": "Ouvrir l’appli de l’enfant",
+      "toPay": "À payer",
+      "refusedTitle": "Vous n’avez pas été débité",
+      "refused": "Le code promo a été épuisé pendant le paiement : rien n’a été débité. Passez une nouvelle commande.",
+      "newOrder": "Passer une nouvelle commande",
+      "lapsedTitle": "La remise n’est plus réservée",
+      "lapsed": "Ne faites pas encore le virement. Touchez le bouton ci-dessous pour réserver de nouveau la remise ; le code QR s’affichera.",
+      "keepDiscount": "Garder la remise et payer",
+      "usedUp": "Le code promo est épuisé. Vous pouvez passer une nouvelle commande sans code.",
+      "newWithoutCode": "Nouvelle commande sans code",
+      "discountUntil": "La remise est réservée jusqu’à {time}. Faites le virement avant.",
+      "codeReturnsLater": "Le code promo redeviendra disponible quand le lien de paiement de cette commande expirera."
     },
     "return": {
       "title": "Résultat du paiement",
@@ -9176,6 +9224,19 @@
       "placeholder": "Choisir un pays",
       "none": "Le centre ne vend aucune formule dans le pays choisi.",
       "choose": "Choisissez votre pays pour voir les formules."
+    },
+    "cancel": {
+      "cta": "Annuler la commande",
+      "title": "Annuler cette commande ?",
+      "body": "N’annulez pas si vous avez déjà fait le virement ou payé sur la page de paiement : attendez la confirmation.",
+      "confirm": "Annuler la commande",
+      "keep": "Garder la commande"
+    },
+    "earlier": {
+      "pending": "Sur cet appareil, la commande {ref} ({amount}) n’est pas payée et utilise ce code.",
+      "open": "Ouvrir cette commande",
+      "cancelled": "Commande annulée. Touchez le bouton de paiement pour en créer une nouvelle.",
+      "cancelledLater": "Commande annulée. Le code sera de nouveau disponible quand le lien de paiement de cette commande expirera (quelques dizaines de minutes)."
     }
   },
   "sharePlay": {
@@ -9386,6 +9447,21 @@
       "maxHint": "Si une devise reste vide, les commandes payées dans cette devise sont remisées sans plafond.",
       "minHint": "Si une devise reste vide, les commandes payées dans cette devise n’ont pas de montant minimum.",
       "dateError": "Date non valide. L’année ne peut pas dépasser 9999."
+    },
+    "buyer": {
+      "label": "Code promo",
+      "apply": "Appliquer",
+      "remove": "Retirer le code",
+      "applied": "Code {code} appliqué",
+      "checking": "Vérification du code…",
+      "unapplied": "Touchez « Appliquer » pour utiliser le code, ou videz la case avant de payer.",
+      "tooMany": "Trop d’essais. Attendez une minute puis réessayez.",
+      "minOrder": "Ce code demande une commande d’au moins {amount}.",
+      "listPrice": "Prix",
+      "discount": "Code promo {code}",
+      "heldUntil": "Le code est réservé jusqu’à {time}.",
+      "earlierGone": "La commande précédente n’a plus de lien de paiement. Réessayez après {time}.",
+      "continueEarlier": "Reprendre la commande précédente, payer {amount}"
     }
   },
   "invoice": {
@@ -9466,6 +9542,33 @@
       "corrected": "Correction enregistrée. L’acheteur est de nouveau informé.",
       "rejected": "Demande refusée.",
       "notMailed": "Enregistré, mais aucun e-mail n’a été envoyé car cette adresse en a déjà reçu trop au cours de la dernière heure. L’acheteur voit le résultat sur la page de la commande."
+    },
+    "ask": {
+      "want": "J’ai besoin d’une facture",
+      "window": "Vous pouvez aussi la demander dans les {days} jours après le paiement.",
+      "buyerType": "Facture au nom de",
+      "personal": "Un particulier",
+      "company": "Une entreprise ou organisation",
+      "country": "Pays",
+      "companyName": "Raison sociale",
+      "personName": "Nom complet",
+      "taxCode": "Numéro fiscal",
+      "personalId": "Numéro d’identité (facultatif)",
+      "taxCodeOptional": "Numéro fiscal (facultatif)",
+      "address": "Adresse",
+      "addressOptional": "Adresse (facultatif)",
+      "email": "E-mail de facturation",
+      "note": "Remarque (facultatif)",
+      "fieldError": "Vérifiez ce champ.",
+      "title": "Facture",
+      "requested": "Facture demandée. Le vendeur l’émettra et vous préviendra par e-mail.",
+      "rejected": "Demande refusée : {reason}",
+      "issued": "Numéro de facture : {number}",
+      "open": "Ouvrir la facture sur {host}",
+      "request": "Demander une facture",
+      "sendAgain": "Renvoyer les informations de facturation",
+      "send": "Envoyer la demande",
+      "sent": "Informations de facturation envoyées."
     }
   }
 }

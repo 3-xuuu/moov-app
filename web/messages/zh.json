@@ -3255,8 +3255,7 @@
         "creditText": "钻石用于支付 Moov AI 的提示和口语练习。钻石永不过期。",
         "packCredits": "{count} 钻石",
         "noPacks": "本机构所在国家暂时还没有钻石套餐出售，请联系机构。",
-        "buy": "购买此套餐",
-        "payFailed": "打不开支付渠道，请再点一次“购买此套餐”。",
+        "payFailed": "打不开支付渠道，请再点一次付款按钮。",
         "currency": "币种",
         "currencyVnd": "用 VND 支付（VNPAY）",
         "currencyUsd": "用 USD 支付（PayPal）",
@@ -3292,7 +3291,21 @@
         },
         "at": "来自 {center}",
         "balanceAfter": "剩余 {count}",
-        "paid": "已支付 {amount}"
+        "paid": "已支付 {amount}",
+        "choosePack": "选择钻石套餐",
+        "pay": "支付 {amount}",
+        "total": "应付",
+        "repriced": "价格刚刚有变动，本订单应付 {amount}。",
+        "orders": "钻石订单",
+        "ordersLoading": "正在加载订单…",
+        "orderPromo": "优惠码 {code}：优惠 {amount}",
+        "orderStatus": {
+          "PENDING": "待支付",
+          "PAID": "已支付",
+          "FAILED": "支付失败",
+          "CANCELLED": "已取消",
+          "EXPIRED": "已过期"
+        }
       },
       "upgrade": {
         "title": "升级到组合套餐",
@@ -6174,7 +6187,8 @@
         "expired": "{credits} 个码的订单已超过支付时限。",
         "again": "重新充值",
         "retry": "重试",
-        "dismiss": "关闭"
+        "dismiss": "关闭",
+        "refused": "优惠码已用完，因此没有扣款，也没有增加码。"
       },
       "topup": {
         "back": "钱包与账单",
@@ -6201,7 +6215,8 @@
         "paypalHint": "PayPal 账户或国际银行卡",
         "redirectHintPaypal": "即将跳转到 PayPal 支付，完成后返回本页。",
         "once": "每个订单只到账一次，即使支付网关多次发送确认。",
-        "noLink": "该订单已超过支付时限。请再次点击支付，创建新订单。"
+        "noLink": "该订单已超过支付时限。请再次点击支付，创建新订单。",
+        "repriced": "价格刚刚有变动，本订单应付 {amount}。"
       },
       "blocked": {
         "bannerTitle": "已暂停生成新激活码。",
@@ -6225,7 +6240,9 @@
         "redirecting": "正在返回机构钱包…",
         "openWallet": "打开钱包与账单",
         "notFound": "找不到该充值订单。",
-        "retry": "重试"
+        "retry": "重试",
+        "refused": "优惠码已用完，因此没有扣款。请重新下充值订单。",
+        "newOrder": "重新充值"
       },
       "quota": {
         "title": "提升额度",
@@ -6270,6 +6287,23 @@
         "writingDialog": "加购批改次数",
         "writingHint": "批改没有免费次数。购买的包不予退款，次数永不过期。重新批改算一次新的批改。如果 AI 出错，次数会退还。",
         "getWritingRuns": "批改次数"
+      },
+      "history": {
+        "title": "充值订单",
+        "empty": "还没有充值订单。",
+        "credits": "充值 {credits} 个码",
+        "refused": "优惠码已用完，未扣款。",
+        "status": {
+          "PENDING": "待支付",
+          "PAID": "已支付",
+          "FAILED": "支付失败",
+          "CANCELLED": "已取消",
+          "EXPIRED": "已过期"
+        },
+        "pages": "充值订单翻页",
+        "previous": "上一页",
+        "next": "下一页",
+        "pageOf": "第 {page}/{pages} 页"
       }
     },
     "exam": {
@@ -8886,7 +8920,8 @@
           "amount": "金额",
           "method": "支付方式",
           "paidAt": "支付时间"
-        }
+        },
+        "refused": "优惠码已用完，因此没有扣款。请在应用的家长区重新下单。"
       }
     }
   },
@@ -9107,7 +9142,9 @@
       "pay": "支付 {amount}",
       "payTransfer": "转账 {amount}",
       "fine": "激活码自孩子激活之日起 {months} 个月内有效。",
-      "needTerms": "请先同意条款再继续。"
+      "needTerms": "请先同意条款再继续。",
+      "repriced": "价格刚刚有变动，本订单应付 {amount}。",
+      "continuePay": "继续支付 {amount}"
     },
     "order": {
       "metaTitle": "课程订单",
@@ -9142,10 +9179,21 @@
       "expiredTitle": "订单已过期",
       "expired": "订单超时未收到付款。如果您已经转账，请带订单号联系机构。",
       "cancelledTitle": "订单已取消",
-      "cancelled": "机构取消了这笔订单。如果您已经转账，请带订单号联系机构。",
+      "cancelled": "订单已取消。如果您已经转账，请带订单号联系机构。",
       "upgradedTitle": "已升级",
       "upgradedBody": "组合套餐里的课程已为孩子开通，自今天起可学 {months} 个月。孩子照常打开应用学习即可。",
-      "openApp": "打开孩子的应用"
+      "openApp": "打开孩子的应用",
+      "toPay": "应付",
+      "refusedTitle": "未扣款",
+      "refused": "付款时优惠码已用完，因此没有扣款。请重新下单。",
+      "newOrder": "重新下单",
+      "lapsedTitle": "优惠保留时间已过",
+      "lapsed": "请先不要转账。点下面的按钮重新保留优惠，之后会显示二维码。",
+      "keepDiscount": "保留优惠并付款",
+      "usedUp": "优惠码已用完，您可以不用优惠码重新下单。",
+      "newWithoutCode": "不用优惠码重新下单",
+      "discountUntil": "优惠保留至 {time}，请在此之前转账。",
+      "codeReturnsLater": "本订单的支付链接过期后，优惠码才会释放。"
     },
     "return": {
       "title": "支付结果",
@@ -9176,6 +9224,19 @@
       "placeholder": "选择国家",
       "none": "机构在您选择的国家暂时没有在售套餐。",
       "choose": "请选择所在国家以查看套餐。"
+    },
+    "cancel": {
+      "cta": "取消订单",
+      "title": "要取消这笔订单吗？",
+      "body": "如果您已经转账或已在支付页面付款，请不要取消，等待订单确认即可。",
+      "confirm": "取消订单",
+      "keep": "保留订单"
+    },
+    "earlier": {
+      "pending": "此设备上还有未支付的订单 {ref}（{amount}）正在使用这个优惠码。",
+      "open": "打开该订单",
+      "cancelled": "订单已取消，点付款即可下新订单。",
+      "cancelledLater": "订单已取消。该订单的支付链接过期后（几十分钟）优惠码才会释放。"
     }
   },
   "sharePlay": {
@@ -9386,6 +9447,21 @@
       "maxHint": "某种货币留空时，用该货币支付的订单折扣不设上限。",
       "minHint": "某种货币留空时，用该货币支付的订单不要求最低金额。",
       "dateError": "日期无效，年份最大为 9999。"
+    },
+    "buyer": {
+      "label": "优惠码",
+      "apply": "使用",
+      "remove": "移除优惠码",
+      "applied": "已使用优惠码 {code}",
+      "checking": "正在检查优惠码…",
+      "unapplied": "请点“使用”应用优惠码，或清空此框后再付款。",
+      "tooMany": "尝试次数过多，请等一分钟后再试。",
+      "minOrder": "此优惠码仅适用于满 {amount} 的订单。",
+      "listPrice": "原价",
+      "discount": "优惠码 {code}",
+      "heldUntil": "优惠码保留至 {time}。",
+      "earlierGone": "之前的订单已没有支付链接，请在 {time} 之后再试。",
+      "continueEarlier": "继续之前的订单，支付 {amount}"
     }
   },
   "invoice": {
@@ -9466,6 +9542,33 @@
       "corrected": "已保存更正，并再次通知买家。",
       "rejected": "已拒绝申请。",
       "notMailed": "已保存，但未发送邮件：该邮箱在过去一小时内收到的邮件过多。买家可在订单页面查看结果。"
+    },
+    "ask": {
+      "want": "我需要发票",
+      "window": "付款后 {days} 天内也可以申请。",
+      "buyerType": "发票抬头类型",
+      "personal": "个人",
+      "company": "公司或机构",
+      "country": "国家或地区",
+      "companyName": "单位名称",
+      "personName": "购买人姓名",
+      "taxCode": "税号",
+      "personalId": "身份识别号（选填）",
+      "taxCodeOptional": "税号（选填）",
+      "address": "地址",
+      "addressOptional": "地址（选填）",
+      "email": "接收发票的邮箱",
+      "note": "备注（选填）",
+      "fieldError": "请检查此项。",
+      "title": "发票",
+      "requested": "已提交开票申请，卖方开具后会发邮件通知您。",
+      "rejected": "申请被拒绝：{reason}",
+      "issued": "发票号码：{number}",
+      "open": "在 {host} 打开发票",
+      "request": "申请发票",
+      "sendAgain": "重新提交开票信息",
+      "send": "提交申请",
+      "sent": "开票信息已提交。"
     }
   }
 }

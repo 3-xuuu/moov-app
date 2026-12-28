@@ -3255,8 +3255,7 @@
         "creditText": "Diamonds pay for hints and speaking practice with Moov AI. Diamonds never expire.",
         "packCredits": "{count} Diamonds",
         "noPacks": "No Diamond packs are on sale in this center's country yet. Please contact the center.",
-        "buy": "Buy this pack",
-        "payFailed": "Could not open the payment gateway. Press Buy this pack again.",
+        "payFailed": "Could not open the payment gateway. Press the pay button again.",
         "currency": "Currency",
         "currencyVnd": "Pay in VND (VNPAY)",
         "currencyUsd": "Pay in USD (PayPal)",
@@ -3292,7 +3291,21 @@
         },
         "at": "At {center}",
         "balanceAfter": "{count} left",
-        "paid": "Paid {amount}"
+        "paid": "Paid {amount}",
+        "choosePack": "Choose a Diamond pack",
+        "pay": "Pay {amount}",
+        "total": "To pay",
+        "repriced": "The price has changed. This order costs {amount}.",
+        "orders": "Diamond orders",
+        "ordersLoading": "Loading orders…",
+        "orderPromo": "Discount code {code}: {amount} off",
+        "orderStatus": {
+          "PENDING": "Awaiting payment",
+          "PAID": "Paid",
+          "FAILED": "Failed",
+          "CANCELLED": "Cancelled",
+          "EXPIRED": "Expired"
+        }
       },
       "upgrade": {
         "title": "Upgrade to the bundle",
@@ -7349,7 +7362,8 @@
         "expired": "The {credits}-code order expired before payment.",
         "again": "Top up again",
         "retry": "Try again",
-        "dismiss": "Close"
+        "dismiss": "Close",
+        "refused": "The discount code ran out, so nothing was charged and no codes were added."
       },
       "topup": {
         "back": "Wallet & billing",
@@ -7376,7 +7390,8 @@
         "paypalHint": "PayPal account or international card",
         "redirectHintPaypal": "You will be sent to PayPal to pay and brought back here when done.",
         "once": "Each order is credited only once, even if the gateway confirms it several times.",
-        "noLink": "This order has expired. Press pay again to create a new one."
+        "noLink": "This order has expired. Press pay again to create a new one.",
+        "repriced": "The price has changed. This order costs {amount}."
       },
       "blocked": {
         "bannerTitle": "New code creation is paused.",
@@ -7400,7 +7415,9 @@
         "redirecting": "Taking you back to your center's wallet…",
         "openWallet": "Open Wallet & billing",
         "notFound": "We could not find this top-up order.",
-        "retry": "Try again"
+        "retry": "Try again",
+        "refused": "The discount code ran out, so nothing was charged. Please place a new top-up.",
+        "newOrder": "New top-up"
       },
       "quota": {
         "title": "Raise your limits",
@@ -7445,6 +7462,23 @@
         "writingDialog": "Buy grading uses",
         "writingHint": "There are no free uses. Packs are not refundable and uses never expire. Grading again counts as a new grade. If the AI fails, the uses are given back.",
         "getWritingRuns": "Grading uses"
+      },
+      "history": {
+        "title": "Top-up orders",
+        "empty": "No top-up orders yet.",
+        "credits": "Top-up of {credits} codes",
+        "refused": "The discount code ran out; nothing was charged.",
+        "status": {
+          "PENDING": "Awaiting payment",
+          "PAID": "Paid",
+          "FAILED": "Failed",
+          "CANCELLED": "Cancelled",
+          "EXPIRED": "Expired"
+        },
+        "pages": "Top-up order pages",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page}/{pages}"
       }
     },
     "exam": {
@@ -10122,7 +10156,8 @@
           "amount": "Amount",
           "method": "Payment method",
           "paidAt": "Paid at"
-        }
+        },
+        "refused": "The discount code ran out, so nothing was charged. Open the parent area in the app to order again."
       }
     }
   },
@@ -10343,7 +10378,9 @@
       "pay": "Pay {amount}",
       "payTransfer": "Transfer {amount}",
       "fine": "The code works for {months} months from the day your child activates it.",
-      "needTerms": "Please accept the terms to continue."
+      "needTerms": "Please accept the terms to continue.",
+      "repriced": "The price has changed. This order costs {amount}.",
+      "continuePay": "Continue and pay {amount}"
     },
     "order": {
       "metaTitle": "Course order",
@@ -10378,10 +10415,21 @@
       "expiredTitle": "Order expired",
       "expired": "This order expired without payment. If you already paid, contact the center with the order code.",
       "cancelledTitle": "Order cancelled",
-      "cancelled": "The center cancelled this order. If you already paid, contact the center with the order code.",
+      "cancelled": "This order was cancelled. If you already paid, contact the center with the order code.",
       "upgradedTitle": "Upgraded",
       "upgradedBody": "The bundle courses are open for your child for {months} months from today. Your child opens the app as usual.",
-      "openApp": "Open your child's app"
+      "openApp": "Open your child's app",
+      "toPay": "To pay",
+      "refusedTitle": "You were not charged",
+      "refused": "The discount code ran out while you were paying, so nothing was charged. Please place a new order.",
+      "newOrder": "Place a new order",
+      "lapsedTitle": "The discount is no longer held",
+      "lapsed": "Please do not transfer yet. Press the button below to hold the discount again; the QR code will then appear.",
+      "keepDiscount": "Keep the discount and pay",
+      "usedUp": "The discount code has run out. You can place a new order without it.",
+      "newWithoutCode": "New order without the code",
+      "discountUntil": "The discount is held until {time}. Please transfer before then.",
+      "codeReturnsLater": "The discount code comes back when this order’s payment link expires."
     },
     "return": {
       "title": "Payment result",
@@ -10412,6 +10460,19 @@
       "placeholder": "Choose a country",
       "none": "The center does not sell any plan in the country you chose.",
       "choose": "Choose your country to see the plans."
+    },
+    "cancel": {
+      "cta": "Cancel order",
+      "title": "Cancel this order?",
+      "body": "Do not cancel if you have already transferred the money or paid at the payment page: wait for the order to be confirmed.",
+      "confirm": "Cancel order",
+      "keep": "Keep order"
+    },
+    "earlier": {
+      "pending": "On this device, order {ref} ({amount}) is still unpaid and uses this code.",
+      "open": "Open that order",
+      "cancelled": "Order cancelled. Press pay to place a new one.",
+      "cancelledLater": "Order cancelled. The code comes back when that order’s payment link expires (within an hour or so)."
     }
   },
   "sharePlay": {
@@ -10622,6 +10683,21 @@
       "maxHint": "Leave a currency empty and orders paid in it get the discount with no maximum.",
       "minHint": "Leave a currency empty and orders paid in it need no minimum value.",
       "dateError": "Invalid date. The year can be at most 9999."
+    },
+    "buyer": {
+      "label": "Discount code",
+      "apply": "Apply",
+      "remove": "Remove code",
+      "applied": "Code {code} applied",
+      "checking": "Checking the code…",
+      "unapplied": "Press “Apply” to use the code, or clear the box before paying.",
+      "tooMany": "Too many tries. Wait a minute and try again.",
+      "minOrder": "This code needs an order of at least {amount}.",
+      "listPrice": "Price",
+      "discount": "Discount code {code}",
+      "heldUntil": "The code is held until {time}.",
+      "earlierGone": "The earlier order has no payment link any more. Try again after {time}.",
+      "continueEarlier": "Continue the earlier order, pay {amount}"
     }
   },
   "invoice": {
@@ -10702,6 +10778,33 @@
       "corrected": "Correction saved. The buyer is notified again.",
       "rejected": "Request rejected.",
       "notMailed": "Saved, but no email was sent because this address already received too many in the last hour. The buyer can see the result on the order page."
+    },
+    "ask": {
+      "want": "I need an invoice",
+      "window": "You can also ask within {days} days after paying.",
+      "buyerType": "Invoice to",
+      "personal": "A person",
+      "company": "A company or organisation",
+      "country": "Country",
+      "companyName": "Company name",
+      "personName": "Full name",
+      "taxCode": "Tax ID",
+      "personalId": "Personal ID number (optional)",
+      "taxCodeOptional": "Tax ID (optional)",
+      "address": "Address",
+      "addressOptional": "Address (optional)",
+      "email": "E-mail for the invoice",
+      "note": "Note (optional)",
+      "fieldError": "Check this field.",
+      "title": "Invoice",
+      "requested": "Invoice requested. The seller will issue it and tell you by e-mail.",
+      "rejected": "The request was declined: {reason}",
+      "issued": "Invoice number: {number}",
+      "open": "Open the invoice on {host}",
+      "request": "Request an invoice",
+      "sendAgain": "Send the invoice details again",
+      "send": "Send request",
+      "sent": "Invoice details sent."
     }
   }
 }

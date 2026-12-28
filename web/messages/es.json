@@ -3255,8 +3255,7 @@
         "creditText": "Los diamantes pagan las pistas y la práctica oral con Moov AI. No vencen nunca.",
         "packCredits": "{count} diamantes",
         "noPacks": "Todavía no hay paquetes de diamantes a la venta en el país de este centro. Consulte al centro.",
-        "buy": "Comprar paquete",
-        "payFailed": "No se pudo abrir la pasarela de pago. Toque “Comprar paquete” otra vez.",
+        "payFailed": "No se pudo abrir la pasarela de pago. Toque otra vez el botón de pago.",
         "currency": "Moneda",
         "currencyVnd": "Pagar en VND (VNPAY)",
         "currencyUsd": "Pagar en USD (PayPal)",
@@ -3292,7 +3291,21 @@
         },
         "at": "En {center}",
         "balanceAfter": "saldo: {count}",
-        "paid": "Pagado: {amount}"
+        "paid": "Pagado: {amount}",
+        "choosePack": "Elegir un paquete de diamantes",
+        "pay": "Pagar {amount}",
+        "total": "A pagar",
+        "repriced": "El precio acaba de cambiar. Este pedido cuesta {amount}.",
+        "orders": "Pedidos de diamantes",
+        "ordersLoading": "Cargando pedidos…",
+        "orderPromo": "Código {code}: {amount} de descuento",
+        "orderStatus": {
+          "PENDING": "Pendiente de pago",
+          "PAID": "Pagado",
+          "FAILED": "Fallido",
+          "CANCELLED": "Cancelado",
+          "EXPIRED": "Caducado"
+        }
       },
       "upgrade": {
         "title": "Pasar al paquete",
@@ -6174,7 +6187,8 @@
         "expired": "El pedido de códigos ({credits}) venció antes del pago.",
         "again": "Recargar de nuevo",
         "retry": "Reintentar",
-        "dismiss": "Cerrar"
+        "dismiss": "Cerrar",
+        "refused": "El código de descuento se agotó: no se cobró nada ni se sumaron códigos."
       },
       "topup": {
         "back": "Monedero y pagos",
@@ -6201,7 +6215,8 @@
         "paypalHint": "Cuenta de PayPal o tarjeta internacional",
         "redirectHintPaypal": "Irá a PayPal para pagar y volverá aquí al terminar.",
         "once": "Cada pedido se abona una sola vez, aunque la pasarela lo confirme varias veces.",
-        "noLink": "Este pedido ha vencido. Pulse pagar de nuevo para crear uno nuevo."
+        "noLink": "Este pedido ha vencido. Pulse pagar de nuevo para crear uno nuevo.",
+        "repriced": "El precio acaba de cambiar. Este pedido cuesta {amount}."
       },
       "blocked": {
         "bannerTitle": "La creación de códigos nuevos está en pausa.",
@@ -6225,7 +6240,9 @@
         "redirecting": "Volviendo al monedero de su centro…",
         "openWallet": "Abrir Monedero y pagos",
         "notFound": "No hemos encontrado este pedido de recarga.",
-        "retry": "Reintentar"
+        "retry": "Reintentar",
+        "refused": "El código de descuento se agotó: no se cobró nada. Haga una recarga nueva.",
+        "newOrder": "Nueva recarga"
       },
       "quota": {
         "title": "Ampliar sus límites",
@@ -6270,6 +6287,23 @@
         "writingDialog": "Comprar correcciones",
         "writingHint": "No hay usos gratuitos. Los paquetes no son reembolsables y los usos no caducan. Volver a corregir cuenta como una corrección nueva. Si la IA falla, los usos se devuelven.",
         "getWritingRuns": "Correcciones"
+      },
+      "history": {
+        "title": "Pedidos de recarga",
+        "empty": "Todavía no hay recargas.",
+        "credits": "Recarga de {credits} códigos",
+        "refused": "Código agotado; no se cobró nada.",
+        "status": {
+          "PENDING": "Pendiente de pago",
+          "PAID": "Pagado",
+          "FAILED": "Fallido",
+          "CANCELLED": "Cancelado",
+          "EXPIRED": "Caducado"
+        },
+        "pages": "Páginas de recargas",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "pageOf": "Página {page}/{pages}"
       }
     },
     "exam": {
@@ -8886,7 +8920,8 @@
           "amount": "Importe",
           "method": "Medio de pago",
           "paidAt": "Fecha de pago"
-        }
+        },
+        "refused": "El código de descuento se agotó: no se cobró nada. Abra la zona de padres de la app para pedir de nuevo."
       }
     }
   },
@@ -9107,7 +9142,9 @@
       "pay": "Pagar {amount}",
       "payTransfer": "Transferir {amount}",
       "fine": "El código sirve durante {months} meses desde el día en que su hijo lo active.",
-      "needTerms": "Acepte los términos para continuar."
+      "needTerms": "Acepte los términos para continuar.",
+      "repriced": "El precio acaba de cambiar. Este pedido cuesta {amount}.",
+      "continuePay": "Continuar y pagar {amount}"
     },
     "order": {
       "metaTitle": "Pedido de curso",
@@ -9142,10 +9179,21 @@
       "expiredTitle": "Pedido vencido",
       "expired": "Este pedido venció sin pago. Si ya pagó, consulte al centro e indique el número de pedido.",
       "cancelledTitle": "Pedido cancelado",
-      "cancelled": "El centro canceló este pedido. Si ya pagó, consulte al centro e indique el número de pedido.",
+      "cancelled": "Este pedido se canceló. Si ya pagó, consulte al centro e indique el número de pedido.",
       "upgradedTitle": "Paquete activado",
       "upgradedBody": "Los cursos del paquete están abiertos para su hijo durante {months} meses a partir de hoy. Su hijo abre la app como siempre.",
-      "openApp": "Abrir la app de su hijo"
+      "openApp": "Abrir la app de su hijo",
+      "toPay": "A pagar",
+      "refusedTitle": "No se le ha cobrado",
+      "refused": "El código de descuento se agotó mientras pagaba, así que no se cobró nada. Haga un pedido nuevo.",
+      "newOrder": "Hacer un pedido nuevo",
+      "lapsedTitle": "El descuento ya no está reservado",
+      "lapsed": "No haga la transferencia todavía. Toque el botón de abajo para reservar otra vez el descuento; después aparecerá el código QR.",
+      "keepDiscount": "Mantener el descuento y pagar",
+      "usedUp": "El código de descuento se agotó. Puede hacer un pedido nuevo sin él.",
+      "newWithoutCode": "Pedido nuevo sin código",
+      "discountUntil": "El descuento está reservado hasta las {time}. Haga la transferencia antes.",
+      "codeReturnsLater": "El código de descuento vuelve cuando caduque el enlace de pago de este pedido."
     },
     "return": {
       "title": "Resultado del pago",
@@ -9176,6 +9224,19 @@
       "placeholder": "Elija un país",
       "none": "El centro no vende ningún paquete en el país que eligió.",
       "choose": "Elija su país para ver los paquetes."
+    },
+    "cancel": {
+      "cta": "Cancelar pedido",
+      "title": "¿Cancelar este pedido?",
+      "body": "No cancele si ya hizo la transferencia o pagó en la página de pago: espere la confirmación.",
+      "confirm": "Cancelar pedido",
+      "keep": "Conservar pedido"
+    },
+    "earlier": {
+      "pending": "En este dispositivo, el pedido {ref} ({amount}) sigue sin pagar y usa este código.",
+      "open": "Abrir ese pedido",
+      "cancelled": "Pedido cancelado. Toque pagar para hacer uno nuevo.",
+      "cancelledLater": "Pedido cancelado. El código vuelve cuando caduque el enlace de pago de ese pedido (en unas decenas de minutos)."
     }
   },
   "sharePlay": {
@@ -9386,6 +9447,21 @@
       "maxHint": "Si dejas una moneda vacía, los pedidos pagados en ella reciben el descuento sin límite máximo.",
       "minHint": "Si dejas una moneda vacía, los pedidos pagados en ella no necesitan un importe mínimo.",
       "dateError": "Fecha no válida. El año puede ser como máximo 9999."
+    },
+    "buyer": {
+      "label": "Código de descuento",
+      "apply": "Aplicar",
+      "remove": "Quitar el código",
+      "applied": "Código {code} aplicado",
+      "checking": "Comprobando el código…",
+      "unapplied": "Toque “Aplicar” para usar el código, o borre el campo antes de pagar.",
+      "tooMany": "Demasiados intentos. Espere un minuto y vuelva a probar.",
+      "minOrder": "Este código requiere un pedido de al menos {amount}.",
+      "listPrice": "Precio",
+      "discount": "Código de descuento {code}",
+      "heldUntil": "El código está reservado hasta las {time}.",
+      "earlierGone": "El pedido anterior ya no tiene enlace de pago. Vuelva a probar después de las {time}.",
+      "continueEarlier": "Continuar el pedido anterior, pagar {amount}"
     }
   },
   "invoice": {
@@ -9466,6 +9542,33 @@
       "corrected": "Corrección guardada. Se vuelve a avisar al comprador.",
       "rejected": "Solicitud rechazada.",
       "notMailed": "Guardado, pero no se envió el correo porque esta dirección ya recibió demasiados en la última hora. El comprador puede verlo en la página del pedido."
+    },
+    "ask": {
+      "want": "Necesito una factura",
+      "window": "También puede pedirla en los {days} días siguientes al pago.",
+      "buyerType": "Factura a nombre de",
+      "personal": "Una persona",
+      "company": "Una empresa u organización",
+      "country": "País",
+      "companyName": "Nombre de la empresa",
+      "personName": "Nombre completo",
+      "taxCode": "Número fiscal",
+      "personalId": "Número de identidad (opcional)",
+      "taxCodeOptional": "Número fiscal (opcional)",
+      "address": "Dirección",
+      "addressOptional": "Dirección (opcional)",
+      "email": "Correo para la factura",
+      "note": "Nota (opcional)",
+      "fieldError": "Revise este campo.",
+      "title": "Factura",
+      "requested": "Factura solicitada. El vendedor la emitirá y le avisará por correo.",
+      "rejected": "Solicitud rechazada: {reason}",
+      "issued": "Número de factura: {number}",
+      "open": "Abrir la factura en {host}",
+      "request": "Solicitar factura",
+      "sendAgain": "Volver a enviar los datos de factura",
+      "send": "Enviar solicitud",
+      "sent": "Datos de factura enviados."
     }
   }
 }

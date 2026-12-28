@@ -3255,8 +3255,7 @@
         "creditText": "Berlian dipakai untuk petunjuk dan latihan berbicara dengan Moov AI. Berlian tidak pernah hangus.",
         "packCredits": "{count} berlian",
         "noPacks": "Belum ada paket berlian yang dijual di negara lembaga ini. Silakan hubungi lembaga.",
-        "buy": "Beli paket ini",
-        "payFailed": "Gerbang pembayaran belum bisa dibuka. Tekan Beli paket ini sekali lagi.",
+        "payFailed": "Gerbang pembayaran belum bisa dibuka. Tekan tombol bayar sekali lagi.",
         "currency": "Mata uang",
         "currencyVnd": "Bayar dengan VND (VNPAY)",
         "currencyUsd": "Bayar dengan USD (PayPal)",
@@ -3292,7 +3291,21 @@
         },
         "at": "Di {center}",
         "balanceAfter": "sisa {count}",
-        "paid": "Dibayar {amount}"
+        "paid": "Dibayar {amount}",
+        "choosePack": "Pilih paket Berlian",
+        "pay": "Bayar {amount}",
+        "total": "Harus dibayar",
+        "repriced": "Harga baru saja berubah. Pesanan ini harus dibayar {amount}.",
+        "orders": "Pesanan Berlian",
+        "ordersLoading": "Memuat pesanan…",
+        "orderPromo": "Kode diskon {code}: potongan {amount}",
+        "orderStatus": {
+          "PENDING": "Menunggu pembayaran",
+          "PAID": "Sudah dibayar",
+          "FAILED": "Gagal",
+          "CANCELLED": "Dibatalkan",
+          "EXPIRED": "Kedaluwarsa"
+        }
       },
       "upgrade": {
         "title": "Naik ke paket bundel",
@@ -6174,7 +6187,8 @@
         "expired": "Pesanan {credits} kode kedaluwarsa sebelum dibayar.",
         "again": "Isi ulang lagi",
         "retry": "Coba lagi",
-        "dismiss": "Tutup"
+        "dismiss": "Tutup",
+        "refused": "Kode diskon sudah habis, jadi tidak ada tagihan dan tidak ada kode yang ditambahkan."
       },
       "topup": {
         "back": "Dompet & pembayaran",
@@ -6201,7 +6215,8 @@
         "paypalHint": "Akun PayPal atau kartu internasional",
         "redirectHintPaypal": "Anda akan diarahkan ke PayPal untuk membayar, lalu kembali ke sini setelah selesai.",
         "once": "Setiap pesanan hanya dikreditkan sekali, sekalipun gateway mengonfirmasinya berkali-kali.",
-        "noLink": "Pesanan ini sudah kedaluwarsa. Tekan bayar lagi untuk membuat pesanan baru."
+        "noLink": "Pesanan ini sudah kedaluwarsa. Tekan bayar lagi untuk membuat pesanan baru.",
+        "repriced": "Harga baru saja berubah. Pesanan ini harus dibayar {amount}."
       },
       "blocked": {
         "bannerTitle": "Pembuatan kode baru dijeda.",
@@ -6225,7 +6240,9 @@
         "redirecting": "Mengarahkan Anda kembali ke dompet lembaga…",
         "openWallet": "Buka Dompet & pembayaran",
         "notFound": "Pesanan isi ulang ini tidak ditemukan.",
-        "retry": "Coba lagi"
+        "retry": "Coba lagi",
+        "refused": "Kode diskon sudah habis, jadi tidak ada tagihan. Silakan buat isi ulang baru.",
+        "newOrder": "Isi ulang baru"
       },
       "quota": {
         "title": "Naikkan batas",
@@ -6270,6 +6287,23 @@
         "writingDialog": "Beli jatah penilaian",
         "writingHint": "Tidak ada jatah gratis. Paket tidak bisa dikembalikan dan jatah tidak kedaluwarsa. Menilai ulang dihitung sebagai penilaian baru. Jika AI gagal, jatah dikembalikan.",
         "getWritingRuns": "Jatah penilaian"
+      },
+      "history": {
+        "title": "Pesanan isi ulang",
+        "empty": "Belum ada pesanan isi ulang.",
+        "credits": "Isi ulang {credits} kode",
+        "refused": "Kode diskon habis; tidak ditagih.",
+        "status": {
+          "PENDING": "Menunggu pembayaran",
+          "PAID": "Sudah dibayar",
+          "FAILED": "Gagal",
+          "CANCELLED": "Dibatalkan",
+          "EXPIRED": "Kedaluwarsa"
+        },
+        "pages": "Halaman pesanan isi ulang",
+        "previous": "Sebelumnya",
+        "next": "Berikutnya",
+        "pageOf": "Halaman {page}/{pages}"
       }
     },
     "exam": {
@@ -8886,7 +8920,8 @@
           "amount": "Jumlah",
           "method": "Metode pembayaran",
           "paidAt": "Dibayar pada"
-        }
+        },
+        "refused": "Kode diskon sudah habis, jadi tidak ada tagihan. Buka area orang tua di aplikasi untuk memesan lagi."
       }
     }
   },
@@ -9107,7 +9142,9 @@
       "pay": "Bayar {amount}",
       "payTransfer": "Transfer {amount}",
       "fine": "Kode berlaku {months} bulan sejak anak Anda mengaktifkannya.",
-      "needTerms": "Silakan setujui ketentuan untuk melanjutkan."
+      "needTerms": "Silakan setujui ketentuan untuk melanjutkan.",
+      "repriced": "Harga baru saja berubah. Pesanan ini harus dibayar {amount}.",
+      "continuePay": "Lanjutkan, bayar {amount}"
     },
     "order": {
       "metaTitle": "Pesanan kursus",
@@ -9142,10 +9179,21 @@
       "expiredTitle": "Pesanan kedaluwarsa",
       "expired": "Pesanan ini kedaluwarsa tanpa pembayaran. Kalau Anda sudah membayar, hubungi lembaga dengan menyertakan kode pesanan.",
       "cancelledTitle": "Pesanan dibatalkan",
-      "cancelled": "Lembaga membatalkan pesanan ini. Kalau Anda sudah membayar, hubungi lembaga dengan menyertakan kode pesanan.",
+      "cancelled": "Pesanan ini sudah dibatalkan. Kalau Anda sudah membayar, hubungi lembaga dengan menyertakan kode pesanan.",
       "upgradedTitle": "Paket sudah dinaikkan",
       "upgradedBody": "Kursus dalam paket bundel sudah terbuka untuk anak Anda selama {months} bulan mulai hari ini. Anak Anda membuka aplikasi seperti biasa.",
-      "openApp": "Buka aplikasi anak Anda"
+      "openApp": "Buka aplikasi anak Anda",
+      "toPay": "Harus dibayar",
+      "refusedTitle": "Anda belum ditagih",
+      "refused": "Kode diskon habis saat Anda membayar, jadi tidak ada tagihan. Silakan buat pesanan baru.",
+      "newOrder": "Buat pesanan baru",
+      "lapsedTitle": "Diskon tidak ditahan lagi",
+      "lapsed": "Jangan transfer dulu. Tekan tombol di bawah untuk menahan diskon lagi, lalu kode QR muncul.",
+      "keepDiscount": "Tahan diskon dan bayar",
+      "usedUp": "Kode diskon sudah habis. Anda bisa membuat pesanan baru tanpa kode.",
+      "newWithoutCode": "Pesanan baru tanpa kode",
+      "discountUntil": "Diskon ditahan sampai {time}. Transfer sebelum waktu itu.",
+      "codeReturnsLater": "Kode diskon bisa dipakai lagi setelah tautan bayar pesanan ini kedaluwarsa."
     },
     "return": {
       "title": "Hasil pembayaran",
@@ -9176,6 +9224,19 @@
       "placeholder": "Pilih negara",
       "none": "Lembaga tidak menjual paket apa pun di negara yang Anda pilih.",
       "choose": "Pilih negara Anda untuk melihat paket."
+    },
+    "cancel": {
+      "cta": "Batalkan pesanan",
+      "title": "Batalkan pesanan ini?",
+      "body": "Jangan batalkan kalau Anda sudah transfer atau sudah membayar di halaman pembayaran: tunggu pesanan dikonfirmasi.",
+      "confirm": "Batalkan pesanan",
+      "keep": "Pertahankan pesanan"
+    },
+    "earlier": {
+      "pending": "Di perangkat ini, pesanan {ref} ({amount}) belum dibayar dan memakai kode ini.",
+      "open": "Buka pesanan itu",
+      "cancelled": "Pesanan dibatalkan. Tekan bayar untuk membuat pesanan baru.",
+      "cancelledLater": "Pesanan dibatalkan. Kode bisa dipakai lagi setelah tautan bayar pesanan itu kedaluwarsa (beberapa puluh menit)."
     }
   },
   "sharePlay": {
@@ -9386,6 +9447,21 @@
       "maxHint": "Jika satu mata uang dikosongkan, pesanan dalam mata uang itu mendapat diskon tanpa batas maksimum.",
       "minHint": "Jika satu mata uang dikosongkan, pesanan dalam mata uang itu tidak perlu nilai minimum.",
       "dateError": "Tanggal tidak valid. Tahun paling besar 9999."
+    },
+    "buyer": {
+      "label": "Kode diskon",
+      "apply": "Pakai",
+      "remove": "Hapus kode",
+      "applied": "Kode {code} dipakai",
+      "checking": "Memeriksa kode…",
+      "unapplied": "Tekan “Pakai” untuk memakai kode, atau kosongkan kolom ini sebelum membayar.",
+      "tooMany": "Terlalu banyak percobaan. Tunggu satu menit lalu coba lagi.",
+      "minOrder": "Kode ini berlaku untuk pesanan minimal {amount}.",
+      "listPrice": "Harga",
+      "discount": "Kode diskon {code}",
+      "heldUntil": "Kode ditahan sampai {time}.",
+      "earlierGone": "Pesanan sebelumnya tidak punya tautan bayar lagi. Coba lagi setelah {time}.",
+      "continueEarlier": "Lanjutkan pesanan sebelumnya, bayar {amount}"
     }
   },
   "invoice": {
@@ -9466,6 +9542,33 @@
       "corrected": "Perbaikan disimpan. Pembeli diberi tahu lagi.",
       "rejected": "Permintaan ditolak.",
       "notMailed": "Tersimpan, tetapi email tidak dikirim karena alamat ini sudah menerima terlalu banyak dalam satu jam terakhir. Pembeli bisa melihatnya di halaman pesanan."
+    },
+    "ask": {
+      "want": "Saya perlu faktur",
+      "window": "Anda juga bisa memintanya dalam {days} hari setelah membayar.",
+      "buyerType": "Faktur atas nama",
+      "personal": "Perorangan",
+      "company": "Perusahaan atau organisasi",
+      "country": "Negara",
+      "companyName": "Nama perusahaan",
+      "personName": "Nama lengkap",
+      "taxCode": "NPWP / nomor pajak",
+      "personalId": "Nomor identitas (opsional)",
+      "taxCodeOptional": "Nomor pajak (opsional)",
+      "address": "Alamat",
+      "addressOptional": "Alamat (opsional)",
+      "email": "Email untuk faktur",
+      "note": "Catatan (opsional)",
+      "fieldError": "Periksa kolom ini.",
+      "title": "Faktur",
+      "requested": "Permintaan faktur sudah dikirim. Penjual akan menerbitkannya dan memberi tahu lewat email.",
+      "rejected": "Permintaan ditolak: {reason}",
+      "issued": "Nomor faktur: {number}",
+      "open": "Buka faktur di {host}",
+      "request": "Minta faktur",
+      "sendAgain": "Kirim ulang data faktur",
+      "send": "Kirim permintaan",
+      "sent": "Data faktur sudah dikirim."
     }
   }
 }
