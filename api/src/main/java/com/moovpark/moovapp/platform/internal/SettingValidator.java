@@ -52,6 +52,8 @@ final class SettingValidator {
             case "jr.max_project_bytes" -> integer(key, value, 1, 10 * 1024 * 1024);
             case "jr.saves_per_minute", "jr.submits_per_hour", "jr.starter_uploads_per_hour" -> integer(key, value, 1, 10_000);
             // Nhóm 17 (N1): ngưỡng của chuông nhân sự.
+            // 0 là tắt việc gửi thông báo tự soạn.
+            case "announcement.center_per_day", "announcement.moov_per_day" -> integer(key, value, 0, 1_000);
             case "notice.ai_job_min_seconds" -> integer(key, value, 0, 86_400);
             case "notice.credit_low" -> integer(key, value, 0, 1_000_000);
             case "notice.moov_topup_vnd" -> integer(key, value, 1, 2_000_000_000);
