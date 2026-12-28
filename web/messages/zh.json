@@ -140,7 +140,7 @@
     "CODE_NOT_SENDABLE": "这个激活码无法发送：已被激活、已取消，或批次已过期。",
     "SEND_COOLDOWN": "这个激活码刚发送过，请等一分钟再发。",
     "TOO_MANY_RECIPIENTS": "名单超过了单次发送上限，请分成几份较短的名单。",
-    "COURSE_NOT_AVAILABLE": "这个激活码对应的课程已停止提供，请联系你的机构。",
+    "COURSE_NOT_AVAILABLE": "这个激活码对应的课程已停止提供，请联系您的机构。",
     "COURSE_NOT_PUBLISHED": "请先发布课程，再加入课程库。",
     "EXAM_NOT_FOUND": "找不到该考试。",
     "EXAM_ONLY": "这是考试内容：请开始考试后作答。",
@@ -209,7 +209,7 @@
     "SPEECH_OFF_SCRIPT": "刚才读的和这句话不太一样，请把整句话再读一遍。钻石已退回给你。",
     "SPEECH_NOT_HEARD": "Moov AI 没听清你的声音，读大声一点吧。钻石已退回给你。",
     "SPEECH_UNREADABLE": "录音出问题了，请重新录一次。钻石已退回给你。",
-    "SPEECH_BUSY": "现在有很多同学在打分。你的录音还在，等一会儿再点“发送”吧。钻石已退回给你。",
+    "SPEECH_BUSY": "现在很多同学都在等打分。你的录音还在，等一会儿再点“重新发送这段录音”吧。钻石已退回给你。",
     "TALK_NOT_HEARD": "Moov AI 没听清你说的话，说大声一点吧。钻石已退回给你。",
     "AUDIO_TOO_LONG": "录音太长了，录短一点吧。",
     "AUDIO_TOO_LARGE": "录音文件太大了，录短一点吧。",
@@ -285,8 +285,8 @@
     "STOCK_OFF": "Pixabay 图库已关闭。",
     "STOCK_UNAVAILABLE": "无法从 Pixabay 获取图片，请过几分钟再试。",
     "STOCK_NOT_FOUND": "在 Pixabay 上找不到这张图片。",
-    "MEDIA_SHARED_OWN": "这是 MOOV 中心自己的图片。",
-    "MEDIA_SHARE_MOOV_ONLY": "只有 MOOV 中心能把图片分享到公共图库。",
+    "MEDIA_SHARED_OWN": "这是 MOOV 机构自己的图片。",
+    "MEDIA_SHARE_MOOV_ONLY": "只有 MOOV 机构能把图片分享到公共图库。",
     "INVALID_FONT": "列表中没有这个字体。",
     "INVALID_CORNER_STYLE": "圆角样式无效。",
     "INVALID_MAP_NODE_SHAPE": "列表中没有这种地图按钮样式。",
@@ -414,6 +414,10 @@
     "READ_ALOUD_NEEDS_PAYMENT": "AI 配音套餐的剩余字符不足。",
     "OWNER_REQUIRED": "只有机构负责人可以执行此操作。",
     "LISTENING_AUDIO_IN_PROGRESS": "正在为这段听力原文生成音频，请稍等后再试。"
+  },
+  "platform": {
+    "title": "Moov App",
+    "registerCta": "注册机构"
   },
   "auth": {
     "shell": {
@@ -964,7 +968,7 @@
           "thinking": "AI 正在看你的代码…",
           "line": "看看第 {n} 行",
           "noCredit": "你的钻石不够了，请爸爸妈妈帮你充值吧。",
-          "timeoutError": "程序运行时间太长，被停止了。"
+          "timeoutError": "程序运行时间太长，已经停止。"
         }
       },
       "appBuilder": {
@@ -1218,7 +1222,7 @@
           "step2": "iPhone、iPad：点“共享”按钮，再选“添加到主屏幕”。Android：点“安装应用”，或点菜单 ⋮ 再选“添加到主屏幕”。",
           "step3": "从主屏幕打开应用，就像真的应用一样。",
           "selfNote": "iPhone 上安装的应用要单独登录，所以打开后要再登录一次。只有联网时才能运行。",
-          "linkNote": "第一次打开之后，断网也能用。如果你继续修改，点“更新应用”，手机上的应用才会跟着变。",
+          "linkNote": "第一次打开之后，断网也能用。如果你继续修改，点“把应用更新为正在做的版本”，手机上的应用才会跟着变。",
           "rotate": "换一个新链接",
           "rotateTitle": "要更换应用链接吗？",
           "rotateBody": "旧链接和二维码会失效，需要用新链接重新安装应用。",
@@ -1495,7 +1499,7 @@
           "offline": "断网了，还没保存到服务器"
         },
         "draftKept": "草稿留在这台设备上。",
-        "exitSaved": "已保存。做完后点“提交”。",
+        "exitSaved": "已保存。做完记得提交。",
         "downloadMine": "下载我的版本",
         "reload": "加载新版本",
         "loadFailed": "小小舞台没有打开，刷新试试吧。",
@@ -1712,7 +1716,7 @@
       },
       "worldsTitle": "你的世界",
       "worldsCount": "{count, plural, other {在 {center} 有 # 门课程}}",
-      "newCode": "输入新码",
+      "newCode": "输入新激活码",
       "worldName": "{world}世界",
       "learningPill": "学习中",
       "expiredPill": "已过期",
@@ -2136,7 +2140,7 @@
         "how": "做完一门课程一半的练习"
       },
       "COURSE_100": {
-        "name": "整门课程",
+        "name": "学完整门课",
         "how": "做完一门课程的全部练习"
       },
       "EXAM_PERFECT": {
@@ -2359,7 +2363,7 @@
         },
         "frame-circuit": {
           "name": "电路框",
-          "text": "带蓝色发光电路的金属圆环"
+          "text": "带青色发光电路的金属圆环"
         },
         "frame-galaxy": {
           "name": "银河框",
@@ -2793,7 +2797,7 @@
       "notes": "我的草稿",
       "notesHint": "只有你能看到，不打分",
       "pictureTitle": "看图小提示",
-      "pictureHint": "这是哪里？有谁？他们在做什么？你看到了什么东西？",
+      "pictureHint": "这是哪里？有哪些人？大家在做什么？你看到了什么东西？",
       "playBack": "回放你的录音",
       "pause": "暂停",
       "replay": "播放",
@@ -3232,6 +3236,190 @@
         "cancel": "取消"
       }
     },
+    "ai": {
+      "gem": "钻石",
+      "hint": {
+        "title": "Moov AI 的提示",
+        "show": "提示",
+        "hide": "收起提示",
+        "nudge": "要提示吗？",
+        "close": "关闭提示",
+        "received": "{n, plural, other {已收到 # 条提示}}",
+        "loading": "正在打开提示…",
+        "offline": "你现在没联网。联网后提示会显示在这里。",
+        "retry": "重试",
+        "brand": "MOOV AI",
+        "heading": "一步步提示",
+        "text": "Moov AI 一步步给提示，不直接说答案。",
+        "ask": "给我提示",
+        "more": "下一条提示",
+        "step": "提示 {n}",
+        "locked": "第 {n} 步",
+        "lockedText": "还需要提示时才会打开。",
+        "noAnswer": "Moov AI 不给答案，只教你怎么想。",
+        "perHint": "每条提示用 {cost} 钻石 · 你还有 {balance}",
+        "wait": "{n} 秒后可以要下一条提示",
+        "allUsed": "这道练习的提示你都用完了。"
+      },
+      "buddy": {
+        "button": "问 Buddy",
+        "title": "问 Buddy",
+        "intro": "Buddy 会看你保存的项目，告诉你下一步可以怎么做。Buddy 不会替你做。",
+        "included": "你的套餐包含 Buddy · 今天还剩 {left} 次",
+        "perAsk": "每个问题用 {cost} 钻石 · 你还有 {balance}",
+        "noUses": "今天问 Buddy 的次数用完了，明天再问吧。",
+        "noCredit": "你的钻石用完了。请爸爸妈妈充值后再问 Buddy。",
+        "you": "你问",
+        "buddy": "Buddy 说",
+        "label": "你的问题",
+        "privacy": "不要输入姓名、电话号码或家庭住址哦。积木名称用空格分开写，比如 Button1 Click。",
+        "attach": "问问在应用外做的项目（选填）",
+        "attachFile": "选择 {ext} 文件或截图",
+        "attachFileOnly": "选择 {ext} 文件",
+        "attachImageOnly": "选择截图",
+        "attachNote": "Buddy 只看你的积木是怎么拼的，不会保存你的文件。",
+        "imageNote": "一张截图算 {n} 次。不要拍到脸或你的名字哦。",
+        "wrongFile": "文件类型不对，请选择 {ext} 文件。",
+        "remove": "移除文件",
+        "send": "问 Buddy",
+        "thinking": "Buddy 正在想…",
+        "close": "关闭"
+      },
+      "noCredit": {
+        "title": "钻石用完了",
+        "text": "钻石要爸爸妈妈充值。请爸爸妈妈充一些，就能接着用。",
+        "ask": "请爸爸妈妈充值",
+        "link": "发给爸爸妈妈的链接",
+        "copy": "复制链接",
+        "copied": "已复制",
+        "emailed": "链接已发到爸爸妈妈的邮箱。",
+        "shareTitle": "请爸爸妈妈充钻石",
+        "shareText": "爸爸妈妈，我需要更多钻石来用 Moov AI 助手。请打开这个链接帮我充值吧。",
+        "share": "发给爸爸妈妈",
+        "qr": "显示二维码",
+        "qrAlt": "钻石充值链接的二维码",
+        "qrHint": "爸爸妈妈用自己的手机扫一扫。",
+        "qrError": "二维码没生成出来。请用“发给爸爸妈妈”或“复制链接”。"
+      },
+      "plus": "请爸爸妈妈充钻石",
+      "close": "关闭",
+      "writing": {
+        "title": "AI 批改",
+        "button": "AI 批改",
+        "grading": "批改中…",
+        "note": "AI 打的分只供参考，不算进你的成绩。",
+        "writeFirst": "先写好答案，再点批改。",
+        "band": "估计 band 分",
+        "itemScore": "本题估分",
+        "trial": "这类考试的 AI 批改还在试用中，实际分数可能不一样。也问问老师吧。",
+        "cefr": "估计 {level}",
+        "strengths": "做得好的地方",
+        "notRateable": "AI 没法批改这份答案。",
+        "reason": {
+          "NO_CONTENT": "内容还太少，没法批改。",
+          "WRONG_LANGUAGE": "答案不是用英语写的。",
+          "COPIED_PROMPT": "答案抄了题目。",
+          "CONTENT_BLOCKED": "AI 没法批改这份答案。"
+        },
+        "refunded": "钻石已退回给你。",
+        "notCounted": "这次不算次数。"
+      },
+      "speaking": {
+        "title": "AI 口语批改",
+        "button": "让 AI 批改口语",
+        "grading": "批改中…",
+        "wait": "AI 正在听，请稍等一下。",
+        "note": "AI 打的分只供参考，不算进你的成绩。",
+        "estimate": "AI 估分",
+        "notAssessed": "未批改",
+        "heard": "机器听到你说",
+        "instead": "应该说：",
+        "unsure": "浅色的字是机器没听清的地方。",
+        "older": "这是你上一次录音的结果。",
+        "notRateable": "AI 没法批改这段录音。",
+        "reason": {
+          "NO_CONTENT": "你说得太少，没法批改。",
+          "WRONG_LANGUAGE": "你没有用英语说。",
+          "COPIED_PROMPT": "你是在照读题目。",
+          "CONTENT_BLOCKED": "AI 没法批改这段录音。"
+        }
+      },
+      "turn": {
+        "left": {
+          "turns": "{n, plural, other {还剩 # 次免费机会}}",
+          "today": "{n, plural, other {今天还剩 # 次免费 AI 机会}}",
+          "writing": "{n, plural, other {还剩 # 次免费批改}}",
+          "speaking": "{n, plural, other {还剩 # 次免费口语批改}}"
+        },
+        "reason": {
+          "DAILY": "{n, plural, =0 {今天的免费次数用完了。} other {今天的免费次数用完了，明天会有 # 次新的。}}",
+          "POOL": "这门课程的免费 AI 次数用完了。",
+          "WRITING": "免费批改次数用过了。",
+          "SPEAKING": "免费口语批改次数用过了。"
+        },
+        "title": {
+          "DAILY": "今天的免费次数用完了",
+          "POOL": "这门课程的免费 AI 次数用完了",
+          "WRITING": "免费批改次数用过了",
+          "SPEAKING": "免费口语批改次数用过了"
+        },
+        "ask": {
+          "hint": "这条提示要用 <b>{cost} 钻石<gem></gem></b>。你现在有 <b>{balance}</b>。",
+          "debug": "这次查错要用 <b>{cost} 钻石<gem></gem></b>。你现在有 <b>{balance}</b>。",
+          "buddy": "这个问题要用 <b>{cost} 钻石<gem></gem></b>。你现在有 <b>{balance}</b>。",
+          "reread": "重读这句话要用 <b>{cost} 钻石<gem></gem></b>。你现在有 <b>{balance}</b>。",
+          "writing": "批改这份答案要用 <b>{cost} 钻石<gem></gem></b>。你现在有 <b>{balance}</b>。",
+          "speaking": "批改这段录音要用 <b>{cost} 钻石<gem></gem></b>。你现在有 <b>{balance}</b>。"
+        },
+        "later": "明天再说",
+        "notNow": "先不用",
+        "use": "使用钻石",
+        "once": "同意之后，今天就不会再问了。按钮上仍会标价格。",
+        "broke": {
+          "title": "{n, plural, =0 {钻石不够} other {明天你会有 # 次新机会}}",
+          "text": {
+            "DAILY": "今天的免费次数用完了，钻石也不够。",
+            "POOL": "钻石不够，不能继续用了。",
+            "WRITING": "钻石不够，不能再批改了。",
+            "SPEAKING": "钻石不够，不能再批改了。"
+          },
+          "carryOn": "课还可以照常继续学。",
+          "carryOnButton": "继续做题",
+          "parents": "找爸爸妈妈"
+        },
+        "used": "用了 {cost} 钻石，还剩 {balance}",
+        "free": {
+          "AI_FAILED": "Moov AI 正忙。这次不算次数，过一会儿再试。",
+          "SPEECH_OFF_SCRIPT": "读得和这句话不太一样。请把整句再读一遍。这次不算次数。",
+          "SPEECH_NOT_HEARD": "Moov AI 没听到你的声音，读大声一点试试。这次不算次数。",
+          "SPEECH_UNREADABLE": "录音出错了，请重新录一次。这次不算次数。",
+          "SPEECH_BUSY": "现在很多同学都在等打分。你的录音还在，等一会儿再点“重新发送这段录音”吧。这次不算次数。",
+          "SPEECH_NOT_SUPPORTED": "Moov AI 暂时还不能给这句话打分。你还可以听示范、练朗读。这次不算次数。",
+          "SPEECH_RECORD_AGAIN": "这段录音用不了，可能太长了。录短一点吧。这次不算次数。",
+          "TALK_NOT_HEARD": "Moov AI 没听到你的声音，说大声一点试试。这次不算次数。"
+        }
+      }
+    },
+    "refer": {
+      "title": "邀请好友一起学",
+      "back": "返回",
+      "text": "好友需要一个你所在机构的激活码。好友学完第一课后，你们俩都能得到奖励。",
+      "reward": "你们俩各得 {energy} 能量",
+      "linkLabel": "你的邀请链接",
+      "copy": "复制",
+      "copied": "已复制",
+      "share": "发给好友",
+      "shareText": "快来 Moov 和我一起学习吧！",
+      "usage": "这个月你已用了 {used}/{max} 次邀请",
+      "invitedTitle": "你邀请的好友 · {count}",
+      "empty": "你还没有邀请过好友。",
+      "unnamed": "还没有昵称",
+      "status": {
+        "PENDING": "等好友学完第一课",
+        "COMPLETED": "已学完第一课 · 你们俩都拿到了奖励"
+      },
+      "signedOut": "你还没有登录。回到首页登录吧。"
+    },
     "exams": {
       "title": "考场",
       "filterByCourse": "按课程筛选",
@@ -3269,6 +3457,876 @@
       "passCount": "答对 {n} 题通过",
       "bestCorrect": "最多答对 {n} 题",
       "drawn": "每次随机抽 {n} 题"
+    },
+    "push": {
+      "title": "在本机接收通知",
+      "offHint": "有新课、排名上升或课程快到期时提醒你。想开的时候再开。",
+      "onHint": "这个浏览器已开启通知。",
+      "iosInstall": "在 iPhone 上，把应用添加到主屏幕（点“共享”，再点“添加到主屏幕”）才能收到通知。",
+      "denied": "通知被阻止了。到浏览器设置里重新允许。",
+      "failed": "通知没能开启，过一会儿再试。",
+      "enable": "开启通知",
+      "disable": "关闭"
+    },
+    "levelTitle": {
+      "rookie": "新手",
+      "explorer": "探险家",
+      "knight": "骑士",
+      "champion": "冠军",
+      "legend": "传奇"
+    },
+    "levelUp": {
+      "title": "你升到 {level} 级啦！",
+      "unlocked": "商店里新解锁的道具",
+      "toShop": "去商店看看",
+      "close": "继续学习"
+    },
+    "practiceHub": {
+      "tabs": {
+        "label": "练习类型",
+        "SPEAKING": "口语",
+        "WRITING": "写作"
+      },
+      "skill": {
+        "SPEAKING": "口语",
+        "WRITING": "写作"
+      },
+      "systems": {
+        "label": "考试类型",
+        "course": "课程里的题",
+        "count": "{n, plural, other {# 套练习卷}}"
+      },
+      "summary": {
+        "graded": "已批改 {n} 套",
+        "done": "已做 {n} 套",
+        "waiting": "{n} 套等待批改",
+        "doing": "{n} 套进行中",
+        "new": "{n} 套未开始"
+      },
+      "number": "练习卷",
+      "variant": {
+        "ACADEMIC": "Academic",
+        "GENERAL": "General"
+      },
+      "sections": "{n, plural, other {# 个部分}}",
+      "minutes": "{n} 分钟",
+      "questions": "{n, plural, other {# 道题}}",
+      "speakingProgress": "口语 {done}/{total}",
+      "task": {
+        "EMAIL": "邮件",
+        "PICTURE_STORY": "看图讲故事",
+        "ARTICLE": "短文章",
+        "STORY": "写故事",
+        "MOVERS_COMPLETE_SENTENCE": "完成句子",
+        "MOVERS_ANSWER_QUESTION": "回答问题",
+        "MOVERS_WRITE_SENTENCE": "写句子",
+        "IELTS_TASK_1": "Task 1",
+        "IELTS_TASK_2": "Task 2",
+        "TOEIC_W_PICTURE_SENTENCE": "看图造句",
+        "TOEIC_W_WRITTEN_REQUEST": "回复邮件",
+        "TOEIC_W_OPINION_ESSAY": "议论文"
+      },
+      "state": {
+        "NEW": "未开始",
+        "DOING": "进行中",
+        "WAITING": "等老师批改",
+        "DONE": "已做完",
+        "GRADED": "已批改"
+      },
+      "best": "最高分：",
+      "value": {
+        "BAND": "Band {value}",
+        "PERCENT": "{value}/{max}",
+        "RAW": "{value}/{max}"
+      },
+      "action": {
+        "start": "做这套题",
+        "resume": "继续第 {n} 套",
+        "waiting": "看我的答卷",
+        "result": "查看成绩",
+        "review": "查看作答",
+        "again": "再做一次"
+      },
+      "actionFor": "{action}：{title}",
+      "pages": {
+        "label": "翻页",
+        "previous": "上一页",
+        "next": "下一页",
+        "of": "第 {page} / {pages} 页"
+      }
+    },
+    "writingRoom": {
+      "keep": {
+        "opening": "正在打开你的作文…",
+        "draft": "这是你写到一半的作文，接着写吧！",
+        "submitted": "这是你上次交的作文。修改后点“做完了，继续”，交新的版本。",
+        "kept": "已保存在本机。写完记得点“做完了，继续”。",
+        "blocked": "这台设备暂时没法保存你写的内容。不要关掉页面，写完点“做完了，继续”。",
+        "failed": "打不开你交过的作文。",
+        "retry": "再试一次"
+      },
+      "tabs": {
+        "label": "题目和作文",
+        "prompt": "题目",
+        "write": "我的作文"
+      },
+      "writeNow": "开始写",
+      "answerLabel": "你的作文",
+      "placeholder": "在这里写你的答案。",
+      "words": "个词",
+      "min": "至少 {n}",
+      "max": "建议不超过 {n}",
+      "over": "比建议多 {n} 个词",
+      "short": "还差 {n} 个词",
+      "enough": "字数够了",
+      "progress": "已写词数和最少词数对比",
+      "promptLabel": "题目",
+      "exit": "退出",
+      "questionsLabel": "写作题",
+      "status": {
+        "empty": "未开始",
+        "doing": "写作中",
+        "enough": "字数够了",
+        "written": "已写"
+      },
+      "chip": "{title} · {status}",
+      "pick": "选一道题",
+      "position": "第 {n}/{total} 题",
+      "next": "去写 {title}",
+      "savedAt": "{time} 已保存",
+      "autosave": "边写边自动保存",
+      "fullscreen": "全屏",
+      "exitFullscreen": "退出全屏",
+      "suggested": "这道题建议用 {n} 分钟左右。",
+      "weight": "{second} 的分值是 {first} 的两倍。想修改 {first}，点上面 {first} 的框。",
+      "dialog": {
+        "titleShort": "{title} 还差 {n} 个词",
+        "titleBlank": "{title} 还没写",
+        "titleMany": "还有 {n} 道题没写够",
+        "written": "你现在写了 <b>{words} / {min}</b> 个词。",
+        "itemShort": "{title}：还差 {n} 个词（{words} / {min}）",
+        "itemBlank": "{title}：还没写",
+        "others": "{n, plural, other {还有 # 道题没做。}}",
+        "final": "交了以后就不能再改了。",
+        "locked": "进入下一部分后就不能回来了。",
+        "time": "还有 <b>{time}</b>，你来得及再写一些。",
+        "lesson": "现在也可以交，不过最好写够词数。",
+        "keep": "继续写",
+        "submit": "仍然提交",
+        "goNext": "仍然进入下一部分"
+      },
+      "result": {
+        "back": "题目列表",
+        "subtitle": "写作",
+        "submittedTitle": "你交上去啦！",
+        "submittedText": "老师会阅读并批改你的作文，请耐心等一等。",
+        "stepSubmitted": "已提交",
+        "stepSubmittedAt": "{time} 提交",
+        "stepWaiting": "等老师批改",
+        "stepScore": "出分",
+        "steps": "批改进度",
+        "currentStep": "现在在这一步",
+        "tasks": "你交的内容",
+        "task": "第 {n} 题",
+        "wordCount": "{n} 个词",
+        "minimum": "/ 至少 {n}",
+        "blank": "没有写",
+        "sent": "已提交",
+        "bell": "老师批改完后，通知铃铛会告诉你。",
+        "view": "看我的答卷",
+        "viewShort": "看我的作文",
+        "hide": "收起作文",
+        "other": "换一道题",
+        "retake": "这套题再做一次",
+        "yourWriting": "你的作文",
+        "bandTitle": "写作 band 分",
+        "scoreTitle": "写作分数",
+        "marked": "老师已批改",
+        "formula": "（{first} + {second} × 2）÷ 3 = {mean}",
+        "rounded": "取最接近的 0.5：{band}",
+        "criteria": "各项评分",
+        "criterion": "评分项",
+        "perTask": "各 Task 的 band 分",
+        "total": "总分",
+        "noMark": "没有分数",
+        "comment": "老师评语",
+        "opening": "正在打开结果…",
+        "lobby": "回到题目页"
+      },
+      "ai": {
+        "estimate": "AI 批改，估计分数",
+        "total": "估计总分",
+        "tryNext": "下次试试：",
+        "corrections": "{n, plural, other {改 # 处会更好}}",
+        "instead": "建议写成："
+      },
+      "criteria": {
+        "TASK_ACHIEVEMENT": {
+          "name": "Task Achievement",
+          "hint": "有没有完成题目要求"
+        },
+        "TASK_RESPONSE": {
+          "name": "Task Response",
+          "hint": "有没有回答问题"
+        },
+        "COHERENCE_COHESION": {
+          "name": "Coherence and Cohesion",
+          "hint": "意思连贯清楚"
+        },
+        "LEXICAL_RESOURCE": {
+          "name": "Lexical Resource",
+          "hint": "词汇量"
+        },
+        "GRAMMAR": {
+          "name": "Grammar",
+          "hint": "句子是否正确"
+        },
+        "CONTENT": {
+          "name": "Content",
+          "hint": "要点是否齐全"
+        },
+        "COMMUNICATIVE_ACHIEVEMENT": {
+          "name": "Communicative Achievement",
+          "hint": "文体是否适合读者"
+        },
+        "ORGANISATION": {
+          "name": "Organisation",
+          "hint": "内容的顺序"
+        },
+        "LANGUAGE": {
+          "name": "Language",
+          "hint": "词汇和语法"
+        },
+        "HOLISTIC": {
+          "name": "总评",
+          "hint": "整篇打一个分"
+        },
+        "COMPREHENSIBLE": {
+          "name": "易懂",
+          "hint": "一读就明白"
+        },
+        "ACCURACY": {
+          "name": "准确",
+          "hint": "拼写和语法"
+        },
+        "VOCABULARY": {
+          "name": "Vocabulary",
+          "hint": "词汇量"
+        },
+        "PRONUNCIATION": {
+          "name": "Pronunciation",
+          "hint": "发音是否清楚"
+        },
+        "INTERACTION": {
+          "name": "Interaction",
+          "hint": "一来一回地交谈"
+        },
+        "VOCABULARY_GRAMMAR": {
+          "name": "Vocabulary and Grammar",
+          "hint": "词汇和语法"
+        },
+        "GRAMMAR_VOCABULARY": {
+          "name": "Grammar and Vocabulary",
+          "hint": "语法和词汇"
+        },
+        "INTERACTIVE_COMMUNICATION": {
+          "name": "Interactive Communication",
+          "hint": "一来一回地交谈"
+        },
+        "GLOBAL_ACHIEVEMENT": {
+          "name": "Global Achievement",
+          "hint": "整个对话的表现"
+        },
+        "DISCOURSE_MANAGEMENT": {
+          "name": "Discourse Management",
+          "hint": "内容充分、说得连贯"
+        },
+        "FLUENCY_COHERENCE": {
+          "name": "Fluency and Coherence",
+          "hint": "说得流利清楚"
+        }
+      }
+    },
+    "practice": {
+      "signedOut": "你还没有登录。回到首页登录吧。",
+      "signIn": "登录",
+      "SPEAKING": {
+        "title": "口语练习",
+        "emptyTitle": "还没有口语练习",
+        "emptyText": "你有效期内的课程还没有口语课。问问老师吧。"
+      },
+      "WRITING": {
+        "title": "写作练习",
+        "emptyTitle": "还没有写作题",
+        "emptyText": "你有效期内的课程还没有写作题。问问老师吧。"
+      }
+    },
+    "game": {
+      "hud": "游戏导航",
+      "back": "回到地图",
+      "arena": "挑战",
+      "speaking": "口语",
+      "writing": "写作",
+      "vocab": "词汇",
+      "notebook": "生词本",
+      "leaderboard": "排行榜",
+      "quests": "任务",
+      "notifications": "通知",
+      "profile": "个人资料",
+      "shop": "商店",
+      "ribbon": {
+        "quests": "今日任务",
+        "leaderboard": "本周排行榜",
+        "profile": "个人资料",
+        "shop": "商店",
+        "vocab": "生词本",
+        "notifications": "通知",
+        "speaking": "口语练习",
+        "writing": "写作练习"
+      }
+    },
+    "collectibles": {
+      "title": "收藏品",
+      "hint": "点地图房间里的东西，找出藏着的宝贝。没有奖励，只是收藏着玩。",
+      "count": "{found}/{total} 件",
+      "empty": "还什么都没找到",
+      "items": {
+        "castle-crown": "王冠",
+        "castle-key": "金钥匙",
+        "castle-book": "魔法书",
+        "castle-candy": "魔法糖果",
+        "castle-rainbow": "彩虹宝石",
+        "castle-bell": "银铃铛",
+        "castle-throne": "王座碎片",
+        "castle-star": "宫殿之星",
+        "sky-1": "小热气球",
+        "sky-2": "软绵绵的云朵",
+        "sky-3": "彩虹丝带",
+        "sky-4": "飞行花",
+        "sky-5": "小风车",
+        "sky-6": "时钟齿轮",
+        "sky-7": "小星星",
+        "sky-8": "云朵王冠",
+        "jungle-1": "金叶子",
+        "jungle-2": "一捆绳子",
+        "jungle-3": "神奇水滴",
+        "jungle-4": "发光石头",
+        "jungle-5": "鸟巢",
+        "jungle-6": "粉色荷花",
+        "jungle-7": "古老面具",
+        "jungle-8": "小宝箱",
+        "ocean-1": "螺旋贝壳",
+        "ocean-2": "珊瑚枝",
+        "ocean-3": "海藻叶",
+        "ocean-4": "旧指南针",
+        "ocean-5": "小水母",
+        "ocean-6": "扇贝壳",
+        "ocean-7": "蚌王冠碎片",
+        "ocean-8": "珍珠",
+        "pyramid-1": "灯笼",
+        "pyramid-2": "椰枣",
+        "pyramid-3": "旧地毯",
+        "pyramid-4": "象形文字石板",
+        "pyramid-5": "金镜子",
+        "pyramid-6": "神眼护身符",
+        "pyramid-7": "星图",
+        "pyramid-8": "金太阳",
+        "space-1": "迷你火箭",
+        "space-2": "宇航员头盔",
+        "space-3": "飘浮的种子",
+        "space-4": "小雷达天线",
+        "space-5": "月球岩石",
+        "space-6": "小行星水晶",
+        "space-7": "星云团",
+        "space-8": "指挥官徽章",
+        "robot-1": "蓝色电池",
+        "robot-2": "小机械臂",
+        "robot-3": "信号灯",
+        "robot-4": "控制按钮",
+        "robot-5": "金齿轮",
+        "robot-6": "小天线",
+        "robot-7": "存储芯片",
+        "robot-8": "能量水晶",
+        "ice-1": "小冰块",
+        "ice-2": "紫色水晶",
+        "ice-3": "溜冰鞋",
+        "ice-4": "小雪人",
+        "ice-5": "闪亮冰柱",
+        "ice-6": "小流星",
+        "ice-7": "雪城堡旗子",
+        "ice-8": "冰王冠"
+      }
+    },
+    "courseLanguage": {
+      "gateTitle": "你想用哪种语言学这门课程？",
+      "gateHint": "选一种语言就可以开始。学习进度和 XP 不受影响。",
+      "label": "学习语言",
+      "hint": "可以随时在课程页面更换，学习进度不变。"
+    },
+    "capstone": {
+      "title": "结业项目",
+      "intro": "做一个属于你自己的项目。老师会批改审核；项目通过是拿证书的条件之一。",
+      "state": {
+        "SUBMITTED": "已提交。老师正在批改你刚交的版本。",
+        "APPROVED": "你的项目通过啦，真棒！",
+        "REVISION": "老师请你改一点地方。看看评语，再提交一次吧。"
+      },
+      "due": "{date} 前出结果",
+      "criterion": {
+        "idea": "创意",
+        "technique": "技术",
+        "creativity": "创造力",
+        "presentation": "展示"
+      },
+      "openProject": "打开我的项目",
+      "describe": "介绍你的项目",
+      "describeHint": "10 到 600 个字。你做了什么？它是怎么运行的？",
+      "submit": "提交项目",
+      "resubmit": "重新提交",
+      "locked": "{n, plural, other {再学 # 节课就能解锁项目。}}",
+      "step1": "第 1 步：做项目并保存",
+      "step2": "第 2 步：介绍并提交",
+      "notSaved": "你还没有保存项目。打开它，做好后点“保存”。",
+      "saved": "项目已保存。",
+      "missing": "{n, plural, other {还有 # 项要求没达到。}}在项目里改好后点“保存”。",
+      "total": "总分 {n}/20"
+    },
+    "family": {
+      "pickTitle": "今天谁来学习？",
+      "pickLead": "选择你的档案开始学习。",
+      "unnamed": "小朋友 {n}",
+      "pinLabel": "输入家长 PIN 码（4 位）切换档案",
+      "pinSubmit": "开始学习",
+      "pinNotSet": "家里还没有设置家长 PIN 码。请用邮箱重新登录后切换档案。",
+      "switchTitle": "换个人学",
+      "switchButton": "切换档案",
+      "cancel": "取消",
+      "title": "孩子档案",
+      "lead": "一个家长邮箱，每个孩子一个单独的档案（进度、分数、课程）。钻石和 PIN 码全家共用。",
+      "current": "（使用中）",
+      "edit": "修改",
+      "remove": "停用",
+      "removeConfirm": "停用档案“{name}”吗？学习数据会保留，但这个档案不能再登录。",
+      "name": "孩子的名字",
+      "avatar": "头像",
+      "save": "保存",
+      "add": "添加孩子档案",
+      "ownDeviceTitle": "孩子专用设备",
+      "ownDeviceLead": "在孩子的设备上点这里，这台设备就不能切换到兄弟姐妹的档案。想取消，请用家长邮箱登录。",
+      "ownDeviceButton": "设为孩子专用设备",
+      "ownDeviceDone": "设置好了：这台设备只能用当前档案学习。",
+      "avatars": {
+        "fox": "狐狸",
+        "owl": "猫头鹰",
+        "cat": "小猫",
+        "dog": "小狗",
+        "panda": "熊猫",
+        "lion": "狮子",
+        "koala": "考拉",
+        "frog": "青蛙",
+        "bear": "小熊",
+        "robot": "机器人",
+        "bunny": "兔子",
+        "penguin": "企鹅"
+      },
+      "attach": {
+        "open": "关联兄弟姐妹已有的账号",
+        "title": "关联已有账号",
+        "lead": "另一个单独的学习账号（用别的邮箱登录）会成为本家庭里的一个档案，学习进度保留。需要向两个邮箱发送验证码。关联后，那个邮箱也能登录本家庭，所以请只关联您信任的人的邮箱。",
+        "email": "要关联账号的邮箱",
+        "send": "向两个邮箱发送验证码",
+        "codeOwn": "发到家庭邮箱的验证码",
+        "codeOther": "发到待关联邮箱的验证码",
+        "confirm": "关联到本家庭",
+        "done": "关联好了，这个档案现在属于本家庭。"
+      }
+    },
+    "lookup": {
+      "title": "查词",
+      "language": "翻译成",
+      "close": "关闭",
+      "loading": "正在查…",
+      "tooLong": "选的内容太长了（最多 {max, number} 个字符），选短一点吧。",
+      "sameLanguage": "这已经是{language}了，请在上面选另一种语言。",
+      "freeUsed": "今天的 {count} 次免费查词用完了。",
+      "payAndLook": "继续查",
+      "noCredit": "钻石不够，不能继续查了。",
+      "expired": "你的课程已过期，暂时不能查词。",
+      "dailyCap": "今天已经查了 {count} 次，到上限了。明天再来吧。",
+      "failed": "没查到，请再试一次。",
+      "retry": "再试一次",
+      "listen": "听发音",
+      "listenFailed": "播放不了",
+      "copy": "复制",
+      "copied": "已复制",
+      "more": "展开更多",
+      "less": "收起",
+      "original": "原文 · {language}",
+      "originalUnknown": "原文",
+      "translation": "{language}译文",
+      "pos": {
+        "noun": "名词",
+        "verb": "动词",
+        "adjective": "形容词",
+        "adverb": "副词",
+        "pronoun": "代词",
+        "preposition": "介词",
+        "conjunction": "连词",
+        "interjection": "叹词",
+        "determiner": "限定词",
+        "numeral": "数词",
+        "particle": "助词",
+        "classifier": "量词",
+        "phrase": "短语"
+      },
+      "poolUsed": "这门课程的免费 AI 次数用完了。",
+      "listenNoFree": "免费听的次数用完了"
+    },
+    "scene": {
+      "open": "选择背景",
+      "title": "做题时的背景",
+      "course": "跟随课程",
+      "plain": "纯色背景",
+      "close": "关闭"
+    },
+    "audio": {
+      "back": "后退 {n} 秒",
+      "forward": "前进 {n} 秒",
+      "slow": "慢速播放",
+      "slowShort": "慢速",
+      "mine": "听我的声音",
+      "block": "音频",
+      "play": "播放",
+      "pause": "暂停",
+      "seek": "拖动音频进度",
+      "failed": "音频加载失败。检查网络后再点一次。"
     }
+  },
+  "payments": {
+    "ai": {
+      "title": "为孩子充值钻石",
+      "loading": "正在加载…",
+      "intro": "您在 {center} 学习的孩子请您充值钻石，以便学习时使用 Moov AI 助手。",
+      "credits": "钻石",
+      "amount": "金额",
+      "expires": "链接有效期至 {time}。",
+      "pay": "支付",
+      "payFailed": "打不开支付渠道，请再点一次“支付”。",
+      "note": "款项通过支付渠道支付，Moov App 不保存银行卡信息。钻石永不过期。",
+      "result": {
+        "title": "支付结果",
+        "checking": "正在核实付款…",
+        "notFound": "找不到这笔订单。",
+        "paid": "已收到付款。孩子获得 {count} 钻石。",
+        "pending": "正在等待支付渠道确认，本页会自动更新。",
+        "stale": "支付渠道还没有返回任何信息。如果您取消了付款，请打开孩子发来的链接重新支付。如果已经付款，请几分钟后刷新本页。",
+        "failed": "付款未完成。您可以重新打开孩子发来的链接再试一次。",
+        "back": "返回孩子的应用",
+        "receipt": {
+          "title": "收据",
+          "order": "订单号",
+          "credits": "钻石",
+          "amount": "金额",
+          "method": "支付方式",
+          "paidAt": "支付时间"
+        }
+      }
+    }
+  },
+  "showcase": {
+    "stage": {
+      "stage": "舞台",
+      "frameTitle": "作品的积木舞台",
+      "loading": "正在打开舞台…",
+      "flag": "绿旗：运行",
+      "failed": "打不开这个作品。",
+      "off": "作品展厅已关闭。",
+      "retry": "再试一次"
+    },
+    "app": {
+      "failed": "打不开这个作品。",
+      "off": "作品展厅已关闭。",
+      "retry": "再试一次"
+    },
+    "student": {
+      "title": "作品展厅",
+      "subtitle": "看看机构里同学们做的作品，发表情回应，也分享你自己的项目。",
+      "signedOut": "你还没有登录。回到首页登录吧。",
+      "signIn": "回到首页",
+      "share": "分享项目",
+      "submitted": "发出去啦！老师审核后，同学们才能看到你的作品。",
+      "tabAll": "大家的",
+      "tabMine": "我的",
+      "filter": "按类型筛选",
+      "kindAll": "全部",
+      "kind": {
+        "STAGE": "积木舞台",
+        "APP": "应用工坊",
+        "JR": "小小舞台"
+      },
+      "loading": "正在加载…",
+      "empty": "还没有作品。快来第一个分享吧！",
+      "emptyKind": "这一类还没有作品。",
+      "emptyMine": "你还没有分享过作品。",
+      "closedTitle": "作品展厅已关闭",
+      "closedBody": "作品展厅在休息，过一阵再来吧！",
+      "notFoundTitle": "找不到这个作品",
+      "notFound": "这个作品已经不在展厅里了，或者正在等老师审核。",
+      "back": "回到作品展厅",
+      "by": "作者：{author}",
+      "mineBadge": "我的",
+      "play": "看一看、玩一玩",
+      "pages": "翻页",
+      "prev": "上一页",
+      "next": "下一页",
+      "pageOf": "第 {page}/{pages} 页",
+      "status": {
+        "PENDING": "等老师审核",
+        "APPROVED": "正在展出",
+        "HIDDEN": "已隐藏"
+      },
+      "pendingHint": "老师看过后，同学们才能看到这个作品。",
+      "hiddenHint": "这个作品被隐藏了，同学们看不到。问问老师吧。",
+      "reactions": "发表情回应",
+      "react": {
+        "LIKE": "点赞",
+        "LOVE": "喜欢",
+        "WOW": "哇",
+        "CLAP": "鼓掌",
+        "STAR": "星星"
+      },
+      "likes": "{count, plural, =0 {还没有回应} other {# 个回应}}",
+      "report": "举报",
+      "reported": "已举报",
+      "reportTitle": "要举报这个作品吗？",
+      "reportBody": "老师会再看一看。请选一个原因：",
+      "reportConfirm": "发送举报",
+      "reason": {
+        "UNKIND": "对别人不友好",
+        "CONTACT": "里面有电话或联系方式",
+        "COPY": "抄别人的",
+        "OTHER": "其他原因"
+      },
+      "delete": "删除",
+      "deleteTitle": "要删除这个作品吗？",
+      "deleteBody": "作品会从展厅撤下。课里的项目不会变。",
+      "deleteConfirm": "删除作品",
+      "cancel": "保留",
+      "shareTitle": "分享你的项目",
+      "shareDesc": "选一个你做的项目。老师看过后，机构里的同学们才能看到。",
+      "shareSubmit": "发到展厅",
+      "pick": "选一个项目",
+      "noProjects": "你还没有项目课。先完成一节应用工坊、积木舞台或小小舞台的课，再回来吧。",
+      "titleLabel": "作品名称",
+      "titleHint": "最多 {max} 个字。不要写电话、邮箱或链接。",
+      "resubmitHint": "这节课的作品你分享过了。再次发送会替换旧的，老师会重新审核。",
+      "needPick": "选一个保存过的项目，再起个名字。",
+      "notSaved": "课里还没有保存项目",
+      "tabFree": "自由项目",
+      "freeHint": "这是你从同学作品改编来的项目。只有你能看到，不打分。",
+      "emptyFree": "你还没有改编过项目。打开展厅里的一个作品，点“改编这个项目”吧！",
+      "remix": "改编这个项目",
+      "remixing": "正在复制…",
+      "remixTitle": "改编",
+      "remixHint": "把这个作品复制成你自己的自由项目，随时可以查看和运行。不打分，也不算进徽章。",
+      "remixOf": "改编自 {author} 的项目",
+      "remixes": "{count, plural, other {被改编 # 次}}",
+      "seeSource": "看原作品",
+      "backFree": "回到自由项目",
+      "freeViewOnly": "可以查看和运行。编辑自由项目的功能以后再开放。",
+      "freeNotFoundTitle": "找不到项目",
+      "freeNotFound": "这个项目已经不在你的列表里了。",
+      "freeDeleteTitle": "要删除这个项目吗？",
+      "freeDeleteBody": "自由项目“{title}”会从你的列表里删掉。展厅里的原作品还在。",
+      "freeDeleteConfirm": "删除项目",
+      "freeUnavailable": "原作品正在被老师复查，这个项目暂时打不开。等一等，不需要的话也可以删掉。"
+    },
+    "admin": {
+      "title": "作品展厅",
+      "subtitle": "审核学生提交的作品。学生只显示昵称。系统无法检查积木舞台和小小舞台项目里的文字，请仔细预览后再通过。",
+      "statusLabel": "按状态筛选",
+      "status": {
+        "PENDING": "待审核",
+        "APPROVED": "已通过",
+        "HIDDEN": "已隐藏",
+        "ALL": "全部"
+      },
+      "empty": {
+        "PENDING": "没有等待审核的作品。",
+        "APPROVED": "还没有通过审核的作品。",
+        "HIDDEN": "没有隐藏的作品。",
+        "ALL": "还没有作品。"
+      },
+      "kind": {
+        "STAGE": "积木舞台",
+        "APP": "应用工坊",
+        "JR": "小小舞台"
+      },
+      "hiddenReason": {
+        "TEACHER": "老师隐藏",
+        "REPORTED": "被举报"
+      },
+      "reports": "{count, plural, other {# 次举报}}",
+      "meta": "作者：{nickname} · {likes} 个回应 · {date} 提交",
+      "noNickname": "一位没有昵称的学生",
+      "preview": "预览",
+      "approve": "通过",
+      "hide": "隐藏",
+      "delete": "删除",
+      "previewTitle": "预览：{title}",
+      "previewHint": "预览不算作游玩次数，也不保存任何内容。网页端暂时无法预览小小舞台。",
+      "close": "关闭",
+      "deleteTitle": "要删除这个作品吗？",
+      "deleteBody": "“{title}”会连同回应和举报一起从展厅删除。学生在课里的项目不受影响。",
+      "deleteConfirm": "删除作品",
+      "cancel": "保留",
+      "pages": "翻页",
+      "prev": "上一页",
+      "next": "下一页",
+      "pageOf": "第 {page}/{pages} 页"
+    }
+  },
+  "buy": {
+    "metaTitle": "为孩子购买课程",
+    "title": "为孩子购买课程",
+    "lead": "选择课程，填写家长邮箱。收到款项后，激活码会立即发到邮箱。",
+    "closedTitle": "课程商店未营业",
+    "closed": "本机构目前不接受订单。请稍后再来，或联系机构。",
+    "loadError": "课程列表加载失败。",
+    "retry": "重试",
+    "empty": "本机构暂时没有在售课程。",
+    "product": {
+      "chooseTitle": "选择套餐",
+      "courseGone": "您选的课程目前不在这里销售。请在下面选择其他套餐。",
+      "trialBelow": "您选的课程可以免费试学，请在本页底部报名。",
+      "pickFirst": "选择一个套餐即可看到总价。",
+      "months": "{months} 个月",
+      "learnFor": "可学 {months} 个月",
+      "combo": "组合套餐",
+      "includes": "包含：{courses}",
+      "buddy": "含 AI Buddy：合理使用范围内不限次（每天最多 {cap} 次）",
+      "save": "原价 {price}"
+    },
+    "session": {
+      "lost": "您的登录已失效，无法检查孩子是否已有这门课程。请重新登录，或再点一次按钮，不登录直接购买。",
+      "unknown": "无法检查孩子是否已有这门课程，请重试。"
+    },
+    "owned": {
+      "order": "当前登录的账号（{contact}）已拥有课程“{course}”，有效期至 {date}，所以这笔订单暂时无法支付。如果订单是给另一个孩子的，请切换到那个孩子的档案或退出登录，再回到本页。如需续期，请在 {renewFrom} 起支付。",
+      "badge": "已拥有，有效期至 {date}",
+      "text": "当前登录的账号（{contact}）已拥有这门课程，有效期至 {date}。{renewFrom} 起可以购买续期。如需为另一个孩子购买，请先切换到那个孩子的档案或退出登录。",
+      "combo": "当前登录的账号（{contact}）已拥有本组合套餐里的全部课程，有效期至 {date}。{renewFrom} 起可以购买续期。如需为另一个孩子购买，请先切换到那个孩子的档案或退出登录。"
+    },
+    "form": {
+      "parentTitle": "家长信息",
+      "email": "家长邮箱",
+      "emailHint": "激活码会发到这个邮箱。",
+      "child": "孩子的名字（选填）",
+      "language": "邮件语言",
+      "payTitle": "支付方式",
+      "methods": {
+        "VNPAY": {
+          "title": "银行卡或银行应用扫码",
+          "hint": "通过 VNPAY。付款后立即发送激活码。"
+        },
+        "BANK_QR": {
+          "title": "银行转账（VietQR）",
+          "hint": "机构核对到账后发送激活码，通常在工作日内完成。"
+        },
+        "PAYPAL": {
+          "title": "PayPal（用 USD 支付）",
+          "hint": "适合身在海外的家长。付款后立即发送激活码。"
+        },
+        "STRIPE": {
+          "title": "国际银行卡（Stripe，用 USD 支付）",
+          "hint": "适合身在海外的家长。付款后立即发送激活码。"
+        }
+      },
+      "terms": "我同意《条款》和《隐私政策》。我知道套餐购买后不予退款。",
+      "summaryTitle": "您的订单",
+      "listPrice": "原价",
+      "discount": "优惠",
+      "total": "合计",
+      "pay": "支付 {amount}",
+      "payTransfer": "转账 {amount}",
+      "fine": "激活码自孩子激活之日起 {months} 个月内有效。",
+      "needTerms": "请先同意条款再继续。"
+    },
+    "order": {
+      "metaTitle": "课程订单",
+      "loading": "正在加载订单…",
+      "notFound": "无法打开这笔订单。请使用下单时的浏览器，或查看家长邮箱。",
+      "refLabel": "订单号 {ref}",
+      "back": "返回课程商店",
+      "transferTitle": "扫码转账",
+      "qrAlt": "VietQR 银行转账二维码",
+      "bank": "银行",
+      "accountNumber": "账号",
+      "accountName": "户名",
+      "amount": "金额",
+      "content": "转账附言",
+      "copy": "复制",
+      "copied": "已复制",
+      "transferNote": "请保持金额和转账附言完全一致。款项到账后，机构会把激活码发到您填写的邮箱。",
+      "holdUntil": "订单保留至 {date}。",
+      "waitingTitle": "等待付款",
+      "waitingGateway": "支付渠道正在确认。款项到账后本页会自动更新。",
+      "payNow": "继续支付",
+      "paidTitle": "已收到付款",
+      "paidFor": "{name} · 可学 {months} 个月",
+      "codeLabel": "孩子的激活码",
+      "copyCode": "复制激活码",
+      "mailed": "激活码也已发到家长邮箱。",
+      "activate": "为孩子激活",
+      "step1": "点下面的“为孩子激活”。",
+      "step2": "孩子用邮箱登录，激活码会自动填好。",
+      "step3": "{months} 个月的学习期从激活时开始计算。",
+      "codeUsed": "这笔订单的激活码已经激活，或已无法使用。",
+      "expiredTitle": "订单已过期",
+      "expired": "订单超时未收到付款。如果您已经转账，请带订单号联系机构。",
+      "cancelledTitle": "订单已取消",
+      "cancelled": "机构取消了这笔订单。如果您已经转账，请带订单号联系机构。",
+      "upgradedTitle": "已升级",
+      "upgradedBody": "组合套餐里的课程已为孩子开通，自今天起可学 {months} 个月。孩子照常打开应用学习即可。",
+      "openApp": "打开孩子的应用"
+    },
+    "return": {
+      "title": "支付结果",
+      "redirecting": "正在返回机构的订单页面…",
+      "open": "打开订单",
+      "notFound": "找不到这笔订单。",
+      "retry": "重试"
+    },
+    "errors": {
+      "INVALID_EMAIL": "邮箱格式不正确。"
+    },
+    "trial": {
+      "title": "免费试学",
+      "lead": "先让孩子试学前几节课，无需付款。试学码会立即发到邮箱。",
+      "cta": "免费试学",
+      "email": "家长邮箱",
+      "emailHint": "试学码会发到这个邮箱。每个孩子只能试学一次：有几个孩子时，请分别填写每个孩子的名字。",
+      "child": "孩子的名字（每个孩子试学一次）",
+      "terms": "我同意《条款》和《隐私政策》。",
+      "submit": "领取试学码",
+      "title2": "试学码已准备好",
+      "for": "{name} · 试学 {months} 个月",
+      "note": "试学码已发到家长邮箱。试学结束后想继续学习，请到课程商店购买课程。"
+    },
+    "country": {
+      "label": "您在哪个国家？",
+      "hint": "部分套餐只在某些国家销售。",
+      "placeholder": "选择国家",
+      "none": "机构在您选择的国家暂时没有在售套餐。",
+      "choose": "请选择所在国家以查看套餐。"
+    }
+  },
+  "sharePlay": {
+    "title": "您孩子的作品",
+    "goneTitle": "链接已失效",
+    "gone": "此链接已过期或已撤销。请打开孩子的应用，或等待下一封邮件。",
+    "failed": "作品打不开。请检查网络后重试。",
+    "retry": "重试",
+    "note": "仅供试玩。链接有效期至 {date}。"
   }
 }
