@@ -145,15 +145,18 @@ class CenterGatewayController {
                     PaypalGateway gateway = paypal.create(credentials.get().publicId(), credentials.get().secret());
                     PaymentGateway.Result result;
                     // Đơn có mã giảm giá phải giữ lại được lượt mã trước khi capture. Không được thì chỉ hỏi: PayPal đã thu rồi thì chốt, chưa thu thì đóng đơn.
-                    if (settlement.holdForCapture(centerId, paymentId)) {
+                    TopupService.CaptureHold hold = settlement.holdForCapture(centerId, paymentId);
+                    if (hold.step() == TopupService.CaptureStep.CAPTURE) {
                         result = gateway.capture(paypalOrderId);
-                        if (result.kind() == PaymentGateway.Kind.INCONCLUSIVE) {
+                        if (result.kind() == PaymentGateway.Kind.DECLINED) {
+                            hold.declined().run();
+                        } else if (result.kind() == PaymentGateway.Kind.INCONCLUSIVE) {
                             // Capture không trả kết quả rõ (đã capture ở lần trước mà chốt lỗi nên PayPal báo "đã capture", hay lỗi mạng): hỏi lại trạng thái đơn PayPal.
                             result = gateway.query(paypalOrderId);
                         }
                     } else {
                         result = gateway.query(paypalOrderId);
-                        if (PaypalGateway.uncharged(result)) {
+                        if (hold.step() == TopupService.CaptureStep.NO_ROOM && PaypalGateway.uncharged(result)) {
                             settlement.closeRefused(centerId, paymentId);
                         }
                     }

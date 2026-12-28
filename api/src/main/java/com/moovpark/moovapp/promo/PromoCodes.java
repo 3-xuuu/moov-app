@@ -196,6 +196,30 @@ public class PromoCodes {
         return true;
     }
 
+    /** Lượt giữ của một đơn đúng như đang ghi, để {@link #restore} đặt lại được. */
+    public record Snapshot(OffsetDateTime heldUntil, OffsetDateTime releasedAt) {
+    }
+
+    /** Chụp TRƯỚC {@link #reclaim}; rỗng khi đơn không có mã hay đã trả. */
+    public Optional<Snapshot> snapshot(String orderKind, UUID orderId) {
+        return jdbc.sql("SELECT held_until, released_at FROM promo_redemptions WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL")
+                .param("kind", orderKind).param("order", orderId)
+                .query((rs, i) -> new Snapshot(rs.getObject("held_until", OffsetDateTime.class), rs.getObject("released_at", OffsetDateTime.class))).optional();
+    }
+
+    /**
+     * Lần capture vừa giữ lượt tới {@code raisedTo} mà chắc chắn không thu được tiền: đặt lại như trước đó. Chỉ khi hạn vẫn đúng {@code raisedTo}: lượt
+     * đã được nơi khác kéo dài, đã trả lại hay đã trả tiền thì để nguyên.
+     */
+    @Transactional
+    public void restore(String orderKind, UUID orderId, Instant raisedTo, Snapshot before) {
+        jdbc.sql("UPDATE promo_redemptions SET held_until = :held, released_at = :released"
+                        + " WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL AND released_at IS NULL AND held_until = :raised")
+                .param("held", before.heldUntil()).param("released", before.releasedAt())
+                .param("raised", OffsetDateTime.ofInstant(raisedTo, ZoneOffset.UTC))
+                .param("kind", orderKind).param("order", orderId).update();
+    }
+
     /** @param until hạn giữ lượt; @param held lượt còn đang giữ */
     public record Hold(Instant until, boolean held) {
     }

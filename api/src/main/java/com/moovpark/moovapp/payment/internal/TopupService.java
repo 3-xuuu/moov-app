@@ -31,6 +31,7 @@ import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,6 +39,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -616,31 +618,65 @@ class TopupService {
      * capture: PayPal đã thu rồi (lần capture trước chưa chốt được) thì chốt là đã trả, chưa thu thì đóng đơn. Gọi NGOÀI transaction (HTTP ra ngoài).
      */
     private PaymentGateway.Result captureHeld(String paypalOrderId) {
-        if (self.holdForCapture(paypalOrderId)) {
-            return paypal.capture(paypalOrderId);
+        CaptureHold hold = self.holdForCapture(paypalOrderId);
+        if (hold.step() == CaptureStep.CAPTURE) {
+            PaymentGateway.Result captured = paypal.capture(paypalOrderId);
+            if (captured.kind() == Kind.DECLINED) {
+                hold.declined().run();
+            }
+            return captured;
         }
         PaymentGateway.Result state = paypal.query(paypalOrderId);
-        if (state.kind() == Kind.SUCCESS || !PaypalGateway.uncharged(state)) {
+        if (hold.step() == CaptureStep.CLOSED || state.kind() == Kind.SUCCESS || !PaypalGateway.uncharged(state)) {
             return state;
         }
         self.closeRefused(paypalOrderId);
         return new PaymentGateway.Result(Kind.CANCELLED, state.orderRef(), null, null, PROMO_REFUSED_CODE);
     }
 
+    /** Trước một lần capture: được capture; mã hết lượt (hỏi, chưa thu thì đóng đơn); hay đơn đã hỏng hoặc huỷ (chỉ hỏi). */
+    enum CaptureStep {
+        CAPTURE, NO_ROOM, CLOSED
+    }
+
+    /** @param declined đặt lại hạn giữ lượt như trước, chỉ chạy khi PayPal từ chối thẻ */
+    record CaptureHold(CaptureStep step, Runnable declined) {
+        static CaptureHold of(CaptureStep step) {
+            return new CaptureHold(step, () -> { });
+        }
+
+        /** Giữ lượt cho một lần capture và nhớ cách đặt lại. {@code reclaim} nhận hạn giữ mới, trả false khi mã hết chỗ. */
+        static CaptureHold take(PromoCodes promos, String orderKind, UUID orderId, Predicate<Instant> reclaim) {
+            Optional<PromoCodes.Snapshot> before = promos.snapshot(orderKind, orderId);
+            // Cắt về micro giây như cột timestamptz, để so lại đúng khi đặt về.
+            Instant until = Instant.now().plus(CAPTURE_HOLD).truncatedTo(ChronoUnit.MICROS);
+            if (!reclaim.test(until)) {
+                return of(CaptureStep.NO_ROOM);
+            }
+            return new CaptureHold(CaptureStep.CAPTURE, () -> before.ifPresent(state -> promos.restore(orderKind, orderId, until, state)));
+        }
+    }
+
     /** Khoá đơn rồi giữ lại lượt mã. Đơn cổng của đơn mua khoá thì lượt thuộc đơn mua ({@link CourseOrderSettlement#reclaimPromo}). */
     @Transactional
-    boolean holdForCapture(String paypalOrderId) {
+    CaptureHold holdForCapture(String paypalOrderId) {
         Optional<Row> found = jdbc.sql("SELECT " + COLUMNS + " FROM topup_orders WHERE provider = 'PAYPAL' AND provider_ref = :ref FOR UPDATE")
                 .param("ref", paypalOrderId).query(TopupService::mapRow).optional();
         if (found.isEmpty()) {
-            return true;
+            return CaptureHold.of(CaptureStep.CAPTURE);
         }
         Row order = found.get();
         if (PROMO_REFUSED_CODE.equals(order.failureCode())) {
-            return false;
+            return CaptureHold.of(CaptureStep.NO_ROOM);
         }
-        Instant until = Instant.now().plus(CAPTURE_HOLD);
-        return COURSE.equals(order.kind()) ? courseSettlement.reclaimPromo(order.courseOrderId(), until) : promos.reclaim(PromoCodes.ORDER_TOPUP, order.id(), until);
+        // Đơn đã hỏng hay huỷ thì lượt đã trả (hay do đơn mua quản): không giành lại, không capture, không đổi đơn; tiền đã thu từ trước vẫn chốt.
+        if ("FAILED".equals(order.status()) || "CANCELLED".equals(order.status())) {
+            return CaptureHold.of(CaptureStep.CLOSED);
+        }
+        if (COURSE.equals(order.kind())) {
+            return CaptureHold.take(promos, PromoCodes.ORDER_COURSE, order.courseOrderId(), until -> courseSettlement.reclaimPromo(order.courseOrderId(), until));
+        }
+        return CaptureHold.take(promos, PromoCodes.ORDER_TOPUP, order.id(), until -> promos.reclaim(PromoCodes.ORDER_TOPUP, order.id(), until));
     }
 
     @Transactional

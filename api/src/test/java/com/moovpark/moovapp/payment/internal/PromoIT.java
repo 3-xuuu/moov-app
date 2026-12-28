@@ -35,6 +35,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import javax.sql.DataSource;
+import java.util.concurrent.TimeUnit;
+import java.time.OffsetDateTime;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -43,6 +48,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
@@ -82,6 +88,8 @@ class PromoIT {
     AiWallets wallets;
     @Autowired
     CourseOrderSettlement settlement;
+    @Autowired
+    DataSource dataSource;
     @MockitoSpyBean
     PaypalGateway paypal;
     final ObjectMapper json = new ObjectMapper();
@@ -1013,7 +1021,141 @@ class PromoIT {
         assertThat(holdMinutes(order)).isBetween(checkout - 1, checkout);
     }
 
+    @Test
+    void refreshingThePaypalReturnAfterADeclineNeverTakesTheUseBack() throws Exception {
+        jdbc.update("UPDATE centers SET billing_country = 'US'");
+        Map<String, Object> once = scoped(percent("PP-F5", 15), "CENTER_CREDIT");
+        once.put("maxUses", 1);
+        moovCode(once).andExpect(status().isCreated());
+        doReturn(new PaypalGateway.Checkout("PP-L", "https://paypal.example/approve/l"), new PaypalGateway.Checkout("PP-M", "https://paypal.example/approve/m"))
+                .when(paypal).create(any());
+        UUID first = UUID.fromString(body(topup("a", ownerA, UUID.randomUUID(), "PP-F5").andExpect(status().isCreated())).get("order").get("id").asText());
+        declines("PP-L", first);
+        doReturn(new PaymentGateway.Result(PaymentGateway.Kind.FAILED, first.toString().replace("-", ""), null, null, "DECLINED")).when(paypal).query("PP-L");
+
+        paypalReturn(first, "PP-L");
+        paypalReturn(first, "PP-L");
+        verify(paypal, times(1)).capture("PP-L");
+        assertThat(jdbc.queryForMap("SELECT status, failure_code FROM topup_orders WHERE id = ?", first))
+                .containsEntry("status", "FAILED").containsEntry("failure_code", "DECLINED");
+        topup("a", ownerA, UUID.randomUUID(), "PP-F5").andExpect(status().isCreated());
+
+        // Đơn đã hỏng mà PayPal lại báo đã thu: tiền đã về thì vẫn chốt, không capture thêm.
+        captures("PP-L", first);
+        paypalReturn(first, "PP-L");
+        verify(paypal, times(1)).capture("PP-L");
+        assertThat(jdbc.queryForObject("SELECT status FROM topup_orders WHERE id = ?", String.class, first)).isEqualTo("PAID");
+    }
+
+    @Test
+    void aCardDeclinedAtCaptureLeavesTheHoldAsItWas() throws Exception {
+        jdbc.update("UPDATE centers SET billing_country = 'US'");
+        moovCode(scoped(percent("PP-CARD", 15), "CENTER_CREDIT")).andExpect(status().isCreated());
+        doReturn(new PaypalGateway.Checkout("PP-N", "https://paypal.example/approve/n")).when(paypal).create(any());
+        UUID order = UUID.fromString(body(topup("a", ownerA, UUID.randomUUID(), "PP-CARD").andExpect(status().isCreated())).get("order").get("id").asText());
+        approvedOnly("PP-N", order);
+        doReturn(new PaymentGateway.Result(PaymentGateway.Kind.DECLINED, null, null, null, "INSTRUMENT_DECLINED")).when(paypal).capture("PP-N");
+
+        // Lượt đã hết giữ thì vẫn hết giữ; đơn còn chờ để khách chọn thẻ khác.
+        lapse(order);
+        String before = heldUntil(order);
+        paypalReturn(order, "PP-N");
+        verify(paypal, times(1)).capture("PP-N");
+        assertThat(heldUntil(order)).isEqualTo(before);
+        assertThat(jdbc.queryForObject("SELECT status FROM topup_orders WHERE id = ?", String.class, order)).isEqualTo("PENDING");
+
+        // Còn giữ: hạn không bị đẩy ra, kể cả sau nhiều lượt đối soát.
+        jdbc.update("UPDATE promo_redemptions SET held_until = now() + interval '1 minute' WHERE order_id = ?", order);
+        before = heldUntil(order);
+        paypalReturn(order, "PP-N");
+        paypalReturn(order, "PP-N");
+        assertThat(heldUntil(order)).isEqualTo(before);
+
+        // Chưa rõ kết quả (hết giờ chờ): tiền có thể đã đi, không được rút ngắn.
+        doReturn(PaymentGateway.Result.of(PaymentGateway.Kind.INCONCLUSIVE)).when(paypal).capture("PP-N");
+        paypalReturn(order, "PP-N");
+        assertThat(holdMinutes(order)).isBetween(9L, 10L);
+    }
+
+    @Test
+    void aResendThatReadTheOrderBeforeItWasCancelledOrPaidDoesNotReviveItsHold() throws Exception {
+        centerCode("a", ownerA, percent("STALE-1", 10)).andExpect(status().isCreated());
+        for (String changedTo : List.of("CANCELLED", "PAID")) {
+            String set = "PAID".equals(changedTo) ? "status = 'PAID', paid_at = now()" : "status = 'CANCELLED'";
+            UUID request = UUID.randomUUID();
+            String email = changedTo.toLowerCase() + "@example.com";
+            UUID order = id(courseOrder("a", productA, "BANK_QR", request, "STALE-1", email).andExpect(status().isCreated()));
+            lapse(order);
+            String before = heldUntil(order);
+
+            JsonNode replayed = changedUnderTheRequest("UPDATE course_orders SET " + set + " WHERE id = ?", order,
+                    () -> body(courseOrder("a", productA, "BANK_QR", request, "STALE-1", email).andExpect(status().isOk())));
+
+            assertThat(replayed.get("status").asText()).isEqualTo(changedTo);
+            assertThat(replayed.get("transfer").isNull()).isTrue();
+            assertThat(heldUntil(order)).isEqualTo(before);
+        }
+    }
+
+    @Test
+    void aResendNeverExtendsALiveHoldAndWinningALapsedOneBackCountsLikeANewOrder() throws Exception {
+        centerCode("a", ownerA, percent("AGAIN-H", 10)).andExpect(status().isCreated());
+        setting("shop.orders_per_hour_per_ip", "2");
+        String path = "/api/public/shop/orders";
+        String ip = "203.0.113.9";
+        Map<String, Object> request = orderBody(productA, "BANK_QR", UUID.randomUUID(), "AGAIN-H", "resend@example.com");
+        UUID order = id(publicPost("a", path, request, ip).andExpect(status().isCreated()));
+        String heldUntil = heldUntil(order);
+
+        // Còn giữ: gửi lặp bao nhiêu lần cũng không gia hạn và không tốn hạn mức.
+        for (int i = 0; i < 3; i++) {
+            JsonNode again = body(publicPost("a", path, request, ip).andExpect(status().isOk()).andExpect(jsonPath("$.transfer.qrPayload").isNotEmpty()));
+            assertThat(Instant.parse(again.get("promoHeldUntil").asText())).isCloseTo(jdbc.queryForObject("SELECT held_until FROM promo_redemptions WHERE order_id = ?",
+                    OffsetDateTime.class, order).toInstant(), within(1, ChronoUnit.MILLIS));
+        }
+        assertThat(heldUntil(order)).isEqualTo(heldUntil);
+
+        // Hết giữ: giành lại tính một lượt đặt đơn theo IP.
+        lapse(order);
+        publicPost("a", path, request, ip).andExpect(status().isOk()).andExpect(jsonPath("$.transfer.qrPayload").isNotEmpty());
+        assertThat(holdMinutes(order)).isBetween(58L, 60L);
+        lapse(order);
+        String lapsed = heldUntil(order);
+        refused(publicPost("a", path, request, ip), 429, "RATE_LIMITED");
+        assertThat(heldUntil(order)).isEqualTo(lapsed);
+
+        // Và theo email: đổi IP cũng không qua được.
+        setting("shop.orders_per_hour_per_ip", "1000");
+        setting("shop.orders_per_day_per_email", "2");
+        refused(publicPost("a", path, request, "203.0.113.10"), 429, "RATE_LIMITED");
+        assertThat(heldUntil(order)).isEqualTo(lapsed);
+    }
+
     // ── Trợ giúp ──────────────────────────────────────────────────────────────
+
+    /**
+     * Đổi đơn trong một transaction khác đang giữ khoá dòng: request đọc bản cũ, chờ khoá, rồi mới thấy bản mới. Commit khi request đã đứng chờ.
+     */
+    private <T> T changedUnderTheRequest(String update, UUID order, Callable<T> request) throws Exception {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try (Connection other = dataSource.getConnection()) {
+            other.setAutoCommit(false);
+            try (PreparedStatement statement = other.prepareStatement(update)) {
+                statement.setObject(1, order);
+                statement.executeUpdate();
+            }
+            Future<T> result = pool.submit(request);
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            while (jdbc.queryForObject("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'", Long.class) < 1) {
+                assertThat(System.nanoTime()).isLessThan(deadline);
+                Thread.onSpinWait();
+            }
+            other.commit();
+            return result.get(10, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
 
     /** PayPal từ chối thu (thẻ hỏng). */
     private void declines(String paypalOrder, UUID order) {

@@ -789,9 +789,12 @@ class OrderService implements CourseOrderSettlement {
         if (promoRefused(existing)) {
             throw promoUsedUp();
         }
-        // Chuyển khoản: hỏi lại là giữ thêm một lượt giữ nữa (không quá hạn đơn); người khác đã lấy lượt cuối thì không đưa tài khoản ra.
-        if (discountedTransfer(existing) && !reclaimPromo(existing.id(), transferHold(existing.expiresAt()))) {
-            throw promoUsedUp();
+        // Chuyển khoản: lượt còn giữ thì để nguyên hạn (gửi lặp không gia hạn, không thì một đơn chưa trả khoá mã tới hết hạn đơn). Đã hết giữ thì lấy lại
+        // tốn hạn mức như một đơn mới, đếm trước và ngoài transaction.
+        if (discountedTransfer(existing) && !promos.hold(PromoCodes.ORDER_COURSE, existing.id()).map(PromoCodes.Hold::held).orElse(false)) {
+            limiter.check(RateLimiter.key("shop-order:ip", clientIp), settings.getInt("shop.orders_per_hour_per_ip"), HOUR);
+            limiter.check(RateLimiter.key("shop-order:email", email), settings.getInt("shop.orders_per_day_per_email"), DAY);
+            existing = reclaimForResend(existing.id(), transferHold(existing.expiresAt()));
         }
         String paymentUrl = null;
         Instant paymentExpiresAt = null;
@@ -802,17 +805,35 @@ class OrderService implements CourseOrderSettlement {
             // Sắp đưa link: lượt đã hết giữ thì phải giành lại được. Làm TRƯỚC khi đăng ký đơn cổng và ở transaction riêng: giữ khoá mã hay khoá đơn
             // trong lúc đăng ký sẽ ngược thứ tự khoá với lúc tạo đơn và lúc chốt tiền.
             // Giữ trọn một đời link mới: link cũ còn sống lúc này có thể hết hạn ngay trước khi đăng ký, và đơn cổng mới sống đủ lâu. Giữ dư vài phút không sao.
-            if (existing.promoCode() != null && !reclaimPromo(existing.id(), Instant.now().plus(linkLifetime(owner, existing.provider())))) {
-                throw promoUsedUp();
+            if (existing.promoCode() != null) {
+                existing = reclaimForResend(existing.id(), Instant.now().plus(linkLifetime(owner, existing.provider())));
             }
-            registerGateway(owner, new CoursePayments.Registration(existing.centerId(), existing.id(), existing.provider(), existing.currency(), existing.amountMinor()));
-            paymentUrl = checkoutUrl(owner, existing.id(), "Moov App course " + existing.ref(), locale(request.locale()), clientIp).orElse(null);
-            paymentExpiresAt = gatewayExpiresAt(owner, existing.id()).orElse(null);
+            if ("PENDING".equals(existing.displayStatus(Instant.now()))) {
+                registerGateway(owner, new CoursePayments.Registration(existing.centerId(), existing.id(), existing.provider(), existing.currency(), existing.amountMinor()));
+                paymentUrl = checkoutUrl(owner, existing.id(), "Moov App course " + existing.ref(), locale(request.locale()), clientIp).orElse(null);
+                paymentExpiresAt = gatewayExpiresAt(owner, existing.id()).orElse(null);
+            }
         }
         return new ShopOrderCreated(existing.id(), existing.ref(), existing.displayStatus(Instant.now()), existing.provider(), existing.currency(),
                 existing.amountMinor(), existing.promoCode(), existing.discountMinor(), existing.productName(), existing.expiresAt(), token(existing.id()), paymentUrl, paymentExpiresAt,
                 pendingTransfer(existing), discountedTransfer(existing) ? promos.hold(PromoCodes.ORDER_COURSE, existing.id()).map(PromoCodes.Hold::until).orElse(null) : null,
                 false);
+    }
+
+    /**
+     * Giữ lại lượt cho một lần GỬI LẶP, khác {@link #reclaimPromo} ở chỗ đơn đọc lại dưới khoá phải CÒN chờ trả và chưa hết hạn: lần đọc đầu có thể cũ
+     * (đơn vừa bị huỷ hay vừa trả) và không được hồi sinh lượt của nó. Tiền đã về (báo có ngân hàng, capture) thì dùng {@link #reclaimPromo}.
+     *
+     * @return đơn như đọc dưới khoá: phản hồi phải dựng từ dòng này
+     */
+    private Row reclaimForResend(UUID orderId, Instant heldUntil) {
+        return tx.execute(status -> {
+            Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id FOR UPDATE").param("id", orderId).query(OrderService::mapRow).single();
+            if ("PENDING".equals(row.displayStatus(Instant.now())) && !promos.reclaim(PromoCodes.ORDER_COURSE, orderId, heldUntil)) {
+                throw promoUsedUp();
+            }
+            return row;
+        });
     }
 
     /** Đơn chuyển khoản có mã giảm giá còn chờ trả: chỉ loại này có "lượt giữ" để nói với người mua. */

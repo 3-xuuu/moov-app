@@ -35,6 +35,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -397,6 +398,45 @@ class CenterGatewayIT {
         mvc.perform(get("/api/public/payments/centers/" + centerA + "/paypal/return/" + second).param("token", "PP-2")).andExpect(status().isFound());
         verify(fake, never()).capture("PP-2");
         assertThat(jdbc.queryForObject("SELECT status FROM course_orders WHERE id = ?", String.class, orders[1])).isEqualTo("PAID");
+    }
+
+    @Test
+    void anOwnPaypalCardDeclineKeepsTheHoldAndAFailedOrderIsNeverCapturedAgain() throws Exception {
+        setPaypal("a", ownerA, PAYPAL_ID_A, PAYPAL_SECRET_A).andExpect(status().isOk());
+        PaypalGateway fake = mock(PaypalGateway.class);
+        doReturn(fake).when(paypalFactory).create(any(), any());
+        when(fake.create(any())).thenReturn(new PaypalGateway.Checkout("PP-7", "https://paypal.example/approve/7"), new PaypalGateway.Checkout("PP-8", "https://paypal.example/approve/8"));
+        mvc.perform(post("/api/admin/shop/promo-codes").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("code", "DEC-PP", "discountType", "PERCENT", "percent", 50, "maxUses", 1)))).andExpect(status().isCreated());
+        JsonNode created = body(discountedPaypalOrder("DEC-PP", "dec@example.com").andExpect(status().isCreated()));
+        UUID order = UUID.fromString(created.get("id").asText());
+        UUID payment = paymentOf(order);
+        String returnUrl = "/api/public/payments/centers/" + centerA + "/paypal/return/" + payment;
+        String ref = CenterGatewayPayments.ref(payment);
+
+        when(fake.query("PP-7")).thenReturn(new PaymentGateway.Result(PaymentGateway.Kind.INCONCLUSIVE, ref, null, null, "APPROVED"));
+        when(fake.capture("PP-7")).thenReturn(new PaymentGateway.Result(PaymentGateway.Kind.DECLINED, null, null, null, "INSTRUMENT_DECLINED"));
+        jdbc.update("UPDATE promo_redemptions SET held_until = now() - interval '1 second' WHERE order_id = ?", order);
+        String lapsed = jdbc.queryForObject("SELECT held_until::text FROM promo_redemptions WHERE order_id = ?", String.class, order);
+        mvc.perform(get(returnUrl).param("token", "PP-7")).andExpect(status().isFound());
+        assertThat(jdbc.queryForObject("SELECT held_until::text FROM promo_redemptions WHERE order_id = ?", String.class, order)).isEqualTo(lapsed);
+        assertThat(jdbc.queryForObject("SELECT status FROM center_gateway_payments WHERE id = ?", String.class, payment)).isEqualTo("PENDING");
+
+        PaymentGateway.Result failed = new PaymentGateway.Result(PaymentGateway.Kind.FAILED, ref, null, null, "DECLINED");
+        when(fake.capture("PP-7")).thenReturn(failed);
+        mvc.perform(get(returnUrl).param("token", "PP-7")).andExpect(status().isFound());
+        assertThat(jdbc.queryForObject("SELECT status FROM center_gateway_payments WHERE id = ?", String.class, payment)).isEqualTo("FAILED");
+
+        // Người khác lấy lượt cuối, khách bấm Back về return URL: chỉ hỏi PayPal, đơn hỏng không bị đổi thành "hết lượt".
+        jdbc.update("UPDATE promo_redemptions SET held_until = now() - interval '1 second'");
+        discountedPaypalOrder("DEC-PP", "other@example.com").andExpect(status().isCreated());
+        when(fake.query("PP-7")).thenReturn(failed);
+        mvc.perform(get(returnUrl).param("token", "PP-7")).andExpect(status().isFound());
+        verify(fake, times(2)).capture("PP-7");
+        assertThat(jdbc.queryForMap("SELECT status, failure_code FROM center_gateway_payments WHERE id = ?", payment))
+                .containsEntry("status", "FAILED").containsEntry("failure_code", "DECLINED");
+        mvc.perform(get("/api/public/shop/orders/" + order).header("X-Forwarded-Host", host("a")).header("X-Order-Token", created.get("accessToken").asText()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.promoRefused").value(false));
     }
 
     private ResultActions discountedPaypalOrder(String code, String email) throws Exception {

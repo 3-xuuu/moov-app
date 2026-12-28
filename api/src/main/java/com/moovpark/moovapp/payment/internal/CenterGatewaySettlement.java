@@ -2,6 +2,7 @@ package com.moovpark.moovapp.payment.internal;
 
 import com.moovpark.moovapp.payment.CourseOrderSettlement;
 import com.moovpark.moovapp.platform.AuditLog;
+import com.moovpark.moovapp.promo.PromoCodes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,7 +35,10 @@ class CenterGatewaySettlement {
     private final CourseOrderSettlement courseSettlement;
     private final AuditLog audit;
 
-    CenterGatewaySettlement(JdbcClient jdbc, CourseOrderSettlement courseSettlement, AuditLog audit) {
+    private final PromoCodes promos;
+
+    CenterGatewaySettlement(JdbcClient jdbc, CourseOrderSettlement courseSettlement, PromoCodes promos, AuditLog audit) {
+        this.promos = promos;
         this.jdbc = jdbc;
         this.courseSettlement = courseSettlement;
         this.audit = audit;
@@ -73,14 +77,20 @@ class CenterGatewaySettlement {
 
     /** Như {@code TopupService.holdForCapture}, cho đơn PayPal của cổng riêng: khoá đơn cổng rồi giữ lại lượt mã của đơn mua. */
     @Transactional
-    boolean holdForCapture(UUID centerId, UUID paymentId) {
-        record Order(UUID courseOrderId, String failureCode) {
+    TopupService.CaptureHold holdForCapture(UUID centerId, UUID paymentId) {
+        record Order(UUID courseOrderId, String status, String failureCode) {
         }
-        Order order = jdbc.sql("SELECT course_order_id, failure_code FROM center_gateway_payments WHERE id = :id AND center_id = :center FOR UPDATE")
+        Order order = jdbc.sql("SELECT course_order_id, status, failure_code FROM center_gateway_payments WHERE id = :id AND center_id = :center FOR UPDATE")
                 .param("id", paymentId).param("center", centerId)
-                .query((rs, i) -> new Order(rs.getObject("course_order_id", UUID.class), rs.getString("failure_code"))).single();
-        return !TopupService.PROMO_REFUSED_CODE.equals(order.failureCode())
-                && courseSettlement.reclaimPromo(order.courseOrderId(), Instant.now().plus(TopupService.CAPTURE_HOLD));
+                .query((rs, i) -> new Order(rs.getObject("course_order_id", UUID.class), rs.getString("status"), rs.getString("failure_code"))).single();
+        if (TopupService.PROMO_REFUSED_CODE.equals(order.failureCode())) {
+            return TopupService.CaptureHold.of(TopupService.CaptureStep.NO_ROOM);
+        }
+        if ("FAILED".equals(order.status()) || "CANCELLED".equals(order.status())) {
+            return TopupService.CaptureHold.of(TopupService.CaptureStep.CLOSED);
+        }
+        return TopupService.CaptureHold.take(promos, PromoCodes.ORDER_COURSE, order.courseOrderId(),
+                until -> courseSettlement.reclaimPromo(order.courseOrderId(), until));
     }
 
     /** Không capture vì mã đã hết lượt và PayPal chưa thu gì: đóng đơn cổng hẳn. */

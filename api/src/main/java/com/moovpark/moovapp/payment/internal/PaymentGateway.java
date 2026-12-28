@@ -22,7 +22,9 @@ interface PaymentGateway {
         /** Cổng nói không có giao dịch này (khách chưa từng thanh toán). */
         NOT_FOUND,
         /** Hỏi không ra kết quả (lỗi mạng, cổng bận): không đổi gì, hỏi lại sau. */
-        INCONCLUSIVE
+        INCONCLUSIVE,
+        /** PayPal từ chối thẻ khi capture: chắc chắn chưa thu gì, đơn còn chờ và khách chọn thẻ khác trên cùng link. */
+        DECLINED
     }
 
     /**
