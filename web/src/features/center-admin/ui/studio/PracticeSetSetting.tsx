@@ -15,6 +15,9 @@ import { fetchPracticeSet, practiceSetKey } from './practiceGaps';
 type PracticeSet = components['schemas']['PracticeSet'];
 type Skill = 'WRITING' | 'SPEAKING';
 
+/** Hệ thi của trang Luyện (api `PracticeSet.SYSTEMS`): nhiều hơn hàng chờ chấm Viết một hệ, vì Starters không có bài viết để chấm. */
+const PRACTICE_SYSTEMS = ['STARTERS', ...SYSTEMS] as const;
+
 const SELECT = 'block h-11 w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-sm';
 
 /** Hệ thi của bài học ở trang Luyện nói, Luyện viết của học sinh (Nhóm 15): hệ, kỹ năng, và Academic hay General với đề Viết IELTS. Chọn là lưu ngay. */
@@ -53,7 +56,7 @@ export function PracticeSetSetting({ courseId, lessonId }: { courseId: string; l
           <label htmlFor={`${id}-system`} className="mb-1 block text-sm font-medium">{t('title')}</label>
           <select id={`${id}-system`} value={system ?? ''} onChange={(event) => choose(event.target.value, skill ?? defaultSkill, variant)} className={SELECT}>
             <option value="">{t('none')}</option>
-            {SYSTEMS.map((value) => (
+            {PRACTICE_SYSTEMS.map((value) => (
               <option key={value} value={value}>{tSystem(value)}</option>
             ))}
           </select>

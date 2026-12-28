@@ -100,6 +100,10 @@ class PracticeSetIT {
             putSet(lesson, bad).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         }
         putSet(lesson, "{\"skill\":\"SPEAKING\",\"system\":\"IELTS\"}").andExpect(status().isOk());
+        putSet(lesson, "{\"skill\":\"SPEAKING\",\"system\":\"STARTERS\"}").andExpect(status().isOk());
+        // Bài nói Starters chưa đặt hệ vẫn phải vào đúng nhóm ở trang Luyện, không rơi vào "Bài trong khoá học".
+        assertThat(com.moovpark.moovapp.content.PracticeSet.fromRubrics(List.of(), List.of("CAMBRIDGE_PRE_A1_STARTERS")))
+                .isEqualTo(new com.moovpark.moovapp.content.PracticeSet("SPEAKING", "STARTERS", null));
         for (String empty : new String[] {"null", "{}", ""}) {
             putSet(lesson, "{\"skill\":\"WRITING\",\"system\":\"KET\"}").andExpect(status().isOk());
             putSet(lesson, empty).andExpect(status().isOk()).andExpect(jsonPath("$.system").isEmpty());
@@ -111,7 +115,7 @@ class PracticeSetIT {
     void theTemplateListNamesEverySectionAndQuestion() throws Exception {
         JsonNode list = body(read("/api/admin/practice-templates").andExpect(status().isOk()));
         assertThat(list.findValuesAsText("template")).containsExactly("MOVERS_WRITING", "FLYERS_WRITING", "KET_WRITING", "PET_WRITING", "IELTS_WRITING_ACADEMIC", "IELTS_WRITING_GENERAL", "TOEIC_WRITING",
-                "MOVERS_SPEAKING", "FLYERS_SPEAKING", "KET_SPEAKING", "PET_SPEAKING", "IELTS_SPEAKING", "TOEIC_SPEAKING");
+                "STARTERS_SPEAKING", "MOVERS_SPEAKING", "FLYERS_SPEAKING", "KET_SPEAKING", "PET_SPEAKING", "IELTS_SPEAKING", "TOEIC_SPEAKING");
         JsonNode ielts = list.get(4);
         assertThat(ielts.get("totalMinutes").asInt()).isEqualTo(60);
         assertThat(ielts.get("scoreScale").asText()).isEqualTo("IELTS_BAND");
@@ -121,7 +125,7 @@ class PracticeSetIT {
         assertThat(list.get(0).at("/sections/0/questions").size()).isEqualTo(6);
         assertThat(list.get(6).get("totalMinutes").asInt()).isEqualTo(58);
 
-        JsonNode toeic = list.get(12);
+        JsonNode toeic = list.get(13);
         assertThat(toeic.get("skill").asText()).isEqualTo("SPEAKING");
         assertThat(toeic.get("lessonKind").asText()).isEqualTo("STANDARD");
         assertThat(toeic.get("scoreScale").asText()).isEqualTo("NONE");
@@ -131,12 +135,13 @@ class PracticeSetIT {
                 .hasToString("{\"taskType\":\"TOEIC_S_READ_ALOUD\",\"minWords\":null,\"needsImage\":false,\"weight\":1,\"suggestedMinutes\":null,\"activityType\":\"SPEAKING\",\"prepSeconds\":null,\"talkSeconds\":null}");
         assertThat(toeic.at("/sections/1/questions/0"))
                 .hasToString("{\"taskType\":\"TOEIC_S_DESCRIBE_PICTURE\",\"minWords\":null,\"needsImage\":true,\"weight\":1,\"suggestedMinutes\":null,\"activityType\":\"TALK\",\"prepSeconds\":45,\"talkSeconds\":30}");
-        assertThat(list.get(11).get("variant").isNull()).isTrue();
+        assertThat(list.get(12).get("variant").isNull()).isTrue();
     }
 
     /** Đúng loại bài, dạng đề và giờ của từng câu các mẫu Nói, theo nội dung đã lưu. */
     @Test
     void theSpeakingTemplatesHaveTheAgreedQuestionsAndSeconds() throws Exception {
+        assertShape("STARTERS_SPEAKING", "CAMBRIDGE_PRE_A1_STARTERS", "DESCRIBE_PICTURE 10/45", "DESCRIBE_PICTURE 10/30", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20");
         assertShape("MOVERS_SPEAKING", "CAMBRIDGE_A1_MOVERS", "DESCRIBE_PICTURE 10/60", "TELL_STORY 15/60", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20");
         assertShape("FLYERS_SPEAKING", "CAMBRIDGE_A2_FLYERS", "DESCRIBE_PICTURE 10/60", "TELL_STORY 15/90", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20");
         assertShape("KET_SPEAKING", "CAMBRIDGE_A2_KEY", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20", "ANSWER_QUESTION 0/20", "DESCRIBE_PICTURE 10/60", "DISCUSSION 0/45",
@@ -170,10 +175,10 @@ class PracticeSetIT {
         UUID image = image();
         // taskType theo thứ tự câu, số câu còn thiếu ảnh.
         Map<String, Integer> pictures = Map.ofEntries(Map.entry("MOVERS_WRITING", 6), Map.entry("FLYERS_WRITING", 1), Map.entry("KET_WRITING", 1), Map.entry("PET_WRITING", 0),
-                Map.entry("IELTS_WRITING_ACADEMIC", 1), Map.entry("IELTS_WRITING_GENERAL", 0), Map.entry("TOEIC_WRITING", 5), Map.entry("MOVERS_SPEAKING", 2), Map.entry("FLYERS_SPEAKING", 2),
+                Map.entry("IELTS_WRITING_ACADEMIC", 1), Map.entry("IELTS_WRITING_GENERAL", 0), Map.entry("TOEIC_WRITING", 5), Map.entry("STARTERS_SPEAKING", 2), Map.entry("MOVERS_SPEAKING", 2), Map.entry("FLYERS_SPEAKING", 2),
                 Map.entry("KET_SPEAKING", 1), Map.entry("PET_SPEAKING", 1), Map.entry("IELTS_SPEAKING", 0), Map.entry("TOEIC_SPEAKING", 2));
         Map<String, Integer> questions = Map.ofEntries(Map.entry("MOVERS_WRITING", 6), Map.entry("FLYERS_WRITING", 1), Map.entry("KET_WRITING", 2), Map.entry("PET_WRITING", 2),
-                Map.entry("IELTS_WRITING_ACADEMIC", 2), Map.entry("IELTS_WRITING_GENERAL", 2), Map.entry("TOEIC_WRITING", 8), Map.entry("MOVERS_SPEAKING", 6), Map.entry("FLYERS_SPEAKING", 6),
+                Map.entry("IELTS_WRITING_ACADEMIC", 2), Map.entry("IELTS_WRITING_GENERAL", 2), Map.entry("TOEIC_WRITING", 8), Map.entry("STARTERS_SPEAKING", 6), Map.entry("MOVERS_SPEAKING", 6), Map.entry("FLYERS_SPEAKING", 6),
                 Map.entry("KET_SPEAKING", 7), Map.entry("PET_SPEAKING", 8), Map.entry("IELTS_SPEAKING", 9), Map.entry("TOEIC_SPEAKING", 11));
         for (PracticeTemplates.Template template : PracticeTemplates.ALL) {
             String key = template.key();
@@ -198,8 +203,8 @@ class PracticeSetIT {
             publish().andExpect(status().isOk());
         }
         JsonNode lessons = publishedLessons();
-        assertThat(lessons).hasSize(13);
-        JsonNode toeicSpeaking = lessons.get(12);
+        assertThat(lessons).hasSize(14);
+        JsonNode toeicSpeaking = lessons.get(13);
         assertThat(toeicSpeaking.at("/practiceSet/skill").asText()).isEqualTo("SPEAKING");
         assertThat(toeicSpeaking.at("/practiceSet/system").asText()).isEqualTo("TOEIC");
         assertThat(toeicSpeaking.get("activities")).extracting(a -> a.get("type").asText()).containsExactly("SPEAKING", "SPEAKING", "TALK", "TALK", "TALK", "TALK", "TALK", "TALK", "TALK", "TALK", "TALK");

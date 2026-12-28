@@ -8,6 +8,7 @@ export type SystemKey = string;
 export type SystemChip = { key: SystemKey; name: string; level: string | null; count: number };
 
 const SYSTEMS: Record<string, { name: string; level: string | null }> = {
+  STARTERS: { name: 'Starters', level: 'Pre A1' },
   MOVERS: { name: 'Movers', level: 'A1' },
   FLYERS: { name: 'Flyers', level: 'A2' },
   KET: { name: 'KET', level: 'A2' },
