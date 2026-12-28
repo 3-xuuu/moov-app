@@ -31,7 +31,6 @@ import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -648,12 +647,11 @@ class TopupService {
         /** Giữ lượt cho một lần capture và nhớ cách đặt lại. {@code reclaim} nhận hạn giữ mới, trả false khi mã hết chỗ. */
         static CaptureHold take(PromoCodes promos, String orderKind, UUID orderId, Predicate<Instant> reclaim) {
             Optional<PromoCodes.Snapshot> before = promos.snapshot(orderKind, orderId);
-            // Cắt về micro giây như cột timestamptz, để so lại đúng khi đặt về.
-            Instant until = Instant.now().plus(CAPTURE_HOLD).truncatedTo(ChronoUnit.MICROS);
+            Instant until = Instant.now().plus(CAPTURE_HOLD);
             if (!reclaim.test(until)) {
                 return of(CaptureStep.NO_ROOM);
             }
-            return new CaptureHold(CaptureStep.CAPTURE, () -> before.ifPresent(state -> promos.restore(orderKind, orderId, until, state)));
+            return new CaptureHold(CaptureStep.CAPTURE, () -> before.ifPresent(state -> promos.restore(orderKind, orderId, state)));
         }
     }
 

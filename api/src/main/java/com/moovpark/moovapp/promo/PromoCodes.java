@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -208,15 +209,15 @@ public class PromoCodes {
     }
 
     /**
-     * Lần capture vừa giữ lượt tới {@code raisedTo} mà chắc chắn không thu được tiền: đặt lại như trước đó. Chỉ khi hạn vẫn đúng {@code raisedTo}: lượt
-     * đã được nơi khác kéo dài, đã trả lại hay đã trả tiền thì để nguyên.
+     * Lần capture vừa giữ lại lượt mà chắc chắn không thu được tiền: đặt lại như trước đó. Hai lần capture chồng nhau thì lần sau chụp đúng số lần trước
+     * vừa nâng, và hai bên đặt lại theo thứ tự nào cũng được, nên chỉ RÚT hạn về số sớm hơn và chỉ đặt lại {@code released_at} khi bản chụp có mà dòng
+     * đang không có. Hạn ngắn đi là an toàn: mọi lần capture đều {@link #reclaim} trước. Đã trả tiền thì để nguyên.
      */
     @Transactional
-    public void restore(String orderKind, UUID orderId, Instant raisedTo, Snapshot before) {
-        jdbc.sql("UPDATE promo_redemptions SET held_until = :held, released_at = :released"
-                        + " WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL AND released_at IS NULL AND held_until = :raised")
-                .param("held", before.heldUntil()).param("released", before.releasedAt())
-                .param("raised", OffsetDateTime.ofInstant(raisedTo, ZoneOffset.UTC))
+    public void restore(String orderKind, UUID orderId, Snapshot before) {
+        jdbc.sql("UPDATE promo_redemptions SET held_until = LEAST(held_until, :held), released_at = COALESCE(released_at, CAST(:released AS timestamptz))"
+                        + " WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL")
+                .param("held", before.heldUntil()).param("released", before.releasedAt(), Types.TIMESTAMP_WITH_TIMEZONE)
                 .param("kind", orderKind).param("order", orderId).update();
     }
 

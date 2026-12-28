@@ -90,6 +90,8 @@ class PromoIT {
     CourseOrderSettlement settlement;
     @Autowired
     DataSource dataSource;
+    @Autowired
+    TopupService topups;
     @MockitoSpyBean
     PaypalGateway paypal;
     final ObjectMapper json = new ObjectMapper();
@@ -1105,6 +1107,29 @@ class PromoIT {
     }
 
     @Test
+    void twoOverlappingDeclinedCapturesLeaveTheHoldAsItWasInEitherOrder() throws Exception {
+        jdbc.update("UPDATE centers SET billing_country = 'US'");
+        moovCode(scoped(percent("PP-TWO", 15), "CENTER_CREDIT")).andExpect(status().isCreated());
+        doReturn(new PaypalGateway.Checkout("PP-T", "https://paypal.example/approve/t")).when(paypal).create(any());
+        UUID order = UUID.fromString(body(topup("a", ownerA, UUID.randomUUID(), "PP-TWO").andExpect(status().isCreated())).get("order").get("id").asText());
+
+        // Lượt đã hết giữ, rồi lượt đã trả lại: hai lần capture chồng nhau đều bị từ chối, đặt lại theo thứ tự nào cũng về như cũ.
+        for (boolean released : new boolean[] {false, true}) {
+            for (boolean firstRestoresFirst : new boolean[] {true, false}) {
+                lapse(order);
+                jdbc.update("UPDATE promo_redemptions SET released_at = " + (released ? "now()" : "NULL") + " WHERE order_id = ?", order);
+                String before = hold(order);
+                TopupService.CaptureHold first = topups.holdForCapture("PP-T");
+                TopupService.CaptureHold second = topups.holdForCapture("PP-T");
+                assertThat(hold(order)).isNotEqualTo(before);
+                (firstRestoresFirst ? first : second).declined().run();
+                (firstRestoresFirst ? second : first).declined().run();
+                assertThat(hold(order)).as("released=%s firstRestoresFirst=%s", released, firstRestoresFirst).isEqualTo(before);
+            }
+        }
+    }
+
+    @Test
     void aResendThatReadTheOrderBeforeItWasCancelledOrPaidDoesNotReviveItsHold() throws Exception {
         centerCode("a", ownerA, percent("STALE-1", 10)).andExpect(status().isCreated());
         for (String changedTo : List.of("CANCELLED", "PAID")) {
@@ -1216,6 +1241,11 @@ class PromoIT {
 
     private void lapse(UUID orderId) {
         jdbc.update("UPDATE promo_redemptions SET held_until = now() - interval '1 second' WHERE order_id = ?", orderId);
+    }
+
+    /** Hạn giữ và mốc trả lại của lượt, như đang ghi. */
+    private String hold(UUID orderId) {
+        return jdbc.queryForObject("SELECT held_until::text || ' ' || coalesce(released_at::text, '-') FROM promo_redemptions WHERE order_id = ?", String.class, orderId);
     }
 
     private long holdMinutes(UUID orderId) {
