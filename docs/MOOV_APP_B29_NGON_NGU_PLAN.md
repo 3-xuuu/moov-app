@@ -78,7 +78,7 @@
 | L1 | Api: V181, danh sách ngôn ngữ, thư, thông báo đẩy, thẻ in, font chữ Trung | Đang làm 28/12 |
 | L2 | Web: ô chọn ngôn ngữ, định dạng, Blockly, tra từ, `check-i18n` cho 6 tiếng | Xong 28/12 (`5766a87e`); e2e chưa chạy, để L5 |
 | L3 | Dịch phần học sinh và phụ huynh, báo lỗi, mua khoá (4 agent song song) | Xong 28/12 (`0289f79e`, `42d20dbc`, `beafcd12`, `14e05bff`); chưa xem trên màn hình thật, để L5 |
-| L4 | Dịch trang công khai và khu quản trị trung tâm (4 agent song song) | Đang dịch 28/12 |
+| L4 | Dịch trang công khai và khu quản trị trung tâm (4 agent song song) | Xong 28/12 (`7a1e3de4`, `eccb702a`, `da173d8c`, và bản Indonesia); chưa xem trên màn hình thật, để L5 |
 | L6 | Trang bán khoá cho khách toàn cầu; làm sau L2, trước L4 để dịch chung một lượt | Web xong 28/12 (`533da5db`); còn api: V182, form nhận email, số điện thoại quốc tế, nước, ngôn ngữ. Không deploy web trước khi có phần api |
 | L5 | Duyệt code và bản dịch, e2e, `AGENTS.md`, `gen:api`, mở PR | Chưa làm |
 | L8 | Sân khấu Bé (`tools/jr-build`): gói hiện chỉ có tiếng Việt, cả giao diện tiếng Anh cũng ra tiếng Việt. Dựng lại gói có tiếng Anh và 4 tiếng mới; chủ dự án tải gói lên | Chưa làm |
