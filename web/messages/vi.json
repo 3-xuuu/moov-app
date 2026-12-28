@@ -513,7 +513,13 @@
     "COURSE_INVALID": "Khoá học không hợp lệ. Hãy tải lại trang.",
     "INQUIRY_KIND_INVALID": "Không đọc được yêu cầu. Hãy tải lại trang.",
     "INQUIRY_CONTACT_REQUIRED": "Ba mẹ cho biết email hoặc số điện thoại nhé.",
-    "INQUIRY_EMAIL_INVALID": "Email chưa đúng."
+    "INQUIRY_EMAIL_INVALID": "Email chưa đúng.",
+    "ANNOUNCEMENT_TITLE_INVALID": "Tiêu đề cần 3 tới 80 ký tự, trên một dòng, không có đường dẫn, email hay số điện thoại.",
+    "ANNOUNCEMENT_BODY_INVALID": "Nội dung cần 3 tới 500 ký tự, không có đường dẫn, email hay số điện thoại.",
+    "ANNOUNCEMENT_AUDIENCE_INVALID": "Chọn lại người nhận: khoá học hay trung tâm đã chọn không hợp lệ.",
+    "ANNOUNCEMENT_NO_RECIPIENTS": "Chưa có ai nhận được thông báo này. Hãy chọn đối tượng khác.",
+    "ANNOUNCEMENT_LIMIT": "Hôm nay đã gửi đủ số thông báo cho phép. Ngày mai gửi tiếp được.",
+    "ANNOUNCEMENT_NOT_FOUND": "Không tìm thấy thông báo này."
   },
   "errorScreen": {
     "code": "Mã lỗi: {code}",
@@ -5289,6 +5295,10 @@
         },
         "enrollment": {
           "expiry_reminder_days": "Nhắc sắp hết hạn khoá: còn bao nhiêu ngày thì gửi, giảm dần, tối đa 4 mốc (ví dụ 7, 1)"
+        },
+        "announcement": {
+          "center_per_day": "Số thông báo tự soạn mỗi trung tâm gửi được mỗi ngày (0 là tắt)",
+          "moov_per_day": "Số thông báo Moov gửi trung tâm mỗi ngày (0 là tắt)"
         }
       }
     }

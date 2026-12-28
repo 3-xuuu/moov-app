@@ -513,7 +513,13 @@
     "COURSE_INVALID": "That course is not valid. Please reload the page.",
     "INQUIRY_KIND_INVALID": "The request could not be read. Please reload the page.",
     "INQUIRY_CONTACT_REQUIRED": "Please give us an email address or a phone number.",
-    "INQUIRY_EMAIL_INVALID": "That email address does not look right."
+    "INQUIRY_EMAIL_INVALID": "That email address does not look right.",
+    "ANNOUNCEMENT_TITLE_INVALID": "The title needs 3 to 80 characters on one line, with no links, email addresses or phone numbers.",
+    "ANNOUNCEMENT_BODY_INVALID": "The message needs 3 to 500 characters, with no links, email addresses or phone numbers.",
+    "ANNOUNCEMENT_AUDIENCE_INVALID": "Choose the recipients again: the selected course or center is not valid.",
+    "ANNOUNCEMENT_NO_RECIPIENTS": "Nobody would receive this announcement. Choose a different audience.",
+    "ANNOUNCEMENT_LIMIT": "You have sent as many announcements as allowed today. You can send again tomorrow.",
+    "ANNOUNCEMENT_NOT_FOUND": "This announcement was not found."
   },
   "errorScreen": {
     "code": "Error code: {code}",
@@ -5289,6 +5295,10 @@
         },
         "enrollment": {
           "expiry_reminder_days": "Course expiry reminders: days left when sent, descending, up to 4 (for example 7, 1)"
+        },
+        "announcement": {
+          "center_per_day": "Announcements each center can send per day (0 turns it off)",
+          "moov_per_day": "Announcements Moov can send to centers per day (0 turns it off)"
         }
       }
     }

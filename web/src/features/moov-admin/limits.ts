@@ -284,6 +284,8 @@ export const LIMITS: LimitItem[] = [
   { key: 'topup.orders_per_hour', group: 'shop', kind: 'int', unit: 'perHour' },
   { key: 'directory.max_subjects', group: 'ops', kind: 'int' },
   { key: 'directory.searches_per_minute', group: 'ops', kind: 'int', unit: 'perMinute' },
+  { key: 'announcement.center_per_day', group: 'ops', kind: 'int', unit: 'perDay' },
+  { key: 'announcement.moov_per_day', group: 'ops', kind: 'int', unit: 'perDay' },
   { key: 'notification.keep_days', group: 'ops', kind: 'int', unit: 'days' },
   { key: 'notification.new_content_days', group: 'ops', kind: 'int', unit: 'days' },
   { key: 'notice.ai_job_min_seconds', group: 'ops', kind: 'int', unit: 'seconds' },

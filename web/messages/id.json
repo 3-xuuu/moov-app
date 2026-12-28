@@ -513,7 +513,13 @@
     "COURSE_PUBLISHED": "Kursus ini sudah pernah diterbitkan, jadi tidak bisa dihapus permanen. Arsipkan saja.",
     "COURSE_HAS_TRANSLATIONS": "Kursus ini punya bahasa tambahan. Hapus dulu sebelum mengganti bahasa utama.",
     "INQUIRY_CONTACT_REQUIRED": "Isi alamat email atau nomor telepon.",
-    "INQUIRY_EMAIL_INVALID": "Alamat email itu sepertinya salah."
+    "INQUIRY_EMAIL_INVALID": "Alamat email itu sepertinya salah.",
+    "ANNOUNCEMENT_TITLE_INVALID": "Judul harus 3 sampai 80 karakter dalam satu baris, tanpa tautan, alamat email, atau nomor telepon.",
+    "ANNOUNCEMENT_BODY_INVALID": "Isi harus 3 sampai 500 karakter, tanpa tautan, alamat email, atau nomor telepon.",
+    "ANNOUNCEMENT_AUDIENCE_INVALID": "Pilih ulang penerima: kursus atau pusat yang dipilih tidak valid.",
+    "ANNOUNCEMENT_NO_RECIPIENTS": "Tidak ada yang akan menerima pengumuman ini. Pilih penerima lain.",
+    "ANNOUNCEMENT_LIMIT": "Jumlah pengumuman untuk hari ini sudah habis. Anda bisa mengirim lagi besok.",
+    "ANNOUNCEMENT_NOT_FOUND": "Pengumuman ini tidak ditemukan."
   },
   "errorScreen": {
     "code": "Kode galat: {code}",

@@ -513,7 +513,13 @@
     "COURSE_PUBLISHED": "Este curso ya se publicó y no se puede eliminar definitivamente. Archívelo.",
     "COURSE_HAS_TRANSLATIONS": "Este curso tiene otros idiomas. Quítelos antes de cambiar el idioma principal.",
     "INQUIRY_CONTACT_REQUIRED": "Indíquenos un correo electrónico o un número de teléfono.",
-    "INQUIRY_EMAIL_INVALID": "Ese correo electrónico no parece correcto."
+    "INQUIRY_EMAIL_INVALID": "Ese correo electrónico no parece correcto.",
+    "ANNOUNCEMENT_TITLE_INVALID": "El título debe tener entre 3 y 80 caracteres, en una sola línea, sin enlaces, correos ni números de teléfono.",
+    "ANNOUNCEMENT_BODY_INVALID": "El mensaje debe tener entre 3 y 500 caracteres, sin enlaces, correos ni números de teléfono.",
+    "ANNOUNCEMENT_AUDIENCE_INVALID": "Vuelve a elegir los destinatarios: el curso o el centro seleccionado no es válido.",
+    "ANNOUNCEMENT_NO_RECIPIENTS": "Nadie recibiría este aviso. Elige otros destinatarios.",
+    "ANNOUNCEMENT_LIMIT": "Ya has enviado todos los avisos permitidos hoy. Mañana podrás enviar más.",
+    "ANNOUNCEMENT_NOT_FOUND": "No se encontró este aviso."
   },
   "errorScreen": {
     "code": "Código de error: {code}",

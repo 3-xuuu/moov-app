@@ -513,7 +513,13 @@
     "COURSE_PUBLISHED": "这门课程发布过，无法彻底删除。请改为归档。",
     "COURSE_HAS_TRANSLATIONS": "这门课程已添加其他语言。请先移除这些语言，再更改主要语言。",
     "INQUIRY_CONTACT_REQUIRED": "请留下您的邮箱或电话号码。",
-    "INQUIRY_EMAIL_INVALID": "邮箱地址格式不正确。"
+    "INQUIRY_EMAIL_INVALID": "邮箱地址格式不正确。",
+    "ANNOUNCEMENT_TITLE_INVALID": "标题需为 3 到 80 个字符，只占一行，且不能包含链接、邮箱或电话号码。",
+    "ANNOUNCEMENT_BODY_INVALID": "内容需为 3 到 500 个字符，且不能包含链接、邮箱或电话号码。",
+    "ANNOUNCEMENT_AUDIENCE_INVALID": "请重新选择接收人：所选课程或中心无效。",
+    "ANNOUNCEMENT_NO_RECIPIENTS": "没有人会收到这条通知，请选择其他接收对象。",
+    "ANNOUNCEMENT_LIMIT": "今天发送的通知已达上限，明天可以继续发送。",
+    "ANNOUNCEMENT_NOT_FOUND": "找不到这条通知。"
   },
   "errorScreen": {
     "code": "错误代码：{code}",
