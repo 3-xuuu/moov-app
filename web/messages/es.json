@@ -172,7 +172,7 @@
     "INVALID_REQUEST": "Indique un tema, instrucciones o una fuente (texto, enlace, archivo) y elija al menos una actividad.",
     "FILE_INVALID": "No se pudo leer el archivo (está dañado, tiene contraseña o supera 30MB).",
     "FILE_TYPE_UNSUPPORTED": "No se puede leer este tipo de archivo. Use PDF, DOCX, PPTX, XLSX, TXT, MD, CSV o HTML. Las imágenes y los Word o PowerPoint antiguos, guárdelos como PDF o DOCX.",
-    "CHAPTER_NO_TEXT": "Este capítulo no tiene texto para hacer preguntas (solo imágenes, videos...). Desmárquelo.",
+    "CHAPTER_NO_TEXT": "Este capítulo no tiene texto para hacer preguntas (solo imágenes, videos…). Desmárquelo.",
     "OUTLINE_NOTES_TOO_LONG": "Las instrucciones adicionales, el nombre del curso y los conocimientos previos superan juntos {max} caracteres. Acórtelos.",
     "OUTLINE_TOO_LARGE": "El esquema es demasiado grande. Cada generación admite como máximo 100 lecciones y el límite actual de actividades. Redúzcalo y vuelva a intentarlo.",
     "OUTLINE_INVALID": "El esquema no es válido: cada capítulo necesita al menos una lección, ningún título ni tema puede estar vacío y debe haber al menos una actividad.",
@@ -194,7 +194,7 @@
     "PIN_RESET_REQUIRED": "Demasiados intentos fallidos hoy. Restablezca el PIN con un código de verificación.",
     "PIN_WEAK": "Ese PIN es demasiado fácil de adivinar. Elija otro.",
     "PIN_INVALID_FORMAT": "El PIN tiene exactamente 4 cifras.",
-    "PIN_NOT_SET": "Todavía no hay un PIN para padres.",
+    "PIN_NOT_SET": "Todavía no hay un PIN de padres.",
     "PARENT_LOCKED": "Escriba el PIN de padres para continuar.",
     "NO_EMAIL": "Esta cuenta no tiene un correo para enviar el código de verificación.",
     "STUDY_LIMIT_REACHED": "Se acabó el tiempo de aprendizaje de hoy.",
@@ -203,18 +203,18 @@
     "AI_NOT_ALLOWED": "Tus padres no han permitido el asistente de IA.",
     "AI_IP_BLOCKED": "Hoy usaste mucho la IA. Descansa un ratito.",
     "AI_COOLDOWN": "Espera un momento antes de volver a preguntar.",
-    "AI_DAILY_CAP": "Ya usaste todos los turnos de IA de hoy.",
+    "AI_DAILY_CAP": "Ya usaste todos los usos de IA de hoy.",
     "AI_CREDIT_INSUFFICIENT": "No te quedan diamantes.",
     "AI_FAILED": "Moov AI tiene mucho trabajo; te devolvimos los diamantes. Inténtalo más tarde.",
     "SPEECH_OFF_SCRIPT": "Eso no fue exactamente esta frase. Lee la frase completa otra vez. Te devolvimos los diamantes.",
     "SPEECH_NOT_HEARD": "Moov AI no te oyó. Lee más fuerte. Te devolvimos los diamantes.",
     "SPEECH_UNREADABLE": "La grabación no salió bien. Graba de nuevo. Te devolvimos los diamantes.",
-    "SPEECH_BUSY": "Ahora mismo se están calificando muchas grabaciones. La tuya sigue aquí: espera un momento y toca Enviar de nuevo. Te devolvimos los diamantes.",
+    "SPEECH_BUSY": "Ahora mismo se están puntuando muchas grabaciones. La tuya sigue aquí: espera un momento y toca “Enviar de nuevo”. Te devolvimos los diamantes.",
     "TALK_NOT_HEARD": "Moov AI no te oyó. Habla más fuerte. Te devolvimos los diamantes.",
     "AUDIO_TOO_LONG": "La grabación es demasiado larga. Graba una más corta.",
     "AUDIO_TOO_LARGE": "La grabación pesa demasiado. Graba una más corta.",
     "AUDIO_INVALID": "La grabación no salió bien. Graba de nuevo.",
-    "SPEECH_NOT_SUPPORTED": "Moov AI todavía no puede calificar esta frase. Puedes escucharla y practicar. Te devolvimos los diamantes.",
+    "SPEECH_NOT_SUPPORTED": "Moov AI todavía no puede puntuar esta frase. Puedes escucharla y practicar. Te devolvimos los diamantes.",
     "BUDDY_QUESTION_INVALID": "Esa pregunta no se puede usar. Escríbela más corta.",
     "BUDDY_CONTACT_REFUSED": "No escribas teléfonos, correos ni enlaces. Escribe los nombres de los bloques con un espacio, como Button1 Click, sin punto.",
     "BUDDY_FILE_INVALID": "Buddy no pudo leer este archivo. Revísalo y vuelve a intentarlo.",
@@ -318,7 +318,7 @@
     "FREE_PROJECT_UNAVAILABLE": "Este proyecto está cerrado por ahora porque un docente está revisando la creación original.",
     "REMIX_KIND_UNSUPPORTED": "Todavía no se puede hacer un remix de este tipo de creación.",
     "JR_NOT_READY": "El mini escenario aún no terminó de abrirse y no se pudo guardar. Espera un momento o recarga, y vuelve a intentarlo.",
-    "JR_DRAFT_PENDING": "Este dispositivo tiene un borrador sin guardar en el servidor. Abre la actividad en una tableta o una computadora para guardarlo antes de entregar.",
+    "JR_DRAFT_PENDING": "Este dispositivo tiene un borrador sin guardar en el servidor. Abre la actividad en una tableta o un equipo para guardarlo antes de entregar.",
     "SAVE_FAILED": "No se pudo guardar tu proyecto. Revisa la conexión y vuelve a intentarlo.",
     "SHOP_UNAVAILABLE": "La tienda no está recibiendo pedidos ahora. Vuelva a intentarlo más tarde o contacte con el centro.",
     "PROVIDER_NOT_AVAILABLE": "Este método de pago no está disponible.",
@@ -361,7 +361,7 @@
     "HOLDER_NAME_INVALID": "El nombre debe tener de 2 a 80 caracteres, sin enlaces ni teléfonos.",
     "REASON_REQUIRED": "Indique un motivo, de 3 a 500 caracteres.",
     "PARENT_EMAIL_INVALID": "El correo de los padres no es válido.",
-    "PARENT_LOCALE_INVALID": "El idioma de los correos debe ser vietnamita o inglés.",
+    "PARENT_LOCALE_INVALID": "Elija un idioma de la lista para los correos.",
     "PARENT_EMAIL_IN_USE": "Este correo ya se usa para varios estudiantes. Use otro correo de los padres.",
     "TMN_CODE_INVALID": "El TmnCode tiene de 4 a 32 letras y números.",
     "HASH_SECRET_INVALID": "El HashSecret no es válido (de 8 a 255 caracteres, sin espacios).",
@@ -376,8 +376,8 @@
     "GATEWAY_NOT_FOUND": "Esa pasarela no existe.",
     "CHILD_NAME_INVALID": "El nombre de su hijo debe tener de 2 a 30 caracteres, sin enlaces, correos ni teléfonos.",
     "AVATAR_INVALID": "Este avatar no se puede usar. Elija otro.",
-    "FAMILY_FULL": "La familia ya tiene el máximo de perfiles. Bloquee uno que no use y vuelva a añadir.",
-    "PROFILE_PROTECTED": "No se puede bloquear el perfil principal ni el que está en uso. Primero cambie a otro perfil.",
+    "FAMILY_FULL": "La familia ya tiene el máximo de perfiles. Desactive uno que no use y vuelva a añadir.",
+    "PROFILE_PROTECTED": "No se puede desactivar el perfil principal ni el que está en uso. Primero cambie a otro perfil.",
     "PIN_REQUIRED": "Escriba el PIN de padres para cambiar de perfil.",
     "FAMILY_HAS_CHILDREN": "Esta cuenta ya tiene varios perfiles infantiles, así que no se puede vincular.",
     "ALREADY_IN_FAMILY": "Esta cuenta ya está en su familia.",
@@ -413,7 +413,17 @@
     "LISTENING_AUDIO_MISSING": "Hay actividades de escucha sin audio, así que no se puede publicar el curso.",
     "READ_ALOUD_NEEDS_PAYMENT": "No quedan suficientes caracteres de voz de IA.",
     "OWNER_REQUIRED": "Solo el titular del centro puede hacer esto.",
-    "LISTENING_AUDIO_IN_PROGRESS": "Se está creando el audio de este guion. Espere un momento y vuelva a intentarlo."
+    "LISTENING_AUDIO_IN_PROGRESS": "Se está creando el audio de este guion. Espere un momento y vuelva a intentarlo.",
+    "PARENT_NAME_INVALID": "Su nombre debe tener de 2 a 80 caracteres, sin teléfonos ni enlaces.",
+    "CHILD_AGE_INVALID": "La edad de su hijo debe estar entre 3 y 18 años.",
+    "COURSE_INVALID": "Ese curso no es válido. Recargue la página.",
+    "INQUIRY_KIND_INVALID": "No se pudo leer la solicitud. Recargue la página.",
+    "INQUIRY_CONTACT_REQUIRED": "Indíquenos un correo electrónico o un número de teléfono.",
+    "INQUIRY_EMAIL_INVALID": "Ese correo electrónico no parece correcto."
+  },
+  "platform": {
+    "title": "Moov App",
+    "registerCta": "Registrar un centro"
   },
   "auth": {
     "shell": {
@@ -799,8 +809,8 @@
         "record": "Tocar para hablar",
         "again": "Leer otra vez",
         "stop": "Parar ({seconds}/{max} s)",
-        "scoring": "Calificando…",
-        "scoringLong": "Calificando todo el texto, espera un momento…",
+        "scoring": "Puntuando…",
+        "scoringLong": "Puntuando todo el texto, espera un momento…",
         "resend": "Enviar de nuevo",
         "weakCount": "{count, plural, =0 {Ninguna palabra necesita más práctica} one {# palabra necesita más práctica} many {# de palabras necesitan más práctica} other {# palabras necesitan más práctica}}",
         "weakTop": "Palabras para practicar primero: {shown}, de {count} que hay que mejorar",
@@ -838,7 +848,7 @@
       },
       "codeGrid": {
         "block": {
-          "START": "al pulsar Ejecutar",
+          "START": "al tocar Ejecutar",
           "FORWARD": "avanzar",
           "TURN_LEFT": "girar a la izquierda",
           "TURN_RIGHT": "girar a la derecha",
@@ -933,7 +943,7 @@
         "seekLimited": "Pausa, retrocede o ponlo más lento como quieras. Cuenta como una escucha cuando llegas al final."
       },
       "queuedTitle": "Guardado en este dispositivo",
-      "queuedText": "Se enviará y se calificará cuando vuelva la conexión.",
+      "queuedText": "Se enviará y se puntuará cuando vuelva la conexión.",
       "submitOffline": "Guardar y continuar",
       "codeText": {
         "editor": "Editor de código",
@@ -1153,7 +1163,7 @@
           "closeScreen": "Cerrar esta pantalla",
           "catControl": "Control",
           "catLogic": "Lógica",
-          "catMath": "Mates",
+          "catMath": "Cálculo",
           "catText": "Texto",
           "catList": "Listas",
           "catVar": "Variables",
@@ -1189,7 +1199,7 @@
             "robot": "Robot",
             "cat": "Gato",
             "dog": "Perro",
-            "game": "Mando de juego",
+            "game": "Videojuego",
             "music": "Nota musical",
             "book": "Libros",
             "rainbow": "Arcoíris"
@@ -1325,7 +1335,7 @@
         "ok": "Logrado",
         "notOk": "Pendiente",
         "previewOnly": "Los estudiantes hacen esta actividad en el escenario de bloques. La vista previa solo muestra la tarea y los criterios.",
-        "runOnly": "En el teléfono solo se puede ejecutar el proyecto. Usa una computadora o una tableta para editar los bloques.",
+        "runOnly": "En el teléfono solo se puede ejecutar el proyecto. Usa una tableta o un equipo para editar los bloques.",
         "saveState": {
           "idle": "Sin cambios",
           "dirty": "Sin guardar",
@@ -1480,10 +1490,10 @@
         "ok": "Logrado",
         "notOk": "Pendiente",
         "previewOnly": "Los estudiantes hacen esta actividad en el mini escenario. La vista previa solo muestra la tarea y los criterios.",
-        "lookOnly": "En el teléfono solo se puede ver el proyecto. Usa una tableta o una computadora para unir bloques.",
+        "lookOnly": "En el teléfono solo se puede ver el proyecto. Usa una tableta o un equipo para unir bloques.",
         "rotateOnly": "Tu tableta está en vertical y no hay espacio para unir bloques. ¡Gírala! Mientras tanto puedes jugar y mirar.",
         "narrowOnly": "La ventana es estrecha y no hay espacio para unir bloques. ¡Hazla más ancha! Mientras tanto puedes jugar y mirar.",
-        "emptyPhone": "Esta lección todavía no tiene un proyecto para jugar. ¡Ábrela en una tableta o una computadora para empezar a unir bloques!",
+        "emptyPhone": "Esta lección todavía no tiene un proyecto para jugar. ¡Ábrela en una tableta o un equipo para empezar a unir bloques!",
         "emptyTablet": "Esta lección todavía no tiene un proyecto para jugar. ¡Gira la tableta o ensancha la ventana para empezar a unir bloques!",
         "saveState": {
           "idle": "Sin cambios",
@@ -1535,7 +1545,7 @@
           "forever": "Repetir siempre",
           "gotopage": "Ir a la página"
         },
-        "lookDraft": "Este dispositivo no puede editar el proyecto y todavía tiene un borrador sin guardar: abre la lección en una tableta (en horizontal) o una computadora para guardarlo antes de entregar.",
+        "lookDraft": "Este dispositivo no puede editar el proyecto y todavía tiene un borrador sin guardar: abre la lección en una tableta (en horizontal) o en un equipo para guardarlo antes de entregar.",
         "licenseTitle": "Licencia",
         "licenseBody": "El mini escenario es una versión modificada de ScratchJr (MIT y Tufts University), publicada bajo la licencia BSD de 3 cláusulas. Los dibujos, personajes y sonidos son de Moov. MIT y la Scratch Foundation no crean ni respaldan el mini escenario.",
         "licenseText": "Texto completo de la licencia (en inglés)",
@@ -1784,7 +1794,7 @@
       "exams": "Exámenes",
       "examsHint": "Exámenes Cambridge, IELTS y TOEIC",
       "practice_speaking": "Práctica oral",
-      "practice_speakingHint": "Lee en voz alta y Moov AI califica tu pronunciación",
+      "practice_speakingHint": "Lee en voz alta y Moov AI puntúa tu pronunciación",
       "practice_writing": "Práctica de escritura",
       "practice_writingHint": "Tareas de escritura de tus cursos",
       "showcase": "Galería",
@@ -2996,7 +3006,7 @@
         },
         "CERTIFICATE_ISSUED": {
           "title": "Certificado emitido: {course}",
-          "body": "Tus padres pueden descargarlo en vietnamita o en inglés desde el modo para padres."
+          "body": "Tus padres pueden descargarlo en el modo para padres y elegir el idioma."
         },
         "CERTIFICATE_RETURNED": {
           "title": "Solicitud de certificado por corregir: {course}",
@@ -3025,6 +3035,1304 @@
       "xp": "+{count} XP",
       "pageTitle": "Notificaciones e historial de aprendizaje",
       "justNow": "Ahora mismo"
+    },
+    "parent": {
+      "title": "Modo para padres",
+      "signedOut": "No has iniciado sesión. Ve al inicio para entrar.",
+      "signIn": "Iniciar sesión",
+      "pin": "PIN de padres",
+      "range": "Periodo",
+      "rangeOption": {
+        "1": "Hoy",
+        "7": "7 días",
+        "30": "30 días"
+      },
+      "backToApp": "Volver a la app del estudiante",
+      "lock": "Volver a la app de su hijo",
+      "enter": {
+        "title": "Escriba el PIN de padres",
+        "text": "Esta zona es para los padres: vea cómo aprende su hijo y cambie los ajustes.",
+        "submit": "Abrir zona de padres",
+        "forgot": "¿Olvidó el PIN?",
+        "locked": "Demasiados intentos fallidos. Vuelva a intentarlo después de las {time}."
+      },
+      "setup": {
+        "title": "Crear un PIN de padres",
+        "resetTitle": "Restablecer el PIN",
+        "text": "Un PIN de 4 dígitos separa la zona de padres de la app de su hijo. Enviaremos un código de verificación a {email}.",
+        "sentText": "Enviamos un código de 6 dígitos a {email}. Escríbalo y elija un PIN nuevo.",
+        "sendCode": "Enviar código",
+        "back": "Atrás",
+        "code": "Código de verificación de 6 dígitos",
+        "newPin": "PIN nuevo (4 dígitos)",
+        "againPin": "Repita el PIN",
+        "mismatch": "Los dos PIN no coinciden.",
+        "submit": "Guardar PIN",
+        "resend": "Reenviar el código",
+        "resendWait": "Reenviar en un minuto"
+      },
+      "dashboard": {
+        "title": "¿Cómo aprende su hijo?",
+        "sub": "Datos de su hijo en este centro. Correo de los padres: {email}",
+        "subNoEmail": "Datos de su hijo en este centro."
+      },
+      "overview": {
+        "kpis": "Cifras principales",
+        "time": "Tiempo real de estudio",
+        "streak": "Racha de estudio",
+        "lessons": "Lecciones terminadas",
+        "accuracy": "Aciertos a la primera",
+        "minuteUnit": "min",
+        "minutes": "{count} min",
+        "hours": "{count} h",
+        "hoursMinutes": "{hours} h {minutes} min",
+        "days": "{count, plural, one {# día} many {# de días} other {# días}}",
+        "streakBest": "Récord: {count} días",
+        "lessonsValue": "{count, plural, one {# lección} many {# de lecciones} other {# lecciones}}",
+        "lessonsAll": "{done}/{total} lecciones entre todos los cursos",
+        "accuracyNone": "Todavía sin actividades puntuadas",
+        "sameAsBefore": "Igual que en el periodo anterior",
+        "deltaBefore": "{change} frente al periodo anterior",
+        "chart": "Tiempo de estudio por día (minutos)",
+        "chartHint": "Solo cuenta mientras su hijo hace una actividad.",
+        "skills": "Habilidades",
+        "skillsHint": "Puntuación promedio de los exámenes, de 0 a 100.",
+        "skillsNone": "Su hijo todavía no ha hecho ningún examen con secciones por habilidad.",
+        "insights": "Puntos fuertes y qué practicar",
+        "strengths": "Puntos fuertes",
+        "needsWork": "Para practicar más",
+        "insightsNone": "Todavía no hay datos suficientes.",
+        "courses": "Cursos y acceso",
+        "coursesNone": "Su hijo todavía no tiene cursos.",
+        "removedCourse": "Curso retirado",
+        "lessonsCount": "{done}/{total} lecciones",
+        "expired": "Vencido",
+        "daysLeft": "{count, plural, one {Queda # día} many {Quedan # de días} other {Quedan # días}}",
+        "renewHint": "Cuando venza el acceso, escriba un código nuevo para seguir aprendiendo. El progreso de su hijo se conserva.",
+        "renewAction": "Usar un código nuevo",
+        "badges": "Su hijo ha desbloqueado {opened} de {total} insignias.",
+        "accuracyNoPrevious": "Sin actividades puntuadas en el periodo anterior"
+      },
+      "settings": {
+        "title": "Ajustes de su hijo",
+        "limit": "Límite diario de tiempo de estudio",
+        "limitNone": "Sin límite",
+        "limitOption": "{count} minutos",
+        "limitHint": "Cuando se acabe el tiempo, su hijo no podrá abrir lecciones nuevas ese día. La lección en curso sí se puede entregar.",
+        "curfew": "Hora de parar por la noche",
+        "curfewNone": "Sin definir",
+        "curfewOption": "Desde las {time}",
+        "curfewHint": "Desde esa hora hasta la mañana siguiente, su hijo no puede abrir lecciones nuevas.",
+        "ai": "Permitir que mi hijo use el asistente de IA",
+        "aiHint": "Las pistas y la práctica oral con Moov AI usan diamantes que usted recarga.",
+        "hidden": "Ocultar a mi hijo en la clasificación",
+        "hiddenHint": "Los demás estudiantes no ven el apodo de su hijo en la clasificación.",
+        "report": "Enviar un informe semanal por correo",
+        "reportHint": "Cada domingo por la tarde a {email}.",
+        "save": "Guardar ajustes",
+        "saved": "Guardado",
+        "sensors": "Permitir que mi hijo use los sensores del dispositivo al crear apps",
+        "sensorsHint": "Su hijo puede usar la inclinación, la brújula, el contador de pasos, la ubicación, la cámara para leer códigos y la voz en el taller de apps. Los datos se quedan en el dispositivo de su hijo y no se envían a Moov; la voz va a los servidores del fabricante del navegador. Desactivado de forma predeterminada."
+      },
+      "ai": {
+        "credit": "Diamantes",
+        "creditUnit": "diamantes",
+        "creditText": "Los diamantes pagan las pistas y la práctica oral con Moov AI. No vencen nunca.",
+        "packCredits": "{count} diamantes",
+        "noPacks": "Todavía no hay paquetes de diamantes a la venta en el país de este centro. Consulte al centro.",
+        "buy": "Comprar paquete",
+        "payFailed": "No se pudo abrir la pasarela de pago. Toque “Comprar paquete” otra vez.",
+        "currency": "Moneda",
+        "currencyVnd": "Pagar en VND (VNPAY)",
+        "currencyUsd": "Pagar en USD (PayPal)",
+        "creditNote": "Pago seguro a través de la pasarela de pago.",
+        "pages": "Cambiar de página",
+        "previous": "Anterior",
+        "next": "Siguiente",
+        "pageOf": "Página {page} de {pages}",
+        "log": "Registro de uso de la IA",
+        "logHint": "Solo un resumen de lo que preguntó su hijo. La voz de su hijo no se guarda.",
+        "logNone": "Su hijo todavía no ha usado la IA.",
+        "feature": {
+          "HINT": "Pista",
+          "PRONUNCIATION": "Práctica oral",
+          "CODE_DEBUG": "Revisión de código",
+          "LOOKUP": "Buscar / traducir",
+          "BUDDY": "AI Buddy",
+          "WRITING_PRACTICE": "Corrección de texto con IA",
+          "SPEAKING_PRACTICE": "Corrección oral con IA"
+        },
+        "blocked": "bloqueado",
+        "refunded": "diamantes devueltos",
+        "notCounted": "no cuenta",
+        "free": "Gratis",
+        "ledger": "Movimientos de diamantes",
+        "ledgerNone": "Todavía no hay movimientos.",
+        "type": {
+          "PURCHASE": "Recarga",
+          "USE": "Usado por su hijo",
+          "REFUND": "Reembolso",
+          "ADJUST": "Ajuste",
+          "MERGE": "Traído de un monedero anterior"
+        },
+        "at": "En {center}",
+        "balanceAfter": "saldo: {count}",
+        "paid": "Pagado: {amount}"
+      },
+      "upgrade": {
+        "title": "Pasar al paquete",
+        "lead": "Su hijo tiene un curso suelto. Para pasar al paquete, usted solo paga la diferencia: se descuenta lo que ya pagó.",
+        "opens": "Se abre: {courses}. Todo el paquete dura {months} meses a partir de hoy.",
+        "credit": "Precio del paquete: {price}. Se le descuenta lo que ya pagó: {credit}.",
+        "pay": "Pagar {amount} más",
+        "upgrade": "Pasar al paquete",
+        "emailHint": "Correo para la confirmación del pedido.",
+        "submit": "Pagar {amount} y cambiar"
+      },
+      "certificates": {
+        "confirm": "Confirmo que este es el nombre completo real de mi hijo",
+        "oneWord": "Es una sola palabra. Un certificado debe llevar el nombre completo.",
+        "title": "Certificados",
+        "lead": "Cuando su hijo cumpla los requisitos, escriba su nombre y envíe la solicitud. Cuando el centro la apruebe, tendrá el certificado en PDF con un código que cualquiera puede comprobar.",
+        "grades": {
+          "PASS": "Aprobado",
+          "GOOD": "Mérito",
+          "EXCELLENT": "Distinción"
+        },
+        "examNone": "Su hijo todavía no ha hecho el examen de certificado.",
+        "examNotYet": "Mejor puntuación en el examen: {best}/100; se necesitan {pass}.",
+        "examPassed": "Examen de certificado aprobado ({best}/100).",
+        "capstone": {
+          "NONE": "Proyecto final: sin entregar.",
+          "SUBMITTED": "Proyecto final: esperando la corrección del docente.",
+          "REVISION": "Proyecto final: el docente pidió cambios.",
+          "APPROVED": "Proyecto final: aprobado.",
+          "NOT_CONFIGURED": "El centro todavía no ha definido los requisitos del certificado de este curso. Consulte al centro."
+        },
+        "ready": "Su hijo cumple los requisitos del certificado. Calificación: {grade}.",
+        "nameLabel": "Nombre completo real de su hijo",
+        "nameHint": "Como en el acta de nacimiento. Después de la emisión solo puede corregirlo una vez. Sin teléfonos ni enlaces.",
+        "showProject": "Permitir que el proyecto final aparezca en la página pública de verificación",
+        "claim": "Solicitar certificado",
+        "languageLabel": "Idioma del certificado",
+        "downloadPdf": "Descargar PDF",
+        "editName": "Editar nombre",
+        "editOnce": "El nombre solo se puede cambiar una vez.",
+        "saveName": "Guardar nombre",
+        "shareLink": "Enlace de verificación",
+        "revoked": "Este certificado fue anulado.",
+        "resend": "Enviar de nuevo",
+        "pending": "Esperando la aprobación del centro",
+        "sentAt": "Enviada el {date}.",
+        "printedName": "Nombre que se imprimirá: {name}",
+        "pendingHint": "El centro lo revisa y después lo emite. El resultado aparecerá aquí.",
+        "changeName": "Cambiar el nombre mientras espera",
+        "returned": "El centro la devolvió: {reason}"
+      },
+      "contact": {
+        "title": "Informes por correo para padres",
+        "lead": "Reciba un correo cuando su hijo termine una etapa o entregue un reto de etapa, un simulacro o el examen de certificado, con una idea para pasar “10 minutos juntos”. Como máximo un correo al día por centro.",
+        "sendingTo": "Se envían a {email}, en {language}.",
+        "change": "Cambiar correo",
+        "stop": "Dejar de recibir",
+        "emailLabel": "Correo de los padres",
+        "languageLabel": "Idioma de los correos",
+        "consent": "Soy el padre o la madre de este estudiante y acepto recibir estos informes por correo. Puedo cancelarlos aquí cuando quiera.",
+        "save": "Guardar y activar",
+        "cancel": "Cancelar"
+      }
+    },
+    "ai": {
+      "gem": "Diamantes",
+      "hint": {
+        "title": "Pista de Moov AI",
+        "show": "Pista",
+        "hide": "Ocultar pista",
+        "nudge": "¿Una pista?",
+        "close": "Cerrar pistas",
+        "received": "{n, plural, one {# pista recibida} many {# de pistas recibidas} other {# pistas recibidas}}",
+        "loading": "Abriendo pistas…",
+        "offline": "Estás sin conexión. Las pistas aparecerán aquí cuando vuelva.",
+        "retry": "Reintentar",
+        "brand": "MOOV AI",
+        "heading": "Pistas paso a paso",
+        "text": "Moov AI da pistas paso a paso, sin revelar la respuesta.",
+        "ask": "Pedir una pista",
+        "more": "Siguiente pista",
+        "step": "Pista {n}",
+        "locked": "Paso {n}",
+        "lockedText": "Se abre cuando necesites otra pista.",
+        "noAnswer": "Moov AI nunca da la respuesta, solo ideas para pensarla.",
+        "perHint": "Cada pista cuesta {cost} diamantes · tienes {balance}",
+        "wait": "Espera {n} segundos para la siguiente pista",
+        "allUsed": "Ya usaste todas las pistas de esta actividad."
+      },
+      "buddy": {
+        "button": "Preguntar a Buddy",
+        "title": "Preguntar a Buddy",
+        "intro": "Buddy mira el proyecto que guardaste y te sugiere cómo seguir. Buddy no hace el trabajo por ti.",
+        "included": "Tu paquete incluye Buddy · usos que quedan hoy: {left}",
+        "perAsk": "Cada pregunta cuesta {cost} diamantes · tienes {balance}",
+        "noUses": "Hoy ya no quedan usos de Buddy. Pregunta otra vez mañana.",
+        "noCredit": "No te quedan diamantes. Pide a tus padres que recarguen para preguntar a Buddy.",
+        "you": "Preguntaste",
+        "buddy": "Buddy dice",
+        "label": "Tu pregunta",
+        "privacy": "No escribas nombres, teléfonos ni la dirección de tu casa. Escribe los nombres de bloques con un espacio, como Button1 Click.",
+        "attach": "Preguntar por un proyecto hecho fuera de la app (opcional)",
+        "attachFile": "Elige un archivo {ext} o una captura de pantalla",
+        "attachFileOnly": "Elige un archivo {ext}",
+        "attachImageOnly": "Elige una captura de pantalla",
+        "attachNote": "Buddy solo lee cómo están unidos tus bloques y no guarda tu archivo.",
+        "imageNote": "Una captura cuenta como {n} usos. No fotografíes caras ni tu nombre.",
+        "wrongFile": "Ese tipo de archivo no sirve. Elige un archivo {ext}.",
+        "remove": "Quitar archivo",
+        "send": "Preguntar a Buddy",
+        "thinking": "Buddy está pensando…",
+        "close": "Cerrar"
+      },
+      "noCredit": {
+        "title": "Sin diamantes",
+        "text": "Tus padres recargan los diamantes. Pídeles más para seguir.",
+        "ask": "Pedir a mis padres",
+        "link": "Enlace para mis padres",
+        "copy": "Copiar enlace",
+        "copied": "Copiado",
+        "emailed": "Enviamos el enlace por correo a tus padres.",
+        "shareTitle": "Pedir diamantes a tus padres",
+        "shareText": "Mamá, papá: necesito más diamantes para usar el asistente Moov AI. Este es el enlace para recargar. ¡Gracias!",
+        "share": "Enviar a mis padres",
+        "qr": "Mostrar código QR",
+        "qrAlt": "Código QR del enlace para recargar diamantes",
+        "qrHint": "Tus padres lo escanean con su teléfono.",
+        "qrError": "No se pudo crear el código QR. Usa “Enviar a mis padres” o “Copiar enlace”."
+      },
+      "plus": "Pedir diamantes a tus padres",
+      "close": "Cerrar",
+      "writing": {
+        "title": "Corrección con IA",
+        "button": "Corregir con IA",
+        "grading": "Corrigiendo…",
+        "note": "La puntuación de la IA es solo orientativa. No cuenta para tus resultados.",
+        "writeFirst": "Primero escribe tu respuesta y luego pide la corrección.",
+        "band": "Banda estimada",
+        "itemScore": "Puntuación estimada de esta pregunta",
+        "trial": "La corrección con IA de este examen todavía está en pruebas, así que tu puntuación real puede ser distinta. Pregunta también a tu profe.",
+        "cefr": "nivel estimado {level}",
+        "strengths": "Lo que hiciste bien",
+        "notRateable": "La IA no pudo corregir esta respuesta.",
+        "reason": {
+          "NO_CONTENT": "Todavía no hay suficiente para corregir.",
+          "WRONG_LANGUAGE": "La respuesta no está en inglés.",
+          "COPIED_PROMPT": "La respuesta copia el enunciado.",
+          "CONTENT_BLOCKED": "La IA no pudo corregir esta respuesta."
+        },
+        "refunded": "Se te devolvieron los diamantes.",
+        "notCounted": "Este uso no cuenta."
+      },
+      "speaking": {
+        "title": "Corrección oral con IA",
+        "button": "Corregir mi audio con IA",
+        "grading": "Corrigiendo…",
+        "wait": "La IA está escuchando, espera un momento.",
+        "note": "La puntuación de la IA es solo orientativa. No cuenta para tus resultados.",
+        "estimate": "Puntuación estimada por la IA",
+        "notAssessed": "Sin corregir",
+        "heard": "Lo que oyó la máquina",
+        "instead": "Di:",
+        "unsure": "Las palabras en tono claro son las que la máquina no oyó con seguridad.",
+        "older": "Este resultado es de tu grabación anterior.",
+        "notRateable": "La IA no pudo corregir esta grabación.",
+        "reason": {
+          "NO_CONTENT": "Todavía no has hablado lo suficiente para corregirlo.",
+          "WRONG_LANGUAGE": "No hablaste en inglés.",
+          "COPIED_PROMPT": "Estás leyendo el enunciado.",
+          "CONTENT_BLOCKED": "La IA no pudo corregir esta grabación."
+        }
+      },
+      "turn": {
+        "left": {
+          "turns": "{n, plural, one {Queda # uso gratis} many {Quedan # de usos gratis} other {Quedan # usos gratis}}",
+          "today": "{n, plural, one {Hoy queda # uso gratis de IA} many {Hoy quedan # de usos gratis de IA} other {Hoy quedan # usos gratis de IA}}",
+          "writing": "{n, plural, one {Queda # corrección gratis} many {Quedan # de correcciones gratis} other {Quedan # correcciones gratis}}",
+          "speaking": "{n, plural, one {Queda # corrección oral gratis} many {Quedan # de correcciones orales gratis} other {Quedan # correcciones orales gratis}}"
+        },
+        "reason": {
+          "DAILY": "{n, plural, =0 {Hoy ya no quedan usos gratis.} one {Hoy ya no quedan usos gratis. Mañana tendrás # nuevo.} many {Hoy ya no quedan usos gratis. Mañana tendrás # de usos nuevos.} other {Hoy ya no quedan usos gratis. Mañana tendrás # nuevos.}}",
+          "POOL": "Ya usaste todos los usos gratis de IA de tu curso.",
+          "WRITING": "Ya usaste tu corrección gratis.",
+          "SPEAKING": "Ya usaste tu corrección oral gratis."
+        },
+        "title": {
+          "DAILY": "Hoy ya usaste todos tus usos gratis",
+          "POOL": "Ya usaste todos los usos gratis de IA de tu curso",
+          "WRITING": "Ya usaste tu corrección gratis",
+          "SPEAKING": "Ya usaste tu corrección oral gratis"
+        },
+        "ask": {
+          "hint": "Esta pista cuesta <b>{cost} diamantes<gem></gem></b>. Tienes <b>{balance}</b>.",
+          "debug": "Esta búsqueda de errores cuesta <b>{cost} diamantes<gem></gem></b>. Tienes <b>{balance}</b>.",
+          "buddy": "Esta pregunta cuesta <b>{cost} diamantes<gem></gem></b>. Tienes <b>{balance}</b>.",
+          "reread": "Volver a leer esta frase cuesta <b>{cost} diamantes<gem></gem></b>. Tienes <b>{balance}</b>.",
+          "writing": "Corregir esta respuesta cuesta <b>{cost} diamantes<gem></gem></b>. Tienes <b>{balance}</b>.",
+          "speaking": "Corregir esta grabación cuesta <b>{cost} diamantes<gem></gem></b>. Tienes <b>{balance}</b>."
+        },
+        "later": "Quizá mañana",
+        "notNow": "Ahora no",
+        "use": "Usar diamantes",
+        "once": "Si aceptas, la app no volverá a preguntar hoy. El precio sigue visible en el botón.",
+        "broke": {
+          "title": "{n, plural, =0 {No tienes suficientes diamantes} one {Mañana tendrás # uso nuevo} many {Mañana tendrás # de usos nuevos} other {Mañana tendrás # usos nuevos}}",
+          "text": {
+            "DAILY": "Hoy ya usaste todos tus usos gratis y no tienes suficientes diamantes.",
+            "POOL": "No tienes suficientes diamantes para seguir.",
+            "WRITING": "No tienes suficientes diamantes para otra corrección.",
+            "SPEAKING": "No tienes suficientes diamantes para otra corrección."
+          },
+          "carryOn": "Puedes seguir con la lección como siempre.",
+          "carryOnButton": "Seguir",
+          "parents": "Pedir a mis padres"
+        },
+        "used": "Diamantes usados: {cost}. Te quedan {balance}",
+        "free": {
+          "AI_FAILED": "Moov AI está ocupado. Este uso no cuenta. Inténtalo más tarde.",
+          "SPEECH_OFF_SCRIPT": "No fue exactamente esta frase. Lee la frase completa otra vez. Este uso no cuenta.",
+          "SPEECH_NOT_HEARD": "Moov AI no pudo oírte. Intenta leer más alto. Este uso no cuenta.",
+          "SPEECH_UNREADABLE": "La grabación no funcionó. Graba otra vez. Este uso no cuenta.",
+          "SPEECH_BUSY": "Se están puntuando muchas grabaciones a la vez. La tuya sigue aquí: espera un momento y toca “Enviar de nuevo”. Este uso no cuenta.",
+          "SPEECH_NOT_SUPPORTED": "Moov AI todavía no puede puntuar esta frase. Aun así, puedes escucharla y practicar. Este uso no cuenta.",
+          "SPEECH_RECORD_AGAIN": "No se pudo usar esta grabación; quizá es demasiado larga. Graba una más corta. Este uso no cuenta.",
+          "TALK_NOT_HEARD": "Moov AI no pudo oírte. Intenta hablar más alto. Este uso no cuenta."
+        }
+      }
+    },
+    "refer": {
+      "title": "Invitar a un amigo",
+      "back": "Atrás",
+      "text": "Tu amigo necesita un código de activación de tu centro. Cuando termine su primera lección, los dos ganan un premio.",
+      "reward": "+{energy} de energía para cada uno",
+      "linkLabel": "Tu enlace de invitación",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "share": "Enviar a un amigo",
+      "shareText": "¡Ven a aprender conmigo en Moov!",
+      "usage": "Invitaciones usadas este mes: {used}/{max}",
+      "invitedTitle": "Amigos que invitaste · {count}",
+      "empty": "Todavía no has invitado a nadie.",
+      "unnamed": "Sin apodo todavía",
+      "status": {
+        "PENDING": "Esperando a que termine su primera lección",
+        "COMPLETED": "Primera lección hecha · los dos recibieron el premio"
+      },
+      "signedOut": "No has iniciado sesión. Ve al inicio para entrar."
+    },
+    "exams": {
+      "title": "Exámenes",
+      "filterByCourse": "Filtrar por curso",
+      "allCourses": "Todos los cursos",
+      "signedOut": "No has iniciado sesión. Ve al inicio para entrar.",
+      "signIn": "Iniciar sesión",
+      "track": {
+        "CAMBRIDGE": "Cambridge",
+        "IELTS_TOEIC": "IELTS · TOEIC"
+      },
+      "empty": "Todavía no hay exámenes en este grupo. Aparecen cuando tu centro publica un curso con examen.",
+      "minutes": "{n} minutos",
+      "minutesShort": "{n} min",
+      "inProgress": "Tienes este examen a medias.",
+      "lastAt": "Última vez: {date}",
+      "band": "Banda {score}",
+      "scaled": "{score} puntos",
+      "pendingWriting": "Esperando que tu profe corrija Writing",
+      "raw": "{score}/{max} puntos",
+      "points": "{earned}/{total} puntos",
+      "neverTaken": "Todavía no has hecho este examen.",
+      "open": "Ver examen",
+      "retake": "Repetir",
+      "resume": "Continuar",
+      "role": {
+        "CHECKPOINT": "Reto de etapa",
+        "MOCK": "Simulacro",
+        "CERT": "Examen de certificado"
+      },
+      "passScore": "Se aprueba con {n}",
+      "attemptsOf": "Intentos: {used}/{max}",
+      "best": "Mejor: {n} puntos",
+      "passed": "Aprobado",
+      "seeResult": "Ver el último resultado",
+      "passCount": "Se aprueba con {n} aciertos",
+      "bestCorrect": "Mejor: {n} aciertos",
+      "drawn": "{n} preguntas en cada intento"
+    },
+    "push": {
+      "title": "Notificaciones en este dispositivo",
+      "offHint": "Te avisamos de lecciones nuevas, subidas de puesto y cursos a punto de vencer. Solo se activan si tú quieres.",
+      "onHint": "Activadas en este navegador.",
+      "iosInstall": "En iPhone, añade la app a la pantalla de inicio (Compartir y después Añadir a pantalla de inicio) para recibir notificaciones.",
+      "denied": "Las notificaciones están bloqueadas. Abre los ajustes del navegador para volver a permitirlas.",
+      "failed": "No se pudieron activar las notificaciones. Inténtalo más tarde.",
+      "enable": "Activar notificaciones",
+      "disable": "Desactivar"
+    },
+    "levelTitle": {
+      "rookie": "Aprendiz",
+      "explorer": "Explorador",
+      "knight": "Caballero",
+      "champion": "Campeón",
+      "legend": "Leyenda"
+    },
+    "levelUp": {
+      "title": "¡Llegaste al nivel {level}!",
+      "unlocked": "Recién desbloqueado en la tienda",
+      "toShop": "Ver en la tienda",
+      "close": "Seguir aprendiendo"
+    },
+    "practiceHub": {
+      "tabs": {
+        "label": "Tipo de práctica",
+        "SPEAKING": "Hablar",
+        "WRITING": "Escribir"
+      },
+      "skill": {
+        "SPEAKING": "Hablar",
+        "WRITING": "Escribir"
+      },
+      "systems": {
+        "label": "Examen",
+        "course": "Lecciones del curso",
+        "count": "{n, plural, one {# prueba} many {# de pruebas} other {# pruebas}}"
+      },
+      "summary": {
+        "graded": "Corregidas: {n}",
+        "done": "Hechas: {n}",
+        "waiting": "Por corregir: {n}",
+        "doing": "A medias: {n}",
+        "new": "Sin empezar: {n}"
+      },
+      "number": "Prueba",
+      "variant": {
+        "ACADEMIC": "Academic",
+        "GENERAL": "General"
+      },
+      "sections": "{n, plural, one {# parte} many {# de partes} other {# partes}}",
+      "minutes": "{n} minutos",
+      "questions": "{n, plural, one {# pregunta} many {# de preguntas} other {# preguntas}}",
+      "speakingProgress": "Orales: {done}/{total}",
+      "task": {
+        "EMAIL": "Correo",
+        "PICTURE_STORY": "Historia con imágenes",
+        "ARTICLE": "Artículo",
+        "STORY": "Cuento",
+        "MOVERS_COMPLETE_SENTENCE": "Completar la frase",
+        "MOVERS_ANSWER_QUESTION": "Responder la pregunta",
+        "MOVERS_WRITE_SENTENCE": "Escribir una frase",
+        "IELTS_TASK_1": "Task 1",
+        "IELTS_TASK_2": "Task 2",
+        "TOEIC_W_PICTURE_SENTENCE": "Frases sobre imágenes",
+        "TOEIC_W_WRITTEN_REQUEST": "Respuesta a un correo",
+        "TOEIC_W_OPINION_ESSAY": "Texto de opinión"
+      },
+      "state": {
+        "NEW": "Sin empezar",
+        "DOING": "A medias",
+        "WAITING": "Esperando a tu profe",
+        "DONE": "Hecha",
+        "GRADED": "Corregida"
+      },
+      "best": "Mejor puntuación:",
+      "value": {
+        "BAND": "Banda {value}",
+        "PERCENT": "{value}/{max}",
+        "RAW": "{value}/{max}"
+      },
+      "action": {
+        "start": "Empezar la prueba",
+        "resume": "Continuar la prueba {n}",
+        "waiting": "Ver mis respuestas",
+        "result": "Ver resultado",
+        "review": "Ver mi trabajo",
+        "again": "Hacer otra vez"
+      },
+      "actionFor": "{action}: {title}",
+      "pages": {
+        "label": "Cambiar de página",
+        "previous": "Página anterior",
+        "next": "Página siguiente",
+        "of": "Página {page} / {pages}"
+      }
+    },
+    "writingRoom": {
+      "keep": {
+        "opening": "Abriendo tu texto…",
+        "draft": "Aquí está el texto que empezaste. ¡Sigue!",
+        "submitted": "Esto es lo que entregaste la última vez. Cámbialo y toca “Listo, continuar” para entregar el nuevo.",
+        "kept": "Guardado en este dispositivo. Toca “Listo, continuar” cuando termines.",
+        "blocked": "Este dispositivo todavía no puede guardar tu texto. No cierres la página y toca “Listo, continuar” al terminar.",
+        "failed": "No pudimos abrir el texto que entregaste.",
+        "retry": "Volver a intentar"
+      },
+      "tabs": {
+        "label": "Enunciado y respuesta",
+        "prompt": "Tarea",
+        "write": "Mi texto"
+      },
+      "writeNow": "Empezar a escribir",
+      "answerLabel": "Tu texto",
+      "placeholder": "Escribe aquí tu respuesta.",
+      "words": "palabras",
+      "min": "mínimo {n}",
+      "max": "máximo sugerido: {n}",
+      "over": "{n} palabras más de lo sugerido",
+      "short": "faltan {n} palabras",
+      "enough": "ya es suficiente",
+      "progress": "Palabras escritas frente al mínimo",
+      "promptLabel": "Tarea",
+      "exit": "Salir",
+      "questionsLabel": "Tareas de escritura",
+      "status": {
+        "empty": "Sin empezar",
+        "doing": "En curso",
+        "enough": "Extensión suficiente",
+        "written": "Escrita"
+      },
+      "chip": "{title} · {status}",
+      "pick": "Elegir pregunta",
+      "position": "Pregunta {n} de {total}",
+      "next": "Ir a {title}",
+      "savedAt": "Guardado a las {time}",
+      "autosave": "Se guarda mientras escribes",
+      "fullscreen": "Pantalla completa",
+      "exitFullscreen": "Salir de pantalla completa",
+      "suggested": "Intenta dedicar unos {n} minutos a esta tarea.",
+      "weight": "{second} vale el doble que {first}. Para cambiar {first}, toca su casilla de arriba.",
+      "dialog": {
+        "titleShort": "{title}: faltan {n} palabras",
+        "titleBlank": "{title} sigue en blanco",
+        "titleMany": "Tareas sin terminar: {n}",
+        "written": "Escribiste <b>{words} / {min}</b> palabras.",
+        "itemShort": "{title}: faltan {n} palabras ({words} / {min})",
+        "itemBlank": "{title}: en blanco",
+        "others": "{n, plural, one {Hay # pregunta más sin responder.} many {Hay # de preguntas más sin responder.} other {Hay # preguntas más sin responder.}}",
+        "final": "Después de entregar no podrás cambiarlo.",
+        "locked": "Cuando pases a lo siguiente no podrás volver.",
+        "time": "Todavía tienes <b>{time}</b> para escribir más.",
+        "lesson": "Puedes entregarlo así, pero intenta llegar al número de palabras.",
+        "keep": "Seguir escribiendo",
+        "submit": "Entregar así",
+        "goNext": "Pasar así"
+      },
+      "result": {
+        "back": "Pruebas",
+        "subtitle": "Escritura",
+        "submittedTitle": "¡Ya lo entregaste!",
+        "submittedText": "Tu profe leerá y corregirá tu texto, así que espera un poco.",
+        "stepSubmitted": "Entregado",
+        "stepSubmittedAt": "Entregado a las {time}",
+        "stepWaiting": "Esperando a tu profe",
+        "stepScore": "Puntuación",
+        "steps": "Progreso de la corrección",
+        "currentStep": "estás aquí",
+        "tasks": "Lo que enviaste",
+        "task": "Tarea {n}",
+        "wordCount": "{n} palabras",
+        "minimum": "/ mínimo {n}",
+        "blank": "En blanco",
+        "sent": "Enviado",
+        "bell": "La campana de notificaciones te avisará cuando tu profe lo corrija.",
+        "view": "Ver mis respuestas",
+        "viewShort": "Ver mi texto",
+        "hide": "Ocultar mi texto",
+        "other": "Elegir otra prueba",
+        "retake": "Repetir esta prueba",
+        "yourWriting": "Tu texto",
+        "bandTitle": "Banda de Writing",
+        "scoreTitle": "Puntuación de Writing",
+        "marked": "Corregido por tu profe",
+        "formula": "({first} + {second} × 2) : 3 = {mean}",
+        "rounded": "Redondeado al 0,5 más cercano: {band}",
+        "criteria": "Puntuación por criterio",
+        "criterion": "Criterio",
+        "perTask": "Banda por tarea",
+        "total": "Total",
+        "noMark": "Sin puntuación",
+        "comment": "Comentario de tu profe",
+        "opening": "Abriendo tu resultado…",
+        "lobby": "Volver a la prueba"
+      },
+      "ai": {
+        "estimate": "Corrección con IA, puntuación estimada",
+        "total": "Total estimado",
+        "tryNext": "La próxima vez, prueba esto:",
+        "corrections": "{n, plural, one {# cambio para mejorarlo} many {# de cambios para mejorarlo} other {# cambios para mejorarlo}}",
+        "instead": "Mejor:"
+      },
+      "criteria": {
+        "TASK_ACHIEVEMENT": {
+          "name": "Task Achievement",
+          "hint": "hiciste lo que pedía la tarea"
+        },
+        "TASK_RESPONSE": {
+          "name": "Task Response",
+          "hint": "respondiste la pregunta"
+        },
+        "COHERENCE_COHESION": {
+          "name": "Coherence and Cohesion",
+          "hint": "ideas bien enlazadas"
+        },
+        "LEXICAL_RESOURCE": {
+          "name": "Lexical Resource",
+          "hint": "variedad de palabras"
+        },
+        "GRAMMAR": {
+          "name": "Grammar",
+          "hint": "frases correctas"
+        },
+        "CONTENT": {
+          "name": "Content",
+          "hint": "todas las ideas"
+        },
+        "COMMUNICATIVE_ACHIEVEMENT": {
+          "name": "Communicative Achievement",
+          "hint": "estilo adecuado para quien lee"
+        },
+        "ORGANISATION": {
+          "name": "Organisation",
+          "hint": "orden de las ideas"
+        },
+        "LANGUAGE": {
+          "name": "Language",
+          "hint": "palabras y gramática"
+        },
+        "HOLISTIC": {
+          "name": "Global",
+          "hint": "una sola puntuación para todo"
+        },
+        "COMPREHENSIBLE": {
+          "name": "Comprensible",
+          "hint": "se entiende fácilmente"
+        },
+        "ACCURACY": {
+          "name": "Corrección",
+          "hint": "ortografía y gramática"
+        },
+        "VOCABULARY": {
+          "name": "Vocabulary",
+          "hint": "variedad de palabras"
+        },
+        "PRONUNCIATION": {
+          "name": "Pronunciation",
+          "hint": "claridad al hablar"
+        },
+        "INTERACTION": {
+          "name": "Interaction",
+          "hint": "conversar con la otra persona"
+        },
+        "VOCABULARY_GRAMMAR": {
+          "name": "Vocabulary and Grammar",
+          "hint": "palabras y gramática"
+        },
+        "GRAMMAR_VOCABULARY": {
+          "name": "Grammar and Vocabulary",
+          "hint": "gramática y palabras"
+        },
+        "INTERACTIVE_COMMUNICATION": {
+          "name": "Interactive Communication",
+          "hint": "conversar con la otra persona"
+        },
+        "GLOBAL_ACHIEVEMENT": {
+          "name": "Global Achievement",
+          "hint": "toda la conversación"
+        },
+        "DISCOURSE_MANAGEMENT": {
+          "name": "Discourse Management",
+          "hint": "ideas suficientes y enlazadas"
+        },
+        "FLUENCY_COHERENCE": {
+          "name": "Fluency and Coherence",
+          "hint": "fluidez y claridad"
+        }
+      }
+    },
+    "practice": {
+      "signedOut": "No has iniciado sesión. Ve al inicio para entrar.",
+      "signIn": "Iniciar sesión",
+      "SPEAKING": {
+        "title": "Práctica oral",
+        "emptyTitle": "Todavía no hay práctica oral",
+        "emptyText": "Tus cursos activos todavía no tienen lecciones de práctica oral. Pregunta a tu profe."
+      },
+      "WRITING": {
+        "title": "Práctica de escritura",
+        "emptyTitle": "Todavía no hay textos",
+        "emptyText": "Tus cursos activos todavía no tienen tareas de escritura. Pregunta a tu profe."
+      }
+    },
+    "game": {
+      "hud": "Navegación del juego",
+      "back": "Volver al mapa",
+      "arena": "Reto",
+      "speaking": "Hablar",
+      "writing": "Escribir",
+      "vocab": "Vocabulario",
+      "notebook": "Cuaderno",
+      "leaderboard": "Clasificación",
+      "quests": "Misiones",
+      "notifications": "Notificaciones",
+      "profile": "Perfil",
+      "shop": "Tienda",
+      "ribbon": {
+        "quests": "Misiones de hoy",
+        "leaderboard": "Clasificación semanal",
+        "profile": "Perfil",
+        "shop": "Tienda",
+        "vocab": "Cuaderno de vocabulario",
+        "notifications": "Notificaciones",
+        "speaking": "Práctica oral",
+        "writing": "Práctica de escritura"
+      }
+    },
+    "collectibles": {
+      "title": "Coleccionables",
+      "hint": "Toca objetos de las salas del mapa para encontrar cosas escondidas. No hay premio, solo son para coleccionar.",
+      "count": "{found}/{total} objetos",
+      "empty": "Todavía no has encontrado nada",
+      "items": {
+        "castle-crown": "Corona",
+        "castle-key": "Llave dorada",
+        "castle-book": "Libro de hechizos",
+        "castle-candy": "Caramelo mágico",
+        "castle-rainbow": "Gema arcoíris",
+        "castle-bell": "Campana de plata",
+        "castle-throne": "Trozo del trono",
+        "castle-star": "Estrella del palacio",
+        "sky-1": "Globo pequeño",
+        "sky-2": "Trozo de nube esponjosa",
+        "sky-3": "Cinta arcoíris",
+        "sky-4": "Flor voladora",
+        "sky-5": "Molinillo de viento",
+        "sky-6": "Engranaje de reloj",
+        "sky-7": "Estrellita",
+        "sky-8": "Corona de nubes",
+        "jungle-1": "Hoja dorada",
+        "jungle-2": "Rollo de cuerda",
+        "jungle-3": "Gota mágica",
+        "jungle-4": "Piedra brillante",
+        "jungle-5": "Nido de pájaro",
+        "jungle-6": "Loto rosa",
+        "jungle-7": "Máscara antigua",
+        "jungle-8": "Cofrecito del tesoro",
+        "ocean-1": "Caracola en espiral",
+        "ocean-2": "Rama de coral",
+        "ocean-3": "Hoja de alga",
+        "ocean-4": "Brújula vieja",
+        "ocean-5": "Medusita",
+        "ocean-6": "Concha marina",
+        "ocean-7": "Trozo de la corona de almeja",
+        "ocean-8": "Perla",
+        "pyramid-1": "Farol",
+        "pyramid-2": "Dátil",
+        "pyramid-3": "Alfombra antigua",
+        "pyramid-4": "Tablilla de jeroglíficos",
+        "pyramid-5": "Espejo dorado",
+        "pyramid-6": "Amuleto del ojo",
+        "pyramid-7": "Mapa estelar",
+        "pyramid-8": "Sol dorado",
+        "space-1": "Minicohete",
+        "space-2": "Casco de astronauta",
+        "space-3": "Semilla flotante",
+        "space-4": "Antena de radar pequeña",
+        "space-5": "Roca lunar",
+        "space-6": "Cristal de asteroide",
+        "space-7": "Nube de nebulosa",
+        "space-8": "Insignia de comandante",
+        "robot-1": "Pila azul",
+        "robot-2": "Brazo robótico pequeño",
+        "robot-3": "Luz de señal",
+        "robot-4": "Botón de control",
+        "robot-5": "Engranaje dorado",
+        "robot-6": "Antenita",
+        "robot-7": "Chip de memoria",
+        "robot-8": "Cristal de energía",
+        "ice-1": "Bloquecito de hielo",
+        "ice-2": "Cristal lila",
+        "ice-3": "Patines de hielo",
+        "ice-4": "Muñequito de nieve",
+        "ice-5": "Carámbano brillante",
+        "ice-6": "Estrellita fugaz",
+        "ice-7": "Bandera del castillo de nieve",
+        "ice-8": "Corona de hielo"
+      }
+    },
+    "courseLanguage": {
+      "gateTitle": "¿En qué idioma quieres aprender este curso?",
+      "gateHint": "Elige uno para empezar. Tu progreso y tus XP no cambian.",
+      "label": "Aprender en",
+      "hint": "Puedes cambiarlo cuando quieras en la página del curso. Tu progreso se conserva."
+    },
+    "capstone": {
+      "title": "Proyecto final",
+      "intro": "Haz un proyecto propio. Tu profe lo revisa; un proyecto aprobado es uno de los requisitos para tu certificado.",
+      "state": {
+        "SUBMITTED": "Entregado. Tu profe está revisando la versión que acabas de enviar.",
+        "APPROVED": "Tu proyecto está aprobado. ¡Muy bien!",
+        "REVISION": "Tu profe te pide un pequeño cambio. Lee el comentario y entrégalo otra vez."
+      },
+      "due": "Resultado antes del {date}",
+      "criterion": {
+        "idea": "Idea",
+        "technique": "Técnica",
+        "creativity": "Creatividad",
+        "presentation": "Presentación"
+      },
+      "openProject": "Abrir mi proyecto",
+      "describe": "Presenta tu proyecto",
+      "describeHint": "De 10 a 600 caracteres. ¿Qué hiciste y cómo funciona?",
+      "submit": "Entregar proyecto",
+      "resubmit": "Entregar de nuevo",
+      "locked": "{n, plural, one {Termina # lección más para desbloquear el proyecto.} many {Termina # de lecciones más para desbloquear el proyecto.} other {Termina # lecciones más para desbloquear el proyecto.}}",
+      "step1": "Paso 1: haz y guarda tu proyecto",
+      "step2": "Paso 2: preséntalo y entrégalo",
+      "notSaved": "Todavía no has guardado ningún proyecto. Ábrelo, créalo y toca Guardar.",
+      "saved": "Proyecto guardado.",
+      "missing": "{n, plural, one {Falta # requisito por cumplir.} many {Faltan # de requisitos por cumplir.} other {Faltan # requisitos por cumplir.}} Corrígelo en tu proyecto y toca Guardar.",
+      "total": "Total {n}/20"
+    },
+    "family": {
+      "pickTitle": "¿Quién va a aprender?",
+      "pickLead": "Elige tu perfil para empezar.",
+      "unnamed": "Perfil {n}",
+      "pinLabel": "PIN de padres (4 dígitos) para cambiar de perfil",
+      "pinSubmit": "Empezar a aprender",
+      "pinNotSet": "La familia todavía no tiene PIN de padres. Vuelve a iniciar sesión con el correo para cambiar de perfil.",
+      "switchTitle": "Cambiar a otra persona",
+      "switchButton": "Cambiar de perfil",
+      "cancel": "Cancelar",
+      "title": "Perfiles de sus hijos",
+      "lead": "Un correo de los padres y un perfil por cada hijo (progreso, puntuaciones, cursos). Los diamantes y el PIN son de toda la familia.",
+      "current": "(en uso)",
+      "edit": "Editar",
+      "remove": "Desactivar",
+      "removeConfirm": "¿Desactivar el perfil “{name}”? Los datos de aprendizaje se conservan, pero este perfil ya no podrá iniciar sesión.",
+      "name": "Nombre de su hijo",
+      "avatar": "Avatar",
+      "save": "Guardar",
+      "add": "Añadir un perfil infantil",
+      "ownDeviceTitle": "Dispositivo propio de su hijo",
+      "ownDeviceLead": "Toque el botón en el dispositivo de su hijo para que no pueda cambiar al perfil de un hermano. Para deshacerlo, inicie sesión con el correo de los padres.",
+      "ownDeviceButton": "Dejarlo solo para este perfil",
+      "ownDeviceDone": "Listo: este dispositivo solo sirve para el perfil actual.",
+      "avatars": {
+        "fox": "Zorro",
+        "owl": "Búho",
+        "cat": "Gato",
+        "dog": "Perro",
+        "panda": "Panda",
+        "lion": "León",
+        "koala": "Koala",
+        "frog": "Rana",
+        "bear": "Oso",
+        "robot": "Robot",
+        "bunny": "Conejo",
+        "penguin": "Pingüino"
+      },
+      "attach": {
+        "open": "Vincular la cuenta de un hermano",
+        "title": "Vincular una cuenta existente",
+        "lead": "Una cuenta de aprendizaje aparte (con otro correo) pasa a ser un perfil de esta familia y conserva su progreso. Se envía un código a los dos correos. Después de vincularla, ese correo también podrá entrar en esta familia, así que vincule solo el correo de alguien de su confianza.",
+        "email": "Correo de la cuenta que se va a vincular",
+        "send": "Enviar códigos a los dos correos",
+        "codeOwn": "Código enviado al correo de la familia",
+        "codeOther": "Código enviado al correo que se va a vincular",
+        "confirm": "Vincular a la familia",
+        "done": "Cuenta vinculada. Este perfil ya está en la familia."
+      }
+    },
+    "lookup": {
+      "title": "Buscar",
+      "language": "Traducir a",
+      "close": "Cerrar",
+      "loading": "Buscando…",
+      "tooLong": "La selección es demasiado larga (máximo {max, number} caracteres). Prueba con una más corta.",
+      "sameLanguage": "Esto ya está en {language}. Elige otro idioma arriba.",
+      "freeUsed": "Ya usaste las {count} búsquedas gratis de hoy.",
+      "payAndLook": "Buscar",
+      "noCredit": "No tienes suficientes diamantes para buscar esto.",
+      "expired": "Tu curso venció, así que las búsquedas están en pausa.",
+      "dailyCap": "Llegaste al límite de hoy: {count} búsquedas. Vuelve mañana.",
+      "failed": "No se pudo buscar. Inténtalo otra vez.",
+      "retry": "Volver a intentar",
+      "listen": "Escuchar",
+      "listenFailed": "No se pudo reproducir",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "more": "Ver más",
+      "less": "Ver menos",
+      "original": "Texto original · {language}",
+      "originalUnknown": "Texto original",
+      "translation": "Traducción ({language})",
+      "pos": {
+        "noun": "Sustantivo",
+        "verb": "Verbo",
+        "adjective": "Adjetivo",
+        "adverb": "Adverbio",
+        "pronoun": "Pronombre",
+        "preposition": "Preposición",
+        "conjunction": "Conjunción",
+        "interjection": "Interjección",
+        "determiner": "Determinante",
+        "numeral": "Numeral",
+        "particle": "Partícula",
+        "classifier": "Clasificador",
+        "phrase": "Expresión"
+      },
+      "poolUsed": "Ya usaste todos los usos gratis de IA de tu curso.",
+      "listenNoFree": "Sin escuchas gratis"
+    },
+    "scene": {
+      "open": "Elegir fondo",
+      "title": "Fondo de la lección",
+      "course": "Según el curso",
+      "plain": "Liso",
+      "close": "Cerrar"
+    },
+    "audio": {
+      "back": "Retroceder {n} segundos",
+      "forward": "Avanzar {n} segundos",
+      "slow": "Reproducción lenta",
+      "slowShort": "Lento",
+      "mine": "Escuchar mi voz",
+      "block": "Audio",
+      "play": "Escuchar",
+      "pause": "Pausar",
+      "seek": "Moverse por el audio",
+      "failed": "No se pudo cargar el audio. Revisa la conexión y vuelve a tocar."
     }
+  },
+  "payments": {
+    "ai": {
+      "title": "Recargar diamantes para su hijo",
+      "loading": "Cargando…",
+      "intro": "Su hijo, de {center}, le pide que recargue diamantes para usar el asistente Moov AI mientras aprende.",
+      "credits": "Diamantes",
+      "amount": "Importe",
+      "expires": "El enlace funciona hasta: {time}.",
+      "pay": "Pagar",
+      "payFailed": "No se pudo abrir la pasarela de pago. Toque “Pagar” otra vez.",
+      "note": "El pago se hace en la pasarela de pago; Moov App no guarda los datos de la tarjeta. Los diamantes no vencen nunca.",
+      "result": {
+        "title": "Resultado del pago",
+        "checking": "Comprobando el pago…",
+        "notFound": "No encontramos este pedido.",
+        "paid": "Pago recibido. Su hijo recibe {count} diamantes.",
+        "pending": "Esperando la confirmación de la pasarela de pago. Esta página se actualiza sola.",
+        "stale": "La pasarela de pago no ha informado nada. Si canceló el pago, abra el enlace que le envió su hijo para pagar. Si ya pagó, recargue esta página en unos minutos.",
+        "failed": "El pago no se completó. Puede abrir otra vez el enlace de su hijo y reintentarlo.",
+        "back": "Volver a la app de su hijo",
+        "receipt": {
+          "title": "Recibo",
+          "order": "Pedido",
+          "credits": "Diamantes",
+          "amount": "Importe",
+          "method": "Medio de pago",
+          "paidAt": "Fecha de pago"
+        }
+      }
+    }
+  },
+  "showcase": {
+    "stage": {
+      "stage": "Escenario",
+      "frameTitle": "Escenario de bloques de la creación",
+      "loading": "Abriendo el escenario…",
+      "flag": "Bandera verde: ejecutar",
+      "failed": "No pudimos abrir esta creación.",
+      "off": "La galería está cerrada.",
+      "retry": "Volver a intentar"
+    },
+    "app": {
+      "failed": "No pudimos abrir esta creación.",
+      "off": "La galería está cerrada.",
+      "retry": "Volver a intentar"
+    },
+    "student": {
+      "title": "Galería",
+      "subtitle": "Mira lo que han hecho tus amigos del centro, envía reacciones y comparte tus proyectos.",
+      "signedOut": "No has iniciado sesión. Ve al inicio para entrar.",
+      "signIn": "Ir al inicio",
+      "share": "Compartir un proyecto",
+      "submitted": "¡Enviado! Tu profe revisará tu creación antes de que otros puedan verla.",
+      "tabAll": "Todas",
+      "tabMine": "Mías",
+      "filter": "Filtrar por tipo",
+      "kindAll": "Todas",
+      "kind": {
+        "STAGE": "Escenario de bloques",
+        "APP": "Taller de apps",
+        "JR": "Mini escenario"
+      },
+      "loading": "Cargando…",
+      "empty": "Todavía no hay creaciones. ¡Comparte la primera!",
+      "emptyKind": "Todavía no hay creaciones de este tipo.",
+      "emptyMine": "Todavía no has compartido ninguna creación.",
+      "closedTitle": "La galería está cerrada",
+      "closedBody": "La galería está descansando. ¡Vuelve más tarde!",
+      "notFoundTitle": "Creación no encontrada",
+      "notFound": "Esta creación ya no está en la galería o está esperando la revisión de tu profe.",
+      "back": "Volver a la galería",
+      "by": "De {author}",
+      "mineBadge": "Mía",
+      "play": "Ver y jugar",
+      "pages": "Cambiar de página",
+      "prev": "Página anterior",
+      "next": "Página siguiente",
+      "pageOf": "Página {page} de {pages}",
+      "status": {
+        "PENDING": "Esperando a tu profe",
+        "APPROVED": "Visible en la galería",
+        "HIDDEN": "Oculta"
+      },
+      "pendingHint": "Tu profe la verá primero y después podrán verla los demás.",
+      "hiddenHint": "Esta creación está oculta y los demás no pueden verla. Pregunta a tu profe.",
+      "reactions": "Reaccionar",
+      "react": {
+        "LIKE": "Me gusta",
+        "LOVE": "Me encanta",
+        "WOW": "Guau",
+        "CLAP": "Aplauso",
+        "STAR": "Estrella"
+      },
+      "likes": "{count, plural, =0 {Todavía sin reacciones} one {# reacción} many {# de reacciones} other {# reacciones}}",
+      "report": "Denunciar",
+      "reported": "Denunciada",
+      "reportTitle": "¿Denunciar esta creación?",
+      "reportBody": "Tu profe la revisará otra vez. Elige un motivo:",
+      "reportConfirm": "Enviar denuncia",
+      "reason": {
+        "UNKIND": "No es amable con los demás",
+        "CONTACT": "Tiene un teléfono u otro contacto",
+        "COPY": "Está copiada de otra persona",
+        "OTHER": "Otro motivo"
+      },
+      "delete": "Eliminar",
+      "deleteTitle": "¿Eliminar esta creación?",
+      "deleteBody": "La creación se quitará de la galería. Tu proyecto de la lección se queda igual.",
+      "deleteConfirm": "Eliminar creación",
+      "cancel": "Conservarla",
+      "shareTitle": "Comparte tu proyecto",
+      "shareDesc": "Elige un proyecto que hayas hecho. Tu profe lo revisará antes de que otros del centro puedan verlo.",
+      "shareSubmit": "Enviar a la galería",
+      "pick": "Elegir proyecto",
+      "noProjects": "Todavía no tienes lecciones con proyecto. Haz una lección del taller de apps, del escenario de bloques o del mini escenario y vuelve.",
+      "titleLabel": "Título de tu creación",
+      "titleHint": "Máximo {max} caracteres. Sin teléfonos, correos ni enlaces.",
+      "resubmitHint": "Ya compartiste esta lección. Si la envías otra vez, sustituye a la anterior y tu profe la revisa de nuevo.",
+      "needPick": "Elige un proyecto guardado y ponle un título.",
+      "notSaved": "Sin guardar en la lección",
+      "tabFree": "Proyectos libres",
+      "freeHint": "Proyectos que salieron de tus remix de creaciones de otros. Solo tú los ves y no puntúan.",
+      "emptyFree": "Todavía no has hecho ningún remix. ¡Abre una creación en la galería y toca “Hacer un remix”!",
+      "remix": "Hacer un remix",
+      "remixing": "Copiando…",
+      "remixTitle": "Remix",
+      "remixHint": "Copia esta creación en un proyecto libre tuyo para verlo y ejecutarlo cuando quieras. No puntúa ni cuenta para las insignias.",
+      "remixOf": "Remix del proyecto de {author}",
+      "remixes": "{count, plural, one {# remix} many {# de remix} other {# remix}}",
+      "seeSource": "Ver la creación original",
+      "backFree": "Volver a proyectos libres",
+      "freeViewOnly": "Puedes verlo y ejecutarlo. Más adelante podrás editar los proyectos libres.",
+      "freeNotFoundTitle": "Proyecto no encontrado",
+      "freeNotFound": "Este proyecto ya no está en tu lista.",
+      "freeDeleteTitle": "¿Eliminar este proyecto?",
+      "freeDeleteBody": "El proyecto libre “{title}” se quitará de tu lista. La creación original sigue en la galería.",
+      "freeDeleteConfirm": "Eliminar proyecto",
+      "freeUnavailable": "Este proyecto está cerrado por ahora porque un profe está revisando la creación original. Espera un poco, o elimínalo si ya no lo quieres."
+    },
+    "admin": {
+      "title": "Galería",
+      "subtitle": "Revise las creaciones que envían los estudiantes, que solo aparecen con su apodo. El sistema no puede revisar el texto dentro de los proyectos del escenario de bloques y del mini escenario, así que véalos con atención antes de aprobarlos.",
+      "statusLabel": "Filtrar por estado",
+      "status": {
+        "PENDING": "Pendientes",
+        "APPROVED": "Aprobadas",
+        "HIDDEN": "Ocultas",
+        "ALL": "Todas"
+      },
+      "empty": {
+        "PENDING": "No hay creaciones pendientes de revisión.",
+        "APPROVED": "Todavía no se ha aprobado ninguna creación.",
+        "HIDDEN": "No hay creaciones ocultas.",
+        "ALL": "Todavía no hay creaciones."
+      },
+      "kind": {
+        "STAGE": "Escenario de bloques",
+        "APP": "Taller de apps",
+        "JR": "Mini escenario"
+      },
+      "hiddenReason": {
+        "TEACHER": "Ocultada por el docente",
+        "REPORTED": "Denunciada"
+      },
+      "reports": "{count, plural, one {# denuncia} many {# de denuncias} other {# denuncias}}",
+      "meta": "De {nickname} · reacciones: {likes} · enviada el {date}",
+      "noNickname": "un estudiante sin apodo",
+      "preview": "Vista previa",
+      "approve": "Aprobar",
+      "hide": "Ocultar",
+      "delete": "Eliminar",
+      "previewTitle": "Vista previa: {title}",
+      "previewHint": "La vista previa no cuenta como partida y no guarda nada. El mini escenario todavía no tiene vista previa en la web.",
+      "close": "Cerrar",
+      "deleteTitle": "¿Eliminar esta creación?",
+      "deleteBody": "“{title}” se eliminará de la galería junto con sus reacciones y denuncias. El proyecto del estudiante en la lección no cambia.",
+      "deleteConfirm": "Eliminar creación",
+      "cancel": "Conservarla",
+      "pages": "Cambiar de página",
+      "prev": "Página anterior",
+      "next": "Página siguiente",
+      "pageOf": "Página {page} de {pages}"
+    }
+  },
+  "buy": {
+    "metaTitle": "Comprar un curso para su hijo",
+    "title": "Comprar un curso para su hijo",
+    "lead": "Elija un curso y escriba el correo de los padres. El código de activación se envía por correo en cuanto llega el pago.",
+    "closedTitle": "La tienda está cerrada",
+    "closed": "Este centro no acepta pedidos en este momento. Vuelva más tarde o consulte al centro.",
+    "loadError": "No se pudieron cargar los cursos.",
+    "retry": "Volver a intentar",
+    "empty": "Este centro todavía no tiene cursos a la venta.",
+    "product": {
+      "chooseTitle": "Elija un paquete",
+      "courseGone": "El curso que eligió no está a la venta aquí en este momento. Elija otro paquete abajo.",
+      "trialBelow": "El curso que eligió tiene prueba gratuita. Solicítela al final de esta página.",
+      "pickFirst": "Elija un paquete para ver el total.",
+      "months": "{months} meses",
+      "learnFor": "{months} meses de acceso",
+      "combo": "Paquete",
+      "includes": "Incluye: {courses}",
+      "buddy": "Incluye AI Buddy: sin límite con uso razonable (hasta {cap} usos al día)",
+      "save": "Precio normal: {price}"
+    },
+    "session": {
+      "lost": "Se cerró su sesión, así que no podemos comprobar si su hijo ya tiene este curso. Inicie sesión de nuevo, o toque el botón otra vez para comprar sin iniciar sesión.",
+      "unknown": "No pudimos comprobar si su hijo ya tiene este curso. Vuelva a intentarlo."
+    },
+    "owned": {
+      "order": "La cuenta con la sesión iniciada aquí ({contact}) ya tiene “{course}” hasta el {date}, así que este pedido todavía no se puede pagar. Si el pedido es para otro hijo, cambie a su perfil o cierre sesión y vuelva a esta página. Para renovar, pague a partir del {renewFrom}.",
+      "badge": "Ya lo tiene, disponible hasta el {date}",
+      "text": "La cuenta con la sesión iniciada aquí ({contact}) ya tiene este curso hasta el {date}. Puede comprar la renovación a partir del {renewFrom}. Para comprar para otro hijo, primero cambie a su perfil o cierre sesión.",
+      "combo": "La cuenta con la sesión iniciada aquí ({contact}) ya tiene todos los cursos de este paquete hasta el {date}. Puede comprar la renovación a partir del {renewFrom}. Para comprar para otro hijo, primero cambie a su perfil o cierre sesión."
+    },
+    "form": {
+      "parentTitle": "Datos de los padres",
+      "email": "Correo de los padres",
+      "emailHint": "El código de activación se envía a esta dirección.",
+      "child": "Nombre de su hijo (opcional)",
+      "language": "Idioma del correo",
+      "payTitle": "Medio de pago",
+      "methods": {
+        "VNPAY": {
+          "title": "Tarjeta o QR de la app del banco",
+          "hint": "Con VNPAY. El código se envía justo después del pago."
+        },
+        "BANK_QR": {
+          "title": "Transferencia bancaria (VietQR)",
+          "hint": "El centro comprueba la transferencia y envía el código, normalmente en un día hábil."
+        },
+        "PAYPAL": {
+          "title": "PayPal (pago en USD)",
+          "hint": "Para padres en el extranjero. El código se envía justo después del pago."
+        },
+        "STRIPE": {
+          "title": "Tarjeta internacional (Stripe, pago en USD)",
+          "hint": "Para padres en el extranjero. El código se envía justo después del pago."
+        }
+      },
+      "terms": "Acepto los Términos y la Política de privacidad. Entiendo que el paquete no es reembolsable una vez comprado.",
+      "summaryTitle": "Su pedido",
+      "listPrice": "Precio normal",
+      "discount": "Descuento",
+      "total": "Total",
+      "pay": "Pagar {amount}",
+      "payTransfer": "Transferir {amount}",
+      "fine": "El código sirve durante {months} meses desde el día en que su hijo lo active.",
+      "needTerms": "Acepte los términos para continuar."
+    },
+    "order": {
+      "metaTitle": "Pedido de curso",
+      "loading": "Cargando su pedido…",
+      "notFound": "No se puede abrir este pedido. Use el navegador con el que lo hizo o revise el correo de los padres.",
+      "refLabel": "Pedido {ref}",
+      "back": "Volver a la tienda",
+      "transferTitle": "Escanee para transferir",
+      "qrAlt": "Código VietQR para la transferencia bancaria",
+      "bank": "Banco",
+      "accountNumber": "Número de cuenta",
+      "accountName": "Titular de la cuenta",
+      "amount": "Importe",
+      "content": "Concepto",
+      "copy": "Copiar",
+      "copied": "Copiado",
+      "transferNote": "Mantenga el importe y el concepto exactos. Cuando llegue el dinero, el centro enviará el código al correo que escribió.",
+      "holdUntil": "El pedido se reserva hasta el {date}.",
+      "waitingTitle": "Esperando el pago",
+      "waitingGateway": "El proveedor de pagos está confirmando. Esta página se actualiza cuando llega el dinero.",
+      "payNow": "Continuar al pago",
+      "paidTitle": "Pago recibido",
+      "paidFor": "{name} · {months} meses de acceso",
+      "codeLabel": "Código de activación de su hijo",
+      "copyCode": "Copiar código",
+      "mailed": "El código también se envió al correo de los padres.",
+      "activate": "Activar para mi hijo",
+      "step1": "Toque “Activar para mi hijo” abajo.",
+      "step2": "Su hijo inicia sesión con el correo y el código ya aparece escrito.",
+      "step3": "Los {months} meses empiezan al activarlo.",
+      "codeUsed": "El código de este pedido ya se activó o no se puede usar.",
+      "expiredTitle": "Pedido vencido",
+      "expired": "Este pedido venció sin pago. Si ya pagó, consulte al centro e indique el número de pedido.",
+      "cancelledTitle": "Pedido cancelado",
+      "cancelled": "El centro canceló este pedido. Si ya pagó, consulte al centro e indique el número de pedido.",
+      "upgradedTitle": "Paquete activado",
+      "upgradedBody": "Los cursos del paquete están abiertos para su hijo durante {months} meses a partir de hoy. Su hijo abre la app como siempre.",
+      "openApp": "Abrir la app de su hijo"
+    },
+    "return": {
+      "title": "Resultado del pago",
+      "redirecting": "Volviendo a la página del pedido del centro…",
+      "open": "Abrir el pedido",
+      "notFound": "No se encontró este pedido.",
+      "retry": "Volver a intentar"
+    },
+    "errors": {
+      "INVALID_EMAIL": "El correo no es válido."
+    },
+    "trial": {
+      "title": "Prueba gratuita",
+      "lead": "Deje que su hijo pruebe las primeras lecciones antes de comprar, sin pagar. El código de prueba se envía enseguida por correo.",
+      "cta": "Probar gratis",
+      "email": "Correo de los padres",
+      "emailHint": "El código de prueba se envía a esta dirección. Una prueba por niño: si tiene varios hijos, escriba el nombre de cada uno.",
+      "child": "Nombre de su hijo (una prueba por niño)",
+      "terms": "Acepto los Términos y la Política de privacidad.",
+      "submit": "Recibir código de prueba",
+      "title2": "Su código de prueba está listo",
+      "for": "{name} · prueba (meses: {months})",
+      "note": "El código de prueba se envió al correo de los padres. Para seguir aprendiendo después de la prueba, compre el curso en la tienda."
+    },
+    "country": {
+      "label": "¿En qué país está?",
+      "hint": "Algunos paquetes solo se venden en ciertos países.",
+      "placeholder": "Elija un país",
+      "none": "El centro no vende ningún paquete en el país que eligió.",
+      "choose": "Elija su país para ver los paquetes."
+    }
+  },
+  "sharePlay": {
+    "title": "El proyecto de su hijo",
+    "goneTitle": "Este enlace ya no funciona",
+    "gone": "El enlace venció o fue anulado. Abra la app de su hijo o espere el próximo correo.",
+    "failed": "No se pudo abrir el proyecto. Revise la conexión y vuelva a intentarlo.",
+    "retry": "Volver a intentar",
+    "note": "Solo para jugar. El enlace funciona hasta el {date}."
   }
 }
