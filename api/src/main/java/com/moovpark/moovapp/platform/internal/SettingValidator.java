@@ -136,7 +136,7 @@ final class SettingValidator {
             // B19: sinh bài ở Studio (Moov trả tiền AI). 100.000 ký tự là trần của ai-service; mỗi bài một lần gọi AI nên trần số bài giữ job trong 60 giây x số bài.
             case "ai.studio_jobs_per_day" -> integer(key, value, 1, 1_000);
             case "ai.studio_max_items" -> integer(key, value, 1, 20);
-            case "ai.studio_source_max_chars" -> integer(key, value, 1_000, 200_000);
+            case "ai.studio_source_max_chars" -> integer(key, value, 1_000, 500_000);
             // Trần 8: Tomcat nhận mặc định tối đa 10 phần mỗi multipart (file cộng phần request).
             case "ai.studio_source_max_files" -> integer(key, value, 1, 8);
             case "ai.studio_item_retries" -> integer(key, value, 0, 10);

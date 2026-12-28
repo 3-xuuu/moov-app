@@ -77,7 +77,7 @@ class HttpAiGateway implements AiGateway {
     private static final String TEXTS_TRANSLATE_PATH = "/api/moov-app/texts/translate";
     private static final String EXTRACT_PATH = "/api/moov-app/sources/extract";
     /** Chữ ai-service trả về tối đa (nó đã tự cắt ở {@code SOURCE_MAX_CHARS}); thêm một trần ở đây vì phản hồi là dữ liệu không tin cậy. */
-    private static final int MAX_EXTRACT_CHARS = 200_000;
+    private static final int MAX_EXTRACT_CHARS = 500_000;
     private static final int MAX_OUTLINE_TEXT = 1_000;
     /** TTS một đoạn chữ ngắn nhưng engine có thể đọc chậm: 30 giây (hợp đồng đề xuất, plan Nhóm 11 mục 6), chỉ gọi từ job nền. */
     private static final java.time.Duration TTS_READ_TIMEOUT = java.time.Duration.ofSeconds(30);

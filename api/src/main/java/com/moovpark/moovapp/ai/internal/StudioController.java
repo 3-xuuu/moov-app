@@ -39,7 +39,7 @@ class StudioController {
 
     /** @param types mỗi phần tử là MỘT bài: một trong 18 dạng của {@code StudioJobService.TYPES} (bài học EXAM chỉ nhận {@code EXAM_TYPES}); @param writingTask, talkTask dạng đề thi {@code RUBRIC/TASK_TYPE} cho bài WRITING, TALK; @param instructionLanguage en hoặc vi, mặc định theo ngôn ngữ bài; @param contentLanguage auto (mặc định: theo chữ nguồn, không thì theo khoá), en hoặc vi; @param section chỉ bài học EXAM */
     record GenerateRequest(@NotNull UUID courseId, @NotNull UUID lessonId, @NotNull @Size(min = 1, max = 20) List<@NotNull @Size(max = 16) String> types,
-                           @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions, @Size(max = 200_000) String sourceText,
+                           @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions, @Size(max = 500_000) String sourceText,
                            @Size(max = 2000) String sourceUrl, @Size(max = 60) String subject, @Min(2) @Max(99) Integer learnerAge,
                            @Pattern(regexp = "en|vi") String instructionLanguage, @Pattern(regexp = "auto|en|vi") String contentLanguage, @Min(0) @Max(1000) Integer points, @Size(max = 60) String section,
                            @Size(max = 81) String writingTask, @Size(max = 81) String talkTask) {
