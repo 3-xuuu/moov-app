@@ -85,3 +85,45 @@ export function fromAcceptLanguage(header: string): Locale | null {
 export function rememberLocale(locale: Locale) {
   document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
 }
+
+/*
+ * `?lang=` của trang công khai trên trang Moov (B29 L6). Ngôn ngữ không nằm trong đường dẫn nên công cụ tìm kiếm chỉ thấy một bản; tham số này cho mỗi ngôn ngữ một địa chỉ.
+ * Host của trung tâm và link QR không dùng.
+ */
+export const LANG_PARAM = 'lang';
+/** Header nội bộ `proxy.ts` đặt cho `request.ts` (và `pageMetadata`): ngôn ngữ của `?lang=`. Proxy luôn xoá giá trị client gửi vào. */
+export const LANG_HEADER = 'x-moov-lang';
+
+/** Các trang công khai dưới `app/platform/(site)` có metadata riêng. Trang đăng nhập, `/verify` và khu quản trị không nhận `?lang=`. */
+const LANG_PAGES = /^\/($|(parents|worlds|start|contact|educators|terms|privacy)(\/|$))/;
+
+/** Ngôn ngữ `?lang=` chọn cho đường dẫn này; null khi trang không nhận hay giá trị lạ. */
+export function urlLocale(pathname: string, value: string | null): Locale | null {
+  return LANG_PAGES.test(pathname) && isLocale(value) ? value : null;
+}
+
+const langUrl = (path: string, locale: Locale) => `${path}?${LANG_PARAM}=${locale}`;
+
+/**
+ * Canonical và hreflang của một trang. `path` không kèm query (đường dẫn hay URL đầy đủ). Canonical là chính trang đang xem: kèm `?lang=` khi địa chỉ có, không thì không.
+ * `available` là các ngôn ngữ trang thật sự có (Điều khoản, Chính sách bảo mật chỉ vi và en); xin ngôn ngữ khác thì canonical là bản tiếng Anh đang hiện.
+ */
+export function langAlternates(path: string, lang: Locale | null, available: readonly Locale[] = locales) {
+  const languages: Record<string, string> = Object.fromEntries(available.map((locale) => [locale === 'zh' ? 'zh-Hans' : locale, langUrl(path, locale)]));
+  languages['x-default'] = path;
+  return { canonical: lang ? langUrl(path, available.includes(lang) ? lang : 'en') : path, languages };
+}
+
+/** `og:locale` (dạng `fr_FR`). */
+export function ogLocale(locale: string): string {
+  return localeTag(locale).replace('-', '_');
+}
+
+/** Đường dẫn cùng query đã bỏ `lang` (các tham số khác giữ nguyên); null khi địa chỉ không có `lang`. */
+export function withoutLang(pathname: string, search: string): string | null {
+  const params = new URLSearchParams(search);
+  if (!params.has(LANG_PARAM)) return null;
+  params.delete(LANG_PARAM);
+  const rest = params.toString();
+  return rest ? `${pathname}?${rest}` : pathname;
+}

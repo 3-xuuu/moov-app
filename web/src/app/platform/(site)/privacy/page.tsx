@@ -10,7 +10,7 @@ import { siteArea, type AreaSearch } from '@/features/public-site/area';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('site.legal.privacy');
-  return pageMetadata({ title: t('metaTitle'), description: t('metaDescription'), path: '/privacy' });
+  return pageMetadata({ title: t('metaTitle'), description: t('metaDescription'), path: '/privacy', languages: ['vi', 'en'] });
 }
 
 /**

@@ -3,7 +3,7 @@ import { cookies, headers } from 'next/headers';
 import { getPublicCenter } from '@/shared/api/server';
 import { slugOfCustomHost } from '@/shared/customHost';
 import { SLUG } from '@/shared/slug';
-import { defaultLocale, fromAcceptLanguage, isLocale, LOCALE_COOKIE, type Locale } from './config';
+import { defaultLocale, fromAcceptLanguage, isLocale, LANG_HEADER, LOCALE_COOKIE, type Locale } from './config';
 import { withFallback, type Tree } from './messages';
 
 const APP_DOMAIN = process.env.APP_DOMAIN ?? 'app.moovpark.com';
@@ -29,9 +29,13 @@ async function centerLocale(slug: string): Promise<Locale | null> {
 /**
  * Ngôn ngữ không nằm trên URL, để link QR (`/activate?code=...`) chỉ có một dạng.
  * Host trung tâm: cookie người dùng chọn → ngôn ngữ của trung tâm → tiếng Việt (không đoán theo trình duyệt).
- * Host Moov: cookie người dùng chọn → Accept-Language → tiếng Việt.
+ * Host Moov: `?lang=` của trang công khai (proxy.ts đưa vào header, để công cụ tìm kiếm đọc được từng bản) → cookie người dùng chọn → Accept-Language → tiếng Việt.
  */
 async function resolveLocale(): Promise<Locale> {
+  if ((await requestHost()) === APP_DOMAIN) {
+    const fromUrl = (await headers()).get(LANG_HEADER);
+    if (isLocale(fromUrl)) return fromUrl;
+  }
   const fromCookie = (await cookies()).get(LOCALE_COOKIE)?.value;
   if (fromCookie && isLocale(fromCookie)) return fromCookie;
 

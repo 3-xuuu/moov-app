@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { htmlLang } from '@/i18n/config';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
 import { CATEGORIES } from '@/features/public-site/categories';
 import { courseHref } from '@/features/public-site/courses/data';
-import { JsonLd, pageMetadata, SITE_ORIGIN } from '@/features/public-site/seo';
+import { JsonLd, pageMetadata, pageUrl, SITE_ORIGIN } from '@/features/public-site/seo';
 import { ContactButtons } from '@/features/public-site/ui/ContactLinks';
 import { CategoryTiles, CourseGrid, CourseSection, FeaturedCourses, PAGE_LINK, StoreEmpty, StoreHow, StorePager, StoreSearch } from '@/features/public-site/ui/CourseStore';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
@@ -76,7 +77,8 @@ export default async function CourseStorePage({ searchParams }: { searchParams: 
           '@type': 'CollectionPage',
           name: t('metaTitle'),
           description: t('metaDescription'),
-          url: `${SITE_ORIGIN}/parents`,
+          url: await pageUrl('/parents'),
+          inLanguage: htmlLang(await getLocale()),
           mainEntity: {
             '@type': 'ItemList',
             numberOfItems: catalog.total,

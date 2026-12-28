@@ -215,6 +215,23 @@ test('khoá bán mọi nước nhưng Combo chỉ bán ở Việt Nam: đổi đ
   await expect(visitor.locator('select[name="country"]')).toHaveValue('VN');
   await expect(visitor.getByRole('main')).not.toContainText('$36');
   await english.close();
+
+  // Khách toàn cầu (L6): `?lang=` thắng ngôn ngữ máy, khoá không dạy bằng tiếng đang xem thì nói trước nút mua, ngoài Việt Nam không có Zalo và không hỏi tên con.
+  const abroad = await browser.newContext({ locale: 'vi-VN' });
+  const american = await abroad.newPage();
+  await american.goto(`http://app.localhost:3000/parents/${center.slug}/courses/${everywhere}?lang=en&country=US`);
+  await expect(american.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(american.getByRole('note')).toContainText('Vietnamese');
+  await expect(american.locator('link[rel="canonical"]')).toHaveAttribute('href', /\?lang=en$/);
+  await expect(american.locator('a[href*="zalo"]:visible').filter({ hasText: /Zalo/ })).toHaveCount(0);
+  const form = american.locator('#tu-van form');
+  await expect(form.locator('input[name="childName"]')).toHaveCount(0);
+  // Thiếu cả email và số điện thoại: lỗi ở cả hai ô, con trỏ về ô sai đầu tiên.
+  await form.getByRole('button').click();
+  await expect(form.locator('input[name="parentName"]')).toBeFocused();
+  await expect(form.locator('input[name="email"]')).toHaveAttribute('aria-invalid', 'true');
+  await expect(form.locator('input[name="phone"]')).toHaveAttribute('aria-invalid', 'true');
+  await abroad.close();
 });
 
 test('phân hệ chưa có khoá ghi "sắp có", phân hệ lạ là trang không tìm thấy', async ({ page }) => {

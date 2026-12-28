@@ -146,6 +146,25 @@ export const getCenterShopProducts = cache(async (slug: string): Promise<CenterS
   }
 });
 
+/**
+ * Cách trả tiền trung tâm đang nhận (cùng api với trang mua, trung tâm theo host), để trang khoá nói trước cho phụ huynh. Lỗi thì rỗng: trang không đoán, chỉ dẫn sang trang đăng ký.
+ */
+export const getCenterPaymentMethods = cache(async (slug: string): Promise<string[]> => {
+  const clientIp = clientIpOf(await headers());
+  try {
+    const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/payment-methods`, {
+      headers: { 'X-Forwarded-Host': `${slug}.${APP_DOMAIN}`, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!res.ok) return [];
+    const body: unknown = await res.json();
+    return Array.isArray(body) ? body.filter((item): item is string => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+});
+
 /** Một thẻ khoá của trang tìm khoá (api `GET /api/public/shop/catalog`). Không có tên trung tâm: chỉ hiện ở trang khoá. */
 /** `centerOrigin`: như `DirectoryEntry.origin`, rỗng khi api cũ chưa trả. */
 export type StoreCourse = {

@@ -3,7 +3,7 @@
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { LANGUAGES, locales, rememberLocale, type Locale } from '@/i18n/config';
+import { LANGUAGES, locales, rememberLocale, withoutLang, type Locale } from '@/i18n/config';
 
 /**
  * Menu đổi ngôn ngữ (B29), dùng chung cho trang công khai (`LocaleSwitch`) và hai khu quản trị (`LocaleSelect`): ghi cookie mà `i18n/request.ts` đọc rồi tải lại dữ liệu trang từ server
@@ -44,9 +44,12 @@ export function LanguageMenu({ label, icon, buttonClass, panelClass, itemClass }
 
   function choose(locale: Locale) {
     close();
-    if (locale === current) return;
+    // `?lang=` trên địa chỉ thắng cookie (request.ts): phải bỏ khỏi địa chỉ thì lựa chọn mới có hiệu lực. Tải lại cả trang để layout gốc đổi theo.
+    const clean = withoutLang(window.location.pathname, window.location.search);
+    if (locale === current && !clean) return;
     rememberLocale(locale);
-    router.refresh();
+    if (clean) window.location.replace(clean + window.location.hash);
+    else router.refresh();
   }
 
   function onKeyDown(event: KeyboardEvent) {

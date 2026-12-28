@@ -361,7 +361,7 @@
     "HOLDER_NAME_INVALID": "Tên trên chứng chỉ từ 2 đến 80 ký tự, không chứa liên kết hay số điện thoại.",
     "REASON_REQUIRED": "Ghi lý do, từ 3 đến 500 ký tự.",
     "PARENT_EMAIL_INVALID": "Email của phụ huynh không hợp lệ.",
-    "PARENT_LOCALE_INVALID": "Ngôn ngữ nhận thư chỉ là tiếng Việt hoặc tiếng Anh.",
+    "PARENT_LOCALE_INVALID": "Hãy chọn một ngôn ngữ nhận thư trong danh sách.",
     "PARENT_EMAIL_IN_USE": "Email này đã được dùng cho nhiều học sinh. Hãy dùng email khác của phụ huynh.",
     "TMN_CODE_INVALID": "TmnCode gồm 4 đến 32 chữ và số.",
     "HASH_SECRET_INVALID": "HashSecret không hợp lệ (8 đến 255 ký tự, không có khoảng trắng).",
@@ -413,7 +413,13 @@
     "LISTENING_AUDIO_MISSING": "Còn bài nghe chưa có âm thanh, chưa xuất bản được.",
     "READ_ALOUD_NEEDS_PAYMENT": "Gói Giọng đọc AI không còn đủ ký tự.",
     "OWNER_REQUIRED": "Chỉ chủ trung tâm làm được việc này.",
-    "LISTENING_AUDIO_IN_PROGRESS": "Đang tạo âm thanh cho lời băng này, đợi một chút rồi thử lại."
+    "LISTENING_AUDIO_IN_PROGRESS": "Đang tạo âm thanh cho lời băng này, đợi một chút rồi thử lại.",
+    "PARENT_NAME_INVALID": "Họ tên dài 2 đến 80 ký tự, không chứa số điện thoại hay đường dẫn.",
+    "CHILD_AGE_INVALID": "Tuổi của con cần từ 3 đến 18.",
+    "COURSE_INVALID": "Khoá học không hợp lệ. Hãy tải lại trang.",
+    "INQUIRY_KIND_INVALID": "Không đọc được yêu cầu. Hãy tải lại trang.",
+    "INQUIRY_CONTACT_REQUIRED": "Ba mẹ cho biết email hoặc số điện thoại nhé.",
+    "INQUIRY_EMAIL_INVALID": "Email chưa đúng."
   },
   "platform": {
     "title": "Moov App",
@@ -3000,7 +3006,7 @@
         },
         "CERTIFICATE_ISSUED": {
           "title": "Đã có chứng chỉ: {course}",
-          "body": "Ba mẹ tải bản tiếng Việt hay tiếng Anh ở chế độ phụ huynh."
+          "body": "Ba mẹ tải chứng chỉ ở chế độ phụ huynh, chọn được ngôn ngữ."
         },
         "CERTIFICATE_RETURNED": {
           "title": "Yêu cầu chứng chỉ cần sửa: {course}",
@@ -8456,19 +8462,22 @@
       },
       "inquiries": {
         "title": "Đăng ký tư vấn từ trang khoá học",
-        "subtitle": "Phụ huynh để lại thông tin ở trang giới thiệu khoá. Gọi lại sớm: ba mẹ thường quyết định trong ngày đầu. Thông tin tự xoá sau 180 ngày.",
+        "subtitle": "Phụ huynh để lại thông tin ở trang giới thiệu khoá. Liên hệ sớm: ba mẹ thường quyết định trong ngày đầu. Thông tin tự xoá sau 180 ngày.",
         "empty": "Chưa có đăng ký nào.",
         "child": "Bé {name}, {age} tuổi",
         "course": "Khoá: {course}",
         "status": {
           "NEW": "Mới",
-          "CONTACTED": "Đã gọi",
+          "CONTACTED": "Đã liên hệ",
           "CLOSED": "Đã xong"
         },
-        "markContacted": "Đã gọi",
+        "markContacted": "Đã liên hệ",
         "markClosed": "Đã xong",
         "reopen": "Mở lại",
-        "more": "Xem thêm"
+        "more": "Xem thêm",
+        "childAge": "Con {age} tuổi",
+        "country": "Nước: {country}",
+        "replyLanguage": "Muốn được trả lời bằng: {language}"
       },
       "payments": {
         "subtitle": "Nơi tiền của phụ huynh về: chuyển khoản ngân hàng (VietQR) và cổng thanh toán riêng của trung tâm. Tiền không đi qua Moov.",
@@ -9796,6 +9805,126 @@
         "excellent": "Xuất sắc (Distinction)"
       },
       "limited": "Có quá nhiều lượt tra từ mạng này. Chờ một phút rồi thử lại."
+    },
+    "coursePage": {
+      "lessonsIn": "Bài học bằng {languages}",
+      "notInLanguageTitle": "Khoá này chưa có bài học bằng {language}",
+      "notInLanguageBody": "Bài học bằng {languages}. Ba mẹ xem con có theo được không trước khi đăng ký nhé.",
+      "buy": "Đăng ký ngay",
+      "ageRange": "{min} đến {max} tuổi",
+      "ageFrom": "từ {min} tuổi",
+      "methods": {
+        "VNPAY": "thẻ hoặc mã QR ngân hàng qua VNPAY",
+        "BANK_QR": "chuyển khoản (VietQR)",
+        "PAYPAL": "PayPal",
+        "STRIPE": "thẻ quốc tế (Stripe)"
+      },
+      "testimonials": "Cảm nhận của phụ huynh",
+      "summary": {
+        "title": "Thông tin khoá học",
+        "name": "Tên khoá",
+        "age": "Độ tuổi",
+        "content": "Nội dung",
+        "lessons": "{n, plural, other {# bài học}}",
+        "stages": "{lessons}, chia {n, plural, other {# chặng}}",
+        "projects": "{n, plural, other {# dự án con tự làm}}",
+        "language": "Dạy bằng",
+        "pace": "Nhịp học",
+        "paceValue": "Con tự học theo nhịp của mình, không có giờ học cố định. Gói dài {durations}.",
+        "paceNoPlan": "Con tự học theo nhịp của mình, không có giờ học cố định, trong thời hạn gói.",
+        "months": "{n, plural, other {# tháng}}",
+        "format": "Hình thức",
+        "formatValue": "Học trực tuyến trên Moov App bằng trình duyệt. Thanh toán xong, ba mẹ nhận mã kích hoạt qua email và con bắt đầu học.",
+        "learning": "Cách học",
+        "learningValue": "Con học một mình theo nhịp riêng, ba mẹ có thể ngồi cùng.",
+        "device": "Cần chuẩn bị",
+        "deviceValue": "Trình duyệt và mạng internet. Không phải cài gì.",
+        "deviceProjects": "Trình duyệt và mạng internet, không phải cài gì. Phần làm dự án nên dùng máy tính hoặc máy tính bảng.",
+        "price": "Học phí",
+        "priceSingle": "<b>{price}</b> cho gói {n, plural, other {# tháng}} (riêng khoá này)",
+        "priceCombo": "<b>{price}</b> cho <n>{name}</n> ({months, plural, other {# tháng}}, gồm {courses, plural, other {# khoá}})",
+        "priceAsk": "Liên hệ trung tâm để biết học phí"
+      },
+      "faq": {
+        "title": "Câu hỏi thường gặp",
+        "languageQ": "Bài học bằng tiếng gì?",
+        "languageOne": "Bài học bằng {languages}.",
+        "languageMany": "Bài học có {languages}. Con chọn một tiếng khi bắt đầu, sau này đổi được và không mất tiến độ.",
+        "codeQ": "Mã kích hoạt là gì, ba mẹ nhận bằng cách nào?",
+        "codeA": "Đó là mã mở khoá học cho con. Ba mẹ nhập email khi đặt mua, tiền về thì mã được gửi vào email đó. Con đăng nhập app bằng email, nhập mã, và thời hạn gói tính từ ngày đó.",
+        "installQ": "Có phải cài phần mềm không?",
+        "installA": "Không. Khoá học chạy trên trình duyệt, chỉ cần có mạng.",
+        "installProjects": "Không. Khoá học chạy trên trình duyệt, chỉ cần có mạng. Phần làm dự án nên dùng máy tính hoặc máy tính bảng: điện thoại chỉ chạy thử được dự án kéo khối, không sửa được.",
+        "timeQ": "Có giờ học cố định không? Nhà ở múi giờ khác thì sao?",
+        "timeA": "Không có giờ học cố định nên múi giờ nào cũng học được. Con học lúc nào tiện cho gia đình. Tiến độ được lưu, con nghỉ vài hôm rồi học tiếp đúng chỗ đang dở, miễn là còn trong thời hạn gói.",
+        "payQ": "Thanh toán bằng cách nào?",
+        "payAll": "Ba mẹ thanh toán được bằng {methods}.",
+        "payUsd": "Ba mẹ trả bằng đô la Mỹ qua {methods}.",
+        "payAlsoVnd": "Cũng trả được bằng tiền Việt qua {methods}.",
+        "payOnlyVnd": "Trung tâm này hiện chỉ nhận tiền Việt, qua {methods}. Ba mẹ xem mình dùng được không trước khi đặt mua.",
+        "payBank": "Nếu chuyển khoản, trung tâm kiểm tra tiền về rồi mới gửi mã, thường trong một ngày làm việc.",
+        "payUnknown": "Trang đăng ký hiện các cách thanh toán ba mẹ dùng được.",
+        "trialQ": "Có học thử không?",
+        "trialA": "Nếu trung tâm đang mở học thử cho khoá này, ba mẹ sẽ thấy mục \"Học thử miễn phí\" ở trang đăng ký: chỉ cần nhập email để nhận mã.",
+        "refundQ": "Chính sách hoàn phí thế nào?",
+        "refundA": "Học phí không hoàn lại sau khi ba mẹ đã nhận mã kích hoạt, nên ba mẹ nên cho con học thử trước (nếu có) hoặc nhắn chúng tôi để được tư vấn. Chính sách chính thức ghi ở trang đăng ký.",
+        "beginnerQ": "Con chưa biết lập trình thì có học được không?",
+        "beginnerA": "Được. Khoá bắt đầu từ bài đầu tiên, không đòi con biết lập trình trước.",
+        "certificateQ": "Con nhận chứng chỉ ra sao, người khác kiểm được không?",
+        "certificateVerify": "Ai cũng kiểm được chứng chỉ trên Moov App bằng cách quét mã QR hoặc nhập mã ghi trên đó.",
+        "safetyQ": "Thông tin của con có an toàn không?",
+        "safetyA": "Giáo viên chỉ thấy biệt danh của con, không thấy tên thật. Sản phẩm con chia sẻ không được chứa số điện thoại, email hay đường link. Ba mẹ có chế độ phụ huynh riêng, mở bằng mã PIN."
+      },
+      "contact": {
+        "title": "Ba mẹ còn điều muốn hỏi? Để lại thông tin nhé",
+        "lead": "Trung tâm sẽ liên hệ lại. Ba mẹ muốn đăng ký luôn cũng được: bấm “Đăng ký ngay” để chọn gói và thanh toán.",
+        "zalo": "Nhắn Zalo",
+        "phone": "Điện thoại: <a>{phone}</a>",
+        "email": "Email: <a>{email}</a>",
+        "zaloTitle": "Ba mẹ nhắn Zalo cho chúng tôi nhé",
+        "zaloBody": "Gửi tên ba mẹ, số điện thoại và tuổi của con, chúng tôi sẽ liên hệ lại.",
+        "emailTitle": "Gửi email cho chúng tôi",
+        "emailBody": "Ba mẹ cho biết tên và tuổi của con, chúng tôi sẽ trả lời.",
+        "emailButton": "Viết email"
+      },
+      "bar": {
+        "buy": "Đăng ký",
+        "ask": "Tư vấn",
+        "zalo": "Zalo",
+        "call": "Gọi",
+        "email": "Email"
+      },
+      "form": {
+        "parentName": "Họ tên ba mẹ",
+        "reach": "Chúng tôi liên hệ ba mẹ bằng gì?",
+        "reachHint": "Điền ít nhất một ô: email hoặc số điện thoại.",
+        "email": "Email",
+        "phone": "Số điện thoại",
+        "phoneHintVn": "Số di động Việt Nam; số nước ngoài bắt đầu bằng + và mã nước.",
+        "phoneHintCode": "Bắt đầu bằng mã nước, {code}.",
+        "phoneHint": "Bắt đầu bằng dấu + và mã nước.",
+        "childName": "Tên của con (không bắt buộc)",
+        "childAge": "Tuổi của con",
+        "course": "Khoá ba mẹ quan tâm",
+        "submit": "Nhận tư vấn miễn phí",
+        "sending": "Đang gửi...",
+        "privacy": "Chúng tôi chỉ dùng thông tin này để liên hệ tư vấn cho ba mẹ và không chia sẻ cho ai khác. <a>Chính sách bảo mật</a>",
+        "nameError": "Ba mẹ nhập họ tên (ít nhất 2 ký tự).",
+        "ageError": "Ba mẹ nhập tuổi của con, từ 3 đến 18.",
+        "doneTitle": "Cảm ơn ba mẹ!",
+        "doneBody": "Chúng tôi đã nhận thông tin và sẽ liên hệ lại sớm nhất có thể."
+      },
+      "centerCourses": {
+        "title": "Tìm hiểu từng khoá học",
+        "lead": "Con học gì, làm được gì, nhận chứng chỉ nào: ba mẹ xem kỹ trước khi đăng ký.",
+        "more": "Xem chi tiết khoá học"
+      },
+      "meta": {
+        "notFound": "Khoá học",
+        "title": "{name} | {center}",
+        "titleAge": "{name} cho bé {min} đến {max} tuổi | {center}",
+        "description": "{intro} Bài học bằng {languages}. Xem lộ trình, học phí rồi đăng ký hoặc nhận tư vấn."
+      }
     }
   },
   "payments": {
@@ -10205,6 +10334,11 @@
       "languageNote": "Chọn ngôn ngữ khi bắt đầu học, đổi lại bất cứ lúc nào.",
       "register": "Nhập mã thẻ / Đăng ký",
       "languagesInfo": "Có học bằng"
+    },
+    "statCount": {
+      "stages": "{n, plural, other {chặng phiêu lưu}}",
+      "lessons": "{n, plural, other {bài học}}",
+      "projects": "{n, plural, other {dự án {kid} tự làm}}"
     }
   }
 }

@@ -56,13 +56,13 @@
     "IMAGE_TOO_LARGE": "The image is too large. Choose a smaller file, 4096 px per side at most.",
     "HTTP_413": "The file is larger than the allowed limit.",
     "READ_ALOUD_OFF": "AI voice is off.",
-    "READ_ALOUD_NOT_APPLICABLE": "This centre cannot use the AI voice paid with codes yet.",
+    "READ_ALOUD_NOT_APPLICABLE": "This center cannot use the AI voice paid with codes yet.",
     "READ_ALOUD_NOT_ENABLED": "AI voice is not turned on for this course.",
     "READ_ALOUD_LANGUAGE_INVALID": "Choose at least one language that has an AI voice.",
     "READ_ALOUD_NOTHING_TO_DO": "Every passage already has a voice.",
     "READ_ALOUD_IN_PROGRESS": "A voice is being created for this course. Wait for it to finish, then retry.",
     "READ_ALOUD_PRICE_CHANGED": "The price has just changed. Check the new price, then confirm.",
-    "READ_ALOUD_PAYMENT_REQUIRED": "The missing part costs codes; the centre owner has to confirm.",
+    "READ_ALOUD_PAYMENT_REQUIRED": "The missing part costs codes; the center owner has to confirm.",
     "INSUFFICIENT_CREDIT": "The balance is too low to take off this many codes.",
     "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different content. Reopen the form and try again.",
     "PAYOUT_TOO_SMALL": "The amount is below the minimum withdrawal.",
@@ -361,7 +361,7 @@
     "HOLDER_NAME_INVALID": "The name must be 2 to 80 characters, with no links or phone numbers.",
     "REASON_REQUIRED": "Give a reason, 3 to 500 characters.",
     "PARENT_EMAIL_INVALID": "The parent email is not valid.",
-    "PARENT_LOCALE_INVALID": "The email language must be Vietnamese or English.",
+    "PARENT_LOCALE_INVALID": "Choose an email language from the list.",
     "PARENT_EMAIL_IN_USE": "This email is already used for several students. Please use another parent email.",
     "TMN_CODE_INVALID": "The TmnCode is 4 to 32 letters and digits.",
     "HASH_SECRET_INVALID": "The HashSecret is not valid (8 to 255 characters, no spaces).",
@@ -413,7 +413,13 @@
     "LISTENING_AUDIO_MISSING": "Some listening activities have no audio yet, so the course cannot be published.",
     "READ_ALOUD_NEEDS_PAYMENT": "Not enough AI voice characters left.",
     "OWNER_REQUIRED": "Only the center owner can do this.",
-    "LISTENING_AUDIO_IN_PROGRESS": "Audio for this script is being created. Wait a moment, then try again."
+    "LISTENING_AUDIO_IN_PROGRESS": "Audio for this script is being created. Wait a moment, then try again.",
+    "PARENT_NAME_INVALID": "Your name must be 2 to 80 characters and contain no phone numbers or links.",
+    "CHILD_AGE_INVALID": "Your child's age must be between 3 and 18.",
+    "COURSE_INVALID": "That course is not valid. Please reload the page.",
+    "INQUIRY_KIND_INVALID": "The request could not be read. Please reload the page.",
+    "INQUIRY_CONTACT_REQUIRED": "Please give us an email address or a phone number.",
+    "INQUIRY_EMAIL_INVALID": "That email address does not look right."
   },
   "platform": {
     "title": "Moov App",
@@ -2408,7 +2414,7 @@
       "mode": {
         "DUEL": {
           "name": "1 vs 1",
-          "text": "Matched at random with a player from any centre at a similar level. {count} questions, the faster and more accurate player wins."
+          "text": "Matched at random with a player from any center at a similar level. {count} questions, the faster and more accurate player wins."
         },
         "GROUP": {
           "name": "Group of 4",
@@ -3000,7 +3006,7 @@
         },
         "CERTIFICATE_ISSUED": {
           "title": "Certificate issued: {course}",
-          "body": "A parent can download it in Vietnamese or English in parent mode."
+          "body": "A parent can download it in parent mode and choose the language."
         },
         "CERTIFICATE_RETURNED": {
           "title": "Certificate request needs a fix: {course}",
@@ -3201,7 +3207,7 @@
           "SUBMITTED": "Graduation project: waiting for the teacher.",
           "REVISION": "Graduation project: the teacher asked for changes.",
           "APPROVED": "Graduation project: approved.",
-          "NOT_CONFIGURED": "The centre has not set the certificate conditions for this course yet. Please contact the centre."
+          "NOT_CONFIGURED": "The center has not set the certificate conditions for this course yet. Please contact the center."
         },
         "ready": "Your child qualifies for the certificate, grade {grade}.",
         "nameLabel": "Child's real full name",
@@ -4326,12 +4332,12 @@
       },
       "voice": {
         "title": "AI voice",
-        "hint": "Centres pay codes to create a voice for a course. A new price applies to new orders only.",
+        "hint": "Centers pay codes to create a voice for a course. A new price applies to new orders only.",
         "chars": "Characters per code",
-        "charsHint": "The smaller the number, the more centres pay. Google costs about 0.78đ per character.",
+        "charsHint": "The smaller the number, the more centers pay. Google costs about 0.78đ per character.",
         "voiceVi": "Vietnamese voice",
         "voiceEn": "English voice",
-        "voiceHint": "Google voice name. Leave empty to stop creating voices in this language. After a change, existing courses keep the old voice until the centre redoes them."
+        "voiceHint": "Google voice name. Leave empty to stop creating voices in this language. After a change, existing courses keep the old voice until the center redoes them."
       },
       "topupPrice": {
         "title": "Code top-up price",
@@ -5920,11 +5926,11 @@
       "intro": {
         "archived": "This course is archived, so its introduction page cannot be edited. Restore the course first.",
         "title": "Course introduction page",
-        "hint": "What parents and students read before starting, plus your centre’s own part of the public page.",
+        "hint": "What parents and students read before starting, plus your center’s own part of the public page.",
         "open": "Edit introduction page",
         "back": "← Back to the course",
-        "centerPart": "Your centre’s part of the public page",
-        "ownerOnly": "Images, contacts and testimonials are written by the centre owner.",
+        "centerPart": "Your center’s part of the public page",
+        "ownerOnly": "Images, contacts and testimonials are written by the center owner.",
         "publishFirst": "Publish the course first; then there is a public page to add this to."
       },
       "guide": {
@@ -6019,7 +6025,7 @@
         "introNarrated": "This course has read-aloud parts for young learners, but text without a voice stays silent. Turn this on and create the voice so they can hear everything. Turning it on is free, you pay only when a voice is created.",
         "price": "{chars, number} characters cost 1 code, rounded up. What is left over is kept for next time and works for every course.",
         "examNote": "Exams, answers and code blocks are not read, except the read-aloud sentences of Speaking activities.",
-        "ownerOnly": "Only the centre owner can turn this on and pay codes.",
+        "ownerOnly": "Only the center owner can turn this on and pay codes.",
         "off": "AI voice is off: learners only hear text that already has a voice.",
         "languages": "Voice languages",
         "languageSentences": "{language} (speaking sentences)",
@@ -6054,11 +6060,11 @@
         "failedFree": "The last run did not succeed; nothing was charged.",
         "partial": "The last run is missing some passages. {chars, number} unused characters were returned to your leftover.",
         "dailyLimit": "Today's automatic runs are used up. Try again tomorrow.",
-        "leftover": "Your centre's leftover characters: {chars, number}",
+        "leftover": "Your center's leftover characters: {chars, number}",
         "create": "Create voice · {credits, plural, one {# code} other {# codes}}",
         "rebuild": "Continue with leftover characters",
         "renew": "Redo with the new voice · {credits, plural, one {# code} other {# codes}}",
-        "waitOwner": "Needs {credits, plural, one {# code} other {# codes}}; the centre owner confirms.",
+        "waitOwner": "Needs {credits, plural, one {# code} other {# codes}}; the center owner confirms.",
         "confirmTitle": "Create a voice for this course?",
         "confirmRenewTitle": "Redo everything with the new voice?",
         "confirmChars": "Characters to create",
@@ -6070,7 +6076,7 @@
         "confirmHint": "If the whole run fails, the codes are refunded. If part of it fails, that part comes back as leftover characters.",
         "confirm": "Pay {credits, plural, one {# code} other {# codes}} and create",
         "confirmFree": "Create voice, no codes",
-        "short": "Your centre is short of {credits, plural, one {# code} other {# codes}}.",
+        "short": "Your center is short of {credits, plural, one {# code} other {# codes}}.",
         "topup": "Top up codes"
       },
       "back": "All courses",
@@ -6566,7 +6572,7 @@
         "markCorrect": "Choice {n} is the right answer"
       },
       "speaking": {
-        "note": "Students read each sentence aloud and Moov AI scores the pronunciation. Students only get a score when AI is on, a parent allows it and Diamonds are left; otherwise they just practise for 0 points. The best score of each sentence counts. A sentence without a teacher's recording plays the AI voice if the centre has created it under AI voice of the course; otherwise that sentence has no listen button.",
+        "note": "Students read each sentence aloud and Moov AI scores the pronunciation. Students only get a score when AI is on, a parent allows it and Diamonds are left; otherwise they just practise for 0 points. The best score of each sentence counts. A sentence without a teacher's recording plays the AI voice if the center has created it under AI voice of the course; otherwise that sentence has no listen button.",
         "prompt": "Prompt (optional)",
         "sentence": "Sentence {n}",
         "text": "Sentence or passage to read",
@@ -8456,19 +8462,22 @@
       },
       "inquiries": {
         "title": "Course page inquiries",
-        "subtitle": "Parents left their details on a course page. Call back soon. Entries are deleted after 180 days.",
+        "subtitle": "Parents left their details on a course page. Reply soon. Entries are deleted after 180 days.",
         "empty": "No inquiries yet.",
         "child": "{name}, age {age}",
         "course": "Course: {course}",
         "status": {
           "NEW": "New",
-          "CONTACTED": "Called",
+          "CONTACTED": "Contacted",
           "CLOSED": "Done"
         },
-        "markContacted": "Called",
+        "markContacted": "Contacted",
         "markClosed": "Done",
         "reopen": "Reopen",
-        "more": "Show more"
+        "more": "Show more",
+        "childAge": "Child aged {age}",
+        "country": "Country: {country}",
+        "replyLanguage": "Prefers: {language}"
       },
       "payments": {
         "subtitle": "Where parents' money lands: bank transfer (VietQR) and the center's own payment gateways. The money does not go through Moov.",
@@ -8673,7 +8682,7 @@
         "defaultColor": "Use default colour",
         "lightColor": "This colour is pale and hard to read in print.",
         "show": "Show",
-        "showLogo": "Centre logo",
+        "showLogo": "Center logo",
         "noLogo": "No logo yet: upload one under Branding.",
         "showScore": "Score",
         "signer": "Signatory",
@@ -9796,6 +9805,126 @@
         "excellent": "Distinction (Xuất sắc)"
       },
       "limited": "Too many lookups from this network. Wait a minute and try again."
+    },
+    "coursePage": {
+      "lessonsIn": "Lessons in {languages}",
+      "notInLanguageTitle": "This course has no lessons in {language}",
+      "notInLanguageBody": "Lessons are in {languages}. Please check that your child can follow them before you buy.",
+      "buy": "Buy this course",
+      "ageRange": "{min} to {max} years",
+      "ageFrom": "{min} years and up",
+      "methods": {
+        "VNPAY": "card or bank-app QR through VNPAY",
+        "BANK_QR": "bank transfer (VietQR)",
+        "PAYPAL": "PayPal",
+        "STRIPE": "international card (Stripe)"
+      },
+      "testimonials": "What parents say",
+      "summary": {
+        "title": "The course at a glance",
+        "name": "Course",
+        "age": "Age",
+        "content": "What's inside",
+        "lessons": "{n, plural, one {# lesson} other {# lessons}}",
+        "stages": "{lessons} in {n, plural, one {# stage} other {# stages}}",
+        "projects": "{n, plural, one {# project your child builds} other {# projects your child builds}}",
+        "language": "Lesson language",
+        "pace": "Pace",
+        "paceValue": "Self-paced, no class times. Plans last {durations}.",
+        "paceNoPlan": "Self-paced, no class times, for as long as your plan lasts.",
+        "months": "{n, plural, one {# month} other {# months}}",
+        "format": "How it works",
+        "formatValue": "Online on Moov App, in a web browser. After payment an activation code is emailed to you, and your child can start.",
+        "learning": "How your child learns",
+        "learningValue": "On their own, at their own speed. You are welcome to sit alongside.",
+        "device": "What you need",
+        "deviceValue": "A web browser and an internet connection. Nothing to install.",
+        "deviceProjects": "A web browser and an internet connection, nothing to install. Use a computer or tablet for building projects.",
+        "price": "Price",
+        "priceSingle": "<b>{price}</b> for {n, plural, one {# month} other {# months}}, this course only",
+        "priceCombo": "<b>{price}</b> for <n>{name}</n> ({months, plural, one {# month} other {# months}}, {courses, plural, one {# course} other {# courses}})",
+        "priceAsk": "Ask the center for the price"
+      },
+      "faq": {
+        "title": "Questions parents ask",
+        "languageQ": "Which language are the lessons in?",
+        "languageOne": "The lessons are in {languages}.",
+        "languageMany": "The lessons are available in {languages}. You pick one when your child starts and can change it later; progress is kept.",
+        "codeQ": "What is an activation code and how do I get it?",
+        "codeA": "It is the code that opens the course for your child. You enter your email when you order, and the code is sent there once payment arrives. Your child signs in to the app with an email, enters the code, and the plan starts counting from that day.",
+        "installQ": "Do we need to install anything?",
+        "installA": "No. The course runs in a web browser with an internet connection.",
+        "installProjects": "No. The course runs in a web browser with an internet connection. Use a computer or tablet for building projects: on a phone, block-coding projects can only be played, not edited.",
+        "timeQ": "Are there class times? We live in another time zone.",
+        "timeA": "There are no fixed class times, so your time zone does not matter. Your child learns whenever it suits your family. Progress is saved, so after a few days off they continue where they stopped, as long as the plan is still active.",
+        "payQ": "How can I pay?",
+        "payAll": "You can pay by {methods}.",
+        "payUsd": "You can pay in US dollars by {methods}.",
+        "payAlsoVnd": "Payment in Vietnamese dong is also possible by {methods}.",
+        "payOnlyVnd": "This center currently takes payment in Vietnamese dong only, by {methods}. Please check that you can use it before you order.",
+        "payBank": "With a bank transfer, the center checks the payment before the code is sent, usually within a working day.",
+        "payUnknown": "The order page shows the payment methods available to you.",
+        "trialQ": "Is there a free trial?",
+        "trialA": "If the center offers a free trial for this course, you will see \"Free trial\" on the order page. Enter your email to receive the trial code.",
+        "refundQ": "What is the refund policy?",
+        "refundA": "Fees are not refunded once you have received the activation code, so please let your child try the free trial first (if there is one) or ask us for advice. The official policy is on the order page.",
+        "beginnerQ": "My child has never coded. Is that a problem?",
+        "beginnerA": "No. The course starts from the first lesson and does not expect any coding experience.",
+        "certificateQ": "How does my child get the certificate, and can others check it?",
+        "certificateVerify": "Anyone can check a certificate on Moov App by scanning its QR code or entering its code.",
+        "safetyQ": "Is my child's information safe?",
+        "safetyA": "Teachers see your child's nickname, not their real name. Work your child shares cannot contain phone numbers, emails or links. You have a separate parent mode, opened with a PIN."
+      },
+      "contact": {
+        "title": "Still have a question? Leave your details",
+        "lead": "The center will get back to you. If you are ready now, buy the course and choose a plan on the order page.",
+        "zalo": "Message us on Zalo",
+        "phone": "Phone: <a>{phone}</a>",
+        "email": "Email: <a>{email}</a>",
+        "zaloTitle": "Message us on Zalo",
+        "zaloBody": "Send us your name, phone number and your child's age, and we will reply.",
+        "emailTitle": "Email us",
+        "emailBody": "Tell us your name and your child's age, and we will reply.",
+        "emailButton": "Write an email"
+      },
+      "bar": {
+        "buy": "Buy",
+        "ask": "Ask",
+        "zalo": "Zalo",
+        "call": "Call",
+        "email": "Email"
+      },
+      "form": {
+        "parentName": "Your name",
+        "reach": "How can we reach you?",
+        "reachHint": "Fill in at least one: email or phone.",
+        "email": "Email",
+        "phone": "Phone",
+        "phoneHintVn": "Vietnamese mobile number, or start with + and the country code.",
+        "phoneHintCode": "Start with your country code, {code}.",
+        "phoneHint": "Start with + and your country code.",
+        "childName": "Child's first name (optional)",
+        "childAge": "Child's age",
+        "course": "Course you are asking about",
+        "submit": "Ask for free advice",
+        "sending": "Sending...",
+        "privacy": "We use these details only to contact you about this course and do not share them with anyone else. <a>Privacy policy</a>",
+        "nameError": "Please enter your name (at least 2 characters).",
+        "ageError": "Please enter an age from 3 to 18.",
+        "doneTitle": "Thank you!",
+        "doneBody": "We have received your details and will get back to you as soon as we can."
+      },
+      "centerCourses": {
+        "title": "Explore each course",
+        "lead": "What your child learns, what they build and which certificate they get: read it all before you sign up.",
+        "more": "See course details"
+      },
+      "meta": {
+        "notFound": "Course",
+        "title": "{name} | {center}",
+        "titleAge": "{name}, ages {min} to {max} | {center}",
+        "description": "{intro} Lessons in {languages}. See the learning path and price, then buy or ask a question."
+      }
     }
   },
   "payments": {
@@ -10148,7 +10277,7 @@
       "eyebrow": "Learning path",
       "title": "A {n}-stage journey, from the first step to a graduation project",
       "lead": "Each stage is a small adventure that ends with a short challenge. Pick a stage to see what {kid} learns.",
-      "lessons": "{n} lessons",
+      "lessons": "{n, plural, one {# lesson} other {# lessons}}",
       "stage": "Stage {n}",
       "stageLabel": "Stage {n}: {title}",
       "theme": "Theme: {theme}",
@@ -10177,7 +10306,7 @@
     },
     "projects": {
       "eyebrow": "{Kid} builds these",
-      "title": "{n} small projects, each one a working creation",
+      "title": "{n, plural, one {# small project, a working creation} other {# small projects, each one a working creation}}",
       "lead": "Parents get a link to play {kid}'s projects, no account needed.",
       "more": "and {n} more"
     },
@@ -10186,7 +10315,7 @@
     },
     "certificate": {
       "eyebrow": "The goal",
-      "title": "{n} steps to the certificate",
+      "title": "{n, plural, one {# step to the certificate} other {# steps to the certificate}}",
       "note": "The certificate has a QR code and a PDF, awarded when {kid} passes the exam and a teacher approves the graduation project."
     },
     "parents": {
@@ -10196,8 +10325,8 @@
       "title": "Start {kid}'s journey",
       "lead": "Taking a few days off is fine, progress is always saved.",
       "from": "From {price}",
-      "duration": "{n} months of learning",
-      "contact": "Contact the centre for pricing",
+      "duration": "{n, plural, one {# month of learning} other {# months of learning}}",
+      "contact": "Contact the center for pricing",
       "keepGoing": "Keep going"
     },
     "public": {
@@ -10205,6 +10334,11 @@
       "languageNote": "Pick a language when you start, change it any time.",
       "register": "Enter card code / Sign up",
       "languagesInfo": "Available in"
+    },
+    "statCount": {
+      "stages": "{n, plural, one {adventure stage} other {adventure stages}}",
+      "lessons": "{n, plural, one {lesson} other {lessons}}",
+      "projects": "{n, plural, one {project {kid} builds} other {projects {kid} builds}}"
     }
   }
 }

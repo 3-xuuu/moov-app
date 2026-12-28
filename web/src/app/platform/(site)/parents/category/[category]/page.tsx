@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { htmlLang } from '@/i18n/config';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
 import { isCategory } from '@/features/public-site/categories';
 import { courseHref } from '@/features/public-site/courses/data';
-import { JsonLd, pageMetadata, SITE_ORIGIN } from '@/features/public-site/seo';
+import { JsonLd, pageMetadata, pageUrl, SITE_ORIGIN } from '@/features/public-site/seo';
 import { CategoryChips, CourseGrid, PAGE_LINK, StoreEmpty, StorePager, StoreSearch } from '@/features/public-site/ui/CourseStore';
 import { ArrowRightIcon } from '@/features/public-site/ui/icons';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
@@ -60,7 +61,8 @@ export default async function CategoryPage({ params, searchParams }: { params: P
             '@context': 'https://schema.org',
             '@type': 'CollectionPage',
             name: t('categoryMetaTitle', { category: name }),
-            url: `${SITE_ORIGIN}/parents/category/${category}`,
+            url: await pageUrl(`/parents/category/${category}`),
+            inLanguage: htmlLang(await getLocale()),
             mainEntity: {
               '@type': 'ItemList',
               numberOfItems: catalog.total,
