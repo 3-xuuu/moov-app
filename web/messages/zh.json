@@ -515,6 +515,36 @@
     "INQUIRY_CONTACT_REQUIRED": "请留下您的邮箱或电话号码。",
     "INQUIRY_EMAIL_INVALID": "邮箱地址格式不正确。"
   },
+  "errorScreen": {
+    "code": "错误代码：{code}",
+    "home": "回到首页",
+    "reload": "重新加载",
+    "findCenter": "查找机构",
+    "notFound": {
+      "title": "找不到这个页面",
+      "body": "网址可能输错了，或页面已经移走。请回到首页继续。",
+      "kidBody": "网址可能输错了，或页面已经搬走了。回到首页继续学习吧。"
+    },
+    "noCenter": {
+      "title": "该网址下没有机构",
+      "body": "请检查网址，或点“查找机构”打开正确的页面。"
+    },
+    "error": {
+      "title": "这个页面出了问题",
+      "body": "请点“再试一次”。如果还是不行，请等几分钟后重新打开页面。",
+      "kidBody": "点“再试一次”吧。如果还是不行，过几分钟再回来。"
+    },
+    "updating": {
+      "title": "系统正在更新",
+      "body": "通常只需几分钟。请点“重新加载”再次打开页面。",
+      "kidBody": "只要几分钟就好。点“重新加载”再打开吧。"
+    },
+    "offline": {
+      "title": "网络已断开",
+      "body": "请检查 Wi-Fi 或移动数据，然后点“再试一次”。",
+      "kidBody": "检查一下 Wi-Fi，或请大人帮忙看看，然后点“再试一次”。"
+    }
+  },
   "platform": {
     "title": "Moov App",
     "registerCta": "注册机构"
@@ -4133,11 +4163,9 @@
       "TEACHER": "老师"
     },
     "gate": {
-      "notMemberTitle": "无法进入该机构",
+      "notMemberTitle": "此账号无法打开该页面",
       "notMemberBody": "当前登录的账号不属于 {name}。如果您刚收到邀请，请先打开邮件中的链接。",
-      "switchAccount": "换账号登录",
-      "loadFailed": "机构信息加载失败。",
-      "notFound": "该网址下没有机构。"
+      "switchAccount": "换账号"
     },
     "overview": {
       "greeting": "{name}，您好",
@@ -8240,7 +8268,6 @@
         "howTitle": "如何开始"
       }
     },
-    "errorTitle": "页面加载失败",
     "pages": {
       "educators": {
         "metaTitle": "面向教育机构：打造机构专属学习应用 | Moov App",

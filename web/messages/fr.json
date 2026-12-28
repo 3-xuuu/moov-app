@@ -515,6 +515,36 @@
     "INQUIRY_CONTACT_REQUIRED": "Veuillez indiquer une adresse e-mail ou un numéro de téléphone.",
     "INQUIRY_EMAIL_INVALID": "Cette adresse e-mail semble incorrecte."
   },
+  "errorScreen": {
+    "code": "Code d’erreur : {code}",
+    "home": "Retour à l’accueil",
+    "reload": "Recharger",
+    "findCenter": "Trouver un centre",
+    "notFound": {
+      "title": "Page introuvable",
+      "body": "L’adresse est peut-être mal saisie, ou la page a été déplacée. Revenez à l’accueil pour continuer.",
+      "kidBody": "L’adresse est peut-être mal tapée, ou la page a changé de place. Retourne à l’accueil pour continuer à apprendre."
+    },
+    "noCenter": {
+      "title": "Aucun centre à cette adresse",
+      "body": "Vérifiez l’adresse, ou utilisez « Trouver un centre » pour ouvrir la bonne page."
+    },
+    "error": {
+      "title": "Cette page rencontre un problème",
+      "body": "Appuyez sur « Réessayer ». Si cela ne marche toujours pas, attendez quelques minutes puis rouvrez la page.",
+      "kidBody": "Appuie sur « Réessayer ». Si ça ne marche toujours pas, attends quelques minutes et reviens."
+    },
+    "updating": {
+      "title": "Mise à jour en cours",
+      "body": "Cela ne prend généralement que quelques minutes. Appuyez sur « Recharger » pour rouvrir la page.",
+      "kidBody": "Ça ne prend que quelques minutes. Appuie sur « Recharger » pour rouvrir la page."
+    },
+    "offline": {
+      "title": "Vous êtes hors ligne",
+      "body": "Vérifiez le Wi-Fi ou les données mobiles, puis appuyez sur « Réessayer ».",
+      "kidBody": "Vérifie le Wi-Fi ou demande de l’aide à un adulte, puis appuie sur « Réessayer »."
+    }
+  },
   "platform": {
     "title": "Moov App",
     "registerCta": "Inscrire un centre"
@@ -4133,11 +4163,9 @@
       "TEACHER": "Enseignant"
     },
     "gate": {
-      "notMemberTitle": "Impossible d’ouvrir ce centre",
+      "notMemberTitle": "Ce compte ne peut pas ouvrir cette page",
       "notMemberBody": "Le compte connecté ne fait pas partie de {name}. Si vous venez de recevoir une invitation, ouvrez d’abord le lien de l’e-mail.",
-      "switchAccount": "Utiliser un autre compte",
-      "loadFailed": "Impossible de charger le centre.",
-      "notFound": "Aucun centre à cette adresse."
+      "switchAccount": "Changer de compte"
     },
     "overview": {
       "greeting": "Bonjour {name}",
@@ -8240,7 +8268,6 @@
         "howTitle": "Comment commencer"
       }
     },
-    "errorTitle": "Impossible de charger cette page",
     "pages": {
       "educators": {
         "metaTitle": "Pour les centres : votre propre appli d’apprentissage | Moov App",

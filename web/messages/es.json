@@ -515,6 +515,36 @@
     "INQUIRY_CONTACT_REQUIRED": "Indíquenos un correo electrónico o un número de teléfono.",
     "INQUIRY_EMAIL_INVALID": "Ese correo electrónico no parece correcto."
   },
+  "errorScreen": {
+    "code": "Código de error: {code}",
+    "home": "Volver al inicio",
+    "reload": "Recargar",
+    "findCenter": "Buscar un centro",
+    "notFound": {
+      "title": "No encontramos esta página",
+      "body": "Puede que la dirección esté mal escrita o que la página se haya movido. Vuelva al inicio para continuar.",
+      "kidBody": "Puede que la dirección esté mal escrita o que la página se haya movido. Vuelve al inicio para seguir aprendiendo."
+    },
+    "noCenter": {
+      "title": "No hay ningún centro en esta dirección",
+      "body": "Revise la dirección o use «Buscar un centro» para abrir la página correcta."
+    },
+    "error": {
+      "title": "Esta página tiene un problema",
+      "body": "Pulse «Volver a intentar». Si sigue sin funcionar, espere unos minutos y abra la página otra vez.",
+      "kidBody": "Pulsa «Volver a intentar». Si sigue sin funcionar, espera unos minutos y vuelve."
+    },
+    "updating": {
+      "title": "El sistema se está actualizando",
+      "body": "Normalmente tarda solo unos minutos. Pulse «Recargar» para abrir la página otra vez.",
+      "kidBody": "Solo tarda unos minutos. Pulsa «Recargar» para abrir la página otra vez."
+    },
+    "offline": {
+      "title": "No hay conexión a internet",
+      "body": "Revise el Wi-Fi o los datos móviles y pulse «Volver a intentar».",
+      "kidBody": "Revisa el Wi-Fi o pide ayuda a un adulto y pulsa «Volver a intentar»."
+    }
+  },
   "platform": {
     "title": "Moov App",
     "registerCta": "Registrar un centro"
@@ -4133,11 +4163,9 @@
       "TEACHER": "Docente"
     },
     "gate": {
-      "notMemberTitle": "No puede entrar a este centro",
+      "notMemberTitle": "Esta cuenta no puede abrir esta página",
       "notMemberBody": "La cuenta con la sesión iniciada no pertenece a {name}. Si le acaban de invitar, abra primero el enlace del correo.",
-      "switchAccount": "Usar otra cuenta",
-      "loadFailed": "No se pudo cargar el centro.",
-      "notFound": "No hay ningún centro en esta dirección."
+      "switchAccount": "Cambiar de cuenta"
     },
     "overview": {
       "greeting": "Hola, {name}",
@@ -8240,7 +8268,6 @@
         "howTitle": "¿Cómo empezar?"
       }
     },
-    "errorTitle": "No se pudo cargar la página",
     "pages": {
       "educators": {
         "metaTitle": "Para educadores: una app de aprendizaje propia para su centro | Moov App",

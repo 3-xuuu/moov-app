@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { loginUrl } from '@/shared/urls';
-import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { loginUrl, platformUrl } from '@/shared/urls';
+import { ErrorScreen } from '@/shared/ui/ErrorScreen';
+import { FailureScreen } from '@/shared/ui/RouteErrorScreen';
 import { AdminContext } from './AdminContext';
 import { signOutTo } from '@/features/auth/ui/signOut';
 import { useLoginRedirect } from '@/features/auth/ui/useLoginRedirect';
@@ -24,6 +24,7 @@ type AdminMe = components['schemas']['AdminMe'];
 export function AdminGate({ center, children }: { center: { slug: string; name?: string; logoUrl?: string }; children: ReactNode }) {
   const t = useTranslations('centerAdmin.gate');
   const tCommon = useTranslations('common');
+  const tError = useTranslations('errorScreen');
   const me = useQuery({ queryKey: ['admin', 'me'], queryFn: () => api.get<AdminMe>('/api/admin/me') });
   const signedOut = isApiError(me.error, 'UNAUTHENTICATED');
 
@@ -39,33 +40,47 @@ export function AdminGate({ center, children }: { center: { slug: string; name?:
     );
   }
 
-  return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col justify-center gap-4 px-4">
-      {me.isPending || signedOut ? (
+  if (me.isPending || signedOut) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col justify-center px-4">
         <p className="text-sm text-muted">{tCommon('loading')}</p>
-      ) : isApiError(me.error, 'NOT_A_MEMBER') ? (
-        <>
-          <h1 className="text-2xl leading-8 font-semibold">{t('notMemberTitle')}</h1>
-          <p>{t('notMemberBody', { name: center.name ?? center.slug })}</p>
-          <Button
-            variant="primary"
-            className="self-start"
-            onClick={() => signOutTo(loginUrl(window.location.href, true))}
-          >
-            {t('switchAccount')}
-          </Button>
-        </>
-      ) : isApiError(me.error, 'CENTER_NOT_FOUND') ? (
-        <h1 className="text-2xl leading-8 font-semibold">{t('notFound')}</h1>
-      ) : (
-        <>
-          <h1 className="text-2xl leading-8 font-semibold">{center.name ?? center.slug}</h1>
-          <Notice tone="error">{t('loadFailed')}</Notice>
-          <Button className="self-start" onClick={() => me.refetch()}>
-            {tCommon('retry')}
-          </Button>
-        </>
-      )}
-    </main>
+      </main>
+    );
+  }
+
+  if (isApiError(me.error, 'NOT_A_MEMBER')) {
+    return (
+      <ErrorScreen
+        skin="admin"
+        kind="forbidden"
+        title={t('notMemberTitle')}
+        body={t('notMemberBody', { name: center.name ?? center.slug })}
+        code={tError('code', { code: '403' })}
+        action={{ label: t('switchAccount'), onClick: () => signOutTo(loginUrl(window.location.href, true)) }}
+      />
+    );
+  }
+
+  if (isApiError(me.error, 'CENTER_NOT_FOUND')) {
+    return (
+      <ErrorScreen
+        skin="admin"
+        kind="noCenter"
+        title={tError('noCenter.title')}
+        body={tError('noCenter.body')}
+        code={tError('code', { code: '404' })}
+        // Chỉ tới được đây sau khi trình duyệt hỏi api, nên `window` có thật.
+        action={{ label: tError('findCenter'), href: platformUrl(window.location.origin, '/parents') }}
+      />
+    );
+  }
+
+  return (
+    <FailureScreen
+      skin="admin"
+      error={me.error}
+      onRetry={() => me.refetch()}
+      code={isApiError(me.error) && me.error.status > 0 ? String(me.error.status) : undefined}
+    />
   );
 }

@@ -58,7 +58,7 @@ test('chủ trung tâm khác không vào được trang quản trị của trung
 
   await page.goto(adminUrl(first.slug));
 
-  await expect(page.getByRole('heading', { name: 'Không vào được trung tâm này' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tài khoản này không mở được trang này' })).toBeVisible();
 });
 
 test('đăng xuất thì về trang đăng nhập, mở lại trang quản trị phải đăng nhập lại', async ({ page, isMobile }) => {

@@ -515,6 +515,36 @@
     "INQUIRY_CONTACT_REQUIRED": "Please give us an email address or a phone number.",
     "INQUIRY_EMAIL_INVALID": "That email address does not look right."
   },
+  "errorScreen": {
+    "code": "Error code: {code}",
+    "home": "Go to the home page",
+    "reload": "Reload",
+    "findCenter": "Find a center",
+    "notFound": {
+      "title": "We could not find this page",
+      "body": "The address may be mistyped, or the page has moved. Go to the home page to carry on.",
+      "kidBody": "The address may be mistyped, or the page has moved. Go to the home page to keep learning."
+    },
+    "noCenter": {
+      "title": "There is no center at this address",
+      "body": "Check the address, or use Find a center to open the right page."
+    },
+    "error": {
+      "title": "This page has a problem",
+      "body": "Press Try again. If it still does not work, wait a few minutes and open the page again.",
+      "kidBody": "Press Try again. If it still does not work, wait a few minutes and come back."
+    },
+    "updating": {
+      "title": "The system is being updated",
+      "body": "This usually takes only a few minutes. Press Reload to open the page again.",
+      "kidBody": "It only takes a few minutes. Press Reload to open the page again."
+    },
+    "offline": {
+      "title": "You are offline",
+      "body": "Check your Wi-Fi or mobile data, then press Try again.",
+      "kidBody": "Check your Wi-Fi, or ask a grown-up to help, then press Try again."
+    }
+  },
   "platform": {
     "title": "Moov App",
     "registerCta": "Register a center"
@@ -4157,10 +4187,9 @@
       }
     },
     "gate": {
-      "forbiddenTitle": "You cannot open Moov admin",
-      "forbiddenBody": "The account you are signed in with is not a Moov staff account.",
-      "switchAccount": "Sign in with another account",
-      "loadFailed": "Could not load your account."
+      "forbiddenTitle": "This account cannot open this page",
+      "forbiddenBody": "The account you are signed in with is not a Moov staff account. Press Switch account and sign in with a Moov account.",
+      "switchAccount": "Switch account"
     },
     "status": {
       "ACTIVE": "Active",
@@ -5288,11 +5317,9 @@
       "TEACHER": "Teacher"
     },
     "gate": {
-      "notMemberTitle": "You cannot open this center",
+      "notMemberTitle": "This account cannot open this page",
       "notMemberBody": "The account you are signed in with does not belong to {name}. If you were just invited, open the link in your email first.",
-      "switchAccount": "Sign in with another account",
-      "loadFailed": "Could not load the center.",
-      "notFound": "There is no center at this address."
+      "switchAccount": "Switch account"
     },
     "overview": {
       "greeting": "Hello, {name}",
@@ -9395,7 +9422,6 @@
         "howTitle": "How to start"
       }
     },
-    "errorTitle": "This page could not be loaded",
     "pages": {
       "educators": {
         "metaTitle": "For educators: a learning app of your own for your center | Moov App",

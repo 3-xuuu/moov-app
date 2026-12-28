@@ -94,9 +94,8 @@ test('thế giới học: chọn một thế giới xem bản đồ và ba chặ
   await page.getByRole('link', { name: /Thế giới sau Rừng Phiêu Lưu/ }).click();
   await expect(page).toHaveURL(/\/worlds\/jungle$/);
 
-  await page.goto('/worlds/abc');
-  await expect(page.getByText('This page could not be found')).toBeVisible();
-  // Trang trả 200 kèm noindex (loading.tsx đã bắt đầu stream nên không đổi được mã trạng thái); công cụ tìm kiếm vẫn bỏ qua.
+  expect((await page.goto('/worlds/abc'))?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy trang này' })).toBeVisible();
   await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
 });
 
@@ -247,7 +246,7 @@ test('chủ trung tâm bật danh bạ thì có trang trung tâm, phụ huynh v�
 
   // Mặc định ẩn.
   await page.goto(`/parents/${center.slug}`);
-  await expect(page.getByText('This page could not be found')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy trang này' })).toBeVisible();
 
   await page.goto(adminUrl(center.slug));
   await openNav(page, isMobile, 'Danh bạ');
@@ -283,7 +282,7 @@ test('chủ trung tâm bật danh bạ thì có trang trung tâm, phụ huynh v�
   await page.getByLabel('Hiện trung tâm trên danh bạ').uncheck();
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.getByText('Đã lưu.')).toBeVisible();
-  // Cùng trang không tìm thấy (200 kèm noindex, như /worlds/abc) với slug không có.
-  await page.goto(`/parents/${center.slug}`);
-  await expect(page.getByText('This page could not be found')).toBeVisible();
+  // Cùng trang không tìm thấy (404 thật, như /worlds/abc) với slug không có.
+  expect((await page.goto(`/parents/${center.slug}`))?.status()).toBe(404);
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy trang này' })).toBeVisible();
 });

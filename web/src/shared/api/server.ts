@@ -35,11 +35,16 @@ export function safeColor(color: string | undefined): string | undefined {
   return color && HEX_COLOR.test(color) ? color : undefined;
 }
 
-/** Link của các ô đồng ý trên trang trung tâm (xem `shared/ui/LegalLinks.tsx`). Trang Moov cùng giao thức và cổng với request, tên miền là APP_DOMAIN. */
-export async function legalLinks(center: PublicCenter): Promise<LegalLinks> {
+/** Origin của trang Moov nhìn từ request này: cùng giao thức và cổng, tên miền là APP_DOMAIN. */
+export async function moovOrigin(): Promise<string> {
   const origin = new URL(await requestOrigin());
+  return `${origin.protocol}//${APP_DOMAIN}${origin.port ? `:${origin.port}` : ''}`;
+}
+
+/** Link của các ô đồng ý trên trang trung tâm (xem `shared/ui/LegalLinks.tsx`). */
+export async function legalLinks(center: PublicCenter): Promise<LegalLinks> {
   return {
-    moovOrigin: `${origin.protocol}//${APP_DOMAIN}${origin.port ? `:${origin.port}` : ''}`,
+    moovOrigin: await moovOrigin(),
     centerPolicy: center.privacyPolicyUrl ?? (center.hasPrivacyPolicyText ? '/privacy-policy' : null),
   };
 }

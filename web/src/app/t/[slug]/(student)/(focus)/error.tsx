@@ -1,7 +1,7 @@
 'use client';
 
-import { RouteError } from '@/features/student/ui/RouteError';
+import { RouteError, type RouteErrorProps } from '@/features/student/ui/RouteError';
 
-export default function StudentRouteError({ reset }: { error: Error; reset: () => void }) {
-  return <RouteError reset={reset} />;
+export default function StudentRouteError(props: RouteErrorProps) {
+  return <RouteError {...props} />;
 }

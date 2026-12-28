@@ -247,7 +247,7 @@ test('phân hệ chưa có khoá ghi "sắp có", phân hệ lạ là trang khô
   await expect(page.getByRole('heading', { name: 'Phân hệ Kinh doanh sắp có khoá' })).toBeVisible();
   await expect(page.getByLabel('Nước của bạn')).toHaveValue('IS');
   await page.goto('/parents/category/abc');
-  await expect(page.getByText('This page could not be found')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy trang này' })).toBeVisible();
 });
 
 test('nước của khách: theo trình duyệt, link chia sẻ đổi được mà không bị nhớ, chọn ở ô thì nhớ', async ({ page }) => {

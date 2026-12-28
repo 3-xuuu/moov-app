@@ -515,6 +515,36 @@
     "INQUIRY_CONTACT_REQUIRED": "Ba mẹ cho biết email hoặc số điện thoại nhé.",
     "INQUIRY_EMAIL_INVALID": "Email chưa đúng."
   },
+  "errorScreen": {
+    "code": "Mã lỗi: {code}",
+    "home": "Về trang chủ",
+    "reload": "Tải lại",
+    "findCenter": "Tìm trung tâm",
+    "notFound": {
+      "title": "Không tìm thấy trang này",
+      "body": "Địa chỉ có thể đã gõ sai, hoặc trang đã được chuyển đi. Bấm Về trang chủ để tiếp tục.",
+      "kidBody": "Có thể địa chỉ bị gõ nhầm, hoặc trang đã chuyển đi. Em bấm Về trang chủ để học tiếp nhé."
+    },
+    "noCenter": {
+      "title": "Không có trung tâm ở địa chỉ này",
+      "body": "Kiểm tra lại địa chỉ, hoặc bấm Tìm trung tâm để mở đúng trang."
+    },
+    "error": {
+      "title": "Trang này đang gặp lỗi",
+      "body": "Bấm Thử lại. Nếu vẫn chưa được, đợi vài phút rồi mở lại trang.",
+      "kidBody": "Em bấm Thử lại nhé. Nếu vẫn chưa được, đợi vài phút rồi mở lại."
+    },
+    "updating": {
+      "title": "Hệ thống đang cập nhật",
+      "body": "Việc này thường chỉ mất ít phút. Bấm Tải lại để mở lại trang.",
+      "kidBody": "Chỉ mất ít phút thôi. Em bấm Tải lại để mở lại nhé."
+    },
+    "offline": {
+      "title": "Máy đang mất mạng",
+      "body": "Kiểm tra Wi-Fi hoặc dữ liệu di động, rồi bấm Thử lại.",
+      "kidBody": "Em kiểm tra Wi-Fi, hoặc nhờ người lớn xem giúp, rồi bấm Thử lại nhé."
+    }
+  },
   "platform": {
     "title": "Moov App",
     "registerCta": "Đăng ký trung tâm"
@@ -4157,10 +4187,9 @@
       }
     },
     "gate": {
-      "forbiddenTitle": "Không vào được Moov admin",
-      "forbiddenBody": "Tài khoản đang đăng nhập không phải nhân viên Moov.",
-      "switchAccount": "Đăng nhập tài khoản khác",
-      "loadFailed": "Không tải được thông tin tài khoản."
+      "forbiddenTitle": "Tài khoản này không mở được trang này",
+      "forbiddenBody": "Tài khoản đang đăng nhập không phải nhân viên Moov. Bấm Đổi tài khoản để đăng nhập bằng tài khoản Moov.",
+      "switchAccount": "Đổi tài khoản"
     },
     "status": {
       "ACTIVE": "Hoạt động",
@@ -5288,11 +5317,9 @@
       "TEACHER": "Giáo viên"
     },
     "gate": {
-      "notMemberTitle": "Không vào được trung tâm này",
+      "notMemberTitle": "Tài khoản này không mở được trang này",
       "notMemberBody": "Tài khoản đang đăng nhập không thuộc {name}. Nếu bạn vừa được mời, hãy mở link trong email trước.",
-      "switchAccount": "Đăng nhập tài khoản khác",
-      "loadFailed": "Không tải được thông tin trung tâm.",
-      "notFound": "Không có trung tâm ở địa chỉ này."
+      "switchAccount": "Đổi tài khoản"
     },
     "overview": {
       "greeting": "Chào {name}",
@@ -9395,7 +9422,6 @@
         "howTitle": "Bắt đầu thế nào?"
       }
     },
-    "errorTitle": "Trang chưa tải được",
     "pages": {
       "educators": {
         "metaTitle": "Dành cho nhà giáo dục: mở app học riêng cho trung tâm | Moov App",

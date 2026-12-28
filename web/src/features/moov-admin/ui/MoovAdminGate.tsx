@@ -11,10 +11,10 @@ import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { loginUrl } from '@/shared/urls';
 import { AppShell } from '@/shared/ui/AppShell';
-import { Button } from '@/shared/ui/Button';
+import { ErrorScreen } from '@/shared/ui/ErrorScreen';
 import { LocaleSelect } from '@/shared/ui/LocaleSelect';
 import { ChartIcon, HomeIcon, LibraryIcon, ListIcon, ReceiptIcon, PlanetIcon, SettingsIcon, ShieldIcon, SwordsIcon } from '@/shared/ui/icons';
-import { Notice } from '@/shared/ui/Notice';
+import { FailureScreen } from '@/shared/ui/RouteErrorScreen';
 
 type StaffProfile = components['schemas']['StaffProfile'];
 
@@ -37,6 +37,7 @@ const NAV = [
 export function MoovAdminGate({ children }: { children: ReactNode }) {
   const t = useTranslations('moovAdmin');
   const tCommon = useTranslations('common');
+  const tError = useTranslations('errorScreen');
   const pathname = usePathname();
   const me = useQuery({ queryKey: ['auth', 'me'], queryFn: () => api.get<StaffProfile>('/api/auth/me') });
   const signedOut = isApiError(me.error, 'UNAUTHENTICATED');
@@ -70,26 +71,33 @@ export function MoovAdminGate({ children }: { children: ReactNode }) {
     );
   }
 
-  return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col justify-center gap-4 px-4">
-      {me.isPending || signedOut ? (
+  if (me.isPending || signedOut) {
+    return (
+      <main className="mx-auto flex min-h-dvh w-full max-w-[420px] flex-col justify-center px-4">
         <p className="text-sm text-muted">{tCommon('loading')}</p>
-      ) : me.isSuccess ? (
-        <>
-          <h1 className="text-2xl leading-8 font-semibold">{t('gate.forbiddenTitle')}</h1>
-          <p>{t('gate.forbiddenBody')}</p>
-          <Button variant="primary" className="self-start" onClick={() => signOutTo(loginUrl(window.location.href, false))}>
-            {t('gate.switchAccount')}
-          </Button>
-        </>
-      ) : (
-        <>
-          <Notice tone="error">{t('gate.loadFailed')}</Notice>
-          <Button className="self-start" onClick={() => me.refetch()}>
-            {tCommon('retry')}
-          </Button>
-        </>
-      )}
-    </main>
+      </main>
+    );
+  }
+
+  if (me.isSuccess) {
+    return (
+      <ErrorScreen
+        skin="admin"
+        kind="forbidden"
+        title={t('gate.forbiddenTitle')}
+        body={t('gate.forbiddenBody')}
+        code={tError('code', { code: '403' })}
+        action={{ label: t('gate.switchAccount'), onClick: () => signOutTo(loginUrl(window.location.href, false)) }}
+      />
+    );
+  }
+
+  return (
+    <FailureScreen
+      skin="admin"
+      error={me.error}
+      onRetry={() => me.refetch()}
+      code={isApiError(me.error) && me.error.status > 0 ? String(me.error.status) : undefined}
+    />
   );
 }
