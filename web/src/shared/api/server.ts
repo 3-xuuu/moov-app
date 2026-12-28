@@ -1,5 +1,6 @@
 import { headers } from 'next/headers';
 import { cache } from 'react';
+import type { LegalLinks } from '@/shared/ui/LegalLinks';
 import type { components } from './schema';
 
 /**
@@ -32,6 +33,28 @@ export const getPublicCenter = cache(async (slug: string): Promise<PublicCenter 
 /** Màu chính đưa vào CSS variable: chỉ nhận đúng dạng #rrggbb, dù api đã kiểm tra (giá trị đi thẳng vào thuộc tính style). */
 export function safeColor(color: string | undefined): string | undefined {
   return color && HEX_COLOR.test(color) ? color : undefined;
+}
+
+/** Link của các ô đồng ý trên trang trung tâm (xem `shared/ui/LegalLinks.tsx`). Trang Moov cùng giao thức và cổng với request, tên miền là APP_DOMAIN. */
+export async function legalLinks(center: PublicCenter): Promise<LegalLinks> {
+  const origin = new URL(await requestOrigin());
+  return {
+    moovOrigin: `${origin.protocol}//${APP_DOMAIN}${origin.port ? `:${origin.port}` : ''}`,
+    centerPolicy: center.privacyPolicyUrl ?? (center.hasPrivacyPolicyText ? '/privacy-policy' : null),
+  };
+}
+
+export type CenterPrivacyPolicy = components['schemas']['PrivacyPolicy'];
+
+/** Chính sách bảo mật riêng của trung tâm (V183), cho trang `/privacy-policy`. */
+export async function getPrivacyPolicy(slug: string): Promise<CenterPrivacyPolicy> {
+  const res = await fetch(`${API_INTERNAL_URL}/api/public/centers/current/privacy-policy`, {
+    headers: { 'X-Forwarded-Host': `${slug}.${APP_DOMAIN}`, Accept: 'application/json' },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (!res.ok) throw new Error(`/api/public/centers/current/privacy-policy trả ${res.status}`);
+  return (await res.json()) as CenterPrivacyPolicy;
 }
 
 /** Một thẻ trung tâm trên danh bạ, đã điền mặc định cho trường api khai là tuỳ chọn (schema sinh ra không đánh dấu bắt buộc). */

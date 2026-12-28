@@ -10,6 +10,7 @@ import { LanguageOptions } from '@/shared/ui/languageChoice';
 import { api, ApiError, isApiError } from '@/shared/api/http';
 import { COUNTRY_CODES, countryName, guessCountry } from '@/shared/countries';
 import { cheapestFor, formatUsd, paysInUsd } from '@/shared/price';
+import { useConsentLinks } from '@/shared/ui/LegalLinks';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { isUsdProvider, placeOrder, PROVIDER_ORDER, saveOrder, type CreatedOrder, type HeldCourse, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
@@ -45,6 +46,7 @@ export function BuyScreen() {
   const format = useFormatter();
   const locale = useLocale();
   const router = useRouter();
+  const consent = useConsentLinks();
   const errorText = useErrorMessage();
   const formId = useId();
   // requestId đi cùng nội dung đơn (gói, cách trả, email, ngôn ngữ thư, tên bé): đổi một trong số đó là đơn khác nên cấp requestId mới, nếu không api trả lại đơn cũ
@@ -281,7 +283,7 @@ export function BuyScreen() {
 
         <label className="flex cursor-pointer items-start gap-3 text-base">
           <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
-          <span>{t('form.terms')}</span>
+          <span>{t.rich('form.terms', consent.tags)}</span>
         </label>
         {touched && !agreed ? <Notice tone="error">{t('form.needTerms')}</Notice> : null}
       </div>
@@ -331,6 +333,7 @@ export function BuyScreen() {
  */
 function TrialSection({ trials, country }: { trials: PublicProduct[]; country: string }) {
   const t = useTranslations('buy.trial');
+  const consent = useConsentLinks();
   const errorText = useErrorMessage();
   const router = useRouter();
   const locale = useLocale();
@@ -389,7 +392,7 @@ function TrialSection({ trials, country }: { trials: PublicProduct[]; country: s
               </Field>
               <label className="flex cursor-pointer items-start gap-3 text-base">
                 <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
-                <span>{t('terms')}</span>
+                <span>{t.rich('terms', consent.tags)}</span>
               </label>
               {start.isError ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
               <button type="submit" disabled={!emailOk || !agreed || start.isPending} aria-busy={start.isPending || undefined} className={BTN}>

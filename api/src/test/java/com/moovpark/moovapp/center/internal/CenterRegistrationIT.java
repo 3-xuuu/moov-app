@@ -59,7 +59,7 @@ class CenterRegistrationIT {
 
         assertThat(jdbc.queryForMap("SELECT name, status, locale, billing_country, terms_version, kind, credit_balance FROM centers WHERE slug = 'anh-ngu-bee'"))
                 .containsEntry("name", "Anh Ngữ Bee").containsEntry("status", "ACTIVE").containsEntry("kind", "CENTER")
-                .containsEntry("billing_country", "VN").containsEntry("terms_version", "draft-1").containsEntry("credit_balance", 0);
+                .containsEntry("billing_country", "VN").containsEntry("terms_version", "partner-2026-12-28").containsEntry("credit_balance", 0);
         assertThat(jdbc.queryForObject("SELECT terms_accepted_at IS NOT NULL FROM centers WHERE slug = 'anh-ngu-bee'", Boolean.class)).isTrue();
         Map<String, Object> owner = jdbc.queryForMap("SELECT id, email, password_hash, email_verified_at FROM staff_users");
         assertThat(owner).containsEntry("email", "owner@example.com").containsEntry("password_hash", null).containsEntry("email_verified_at", null);

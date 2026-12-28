@@ -106,7 +106,7 @@ class BrandingIT {
 
         assertThat(json.readTree(body).fieldNames()).toIterable()
                 .containsExactlyInAnyOrder("slug", "name", "appName", "primaryColor", "locale", "logoUrl", "icons", "accentColor", "backgroundColor", "cornerStyle", "font", "coverUrl",
-                        "greeting", "mascot", "hideMoovBadge", "timezone", "mapNodeShape", "mapNodeColor", "appLayout");
+                        "greeting", "mascot", "hideMoovBadge", "timezone", "mapNodeShape", "mapNodeColor", "appLayout", "privacyPolicyUrl", "hasPrivacyPolicyText");
         assertThat(body).doesNotContain("77");
     }
 

@@ -1,4 +1,8 @@
 {
+  "privacyPolicy": {
+    "title": "Politique de confidentialité des élèves",
+    "updated": "Mise à jour le {date}"
+  },
   "common": {
     "appName": "Moov App",
     "loading": "Chargement…",
@@ -23,6 +27,11 @@
     }
   },
   "errors": {
+    "PRIVACY_POLICY_NOT_AVAILABLE": "Ce centre n’a pas d’application élève.",
+    "PRIVACY_POLICY_BOTH": "Choisissez un lien ou un texte, pas les deux.",
+    "PRIVACY_POLICY_URL_INVALID": "Le lien doit être une adresse https valide.",
+    "PRIVACY_POLICY_TEXT_INVALID": "Utilisez du texte brut, sans < ni >.",
+    "PRIVACY_POLICY_TEXT_TOO_LONG": "Le texte est limité à 20 000 caractères.",
     "TESTIMONIAL_LIMIT": "6 témoignages au maximum.",
     "TESTIMONIAL_INVALID": "Chaque témoignage doit avoir un texte (10 à 300 caractères) et le nom de la personne qui l’a écrit.",
     "ZALO_INVALID": "Un lien Zalo ressemble à https://zalo.me/numéro-ou-nom.",
@@ -656,11 +665,12 @@
       "buy": "Acheter un cours pour votre enfant"
     },
     "activate": {
+      "termsMoov": "J’accepte les <terms>conditions d’utilisation</terms> et la <privacy>politique de confidentialité</privacy> de Moov App.",
       "title": "Activer un cours",
       "intro": "Saisis le code de ta carte. Scanner le QR code le remplit à ta place.",
       "code": "Code d’activation",
       "codeHint": "16 caractères. Les minuscules et les tirets oubliés ne posent pas de problème.",
-      "terms": "J’accepte les Conditions d’utilisation et la Politique de confidentialité de {center}.",
+      "terms": "J’accepte les <terms>conditions d’utilisation</terms> de Moov App et la <privacy>politique de confidentialité de {center}</privacy>.",
       "submit": "Activer",
       "doneTitle": "Cours débloqué !",
       "owned": {
@@ -4272,6 +4282,23 @@
       "resendName": "Enseignant"
     },
     "branding": {
+      "privacy": {
+        "title": "Politique de confidentialité des élèves",
+        "hint": "Votre centre est responsable des données de ses élèves, et c’est ce texte que les familles voient en saisissant un code. Sans lui, l’application renvoie à la politique de Moov App.",
+        "modeLink": "Utiliser un lien",
+        "modeText": "Rédiger le texte",
+        "url": "Lien de la politique",
+        "urlHint": "Une adresse commençant par https://",
+        "text": "Texte de la politique",
+        "textHint": "Texte brut, avec une ligne vide entre les paragraphes. {left} caractères restants.",
+        "noHtml": "N’utilisez pas < ni >.",
+        "view": "Voir la page enregistrée",
+        "save": "Enregistrer la politique",
+        "saved": "Enregistré",
+        "remove": "Retirer la politique",
+        "removed": "Retirée",
+        "removeConfirm": "Retirer la politique de votre centre ? Les élèves verront celle de Moov App."
+      },
       "title": "Identité visuelle",
       "subtitle": "Les élèves voient le nom, la couleur et le logo de votre centre dans l’appli d’apprentissage et sur l’icône de l’écran d’accueil.",
       "appName": "Nom de l’appli",
@@ -8017,7 +8044,7 @@
       "forCenters": "Pour les centres",
       "forFamilies": "Pour les parents et les élèves",
       "signIn": "Connexion à Studio",
-      "owner": "Moov Park Holdings",
+      "owner": "L&A Tech",
       "terms": "Conditions",
       "privacy": "Politique de confidentialité",
       "contact": "Contact"
@@ -9048,7 +9075,7 @@
           "hint": "Pour les parents à l’étranger. Le code est envoyé juste après le paiement."
         }
       },
-      "terms": "J’accepte les Conditions et la Politique de confidentialité. Je comprends que la formule n’est pas remboursable après l’achat.",
+      "terms": "J’accepte les <terms>Conditions</terms> et la <privacy>Politique de confidentialité</privacy>. Je comprends que la formule n’est pas remboursable après l’achat.",
       "summaryTitle": "Votre commande",
       "listPrice": "Prix catalogue",
       "discount": "Remise",
@@ -9113,7 +9140,7 @@
       "email": "E-mail du parent",
       "emailHint": "Le code d’essai est envoyé à cette adresse. Un essai par enfant : si vous avez plusieurs enfants, saisissez le prénom de chacun.",
       "child": "Prénom de l’enfant (un essai par enfant)",
-      "terms": "J’accepte les Conditions et la Politique de confidentialité.",
+      "terms": "J’accepte les <terms>Conditions</terms> et la <privacy>Politique de confidentialité</privacy>.",
       "submit": "Obtenir le code d’essai",
       "title2": "Votre code d’essai est prêt",
       "for": "{name} · essai de {months} mois",
