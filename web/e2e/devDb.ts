@@ -196,3 +196,25 @@ export function attachPublishedWorld(slug: string, courseId: string, baseWorld: 
   sql(`UPDATE courses SET custom_world_id = '${id}', world = '${baseWorld}' WHERE id = '${courseId}'`);
   return id;
 }
+
+/**
+ * Ghi thẳng một dòng vào hộp thư của nhân sự (V184), cho các loại thông báo mà e2e không dựng được bằng sự kiện thật. `slug` null là hộp thư
+ * khu Moov admin. `minutesAgo` xếp thứ tự dòng (trang xếp theo `updated_at`).
+ */
+export function addStaffNotice(
+  slug: string | null,
+  email: string,
+  kind: string,
+  params: Record<string, unknown> = {},
+  { count = 1, ownerOnly = false, minutesAgo = 0 }: { count?: number; ownerOnly?: boolean; minutesAgo?: number } = {},
+): void {
+  if ((slug !== null && !/^[a-z0-9-]+$/.test(slug)) || !/^[a-z0-9@.+-]+$/.test(email) || !/^[A-Z_]+$/.test(kind)) throw new Error('slug, email hoặc kind lạ');
+  if (!Number.isInteger(count) || !Number.isInteger(minutesAgo)) throw new Error('count hoặc minutesAgo lạ');
+  const center = slug === null ? 'NULL' : `(SELECT id FROM centers WHERE slug = '${slug}')`;
+  const json = JSON.stringify(params).replaceAll("'", "''");
+  const inserted = sql(`INSERT INTO staff_notifications (staff_user_id, area, center_id, kind, params, dedupe_key, count, owner_only, created_at, updated_at)
+       SELECT id, '${slug === null ? 'MOOV' : 'CENTER'}', ${center}, '${kind}', '${json}'::jsonb, 'e2e:' || gen_random_uuid(), ${count}, ${ownerOnly},
+              now() - interval '${minutesAgo} minutes', now() - interval '${minutesAgo} minutes'
+       FROM staff_users WHERE email = '${email}' RETURNING id`);
+  if (!inserted) throw new Error(`Không có tài khoản nhân sự ${email}`);
+}
