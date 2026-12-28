@@ -27,6 +27,13 @@ class PdfTextTest {
     }
 
     @Test
+    void frenchNarrowNoBreakSpaceIsDrawnAsASpace() throws IOException {
+        try (PDDocument document = Loader.loadPDF(draw("Code\u202F: MP-ABCD"))) {
+            assertThat(new PDFTextStripper().getText(document).strip().replace('\u00A0', ' ')).isEqualTo("Code : MP-ABCD");
+        }
+    }
+
+    @Test
     void textWithoutChineseNeverLoadsTheSecondFont() throws IOException {
         try (PDDocument document = Loader.loadPDF(draw("Trung tâm Ánh Dương, élève, niño"))) {
             var names = document.getPage(0).getResources().getFontNames();

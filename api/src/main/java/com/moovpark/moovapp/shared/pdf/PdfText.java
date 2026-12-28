@@ -192,6 +192,9 @@ public final class PdfText {
                 sb.append(' ');
             } else if (face.fontOf(cp) != null) {
                 sb.appendCodePoint(cp);
+            } else if (Character.isSpaceChar(cp)) {
+                // Tiếng Pháp đặt dấu cách hẹp không ngắt (U+202F) trước ":"; font thiếu nó thì dùng dấu cách không ngắt thường.
+                sb.append(face.fontOf(0xA0) != null ? '\u00A0' : ' ');
             } else {
                 sb.append('?');
             }
