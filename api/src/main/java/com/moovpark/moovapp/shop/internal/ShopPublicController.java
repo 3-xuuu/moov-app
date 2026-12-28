@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -285,6 +286,15 @@ class ShopPublicController {
                                                               @RequestBody InvoiceDetails request) {
         limit(http);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.saveInvoice(tenant.requireCenterSlug(), id, token, request));
+    }
+
+    /** Rút yêu cầu hoá đơn của đơn còn chờ trả; không có yêu cầu nào cũng 204. */
+    @DeleteMapping("/orders/{id}/invoice")
+    ResponseEntity<Void> withdrawInvoice(HttpServletRequest http, @PathVariable UUID id,
+                                         @RequestHeader(value = "X-Order-Token", required = false) String token) {
+        limit(http);
+        orders.withdrawInvoice(tenant.requireCenterSlug(), id, token);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     private CenterLookup.CenterRef center() {

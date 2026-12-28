@@ -154,6 +154,38 @@ class InvoiceIT {
     }
 
     @Test
+    void aBuyerWithdrawsTheRequestOfAnUnpaidCourseOrderAndTheSellerNeverHearsOfIt() throws Exception {
+        Order order = courseOrder("b", productB, "BANK_QR", company());
+
+        withdraw("b", new Order(order.id(), order.ref(), "sai-token")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+        withdraw("b", new Order(order.id(), order.ref(), null)).andExpect(status().isNotFound());
+        withdraw("a", order).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+        assertThat(count("invoice_requests")).isEqualTo(1);
+
+        withdraw("b", order).andExpect(status().isNoContent()).andExpect(header().string("Cache-Control", "no-store"));
+        assertThat(count("invoice_requests")).isZero();
+        withdraw("b", order).andExpect(status().isNoContent());
+
+        markPaid("b", ownerB, order.id()).andExpect(status().isOk());
+        sellerList("b", ownerB).andExpect(jsonPath("$.total").value(0));
+        assertThat(mails("invoice-requested")).isEmpty();
+    }
+
+    @Test
+    void theRequestOfAPaidOrCancelledOrderCannotBeWithdrawn() throws Exception {
+        Order paid = courseOrder("b", productB, "BANK_QR", company());
+        markPaid("b", ownerB, paid.id()).andExpect(status().isOk());
+        refused(withdraw("b", paid), 409, "ORDER_ALREADY_PAID");
+
+        Order cancelled = courseOrder("b", productB, "BANK_QR", company());
+        send(HttpMethod.POST, "b", ownerB, "/api/admin/shop/orders/" + cancelled.id() + "/cancel", null).andExpect(status().isOk());
+        refused(withdraw("b", cancelled), 409, "INVOICE_NOT_AVAILABLE");
+
+        assertThat(count("invoice_requests")).isEqualTo(2);
+        sellerList("b", ownerB).andExpect(jsonPath("$.total").value(1));
+    }
+
+    @Test
     void aBuyerCanAskAfterPayingButOnlyInsideTheWindow() throws Exception {
         Order order = courseOrder("a", productA, "BANK_QR", null);
         publicOrder("a", order).andExpect(jsonPath("$.invoice.status").doesNotExist()).andExpect(jsonPath("$.invoice.canRequest").value(true));
@@ -633,6 +665,12 @@ class InvoiceIT {
         MockHttpServletRequestBuilder builder = request(HttpMethod.PUT, "/api/public/shop/orders/" + order.id() + "/invoice")
                 .header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).header("X-Client-IP", nextIp())
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(details));
+        return mvc.perform(order.token() == null ? builder : builder.header("X-Order-Token", order.token()));
+    }
+
+    private ResultActions withdraw(String suffix, Order order) throws Exception {
+        MockHttpServletRequestBuilder builder = request(HttpMethod.DELETE, "/api/public/shop/orders/" + order.id() + "/invoice")
+                .header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).header("X-Client-IP", nextIp());
         return mvc.perform(order.token() == null ? builder : builder.header("X-Order-Token", order.token()));
     }
 

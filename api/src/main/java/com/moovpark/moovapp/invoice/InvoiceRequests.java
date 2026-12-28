@@ -210,6 +210,16 @@ public class InvoiceRequests {
     }
 
     /**
+     * Người mua rút yêu cầu của một đơn CHƯA trả; không có thì thôi. Không bao giờ xoá yêu cầu của đơn đã trả hay hoá đơn đã xuất. Người gọi phải đang
+     * giữ khoá dòng đơn như ở {@link #save}, không thì tiền về cùng lúc làm người bán thấy một yêu cầu vừa bị rút.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void withdraw(String orderKind, UUID orderId) {
+        jdbc.sql("DELETE FROM invoice_requests WHERE order_kind = :kind AND order_id = :order AND paid_at IS NULL AND status <> 'ISSUED'")
+                .param("kind", orderKind).param("order", orderId).update();
+    }
+
+    /**
      * Tiền đã về: người bán bắt đầu thấy yêu cầu. Không ném lỗi nghiệp vụ (chốt tiền không được hỏng vì hoá đơn), gọi lặp không gửi thư hai lần,
      * đơn không xin hoá đơn thì không làm gì.
      */

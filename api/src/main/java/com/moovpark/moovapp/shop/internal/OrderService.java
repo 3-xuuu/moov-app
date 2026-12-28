@@ -526,6 +526,23 @@ class OrderService implements CourseOrderSettlement {
         });
     }
 
+    /** Rút yêu cầu hoá đơn đã gửi kèm một đơn còn chờ trả (người mua bỏ tích trước khi đi trả). Cùng cổng quyền và khoá dòng đơn như {@link #saveInvoice}. */
+    void withdrawInvoice(String centerSlug, UUID orderId, String token) {
+        CenterLookup.CenterRef center = centers.findBySlug(centerSlug).orElseThrow(OrderService::notFound);
+        findOwnRow(center.id(), orderId, token);
+        tx.executeWithoutResult(status -> {
+            Row row = jdbc.sql("SELECT " + COLUMNS + " FROM course_orders WHERE id = :id AND center_id = :center FOR UPDATE")
+                    .param("id", orderId).param("center", center.id()).query(OrderService::mapRow).optional().orElseThrow(OrderService::notFound);
+            if ("PAID".equals(row.status())) {
+                throw new ApiException(HttpStatus.CONFLICT, "ORDER_ALREADY_PAID", "Đơn đã trả tiền nên không rút được yêu cầu hoá đơn.");
+            }
+            if (!"PENDING".equals(row.status())) {
+                throw new ApiException(HttpStatus.CONFLICT, "INVOICE_NOT_AVAILABLE", "Đơn này không nhận yêu cầu xuất hoá đơn.");
+            }
+            invoices.withdraw(InvoiceRequests.ORDER_COURSE, orderId);
+        });
+    }
+
     private static InvoiceRequests.InvoiceOrder invoiceOrder(Row row) {
         // Học thử không có hoá đơn; đơn huỷ chưa thu được tiền cũng không.
         return invoiceOrder(row.id(), row.centerId(), row.ref(), row.productName(), row.currency(), row.amountMinor(), row.discountMinor(), row.locale(),
