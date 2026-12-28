@@ -17,7 +17,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Hộp thư của nhân sự (V186, plan Nhóm 17 lát N1): ghi, đọc trang, đếm chưa đọc, đánh dấu đã đọc. Mỗi dòng thuộc MỘT người ở MỘT khu:
+ * Hộp thư của nhân sự (V184, plan Nhóm 17 lát N1): ghi, đọc trang, đếm chưa đọc, đánh dấu đã đọc. Mỗi dòng thuộc MỘT người ở MỘT khu:
  * khu trung tâm ({@code centerId}) hay khu Moov admin ({@code centerId} null). Không lưu chữ hiển thị: {@code kind} và {@code params}.
  *
  * <p>Module này chỉ phụ thuộc {@code shared}: người gọi truyền sẵn id người nhận. Module nguồn KHÔNG gọi thẳng lớp này mà gọi
@@ -28,7 +28,7 @@ public class StaffInbox {
 
     /**
      * Loại thông báo; trùng với {@code ck_staff_notifications_kind}. Thêm loại thì thêm migration sửa ràng buộc và thêm i18n của web
-     * (xem AGENTS.md, mục "Hộp thư nhân sự"). {@code params} của từng loại ghi ở V186: chỉ id, số lượng, số tiền, tên khoá hay sản phẩm.
+     * (xem AGENTS.md, mục "Hộp thư nhân sự"). {@code params} của từng loại ghi ở V184: chỉ id, số lượng, số tiền, tên khoá hay sản phẩm.
      */
     public enum Kind {
         ORDER_PAID, INQUIRY_NEW, CAPSTONE_WAITING, CERTIFICATE_WAITING, WRITING_WAITING, AI_JOB_DONE, AI_JOB_FAILED, TOPUP_PAID, CREDIT_LOW,

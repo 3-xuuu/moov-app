@@ -253,7 +253,9 @@ class LedgerService implements CreditLedger {
                 .param("note", note)
                 .query(LedgerService::mapEntry)
                 .single();
-        warnLow(entry);
+        if (delta < 0) {
+            notices.quietly(() -> warnLow(entry));
+        }
         return entry;
     }
 
@@ -262,9 +264,6 @@ class LedgerService implements CreditLedger {
      * đang ở dưới rồi thì trừ tiếp không báo nữa. Dòng centers đã bị khoá bởi câu UPDATE ở {@link #post}.
      */
     private void warnLow(Entry entry) {
-        if (entry.delta() >= 0) {
-            return;
-        }
         int low = settings.getInt("notice.credit_low");
         if (entry.balanceAfter() < low && entry.balanceAfter() - entry.delta() >= low) {
             notices.toOwner(entry.centerId(), StaffInbox.Kind.CREDIT_LOW, Map.of("balance", entry.balanceAfter(), "threshold", low), "credit-low:" + entry.id());

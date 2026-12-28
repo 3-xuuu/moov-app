@@ -29,6 +29,12 @@ public interface StaffNotices {
     /** Một sự kiện cho một người của trung tâm (người bấm chạy job AI). Người đã bị gỡ thì không nhận. */
     void toPerson(UUID centerId, UUID staffId, StaffInbox.Kind kind, Map<String, Object> params, String dedupeKey);
 
+    /**
+     * Chạy cả phần chuẩn bị (đọc ngưỡng ở setting, dựng {@code params}) lẫn phần ghi trong MỘT savepoint: phần nào lỗi cũng chỉ ghi log.
+     * Dùng khi trước lúc ghi còn phải đọc gì đó, để một setting hỏng không chặn tiền về hay trừ credit.
+     */
+    void quietly(Runnable work);
+
     /** Một sự kiện cho mọi Moov admin (khu Moov admin, không gắn trung tâm). */
     void toMoovAdmins(StaffInbox.Kind kind, Map<String, Object> params, String dedupeKey);
 }

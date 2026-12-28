@@ -74,11 +74,16 @@ class StaffNoticesService implements StaffNotices {
                 .query(UUID.class).list(), null, kind, params, dedupeKey, false));
     }
 
+    @Override
+    public void quietly(Runnable work) {
+        safely("(chuẩn bị)", work);
+    }
+
     private List<UUID> owners(UUID centerId) {
         return jdbc.sql(MEMBERS + " AND m.role = 'OWNER'").param("center", centerId).query(UUID.class).list();
     }
 
-    private void safely(StaffInbox.Kind kind, Runnable work) {
+    private void safely(Object kind, Runnable work) {
         Connection connection = DataSourceUtils.getConnection(dataSource);
         try {
             Savepoint savepoint = connection.setSavepoint();

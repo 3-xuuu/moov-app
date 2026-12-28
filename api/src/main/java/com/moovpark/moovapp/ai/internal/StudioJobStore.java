@@ -164,25 +164,32 @@ class StudioJobStore {
     }
 
     /** Cột của {@link Ended}, cho {@code RETURNING} của mọi câu đưa job về trạng thái cuối. */
-    private static final String ENDED = " RETURNING id, center_id, requested_by, kind, course_id, lesson_id, status, error_code, created_at, finished_at";
+    private static final String ENDED = " RETURNING id, center_id, requested_by, kind, course_id, lesson_id, status, error_code, created_at, finished_at,"
+            + " (SELECT count(*) FROM jsonb_array_elements(CASE WHEN jsonb_typeof(result -> 'items') = 'array' THEN result -> 'items' ELSE '[]' END) AS t(e) WHERE e ->> 'status' IN ('FAILED', 'PENDING')) AS failed_items";
 
     /** Job vừa về trạng thái cuối, đủ để báo người bấm. */
-    private record Ended(UUID id, UUID centerId, UUID requestedBy, String kind, UUID courseId, UUID lessonId, String status, String errorCode, Instant createdAt, Instant finishedAt) {
+    private record Ended(UUID id, UUID centerId, UUID requestedBy, String kind, UUID courseId, UUID lessonId, String status, String errorCode, Instant createdAt, Instant finishedAt,
+                         int failedItems) {
     }
 
     private static Ended ended(ResultSet rs, int row) throws SQLException {
         return new Ended(rs.getObject("id", UUID.class), rs.getObject("center_id", UUID.class), rs.getObject("requested_by", UUID.class), rs.getString("kind"),
                 rs.getObject("course_id", UUID.class), rs.getObject("lesson_id", UUID.class), rs.getString("status"), rs.getString("error_code"),
-                rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getObject("finished_at", OffsetDateTime.class).toInstant());
+                rs.getObject("created_at", OffsetDateTime.class).toInstant(), rs.getObject("finished_at", OffsetDateTime.class).toInstant(), rs.getInt("failed_items"));
     }
 
     /**
      * Chuông cho người bấm chạy job (Nhóm 17), cùng transaction với việc kết thúc job. Xong: chỉ khi lượt chạy (từ lúc bấm, hay lúc bấm soạn lại) dài hơn
      * {@code notice.ai_job_min_seconds}, người còn đang nhìn màn hình thì không cần chuông. Lỗi: báo kèm mã lỗi; tự bấm Dừng thì không báo.
+     * Khoá chống trùng có giờ kết thúc: mỗi lượt soạn lại kết thúc là một sự kiện mới, phải báo lại.
      *
      * @param retryStartedAt giờ bấm soạn lại của lượt này ({@code result.retrying}), null nếu là lượt đầu
      */
     private void announce(Ended job, Instant retryStartedAt) {
+        notices.quietly(() -> ring(job, retryStartedAt));
+    }
+
+    private void ring(Ended job, Instant retryStartedAt) {
         boolean failed = "FAILED".equals(job.status());
         if (failed && "CANCELLED".equals(job.errorCode())) {
             return;
@@ -197,8 +204,12 @@ class StudioJobStore {
         }
         if (failed) {
             params.put("errorCode", job.errorCode() == null ? "FAILED" : job.errorCode());
+        } else if (job.failedItems() > 0) {
+            // Job "xong" vẫn có thể còn bài hỏng (cả lượt soạn lại hỏng hết cũng về DONE): nói rõ để không báo tin vui sai.
+            params.put("failedItems", job.failedItems());
         }
-        notices.toPerson(job.centerId(), job.requestedBy(), failed ? StaffInbox.Kind.AI_JOB_FAILED : StaffInbox.Kind.AI_JOB_DONE, params, "ai-job:" + job.id());
+        notices.toPerson(job.centerId(), job.requestedBy(), failed ? StaffInbox.Kind.AI_JOB_FAILED : StaffInbox.Kind.AI_JOB_DONE, params,
+                "ai-job:" + job.id() + ":" + job.finishedAt().toEpochMilli());
     }
 
     private Map<String, Object> params(UUID jobId, String kind, UUID courseId) {
@@ -217,9 +228,11 @@ class StudioJobStore {
 
     /** Job được tạo ra đã hỏng ngay (hết hạn mức ngày của giọng đọc): không qua worker nên báo riêng. Gọi trong transaction tạo job. */
     void announceRejected(UUID jobId, UUID centerId, UUID requestedBy, String kind, UUID courseId, String errorCode) {
-        Map<String, Object> params = params(jobId, kind, courseId);
-        params.put("errorCode", errorCode);
-        notices.toPerson(centerId, requestedBy, StaffInbox.Kind.AI_JOB_FAILED, params, "ai-job:" + jobId);
+        notices.quietly(() -> {
+            Map<String, Object> params = params(jobId, kind, courseId);
+            params.put("errorCode", errorCode);
+            notices.toPerson(centerId, requestedBy, StaffInbox.Kind.AI_JOB_FAILED, params, "ai-job:" + jobId);
+        });
     }
 
     private Instant retryStartedAt(Claimed job) {

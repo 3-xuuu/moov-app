@@ -1,4 +1,4 @@
--- V186: hộp thư của nhân sự (chủ trung tâm, giáo viên, Moov admin), plan Nhóm 17 lát N1. Module notification (staff_notifications),
+-- V184: hộp thư của nhân sự (chủ trung tâm, giáo viên, Moov admin), plan Nhóm 17 lát N1. Module notification (staff_notifications),
 -- learning (exam_attempts.staff_notified_at).
 
 -- ─── Thông báo của nhân sự ─────────────────────────────────────────────────────────────────
@@ -10,7 +10,7 @@
 --   CAPSTONE_WAITING    {} (gộp)
 --   CERTIFICATE_WAITING {} (gộp)
 --   WRITING_WAITING     {} (gộp)
---   AI_JOB_DONE         {jobId, jobKind, courseId?, courseTitle?, lessonId?}
+--   AI_JOB_DONE         {jobId, jobKind, courseId?, courseTitle?, lessonId?, failedItems?}
 --   AI_JOB_FAILED       {jobId, jobKind, errorCode, courseId?, courseTitle?, lessonId?}
 --   TOPUP_PAID          {topupId, credits, currency, amountMinor, balanceAfter}
 --   CREDIT_LOW          {balance, threshold}

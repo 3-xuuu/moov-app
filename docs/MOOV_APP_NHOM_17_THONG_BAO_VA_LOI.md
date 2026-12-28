@@ -8,12 +8,12 @@ Chủ dự án yêu cầu 28/12/2026. Opus lên plan và duyệt từng lát, So
 |---|---|---|
 | E1 | web, infra: trang lỗi (404, 403, 500, trung tâm không có, hệ thống đang cập nhật) | xong 28/12 |
 | E2 | web, api: khối lỗi trong màn, nút xử lý theo mã, mã hỗ trợ | chưa làm |
-| N1 | api: hộp thư nhân sự, các nguồn sự kiện | code xong, chờ duyệt |
+| N1 | api: hộp thư nhân sự, các nguồn sự kiện | xong 29/12 |
 | N2 | web: chuông và trang thông báo ở khu trung tâm, khu Moov admin | chưa làm |
 | N3 | api: thông báo tự soạn (trung tâm gửi học sinh, Moov gửi trung tâm) | chưa làm |
 | N4 | web: màn soạn, hiện ở app học sinh; e2e cả nhóm | chưa làm |
 
-Migration: N1 là **V186**, N3 là **V187** (V184, V185 thuộc nhánh `feat/promo-invoice`). Kiểm lại số với `origin/main` ngay trước khi push. Nhóm 16 cùng sửa `OrderService`, `TopupService`, `limits.ts`, `web/messages/*.json`: nhánh nào lên main sau thì merge main vào trước rồi mới chạy lại test.
+Migration: N1 là **V184**, N3 lấy số trống kế tiếp trên `origin/main` lúc push (dự kiến **V185**); nhánh `feat/promo-invoice` lên sau và tự đổi số hai file của mình (thống nhất 29/12). Nhóm 16 cùng sửa `OrderService`, `TopupService`, `limits.ts`, `web/messages/*.json`: nhánh nào lên main sau thì merge main vào trước rồi mới chạy lại test.
 
 ## Hiện trạng (đã kiểm trong code ngày 28/12)
 
@@ -103,7 +103,7 @@ Câu chữ nói rõ việc cần làm, không đổ lỗi cho người dùng, kh
 
 ## N1. Hộp thư nhân sự (api)
 
-### Bảng `staff_notifications` (V186, module `notification`)
+### Bảng `staff_notifications` (V184, module `notification`)
 
 `id` bigint identity, `staff_user_id`, `area` (`CENTER`, `MOOV`), `center_id` (NULL khi và chỉ khi `area = 'MOOV'`), `kind` varchar(32), `params` jsonb, `dedupe_key` varchar(160), `count` int mặc định 1, `owner_only` boolean, `created_at`, `updated_at`, `read_at`.
 
@@ -133,15 +133,15 @@ INSERT nhiều người nhận luôn sắp theo `staff_user_id` để hai giao d
 | `CAPSTONE_WAITING` | cả đội | gộp | `ReviewDigestJob`, cùng lượt với thư | `/admin/capstones` |
 | `CERTIFICATE_WAITING` | OWNER | gộp | `ReviewDigestJob` | `/admin/certificates` |
 | `WRITING_WAITING` | cả đội | gộp | `ReviewDigestJob`, cột mới `exam_attempts.staff_notified_at` (bài cũ đặt `now()`, không báo bù) | `/admin/exam-writings` |
-| `AI_JOB_DONE` | người bấm | lẻ `ai-job:<id>` | `StudioJobStore`, chỉ khi job chạy lâu hơn `notice.ai_job_min_seconds` (60) | khoá học của job |
-| `AI_JOB_FAILED` | người bấm | lẻ `ai-job:<id>` | đường job thành FAILED, kèm `errorCode` | khoá học của job |
+| `AI_JOB_DONE` | người bấm (kể cả người bấm soạn lại) | lẻ `ai-job:<id>:<giờ kết thúc>` | `StudioJobStore`, chỉ khi lượt chạy lâu hơn `notice.ai_job_min_seconds` (60); còn bài hỏng thì kèm `failedItems` | khoá học của job |
+| `AI_JOB_FAILED` | người bấm | lẻ `ai-job:<id>:<giờ kết thúc>` | đường job thành FAILED, kèm `errorCode` | khoá học của job |
 | `TOPUP_PAID` | OWNER | lẻ `topup:<id>` | `TopupService.confirm`, loại `CENTER_CREDIT` | `/admin/wallet` |
 | `CREDIT_LOW` | OWNER | lẻ, theo dòng sổ | `LedgerService`: số dư vừa đi từ trên xuống dưới `notice.credit_low` (20) | `/admin/wallet` |
 | `MIN_TOPUP_DUE`, `STORAGE_EXPIRING` | OWNER | lẻ | cạnh chỗ đang gửi thư | `/admin/wallet` |
 | `CENTER_REGISTERED` | Moov admin | lẻ | `CenterRegistrationService` | trung tâm đó |
 | `TOPUP_LARGE` | Moov admin | lẻ | `TopupService.confirm`, từ `notice.moov_topup_vnd` (5.000.000) | `/moov-admin/topups` |
 | `PAYMENT_MISMATCH` | Moov admin | lẻ | chỗ ghi `payment.amount_mismatch` | `/moov-admin/topups` |
-| `AI_FAILURES` | Moov admin | lẻ, mỗi giờ một | job 15 phút đếm job FAILED trong 60 phút, từ `notice.moov_ai_failures_per_hour` (10) | `/moov-admin` |
+| `AI_FAILURES` | Moov admin | lẻ, mỗi đợt lỗi một (theo giờ của lỗi cũ nhất trong 60 phút) | job 15 phút đếm job FAILED trong 60 phút, bỏ lỗi do phía trung tâm (tài liệu không dùng được, hết credit...), từ `notice.moov_ai_failures_per_hour` (10) | `/moov-admin` |
 
 - Mọi con số là setting (quy tắc 8): seed ở migration, luật ở `SettingValidator`, dòng ở `limits.ts`.
 - Ghi thông báo KHÔNG được làm hỏng việc chính: không có người nhận thì thôi, không ném lỗi nghiệp vụ. Tiền về và phát mã vẫn chạy như trước.
@@ -168,7 +168,7 @@ INSERT nhiều người nhận luôn sắp theo `staff_user_id` để hai giao d
 
 ## N3. Thông báo tự soạn (api)
 
-### Bảng `announcements` (V187, module `inbox`)
+### Bảng `announcements` (V185, module `inbox`)
 
 `id` uuid, `sender` (`CENTER`, `MOOV`), `center_id` (NULL khi `MOOV`), `audience` (`CENTER_STUDENTS`, `COURSE_STUDENTS`, `ALL_CENTERS`, `CENTERS`), `target_ids` jsonb, `owners_only` boolean, `title`, `body`, `title_en`, `body_en` (chỉ `MOOV`), `status` (`PENDING`, `SENDING`, `SENT`, `WITHDRAWN`), `cursor_id`, `recipients` int, `request_id`, `created_by`, `created_at`, `sent_at`, `withdrawn_at`.
 

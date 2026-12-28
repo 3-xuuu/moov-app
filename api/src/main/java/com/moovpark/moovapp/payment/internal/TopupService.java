@@ -398,7 +398,7 @@ class TopupService {
         payload.put("balanceAfter", balanceAfter);
         payload.put("wasStatus", order.status());
         audit.record(AuditLog.ACTOR_SYSTEM, null, order.centerId(), "credit.topup", "topup_order", order.id().toString(), payload);
-        announceTopup(order, balanceAfter);
+        notices.quietly(() -> announceTopup(order, balanceAfter));
         return Outcome.CONFIRMED;
     }
 

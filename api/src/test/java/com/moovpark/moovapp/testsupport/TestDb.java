@@ -13,7 +13,7 @@ public final class TestDb {
     }
 
     public static void resetStaffAndCenters(JdbcTemplate jdbc) {
-        // Hộp thư nhân sự không có khoá ngoại (V186) nên phải tự dọn.
+        // Hộp thư nhân sự không có khoá ngoại (V184) nên phải tự dọn.
         jdbc.update("DELETE FROM staff_notifications");
         // platform_settings.updated_by trỏ tới staff_users: gỡ liên kết trước khi xoá nhân sự.
         jdbc.update("UPDATE platform_settings SET updated_by = NULL");

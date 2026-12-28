@@ -420,9 +420,9 @@ class StudioJobService {
                 }
                 result.put(StudioJobStore.RETRYING, Instant.now().toString());
                 jdbc.sql("""
-                                UPDATE ai_studio_jobs SET status = 'PENDING', next_attempt_at = now(), finished_at = NULL, error_code = NULL, last_error = NULL,
+                                UPDATE ai_studio_jobs SET status = 'PENDING', next_attempt_at = now(), finished_at = NULL, error_code = NULL, last_error = NULL, requested_by = :staff,
                                        result = jsonb_set(CAST(:result AS jsonb), '{attemptBase}', to_jsonb(attempts)) WHERE id = :id""")
-                        .param("result", result.toString()).param("id", jobId).update();
+                        .param("result", result.toString()).param("id", jobId).param("staff", staffId).update(); // người bấm soạn lại là người nhận chuông của lượt này
                 audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "ai.studio_retry", "ai_studio_job", jobId.toString(), Map.of("activities", picked, "retyped", retyped, "retopiced", retopiced, "unsourced", unsourced));
             });
         } catch (DuplicateKeyException e) {

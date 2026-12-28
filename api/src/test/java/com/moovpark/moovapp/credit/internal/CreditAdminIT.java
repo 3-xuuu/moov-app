@@ -243,6 +243,19 @@ class CreditAdminIT {
         }
     }
 
+    @Test
+    void aBrokenThresholdNeverBlocksADebit() throws Exception {
+        adjust(centerId, 30, "nạp", UUID.randomUUID()).andExpect(status().isCreated());
+        jdbc.update("UPDATE platform_settings SET value = '\"hỏng\"' WHERE key = 'notice.credit_low'");
+        try {
+            adjust(centerId, -25, "vẫn trừ được", UUID.randomUUID()).andExpect(status().isCreated());
+            assertThat(jdbc.queryForObject("SELECT credit_balance FROM centers WHERE id = ?", Integer.class, centerId)).isEqualTo(5);
+            assertThat(StaffNoticeRows.of(jdbc, "CREDIT_LOW")).isEmpty();
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '20' WHERE key = 'notice.credit_low'");
+        }
+    }
+
     // ── Xem sổ ────────────────────────────────────────────────────────────────
 
     @Test
