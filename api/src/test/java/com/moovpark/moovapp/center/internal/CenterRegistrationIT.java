@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.center.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.moovpark.moovapp.testsupport.RecordingEmailSender;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,11 +38,14 @@ class CenterRegistrationIT {
     @Autowired
     JdbcTemplate jdbc;
     @Autowired
+    org.springframework.security.crypto.password.PasswordEncoder encoder;
+    @Autowired
     com.moovpark.moovapp.notification.EmailOutbox outbox;
 
     @BeforeEach
     void clean() {
         jdbc.update("DELETE FROM email_outbox");
+        jdbc.update("DELETE FROM staff_notifications");
         jdbc.update("DELETE FROM staff_tokens");
         jdbc.update("DELETE FROM refresh_tokens");
         jdbc.update("DELETE FROM center_members");
@@ -65,6 +69,16 @@ class CenterRegistrationIT {
         assertThat(owner).containsEntry("email", "owner@example.com").containsEntry("password_hash", null).containsEntry("email_verified_at", null);
         assertThat(jdbc.queryForMap("SELECT role, status FROM center_members")).containsEntry("role", "OWNER").containsEntry("status", "ACTIVE");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox WHERE template = 'owner-welcome' AND to_email = 'owner@example.com'", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void moovAdminsAreToldAboutANewCenterWithoutTheOwnerEmail() throws Exception {
+        new com.moovpark.moovapp.testsupport.StaffFixtures(mvc, jdbc, encoder).createStaff("boss@example.com", "MOOV_ADMIN");
+        register("Bee", "owner@example.com", true).andExpect(status().isCreated());
+        assertThat(StaffNoticeRows.of(jdbc, "CENTER_REGISTERED")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "boss@example.com").containsEntry("area", "MOOV").containsEntry("center_id", null);
+            assertThat(row.get("params").toString()).contains("\"centerId\"", "\"slug\": \"bee\"", "\"billingCountry\": \"VN\"").doesNotContain("@");
+        });
     }
 
     @Test

@@ -259,6 +259,27 @@ class ExamGradingService implements ExamWritings {
         });
     }
 
+    @Override
+    @Transactional
+    public Map<UUID, Integer> claimUnannounced() {
+        Map<UUID, Integer> counts = new HashMap<>();
+        // Một câu: đánh dấu mọi lần thi đã nộp chưa xét, rồi đếm bài viết đã trả lời mà chưa chấm trong số đó (giáo viên chấm trước khi job chạy thì không báo).
+        jdbc.sql("""
+                        WITH claimed AS (
+                            UPDATE exam_attempts SET staff_notified_at = now()
+                             WHERE status = 'SUBMITTED' AND staff_notified_at IS NULL
+                            RETURNING id, center_id, result)
+                        SELECT c.center_id, count(*) AS n
+                          FROM claimed c CROSS JOIN LATERAL jsonb_array_elements(c.result -> 'activities') AS t(e)
+                         WHERE e ->> 'type' = 'WRITING' AND (e ->> 'answered')::boolean
+                           AND NOT EXISTS (SELECT 1 FROM exam_writing_grades g WHERE g.attempt_id = c.id AND g.activity_id = CAST(e ->> 'id' AS uuid))
+                         GROUP BY c.center_id""")
+                .query(rs -> {
+                    counts.put(rs.getObject("center_id", UUID.class), rs.getInt("n"));
+                });
+        return counts;
+    }
+
     private Optional<Row> one(UUID centerId, UUID attemptId, UUID activityId) {
         return jdbc.sql(ONE).param("center", centerId).param("status", "ALL").param("attempt", attemptId).param("activity", activityId).query(this::row).optional();
     }

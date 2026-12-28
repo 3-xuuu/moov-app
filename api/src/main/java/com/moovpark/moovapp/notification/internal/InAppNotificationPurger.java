@@ -9,7 +9,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Xoá thông báo trong app quá {@code notification.keep_days} ngày (B15). Cùng kiểu {@code QuestProgressPurger}: một transaction giữ
+ * Xoá thông báo trong app quá {@code notification.keep_days} ngày (B15), của học sinh (theo ngày tạo) và của nhân sự (Nhóm 17, theo lần
+ * cập nhật cuối để dòng gộp còn đang cộng không mất). Cùng kiểu {@code QuestProgressPurger}: một transaction giữ
  * {@code pg_try_advisory_xact_lock} (hai instance không chạy trùng, instance chết không giữ khoá), xoá từng lô nhỏ để lần chạy đầu không
  * tạo một khối WAL lớn. Thông báo chưa đọc cũng bị dọn: hộp thư không phải sổ lưu.
  */
@@ -59,6 +60,13 @@ class InAppNotificationPurger {
                 batch = jdbc.sql("""
                                 DELETE FROM student_notifications WHERE id IN (
                                     SELECT id FROM student_notifications WHERE created_at < now() - make_interval(days => :days) LIMIT :batch)""")
+                        .param("days", keepDays).param("batch", BATCH).update();
+                total += batch;
+            } while (batch == BATCH);
+            do {
+                batch = jdbc.sql("""
+                                DELETE FROM staff_notifications WHERE id IN (
+                                    SELECT id FROM staff_notifications WHERE updated_at < now() - make_interval(days => :days) LIMIT :batch)""")
                         .param("days", keepDays).param("batch", BATCH).update();
                 total += batch;
             } while (batch == BATCH);

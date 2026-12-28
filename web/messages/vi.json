@@ -5133,6 +5133,12 @@
           "stock_searches_per_hour": "Số lần tìm ảnh kho mỗi trung tâm mỗi giờ",
           "uploads_per_hour": "Số lần tải ảnh hay audio mỗi trung tâm mỗi giờ"
         },
+        "notice": {
+          "ai_job_min_seconds": "Job AI chạy lâu hơn số giây này mới báo khi xong",
+          "credit_low": "Báo chủ trung tâm khi số dư credit xuống dưới mức này",
+          "moov_topup_vnd": "Báo Moov admin mỗi đơn nạp từ số tiền này (đồng)",
+          "moov_ai_failures_per_hour": "Số job AI lỗi trong một giờ thì báo Moov admin"
+        },
         "notification": {
           "keep_days": "Số ngày giữ thông báo",
           "new_content_days": "Số ngày coi nội dung là mới",

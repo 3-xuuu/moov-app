@@ -5133,6 +5133,12 @@
           "stock_searches_per_hour": "Stock photo searches per center per hour",
           "uploads_per_hour": "Image or audio uploads per center per hour"
         },
+        "notice": {
+          "ai_job_min_seconds": "Notify when an AI job that ran longer than this finishes",
+          "credit_low": "Warn the center owner when the credit balance drops below this",
+          "moov_topup_vnd": "Notify Moov admins of top-ups from this amount (VND)",
+          "moov_ai_failures_per_hour": "Failed AI jobs in an hour before Moov admins are notified"
+        },
         "notification": {
           "keep_days": "Days to keep notifications",
           "new_content_days": "Days content counts as new",

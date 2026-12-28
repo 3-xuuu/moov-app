@@ -64,6 +64,16 @@ class InAppNotificationPurgerIT {
     }
 
     @Test
+    void staffNotificationsExpireByTheirLastChange() {
+        for (String[] row : new String[][] {{"new", "1 day", "1 day"}, {"regrouped", "200 days", "2 days"}, {"old", "200 days", "61 days"}}) {
+            jdbc.update("INSERT INTO staff_notifications (staff_user_id, area, center_id, kind, dedupe_key, created_at, updated_at) "
+                    + "VALUES (gen_random_uuid(), 'CENTER', ?, 'ORDER_PAID', ?, now() - CAST(? AS interval), now() - CAST(? AS interval))", center, row[0], row[1], row[2]);
+        }
+        assertThat(purger.runOnce()).isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT dedupe_key FROM staff_notifications ORDER BY dedupe_key", String.class)).containsExactly("new", "regrouped");
+    }
+
+    @Test
     void theRetentionIsASettingAndAHeldLockSkipsTheRun() {
         insert("a", "8 days", false);
         jdbc.update("UPDATE platform_settings SET value = '7' WHERE key = 'notification.keep_days'");

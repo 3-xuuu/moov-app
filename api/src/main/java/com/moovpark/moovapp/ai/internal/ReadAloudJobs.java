@@ -97,9 +97,11 @@ class ReadAloudJobs {
     private final CenterStatusGuard centerStatus;
     private final CreditQuery credits;
     private final TransactionTemplate requiresNew;
+    private final StudioJobStore jobStore;
 
     ReadAloudJobs(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, AuditLog audit, AiGateway gateway, ReadAloudAudio readAloud, ReadAloudOrders orders,
-                  CenterStatusGuard centerStatus, CreditQuery credits, PlatformTransactionManager txManager) {
+                  CenterStatusGuard centerStatus, CreditQuery credits, PlatformTransactionManager txManager, StudioJobStore jobStore) {
+        this.jobStore = jobStore;
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
@@ -382,8 +384,10 @@ class ReadAloudJobs {
                     place(centerId, staffId, courseId, course.versionId(), null, voices, false, price);
                 } else {
                     // Hết hạn mức ngày: ghi job FAILED/DAILY_LIMIT để Studio báo được lý do, không có đơn và không gọi TTS.
-                    insertJob(centerId, staffId, courseId, course.versionId(), json.createObjectNode())
-                            .ifPresent(job -> jdbc.sql("UPDATE ai_studio_jobs SET status = 'FAILED', error_code = 'DAILY_LIMIT', finished_at = now() WHERE id = :id").param("id", job).update());
+                    insertJob(centerId, staffId, courseId, course.versionId(), json.createObjectNode()).ifPresent(job -> {
+                        jdbc.sql("UPDATE ai_studio_jobs SET status = 'FAILED', error_code = 'DAILY_LIMIT', finished_at = now() WHERE id = :id").param("id", job).update();
+                        jobStore.announceRejected(job, centerId, staffId, "TTS", courseId, "DAILY_LIMIT");
+                    });
                 }
             });
         } catch (RuntimeException e) {
