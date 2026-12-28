@@ -486,7 +486,10 @@ class StudioExamIT {
         Map<String, Object> request = examRequest();
         request.put("perAttempt", 30);
         request.put("bankFactor", 2);
-        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EXAM_TOO_LARGE"));
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EXAM_TOO_LARGE"))
+                .andExpect(jsonPath("$.details.max").value(50));
+        // Màn tạo đề phải biết cùng trần này để chặn trước khi gửi.
+        getAs(ownerA, "a", "/api/admin/ai/status").andExpect(jsonPath("$.examMaxQuestions").value(50));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
     }
 

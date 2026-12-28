@@ -137,7 +137,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   const factor = num(bankFactor, 2);
   const mixSum = num(easy, 0) + num(medium, 0) + num(hard, 0);
   const total = bankSize({ perAttempt: per, bankFactor: factor });
-  const maxTotal = status.data.courseMaxActivities ?? DEFAULT_COURSE_MAX_ACTIVITIES;
+  const maxTotal = status.data.examMaxQuestions ?? status.data.courseMaxActivities ?? DEFAULT_COURSE_MAX_ACTIVITIES;
   const attempts = maxAttempts.trim() === '' ? null : num(maxAttempts, 0);
   const hasInput = chosenChapters.length > 0 || files.length > 0 || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
 

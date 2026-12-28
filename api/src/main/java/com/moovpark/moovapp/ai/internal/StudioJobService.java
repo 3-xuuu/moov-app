@@ -310,14 +310,16 @@ class StudioJobService {
      * Cho giao diện: có hiện nút "Tạo bằng AI" không, và các trần để form không cho nhập quá. Cùng điều kiện với {@link #request} nên nút hiện thì
      * yêu cầu không bị 503 {@code AI_OFF}.
      *
+     * @param examMaxQuestions ngân hàng câu của một đề AI: cả đề nằm trong MỘT bài học, nên không vượt trần bài tập mỗi bài học
      * @param speakingGraded đang bật chấm phát âm; tắt thì AI không tự soạn bài đọc to từ mẫu khoá (em nộp chỉ được 0 điểm)
      */
-    record Status(boolean available, int maxItems, int sourceMaxChars, int courseMaxActivities, boolean speakingGraded) {
+    record Status(boolean available, int maxItems, int sourceMaxChars, int courseMaxActivities, int examMaxQuestions, boolean speakingGraded) {
     }
 
     Status status() {
         return new Status(settings.getBoolean("ai.enabled") && gateway.canGenerate(), settings.getInt("ai.studio_max_items"), settings.getInt("ai.studio_source_max_chars"),
-                settings.getInt("ai.studio_course_max_activities"), settings.getBoolean("ai.pronunciation_enabled"));
+                settings.getInt("ai.studio_course_max_activities"), Math.min(settings.getInt("ai.studio_course_max_activities"), settings.getInt("content.max_activities_per_lesson")),
+                settings.getBoolean("ai.pronunciation_enabled"));
     }
 
     @Transactional(readOnly = true)
