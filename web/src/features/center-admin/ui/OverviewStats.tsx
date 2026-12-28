@@ -133,7 +133,7 @@ export function OverviewStats() {
       ) : (
         <>
           <Kpis data={overview.data} balance={wallet.data?.balance} />
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
             <WeeklyChart weeks={overview.data.weeks ?? []} />
             <QuickActions
               data={overview.data}
@@ -358,7 +358,7 @@ function WeeklyChart({ weeks }: { weeks: Week[] }) {
         <>
           <div
             aria-hidden="true"
-            className="mt-5 flex h-[220px] items-end gap-2 border-b border-rule sm:gap-3"
+            className="mt-5 flex h-[220px] items-end gap-1 border-b border-rule sm:gap-3"
           >
             {weeks.map((w, i) => (
               <div
@@ -380,11 +380,11 @@ function WeeklyChart({ weeks }: { weeks: Week[] }) {
               </div>
             ))}
           </div>
-          <div aria-hidden="true" className="mt-2 flex gap-2 sm:gap-3">
+          <div aria-hidden="true" className="mt-2 flex gap-1 sm:gap-3">
             {weeks.map((w) => (
               <span
                 key={w.weekStart}
-                className="num min-w-0 flex-1 text-center text-xs text-muted"
+                className="num min-w-0 flex-1 text-center text-[11px] text-muted sm:text-xs"
               >
                 {t("weekShort", { week: isoWeek(w.weekStart) })}
               </span>

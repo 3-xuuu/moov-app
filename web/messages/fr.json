@@ -105,7 +105,7 @@
     "COURSE_EMPTY": "Ce cours n’a encore aucun module à publier.",
     "MODULE_EMPTY": "Un module n’a aucune leçon. Ajoutez une leçon ou supprimez le module avant de publier.",
     "NOTHING_TO_PUBLISH": "Aucune modification à publier.",
-    "QUOTA_EXCEEDED": "La médiathèque est pleine. Supprimez des fichiers, ou le responsable du centre peut acheter de l’espace dans Portefeuille et facturation.",
+    "QUOTA_EXCEEDED": "La médiathèque est pleine. Supprimez des fichiers, ou le responsable du centre peut acheter de l’espace dans Solde et facturation.",
     "MEDIA_UNSUPPORTED": "Seuls les images PNG, JPEG, WebP et les fichiers audio MP3, M4A, WAV sont acceptés.",
     "MEDIA_TOO_LARGE": "Le fichier dépasse la limite pour ce type de fichier.",
     "MEDIA_EMPTY": "Le fichier est vide.",
@@ -388,7 +388,7 @@
     "ATTACH_NOT_POSSIBLE": "Impossible de rattacher ce compte. Vérifiez l’e-mail et les deux codes de vérification, puis réessayez.",
     "ATTACH_SAME_EMAIL": "Saisissez l’e-mail d’un autre compte, pas celui de la famille.",
     "AI_COURSE_QUOTA_EXCEEDED": "Les créations de cours, traductions et examens de ce mois sont épuisées. Attendez le 1er du mois prochain ou achetez-en d’autres.",
-    "AI_QUOTA_EXCEEDED": "Votre centre a utilisé toutes les créations par IA de ce mois. Réessayez le mois prochain, ou le responsable du centre peut en acheter dans Portefeuille et facturation.",
+    "AI_QUOTA_EXCEEDED": "Votre centre a utilisé toutes les créations par IA de ce mois. Réessayez le mois prochain, ou le responsable du centre peut en acheter dans Solde et facturation.",
     "QUOTA_PRICE_CHANGED": "Le prix du pack vient de changer. Vérifiez le nouveau prix, puis confirmez.",
     "CERT_PROJECT_MISSING": "Ce cours a un examen de certification mais pas de projet final : désignez une leçon de projet, ou cochez « Réussir l’examen suffit » sur l’examen de certification.",
     "CAPSTONE_LOCKED": "Termine encore quelques leçons avant d’envoyer ton projet final.",
@@ -4027,7 +4027,7 @@
       "directory": "Annuaire",
       "library": "Bibliothèque Moov",
       "students": "Élèves",
-      "wallet": "Portefeuille et facturation",
+      "wallet": "Solde et facturation",
       "writings": "Correction d’écrits",
       "templates": "Modèles de cours",
       "worlds": "Mondes",
@@ -5963,7 +5963,7 @@
       "exportExpired": "Ce fichier a expiré. Exportez à nouveau pour en obtenir un autre."
     },
     "wallet": {
-      "title": "Portefeuille et facturation",
+      "title": "Solde et facturation",
       "subtitle": "Les codes de votre portefeuille servent à créer des codes d’activation. Votre centre fixe son prix pour les parents et garde la totalité des ventes.",
       "balanceTitle": "Portefeuille de codes (pour les codes d’activation)",
       "credit": "codes",
@@ -6050,7 +6050,7 @@
         "dismiss": "Fermer"
       },
       "topup": {
-        "back": "Portefeuille et facturation",
+        "back": "Solde et facturation",
         "title": "Recharger des codes",
         "subtitle": "Les codes sont ajoutés automatiquement dès la confirmation de la passerelle de paiement.",
         "unavailable": "La recharge en ligne n’est pas encore disponible. Contactez Moov pour recharger.",

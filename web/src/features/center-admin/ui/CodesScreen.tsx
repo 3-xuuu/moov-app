@@ -294,7 +294,8 @@ function BatchTable({ rows }: { rows: Batch[] }) {
       ? t('untilIssue', { date: date(batch.expiresAt) })
       : `${t('months', { n: batch.durationMonths ?? 0 })} · ${t('fromActivation')}`;
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border bg-surface">
+    // relative: chữ sr-only trong bảng là absolute, thiếu mốc thì nằm ngoài hộp cuộn và kéo rộng cả trang.
+    <div className="relative overflow-x-auto rounded-[var(--radius-card)] border border-border bg-surface">
       <table className="w-full min-w-[900px] border-collapse text-left text-sm">
         <thead>
           <tr className="h-11 border-b border-rule">

@@ -75,12 +75,12 @@
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | L0 | Bảng từ và cách xưng hô cho 4 tiếng | Xong 28/12 (`ebea17a8`) |
-| L1 | Api: V181, danh sách ngôn ngữ, thư, thông báo đẩy, thẻ in, font chữ Trung | Xong 28/12 (`51e8b61d`, chữ 4 tiếng `c9863bc5`); chưa xem mẫu thư, thẻ, chứng chỉ tiếng Trung, để L5 |
-| L2 | Web: ô chọn ngôn ngữ, định dạng, Blockly, tra từ, `check-i18n` cho 6 tiếng | Xong 28/12 (`5766a87e`); e2e chưa chạy, để L5 |
-| L3 | Dịch phần học sinh và phụ huynh, báo lỗi, mua khoá (4 agent song song) | Xong 28/12 (`0289f79e`, `42d20dbc`, `beafcd12`, `14e05bff`); chưa xem trên màn hình thật, để L5 |
-| L4 | Dịch trang công khai và khu quản trị trung tâm (4 agent song song) | Xong 28/12 (`7a1e3de4`, `eccb702a`, `da173d8c`, và bản Indonesia); chưa xem trên màn hình thật, để L5 |
-| L6 | Trang bán khoá cho khách toàn cầu; làm sau L2, trước L4 để dịch chung một lượt | Web xong 28/12 (`533da5db`); api xong 28/12 (`5b57d111`, V182: form nhận email, số điện thoại quốc tế, nước, ngôn ngữ). Deploy api trước web; e2e chưa chạy, để L5 |
-| L5 | Duyệt code và bản dịch, e2e, `AGENTS.md`, `gen:api`, mở PR | Chưa làm |
+| L1 | Api: V181, danh sách ngôn ngữ, thư, thông báo đẩy, thẻ in, font chữ Trung | Xong 28/12 (`51e8b61d`, chữ 4 tiếng `c9863bc5`) |
+| L2 | Web: ô chọn ngôn ngữ, định dạng, Blockly, tra từ, `check-i18n` cho 6 tiếng | Xong 28/12 (`5766a87e`) |
+| L3 | Dịch phần học sinh và phụ huynh, báo lỗi, mua khoá (4 agent song song) | Xong 28/12 (`0289f79e`, `42d20dbc`, `beafcd12`, `14e05bff`) |
+| L4 | Dịch trang công khai và khu quản trị trung tâm (4 agent song song) | Xong 28/12 (`7a1e3de4`, `eccb702a`, `da173d8c`, và bản Indonesia) |
+| L6 | Trang bán khoá cho khách toàn cầu; làm sau L2, trước L4 để dịch chung một lượt | Web xong 28/12 (`533da5db`); api xong 28/12 (`5b57d111`, V182: form nhận email, số điện thoại quốc tế, nước, ngôn ngữ). Deploy api trước web |
+| L5 | Duyệt code và bản dịch, e2e, `AGENTS.md`, `gen:api`, mở PR | Xong 28/12, chưa mở PR (chờ chủ dự án). Test api 2.451 ca, e2e 1.040 ca, quét 53 trang mỗi tiếng ở điện thoại và máy tính. Chưa có người bản ngữ đọc lại; chưa thử máy tính bảng thật |
 | L8 | Sân khấu Bé (`tools/jr-build`): gói hiện chỉ có tiếng Việt, cả giao diện tiếng Anh cũng ra tiếng Việt. Dựng lại gói có tiếng Anh và 4 tiếng mới; chủ dự án tải gói lên | Dựng xong 28/12, gói `jr-ff15b0f-c0f989b2.tar.gz`; đã tải lên và khớp sha256, `web/jr.lock.json` đã đổi. Chưa thử iPad, máy tính bảng thật |
 | L7 | App gửi 4 tiếng mới cho AI; lưu và chọn khoá học ở 4 tiếng mới | Chờ bên AI, làm ở nhánh sau |
 

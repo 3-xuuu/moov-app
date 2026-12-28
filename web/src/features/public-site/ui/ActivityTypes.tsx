@@ -37,7 +37,8 @@ export function ActivityTypes() {
   }
 
   return (
-    <div className="mt-8 grid gap-6 md:mt-12 lg:grid-cols-[280px_1fr] lg:gap-10">
+    // grid-cols-1: cột ngầm định giãn theo dòng không xuống hàng trong màn làm bài, làm cả trang cuộn ngang.
+    <div className="mt-8 grid grid-cols-1 gap-6 md:mt-12 lg:grid-cols-[280px_1fr] lg:gap-10">
       <div
         role="tablist"
         aria-label={t('typesLabel')}
