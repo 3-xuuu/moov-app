@@ -99,8 +99,10 @@ class TopupService {
      * @param provider  cổng của trung tâm này (VNPAY hoặc PAYPAL), theo nước thanh toán
      * @param currency  tiền của cổng đó (VND hoặc USD)
      * @param unitPrice giá một credit: đồng (VND) hoặc cent (USD). Form hiện giá theo đây, không theo {@code vndPerCredit}
+     * @param invoice   có nhận yêu cầu xuất hoá đơn cho đơn nạp không
      */
-    record Options(List<Integer> packages, int vndPerCredit, boolean available, String provider, String currency, int unitPrice) {
+    record Options(List<Integer> packages, int vndPerCredit, boolean available, String provider, String currency, int unitPrice,
+                   InvoiceRequests.InvoiceOptions invoice) {
     }
 
     /** Loại đơn (V46): trung tâm nạp credit hay phụ huynh nạp AI Credit cho một em. */
@@ -162,7 +164,8 @@ class TopupService {
         String provider = providerOf(context);
         boolean vnpay = "VNPAY".equals(provider);
         return new Options(packages(), settings.getInt("topup.vnd_per_credit"), configured(provider), provider, vnpay ? "VND" : "USD",
-                settings.getInt(vnpay ? "topup.vnd_per_credit" : "topup.usd_cents_per_credit"));
+                settings.getInt(vnpay ? "topup.vnd_per_credit" : "topup.usd_cents_per_credit"),
+                invoices.options(context.centerId(), InvoiceRequests.SELLER_MOOV));
     }
 
     // ── Tạo đơn ───────────────────────────────────────────────────────────────

@@ -129,6 +129,13 @@ class AiPayControllers {
             return orders.promoQuote(studentId, centerId(), request.credits(), request.provider(), request.code());
         }
 
+        /** Có nhận yêu cầu xuất hoá đơn cho đơn Kim cương không, để màn mua hiện hay ẩn phần hoá đơn. */
+        @GetMapping("/invoice-options")
+        InvoiceRequests.InvoiceOptions invoiceOptions(HttpServletRequest http) {
+            parentMode.requireUnlocked(http);
+            return invoices.options(centerId(), InvoiceRequests.SELLER_MOOV);
+        }
+
         /** Xin (hay sửa) hoá đơn do Moov xuất cho một đơn Kim cương của con. */
         @PutMapping("/orders/{id}/invoice")
         InvoiceRequests.InvoiceSummary saveInvoice(HttpServletRequest http, @PathVariable UUID id, @RequestBody InvoiceDetails request) {

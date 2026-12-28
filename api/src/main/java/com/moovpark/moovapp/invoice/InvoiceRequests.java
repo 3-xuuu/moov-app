@@ -89,6 +89,14 @@ public class InvoiceRequests {
     public record InvoiceSummary(String status, String invoiceNo, String invoiceUrl, String rejectReason, boolean canRequest) {
     }
 
+    /**
+     * Web hỏi TRƯỚC khi có đơn: có hiện phần hoá đơn không.
+     *
+     * @param windowDays số ngày sau khi trả tiền còn xin được hoá đơn
+     */
+    public record InvoiceOptions(boolean available, int windowDays) {
+    }
+
     private record Stored(UUID orderId, String status, String invoiceNo, String invoiceUrl, String rejectReason) {
     }
 
@@ -126,6 +134,10 @@ public class InvoiceRequests {
         return !SELLER_CENTER.equals(seller)
                 || jdbc.sql("SELECT enabled FROM invoice_center_settings WHERE center_id = :center").param("center", centerId)
                 .query(Boolean.class).optional().orElse(true);
+    }
+
+    public InvoiceOptions options(UUID centerId, String seller) {
+        return new InvoiceOptions(available(centerId, seller), settings.getInt("invoice.request_window_days"));
     }
 
     /**

@@ -37,6 +37,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -305,6 +306,37 @@ class InvoiceIT {
     }
 
     @Test
+    void theWebCanAskBeforeThereIsAnOrderWhetherInvoicesAreOffered() throws Exception {
+        Parent parent = parent("kid1@example.com");
+        setting("invoice.request_window_days", "9");
+        invoiceOptions(shopOptions("a"), true).andExpect(jsonPath("$.windowDays").value(9))
+                .andExpect(header().string("Cache-Control", "no-store"));
+        invoiceOptions(asParent(parent, HttpMethod.GET, "/api/student/parent/ai-credit/invoice-options", null), true)
+                .andExpect(jsonPath("$.windowDays").value(9));
+        send(HttpMethod.GET, "a", ownerA, "/api/admin/topups/options", null).andExpect(jsonPath("$.invoice.available").value(true))
+                .andExpect(jsonPath("$.invoice.windowDays").value(9));
+
+        // Công tắc của trung tâm chỉ tắt hoá đơn của đơn mua khoá ở chính trung tâm đó; hoá đơn do Moov xuất vẫn nhận.
+        send(HttpMethod.PUT, "a", ownerA, "/api/admin/shop/invoices/settings", Map.of("enabled", false)).andExpect(status().isOk());
+        invoiceOptions(shopOptions("a"), false);
+        invoiceOptions(shopOptions("b"), true);
+        invoiceOptions(asParent(parent, HttpMethod.GET, "/api/student/parent/ai-credit/invoice-options", null), true);
+        send(HttpMethod.GET, "a", ownerA, "/api/admin/topups/options", null).andExpect(jsonPath("$.invoice.available").value(true));
+
+        setting("invoice.enabled", "false");
+        invoiceOptions(shopOptions("b"), false);
+        invoiceOptions(asParent(parent, HttpMethod.GET, "/api/student/parent/ai-credit/invoice-options", null), false);
+        send(HttpMethod.GET, "a", ownerA, "/api/admin/topups/options", null).andExpect(jsonPath("$.invoice.available").value(false));
+    }
+
+    @Test
+    void theParentInvoiceOptionsNeedParentModeUnlocked() throws Exception {
+        Parent parent = parent("kid1@example.com");
+        refused(mvc.perform(get("/api/student/parent/ai-credit/invoice-options").header("X-Forwarded-Host", host("a"))
+                .cookie(parent.student().access(), parent.student().device())), 403, "PARENT_LOCKED");
+    }
+
+    @Test
     void aBadInvoiceCreatesNoOrderAndHoldsNoPromoUseAndAReplayIgnoresTheField() throws Exception {
         send(HttpMethod.POST, "a", ownerA, "/api/admin/shop/promo-codes", Map.of("code", "SALE-10", "discountType", "PERCENT", "percent", 10))
                 .andExpect(status().isCreated());
@@ -546,6 +578,14 @@ class InvoiceIT {
     private ResultActions publicPost(String suffix, String path, Object body) throws Exception {
         return mvc.perform(request(HttpMethod.POST, path).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).header("X-Client-IP", nextIp())
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body)));
+    }
+
+    private ResultActions shopOptions(String suffix) throws Exception {
+        return mvc.perform(get("/api/public/shop/invoice-options").header("X-Forwarded-Host", host(suffix)).header("X-Client-IP", nextIp()));
+    }
+
+    private static ResultActions invoiceOptions(ResultActions result, boolean available) throws Exception {
+        return result.andExpect(status().isOk()).andExpect(jsonPath("$.available").value(available));
     }
 
     private ResultActions publicOrder(String suffix, Order order) throws Exception {

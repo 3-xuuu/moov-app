@@ -60,11 +60,13 @@ class ShopPublicController {
     private final CourseOverviews overviews;
     private final UsdSales usdSales;
     private final PromoCodes promos;
+    private final InvoiceRequests invoices;
 
     ShopPublicController(ProductService products, OrderService orders, CourseCatalog catalog, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp,
                          RateLimiter limiter, PlatformSettings settings, LandingService landingContent, PublishedCourses published, CourseOverviews overviews,
-                         UsdSales usdSales, PromoCodes promos) {
+                         UsdSales usdSales, PromoCodes promos, InvoiceRequests invoices) {
         this.promos = promos;
+        this.invoices = invoices;
         this.published = published;
         this.overviews = overviews;
         this.usdSales = usdSales;
@@ -220,6 +222,14 @@ class ShopPublicController {
     ResponseEntity<List<String>> paymentMethods(HttpServletRequest http) {
         limit(http);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.paymentMethods(center()));
+    }
+
+    /** Trung tâm có nhận yêu cầu xuất hoá đơn không, để trang mua hiện hay ẩn phần hoá đơn. */
+    @GetMapping("/invoice-options")
+    ResponseEntity<InvoiceRequests.InvoiceOptions> invoiceOptions(HttpServletRequest http) {
+        limit(http);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(invoices.options(center().id(), InvoiceRequests.SELLER_CENTER));
     }
 
     /** Giá sau khi áp mã, để trang mua hiện trước khi đặt đơn. Đơn tạo ra kiểm lại mã từ đầu. */
