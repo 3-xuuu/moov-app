@@ -3,15 +3,13 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { LinkButton } from '@/shared/ui/LinkButton';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useSellableCourses } from './queries';
 import { ShopFrame } from './ShopTabs';
 
 /** Trang giới thiệu khoá cho phụ huynh: mỗi khoá đã xuất bản có một trang tự dựng, trung tâm thêm phần riêng (ảnh, giáo viên chấm bài, cảm nhận, liên hệ). */
 export function LandingsScreen() {
   const t = useTranslations('centerAdmin.shop.landings');
-  const errorText = useErrorMessage();
   const courses = useSellableCourses();
   const published = (courses.data?.items ?? []).filter((course) => course.publishedAt && !course.archivedAt);
   return (
@@ -21,7 +19,7 @@ export function LandingsScreen() {
         {courses.isPending ? (
           <p role="status" className="text-sm text-muted">…</p>
         ) : courses.isError ? (
-          <Notice tone="error">{errorText(courses.error)}</Notice>
+          <LoadError error={courses.error} onRetry={() => courses.refetch()} />
         ) : published.length === 0 ? (
           <p className="text-sm text-muted">{t('empty')}</p>
         ) : (

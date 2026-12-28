@@ -6,8 +6,7 @@ import { useId } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { subjectTypes } from '@/shared/courseSubjects';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { courseKey, findLesson, useCourseTree } from './courseTree';
 import { SYSTEMS } from '../exams/grading';
 import { fetchPracticeSet, practiceSetKey } from './practiceGaps';
@@ -25,7 +24,6 @@ export function PracticeSetSetting({ courseId, lessonId }: { courseId: string; l
   const t = useTranslations('centerAdmin.practice.set');
   const tSystem = useTranslations('centerAdmin.writingDesk.system');
   const tSkill = useTranslations('centerAdmin.practice.create.skill');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
   const tree = useCourseTree(courseId);
@@ -82,7 +80,7 @@ export function PracticeSetSetting({ courseId, lessonId }: { courseId: string; l
         ) : null}
       </div>
       <p className="mt-1.5 text-xs text-muted">{t('hint')}</p>
-      {save.isError ? <div className="mt-2"><Notice tone="error">{errorText(save.error)}</Notice></div> : null}
+      {save.isError ? <div className="mt-2"><ErrorNotice error={save.error} /></div> : null}
     </fieldset>
   );
 }

@@ -10,6 +10,8 @@ import type { components } from '@/shared/api/schema';
 import { useImageLimit } from '@/shared/api/useImageLimit';
 import { Button } from '@/shared/ui/Button';
 import { CountrySelect } from '@/shared/ui/CountrySelect';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { LanguageOptions } from '@/shared/ui/languageChoice';
 import { appInitial, shortAppName } from '@/shared/appName';
 import { Notice } from '@/shared/ui/Notice';
@@ -46,7 +48,6 @@ const FORM_ID = 'branding-form';
 export function BrandingScreen() {
   const t = useTranslations('centerAdmin.branding');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const branding = useQuery({ queryKey: BRANDING_KEY, queryFn: () => api.get<Branding>('/api/admin/branding') });
 
   // Đang tải hay lỗi vẫn có tiêu đề trang: người đọc màn hình và bố cục không thấy trang "mất" rồi "hiện".
@@ -60,10 +61,7 @@ export function BrandingScreen() {
           {branding.isPending ? (
             <p className="text-sm text-muted">{tCommon('loading')}</p>
           ) : (
-            <div className="flex flex-col items-start gap-3">
-              <Notice tone="error">{errorText(branding.error)}</Notice>
-              <Button onClick={() => branding.refetch()}>{tCommon('retry')}</Button>
-            </div>
+            <LoadError error={branding.error} onRetry={() => branding.refetch()} />
           )}
         </div>
       </>
@@ -124,7 +122,6 @@ const MASCOT_CHOICES = ['robot', ...WORLDS.filter((world) => world.slug !== 'rob
  */
 function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: string; subtitle: string }) {
   const t = useTranslations('centerAdmin.branding');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
   const session = useAdminSession();
@@ -229,7 +226,7 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
       </div>
       {save.isError ? (
         <div className="mt-4">
-          <Notice tone="error">{errorText(save.error)}</Notice>
+          <ErrorNotice error={save.error} />
         </div>
       ) : null}
 
@@ -617,8 +614,8 @@ function CoverPanel({ saved }: { saved: Branding }) {
       <h2 id={`${inputId}-title`} className="mb-3 text-sm font-medium">
         {t('cover.title')}
       </h2>
-      {upload.isError ? <div className="mb-3"><Notice tone="error">{coverUploadError(upload.error, t('cover.invalid'), t('cover.tooLarge', { size: limit.size }), errorText)}</Notice></div> : null}
-      {remove.isError ? <div className="mb-3"><Notice tone="error">{errorText(remove.error)}</Notice></div> : null}
+      {upload.isError ? <div className="mb-3"><ErrorNotice error={upload.error} message={coverUploadError(upload.error, t('cover.invalid'), t('cover.tooLarge', { size: limit.size }), errorText)} /></div> : null}
+      {remove.isError ? <div className="mb-3"><ErrorNotice error={remove.error} /></div> : null}
       {tooLarge ? <div className="mb-3"><Notice tone="error">{t('cover.tooLarge', { size: limit.size })}</Notice></div> : null}
       <div className="flex flex-wrap items-center gap-4 rounded-[var(--radius-card)] border border-dashed border-control p-4">
         {coverUrl ? (
@@ -686,7 +683,6 @@ function LanguageCountryCard(props: { locale: Locale; country: string; onLocale:
 function LogoPanel({ saved }: { saved: Branding }) {
   const t = useTranslations('centerAdmin.branding');
   const limit = useImageLimit('logo');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
   const inputId = useId();
@@ -723,7 +719,7 @@ function LogoPanel({ saved }: { saved: Branding }) {
       <h2 id={`${inputId}-title`} className="mb-3 text-sm font-medium">
         {t('logoSection')}
       </h2>
-      {upload.isError ? <div className="mb-3"><Notice tone="error">{errorText(upload.error)}</Notice></div> : null}
+      {upload.isError ? <div className="mb-3"><ErrorNotice error={upload.error} /></div> : null}
       {tooLarge ? <div className="mb-3"><Notice tone="error">{t('logoHint', { size: limit.size })}</Notice></div> : null}
       {upload.isSuccess ? <div className="mb-3"><Notice tone="success">{t('uploaded')}</Notice></div> : null}
 

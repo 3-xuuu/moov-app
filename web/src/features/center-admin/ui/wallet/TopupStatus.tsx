@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ISSUE_OPTIONS_KEY } from '../issueOptions';
@@ -53,15 +54,18 @@ export function TopupStatus({ orderId, onDismiss }: { orderId: string; onDismiss
   if (order.isPending) return <Notice>{t('checking')}</Notice>;
   if (order.isError) {
     return (
-      <Notice tone="error">
-        <span className="flex flex-wrap items-center justify-between gap-2">
-          {errorText(order.error)}
-          <span className="flex gap-2">
-            <Button onClick={() => order.refetch()}>{t('retry')}</Button>
-            {close}
+      <ErrorNotice
+        error={order.error}
+        message={
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            {errorText(order.error)}
+            <span className="flex gap-2">
+              <Button onClick={() => order.refetch()}>{t('retry')}</Button>
+              {close}
+            </span>
           </span>
-        </span>
-      </Notice>
+        }
+      />
     );
   }
 

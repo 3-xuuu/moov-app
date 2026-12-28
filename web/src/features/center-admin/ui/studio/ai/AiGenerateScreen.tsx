@@ -5,12 +5,13 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { FailureActions, NoRetryNote, OFF_TOPIC, useFailureText } from './FailureActions';
 import { GenerateWait } from './GenerateWait';
 import { RetryTypeSelect, TYPE_ERRORS, useRetryTypes } from './RetryType';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { AI_TALK_TASKS } from '@/features/activities/talk/talkTasks';
 import { AI_WRITABLE_TASKS } from '@/features/activities/writing/aiTasks';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
@@ -43,7 +44,6 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const tTalk = useTranslations('centerAdmin.talk');
   const tLeave = useTranslations('centerAdmin.aiLeave');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -114,7 +114,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   if (!picking && (tree.isError || !tree.data || !lesson)) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{tree.isError ? errorText(tree.error) : t('lessonNotFound')}</Notice>
+        {tree.isError ? <LoadError error={tree.error} onRetry={() => tree.refetch()} /> : <Notice tone="error">{t('lessonNotFound')}</Notice>}
         <Link href={`/admin/courses/${courseId}`} className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
           {t('backToCourse')}
         </Link>
@@ -288,7 +288,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                       </option>
                     ))}
                   </select>
-                  {courses.isError ? <Notice tone="error">{errorText(courses.error)}</Notice> : null}
+                  {courses.isError ? <LoadError error={courses.error} onRetry={() => courses.refetch()} /> : null}
                   {courses.isSuccess && (courses.data?.items ?? []).length === 0 ? <p className="mt-1.5 text-xs text-muted">{t('request.noCourses')}</p> : null}
                 </div>
                 {courseId !== '' ? (
@@ -297,7 +297,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                       {t('request.lesson')}
                     </label>
                     {tree.isError ? (
-                      <Notice tone="error">{errorText(tree.error)}</Notice>
+                      <LoadError error={tree.error} onRetry={() => tree.refetch()} />
                     ) : (
                       <select id="ai-lesson" className={SELECT} value={lessonId} disabled={running || !tree.data} onChange={(e) => chooseTarget(courseId, e.target.value)}>
                         <option value="">{t('request.pickLesson')}</option>
@@ -403,7 +403,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
             {ENGLISH_ONLY_TYPES.some((type) => lessonTypes.includes(type) && counts[type] > 0) ? <p className="mt-4 text-xs text-muted">{t('request.englishOnly')}</p> : null}
             {start.isError ? (
               <div className="mt-3">
-                <Notice tone="error">{errorText(start.error)}</Notice>
+                <ErrorNotice error={start.error} />
               </div>
             ) : null}
             <Button className="mt-4" variant="primary" pending={running} disabled={total === 0 || !hasInput || fileError !== null || !lesson} onClick={() => void generate().catch(() => undefined)}>
@@ -439,9 +439,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
           {!jobId && !start.isPending ? <p className="mt-3 rounded-[var(--radius-card)] border border-dashed border-control p-6 text-sm text-muted">{t('review.empty')}</p> : null}
           {running ? <GenerateWait job={job.data?.lessonId === lessonId ? job.data : undefined} requested={total} /> : null}
           {job.isError && !job.data ? (
-            <div className="mt-3">
-              <Notice tone="error">{errorText(job.error)}</Notice>
-            </div>
+            <LoadError error={job.error} onRetry={() => job.refetch()} className="mt-3" />
           ) : null}
           {failure ? (
             <div className="mt-3">
@@ -501,7 +499,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                   ) : null}
                   {retry.isError ? (
                     <div className="mt-2">
-                      <Notice tone="error">{errorText(retry.error)}</Notice>
+                      <ErrorNotice error={retry.error} />
                     </div>
                   ) : null}
                 </div>
@@ -561,7 +559,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
               </ul>
               {save.isError ? (
                 <div className="mt-3">
-                  <Notice tone="error">{errorText(save.error)}</Notice>
+                  <ErrorNotice error={save.error} />
                 </div>
               ) : null}
               <div className="mt-4 flex flex-wrap items-center gap-3">

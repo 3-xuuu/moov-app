@@ -11,10 +11,11 @@ import { TextInput } from '@/features/activities/editor/fields';
 import { parseContent, isActivityType, type EContent } from '@/features/activities/editor/model';
 import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAiStatus } from './ai/aiGenerate';
 import { useCourseTree } from './courseTree';
 import { INTRO_SAY_MAX, introTranslationPayload, introTranslationProblem } from './journey';
@@ -31,7 +32,6 @@ export function TranslationScreen({ courseId, lang }: { courseId: string; lang: 
   const t = useTranslations('centerAdmin.translation');
   const tLang = useTranslations('centerAdmin.studio.languages');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -47,7 +47,13 @@ export function TranslationScreen({ courseId, lang }: { courseId: string; lang: 
   if (tree.isError || texts.isError || !tree.data || !texts.data) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(tree.error ?? texts.error)}</Notice>
+        <LoadError
+          error={tree.error ?? texts.error}
+          onRetry={() => {
+            void tree.refetch();
+            void texts.refetch();
+          }}
+        />
         <Link href={`/admin/courses/${courseId}`} className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
           {t('backToCourse')}
         </Link>
@@ -102,7 +108,7 @@ export function TranslationScreen({ courseId, lang }: { courseId: string; lang: 
         )}
       </div>
       <p className="mt-1 max-w-[70ch] text-sm text-muted">{t('subtitle', { base: tLang(view.baseLanguage as 'vi' | 'en') })}</p>
-      {remove.isError ? <div className="mt-3"><Notice tone="error">{errorText(remove.error)}</Notice></div> : null}
+      {remove.isError ? <div className="mt-3"><ErrorNotice error={remove.error} /></div> : null}
       <p className="mt-2 text-sm">{t('progress', { done, total: view.activities.length })}</p>
       <p className="mt-1 text-xs text-muted">{t('publishHint')}</p>
 
@@ -149,7 +155,6 @@ function ActivityLine({ activity, onOpen }: { activity: ActivityStatus; onOpen: 
 function TitlesForm({ courseId, lang, view }: { courseId: string; lang: string; view: TextsView }) {
   const t = useTranslations('centerAdmin.translation');
   const tg = useTranslations('centerAdmin.studio.guide');
-  const errorText = useErrorMessage();
   const put = usePutTitles(courseId, lang);
   const [title, setTitle] = useState(view.title ?? '');
   const [description, setDescription] = useState(view.description ?? '');
@@ -202,7 +207,7 @@ function TitlesForm({ courseId, lang, view }: { courseId: string; lang: string; 
           {introError ? <Notice tone="error">{introError}</Notice> : null}
         </fieldset>
       ) : null}
-      {put.isError ? <Notice tone="error">{errorText(put.error)}</Notice> : null}
+      {put.isError ? <ErrorNotice error={put.error} /> : null}
       {saved ? <Notice tone="success">{t('saved')}</Notice> : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" pending={put.isPending} onClick={save}>
@@ -218,7 +223,6 @@ function ActivityTranslation({ courseId, lang, activity, onBack }: { courseId: s
   const t = useTranslations('centerAdmin.translation');
   const tEditor = useTranslations('centerAdmin.activityEditor');
   const tType = useTranslations('centerAdmin.activityType');
-  const errorText = useErrorMessage();
   const variant = useActivityText(courseId, activity.id, lang);
   const base = useQuery({
     queryKey: ['admin', 'course', courseId, 'activity', activity.id],
@@ -235,8 +239,8 @@ function ActivityTranslation({ courseId, lang, activity, onBack }: { courseId: s
       <h2 className="mt-3 text-lg font-semibold">{activity.baseTitle}</h2>
       <p className="text-xs text-muted">{tType.has(activity.type) ? tType(activity.type) : activity.type}</p>
       {variant.isPending || base.isPending ? <p className="mt-3 text-sm text-muted">…</p> : null}
-      {variant.isError ? <div className="mt-3"><Notice tone="error">{errorText(variant.error)}</Notice></div> : null}
-      {base.isError ? <div className="mt-3"><Notice tone="error">{errorText(base.error)}</Notice></div> : null}
+      {variant.isError ? <LoadError error={variant.error} onRetry={() => variant.refetch()} className="mt-3" /> : null}
+      {base.isError ? <LoadError error={base.error} onRetry={() => base.refetch()} className="mt-3" /> : null}
       {variant.data && parsed && loaded ? (
         <ActivityPair
           key={variant.dataUpdatedAt}
@@ -269,7 +273,6 @@ function ActivityPair(props: {
   onSaved: () => void;
 }) {
   const t = useTranslations('centerAdmin.translation');
-  const errorText = useErrorMessage();
   const put = usePutActivityText(props.courseId, props.activityId, props.lang);
   const [title, setTitle] = useState(props.initialTitle);
   const [content, setContent] = useState<EContent>(props.initialContent);
@@ -308,7 +311,7 @@ function ActivityPair(props: {
         </div>
       </div>
       {problem ? <Notice tone="error">{problem}</Notice> : null}
-      {put.isError ? <Notice tone="error">{errorText(put.error)}</Notice> : null}
+      {put.isError ? <ErrorNotice error={put.error} /> : null}
       <div>
         <Button variant="primary" pending={put.isPending} disabled={props.status === 'MISSING' && !touched} onClick={save}>
           {t('saveActivity')}

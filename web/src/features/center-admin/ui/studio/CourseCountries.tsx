@@ -8,7 +8,6 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { CountryAvailability, availabilityIncomplete, availabilityText, type Availability } from '@/shared/ui/CountryAvailability';
 import { FormDialog } from '@/shared/ui/FormDialog';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type CountriesView = components['schemas']['CourseCountriesView'];
 
@@ -27,7 +26,6 @@ const toAvailability = (view: CountriesView): Availability => ({ all: view.all ?
 export function CourseCountriesDialog({ courseId, submitLabel, onSaved, onCancel }: { courseId: string; submitLabel: string; onSaved: () => void; onCancel: () => void }) {
   const t = useTranslations('centerAdmin.studio.countries');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const current = useCourseCountries(courseId);
   // null: chưa chạm vào, đang theo giá trị đã lưu.
@@ -51,7 +49,7 @@ export function CourseCountriesDialog({ courseId, submitLabel, onSaved, onCancel
       cancelLabel={t('cancel')}
       pending={save.isPending}
       submitDisabled={!value || availabilityIncomplete(value)}
-      error={error ? errorText(error) : null}
+      error={error}
       onCancel={onCancel}
       onSubmit={() => {
         if (value) save.mutate(value);

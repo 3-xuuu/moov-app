@@ -7,6 +7,8 @@ import { useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { countryName } from '@/shared/countries';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { platformUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
 import { Button } from '@/shared/ui/Button';
@@ -14,7 +16,6 @@ import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { Notice } from '@/shared/ui/Notice';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAdminSession } from './AdminContext';
 import { DIRECTORY_KEY } from './directoryKey';
 
@@ -29,7 +30,6 @@ const HAS_ANGLE = /[<>]/;
 export function DirectoryScreen() {
   const t = useTranslations('centerAdmin.directory');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const settings = useQuery({ queryKey: DIRECTORY_KEY, queryFn: () => api.get<Settings>('/api/admin/directory') });
 
   return (
@@ -40,10 +40,7 @@ export function DirectoryScreen() {
         {settings.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : settings.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(settings.error)}</Notice>
-            <Button onClick={() => settings.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={settings.error} onRetry={() => settings.refetch()} />
         ) : (
           <DirectoryForm saved={settings.data} />
         )}
@@ -62,7 +59,6 @@ function parseSubjects(text: string): string[] {
 /** Các ô đang sửa là state nháp, lấy giá trị đã lưu một lần lúc mở (như BrandingScreen). */
 function DirectoryForm({ saved }: { saved: Settings }) {
   const t = useTranslations('centerAdmin.directory');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const session = useAdminSession();
   const origin = useOrigin();
@@ -94,7 +90,7 @@ function DirectoryForm({ saved }: { saved: Settings }) {
     <div className="flex flex-col gap-8">
       <SettingsRow title={t('section')} hint={t('sectionHint')}>
         <form onSubmit={submit} className="flex flex-col gap-5">
-          {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+          {save.isError ? <ErrorNotice error={save.error} /> : null}
           {saved.blocked ? <Notice tone="error">{t('blocked')}</Notice> : null}
           <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[var(--radius-control)] bg-raised px-3 py-2">
             <input type="checkbox" checked={listed} onChange={(e) => setListed(e.target.checked)} className="size-5 accent-[var(--accent)]" />

@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ActivityPlayer } from '@/features/activities/ActivityPlayer';
 import { parseActivity } from '@/features/activities/types';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useLibraryLesson } from './queries';
 
 const noop = () => {};
@@ -17,7 +17,6 @@ const noop = () => {};
 export function LibraryLessonScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   const t = useTranslations('centerAdmin.library');
   const tType = useTranslations('centerAdmin.activityType');
-  const errorText = useErrorMessage();
   const lesson = useLibraryLesson(courseId, lessonId);
 
   return (
@@ -26,7 +25,7 @@ export function LibraryLessonScreen({ courseId, lessonId }: { courseId: string; 
         {t('backToCourse')}
       </Link>
       {lesson.isPending ? <p className="text-sm text-muted">…</p> : null}
-      {lesson.isError ? <Notice tone="error">{errorText(lesson.error)}</Notice> : null}
+      {lesson.isError ? <LoadError error={lesson.error} onRetry={() => lesson.refetch()} /> : null}
       {lesson.isSuccess ? (
         <>
           <div>

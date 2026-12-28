@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type Config = components['schemas']['Config'];
 type Row = { min: number; score: number };
@@ -51,13 +52,12 @@ export function ExamConfigPanel({ courseId, lessonId, sectionNames, hasGeneralAc
   const t = useTranslations('centerAdmin.exam.config');
   const config = useQuery({ queryKey: examConfigKey(courseId, lessonId), queryFn: () => api.get<Config>(`/api/admin/courses/${courseId}/lessons/${lessonId}/exam-config`), staleTime: 0, gcTime: 0 });
   if (config.isPending) return <p className="text-sm text-muted">…</p>;
-  if (config.isError || !config.data) return <Notice tone="error">{t('loadFailed')}</Notice>;
+  if (config.isError || !config.data) return <LoadError error={config.error} message={t('loadFailed')} onRetry={() => void config.refetch()} />;
   return <ConfigForm courseId={courseId} lessonId={lessonId} sectionNames={sectionNames} hasGeneralActivities={hasGeneralActivities} config={config.data} onSaved={onSaved} />;
 }
 
 function ConfigForm({ courseId, lessonId, sectionNames, hasGeneralActivities, config, onSaved }: { courseId: string; lessonId: string; sectionNames: string[]; hasGeneralActivities: boolean; config: Config; onSaved: () => void }) {
   const t = useTranslations('centerAdmin.exam.config');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const savedMinutes = new Map((config.sections ?? []).map((section) => [section.name ?? '', section.minutes ?? 0]));
   const [timed, setTimed] = useState((config.sections ?? []).length > 0);
@@ -180,7 +180,7 @@ function ConfigForm({ courseId, lessonId, sectionNames, hasGeneralActivities, co
           </div>
 
           {problem ? <p role="alert" className="text-sm text-negative">{problem}</p> : null}
-          {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+          {save.isError ? <ErrorNotice error={save.error} /> : null}
           {save.isSuccess ? <Notice tone="success">{t('saved')}</Notice> : null}
           <div>
             <Button variant="primary" pending={save.isPending} onClick={submit}>

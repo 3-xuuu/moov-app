@@ -3,9 +3,11 @@
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { ApiError, api } from '@/shared/api/http';
+import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { LockIcon, MusicIcon, SearchIcon, UploadIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
@@ -57,7 +59,8 @@ export function MediaScreen() {
     [],
   );
   const [notice, setNotice] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  // Câu kiểm tại chỗ chỉ có `message`; lỗi của api có `error` (và `message` khi cần nói file nào).
+  const [problem, setProblem] = useState<{ message?: string; error?: unknown } | null>(null);
   const [uploading, setUploading] = useState<string | null>(null);
 
   const usage = useQuery({ queryKey: USAGE_KEY, queryFn: () => api.get<Usage>('/api/admin/media/usage') });
@@ -88,7 +91,7 @@ export function MediaScreen() {
       // Thẻ vừa xoá mang theo nút đang giữ focus: đưa focus về tiêu đề để người dùng bàn phím không bị rơi ra đầu trang.
       heading.current?.focus();
     },
-    onError: (error) => setProblem(errorText(error)),
+    onError: (error) => setProblem({ error }),
   });
 
   const size = (bytes: number | undefined) => formatBytes(format, bytes);
@@ -122,7 +125,7 @@ export function MediaScreen() {
     for (const file of files) {
       const early = precheck(file);
       if (early) {
-        setProblem(early);
+        setProblem({ message: early });
         break;
       }
       setUploading(file.name);
@@ -132,8 +135,7 @@ export function MediaScreen() {
         await api.postForm<Media>('/api/admin/media', form);
         done += 1;
       } catch (error) {
-        const reason = error instanceof ApiError || error instanceof Error ? errorText(error) : errorText(null);
-        setProblem(t('failedFile', { name: file.name, reason }));
+        setProblem({ error, message: t('failedFile', { name: file.name, reason: errorText(error) }) });
         break;
       }
     }
@@ -178,7 +180,7 @@ export function MediaScreen() {
       <div className="mt-6 flex flex-col gap-4">
         {uploading ? <Notice>{t('uploading', { name: uploading })}</Notice> : null}
         {notice ? <Notice tone="success">{notice}</Notice> : null}
-        {problem ? <Notice tone="error">{problem}</Notice> : null}
+        {problem === null ? null : problem.error === undefined ? <Notice tone="error">{problem.message}</Notice> : <ErrorNotice error={problem.error} message={problem.message} />}
 
         {/* Kho ảnh (Pixabay). Nhập xong thì ảnh đã nằm trong thư viện của trung tâm: về tab "Của trung tâm" kèm thông báo. */}
         <div role="group" aria-label={t('sourceTabs')} className="inline-flex self-start rounded-[var(--radius-control)] bg-raised p-1">
@@ -250,10 +252,7 @@ export function MediaScreen() {
         {list.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : list.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(list.error)}</Notice>
-            <Button onClick={() => list.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={list.error} onRetry={() => list.refetch()} />
         ) : rows.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{search ? t('emptySearch', { q: search }) : t('empty')}</p>
         ) : (
@@ -404,7 +403,6 @@ function SourceLine({ item }: { item: Media }) {
 function ShareControl({ item }: { item: Media }) {
   const t = useTranslations('centerAdmin.media.share');
   const session = useAdminSession();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const share = useMutation({
@@ -428,7 +426,7 @@ function ShareControl({ item }: { item: Media }) {
           submitLabel={t('save')}
           cancelLabel={t('cancel')}
           pending={share.isPending}
-          error={share.isError ? errorText(share.error) : null}
+          error={share.error}
           onCancel={() => setOpen(false)}
           onSubmit={(data) =>
             share.mutate({

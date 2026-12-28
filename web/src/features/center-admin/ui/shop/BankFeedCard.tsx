@@ -4,11 +4,11 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { AlertIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { maskedSecret } from './gatewayFormat';
 import { useBankFeed, useBankFeedEvents, useRemoveBankFeed, useSaveBankFeed, type BankFeedProvider } from './queries';
 
@@ -28,7 +28,6 @@ export function BankFeedCard() {
   const t = useTranslations('centerAdmin.shop.payments.feed');
   const tBack = useTranslations('centerAdmin.shop.orders');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const feed = useBankFeed();
   const save = useSaveBankFeed();
   const remove = useRemoveBankFeed();
@@ -101,7 +100,7 @@ export function BankFeedCard() {
         {generated ? <Notice tone="warning">{t('generatedWarning')}</Notice> : null}
         <span role="status" className="sr-only">{copied ? t('copied') : ''}</span>
         {notice ? <Notice tone="success">{notice}</Notice> : null}
-        {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+        {save.isError ? <ErrorNotice error={save.error} /> : null}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" variant="primary" pending={save.isPending} disabled={secret.trim().length < 20}>{connected ? t('update') : t('connect')}</Button>
           {connected ? <Button variant="danger" onClick={() => { remove.reset(); setRemoving(true); }}>{t('remove')}</Button> : null}
@@ -161,7 +160,7 @@ export function BankFeedCard() {
           confirmLabel={t('remove')}
           cancelLabel={tBack('back')}
           pending={remove.isPending}
-          error={remove.isError ? errorText(remove.error) : null}
+          error={remove.error}
           onCancel={() => setRemoving(false)}
           onConfirm={() => remove.mutate(undefined, { onSuccess: () => { setRemoving(false); setSecret(''); setGenerated(false); setNotice(t('removed')); } })}
         >

@@ -8,9 +8,10 @@ import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useReplaceQuery } from '@/shared/useReplaceQuery';
 import { COURSES_KEY } from '../CoursesScreen';
 import { StudentAvatarMark } from './StudentAvatarMark';
@@ -27,7 +28,6 @@ const FILTERS: StatusFilter[] = ['ALL', 'ACTIVE', 'EXPIRED'];
  */
 export function StudentsScreen() {
   const t = useTranslations('centerAdmin.students');
-  const errorText = useErrorMessage();
   // Bộ lọc và trang nằm trên URL (?course=&status=&page=): mở một học sinh rồi quay lại thì danh sách giữ nguyên chỗ cũ.
   const params = useSearchParams();
   const replaceQuery = useReplaceQuery();
@@ -99,7 +99,7 @@ export function StudentsScreen() {
         </div>
       </div>
 
-      {rows.isError ? <Notice tone="error">{errorText(rows.error)}</Notice> : null}
+      {rows.isError ? <LoadError error={rows.error} onRetry={() => rows.refetch()} /> : null}
       <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border bg-surface">
         <table className="w-full min-w-[860px] text-sm">
           <thead>
@@ -202,7 +202,6 @@ function Row({ row, back }: { row: StudentRow; back: string }) {
 function ExportPanel({ courseId, status }: { courseId: string | null; status: StatusFilter }) {
   const t = useTranslations('centerAdmin.students');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const request = useRequestExport();
   const [jobId, setJobId] = useState<string | null>(null);
   const job = useExportJob(jobId);
@@ -225,13 +224,10 @@ function ExportPanel({ courseId, status }: { courseId: string | null; status: St
       >
         {t('export')}
       </Button>
-      {request.isError ? <Notice tone="error">{errorText(request.error)}</Notice> : null}
+      {request.isError ? <ErrorNotice error={request.error} /> : null}
       {running ? <p className="text-sm text-muted">{t('exportRunning')}</p> : null}
       {job.isError ? (
-        <div className="flex items-center gap-2">
-          <Notice tone="error">{errorText(job.error)}</Notice>
-          <Button onClick={() => void job.refetch()}>{t('retry')}</Button>
-        </div>
+        <LoadError error={job.error} onRetry={() => void job.refetch()} />
       ) : null}
       {state === 'DONE' ? (
         <Button variant="ghost" pending={job.isFetching} onClick={() => void download()} className="text-accent underline">

@@ -4,10 +4,10 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Button, BUTTON_BASE, CREDIT_BUTTON } from '@/shared/ui/Button';
+import { LoadError } from '@/shared/ui/LoadError';
 import { PlusIcon, WalletIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { formatLocalDate, minTopupState } from '@/shared/minTopup';
 import { topupRef } from '@/shared/topupRef';
 import { useReplaceQuery } from '@/shared/useReplaceQuery';
@@ -23,7 +23,6 @@ import { TopupStatus } from './TopupStatus';
 export function WalletScreen() {
   const t = useTranslations('centerAdmin.wallet');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const params = useSearchParams();
   const replaceQuery = useReplaceQuery();
   const wallet = useWallet();
@@ -43,10 +42,7 @@ export function WalletScreen() {
       {wallet.isPending ? (
         <p className="text-sm text-muted">{tCommon('loading')}</p>
       ) : wallet.isError ? (
-        <div className="flex flex-col items-start gap-3">
-          <Notice tone="error">{errorText(wallet.error)}</Notice>
-          <Button onClick={() => wallet.refetch()}>{tCommon('retry')}</Button>
-        </div>
+        <LoadError error={wallet.error} onRetry={() => wallet.refetch()} />
       ) : (
         <>
           {wallet.data.codeIssuingBlocked ? (
@@ -165,7 +161,6 @@ function MinTopupCard({ wallet }: { wallet: Wallet }) {
 
 function LedgerCard({ type, page, onChange }: { type: LedgerType | null; page: number; onChange: (type: LedgerType | null, page: number) => void }) {
   const t = useTranslations('centerAdmin.wallet.ledger');
-  const errorText = useErrorMessage();
   const ledger = useLedger(type, page);
   const total = ledger.data?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / LEDGER_PAGE_SIZE));
@@ -196,10 +191,7 @@ function LedgerCard({ type, page, onChange }: { type: LedgerType | null; page: n
       <p className="px-5 pt-2 pb-3 text-[13px] text-muted">{t('appendOnly')}</p>
 
       {ledger.isError ? (
-        <div className="flex flex-col items-start gap-3 px-5 pb-5">
-          <Notice tone="error">{errorText(ledger.error)}</Notice>
-          <Button onClick={() => ledger.refetch()}>{t('retry')}</Button>
-        </div>
+        <LoadError error={ledger.error} onRetry={() => ledger.refetch()} className="px-5 pb-5" />
       ) : (
         <>
           {/* Điện thoại: mỗi dòng sổ là một thẻ (bảng 6 cột cuộn ngang sẽ giấu mất cột Thay đổi). */}

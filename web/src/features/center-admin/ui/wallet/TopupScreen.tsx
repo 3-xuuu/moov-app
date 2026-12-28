@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ArrowLeftIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { packageFor, useCreateTopup, useTopupOptions, useWallet, type TopupOptions, type Wallet } from './queries';
 
 /**
@@ -18,7 +19,6 @@ import { packageFor, useCreateTopup, useTopupOptions, useWallet, type TopupOptio
 export function TopupScreen() {
   const t = useTranslations('centerAdmin.wallet.topup');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const options = useTopupOptions();
   const wallet = useWallet();
 
@@ -36,17 +36,13 @@ export function TopupScreen() {
       {options.isPending || wallet.isPending ? (
         <p className="text-sm text-muted">{tCommon('loading')}</p>
       ) : options.isError || wallet.isError ? (
-        <div className="flex flex-col items-start gap-3">
-          <Notice tone="error">{errorText(options.error ?? wallet.error)}</Notice>
-          <Button
-            onClick={() => {
+        <LoadError
+          error={options.error ?? wallet.error}
+          onRetry={() => {
               void options.refetch();
               void wallet.refetch();
             }}
-          >
-            {tCommon('retry')}
-          </Button>
-        </div>
+        />
       ) : !options.data.available || (options.data.packages ?? []).length === 0 ? (
         <Notice tone="error">{t('unavailable')}</Notice>
       ) : (
@@ -61,7 +57,6 @@ const CARD = 'rounded-[var(--radius-card)] border border-border bg-surface p-5';
 function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet }) {
   const t = useTranslations('centerAdmin.wallet.topup');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const params = useSearchParams();
   const create = useCreateTopup();
   const [leaving, setLeaving] = useState(false);
@@ -194,7 +189,7 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
 
         {create.isError ? (
           <div className="mt-4">
-            <Notice tone="error">{errorText(create.error)}</Notice>
+            <ErrorNotice error={create.error} />
           </div>
         ) : null}
         {noLink ? (

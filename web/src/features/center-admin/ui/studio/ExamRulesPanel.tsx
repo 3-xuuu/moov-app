@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { examConfigKey } from './ExamConfigPanel';
 
 type Config = components['schemas']['Config'];
@@ -32,7 +33,7 @@ export function ExamRulesPanel({ courseId, lessonId, activities, onSaved }: { co
   const t = useTranslations('centerAdmin.exam.rules');
   const config = useQuery({ queryKey: examConfigKey(courseId, lessonId), queryFn: () => api.get<Config>(`/api/admin/courses/${courseId}/lessons/${lessonId}/exam-config`) });
   if (config.isPending) return <p className="text-sm text-muted">…</p>;
-  if (config.isError || !config.data) return <Notice tone="error">{t('loadFailed')}</Notice>;
+  if (config.isError || !config.data) return <LoadError error={config.error} message={t('loadFailed')} onRetry={() => void config.refetch()} />;
   return <RulesForm courseId={courseId} lessonId={lessonId} activities={activities} config={config.data} onSaved={onSaved} />;
 }
 
@@ -41,7 +42,6 @@ const inputClass =
 
 function RulesForm({ courseId, lessonId, activities, config, onSaved }: { courseId: string; lessonId: string; activities: { id?: string; title?: string }[]; config: Config; onSaved: () => void }) {
   const t = useTranslations('centerAdmin.exam.rules');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [role, setRole] = useState<Role>(ROLES.find((item) => item === config.role) ?? '');
   const rules = config.rules;
@@ -257,7 +257,7 @@ function RulesForm({ courseId, lessonId, activities, config, onSaved }: { course
         </fieldset>
 
         {problem ? <p role="alert" className="text-sm text-negative">{problem}</p> : null}
-        {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+        {save.isError ? <ErrorNotice error={save.error} /> : null}
         {save.isSuccess ? <Notice tone="success">{t('saved')}</Notice> : null}
         <div>
           <Button variant="primary" pending={save.isPending} onClick={submit}>{t('save')}</Button>
@@ -275,7 +275,6 @@ type CertificateRule = components['schemas']['CertificateRule'];
  */
 function CertificateRuleToggle({ courseId }: { courseId: string }) {
   const t = useTranslations('centerAdmin.exam.rules.certificate');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const key = ['admin', 'certificate-rule', courseId] as const;
   const rule = useQuery({ queryKey: key, queryFn: () => api.get<CertificateRule>(`/api/admin/courses/${courseId}/certificate-rule`), staleTime: 0 });
@@ -292,7 +291,7 @@ function CertificateRuleToggle({ courseId }: { courseId: string }) {
         {t('examOnly')}
       </label>
       <p className="ml-7 text-xs text-muted">{t(rule.data.examOnly ? 'examOnlyHint' : 'missing')}</p>
-      {save.isError ? <div className="mt-2"><Notice tone="error">{errorText(save.error)}</Notice></div> : null}
+      {save.isError ? <div className="mt-2"><ErrorNotice error={save.error} /></div> : null}
     </div>
   );
 }

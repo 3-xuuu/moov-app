@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { TextArea, TextInput } from '@/features/activities/editor/fields';
 import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { courseKey } from './courseTree';
 
 type Item = { title: string; body: string };
@@ -63,18 +64,16 @@ export function CourseOverviewPanel({ courseId, languages }: { courseId: string;
 
 function LanguageForm({ courseId, language }: { courseId: string; language: string }) {
   const t = useTranslations('centerAdmin.studio.overview');
-  const errorText = useErrorMessage();
   // Không giữ cache: form chỉ nạp một lần, quay lại sau khi sửa cây khoá phải thấy chặng mới.
   const view = useQuery({ queryKey: overviewKey(courseId, language), queryFn: () => api.get<View>(`/api/admin/courses/${courseId}/overview?language=${encodeURIComponent(language)}`), gcTime: 0 });
   // Đã có dữ liệu thì một lần tải lại hỏng không được gỡ form đang gõ.
   if (view.data) return <OverviewForm courseId={courseId} data={view.data} />;
-  if (view.isError) return <div className="mt-3"><Notice tone="error">{errorText(view.error)}</Notice></div>;
+  if (view.isError) return <LoadError error={view.error} onRetry={() => view.refetch()} className="mt-3" />;
   return <p role="status" className="mt-3 text-sm text-muted">{t('loading')}</p>;
 }
 
 function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
   const t = useTranslations('centerAdmin.studio.overview');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const translated = data.language !== data.baseLanguage;
   const [stages, setStages] = useState(data.stages);
@@ -170,7 +169,7 @@ function OverviewForm({ courseId, data }: { courseId: string; data: View }) {
       })}
 
       {badPlaceholder ? <p role="alert" className="text-sm text-negative">{t('badPlaceholder', { name: badPlaceholder })}</p> : null}
-      {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+      {save.isError ? <ErrorNotice error={save.error} /> : null}
       {saved ? <Notice tone="success">{t('saved')}</Notice> : null}
       <div><Button type="submit" variant="primary" pending={save.isPending}>{t('save')}</Button></div>
     </form>

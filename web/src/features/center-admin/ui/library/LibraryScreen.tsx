@@ -4,9 +4,10 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
 import { useLibrary, useLibraryMembership, type LibraryCourse } from './queries';
@@ -18,7 +19,6 @@ import { useLibrary, useLibraryMembership, type LibraryCourse } from './queries'
  */
 export function LibraryScreen() {
   const t = useTranslations('centerAdmin.library');
-  const errorText = useErrorMessage();
   const session = useAdminSession();
   const library = useLibrary();
   const items = library.data?.items ?? [];
@@ -31,7 +31,7 @@ export function LibraryScreen() {
         <p className="mt-1 text-sm text-muted">{t('subtitle')}</p>
       </div>
       <Notice tone="info">{session.isMoov ? t('moovCenter') : t('liveUpdates')}</Notice>
-      {library.isError ? <Notice tone="error">{errorText(library.error)}</Notice> : null}
+      {library.isError ? <LoadError error={library.error} onRetry={() => library.refetch()} /> : null}
       {library.isPending ? <p className="text-sm text-muted">…</p> : null}
       {library.isSuccess && items.length === 0 ? (
         <p className="rounded-[var(--radius-card)] border border-border bg-surface p-5 text-sm text-muted">{t('empty')}</p>
@@ -51,7 +51,6 @@ function CourseCard({ course }: { course: LibraryCourse }) {
   const t = useTranslations('centerAdmin.library');
   const tWorld = useTranslations('student.worlds');
   const session = useAdminSession();
-  const errorText = useErrorMessage();
   const id = course.id ?? '';
   const { add } = useLibraryMembership(id);
   const world = worldOfCourse(id, course.world);
@@ -67,7 +66,7 @@ function CourseCard({ course }: { course: LibraryCourse }) {
         <p className="num text-sm text-muted">{t('counts', { lessons: course.lessons ?? 0, exams: course.exams ?? 0 })}</p>
         {add.isError ? (
           <div className="mt-2">
-            <Notice tone="error">{errorText(add.error)}</Notice>
+            <ErrorNotice error={add.error} />
           </div>
         ) : null}
         <div className="mt-auto flex items-center justify-between gap-3 pt-4">

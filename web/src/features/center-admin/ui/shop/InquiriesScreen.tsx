@@ -7,8 +7,8 @@ import { isLocale, LANGUAGES, localeTag } from '@/i18n/config';
 import { api } from '@/shared/api/http';
 import { countryName } from '@/shared/countries';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ShopFrame } from './ShopTabs';
 
 type Status = 'NEW' | 'CONTACTED' | 'CLOSED';
@@ -24,7 +24,6 @@ const SIZE = 20;
 export function InquiriesScreen() {
   const t = useTranslations('centerAdmin.shop.inquiries');
   const locale = useLocale();
-  const errorText = useErrorMessage();
   const client = useQueryClient();
   const [size, setSize] = useState(SIZE);
   const list = useQuery({ queryKey: ['admin', 'shop', 'inquiries', size], queryFn: () => api.get<Page>('/api/admin/shop/inquiries', { size }), staleTime: 0 });
@@ -39,7 +38,7 @@ export function InquiriesScreen() {
         {list.isPending ? (
           <p role="status" className="text-sm text-muted">…</p>
         ) : list.isError ? (
-          <Notice tone="error">{errorText(list.error)}</Notice>
+          <LoadError error={list.error} onRetry={() => list.refetch()} />
         ) : list.data.items.length === 0 ? (
           <p className="text-sm text-muted">{t('empty')}</p>
         ) : (
@@ -74,7 +73,7 @@ export function InquiriesScreen() {
             {list.data.total > size ? <Button variant="secondary" onClick={() => setSize(size + SIZE)}>{t('more')}</Button> : null}
           </>
         )}
-        {setStatus.isError ? <Notice tone="error">{errorText(setStatus.error)}</Notice> : null}
+        {setStatus.isError ? <ErrorNotice error={setStatus.error} /> : null}
       </div>
     </ShopFrame>
   );

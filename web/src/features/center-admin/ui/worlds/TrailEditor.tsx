@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from '@/shared/api/http';
 import { useImageLimit } from '@/shared/api/useImageLimit';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { checkTrail, isRetiredTrailArt, MAX_PINS, MOOV_TRAIL_ART, MOOV_TRAIL_RATIO, PIN_MAX, type TrailScene, type WorldArt } from '@/shared/worldScene';
@@ -35,11 +36,11 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
   const [selected, setSelected] = useState(0);
   const [seamView, setSeamView] = useState(false);
   const [status, setStatus] = useState<Status>('saved');
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<unknown>(null);
   const [meta, setMeta] = useState({ publishedVersion: detail.publishedVersion, unpublishedChanges: detail.unpublishedChanges });
   const [publishing, setPublishing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [publishError, setPublishError] = useState<string | null>(null);
+  const [publishError, setPublishError] = useState<{ message?: string; error?: unknown } | null>(null);
 
   const tileAssets = useMemo(() => new Set(assets.filter((a) => a.kind === 'TILE').map((a) => a.id)), [assets]);
   const check = useMemo(() => checkTrail(scene, { tileAssets, moovTrailArt: MOOV_TRAIL_ART }), [scene, tileAssets]);
@@ -79,7 +80,7 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
         } else {
           setStatus('error');
         }
-        setSaveError(errorText(error));
+        setSaveError(error);
         return false;
       })
       .finally(() => {
@@ -119,7 +120,7 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
     setPublishing(true);
     try {
       if (!(await flush())) {
-        setPublishError(problem ?? saveError ?? tEditor('publishNeedsSave'));
+        setPublishError(problem ? { message: problem } : saveError ? { error: saveError } : { message: tEditor('publishNeedsSave') });
         return;
       }
       const published = await api.post<WorldDetail>(`/api/admin/worlds/${detail.id}/publish`);
@@ -128,7 +129,7 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
       setNotice(tEditor('published'));
       await queryClient.invalidateQueries({ queryKey: worldsKey });
     } catch (error) {
-      setPublishError(errorText(error));
+      setPublishError({ error });
     } finally {
       setPublishing(false);
     }
@@ -190,12 +191,17 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
         </Notice>
       ) : null}
       {status === 'error' && saveError ? (
-        <Notice tone="error">
-          <p>{saveError}</p>
-          <Button className="mt-2" onClick={() => void flush()}>
-            {tEditor('retrySave')}
-          </Button>
-        </Notice>
+        <ErrorNotice
+          error={saveError}
+          message={
+            <>
+              <p>{errorText(saveError)}</p>
+              <Button className="mt-2" onClick={() => void flush()}>
+                {tEditor('retrySave')}
+              </Button>
+            </>
+          }
+        />
       ) : null}
       {problem ? (
         <Notice tone="warning">
@@ -203,7 +209,7 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
           <p>{problem}</p>
         </Notice>
       ) : null}
-      {publishError ? <Notice tone="error">{publishError}</Notice> : null}
+      {publishError === null ? null : publishError.error === undefined ? <Notice tone="error">{publishError.message}</Notice> : <ErrorNotice error={publishError.error} message={errorText(publishError.error)} />}
       {notice ? <Notice tone="success">{notice}</Notice> : null}
       {meta.publishedVersion === 0 ? <p className="text-sm text-muted">{tEditor('notPublished')}</p> : null}
       <p className="text-sm text-muted">{tTrail('hint')}</p>
@@ -310,7 +316,7 @@ export function TrailEditorBody({ detail, assets, onReload }: { detail: WorldDet
               {tTrail('upload')}
             </Button>
             <p className="text-xs text-muted">{tTrail('uploadHint', { size: limit.size })}</p>
-            {upload.isError ? <Notice tone="error">{errorText(upload.error)}</Notice> : null}
+            {upload.isError ? <ErrorNotice error={upload.error} message={errorText(upload.error)} /> : null}
           </section>
         </div>
       </div>

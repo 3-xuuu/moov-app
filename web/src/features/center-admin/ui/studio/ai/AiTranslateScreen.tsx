@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
@@ -38,7 +40,7 @@ export function AiTranslateScreen({ courseId }: { courseId: string }) {
   if (tree.isError || !tree.data) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(tree.error)}</Notice>
+        <LoadError error={tree.error} onRetry={() => tree.refetch()} />
         <Link href="/admin/courses" className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
           {t('backToCourses')}
         </Link>
@@ -129,7 +131,7 @@ export function AiTranslateScreen({ courseId }: { courseId: string }) {
               <li>{t('plan.limit', { max })}</li>
             </ul>
             {problem ? <Notice tone="warning">{t(`problem.${problem}`, { max, total: activities.length })}</Notice> : null}
-            {start.isError ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
+            {start.isError ? <ErrorNotice error={start.error} /> : null}
             <div className="flex flex-wrap items-center gap-3">
               <Button variant="primary" pending={start.isPending} disabled={problem != null} onClick={() => void begin().catch(() => undefined)}>
                 {start.isPending ? t('starting') : t('start', { to: tLang(to) })}
