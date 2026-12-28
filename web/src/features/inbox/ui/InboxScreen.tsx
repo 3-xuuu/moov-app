@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, type MouseEvent } from 'react';
+import { useEffect } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { LoadError } from '@/shared/ui/LoadError';
@@ -34,9 +34,9 @@ export function InboxScreen({ area }: { area: InboxArea }) {
     if (pastEnd) replaceQuery((query) => goTo(query, pages - 1));
   });
 
-  function open(item: InboxItem, event: MouseEvent) {
+  function open(item: InboxItem) {
     // Bắn rồi quên: đánh dấu hỏng không được cản việc mở trang, dòng vẫn chưa đọc nên lần sau thấy lại.
-    if (!item.read && item.id !== undefined && event.button !== 2) markOne.mutate([item.id]);
+    if (!item.read && item.id !== undefined) markOne.mutate([item.id]);
   }
 
   function setFilter(unread: boolean) {

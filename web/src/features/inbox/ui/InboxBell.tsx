@@ -61,6 +61,9 @@ function DesktopBell({ area, unread }: { area: InboxArea; unread: number }) {
 
   useEffect(() => {
     if (!open) return;
+    // Bảng canh mép phải theo chuông; thanh trên chật (1024px, tên trung tâm dài) thì mép trái tràn ra ngoài: đẩy sang phải cho đủ.
+    const overflow = 8 - (panel.current?.getBoundingClientRect().left ?? 8);
+    if (panel.current && overflow > 0) panel.current.style.right = `${-overflow}px`;
     panel.current?.focus();
     const keydown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
