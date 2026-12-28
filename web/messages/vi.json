@@ -931,9 +931,9 @@
         "script": "Lời băng",
         "review": "Nghe lại và xem lời băng",
         "tfng": {
-          "TRUE": "Đúng",
-          "FALSE": "Sai",
-          "NOT_GIVEN": "Không nói tới"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "seekFree": "Em dừng, tua lại hay nghe chậm lúc nào cũng được.",
         "seekLimited": "Em dừng, tua lại hay nghe chậm thoải mái. Nghe tới hết đoạn mới tính là một lần."
@@ -6920,9 +6920,9 @@
           "FILL": "Điền từ"
         },
         "tfng": {
-          "TRUE": "Đúng",
-          "FALSE": "Sai",
-          "NOT_GIVEN": "Không nói tới"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillHint": "Đáp án phải là chữ có trong lời băng.",
         "record": {

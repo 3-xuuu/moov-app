@@ -933,7 +933,7 @@
         "tfng": {
           "TRUE": "True",
           "FALSE": "False",
-          "NOT_GIVEN": "Not mentioned"
+          "NOT_GIVEN": "Not Given"
         },
         "seekFree": "Pause, go back or slow it down whenever you like.",
         "seekLimited": "Pause, go back or slow it down as you like. It counts as one listen when you reach the end."
@@ -6922,7 +6922,7 @@
         "tfng": {
           "TRUE": "True",
           "FALSE": "False",
-          "NOT_GIVEN": "Not mentioned"
+          "NOT_GIVEN": "Not Given"
         },
         "fillHint": "The answer must be words from the script.",
         "record": {

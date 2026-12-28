@@ -82,7 +82,7 @@ function QuestionInput({ question, pick, disabled, onPick, expected, verdict, tf
     const value = pick && 'value' in pick ? pick.value : '';
     const right = typeof expected?.value === 'string' ? expected.value : '';
     return (
-      <div role="radiogroup" aria-label={question.prompt} className="flex flex-col gap-2 sm:flex-row">
+      <div role="radiogroup" aria-label={question.prompt} className={disabled ? 'flex flex-col gap-2' : 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2'}>
         {TFNG.map((option) => {
           const verdictOf: Verdict = !disabled ? null : value === option ? (right === option ? 'right' : 'wrong') : right === option ? 'missed' : null;
           return (
