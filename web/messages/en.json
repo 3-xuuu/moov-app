@@ -100,6 +100,7 @@
     "LESSON_NOT_FOUND": "Lesson not found. Someone may have just deleted it, reload the page.",
     "MODULE_LIMIT": "This course reached the maximum number of modules.",
     "LESSON_LIMIT": "This module reached the maximum number of lessons.",
+    "COURSE_LESSON_LIMIT": "This course reached the maximum number of lessons.",
     "ORDER_STALE": "Someone else just edited this course, so the order was not saved. It was reloaded, sort again.",
     "COURSE_EMPTY": "The course has no module to publish yet.",
     "MODULE_EMPTY": "A module has no lesson. Add a lesson or delete the module before publishing.",
@@ -163,14 +164,15 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "The AI does not support this activity type yet.",
     "SOURCE_URL_INVALID": "The link must be a public https address to a web page or text.",
     "SOURCE_EMPTY": "No text found in the source. Scanned image PDFs cannot be read.",
-    "SOURCE_TOO_MANY_FILES": "Too many files. Remove some and try again.",
-    "SOURCE_READ_TIMEOUT": "Reading the documents took too long. Remove some files or try again later.",
-    "SOURCE_FILES_TOO_LARGE": "The files are over 30MB in total. Compress the PDF (lower the image quality) or remove some files, then upload again.",
+    "SOURCE_READ_TIMEOUT": "Reading the documents took too long. Upload again, remove some files or split large ones.",
+    "SOURCE_FILES_TOO_LARGE": "The files are over 400MB in total. Compress the PDF (lower the image quality) or remove some files, then upload again.",
+    "SOURCE_NOT_PDF_TOO_LARGE": "Files over 30MB must be PDF. Save the file as PDF, or split it into files under 30MB.",
+    "SOURCE_SCAN_TOO_LARGE": "Scanned PDFs over 30MB cannot be read yet. Compress the PDF (lower the image quality) or split it into files under 30MB.",
     "SOURCE_FETCH_FAILED": "Could not load that page. Check the link or paste the text instead.",
     "FILE_EXTRACT_FAILED": "The file could not be read right now. Try again in a few minutes.",
     "JOB_NOT_FOUND": "This AI job was not found.",
     "INVALID_REQUEST": "Provide a topic, instructions or a source (text, link, file) and choose at least one activity.",
-    "FILE_INVALID": "The file could not be read (damaged, password-protected or over 30MB).",
+    "FILE_INVALID": "The file could not be read (damaged, password-protected or over 400MB).",
     "FILE_TYPE_UNSUPPORTED": "This file type cannot be read. Use PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML. For images and old Word or PowerPoint, save again as PDF or DOCX.",
     "CHAPTER_NO_TEXT": "This chapter has no text to ask about (only images, video...). Untick it.",
     "OUTLINE_NOTES_TOO_LONG": "The extra instructions, course name and prior knowledge exceed {max} characters together. Please shorten them.",
@@ -383,7 +385,8 @@
     "ALREADY_IN_FAMILY": "This account is already in your family.",
     "ATTACH_NOT_POSSIBLE": "This account can't be attached. Check the email and both verification codes, then try again.",
     "ATTACH_SAME_EMAIL": "Enter the email of a different account, not the family email.",
-    "AI_QUOTA_EXCEEDED": "Your center has used all of today's AI authoring uses. Try again tomorrow, or the center owner can buy more in Wallet & billing.",
+    "AI_COURSE_QUOTA_EXCEEDED": "Course, translation and exam runs used up this month. Wait until the first of next month or buy more runs.",
+    "AI_QUOTA_EXCEEDED": "Your center has used all of this month's AI authoring uses. Try again next month, or the center owner can buy more in Wallet & billing.",
     "QUOTA_PRICE_CHANGED": "The pack price has just changed. Check the new price, then confirm.",
     "CERT_PROJECT_MISSING": "This course has a certificate exam but no graduation project: mark a project lesson, or tick \"Passing the exam is enough\" on the certificate exam.",
     "CAPSTONE_LOCKED": "Finish a few more lessons before submitting your graduation project.",
@@ -937,7 +940,7 @@
         "tfng": {
           "TRUE": "True",
           "FALSE": "False",
-          "NOT_GIVEN": "Not mentioned"
+          "NOT_GIVEN": "Not Given"
         },
         "seekFree": "Pause, go back or slow it down whenever you like.",
         "seekLimited": "Pause, go back or slow it down as you like. It counts as one listen when you reach the end."
@@ -4477,7 +4480,7 @@
         "title": "AI activity generation for Studio",
         "hint": "Moov pays for AI, so each center has a quota.",
         "maxItems": "Max activities per run (1 to 20)",
-        "jobsPerDay": "Runs per day for one center (1 to 1,000)"
+        "jobsPerDay": "Runs per month for one center (1 to 1,000)"
       },
       "rewardsInvalid": "A field is empty or out of range. Each field is a whole number from 1.",
       "quests": {
@@ -4830,13 +4833,12 @@
           "orders_per_hour": "Diamond top-up orders per hour",
           "pending_timeout_minutes": "Minutes before a stuck AI request is cancelled and refunded",
           "public_requests_per_hour": "Diamond pay-page views per IP per hour",
-          "studio_course_jobs_per_day": "AI whole-course or translation jobs per center per day",
+          "studio_course_jobs_per_day": "Course, translation and exam runs per center per month",
           "studio_course_max_activities": "Max activities AI generates per course job",
           "studio_item_retries": "Times one failed AI activity can be rewritten",
           "studio_job_keep_days": "Days to keep Studio AI jobs",
           "studio_source_max_chars": "Max source length given to AI generation",
           "studio_source_refunds_per_day": "Failed sources refunded per center per day",
-          "studio_source_max_files": "Max source files per AI outline or exam",
           "writing_grade_daily_cap": "AI writing drafts per center",
           "lookup_ip_max_per_minute": "Word lookups and listens per IP",
           "pay_link_keep_days": "Days to keep expired diamond payment links",
@@ -4930,6 +4932,7 @@
           "max_activities_per_course": "Max activities per course",
           "max_activities_per_lesson": "Max activities per lesson",
           "max_activity_bytes": "Max size of one activity",
+          "max_lessons_per_course": "Max lessons per course",
           "max_lessons_per_module": "Max lessons per module",
           "max_modules_per_course": "Max modules per course"
         },
@@ -6901,7 +6904,7 @@
         "tfng": {
           "TRUE": "True",
           "FALSE": "False",
-          "NOT_GIVEN": "Not mentioned"
+          "NOT_GIVEN": "Not Given"
         },
         "fillHint": "The answer must be words from the script.",
         "record": {
@@ -7257,6 +7260,7 @@
         "aiTitle": "AI authoring",
         "courseRuns": "Create course, translate course, create exam",
         "lessonRuns": "Outlines and single lessons",
+        "monthlyRunsLine": "{used, number}/{free, number} free uses this month",
         "runsLine": "{used, number}/{free, number} free uses today",
         "extra": "{extra, number} extra uses left",
         "aiPack": "One pack adds {courses, number} course, translation or exam uses and {lessons, number} single uses. They are only spent once the free uses run out, and never expire.",
@@ -7481,9 +7485,10 @@
         "urlHint": "Public https links only.",
         "text": "Or paste the reading text",
         "file": "Upload a file",
-        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, up to 30MB, with real text (images and scanned pages cannot be read).",
-        "fileInvalid": "Choose a PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML file up to 30MB.",
-        "fileTooLarge": "This file is over 30MB. Compress the PDF (lower the image quality), then upload it again."
+        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, up to 400MB, with real text (images and scanned pages cannot be read).",
+        "fileInvalid": "Choose a PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML file up to 400MB.",
+        "fileTooLarge": "This file is over 400MB. Compress the PDF (lower the image quality), then upload it again.",
+        "fileNotPdf": "Files over 30MB must be PDF. Save the file as PDF, or split it into files under 30MB."
       },
       "request": {
         "title": "2. Request",
@@ -7961,7 +7966,7 @@
       "askAi": "Ask AI to fill it in",
       "askingAi": "Sending…",
       "useHint": "Using a template creates a draft course with its chapters and lessons, plus \"Follow the template\" hints in each lesson. The draft belongs to your center only; the template itself does not change.",
-      "aiHint": "AI writes the activities from the skeleton (except types AI cannot write yet: those stay as hints for you to write). It costs one course job of your daily limit.",
+      "aiHint": "AI writes the activities from the skeleton (except types AI cannot write yet: those stay as hints for you to write). It costs one course job of your monthly limit.",
       "skeleton": "Template skeleton",
       "jobMissing": "This AI job was not found."
     },
@@ -8751,19 +8756,19 @@
       }
     },
     "aiSources": {
-      "hint": "Choose or drop up to {max} files: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, 30MB in total, with text (images and image-only scans may not be readable).",
+      "hint": "Choose or drop files: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV or HTML, 400MB in total, with text (images and image-only scans may not be readable).",
       "choose": "Choose files",
       "more": "Add files",
       "remove": "Remove",
       "removeNamed": "Remove {name}",
       "size": "{mb} MB",
-      "summary": "{count}/{max} files · {mb}/30 MB",
+      "summary": "{count} files · {mb}/400 MB",
       "rejected": {
         "duplicate": "{names} skipped: already in the list (same name, size and date).",
         "type": "{names} not added: only PDF, DOCX, PPTX, XLSX, TXT, MD, CSV or HTML.",
-        "size": "{names} not added: over 30MB. Compress the PDF (lower the image quality), then upload it again.",
-        "count": "{names} not added: at most {max} files.",
-        "total": "{names} not added: the files would exceed 30MB in total. Compress the PDF (lower the image quality), then upload it again."
+        "size": "{names} not added: over 400MB. Compress the PDF (lower the image quality), then upload it again.",
+        "notPdf": "{names} not added: files over 30MB must be PDF. Save as PDF, or split into files under 30MB.",
+        "total": "{names} not added: the files would exceed 400MB in total. Compress the PDF (lower the image quality), then upload it again."
       },
       "cut": {
         "title": "AI did not read the whole document",

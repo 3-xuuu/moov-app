@@ -48,7 +48,7 @@ class StudioCourseController {
      */
     record OutlineRequest(@Pattern(regexp = CourseSubjects.PATTERN, message = "Môn không hợp lệ.") String subject, @Size(max = 20) String level, @Min(2) @Max(99) Integer learnerAge, @Pattern(regexp = UiLanguages.PATTERN) String instructionLanguage,
                           @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective, @Size(max = 2000) String instructions,
-                          @Size(max = 200_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(30) Integer modules, @Min(1) @Max(30) Integer lessonsPerModule,
+                          @Size(max = 500_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(30) Integer modules, @Min(1) @Max(30) Integer lessonsPerModule,
                           @Min(1) @Max(30) Integer activitiesPerLesson, @Valid @Size(min = 1, max = 30) List<@NotNull ModuleSizeRequest> moduleSizes,
                           @Size(max = 20) List<@NotNull @Size(max = 16) String> activityTypes, @Size(max = 200) String title, @Size(max = 500) String priorKnowledge, @Min(5) @Max(180) Integer lessonMinutes,
                           UUID courseId, UUID moduleId) {
@@ -81,7 +81,7 @@ class StudioCourseController {
      */
     record ExamRequest(@NotNull UUID courseId, @NotNull UUID moduleId, @NotNull @Size(min = 1, max = 200) String title, @Size(max = 20) String level, @Min(2) @Max(99) Integer learnerAge,
                        @Pattern(regexp = UiLanguages.PATTERN) String instructionLanguage, @Pattern(regexp = "auto|en|vi") String contentLanguage, @Size(max = 300) String topic, @Size(max = 1000) String objective,
-                       @Size(max = 1000) String instructions, @Size(max = 200_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(100) int perAttempt, @Min(1) @Max(3) Integer bankFactor,
+                       @Size(max = 1000) String instructions, @Size(max = 500_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(100) int perAttempt, @Min(1) @Max(3) Integer bankFactor,
                        @Min(0) @Max(100) Integer easyPercent, @Min(0) @Max(100) Integer mediumPercent, @Min(0) @Max(100) Integer hardPercent, @Size(max = 20) List<@NotNull @Size(max = 16) String> activityTypes,
                        @Min(1) @Max(300) int minutes, @Valid ExamRulesRequest rules,
                        @Size(max = 500) List<@NotNull UUID> moduleIds, Boolean certificate) {
@@ -135,6 +135,7 @@ class StudioCourseController {
     /** Phần {@code request} (JSON) của multipart, kiểm như {@code @Valid @RequestBody}. */
     private <T> T requestPart(HttpServletRequest http, Class<T> type) {
         MultipartFile part = UploadedFile.require(http, "request");
+        UploadedFile.requireSmallJson(part);
         T request;
         try {
             request = json.readValue(part.getBytes(), type);

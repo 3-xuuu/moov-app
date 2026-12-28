@@ -111,9 +111,9 @@ test('AI tạo đề từ nhiều file: thêm dần, bỏ bớt, file không nh�
     // Chọn thêm lần nữa: nối vào danh sách, file không nhận được nêu tên, file còn lại vẫn vào.
     await picker.setInputFiles([doc('bai-3.txt'), { name: 'anh.png', mimeType: 'image/png', buffer: Buffer.from('png') }]);
     await expect(page.getByRole('alert').filter({ hasText: 'Không nhận anh.png' })).toBeVisible();
-    await expect(page.getByText('3/5 file')).toBeVisible();
+    await expect(page.getByText('3 file')).toBeVisible();
     await page.getByRole('button', { name: 'Bỏ file bai-2.txt' }).click();
-    await expect(page.getByText('2/5 file')).toBeVisible();
+    await expect(page.getByText('2 file')).toBeVisible();
     await expect(page.getByText('bai-2.txt')).toHaveCount(0);
 
     await page.getByRole('textbox', { name: 'Tên đề' }).fill('Đề từ tài liệu');

@@ -132,14 +132,26 @@ class CourseJobRunner {
         ArrayNode items = (ArrayNode) result.path("items");
         boolean retrying = result.has(StudioJobStore.RETRYING);
         RestartWait.Run calls = restarts.start(job, result);
-        for (JsonNode node : items) {
-            ObjectNode item = (ObjectNode) node;
+        // Đợt trước của cùng lượt đã làm tới đâu: bài hỏng trước mốc này không gọi lại trong lượt này.
+        int from = result.path(StudioJobStore.CURSOR).asInt(0);
+        result.remove(StudioJobStore.CURSOR);
+        int made = 0;
+        for (int at = 0; at < items.size(); at++) {
+            ObjectNode item = (ObjectNode) items.get(at);
             if ("DONE".equals(item.path("status").asText())) {
                 done++;
                 continue;
             }
-            if ("FAILED".equals(item.path("status").asText())
-                    && (retrying || StudioJobStore.permanent(item.path("errorCode").asText(), item.path("errorReason").asText(null)))) {
+            boolean failedForGood = "FAILED".equals(item.path("status").asText())
+                    && StudioJobStore.permanent(item.path("errorCode").asText(), item.path("errorReason").asText(null));
+            if (at < from) {
+                if (!retrying && "FAILED".equals(item.path("status").asText())) {
+                    lastCode = item.path("errorCode").asText(lastCode);
+                    permanent &= failedForGood;
+                }
+                continue;
+            }
+            if ("FAILED".equals(item.path("status").asText()) && (retrying || failedForGood)) {
                 // Lượt sinh lại chỉ làm các bài giáo viên chọn (đang PENDING); lượt thử lại của job bỏ qua bài gọi lại cũng hỏng như cũ.
                 continue;
             }
@@ -232,6 +244,15 @@ class CourseJobRunner {
                 lastCode = error;
                 permanent &= StudioJobStore.permanent(error, help.reason());
             }
+            made++;
+            if (made >= CALLS_PER_SLICE && !calls.over() && hasMore(items, at + 1, retrying)) {
+                store.nextSlice(job, result, at + 1);
+                return;
+            }
+            saveProgress(job, result, items.size(), made);
+        }
+        // Đợt nối tiếp luôn ghi lại lần cuối, để mốc của đợt trước không còn trong result khi job được thử lại.
+        if (from > 0 || items.size() > SAVE_EVERY_ITEM_UP_TO) {
             store.save(job, result);
         }
         boolean waiting = false;
@@ -259,10 +280,35 @@ class CourseJobRunner {
         }
     }
 
+    /** Số lần gọi AI của một đợt. Job lớn hơn trả về hàng đợi sau mỗi đợt: chỉ có một worker, không để một khoá 2.500 bài tập giữ nó nhiều giờ. */
+    static final int CALLS_PER_SLICE = 25;
+    /** Job tới cỡ này ghi tiến độ sau từng bài; lớn hơn thì ghi mỗi {@link #SAVE_STEP} bài, vì mỗi lần ghi là chép lại cả {@code result} hàng MB. */
+    private static final int SAVE_EVERY_ITEM_UP_TO = 500;
+    private static final int SAVE_STEP = 5;
+
+    private void saveProgress(StudioJobStore.Claimed job, ObjectNode result, int size, int made) {
+        if (size <= SAVE_EVERY_ITEM_UP_TO || made % SAVE_STEP == 0) {
+            store.save(job, result);
+        }
+    }
+
+    /** Sau vị trí {@code from} còn bài nào cần gọi AI trong lượt này không. */
+    private static boolean hasMore(ArrayNode items, int from, boolean retrying) {
+        for (int i = from; i < items.size(); i++) {
+            JsonNode item = items.get(i);
+            String status = item.path("status").asText();
+            if (!"DONE".equals(status) && !("FAILED".equals(status)
+                    && (retrying || StudioJobStore.permanent(item.path("errorCode").asText(), item.path("errorReason").asText(null))))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Trần chữ nguồn gửi kèm mỗi câu của bài kiểm tra cuối chương: phần nguồn của cả chương có thể rất dài. */
-    static final int CHAPTER_SOURCE_MAX = 12_000;
+    static final int CHAPTER_SOURCE_MAX = 200_000;
     /** Trần lớn nhất của {@code ai.studio_source_max_chars}: chữ chương cộng tài liệu không vượt mức ai-service đã nhận. */
-    private static final int SOURCE_CEILING = 200_000;
+    private static final int SOURCE_CEILING = 500_000;
     private static final String CHAPTER_NOTE = " The source includes lessons already taught in this course: write a NEW question that tests them, and never copy a question or its options from the source.";
 
     /**
@@ -428,7 +474,7 @@ class CourseJobRunner {
                 retryable = true;
             }
         }
-        if (done > 0 && !(retryable && job.attempts() < StudioJobStore.MAX_ATTEMPTS)) {
+        if (done > 0 && !(retryable && !store.lastTry(job))) {
             store.finish(job, result, "DONE", null, false);
         } else {
             store.retryOrFail(job, lastCode, lastCode, done == 0 && permanent);
@@ -471,16 +517,29 @@ class CourseJobRunner {
         JsonNode p = store.parse(job.params());
         ObjectNode result = (ObjectNode) store.parse(job.result());
         String target = p.path("targetLanguage").asText();
-        translateTitles(job, p, result, target);
+        if (!result.has(StudioJobStore.CURSOR)) {
+            translateTitles(job, p, result, target);
+        }
         int done = 0;
         boolean permanent = true;
         String lastCode = "FAILED";
         RestartWait.Run calls = restarts.start(job, result);
-        for (JsonNode node : result.path("items")) {
-            ObjectNode item = (ObjectNode) node;
+        ArrayNode items = (ArrayNode) result.path("items");
+        int from = result.path(StudioJobStore.CURSOR).asInt(0);
+        result.remove(StudioJobStore.CURSOR);
+        int made = 0;
+        for (int at = 0; at < items.size(); at++) {
+            ObjectNode item = (ObjectNode) items.get(at);
             String status = item.path("status").asText();
             if ("DONE".equals(status) || "KEPT".equals(status)) {
                 done++;
+                continue;
+            }
+            if (at < from) {
+                if ("FAILED".equals(status)) {
+                    lastCode = item.path("errorCode").asText(lastCode);
+                    permanent &= StudioJobStore.PERMANENT.contains(lastCode);
+                }
                 continue;
             }
             ObjectNode source = (ObjectNode) item.path("source");
@@ -543,6 +602,15 @@ class CourseJobRunner {
                 lastCode = error;
                 permanent &= StudioJobStore.PERMANENT.contains(error);
             }
+            made++;
+            if (made >= CALLS_PER_SLICE && at + 1 < items.size()) {
+                store.nextSlice(job, result, at + 1);
+                return;
+            }
+            saveProgress(job, result, items.size(), made);
+        }
+        // Đợt nối tiếp luôn ghi lại lần cuối, để mốc của đợt trước không còn trong result khi job được thử lại.
+        if (from > 0 || items.size() > SAVE_EVERY_ITEM_UP_TO) {
             store.save(job, result);
         }
         if (done > 0) {

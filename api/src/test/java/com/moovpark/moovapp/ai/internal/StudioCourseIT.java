@@ -283,6 +283,50 @@ class StudioCourseIT {
         assertThat(jdbc.queryForObject("SELECT jsonb_array_length(result->'items') FROM ai_studio_jobs WHERE id = ?", Integer.class, course)).isEqualTo(360);
     }
 
+    /** Trần chốt 28/12: 500 bài học x 5 bài tập trong một lượt, chạy theo đợt để job khác chen vào được. */
+    @Test
+    void aCourseOfFiveHundredLessonsRunsInSlicesAndBecomesACourse() throws Exception {
+        jdbc.update("UPDATE platform_settings SET value = '2500' WHERE key = 'ai.studio_course_max_activities'");
+        jdbc.update("UPDATE platform_settings SET value = '10000' WHERE key = 'content.max_activities_per_course'");
+        UUID outlineJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("Animals", 25, 20, 5)).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob).andExpect(jsonPath("$.status").value("DONE"))).get("outline");
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.total").value(2500))).get("id").asText());
+
+        assertThat(processor.runOnce()).isTrue();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("PENDING")).andExpect(jsonPath("$.done").value(25));
+        assertThat(jdbc.queryForObject("SELECT attempts FROM ai_studio_jobs WHERE id = ?", Integer.class, job)).as("một đợt không tính là một lần thử").isZero();
+
+        int slices = 1;
+        while (slices < 200 && processor.runOnce()) {
+            slices++;
+        }
+        assertThat(slices).isEqualTo(100);
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(2500)).andExpect(jsonPath("$.failed").value(0));
+        assertThat(jdbc.queryForObject("SELECT jsonb_exists(result, 'cursor') FROM ai_studio_jobs WHERE id = ?", Boolean.class, job)).isFalse();
+
+        UUID course = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated())).get("courseId").asText());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM lessons WHERE course_id = ?", Integer.class, course)).isEqualTo(500);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM activities WHERE course_id = ?", Integer.class, course)).isEqualTo(2500);
+    }
+
+    @Test
+    void aLessonThatFailsInAnEarlierSliceIsNotCalledAgainInTheSamePass() throws Exception {
+        UUID outlineJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("Animals", 2, 5, 3)).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob)).get("outline");
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline)).andExpect(status().isAccepted())).get("id").asText());
+        org.mockito.Mockito.doThrow(new AiGatewayException("BAD_RESPONSE", "x")).doCallRealMethod().when(gateway).generateActivity(any(), any());
+
+        processor.runOnce();
+        processor.runOnce();
+        assertThat(processor.runOnce()).isFalse();
+
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(29)).andExpect(jsonPath("$.failed").value(1));
+        verify(gateway, org.mockito.Mockito.times(30)).generateActivity(any(), any());
+    }
+
     @Test
     void eachModuleCanHaveItsOwnNumberOfLessonsAndActivities() throws Exception {
         Map<String, Object> request = new LinkedHashMap<>();
@@ -1062,7 +1106,7 @@ class StudioCourseIT {
             UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline)).andExpect(status().isAccepted())).get("id").asText());
             getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.sourceCut[0].total").value(1_599));
         } finally {
-            jdbc.update("UPDATE platform_settings SET value = '200000' WHERE key = 'ai.studio_source_max_chars'");
+            jdbc.update("UPDATE platform_settings SET value = '500000' WHERE key = 'ai.studio_source_max_chars'");
         }
     }
 

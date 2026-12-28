@@ -311,6 +311,11 @@ class StudioCourseService {
         if (lessons.stream().anyMatch(n -> before + n > maxLessons)) {
             throw new ApiException(HttpStatus.CONFLICT, "LESSON_LIMIT", "Mỗi chương tối đa " + maxLessons + " bài học.");
         }
+        int perCourse = settings.getInt("content.max_lessons_per_course");
+        int inCourse = frame.modules().stream().mapToInt(m -> m.lessons().size()).sum();
+        if (inCourse + lessons.stream().mapToInt(Integer::intValue).sum() > perCourse) {
+            throw new ApiException(HttpStatus.CONFLICT, "COURSE_LESSON_LIMIT", "Mỗi khoá tối đa " + perCourse + " bài học (khoá đang có " + inCourse + ").");
+        }
         int maxActivities = settings.getInt("content.max_activities_per_course");
         if (frame.activityCount() + activities > maxActivities) {
             throw new ApiException(HttpStatus.CONFLICT, "COURSE_ACTIVITY_LIMIT", "Mỗi khoá tối đa " + maxActivities + " bài tập (khoá đang có " + frame.activityCount() + ").");

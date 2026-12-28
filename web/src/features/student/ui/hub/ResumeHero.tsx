@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { lessonPath } from '../map/model';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import type { ReactNode } from 'react';
-import { planetImage, worldOfCourse } from '@/shared/worlds';
+import { planetImage, worldMapImg, worldOfCourse, type WorldInfo } from '@/shared/worlds';
 import { ArrowRightIcon, MapIcon, Slashes } from './icons';
 import { preparingCourses, type Enrollment, type StudentHomeData } from './queries';
 import { BTN_ORANGE, BTN_OUTLINE_LIGHT } from './styles';
@@ -50,7 +50,7 @@ export function ResumeHero({ home, enrollments }: { home: StudentHomeData; enrol
   const lessonHref = lessonPath(resume.courseId ?? '', resume.lessonId ?? '', exam);
 
   return (
-    <HeroFrame planet={planetImage(world)}>
+    <HeroFrame world={world} planet={planetImage(world)}>
       <div className="pr-[33%] lg:pr-[42%]">
       <p className="flex items-center gap-2 font-display text-[15px] font-semibold text-site-sky-text lg:text-lg">
         <Slashes className="shrink-0 text-site-cyan" />
@@ -87,10 +87,15 @@ export function ResumeHero({ home, enrollments }: { home: StudentHomeData; enrol
 }
 
 /** Nền navy phẳng có dải cyan xiên (hai vạch của chữ M) và hành tinh của thế giới bên phải, như frame V1-01. */
-function HeroFrame({ planet, children }: { planet?: string; children: ReactNode }) {
+function HeroFrame({ planet, world, children }: { planet?: string; world?: WorldInfo; children: ReactNode }) {
   return (
     <section className="relative isolate overflow-hidden rounded-[calc(28px*var(--tenant-radius-scale,1))] bg-site-navy px-6 pt-7 pb-8 text-white lg:min-h-[340px] lg:px-10 lg:pt-11 lg:pb-12">
-      <div aria-hidden="true" className="absolute inset-y-0 right-[19%] -z-10 hidden w-24 -skew-x-[22deg] bg-site-cyan lg:block" />
+      {world && (
+        <>
+          <img {...worldMapImg(world)} sizes="900px" alt="" className="absolute inset-0 -z-20 size-full object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(110deg,rgba(5,23,55,0.96)_0%,rgba(5,23,55,0.88)_55%,rgba(5,23,55,0.24)_100%)]" />
+        </>
+      )}
       {planet ? (
         <img
           src={planet}

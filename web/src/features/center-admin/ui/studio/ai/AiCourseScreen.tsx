@@ -13,7 +13,7 @@ import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { subjectOf, type CourseSubject } from '@/shared/courseSubjects';
 import { SubjectPicker } from '../../SubjectPicker';
 import { useCourseTree } from '../courseTree';
-import { courseTypesFor, DEFAULT_SOURCE_MAX_FILES, defaultCourseTypesFor, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
+import { courseTypesFor, defaultCourseTypesFor, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
 import { cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, MAX_LESSONS, sizeTotals, useCourseJob, useStartOutline } from './aiCourse';
 import { CourseJobPanel } from './CourseJobPanel';
 import { CourseSizeField, INITIAL_SIZE, oneModuleSize, parseSizes, type SizeDraft } from './CourseSizeField';
@@ -269,7 +269,7 @@ export function AiCourseScreen({ courseId }: { courseId?: string }) {
             </h2>
             <p className="mt-1 text-sm text-muted">{t('source.hint')}</p>
             <div className="mt-3">
-              <SourceFilesField files={files} onChange={setFiles} max={status.data.sourceMaxFiles ?? DEFAULT_SOURCE_MAX_FILES} label={tSrc('file')} disabled={running} />
+              <SourceFilesField files={files} onChange={setFiles} label={tSrc('file')} disabled={running} />
             </div>
             <TextField className="mt-4" label={tSrc('url')} hint={tSrc('urlHint')} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} disabled={running} />
             <label htmlFor="aic-text" className="mb-2 mt-4 block text-sm font-medium">

@@ -146,11 +146,15 @@ class HttpAiGatewayTest {
         }
     }
 
+    private static org.springframework.core.io.Resource resource(byte[] bytes) {
+        return new org.springframework.core.io.ByteArrayResource(bytes);
+    }
+
     @Test
     void aFileGoesToTheExtractEndpointAsMultipartAndOnlyItsTextComesBack() {
         reply.set("{\"text\":\"Cats like milk.\",\"file_kind\":\"text\",\"total_chars\":15,\"truncated\":false}");
         UUID request = UUID.randomUUID();
-        AiGateway.ExtractedText text = gateway().extractText(request, "Cats like milk.".getBytes(StandardCharsets.UTF_8), "bai.txt", "text/plain");
+        AiGateway.ExtractedText text = gateway().extractText(request, resource("Cats like milk.".getBytes(StandardCharsets.UTF_8)), "bai.txt", "text/plain");
         assertThat(text).isEqualTo(new AiGateway.ExtractedText("Cats like milk.", 15, 0));
         assertThat(seenPath.get()).isEqualTo("/api/moov-app/sources/extract");
         assertThat(seenHeaders.get().getFirst("Content-Type")).startsWith("multipart/form-data");
@@ -164,22 +168,22 @@ class HttpAiGatewayTest {
     void whatTheExtractEndpointCouldNotReadIsCountedForTheTeacher() {
         // Cắt ở trần của ai-service, và PDF vừa chữ vừa scan có 4 trang quá trần mỗi lần, 1 trang nhận chữ lỗi.
         reply.set("{\"text\":\"Cats like milk.\",\"total_chars\":250000,\"truncated\":true,\"ocr\":{\"pages\":10,\"skipped_pages\":4,\"failed_pages\":1}}");
-        assertThat(gateway().extractText(UUID.randomUUID(), new byte[]{1}, "sach.pdf", "application/pdf")).isEqualTo(new AiGateway.ExtractedText("Cats like milk.", 250_000, 5));
+        assertThat(gateway().extractText(UUID.randomUUID(), resource(new byte[]{1}), "sach.pdf", "application/pdf")).isEqualTo(new AiGateway.ExtractedText("Cats like milk.", 250_000, 5));
     }
 
     @Test
     void aFileTheAiServiceRefusesKeepsItsErrorCodeAndAnEmptyAnswerIsABadResponse() {
         replyStatus.set(400);
         reply.set("{\"error\":{\"code\":\"FILE_TYPE_NOT_SUPPORTED\",\"message\":\"x\"}}");
-        assertThatThrownBy(() -> gateway().extractText(UUID.randomUUID(), new byte[]{1, 2}, "a.bin", "application/octet-stream")).isInstanceOfSatisfying(AiGatewayException.class,
+        assertThatThrownBy(() -> gateway().extractText(UUID.randomUUID(), resource(new byte[]{1, 2}), "a.bin", "application/octet-stream")).isInstanceOfSatisfying(AiGatewayException.class,
                 e -> assertThat(e.code()).isEqualTo("FILE_TYPE_NOT_SUPPORTED"));
         replyStatus.set(422);
         reply.set("{\"error\":{\"code\":\"FILE_NO_TEXT\",\"message\":\"x\"}}");
-        assertThatThrownBy(() -> gateway().extractText(UUID.randomUUID(), new byte[]{1}, "a.pdf", "application/pdf")).isInstanceOfSatisfying(AiGatewayException.class,
+        assertThatThrownBy(() -> gateway().extractText(UUID.randomUUID(), resource(new byte[]{1}), "a.pdf", "application/pdf")).isInstanceOfSatisfying(AiGatewayException.class,
                 e -> assertThat(e.code()).isEqualTo("FILE_NO_TEXT"));
         replyStatus.set(200);
         reply.set("{\"text\":\"   \"}");
-        assertThatThrownBy(() -> gateway().extractText(UUID.randomUUID(), new byte[]{1}, "a.txt", "text/plain")).isInstanceOfSatisfying(AiGatewayException.class,
+        assertThatThrownBy(() -> gateway().extractText(UUID.randomUUID(), resource(new byte[]{1}), "a.txt", "text/plain")).isInstanceOfSatisfying(AiGatewayException.class,
                 e -> assertThat(e.code()).isEqualTo("BAD_RESPONSE"));
     }
 

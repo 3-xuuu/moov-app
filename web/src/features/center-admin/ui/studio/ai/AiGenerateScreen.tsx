@@ -260,7 +260,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
                   </Button>
                 ) : null}
               </div>
-              {fileError ? <p className="mt-2 text-xs text-negative">{t(fileError === 'size' ? 'source.fileTooLarge' : 'source.fileInvalid')}</p> : null}
+              {fileError ? <p className="mt-2 text-xs text-negative">{t(fileError === 'size' ? 'source.fileTooLarge' : fileError === 'notPdf' ? 'source.fileNotPdf' : 'source.fileInvalid')}</p> : null}
             </div>
             <TextField className="mt-4" label={t('source.url')} hint={t('source.urlHint')} type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} disabled={running} />
             <label htmlFor="ai-text" className="mb-2 mt-4 block text-sm font-medium">

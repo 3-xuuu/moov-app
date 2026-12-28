@@ -5,16 +5,16 @@ import { useRef, useState, type DragEvent } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { FILE_ACCEPT, FILE_MAX_BYTES, fileProblem } from './aiGenerate';
 
-type Reason = 'duplicate' | 'type' | 'size' | 'count' | 'total';
+type Reason = 'duplicate' | 'type' | 'size' | 'notPdf' | 'total';
 
 const mb = (bytes: number) => (bytes / 1024 / 1024).toFixed(1);
 const sameFile = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 
 /**
- * Tài liệu nguồn của AI tạo khoá và tạo đề: nhiều file, chọn hay kéo thả, thêm dần. Danh sách chỉ giữ file hợp lệ (api cũng kiểm số file và tổng 30MB); file bị loại được nêu tên và lý do,
+ * Tài liệu nguồn của AI tạo khoá và tạo đề: nhiều file, chọn hay kéo thả, thêm dần. Danh sách chỉ giữ file hợp lệ (api cũng kiểm tổng 400MB); file bị loại được nêu tên và lý do,
  * không chặn các file còn lại.
  */
-export function SourceFilesField({ files, onChange, max, label, disabled }: { files: File[]; onChange: (next: File[]) => void; max: number; label: string; disabled?: boolean }) {
+export function SourceFilesField({ files, onChange, label, disabled }: { files: File[]; onChange: (next: File[]) => void; label: string; disabled?: boolean }) {
   const t = useTranslations('centerAdmin.aiSources');
   const input = useRef<HTMLInputElement>(null);
   const [rejected, setRejected] = useState<Partial<Record<Reason, string[]>>>({});
@@ -30,7 +30,7 @@ export function SourceFilesField({ files, onChange, max, label, disabled }: { fi
     let size = total;
     for (const file of picked) {
       // Trùng tên, dung lượng và ngày sửa coi là cùng một file; vẫn báo, vì hai file khác nội dung cũng có thể trùng ba thứ đó.
-      const reason: Reason | null = next.some((other) => sameFile(other, file)) ? 'duplicate' : (fileProblem(file) ?? (next.length >= max ? 'count' : size + file.size > FILE_MAX_BYTES ? 'total' : null));
+      const reason: Reason | null = next.some((other) => sameFile(other, file)) ? 'duplicate' : (fileProblem(file) ?? (size + file.size > FILE_MAX_BYTES ? 'total' : null));
       if (reason) {
         out[reason] = [...(out[reason] ?? []), file.name];
       } else {
@@ -63,7 +63,7 @@ export function SourceFilesField({ files, onChange, max, label, disabled }: { fi
     >
       <input ref={input} type="file" multiple accept={FILE_ACCEPT} className="sr-only" tabIndex={-1} aria-label={label} disabled={disabled} onChange={(event) => add(Array.from(event.target.files ?? []))} />
       {files.length === 0 ? (
-        <p className="text-sm text-muted">{t('hint', { max })}</p>
+        <p className="text-sm text-muted">{t('hint')}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {files.map((file) => (
@@ -87,14 +87,14 @@ export function SourceFilesField({ files, onChange, max, label, disabled }: { fi
         </ul>
       )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <Button onClick={() => input.current?.click()} disabled={disabled || files.length >= max}>
+        <Button onClick={() => input.current?.click()} disabled={disabled}>
           {files.length ? t('more') : t('choose')}
         </Button>
-        {files.length ? <span className="num text-xs text-muted">{t('summary', { count: files.length, max, mb: mb(total) })}</span> : null}
+        {files.length ? <span className="num text-xs text-muted">{t('summary', { count: files.length, mb: mb(total) })}</span> : null}
       </div>
       {(Object.keys(rejected) as Reason[]).map((reason) => (
         <p key={reason} role="alert" className="mt-2 text-xs break-all text-negative">
-          {t(`rejected.${reason}`, { names: (rejected[reason] ?? []).join(', '), max })}
+          {t(`rejected.${reason}`, { names: (rejected[reason] ?? []).join(', ') })}
         </p>
       ))}
     </div>

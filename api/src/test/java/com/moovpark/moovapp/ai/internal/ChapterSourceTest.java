@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ChapterSourceTest {
 
     private static String lesson(int n) {
-        return IntStream.range(0, 2_000).mapToObj(i -> "L%d-%04d".formatted(n, i)).collect(Collectors.joining(" "));
+        return IntStream.range(0, 20_000).mapToObj(i -> "L%d-%04d".formatted(n, i)).collect(Collectors.joining(" "));
     }
 
     private static ArrayNode lessons(String... parts) {
@@ -25,6 +25,12 @@ class ChapterSourceTest {
         }
         lessons.addObject().put("module", 0).put("exam", true);
         return lessons;
+    }
+
+    @Test
+    void keepsTheWholeChapterAboveTheOldLimit() {
+        String source = "a".repeat(27_180);
+        assertThat(CourseJobRunner.chapterSource(source, lessons(source), 0, 1, 0, 1)).isEqualTo(source);
     }
 
     @Test

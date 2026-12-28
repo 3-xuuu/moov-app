@@ -114,7 +114,7 @@ class QuotaPackIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Integer.class)).isEqualTo(3);
         // Bộ đếm miễn phí không bị lượt mua thêm đẩy vượt trần.
         staff(get("/api/admin/quotas"), "a", owner, null).andExpect(jsonPath("$.lessonRuns.usedToday").value(1)).andExpect(jsonPath("$.lessonRuns.freePerDay").value(1));
-        assertThat(jdbc.queryForObject("SELECT max(hits) FROM rate_limits WHERE limit_key LIKE 'ai-studio:%'", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT max(hits) FROM rate_limits WHERE limit_key LIKE 'ai-studio-month:%'", Integer.class)).isEqualTo(1);
 
         staff(get("/api/admin/wallet/ledger?type=AI_PACK"), "a", owner, null).andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].delta").value(-10)).andExpect(jsonPath("$.items[0].quantity").value(1)).andExpect(jsonPath("$.items[0].actorName").isNotEmpty());

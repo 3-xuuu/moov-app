@@ -208,7 +208,7 @@ class StudioIT {
     @Test
     void theStatusTellsTheUiWhetherToShowTheButtonAndTheLimits() throws Exception {
         staff(get("/api/admin/ai/status"), ownerA, "a", null).andExpect(status().isOk()).andExpect(jsonPath("$.available").value(true))
-                .andExpect(jsonPath("$.maxItems").value(5)).andExpect(jsonPath("$.sourceMaxChars").value(200000));
+                .andExpect(jsonPath("$.maxItems").value(5)).andExpect(jsonPath("$.sourceMaxChars").value(500000));
         jdbc.update("UPDATE platform_settings SET value = 'false' WHERE key = 'ai.enabled'");
         staff(get("/api/admin/ai/status"), ownerA, "a", null).andExpect(jsonPath("$.available").value(false));
         mvc.perform(get("/api/admin/ai/status").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN)).andExpect(status().is4xxClientError());
@@ -527,6 +527,18 @@ class StudioIT {
         org.mockito.Mockito.doThrow(new AiGatewayException("TOO_MANY_PAGES", "x")).when(gateway).extractText(any(), any(), any(), any());
         mvc.perform(multipart("/api/admin/ai/generate").file(request).file(file).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_TOO_MANY_PAGES"));
+        // File trên 30MB: ai-service chỉ nhận PDF có chữ. Lý do khác nhau thì cách sửa khác nhau, không gộp thành "file hỏng".
+        MockMultipartFile scan = new MockMultipartFile("file", "scan.pdf", "application/pdf", "%PDF-1.7 x".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        org.mockito.Mockito.doThrow(new AiGatewayException("FILE_TOO_LARGE", "x")).when(gateway).extractText(any(), any(), any(), any());
+        mvc.perform(multipart("/api/admin/ai/generate").file(request).file(file).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_NOT_PDF_TOO_LARGE"));
+        mvc.perform(multipart("/api/admin/ai/generate").file(request).file(scan).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SOURCE_SCAN_TOO_LARGE"));
+        for (String slow : List.of("UPLOAD_TIMEOUT", "EXTRACT_TIMEOUT")) {
+            org.mockito.Mockito.doThrow(new AiGatewayException(slow, "x")).when(gateway).extractText(any(), any(), any(), any());
+            mvc.perform(multipart("/api/admin/ai/generate").file(request).file(file).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA))
+                    .andExpect(status().isBadGateway()).andExpect(jsonPath("$.code").value("SOURCE_READ_TIMEOUT"));
+        }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
         org.mockito.Mockito.reset(gateway);
     }
@@ -561,7 +573,7 @@ class StudioIT {
             staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.sourceCut.length()").value(1)).andExpect(jsonPath("$.sourceCut[0].name").value("a".repeat(96) + ".txt"))
                     .andExpect(jsonPath("$.sourceCut[0].used").value(1_000 - 2 - 16)).andExpect(jsonPath("$.sourceCut[0].total").value(1_500)).andExpect(jsonPath("$.sourceCut[0].skippedPages").value(0));
         } finally {
-            jdbc.update("UPDATE platform_settings SET value = '200000' WHERE key = 'ai.studio_source_max_chars'");
+            jdbc.update("UPDATE platform_settings SET value = '500000' WHERE key = 'ai.studio_source_max_chars'");
         }
     }
 

@@ -84,7 +84,7 @@ class OffAiGateway implements AiGateway {
     }
 
     @Override
-    public ExtractedText extractText(UUID requestId, byte[] file, String fileName, String contentType) {
+    public ExtractedText extractText(UUID requestId, org.springframework.core.io.Resource file, String fileName, String contentType) {
         throw new AiGatewayException("AI_OFF", "Cổng AI đang tắt");
     }
 

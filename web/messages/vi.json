@@ -100,6 +100,7 @@
     "LESSON_NOT_FOUND": "Không tìm thấy bài học. Có thể người khác vừa xoá, hãy tải lại trang.",
     "MODULE_LIMIT": "Khoá đã đạt số module tối đa.",
     "LESSON_LIMIT": "Module đã đạt số bài học tối đa.",
+    "COURSE_LESSON_LIMIT": "Mỗi khoá đã đạt số bài học tối đa.",
     "ORDER_STALE": "Khoá vừa được người khác sửa nên thứ tự chưa lưu. Đã tải lại, hãy sắp xếp lại.",
     "COURSE_EMPTY": "Khoá chưa có module nào để xuất bản.",
     "MODULE_EMPTY": "Có module chưa có bài học. Thêm bài hoặc xoá module đó trước khi xuất bản.",
@@ -163,14 +164,15 @@
     "ACTIVITY_TYPE_NOT_SUPPORTED": "Loại bài này chưa được AI hỗ trợ.",
     "SOURCE_URL_INVALID": "Link phải là địa chỉ https công khai, là trang web hoặc văn bản.",
     "SOURCE_EMPTY": "Không tìm thấy chữ trong nguồn. PDF scan thành ảnh thì không đọc được.",
-    "SOURCE_TOO_MANY_FILES": "Quá nhiều file. Bỏ bớt rồi thử lại.",
-    "SOURCE_READ_TIMEOUT": "Đọc tài liệu quá lâu. Hãy bớt file hoặc thử lại sau.",
-    "SOURCE_FILES_TOO_LARGE": "Tổng dung lượng các file vượt 30MB. Hãy nén PDF (giảm chất lượng ảnh) hoặc bỏ bớt file rồi tải lại.",
+    "SOURCE_READ_TIMEOUT": "Đọc tài liệu quá lâu. Hãy tải lại, bớt file hoặc tách nhỏ file.",
+    "SOURCE_FILES_TOO_LARGE": "Tổng dung lượng các file vượt 400MB. Hãy nén PDF (giảm chất lượng ảnh) hoặc bỏ bớt file rồi tải lại.",
+    "SOURCE_NOT_PDF_TOO_LARGE": "File trên 30MB chỉ nhận PDF. Hãy lưu file thành PDF, hoặc tách thành các file dưới 30MB.",
+    "SOURCE_SCAN_TOO_LARGE": "PDF scan trên 30MB chưa đọc được. Hãy nén PDF (giảm chất lượng ảnh) hoặc tách file xuống dưới 30MB.",
     "SOURCE_FETCH_FAILED": "Không tải được trang từ link này. Hãy kiểm tra link hoặc dán nội dung vào.",
     "FILE_EXTRACT_FAILED": "Không đọc được file lúc này. Hãy thử lại sau ít phút.",
     "JOB_NOT_FOUND": "Không tìm thấy công việc AI này.",
     "INVALID_REQUEST": "Cần chủ đề, hướng dẫn hoặc nguồn (chữ, link, file), và chọn ít nhất một bài.",
-    "FILE_INVALID": "Không đọc được file (hỏng, có mật khẩu hoặc quá 30MB).",
+    "FILE_INVALID": "Không đọc được file (hỏng, có mật khẩu hoặc quá 400MB).",
     "FILE_TYPE_UNSUPPORTED": "Chưa đọc được loại file này. Dùng PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML. Ảnh, Word và PowerPoint cũ thì lưu lại thành PDF hay DOCX.",
     "CHAPTER_NO_TEXT": "Chương này không có chữ để ra câu hỏi (chỉ có ảnh, video...). Bỏ chọn chương đó.",
     "OUTLINE_NOTES_TOO_LONG": "Yêu cầu thêm cùng tên khoá và điều học sinh đã biết dài quá {max} ký tự. Hãy viết ngắn lại.",
@@ -383,7 +385,8 @@
     "ALREADY_IN_FAMILY": "Tài khoản này đã ở trong gia đình của bạn rồi.",
     "ATTACH_NOT_POSSIBLE": "Không gắn được tài khoản này. Hãy kiểm tra email và hai mã xác minh rồi thử lại.",
     "ATTACH_SAME_EMAIL": "Hãy nhập email của tài khoản khác, không phải email của gia đình.",
-    "AI_QUOTA_EXCEEDED": "Trung tâm đã dùng hết lượt soạn bài bằng AI hôm nay. Chờ sang ngày mai, hoặc chủ trung tâm mua thêm lượt ở Ví & Thanh toán.",
+    "AI_COURSE_QUOTA_EXCEEDED": "Đã hết lượt tạo khoá, dịch khoá và tạo đề tháng này. Chờ đến ngày 1 tháng sau hoặc mua thêm lượt.",
+    "AI_QUOTA_EXCEEDED": "Trung tâm đã dùng hết lượt soạn bài bằng AI tháng này. Chờ đến ngày 1 tháng sau, hoặc chủ trung tâm mua thêm lượt ở Ví & Thanh toán.",
     "QUOTA_PRICE_CHANGED": "Giá gói vừa thay đổi. Xem lại giá mới rồi xác nhận.",
     "CERT_PROJECT_MISSING": "Khoá có đề chứng chỉ nhưng chưa có dự án tốt nghiệp: đánh dấu một bài dự án, hoặc tick \"Chỉ cần thi đạt\" ở đề chứng chỉ.",
     "CAPSTONE_LOCKED": "Con học thêm vài bài nữa rồi mới nộp được dự án tốt nghiệp.",
@@ -935,9 +938,9 @@
         "script": "Lời băng",
         "review": "Nghe lại và xem lời băng",
         "tfng": {
-          "TRUE": "Đúng",
-          "FALSE": "Sai",
-          "NOT_GIVEN": "Không nói tới"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "seekFree": "Em dừng, tua lại hay nghe chậm lúc nào cũng được.",
         "seekLimited": "Em dừng, tua lại hay nghe chậm thoải mái. Nghe tới hết đoạn mới tính là một lần."
@@ -4477,7 +4480,7 @@
         "title": "AI sinh bài cho Studio",
         "hint": "Moov trả phí AI nên có hạn mức cho mỗi trung tâm.",
         "maxItems": "Số bài tối đa mỗi lượt (1 đến 20)",
-        "jobsPerDay": "Số lượt mỗi ngày của một trung tâm (1 đến 1.000)"
+        "jobsPerDay": "Số lượt mỗi tháng của một trung tâm (1 đến 1.000)"
       },
       "rewardsInvalid": "Có ô còn trống hoặc ngoài khoảng cho phép. Mỗi ô là số nguyên từ 1.",
       "quests": {
@@ -4830,13 +4833,12 @@
           "orders_per_hour": "Số đơn nạp Kim cương mỗi giờ",
           "pending_timeout_minutes": "Sau bao lâu lượt AI treo bị huỷ và hoàn code",
           "public_requests_per_hour": "Số lần xem trang trả tiền Kim cương mỗi IP mỗi giờ",
-          "studio_course_jobs_per_day": "Số lần AI tạo cả khoá hay dịch khoá mỗi trung tâm mỗi ngày",
+          "studio_course_jobs_per_day": "Số lượt tạo khoá, dịch khoá và tạo đề mỗi trung tâm mỗi tháng",
           "studio_course_max_activities": "Số bài tập tối đa AI sinh trong một lượt tạo khoá",
           "studio_item_retries": "Số lần soạn lại một bài AI không soạn được",
           "studio_job_keep_days": "Số ngày giữ lượt AI sinh bài của Studio",
           "studio_source_max_chars": "Độ dài tối đa nguồn đưa cho AI sinh bài",
           "studio_source_refunds_per_day": "Số lần trả lại lượt khi nguồn hỏng, mỗi trung tâm mỗi ngày",
-          "studio_source_max_files": "Số file tài liệu tối đa mỗi lần AI lập dàn bài hay tạo đề",
           "writing_grade_daily_cap": "Lượt AI chấm nháp bài viết mỗi trung tâm",
           "lookup_ip_max_per_minute": "Số lượt tra từ, nghe từ tối đa mỗi IP",
           "pay_link_keep_days": "Số ngày giữ link trả tiền Kim cương đã hết hạn",
@@ -4930,6 +4932,7 @@
           "max_activities_per_course": "Số bài tập tối đa mỗi khoá",
           "max_activities_per_lesson": "Số bài tập tối đa mỗi bài học",
           "max_activity_bytes": "Dung lượng tối đa một bài tập",
+          "max_lessons_per_course": "Số bài học tối đa mỗi khoá",
           "max_lessons_per_module": "Số bài học tối đa mỗi chương",
           "max_modules_per_course": "Số chương tối đa mỗi khoá"
         },
@@ -6899,9 +6902,9 @@
           "FILL": "Điền từ"
         },
         "tfng": {
-          "TRUE": "Đúng",
-          "FALSE": "Sai",
-          "NOT_GIVEN": "Không nói tới"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillHint": "Đáp án phải là chữ có trong lời băng.",
         "record": {
@@ -7257,6 +7260,7 @@
         "aiTitle": "Soạn bài bằng AI",
         "courseRuns": "Tạo khoá, dịch khoá, tạo đề thi",
         "lessonRuns": "Dàn bài, soạn bài lẻ",
+        "monthlyRunsLine": "{used, number}/{free, number} lượt miễn phí tháng này",
         "runsLine": "{used, number}/{free, number} lượt miễn phí hôm nay",
         "extra": "còn {extra, number} lượt mua thêm",
         "aiPack": "Một gói thêm {courses, number} lượt tạo khoá, dịch khoá hay đề thi và {lessons, number} lượt soạn lẻ. Chỉ trừ khi hết lượt miễn phí, không hết hạn.",
@@ -7481,9 +7485,10 @@
         "urlHint": "Chỉ nhận link https công khai.",
         "text": "Hoặc dán nội dung bài đọc",
         "file": "Tải file lên",
-        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tối đa 30MB, có chữ (ảnh và bản scan thành ảnh không đọc được).",
-        "fileInvalid": "Chọn file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML không quá 30MB.",
-        "fileTooLarge": "File quá 30MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại."
+        "fileHint": "PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tối đa 400MB, có chữ (ảnh và bản scan thành ảnh không đọc được).",
+        "fileInvalid": "Chọn file PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML không quá 400MB.",
+        "fileTooLarge": "File quá 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.",
+        "fileNotPdf": "File trên 30MB chỉ nhận PDF. Hãy lưu file thành PDF, hoặc tách thành các file dưới 30MB."
       },
       "request": {
         "title": "2. Yêu cầu",
@@ -7961,7 +7966,7 @@
       "askAi": "Nhờ AI soạn theo mẫu",
       "askingAi": "Đang gửi…",
       "useHint": "Dùng mẫu là tạo khoá nháp có sẵn chương và bài học, kèm gợi ý \"Làm theo mẫu\" ở từng bài. Khoá nháp chỉ của trung tâm bạn; mẫu gốc không đổi.",
-      "aiHint": "AI soạn bài tập theo khung (trừ các loại AI chưa soạn được: các loại đó nằm lại làm gợi ý để bạn tự soạn). Tốn một lượt tạo khoá của hạn mức mỗi ngày.",
+      "aiHint": "AI soạn bài tập theo khung (trừ các loại AI chưa soạn được: các loại đó nằm lại làm gợi ý để bạn tự soạn). Tốn một lượt tạo khoá của hạn mức mỗi tháng.",
       "skeleton": "Khung của mẫu",
       "jobMissing": "Không tìm thấy công việc AI này."
     },
@@ -8751,19 +8756,19 @@
       }
     },
     "aiSources": {
-      "hint": "Chọn hoặc kéo thả tối đa {max} file: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tổng tối đa 30MB, có chữ (ảnh và bản scan thành ảnh có thể không đọc được).",
+      "hint": "Chọn hoặc kéo thả file: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), TXT, MD, CSV hoặc HTML, tổng tối đa 400MB, có chữ (ảnh và bản scan thành ảnh có thể không đọc được).",
       "choose": "Chọn file",
       "more": "Thêm file",
       "remove": "Bỏ",
       "removeNamed": "Bỏ file {name}",
       "size": "{mb} MB",
-      "summary": "{count}/{max} file · {mb}/30 MB",
+      "summary": "{count} file · {mb}/400 MB",
       "rejected": {
         "duplicate": "Bỏ qua {names}: đã có trong danh sách (trùng tên, dung lượng và ngày sửa).",
         "type": "Không nhận {names}: chỉ PDF, DOCX, PPTX, XLSX, TXT, MD, CSV hoặc HTML.",
-        "size": "Không nhận {names}: quá 30MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.",
-        "count": "Chưa thêm {names}: tối đa {max} file.",
-        "total": "Chưa thêm {names}: tổng các file vượt 30MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại."
+        "size": "Không nhận {names}: quá 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại.",
+        "notPdf": "Không nhận {names}: file trên 30MB chỉ nhận PDF. Hãy lưu file thành PDF, hoặc tách thành các file dưới 30MB.",
+        "total": "Chưa thêm {names}: tổng các file vượt 400MB. Hãy nén PDF (giảm chất lượng ảnh) rồi tải lại."
       },
       "cut": {
         "title": "AI không đọc hết tài liệu",

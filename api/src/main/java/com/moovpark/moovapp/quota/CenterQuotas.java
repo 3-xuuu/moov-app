@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
 
@@ -19,7 +21,7 @@ import java.util.UUID;
 @Service
 public class CenterQuotas {
 
-    private static final Duration DAY = Duration.ofDays(1);
+    private static final Duration MONTH_WINDOW = Duration.ofDays(32);
 
     private final JdbcClient jdbc;
     private final PlatformSettings settings;
@@ -32,7 +34,7 @@ public class CenterQuotas {
     }
 
     /** Một lượt AI đã được phép chạy. {@code extra}: hết lượt miễn phí, dùng lượt mua thêm. */
-    public record AiRun(UUID centerId, AiRunKind kind, boolean extra) {
+    public record AiRun(UUID centerId, AiRunKind kind, boolean extra, String limitKey) {
     }
 
     /** @param freePerDay lượt miễn phí mỗi 24 giờ; @param usedToday đã dùng trong đó; @param extra lượt mua thêm còn lại */
@@ -73,13 +75,13 @@ public class CenterQuotas {
         String key = key(centerId, kind);
         int free = settings.getInt(kind.setting);
         // Hỏi trước rồi mới tính: lượt mua thêm không làm bộ đếm miễn phí vượt trần, nên trả lại một lượt miễn phí luôn có tác dụng.
-        if (!limiter.isExceeded(key, free, DAY) && limiter.tryAcquire(key, free, DAY)) {
-            return new AiRun(centerId, kind, false);
+        if (!limiter.isExceeded(key, free, MONTH_WINDOW) && limiter.tryAcquire(key, free, MONTH_WINDOW)) {
+            return new AiRun(centerId, kind, false, key);
         }
         if (extra(centerId, kind) > 0) {
-            return new AiRun(centerId, kind, true);
+            return new AiRun(centerId, kind, true, key);
         }
-        throw exceeded();
+        throw exceeded(kind);
     }
 
     /**
@@ -91,14 +93,14 @@ public class CenterQuotas {
     public void spend(AiRun run) {
         if (run.extra() && jdbc.sql("UPDATE quota_ai_balances SET " + run.kind().column + " = " + run.kind().column + " - 1, updated_at = now() WHERE center_id = :center AND "
                 + run.kind().column + " > 0").param("center", run.centerId()).update() == 0) {
-            throw exceeded();
+            throw exceeded(run.kind());
         }
     }
 
     /** Trả lượt miễn phí khi việc hỏng trước khi có job. Lượt mua thêm lúc đó chưa bị trừ nên không có gì để trả. */
     public void release(AiRun run) {
         if (!run.extra()) {
-            limiter.release(key(run.centerId(), run.kind()));
+            limiter.release(run.limitKey());
         }
     }
 
@@ -151,7 +153,7 @@ public class CenterQuotas {
 
     public AiRuns aiRuns(UUID centerId, AiRunKind kind) {
         int free = settings.getInt(kind.setting);
-        return new AiRuns(free, Math.min(free, limiter.used(key(centerId, kind), DAY)), extra(centerId, kind));
+        return new AiRuns(free, Math.min(free, limiter.used(key(centerId, kind), MONTH_WINDOW)), extra(centerId, kind));
     }
 
     private int extra(UUID centerId, AiRunKind kind) {
@@ -159,10 +161,14 @@ public class CenterQuotas {
     }
 
     private static String key(UUID centerId, AiRunKind kind) {
-        return RateLimiter.key(kind.limiterPrefix, centerId.toString());
+        // Khoá theo tháng để reset ngày 1, kể cả khi lượt đầu tiên dùng giữa tháng.
+        return RateLimiter.key("ai-studio-month", kind + ":" + centerId + ":" + YearMonth.now(ZoneId.of("Asia/Ho_Chi_Minh")));
     }
 
-    private static ApiException exceeded() {
-        return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_QUOTA_EXCEEDED", "Trung tâm đã dùng hết lượt soạn bài bằng AI hôm nay. Chờ sang ngày mai hoặc mua thêm lượt ở Ví & Thanh toán.");
+    private static ApiException exceeded(AiRunKind kind) {
+        if (kind == AiRunKind.COURSE) {
+            return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_COURSE_QUOTA_EXCEEDED", "Trung tâm đã hết lượt tạo khoá, dịch khoá và tạo đề tháng này.");
+        }
+        return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "AI_QUOTA_EXCEEDED", "Trung tâm đã dùng hết lượt soạn bài bằng AI tháng này. Chờ đến ngày 1 tháng sau hoặc mua thêm lượt ở Ví & Thanh toán.");
     }
 }
