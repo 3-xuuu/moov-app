@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { use, type ReactNode } from 'react';
 import { AdminContext } from '@/features/center-admin/ui/AdminContext';
 import { ApiError } from '@/shared/api/http';
 import { Button, BUTTON_BASE, CREDIT_BUTTON, SECONDARY_BUTTON } from './Button';
-import { ERROR_ACTION_PATHS, errorAction, signInUrl, type ErrorActionKind } from './errorActions';
+import { ERROR_ACTION_PATHS, errorAction, isStaffPath, signInUrl, type ErrorActionKind } from './errorActions';
 import { Notice } from './Notice';
 import { useErrorMessage } from './useErrorMessage';
 
@@ -39,8 +40,13 @@ export function ErrorBody({ error, message, children, action }: BodyProps & { ac
   );
 }
 
-/** Nút của một `ErrorActionKind`; loại không có nút thì không hiện gì. Cao 44px cho ngón tay. */
-export function ErrorActionButton({ action, onRetry }: { action: ErrorActionKind | null; onRetry?: () => void }) {
+/**
+ * Nút của một `ErrorActionKind`; loại không có nút thì không hiện gì. Cao 44px cho ngón tay.
+ * @param keepPage lỗi của việc đang làm dở (lưu form): ở khu của nhân sự thì mở tab mới, để những gì đã gõ còn nguyên mà bấm lại. App học sinh
+ *                 luôn đi trong cùng tab: app cài lên iPhone mở tab mới là mở sang Safari, nơi có phiên khác.
+ */
+export function ErrorActionButton({ action, onRetry, keepPage = false }: { action: ErrorActionKind | null; onRetry?: () => void; keepPage?: boolean }) {
+  const newTab = isStaffPath(usePathname()) && keepPage;
   const t = useTranslations('errorNotice');
   const tCommon = useTranslations('common');
   if (action === 'retry' && onRetry) {
@@ -53,19 +59,41 @@ export function ErrorActionButton({ action, onRetry }: { action: ErrorActionKind
   if (action === 'signIn') {
     // Tải lại cả trang (như `useLoginRedirect`): bỏ hết cache của phiên đã hết.
     return (
-      <Button className="min-h-11" onClick={() => window.location.assign(signInUrl(window.location.href))}>
-        {t('signIn')}
-      </Button>
+      <NewTabHint show={newTab}>
+        <Button
+          className="min-h-11"
+          onClick={() => {
+            const url = signInUrl(window.location.href);
+            if (newTab) window.open(url, '_blank', 'noopener');
+            else window.location.assign(url);
+          }}
+        >
+          {t('signIn')}
+        </Button>
+      </NewTabHint>
     );
   }
   if (action === 'topup' || action === 'quota') {
     return (
-      <Link href={ERROR_ACTION_PATHS[action]} className={`${BUTTON_BASE} min-h-11 ${action === 'topup' ? CREDIT_BUTTON : SECONDARY_BUTTON}`}>
-        {t(action)}
-      </Link>
+      <NewTabHint show={newTab}>
+        <Link href={ERROR_ACTION_PATHS[action]} target={newTab ? '_blank' : undefined} className={`${BUTTON_BASE} min-h-11 ${action === 'topup' ? CREDIT_BUTTON : SECONDARY_BUTTON}`}>
+          {t(action)}
+        </Link>
+      </NewTabHint>
     );
   }
   return null;
+}
+
+function NewTabHint({ show, children }: { show: boolean; children: ReactNode }) {
+  const t = useTranslations('errorNotice');
+  if (!show) return children;
+  return (
+    <span className="flex flex-col items-start gap-1">
+      {children}
+      <span className="text-xs">{t('newTab')}</span>
+    </span>
+  );
 }
 
 /**
@@ -83,7 +111,7 @@ export function ErrorNotice({ error, onRetry, message, children }: BodyProps & {
       </ErrorBody>
       {hasButton ? (
         <span className="mt-2 flex">
-          <ErrorActionButton action={action} onRetry={onRetry} />
+          <ErrorActionButton action={action} onRetry={onRetry} keepPage />
         </span>
       ) : null}
     </Notice>
@@ -102,7 +130,7 @@ export function DialogError({ error }: { error: unknown }) {
       {typeof error === 'string' ? error : <ErrorBody error={error} action={action} />}
       {action !== null && action !== 'askOwnerTopup' ? (
         <span className="mt-2 flex">
-          <ErrorActionButton action={action} />
+          <ErrorActionButton action={action} keepPage />
         </span>
       ) : null}
     </div>

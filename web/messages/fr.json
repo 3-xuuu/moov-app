@@ -558,6 +558,7 @@
     "askOwnerTopup": "Demandez au responsable du centre de recharger des codes.",
     "quota": "Acheter du quota",
     "signIn": "Se reconnecter",
+    "newTab": "S’ouvre dans un nouvel onglet : votre saisie est conservée ici. Revenez ensuite réessayer.",
     "ref": "Code d’assistance : {ref}"
   },
   "platform": {

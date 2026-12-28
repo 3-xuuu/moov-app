@@ -28,6 +28,9 @@ test('hết code: chủ trung tâm có nút nạp, giáo viên được bảo nh
   const center = await ownerOfNewCenter(page);
   const notice = await createCourseWithoutCredit(page, center.slug);
   await expect(notice.getByRole('link', { name: 'Nạp code' })).toHaveAttribute('href', '/admin/wallet/topup');
+  // Đang điền dở form: mở tab mới để không mất những gì đã gõ.
+  await expect(notice.getByRole('link', { name: 'Nạp code' })).toHaveAttribute('target', '_blank');
+  await expect(notice).toContainText('phần bạn đang nhập ở đây vẫn còn');
   await expect(notice).not.toContainText('Mã hỗ trợ');
 
   const teacherEmail = `${unique('gv')}@example.com`;

@@ -558,6 +558,7 @@
     "askOwnerTopup": "Pida al titular del centro que recargue códigos.",
     "quota": "Comprar más cupo",
     "signIn": "Volver a iniciar sesión",
+    "newTab": "Se abre en una pestaña nueva y lo que escribiste aquí se conserva. Al terminar, vuelve e inténtalo de nuevo.",
     "ref": "Código de soporte: {ref}"
   },
   "platform": {

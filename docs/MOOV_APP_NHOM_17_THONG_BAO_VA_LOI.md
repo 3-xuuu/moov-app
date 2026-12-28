@@ -7,7 +7,7 @@ Chủ dự án yêu cầu 28/12/2026. Opus lên plan và duyệt từng lát, So
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | E1 | web, infra: trang lỗi (404, 403, 500, trung tâm không có, hệ thống đang cập nhật) | xong 28/12 |
-| E2 | web, api: khối lỗi trong màn, nút xử lý theo mã, mã hỗ trợ | code xong, chờ duyệt |
+| E2 | web, api: khối lỗi trong màn, nút xử lý theo mã, mã hỗ trợ | xong 29/12 |
 | N1 | api: hộp thư nhân sự, các nguồn sự kiện | chưa làm |
 | N2 | web: chuông và trang thông báo ở khu trung tâm, khu Moov admin | chưa làm |
 | N3 | api: thông báo tự soạn (trung tâm gửi học sinh, Moov gửi trung tâm) | chưa làm |

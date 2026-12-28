@@ -53,4 +53,7 @@ test('đăng nhập lại về đúng khu và đúng trang đang đứng', () =>
     expect(target.pathname).toBe('/login');
     expect(target.searchParams.get('next')).toBe(current);
   }
+  // Trang của nhân sự ở host Moov không có `StudentHome` để đọc `/?next=`.
+  expect(signInUrl('http://app.localhost:3000/centers')).toBe('/login?next=http%3A%2F%2Fapp.localhost%3A3000%2Fcenters');
+  expect(signInUrl('http://app.localhost:3000/login?next=%2Fcenters')).toBe('/login?next=%2Fcenters');
 });

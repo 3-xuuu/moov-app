@@ -558,6 +558,7 @@
     "askOwnerTopup": "Ask the center owner to top up codes.",
     "quota": "Buy more quota",
     "signIn": "Sign in again",
+    "newTab": "Opens in a new tab, so what you entered here is kept. Come back and try again when you are done.",
     "ref": "Support code: {ref}"
   },
   "platform": {

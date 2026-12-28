@@ -29,13 +29,25 @@ export function errorAction(error: unknown, center: CenterArea, canRetry: boolea
   return null;
 }
 
+/** Trang của nhân sự ở host của Moov, ngoài `/moov-admin`. Host của trung tâm không có các đường dẫn này. */
+const PLATFORM_STAFF_PATHS = ['/moov-admin', '/centers', '/register', '/accept-invite', '/set-password', '/forgot-password'];
+
+const under = (pathname: string, path: string) => pathname === path || pathname.startsWith(`${path}/`);
+
+/** Khu của nhân sự (quản trị trung tâm, Moov admin): form dài, tự lưu ít, nên nút trong thông báo lỗi không được rời trang. */
+export function isStaffPath(pathname: string): boolean {
+  return under(pathname, '/admin') || under(pathname, '/moov-admin');
+}
+
 /**
  * Nơi đăng nhập lại của khu đang đứng, kèm đường quay lại. Nhân sự đăng nhập ở trang Moov; học sinh đăng nhập ở trang chủ của trung tâm
  * (`StudentHome` đọc `next`).
  */
 export function signInUrl(current: string): string {
   const url = new URL(current);
-  if (url.pathname === '/moov-admin' || url.pathname.startsWith('/moov-admin/')) return loginUrl(current, false);
-  if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return loginUrl(current, true);
+  // Đang ở chính trang đăng nhập (trình duyệt chặn cookie): tải lại nó, đừng lồng `next` trỏ về chính nó.
+  if (url.pathname === '/login') return url.pathname + url.search;
+  if (PLATFORM_STAFF_PATHS.some((path) => under(url.pathname, path))) return loginUrl(current, false);
+  if (under(url.pathname, '/admin')) return loginUrl(current, true);
   return `/?next=${encodeURIComponent(url.pathname + url.search)}`;
 }

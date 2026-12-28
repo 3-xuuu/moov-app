@@ -558,6 +558,7 @@
     "askOwnerTopup": "Minta pemilik lembaga mengisi ulang kode.",
     "quota": "Beli kuota tambahan",
     "signIn": "Masuk lagi",
+    "newTab": "Dibuka di tab baru, isian Anda di sini tetap tersimpan. Setelah selesai, kembali dan coba lagi.",
     "ref": "Kode bantuan: {ref}"
   },
   "platform": {
