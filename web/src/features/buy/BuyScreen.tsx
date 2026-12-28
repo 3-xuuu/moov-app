@@ -17,8 +17,8 @@ import { cheapestFor, formatUsd, paysInUsd } from '@/shared/price';
 import { useConsentLinks } from '@/shared/ui/LegalLinks';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { isUsdProvider, placeOrder, PROVIDER_ORDER, saveOrder, type CreatedOrder, type HeldCourse, type OrderRequest, type Provider, type PublicProduct } from './buyApi';
-import { SavedUnpaidOrders } from './SavedUnpaidOrders';
+import { isUsdProvider, placeOrder, PROVIDER_ORDER, saveOrder, type CreatedOrder, type HeldCourse, type OrderRequest, type Provider, type PublicOrder, type PublicProduct } from './buyApi';
+import { CancelledNotice, SavedUnpaidOrders } from './SavedUnpaidOrders';
 import { SessionUnknown } from './SessionUnknown';
 
 const FOCUS = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy';
@@ -136,6 +136,9 @@ export function BuyScreen() {
   const invoiceOptions = useQuery({ queryKey: ['public', 'shop', 'invoice-options'], queryFn: () => api.get<InvoiceOptions>('/api/public/shop/invoice-options') });
   const invoice = useInvoiceDraft();
   const invoiceErrorText = useInvoiceErrorText(invoice);
+  // Đơn vừa huỷ từ ô "mở hay huỷ", kèm mã lúc đó: lời báo ở lại tới khi người mua đổi mã hay đặt đơn.
+  const [cancelled, setCancelled] = useState<{ order: PublicOrder; code: string } | null>(null);
+  if (cancelled && promo.draft.trim().toUpperCase() !== cancelled.code) setCancelled(null);
 
   // Số phải trả, đơn vị nhỏ nhất của api: đúng số trên nút trả tiền.
   const listDue = isUsdProvider(chosen) ? (product?.priceUsdCents ?? 0) : (product?.priceVnd ?? 0) * 100;
@@ -187,7 +190,8 @@ export function BuyScreen() {
   if (products.isPending || methods.isPending) {
     return <p role="status" className="text-site-muted">{t('order.loading')}</p>;
   }
-  if (products.isError || methods.isError) {
+  // Chỉ chặn cả trang khi CHƯA có dữ liệu: lượt đọc lại hỏng (mạng chập chờn) không được nuốt form đang điền hay nút "tiếp tục trả".
+  if (!products.data || !methods.data) {
     return (
       <div className="flex flex-col items-start gap-3">
         <Notice tone="error">{errorText(products.error ?? methods.error)}</Notice>
@@ -245,6 +249,7 @@ export function BuyScreen() {
     if (promo.holdSubmit() || !canPay) return;
     if (request.current?.content !== content) request.current = { content, id: crypto.randomUUID() };
     setRepriced(null);
+    setCancelled(null);
     place.mutate({ body: { ...draft, requestId: request.current.id }, due, content });
   };
   // Mã hết lượt (báo lúc hỏi giá hay lúc đặt): có thể chính đơn chưa trả của người mua đang giữ lượt đó.
@@ -378,7 +383,21 @@ export function BuyScreen() {
                     : errorText(null)}
               </Notice>
             ) : null}
-            {usedCode ? <SavedUnpaidOrders code={usedCode} onCancelled={() => { request.current = null; promo.recheck(); }} /> : null}
+            {cancelled ? <CancelledNotice order={cancelled.order} /> : null}
+            {usedCode ? (
+              <SavedUnpaidOrders
+                code={usedCode}
+                onCancelled={(orderId, order) => {
+                  setCancelled({ order, code: usedCode });
+                  request.current = null;
+                  // Đơn vừa huỷ có thể chính là đơn đang mời "tiếp tục trả" (giá đổi lúc đặt): bỏ, không thì đổi form về như cũ lại thấy nút trả cho đơn đã huỷ.
+                  if (repriced?.created.id === orderId) setRepriced(null);
+                  // Lỗi "hết lượt" của lần đặt trước đã cũ; còn hết lượt thật thì lượt hỏi lại giá báo lại.
+                  place.reset();
+                  promo.recheck();
+                }}
+              />
+            ) : null}
             {newPrice ? (
               <>
                 <Notice tone="warning">{t('form.repriced', { amount: amountLabel(newPrice.amountMinor ?? 0) })}</Notice>

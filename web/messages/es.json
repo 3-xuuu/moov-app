@@ -3317,7 +3317,9 @@
         "emailHint": "Correo para la confirmación del pedido.",
         "submit": "Pagar {amount} y cambiar",
         "unpaid": "En este dispositivo el pedido de mejora {ref} sigue sin pagar, así que no se puede hacer otro.",
-        "openUnpaid": "Abrir ese pedido"
+        "openUnpaid": "Abrir ese pedido",
+        "invoiceNotSaved": "El pedido se creó, pero los datos de la factura no se guardaron. Corríjalos y vuelva a enviar, o pague primero y pida la factura después en la página del pedido.",
+        "invoiceNotRemoved": "No se pudo retirar la solicitud de factura, así que no se le ha enviado a pagar. Inténtelo de nuevo."
       },
       "certificates": {
         "confirm": "Confirmo que este es el nombre completo real de mi hijo",
@@ -9240,7 +9242,7 @@
       "open": "Abrir ese pedido",
       "cancelled": "Pedido cancelado. Toque pagar para hacer uno nuevo.",
       "cancelledLater": "Pedido cancelado. El código vuelve cuando caduque el enlace de pago de ese pedido (en unas decenas de minutos).",
-      "paid": "El pedido {ref}, que usa este código, ya está pagado. No vuelva a pagar."
+      "paid": "El pedido {ref} ({product}) ya está pagado y usó este código. No hay nada más que pagar por ese pedido."
     }
   },
   "sharePlay": {

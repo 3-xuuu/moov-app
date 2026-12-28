@@ -3317,7 +3317,9 @@
         "emailHint": "Email for the order confirmation.",
         "submit": "Pay {amount} and upgrade",
         "unpaid": "This device still has an unpaid upgrade order {ref}, so a new one cannot be placed.",
-        "openUnpaid": "Open that order"
+        "openUnpaid": "Open that order",
+        "invoiceNotSaved": "Your order was created, but the invoice details were not saved. Fix them and send again, or pay first and ask for the invoice later on the order page.",
+        "invoiceNotRemoved": "The invoice request could not be removed, so you have not been sent to pay. Please try again."
       },
       "certificates": {
         "confirm": "I confirm this is my child's real full name",
@@ -10476,7 +10478,7 @@
       "open": "Open that order",
       "cancelled": "Order cancelled. Press pay to place a new one.",
       "cancelledLater": "Order cancelled. The code comes back when that order’s payment link expires (within an hour or so).",
-      "paid": "Order {ref}, which uses this code, has already been paid. Do not pay again."
+      "paid": "Order {ref} ({product}) has already been paid and has used this code. There is nothing more to pay for that order."
     }
   },
   "sharePlay": {

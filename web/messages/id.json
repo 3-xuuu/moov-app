@@ -3317,7 +3317,9 @@
         "emailHint": "Email untuk konfirmasi pesanan.",
         "submit": "Bayar {amount} dan naik paket",
         "unpaid": "Di perangkat ini pesanan peningkatan {ref} belum dibayar, jadi pesanan baru belum bisa dibuat.",
-        "openUnpaid": "Buka pesanan itu"
+        "openUnpaid": "Buka pesanan itu",
+        "invoiceNotSaved": "Pesanan sudah dibuat, tetapi data faktur belum tersimpan. Perbaiki lalu kirim lagi, atau bayar dulu dan minta faktur nanti di halaman pesanan.",
+        "invoiceNotRemoved": "Permintaan faktur belum bisa dibatalkan, jadi Anda belum diarahkan untuk membayar. Silakan coba lagi."
       },
       "certificates": {
         "confirm": "Saya memastikan ini nama lengkap asli anak saya",
@@ -9240,7 +9242,7 @@
       "open": "Buka pesanan itu",
       "cancelled": "Pesanan dibatalkan. Tekan bayar untuk membuat pesanan baru.",
       "cancelledLater": "Pesanan dibatalkan. Kode bisa dipakai lagi setelah tautan bayar pesanan itu kedaluwarsa (beberapa puluh menit).",
-      "paid": "Pesanan {ref} yang memakai kode ini sudah dibayar. Jangan bayar lagi."
+      "paid": "Pesanan {ref} ({product}) sudah dibayar dan sudah memakai kode ini. Tidak ada lagi yang perlu dibayar untuk pesanan itu."
     }
   },
   "sharePlay": {

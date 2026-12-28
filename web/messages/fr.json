@@ -3317,7 +3317,9 @@
         "emailHint": "E-mail pour la confirmation de commande.",
         "submit": "Payer {amount} et passer au pack",
         "unpaid": "Sur cet appareil, la commande de mise à niveau {ref} n’est pas encore payée : impossible d’en créer une nouvelle.",
-        "openUnpaid": "Ouvrir cette commande"
+        "openUnpaid": "Ouvrir cette commande",
+        "invoiceNotSaved": "La commande est créée, mais les informations de facture n’ont pas été enregistrées. Corrigez-les et renvoyez, ou payez d’abord et demandez la facture ensuite sur la page de la commande.",
+        "invoiceNotRemoved": "La demande de facture n’a pas pu être retirée : vous n’avez pas été redirigé vers le paiement. Réessayez."
       },
       "certificates": {
         "confirm": "Je confirme que c’est le vrai nom complet de mon enfant",
@@ -9240,7 +9242,7 @@
       "open": "Ouvrir cette commande",
       "cancelled": "Commande annulée. Touchez le bouton de paiement pour en créer une nouvelle.",
       "cancelledLater": "Commande annulée. Le code sera de nouveau disponible quand le lien de paiement de cette commande expirera (quelques dizaines de minutes).",
-      "paid": "La commande {ref}, qui utilise ce code, est déjà payée. Ne payez pas une seconde fois."
+      "paid": "La commande {ref} ({product}) est déjà payée et a utilisé ce code. Il n’y a plus rien à payer pour cette commande."
     }
   },
   "sharePlay": {

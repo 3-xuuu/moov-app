@@ -270,7 +270,7 @@ export interface paths {
         get?: never;
         put: operations["saveInvoice_1"];
         post?: never;
-        delete?: never;
+        delete: operations["withdrawInvoice"];
         options?: never;
         head?: never;
         patch?: never;
@@ -13320,6 +13320,28 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["InvoiceSummary"];
                 };
+            };
+        };
+    };
+    withdrawInvoice: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Order-Token"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -33,7 +33,8 @@ export function PromoField({ promo }: { promo: Promo }) {
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-semibold">
+      {/* Đã áp mã thì không còn ô nhập: nhãn trỏ vào nút bỏ sẽ đè tên nút, trình đọc màn hình đọc thành "Mã giảm giá". */}
+      <label htmlFor={promo.quote ? undefined : id} className="text-sm font-semibold">
         {t('label')}
       </label>
       {promo.quote ? (
@@ -41,7 +42,7 @@ export function PromoField({ promo }: { promo: Promo }) {
           <p role="status" className="min-w-0 text-sm font-semibold break-words text-pill-positive-ink">
             {t('applied', { code: promo.quote.code ?? '' })}
           </p>
-          <button id={id} type="button" onClick={promo.remove} className={BUTTON}>
+          <button type="button" onClick={promo.remove} className={BUTTON}>
             {t('remove')}
           </button>
         </div>

@@ -30,7 +30,12 @@ export const placeOrder = (request: OrderRequest, signedIn: boolean): Promise<Cr
  * đúng trình duyệt này, và "tiếp tục thanh toán" gửi lại cùng `requestId` để lấy link mới khi link cũ hết hạn. Token không đi vào URL (URL vào lịch sử
  * và log); phụ huynh mở link ở máy khác thì xem mã trong email.
  */
-export type SavedOrder = { token: string; request: OrderRequest };
+export type SavedOrder = {
+  token: string;
+  request: OrderRequest;
+  /** Đơn nâng cấp ghi thêm em nào: máy dùng chung không được đưa đơn của anh chị em ra. */
+  studentId?: string;
+};
 
 const KEY = (orderId: string) => `moov:buy:${orderId}`;
 
@@ -39,7 +44,7 @@ export function saveOrder(orderId: string, saved: SavedOrder): void {
   // này nên bỏ đi không mất gì.
   const request = { ...saved.request, invoice: undefined };
   try {
-    window.localStorage.setItem(KEY(orderId), JSON.stringify({ token: saved.token, request }));
+    window.localStorage.setItem(KEY(orderId), JSON.stringify({ token: saved.token, request, studentId: saved.studentId }));
   } catch {
     // Trình duyệt chặn lưu (chế độ riêng tư): vẫn đặt được đơn, chỉ không xem lại được ở trang đơn.
   }
@@ -83,8 +88,12 @@ export const cancelOrder = (orderId: string, token: string): Promise<PublicOrder
 export const saveOrderInvoice = (orderId: string, token: string, body: components['schemas']['InvoiceDetails']) =>
   apiRequest<components['schemas']['InvoiceSummary']>(`${orderPath(orderId)}/invoice`, { method: 'PUT', headers: withToken(token), json: body });
 
-/** Đơn đã đặt trên trình duyệt này (mỗi tên miền một trung tâm) mà yêu cầu đã gửi khớp `match`. */
-function savedOrders(match: (request: OrderRequest) => boolean): Array<{ orderId: string; token: string }> {
+/** Rút yêu cầu hoá đơn của đơn còn chờ trả; chưa có yêu cầu nào cũng thành công. */
+export const deleteOrderInvoice = (orderId: string, token: string) =>
+  apiRequest<void>(`${orderPath(orderId)}/invoice`, { method: 'DELETE', headers: withToken(token) });
+
+/** Đơn đã đặt trên trình duyệt này (mỗi tên miền một trung tâm) khớp `match`. */
+function savedOrders(match: (saved: SavedOrder) => boolean): Array<{ orderId: string; token: string }> {
   const prefix = KEY('');
   const found: Array<{ orderId: string; token: string }> = [];
   try {
@@ -92,7 +101,7 @@ function savedOrders(match: (request: OrderRequest) => boolean): Array<{ orderId
       const name = window.localStorage.key(i);
       if (!name?.startsWith(prefix)) continue;
       const saved = parseSaved(window.localStorage.getItem(name));
-      if (saved && match(saved.request)) found.push({ orderId: name.slice(prefix.length), token: saved.token });
+      if (saved && match(saved)) found.push({ orderId: name.slice(prefix.length), token: saved.token });
     }
   } catch {
     // Trình duyệt chặn đọc: không đề nghị được gì.
@@ -101,12 +110,12 @@ function savedOrders(match: (request: OrderRequest) => boolean): Array<{ orderId
 }
 
 /**
- * Đọc trạng thái các đơn đã lưu khớp `match`. Tối đa 5 đơn: mỗi đơn một lượt đọc công khai, có hạn mức theo IP. Đơn đọc lỗi thì bỏ qua.
+ * Đọc trạng thái các đơn đã lưu khớp `match`. Tối đa `limit` đơn: mỗi đơn một lượt đọc công khai, có hạn mức theo IP. Đơn đọc lỗi thì bỏ qua.
  */
-export async function readSavedOrders(match: (request: OrderRequest) => boolean): Promise<Array<{ orderId: string; token: string; order: PublicOrder }>> {
+export async function readSavedOrders(match: (saved: SavedOrder) => boolean, limit = 5): Promise<Array<{ orderId: string; token: string; order: PublicOrder }>> {
   const read = await Promise.allSettled(
     savedOrders(match)
-      .slice(0, 5)
+      .slice(0, limit)
       .map(async (saved) => ({ ...saved, order: await readOrder(saved.orderId, saved.token) })),
   );
   return read.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));

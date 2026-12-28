@@ -3317,7 +3317,9 @@
         "emailHint": "Email nhận xác nhận đơn.",
         "submit": "Trả {amount} và nâng cấp",
         "unpaid": "Máy này còn đơn nâng cấp {ref} chưa trả nên chưa đặt được đơn mới.",
-        "openUnpaid": "Mở đơn đó"
+        "openUnpaid": "Mở đơn đó",
+        "invoiceNotSaved": "Đơn đã tạo nhưng chưa lưu được thông tin hoá đơn. Sửa rồi gửi lại, hoặc trả tiền trước và xin hoá đơn sau ở trang đơn.",
+        "invoiceNotRemoved": "Chưa bỏ được yêu cầu xuất hoá đơn nên chưa chuyển sang trả tiền. Hãy thử lại."
       },
       "certificates": {
         "confirm": "Tôi xác nhận đây là họ và tên thật của bé",
@@ -10476,7 +10478,7 @@
       "open": "Mở đơn đó",
       "cancelled": "Đã huỷ đơn. Bấm trả tiền để đặt đơn mới.",
       "cancelledLater": "Đã huỷ đơn. Mã giảm giá được trả lại khi link thanh toán của đơn đó hết hạn (vài chục phút).",
-      "paid": "Đơn {ref} dùng mã giảm giá này đã được thanh toán. Đừng trả thêm lần nữa."
+      "paid": "Đơn {ref} ({product}) đã được thanh toán và đã dùng mã giảm giá này. Không cần trả tiền thêm cho đơn đó."
     }
   },
   "sharePlay": {
