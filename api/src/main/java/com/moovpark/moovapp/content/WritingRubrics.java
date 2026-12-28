@@ -64,9 +64,10 @@ public final class WritingRubrics {
         return criteria == null ? null : criteria.stream().mapToInt(RubricCriterion::max).sum();
     }
 
-    /** Hệ thi của bộ chấm ({@link #SYSTEMS}); null nếu không biết. */
+    /** Hệ thi của bộ chấm ({@link #SYSTEMS}, và STARTERS chỉ có ở bài nói); null nếu không biết. */
     public static String system(String rubric) {
         return switch (rubric) {
+            case "CAMBRIDGE_PRE_A1_STARTERS" -> "STARTERS";
             case "CAMBRIDGE_A1_MOVERS" -> "MOVERS";
             case "CAMBRIDGE_A2_FLYERS" -> "FLYERS";
             case "CAMBRIDGE_A2_KEY" -> "KET";

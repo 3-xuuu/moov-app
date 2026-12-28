@@ -81,6 +81,7 @@ final class PracticeTemplates {
                     new Section("Question 8", 30, List.of(question("Question 8", "TOEIC_SW", "TOEIC_W_OPINION_ESSAY",
                             "Give your opinion on the question below and support it with reasons and examples. Write at least 300 words."))))));
 
+    private static final String STARTERS = "CAMBRIDGE_PRE_A1_STARTERS";
     private static final String MOVERS = "CAMBRIDGE_A1_MOVERS";
     private static final String FLYERS = "CAMBRIDGE_A2_FLYERS";
     private static final String KET = "CAMBRIDGE_A2_KEY";
@@ -89,6 +90,11 @@ final class PracticeTemplates {
     private static final String TOEIC = "TOEIC_SW";
 
     private static final List<Template> SPEAKING = List.of(
+            // Đề thật: chỉ và đặt thẻ vào tranh, trả lời về tranh, về thẻ, về bản thân. Ở đây không có giám khảo nên hai phần đầu thành nói tên những gì em thấy.
+            speaking("STARTERS_SPEAKING", "STARTERS",
+                    part("Part 1", talk("Question 1", STARTERS, "DESCRIBE_PICTURE", 10, 45, "Look at the picture. Say what you can see.")),
+                    part("Part 2", talk("Question 2", STARTERS, "DESCRIBE_PICTURE", 10, 30, "Look at the small pictures. Say the name of each thing.")),
+                    part("Part 3", numbered("Question ", 3, 4, title -> talk(title, STARTERS, "ANSWER_QUESTION", 0, 20, "Read the question and say your answer.")))),
             speaking("MOVERS_SPEAKING", "MOVERS",
                     part("Part 1", talk("Question 1", MOVERS, "DESCRIBE_PICTURE", 10, 60, "Look at the two pictures. They are not the same. Say what is different.")),
                     part("Part 2", talk("Question 2", MOVERS, "TELL_STORY", 15, 60, "Look at the pictures. Tell the story, starting with the first one.")),

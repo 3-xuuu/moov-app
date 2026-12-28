@@ -14,8 +14,8 @@ public record PracticeSet(String skill, String system, String variant) {
     public static final String IELTS = "IELTS";
 
     public static final List<String> SKILLS = List.of(WRITING, SPEAKING);
-    /** Thứ tự hiển thị của các hệ ở trang chọn đề. */
-    public static final List<String> SYSTEMS = WritingRubrics.SYSTEMS;
+    /** Thứ tự hiển thị của các hệ ở trang chọn đề. Starters không có bộ chấm Viết nên không nằm trong {@link WritingRubrics#SYSTEMS}. */
+    public static final List<String> SYSTEMS = Stream.concat(Stream.of("STARTERS"), WritingRubrics.SYSTEMS.stream()).toList();
     public static final List<String> VARIANTS = List.of("ACADEMIC", "GENERAL");
 
     /** Câu mô tả chỗ sai của giá trị người dùng gửi; null là hợp lệ. Không kiểm trong constructor vì bộ suy từ bài cũ được phép để {@code variant} trống. */

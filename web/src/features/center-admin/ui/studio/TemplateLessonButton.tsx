@@ -22,6 +22,7 @@ const TITLE_MAX = 200;
 
 /** Tên hệ thi của một mẫu: tên riêng, giống nhau ở cả hai ngôn ngữ. */
 const SYSTEM_NAMES: Record<string, { name: string; level?: string }> = {
+  STARTERS: { name: 'Starters', level: 'Cambridge Pre A1' },
   MOVERS: { name: 'Movers', level: 'Cambridge A1' },
   FLYERS: { name: 'Flyers', level: 'Cambridge A2' },
   KET: { name: 'KET', level: 'Cambridge A2 Key' },
