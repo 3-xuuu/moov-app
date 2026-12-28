@@ -1,4 +1,8 @@
 {
+  "privacyPolicy": {
+    "title": "Chính sách bảo mật dành cho học sinh",
+    "updated": "Cập nhật ngày {date}"
+  },
   "common": {
     "appName": "Moov App",
     "loading": "Đang tải…",
@@ -23,6 +27,11 @@
     }
   },
   "errors": {
+    "PRIVACY_POLICY_NOT_AVAILABLE": "Trung tâm này không có app học sinh.",
+    "PRIVACY_POLICY_BOTH": "Chỉ chọn link hoặc văn bản, không dùng cả hai.",
+    "PRIVACY_POLICY_URL_INVALID": "Link phải là địa chỉ https hợp lệ.",
+    "PRIVACY_POLICY_TEXT_INVALID": "Văn bản thuần, không dùng dấu < hay >.",
+    "PRIVACY_POLICY_TEXT_TOO_LONG": "Văn bản tối đa 20.000 ký tự.",
     "TESTIMONIAL_LIMIT": "Tối đa 6 cảm nhận.",
     "TESTIMONIAL_INVALID": "Mỗi cảm nhận cần nội dung (10 đến 300 ký tự) và tên người viết.",
     "ZALO_INVALID": "Link Zalo có dạng https://zalo.me/số-hoặc-tên.",
@@ -281,7 +290,6 @@
     "STATUS_INVALID": "Lựa chọn này không còn dùng được. Hãy tải lại trang rồi chọn lại.",
     "BOARD_SCOPE_INVALID": "Lựa chọn này không còn dùng được. Hãy tải lại trang rồi chọn lại.",
     "SLOT_INVALID": "Lựa chọn này không còn dùng được. Hãy tải lại trang rồi chọn lại.",
-    "INQUIRY_KIND_INVALID": "Lựa chọn này không còn dùng được. Hãy tải lại trang rồi chọn lại.",
     "REFRESH_TOKEN_INVALID": "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.",
     "FAMILY_SESSION_INVALID": "Phiên của bố mẹ đã hết hạn. Hãy đăng nhập lại bằng email.",
     "SLUG_INVALID": "Địa chỉ dài 3 đến 40 ký tự, chỉ gồm chữ thường không dấu, số và dấu gạch ngang; không bắt đầu hay kết thúc bằng dấu gạch.",
@@ -307,7 +315,6 @@
     "COURSE_JOB_RUNNING": "AI đang làm việc với khoá này. Đợi xong hoặc dừng việc đó trước.",
     "COURSE_PUBLISHED": "Khoá đã từng xuất bản nên không xoá hẳn được. Hãy lưu trữ khoá.",
     "COURSE_HAS_TRANSLATIONS": "Khoá đã có ngôn ngữ thêm. Gỡ các ngôn ngữ đó trước khi đổi ngôn ngữ gốc.",
-    "COURSE_INVALID": "Khoá học này không còn đăng ký được. Hãy tải lại trang rồi chọn khoá khác.",
     "INTRO_TRANSLATION_INVALID": "Bản dịch lời mở đầu phải có đúng số khung như bản gốc.",
     "LANGUAGE_INVALID": "Chỉ dùng được tiếng Việt hoặc tiếng Anh.",
     "LANGUAGE_IS_BASE": "Đây là ngôn ngữ gốc của khoá. Hãy sửa trực tiếp ở trình soạn khoá.",
@@ -348,8 +355,6 @@
     "PUSH_LIMIT": "Em đã bật thông báo trên quá nhiều trình duyệt.",
     "PUSH_SUBSCRIPTION_INVALID": "Trình duyệt này chưa bật được thông báo. Hãy tắt rồi bật lại.",
     "INQUIRY_NOT_FOUND": "Không tìm thấy đăng ký tư vấn này.",
-    "PARENT_NAME_INVALID": "Tên phụ huynh cần từ 2 đến 80 ký tự, không có số điện thoại hay đường dẫn.",
-    "CHILD_AGE_INVALID": "Tuổi của con cần từ 3 đến 18.",
     "JR_PROJECT_EMPTY": "Chưa có dự án nào được lưu cho bài này.",
     "JR_PROJECT_TOO_LARGE": "Dự án quá lớn nên chưa lưu được. Hãy bớt hình hoặc âm thanh rồi lưu lại.",
     "JR_PROJECT_UNREADABLE": "Không đọc được dự án này. Hãy thử lại.",
@@ -660,11 +665,12 @@
       "buy": "Mua khoá học cho bé"
     },
     "activate": {
+      "termsMoov": "Tôi đồng ý <terms>Điều khoản sử dụng</terms> và <privacy>Chính sách bảo mật</privacy> của Moov App.",
       "title": "Kích hoạt khoá học",
       "intro": "Nhập mã trên thẻ của bạn. Quét mã QR sẽ tự điền sẵn.",
       "code": "Mã kích hoạt",
       "codeHint": "16 ký tự, có thể gõ chữ thường hoặc bỏ dấu gạch.",
-      "terms": "Tôi đồng ý Điều khoản sử dụng và Chính sách bảo mật của {center}.",
+      "terms": "Tôi đồng ý <terms>Điều khoản sử dụng</terms> của Moov App và <privacy>Chính sách bảo mật của {center}</privacy>.",
       "submit": "Kích hoạt",
       "doneTitle": "Mở khoá thành công!",
       "owned": {
@@ -5431,6 +5437,23 @@
       "resendName": "Giáo viên"
     },
     "branding": {
+      "privacy": {
+        "title": "Chính sách bảo mật cho học sinh",
+        "hint": "Trung tâm chịu trách nhiệm về dữ liệu của học sinh mình; đây là văn bản gia đình thấy khi nhập mã. Chưa đặt thì app dẫn tới chính sách của Moov App.",
+        "modeLink": "Dùng link",
+        "modeText": "Soạn văn bản",
+        "url": "Link chính sách",
+        "urlHint": "Địa chỉ bắt đầu bằng https://",
+        "text": "Nội dung chính sách",
+        "textHint": "Chữ thuần, cách đoạn bằng một dòng trống. Còn {left} ký tự.",
+        "noHtml": "Không dùng dấu < hay >.",
+        "view": "Xem trang đã lưu",
+        "save": "Lưu chính sách",
+        "saved": "Đã lưu",
+        "remove": "Gỡ chính sách",
+        "removed": "Đã gỡ",
+        "removeConfirm": "Gỡ chính sách của trung tâm? Học sinh sẽ thấy chính sách của Moov App."
+      },
       "title": "Thương hiệu app",
       "subtitle": "Học sinh thấy tên, màu và logo của trung tâm trên app học và icon ngoài màn hình chính.",
       "appName": "Tên app",
@@ -9176,7 +9199,7 @@
       "forCenters": "Dành cho trung tâm",
       "forFamilies": "Dành cho phụ huynh và học sinh",
       "signIn": "Đăng nhập Studio",
-      "owner": "Moov Park Holdings",
+      "owner": "Công ty TNHH Công Nghệ L&A (L&A Tech)",
       "terms": "Điều khoản",
       "privacy": "Chính sách bảo mật",
       "contact": "Liên hệ"
@@ -9718,7 +9741,7 @@
       "supportBody": "Câu hỏi về mã thẻ và khoá học: hỏi trung tâm của con trước. Lỗi app hay góp ý: nhắn Moov qua Zalo hoặc email."
     },
     "legal": {
-      "updated": "Cập nhật lần cuối: 27/12/2026",
+      "updated": "Cập nhật lần cuối: 28/12/2026",
       "draftTitle": "Bản nháp, đang chờ rà soát pháp lý",
       "draftBody": "Nội dung dưới đây mô tả cách Moov App đang vận hành. Văn bản chính thức sẽ được luật sư rà soát và có thể thay đổi trước khi áp dụng cho các trung tâm thí điểm.",
       "toc": "Nội dung chính",
@@ -9727,8 +9750,17 @@
         "metaDescription": "Điều khoản sử dụng Moov App cho học sinh, phụ huynh và trung tâm: mã thẻ, tài khoản, thiết bị, quy tắc sử dụng.",
         "title": "Điều khoản sử dụng",
         "lead": "Những điều cần biết khi dùng Moov App để học hoặc để mở app học cho trung tâm.",
+        "toPartner": "Điều khoản dành cho trung tâm",
+        "toFamily": "Điều khoản cho học sinh và phụ huynh",
+        "partner": {
+          "metaTitle": "Điều khoản dành cho đối tác | Moov App",
+          "metaDescription": "Điều khoản dịch vụ và bảo hành kỹ thuật giữa L&A Tech và trung tâm, trường học, nhà sáng tạo nội dung dùng Moov App.",
+          "title": "Điều khoản dịch vụ và bảo hành kỹ thuật dành cho đối tác",
+          "lead": "Áp dụng cho trung tâm, trường học và nhà sáng tạo nội dung dùng Moov App để mở app học của mình.",
+          "tableLabel": "Thời gian phản hồi và khắc phục"
+        },
         "s1Title": "1. Moov App là gì",
-        "s1Body": "Moov App là nền tảng để trung tâm tự tạo app học cho học sinh. Moov Park Holdings (Moov) vận hành nền tảng; bài học trong app do từng trung tâm soạn và chịu trách nhiệm về nội dung của mình. Mẫu khoá học do Moov soạn.",
+        "s1Body": "Moov App là nền tảng để trung tâm tự tạo app học cho học sinh. Công ty TNHH Công Nghệ L&A (L&A Tech, gọi tắt là Moov) vận hành nền tảng; bài học trong app do từng trung tâm soạn và chịu trách nhiệm về nội dung của mình. Mẫu khoá học do Moov soạn.",
         "s2Title": "2. Tài khoản và mã thẻ",
         "s2Body": "Học sinh đăng nhập bằng mã OTP gửi về email, không cần mật khẩu.\n\nMỗi mã thẻ do trung tâm phát và mở một khoá học trong thời hạn trung tâm chọn khi tạo lô (1, 3, 6, 9 hoặc 12 tháng). Mã đã kích hoạt gắn với tài khoản của học sinh. Hết hạn thì nhập mã mới của cùng khoá học để học tiếp, tiến độ và điểm được giữ nguyên.",
         "s3Title": "3. Thiết bị",
@@ -10259,7 +10291,7 @@
           "hint": "Dành cho phụ huynh ở nước ngoài. Mã gửi ngay sau khi thanh toán."
         }
       },
-      "terms": "Tôi đồng ý với Điều khoản và Chính sách bảo mật. Tôi hiểu gói học không hoàn tiền sau khi mua.",
+      "terms": "Tôi đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách bảo mật</privacy>. Tôi hiểu gói học không hoàn tiền sau khi mua.",
       "summaryTitle": "Đơn của bạn",
       "listPrice": "Giá niêm yết",
       "discount": "Ưu đãi",
@@ -10324,7 +10356,7 @@
       "email": "Email phụ huynh",
       "emailHint": "Mã học thử gửi vào email này. Mỗi bé học thử một lần: nhà có nhiều bé thì nhập đúng tên từng bé.",
       "child": "Tên của bé (nhà có nhiều bé: mỗi bé một lần đăng ký)",
-      "terms": "Tôi đồng ý với Điều khoản và Chính sách bảo mật.",
+      "terms": "Tôi đồng ý với <terms>Điều khoản</terms> và <privacy>Chính sách bảo mật</privacy>.",
       "submit": "Nhận mã học thử",
       "title2": "Mã học thử đã sẵn sàng",
       "for": "{name} · học thử {months} tháng",

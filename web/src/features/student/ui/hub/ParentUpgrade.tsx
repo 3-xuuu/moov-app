@@ -5,6 +5,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useState, type FormEvent } from 'react';
 import { saveOrder, type CreatedOrder, type OrderRequest } from '@/features/buy/buyApi';
+import { useConsentLinks } from '@/shared/ui/LegalLinks';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Notice } from '@/shared/ui/Notice';
@@ -43,6 +44,7 @@ export function ParentUpgrade({ emailHint }: { emailHint?: string }) {
 function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Option; methods: string[]; emailHint?: string; open: boolean; onToggle: () => void }) {
   const t = useTranslations('student.parent.upgrade');
   const tBuy = useTranslations('buy.form');
+  const consent = useConsentLinks();
   const format = useFormatter();
   const router = useRouter();
   const errorText = useErrorMessage();
@@ -110,7 +112,7 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
           </fieldset>
           <label className="flex cursor-pointer items-start gap-3 text-[15px]">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />
-            <span>{tBuy('terms')}</span>
+            <span>{tBuy.rich('terms', consent.tags)}</span>
           </label>
           {place.isError ? <Notice tone="error">{errorText(place.error)}</Notice> : null}
           <button type="submit" disabled={!emailOk || !agreed || place.isPending} aria-busy={place.isPending || undefined} className={`${BTN_ORANGE} w-full disabled:opacity-60 ${FOCUS}`}>

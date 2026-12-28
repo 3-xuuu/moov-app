@@ -7,6 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { CODE_LENGTH, cleanCode, groupCode } from '@/shared/passCode';
+import { useConsentLinks } from '@/shared/ui/LegalLinks';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
@@ -90,6 +91,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
   const t = useTranslations('student.activate');
   const format = useFormatter();
   const errorText = useErrorMessage();
+  const consent = useConsentLinks();
   const queryClient = useQueryClient();
   const studentId = useStudentMe().data?.student?.id;
   const [code, setCode] = useState(() => formatCode(initialCode));
@@ -239,7 +241,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
           // Vùng bấm cả dòng, tối thiểu 44px (AGENTS.md, mục Giao diện).
           <label className="flex min-h-11 items-start gap-3 text-[15px] text-site-text">
             <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 size-6 shrink-0 accent-site-green" />
-            <span>{t('terms', { center: center.name })}</span>
+            <span>{consent.hasCenterPolicy ? t.rich('terms', { center: center.name, ...consent.tags }) : t.rich('termsMoov', consent.tags)}</span>
           </label>
         ) : null}
         <button

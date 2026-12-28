@@ -102,7 +102,7 @@ moovapp:
     pixabay-key: ${MOOVAPP_PIXABAY_KEY:}
   center:
     # Phiên bản Điều khoản + Chính sách bảo mật lưu khi chủ trung tâm tick đồng ý (plan mục 4.10).
-    terms-version: draft-1
+    terms-version: partner-2026-12-28
   auth:
     # Khoá ký JWT, bắt buộc ở prod (ít nhất 32 byte). Sinh bằng: openssl rand -base64 48
     jwt-secret: ${MOOV_JWT_SECRET:}

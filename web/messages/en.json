@@ -1,4 +1,8 @@
 {
+  "privacyPolicy": {
+    "title": "Privacy policy for students",
+    "updated": "Updated {date}"
+  },
   "common": {
     "appName": "Moov App",
     "loading": "Loading…",
@@ -23,6 +27,11 @@
     }
   },
   "errors": {
+    "PRIVACY_POLICY_NOT_AVAILABLE": "This center has no student app.",
+    "PRIVACY_POLICY_BOTH": "Use either a link or text, not both.",
+    "PRIVACY_POLICY_URL_INVALID": "The link must be a valid https address.",
+    "PRIVACY_POLICY_TEXT_INVALID": "Use plain text, without < or >.",
+    "PRIVACY_POLICY_TEXT_TOO_LONG": "The text can be at most 20,000 characters.",
     "TESTIMONIAL_LIMIT": "6 testimonials at most.",
     "TESTIMONIAL_INVALID": "Each testimonial needs a quote (10 to 300 characters) and the writer's name.",
     "ZALO_INVALID": "A Zalo link looks like https://zalo.me/number-or-name.",
@@ -281,7 +290,6 @@
     "STATUS_INVALID": "That choice is no longer available. Reload the page and choose again.",
     "BOARD_SCOPE_INVALID": "That choice is no longer available. Reload the page and choose again.",
     "SLOT_INVALID": "That choice is no longer available. Reload the page and choose again.",
-    "INQUIRY_KIND_INVALID": "That choice is no longer available. Reload the page and choose again.",
     "REFRESH_TOKEN_INVALID": "Your session has expired. Please sign in again.",
     "FAMILY_SESSION_INVALID": "The parent session has expired. Sign in again with your email.",
     "SLUG_INVALID": "The address must be 3 to 40 characters: lowercase letters, numbers and hyphens, not starting or ending with a hyphen.",
@@ -307,7 +315,6 @@
     "COURSE_JOB_RUNNING": "The AI is working on this course. Wait for it to finish or stop it first.",
     "COURSE_PUBLISHED": "This course has been published, so it cannot be deleted for good. Archive it instead.",
     "COURSE_HAS_TRANSLATIONS": "This course has extra languages. Remove them before changing the main language.",
-    "COURSE_INVALID": "This course is no longer open for sign-up. Reload the page and choose another.",
     "INTRO_TRANSLATION_INVALID": "The translated intro must have the same number of frames as the original.",
     "LANGUAGE_INVALID": "Only Vietnamese or English can be used.",
     "LANGUAGE_IS_BASE": "This is the course's main language. Edit it directly in the course editor.",
@@ -348,8 +355,6 @@
     "PUSH_LIMIT": "Notifications are on in too many browsers.",
     "PUSH_SUBSCRIPTION_INVALID": "This browser could not turn on notifications. Turn them off and on again.",
     "INQUIRY_NOT_FOUND": "This inquiry was not found.",
-    "PARENT_NAME_INVALID": "The parent's name must be 2 to 80 characters, without phone numbers or links.",
-    "CHILD_AGE_INVALID": "The child's age must be 3 to 18.",
     "JR_PROJECT_EMPTY": "No project has been saved for this task yet.",
     "JR_PROJECT_TOO_LARGE": "The project is too large to save. Remove some pictures or sounds and save again.",
     "JR_PROJECT_UNREADABLE": "This project could not be read. Please try again.",
@@ -660,11 +665,12 @@
       "buy": "Buy a course for your child"
     },
     "activate": {
+      "termsMoov": "I accept the <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy> of Moov App.",
       "title": "Activate a course",
       "intro": "Enter the code on your card. Scanning the QR code fills it in for you.",
       "code": "Activation code",
       "codeHint": "16 characters. Lowercase and missing dashes are fine.",
-      "terms": "I accept the Terms of Use and Privacy Policy of {center}.",
+      "terms": "I accept the <terms>Terms of Use</terms> of Moov App and the <privacy>Privacy Policy of {center}</privacy>.",
       "submit": "Activate",
       "doneTitle": "Course unlocked!",
       "owned": {
@@ -5431,6 +5437,23 @@
       "resendName": "Teacher"
     },
     "branding": {
+      "privacy": {
+        "title": "Privacy policy for students",
+        "hint": "Your center is responsible for its students’ data, and this is what families see when they enter a code. Without one, the app links to Moov App’s privacy policy.",
+        "modeLink": "Use a link",
+        "modeText": "Write the text",
+        "url": "Policy link",
+        "urlHint": "An address starting with https://",
+        "text": "Policy text",
+        "textHint": "Plain text, with a blank line between paragraphs. {left} characters left.",
+        "noHtml": "Do not use < or >.",
+        "view": "View the saved page",
+        "save": "Save policy",
+        "saved": "Saved",
+        "remove": "Remove policy",
+        "removed": "Removed",
+        "removeConfirm": "Remove your center’s policy? Students will see Moov App’s privacy policy instead."
+      },
       "title": "App branding",
       "subtitle": "Students see your center's name, color and logo in the learning app and on the home screen icon.",
       "appName": "App name",
@@ -9176,7 +9199,7 @@
       "forCenters": "For centers",
       "forFamilies": "For parents and students",
       "signIn": "Studio sign in",
-      "owner": "Moov Park Holdings",
+      "owner": "L&A Tech",
       "terms": "Terms",
       "privacy": "Privacy policy",
       "contact": "Contact"
@@ -9718,7 +9741,7 @@
       "supportBody": "Questions about card codes or courses: ask your child’s center first. App problems or feedback: message Moov on Zalo or by email."
     },
     "legal": {
-      "updated": "Last updated: 27 December 2026",
+      "updated": "Last updated: 28 December 2026",
       "draftTitle": "Draft, pending legal review",
       "draftBody": "The text below describes how Moov App works today. The official version will be reviewed by a lawyer and may change before it applies to pilot centers.",
       "toc": "On this page",
@@ -9727,8 +9750,17 @@
         "metaDescription": "Moov App terms of use for students, parents and centers: card codes, accounts, devices and rules of use.",
         "title": "Terms of use",
         "lead": "What to know when you use Moov App to learn, or to open a learning app for your center.",
+        "toPartner": "Terms for centers",
+        "toFamily": "Terms for students and parents",
+        "partner": {
+          "metaTitle": "Partner terms | Moov App",
+          "metaDescription": "Terms of service and technical warranty between L&A Tech and the centers, schools and content creators that use Moov App.",
+          "title": "Terms of service and technical warranty for partners",
+          "lead": "For centers, schools and content creators that use Moov App to run their own learning app.",
+          "tableLabel": "Response and resolution times"
+        },
         "s1Title": "1. What Moov App is",
-        "s1Body": "Moov App lets centers create their own learning app for students. Moov Park Holdings (Moov) runs the platform; lessons in an app are written by each center, which is responsible for its own content. Moov writes the course templates.",
+        "s1Body": "Moov App lets centers create their own learning app for students. L&A Tech (Moov) runs the platform; lessons in an app are written by each center, which is responsible for its own content. Moov writes the course templates.",
         "s2Title": "2. Accounts and card codes",
         "s2Body": "Students sign in with a one-time code sent by email. There is no password.\n\nEach card code is issued by a center and opens one course for the period the center chose when creating the batch (1, 3, 6, 9 or 12 months). An activated code belongs to the student’s account. When it ends, enter a new code for the same course to keep learning; progress and scores stay.",
         "s3Title": "3. Devices",
@@ -10259,7 +10291,7 @@
           "hint": "For parents abroad. The code is sent right after payment."
         }
       },
-      "terms": "I agree to the Terms and the Privacy Policy. I understand the plan is non-refundable once bought.",
+      "terms": "I agree to the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>. I understand the plan is non-refundable once bought.",
       "summaryTitle": "Your order",
       "listPrice": "List price",
       "discount": "Discount",
@@ -10324,7 +10356,7 @@
       "email": "Parent's email",
       "emailHint": "The trial code is sent to this address. One trial per child: with several children, enter each child's name.",
       "child": "Child's name (one trial per child)",
-      "terms": "I agree to the Terms and the Privacy Policy.",
+      "terms": "I agree to the <terms>Terms</terms> and the <privacy>Privacy Policy</privacy>.",
       "submit": "Get the trial code",
       "title2": "Your trial code is ready",
       "for": "{name} · {months}-month trial",
