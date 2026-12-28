@@ -6,10 +6,10 @@ import { useId, type FormEvent, type ReactNode } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { RewardsPanels } from './RewardsPanels';
 
 /** Thời hạn mã có giá (C1): đúng 5 khoá của setting `code.credit_cost` (`SettingValidator`). */
@@ -39,7 +39,6 @@ function int(form: FormData, name: string): number {
 export function SettingsScreen() {
   const t = useTranslations('moovAdmin.settings');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: () => api.get<Setting[]>('/api/moov-admin/settings') });
 
   const byKey = new Map((settings.data ?? []).map((s) => [s.key ?? '', s]));
@@ -64,10 +63,7 @@ export function SettingsScreen() {
         {settings.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : settings.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(settings.error)}</Notice>
-            <Button onClick={() => settings.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={settings.error} onRetry={() => settings.refetch()} />
         ) : (
           <>
             <SettingsRow title={t('codeCost.title')} hint={t('codeCost.hint')}>
@@ -591,7 +587,6 @@ function PeriodSelect({ defaultValue }: { defaultValue: 'MONTH' | 'YEAR' }) {
 function SettingForm({ updatedAt, save, children }: { updatedAt?: string; save: (form: FormData) => Array<[string, unknown]>; children: ReactNode }) {
   const t = useTranslations('moovAdmin.settings');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const mutation = useMutation({
     mutationFn: (pairs: Array<[string, unknown]>) => Promise.all(pairs.map(([key, value]) => api.put<Setting>(`/api/moov-admin/settings/${key}`, { value }))),
@@ -606,7 +601,7 @@ function SettingForm({ updatedAt, save, children }: { updatedAt?: string; save: 
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      {mutation.isError ? <Notice tone="error">{errorText(mutation.error)} {t('partialHint')}</Notice> : null}
+      {mutation.isError ? <ErrorNotice error={mutation.error}>{t('partialHint')}</ErrorNotice> : null}
       {children}
       <div className="flex flex-wrap items-center justify-end gap-3">
         {mutation.isSuccess ? (

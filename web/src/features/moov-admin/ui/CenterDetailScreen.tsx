@@ -5,13 +5,12 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { LoadError } from '@/shared/ui/LoadError';
 import { centerHost, centerUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
 import { SECONDARY_BUTTON, BUTTON_BASE } from '@/shared/ui/Button';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
-import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { CenterStatusPill, isCenterStatus } from './CenterStatusPill';
 import { ContentPanel } from './center/ContentPanel';
 import { CreditPanel } from './center/CreditPanel';
@@ -31,7 +30,6 @@ export function CenterDetailScreen({ centerId }: { centerId: string }) {
   const t = useTranslations('moovAdmin.center');
   const tCommon = useTranslations('common');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const origin = useOrigin();
   const center = useQuery({
     queryKey: centerKey(centerId),
@@ -44,7 +42,7 @@ export function CenterDetailScreen({ centerId }: { centerId: string }) {
     return (
       <div className="flex max-w-[420px] flex-col items-start gap-3">
         <BackLink />
-        <Notice tone="error">{errorText(center.error)}</Notice>
+        <LoadError error={center.error} onRetry={() => center.refetch()} />
       </div>
     );
   }

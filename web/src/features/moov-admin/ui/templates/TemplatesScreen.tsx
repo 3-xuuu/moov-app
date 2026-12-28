@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useSourceCourses, useTemplateAction, useTemplateList, type TemplateSummary } from './queries';
 
 /**
@@ -18,7 +18,6 @@ import { useSourceCourses, useTemplateAction, useTemplateList, type TemplateSumm
 export function TemplatesScreen() {
   const t = useTranslations('moovAdmin.templates');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const templates = useTemplateList();
   const sources = useSourceCourses();
   const [pick, setPick] = useState('');
@@ -40,7 +39,7 @@ export function TemplatesScreen() {
           {t('fromCourse.title')}
         </h2>
         <p className="mt-1 text-sm text-muted">{t('fromCourse.hint')}</p>
-        {sources.isError ? <div className="mt-2"><Notice tone="error">{errorText(sources.error)}</Notice></div> : null}
+        {sources.isError ? <LoadError error={sources.error} onRetry={() => void sources.refetch()} className="mt-2" /> : null}
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <label htmlFor="from-course" className="sr-only">
             {t('fromCourse.title')}
@@ -72,10 +71,7 @@ export function TemplatesScreen() {
         {templates.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : templates.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(templates.error)}</Notice>
-            <Button onClick={() => templates.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={templates.error} onRetry={() => templates.refetch()} />
         ) : templates.data.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-border bg-surface p-5 text-sm text-muted">{t('empty')}</p>
         ) : (
@@ -91,7 +87,6 @@ export function TemplatesScreen() {
 function Row({ template }: { template: TemplateSummary }) {
   const t = useTranslations('moovAdmin.templates');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const id = template.id ?? '';
   const action = useTemplateAction(id);
   const [confirming, setConfirming] = useState(false);
@@ -133,7 +128,7 @@ function Row({ template }: { template: TemplateSummary }) {
       </div>
       {error ? (
         <div className="mt-3">
-          <Notice tone="error">{errorText(error)}</Notice>
+          <ErrorNotice error={error} />
         </div>
       ) : null}
       {confirming ? (
@@ -142,7 +137,7 @@ function Row({ template }: { template: TemplateSummary }) {
           confirmLabel={t('delete')}
           cancelLabel={t('cancel')}
           pending={action.remove.isPending}
-          error={action.remove.isError ? errorText(action.remove.error) : null}
+          error={action.remove.error}
           onCancel={() => setConfirming(false)}
           onConfirm={() => action.remove.mutate(undefined, { onSuccess: () => setConfirming(false) })}
         >

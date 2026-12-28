@@ -8,10 +8,10 @@ import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { FormDialog } from '@/shared/ui/FormDialog';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { TOPICS_KEY, useArenaTopics } from './TopicsPanel';
 
 type Question = components['schemas']['QuestionAdmin'];
@@ -29,7 +29,6 @@ const SHOWN_ERRORS = 30;
 export function QuestionsPanel({ topicId, onTopic }: { topicId: string | null; onTopic: (id: string | null) => void }) {
   const t = useTranslations('moovAdmin.arena.questions');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const topics = useArenaTopics();
   const banks = (topics.data ?? []).filter((topic) => topic.kind === 'BANK');
   const selected = banks.find((topic) => topic.id === topicId) ?? banks[0];
@@ -50,10 +49,7 @@ export function QuestionsPanel({ topicId, onTopic }: { topicId: string | null; o
   if (topics.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
   if (topics.isError) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(topics.error)}</Notice>
-        <Button onClick={() => topics.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <LoadError error={topics.error} onRetry={() => topics.refetch()} />
     );
   }
   if (!selected) return <Notice tone="info">{t('noBank')}</Notice>;
@@ -107,10 +103,7 @@ export function QuestionsPanel({ topicId, onTopic }: { topicId: string | null; o
         {questions.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : questions.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(questions.error)}</Notice>
-            <Button onClick={() => questions.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={questions.error} onRetry={() => questions.refetch()} />
         ) : (questions.data.items ?? []).length === 0 ? (
           <Notice tone="info">{query ? t('noMatch') : t('empty')}</Notice>
         ) : (
@@ -184,7 +177,6 @@ function useRefreshQuestions(resetPage: () => void) {
 
 function QuestionDialog({ topicId, question, onClose, resetPage }: { topicId: string; question: Question | null; onClose: () => void; resetPage: () => void }) {
   const t = useTranslations('moovAdmin.arena.questions.dialog');
-  const errorText = useErrorMessage();
   const refresh = useRefreshQuestions(resetPage);
   const creating = question === null;
   const radioName = useId();
@@ -245,7 +237,7 @@ function QuestionDialog({ topicId, question, onClose, resetPage }: { topicId: st
       submitLabel={creating ? t('create') : t('save')}
       cancelLabel={t('cancel')}
       pending={save.isPending}
-      error={missingCorrect ? t('pickCorrect') : save.isError ? errorText(save.error) : null}
+      error={missingCorrect ? t('pickCorrect') : save.error}
       onSubmit={submit}
       onCancel={onClose}
     >
@@ -337,7 +329,6 @@ function LinesField({ name, label, hint, defaultValue, required = true }: { name
 
 function DeleteQuestionDialog({ question, onClose, resetPage }: { question: Question; onClose: () => void; resetPage: () => void }) {
   const t = useTranslations('moovAdmin.arena.questions.deleteDialog');
-  const errorText = useErrorMessage();
   const refresh = useRefreshQuestions(resetPage);
   const remove = useMutation({
     mutationFn: () => api.del<void>(`/api/moov-admin/arena/questions/${question.id}`),
@@ -347,7 +338,7 @@ function DeleteQuestionDialog({ question, onClose, resetPage }: { question: Ques
     },
   });
   return (
-    <ConfirmDialog title={t('title')} confirmLabel={t('confirm')} cancelLabel={t('cancel')} pending={remove.isPending} error={remove.isError ? errorText(remove.error) : null} onConfirm={() => remove.mutate()} onCancel={onClose}>
+    <ConfirmDialog title={t('title')} confirmLabel={t('confirm')} cancelLabel={t('cancel')} pending={remove.isPending} error={remove.error} onConfirm={() => remove.mutate()} onCancel={onClose}>
       <p className="font-medium">{question.prompt}</p>
       <p>{t('text')}</p>
     </ConfirmDialog>
@@ -356,7 +347,6 @@ function DeleteQuestionDialog({ question, onClose, resetPage }: { question: Ques
 
 function ImportDialog({ topicId, onClose, resetPage }: { topicId: string; onClose: () => void; resetPage: () => void }) {
   const t = useTranslations('moovAdmin.arena.questions.importDialog');
-  const errorText = useErrorMessage();
   const refresh = useRefreshQuestions(resetPage);
   const fileId = useId();
   const [csv, setCsv] = useState('');
@@ -390,7 +380,7 @@ function ImportDialog({ topicId, onClose, resetPage }: { topicId: string; onClos
       submitLabel={done ? t('close') : t('submit')}
       cancelLabel={done ? t('close') : t('cancel')}
       pending={run.isPending}
-      error={run.isError ? errorText(run.error) : null}
+      error={run.error}
       onSubmit={() => (done ? onClose() : run.mutate())}
       onCancel={onClose}
     >

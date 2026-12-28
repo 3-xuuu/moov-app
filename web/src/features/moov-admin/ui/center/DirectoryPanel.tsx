@@ -6,9 +6,9 @@ import type { FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { centerKey } from './queries';
 
 type DirectoryModeration = components['schemas']['DirectoryModeration'];
@@ -16,7 +16,6 @@ type DirectoryModeration = components['schemas']['DirectoryModeration'];
 /** Danh bạ công khai: Moov admin gỡ một trung tâm khỏi trang /parents (khi nội dung sai, rác) hoặc cho hiện lại. */
 export function DirectoryPanel({ centerId }: { centerId: string }) {
   const t = useTranslations('moovAdmin.center.directory');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const key = [...centerKey(centerId), 'directory'] as const;
   const state = useQuery({
@@ -43,7 +42,7 @@ export function DirectoryPanel({ centerId }: { centerId: string }) {
       <h2 className="text-base font-semibold">{t('section')}</h2>
       <p className="mt-1 text-sm text-muted">{blocked ? t('stateBlocked') : state.data.listed ? t('stateListed') : t('stateHidden')}</p>
       <form onSubmit={submit} className="mt-4 flex flex-col gap-4">
-        {change.isError ? <Notice tone="error">{errorText(change.error)}</Notice> : null}
+        {change.isError ? <ErrorNotice error={change.error} /> : null}
         {change.isSuccess ? <Notice tone="success">{t('changed')}</Notice> : null}
         <TextField label={t('reason')} name="reason" minLength={3} maxLength={500} required hint={t('reasonHint')} />
         <Button type="submit" variant={blocked ? 'secondary' : 'danger'} pending={change.isPending} className="self-end">

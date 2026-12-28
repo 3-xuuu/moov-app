@@ -7,10 +7,10 @@ import { useRef, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { CheckIcon, ChevronRightIcon, PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { signed } from './queries';
 
 type Entry = components['schemas']['EntryView'];
@@ -29,7 +29,6 @@ const MAX = 1_000_000;
 export function CreditPanel({ centerId, balance }: { centerId: string; balance: number }) {
   const t = useTranslations('moovAdmin.center.credit');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<Mode>('ADD');
   const [amount, setAmount] = useState('');
@@ -125,7 +124,7 @@ export function CreditPanel({ centerId, balance }: { centerId: string; balance: 
         </div>
         <p className="text-[13px] text-muted">{t('once')}</p>
 
-        {adjust.isError ? <Notice tone="error">{errorText(adjust.error)}</Notice> : null}
+        {adjust.isError ? <ErrorNotice error={adjust.error} /> : null}
         {posted ? <Notice tone="success">{posted}</Notice> : null}
 
         <Button type="submit" variant="primary" pending={adjust.isPending} className="self-end">
