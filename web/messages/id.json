@@ -9457,6 +9457,10 @@
     "cancel": "Batal",
     "reason": "Alasan",
     "reasonHint": "Maksimal 200 karakter, tanpa tautan atau nomor telepon.",
+    "changed": {
+      "notice": "Pembeli baru saja mengubah data faktur. Data baru tampil di atas: periksa, lalu konfirmasi sebelum mencatat atau menolak.",
+      "confirm": "Saya sudah memeriksa data baru"
+    },
     "notice": {
       "issued": "Faktur dicatat. Pembeli diberi tahu lewat email.",
       "corrected": "Perbaikan disimpan. Pembeli diberi tahu lagi.",

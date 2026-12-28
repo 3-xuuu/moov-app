@@ -9457,6 +9457,10 @@
     "cancel": "Annuler",
     "reason": "Motif",
     "reasonHint": "200 caractères au plus, sans lien ni numéro de téléphone.",
+    "changed": {
+      "notice": "L’acheteur vient de modifier les informations de facturation. Les nouvelles sont affichées ci-dessus : vérifiez-les puis confirmez avant d’enregistrer ou de refuser.",
+      "confirm": "J’ai vérifié les nouvelles informations"
+    },
     "notice": {
       "issued": "Facture saisie. L’acheteur est informé par e-mail.",
       "corrected": "Correction enregistrée. L’acheteur est de nouveau informé.",

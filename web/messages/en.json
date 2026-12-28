@@ -10693,6 +10693,10 @@
     "cancel": "Cancel",
     "reason": "Reason",
     "reasonHint": "Up to 200 characters, without links or phone numbers.",
+    "changed": {
+      "notice": "The buyer just changed the invoice details. The new ones are shown above: check them, then confirm before you issue or reject.",
+      "confirm": "I have checked the new details"
+    },
     "notice": {
       "issued": "Invoice recorded. The buyer is notified by email.",
       "corrected": "Correction saved. The buyer is notified again.",

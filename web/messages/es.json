@@ -9457,6 +9457,10 @@
     "cancel": "Cancelar",
     "reason": "Motivo",
     "reasonHint": "Hasta 200 caracteres, sin enlaces ni números de teléfono.",
+    "changed": {
+      "notice": "El comprador acaba de cambiar los datos de la factura. Arriba están los nuevos: revísalos y confirma antes de registrar o rechazar.",
+      "confirm": "He revisado los datos nuevos"
+    },
     "notice": {
       "issued": "Factura registrada. Se avisa al comprador por correo.",
       "corrected": "Corrección guardada. Se vuelve a avisar al comprador.",

@@ -131,7 +131,7 @@ Module mới, sở hữu `invoice_requests`, `invoice_center_settings`. Phụ th
 - Đơn khoá: trung tâm tắt nhận yêu cầu (`invoice_center_settings.enabled`, mặc định bật) thì trang mua ẩn phần hoá đơn, gửi lên là 409 `INVOICE_NOT_AVAILABLE`. Yêu cầu đã có vẫn xử lý được.
 - Học thử không có hoá đơn. Đơn nâng cấp Combo thì có.
 - Công tắc chung `invoice.enabled` (true).
-- Người bán xuất hay từ chối phải gửi `detailsVersion` của bản đang xem (tăng mỗi lần người mua sửa); khác là 409 `INVOICE_CHANGED`, không ghi và không gửi thư.
+- Người bán xuất hay từ chối phải gửi `detailsVersion` của bản đang xem (tăng mỗi lần người mua sửa); khác là 409 `INVOICE_CHANGED`, không ghi và không gửi thư. Web giữ đúng phiên bản người bán đã mở: query hỏi lại mà ra bản mới thì hiện bản mới kèm cảnh báo, giữ chữ đang gõ, và khoá nút ghi, từ chối tới khi người bán bấm xác nhận.
 - Yêu cầu của đơn không bao giờ trả bị xoá sau `invoice.unpaid_keep_days` (30) ngày kể từ lần sửa cuối (job `UnpaidInvoicePurger`).
 
 ### Public API `invoice.InvoiceRequests`

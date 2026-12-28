@@ -10693,6 +10693,10 @@
     "cancel": "Huỷ",
     "reason": "Lý do",
     "reasonHint": "Tối đa 200 ký tự, không kèm link hay số điện thoại.",
+    "changed": {
+      "notice": "Người mua vừa sửa thông tin hoá đơn, bên trên là bản mới. Hãy kiểm lại rồi xác nhận trước khi ghi hoá đơn hay từ chối.",
+      "confirm": "Tôi đã kiểm bản mới"
+    },
     "notice": {
       "issued": "Đã ghi hoá đơn. Người mua được báo qua email.",
       "corrected": "Đã lưu số mới. Người mua được báo lại.",
