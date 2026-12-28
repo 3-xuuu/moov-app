@@ -66,7 +66,7 @@ rm -rf inapp assets/start
 rm -f assets/pinfologo.png assets/loading.png assets/ui/fliplogo2.svg
 rm -f css/lobby.css css/start.css css/thumbs.css css/gs.css   # CSS của màn lobby/giới thiệu; trang soạn không nạp
 find assets/lobby -type f ! -name 'pmask*' ! -name 'projectmask*' -delete
-find localizations -type f ! -name 'vi.json' -delete
+find localizations -type f ! -name 'vi.json' ! -name 'en.json' ! -name 'zh.json' ! -name 'fr.json' ! -name 'es.json' ! -name 'id.json' -delete
 find . \( -name 'Thumbs.db' -o -name '.DS_Store' \) -delete
 # Giấy phép đi kèm bản phân phối (BSD-3 buộc giữ nguyên thông báo bản quyền; font Roboto đã có assets/fonts/LICENSE.txt)
 cp "$WORK/LICENSE" "$SITE/LICENSE-ScratchJr.txt"

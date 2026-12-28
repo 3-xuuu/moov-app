@@ -3,7 +3,7 @@
  * Giao thức postMessage (mọi thông điệp của con kèm `sid`):
  *   con → cha: {type:'jr-ready', sid}                  (sid: mã ngẫu nhiên con tự sinh mỗi lần nạp trang; lặp lại tới khi cha trả lời)
  *   cha → con: {type:'jr-init', sid, state, opts?}     (cha nhớ sid MỚI NHẤT; con chỉ nhận init mang đúng sid của mình)
- *                                                      state: kho dữ liệu đã lưu (hoặc null); opts: {mode:'edit'|'look', home:boolean}
+ *                                                      state: kho dữ liệu đã lưu (hoặc null); opts: {mode:'edit'|'look', home:boolean, lang?:'vi'|'en'|'zh'|'fr'|'es'|'id'}
  *                                                      mode 'look' = chỉ chơi, không soạn (điện thoại): vào thẳng toàn màn hình, chỉ có cờ xanh và chuyển trang;
  *                                                      home:false = giấu nút nhà
  *   con → cha: {type:'jr-loaded', sid}                 (trình soạn đã nạp xong dự án; các lần ghi trước đó và ngay sau đó là trình soạn tự ghi lúc mở, không phải em sửa)
@@ -27,8 +27,17 @@
     window.MoovJr.init(state, function (st) { post({ type: 'jr-save', state: st }); });
     window.MoovJr.exit = function () { post({ type: 'jr-exit' }); };
     window.MoovJr.loaded = function () { post({ type: 'jr-loaded' }); };
+    // Ngôn ngữ do trang cha chọn: không gửi (web cũ) thì tiếng Việt, giá trị lạ thì tiếng Anh. Đọc bởi Localization.js (patch 0004) và ScratchJr.js (patch 0005).
+    var projectNames = { vi: 'Dự án', en: 'Project', zh: '项目', fr: 'Projet', es: 'Proyecto', id: 'Proyek' };
+    var titles = { vi: 'Sân khấu Bé', en: 'Little Stage', zh: '小小舞台', fr: 'Petite scène', es: 'Mini escenario', id: 'Panggung Cilik' };
+    var lang = opts.lang === undefined ? 'vi' : Object.prototype.hasOwnProperty.call(titles, opts.lang) ? opts.lang : 'en';
+    var suffix = lang === 'vi' ? '' : '-' + lang;
+    window.MoovJr.lang = lang;
+    window.MoovJr.suffix = suffix;
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : lang;
+    document.title = titles[lang];
     var look = opts.mode === 'look';
-    var css = (opts.home === false ? '.flipme{display:none !important}' : '') + (look ? '#full{display:none !important}' : '');
+    var css = (suffix ? '.infoboxlogo {background-image:url("assets/moov-logo' + suffix + '.svg") !important}' : '') + (opts.home === false ? '.flipme{display:none !important}' : '') + (look ? '#full{display:none !important}' : '');
     if (css) {
       var st = document.createElement('style');
       st.textContent = css;
@@ -36,7 +45,7 @@
     }
     window.MoovJr.present = look; // chỉ chơi: trình soạn tự vào toàn màn hình (patch 0005)
     // Trình soạn đọc dự án và chế độ từ địa chỉ (?pmd5=<id>&mode=edit|look)
-    var id = window.MoovJr.ensureProject('Dự án 1', 'iOSv01');
+    var id = window.MoovJr.ensureProject(projectNames[lang] + ' 1', 'iOSv01');
     history.replaceState(null, '', location.pathname + '?pmd5=' + encodeURIComponent(id) + '&mode=' + (look ? 'look' : 'edit'));
     window.addEventListener('message', function (e) {
       if (e.source !== parent || !e.data || e.data.type !== 'jr-flush' || e.data.sid !== sid) return;

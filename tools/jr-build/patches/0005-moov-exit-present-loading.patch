@@ -7,7 +7,7 @@ index d5233a0..67937c5 100644
          BlockSpecs.initBlocks();
          Project.loadIcon = document.createElement('img');
 -        Project.loadIcon.src = 'assets/loading.png';
-+        Project.loadIcon.src = 'assets/moov-loading.svg';
++        Project.loadIcon.src = 'assets/moov-loading' + ((window.MoovJr && window.MoovJr.suffix) || '') + '.svg';
          ScratchJr.log('blocks init', ScratchJr.getTime(), 'sec', BlockSpecs.loadCount);
          currentProject = urlvars.pmd5;
          editmode = urlvars.mode;

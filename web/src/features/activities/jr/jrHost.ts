@@ -80,7 +80,7 @@ const SETTLE_MS = 3_000;
 /**
  * Nối với iframe. `ready` xong khi khung gửi `jr-ready` (bundle ~7 MB nên đợi tới 60 giây). Sau đó gọi `host.init(state)` một lần.
  */
-export function connectJr(frame: HTMLIFrameElement, mode: JrMode, handlers: JrHandlers): { ready: Promise<JrHost>; destroy: () => void } {
+export function connectJr(frame: HTMLIFrameElement, mode: JrMode, lang: string, handlers: JrHandlers): { ready: Promise<JrHost>; destroy: () => void } {
   let destroyed = false;
   let sid: string | null = null;
   let initialised = false;
@@ -94,7 +94,8 @@ export function connectJr(frame: HTMLIFrameElement, mode: JrMode, handlers: JrHa
   let readyTimer: number | null = null;
 
   const post = (message: Record<string, unknown>) => frame.contentWindow?.postMessage(message, '*');
-  const opts = { mode, home: mode === 'edit' };
+  // `lang`: ngôn ngữ giao diện; gói cũ trên máy chủ bỏ qua và vẫn hiện tiếng Việt.
+  const opts = { mode, home: mode === 'edit', lang };
 
   const onMessage = (event: MessageEvent) => {
     if (event.source !== frame.contentWindow) return;

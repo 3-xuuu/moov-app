@@ -31,12 +31,12 @@ Kết quả: `dist/jr/` (sẵn sàng chép vào `web/public/jr/`) và `dist/jr-<
 |---|---|
 | `0001-moov-editor-only` | `app.js` chỉ còn trang soạn (bỏ lobby, trang nhà, trợ giúp, cài đặt, phụ huynh, câu hỏi ngôn ngữ, video giới thiệu, màn trợ giúp `inapp`); `editor.html` đổi tiêu đề, `lang="vi"`, nạp shim rồi bộ nạp trước bundle. |
 | `0002-moov-library-sounds` | Hình thu nhỏ trong bộ chọn lấy thẳng từ SVG (bản gốc dùng `pnglibrary/` dựng sẵn, không có trong repo); `media.json` mang theo `sounds` của từng nhân vật và nhân vật mới có đúng những âm thanh đó (`pop.mp3` gốc thành `moov-pop.wav`); hộp thông tin dự án chạy được khi không có phần chia sẻ. |
-| `0003-moov-fonts-logo` | Roboto cộng chuỗi phông hệ thống (Verdana không kèm: 404; Roboto kèm chỉ có tập con latin nên chữ Việt có dấu rơi xuống phông hệ thống); logo thành `moov-logo.svg` ("Sân khấu Bé" trắng). |
-| `0004-moov-vi-locale` | Dữ liệu vùng tiếng Việt cho `intl` và `intl-messageformat`; bỏ 11 ngôn ngữ khác (bundle nhỏ đi 280 KiB). |
+| `0003-moov-fonts-logo` | Roboto cộng chuỗi phông hệ thống (Verdana không kèm: 404; Roboto kèm chỉ có tập con latin nên chữ Việt có dấu rơi xuống phông hệ thống); logo thành `moov-logo.svg` ("Sân khấu Bé" trắng; ngôn ngữ khác xem dưới). |
+| `0004-moov-locales` | Dữ liệu vùng cho `intl` và `intl-messageformat` của đúng 6 ngôn ngữ (vi, en, zh giản thể, fr, es, id); ngôn ngữ lấy từ `window.MoovJr.lang` (trang cha chọn), không theo trình duyệt hay cookie. |
 | `0005-moov-exit-present-loading` | Nút nhà lưu rồi báo `jr-exit` cho trang cha (không điều hướng); chế độ chỉ chơi vào thẳng toàn màn hình; màn nạp có chữ "Sân khấu Bé". |
 | `0006-moov-no-eval-no-inline` | CSP của `/jr/` (web) không có `unsafe-eval` hay `unsafe-inline`: bỏ script inline `window.scratchJrPage` của `editor.html` (shim đặt thay) và thay `eval` của `lib.js` `preprocess` (biểu thức `${...}` trong CSS) bằng bộ tính chỉ nhận năm dạng có trong `css/*.css` (`css_vh(n)`, `css_vw(n)`, `n * scaleMultiplier`, `[-]scaleMultiplier`, `Math.max(n, Math.ceil(n * scaleMultiplier))`); dạng khác ném lỗi. |
 
-Tiếng Việt: `settings.json` chỉ khai `vi` nên không còn màn chọn ngôn ngữ; chuỗi giao diện còn lại nằm ở `art/i18n/vi.base.json` (ghi chú của khối, tên mặc định, "Đang lưu...") cộng tên nhân vật và nền (tiếng Anh, dùng chung) sinh từ `art/manifest.json`; `build-art.mjs` ghi `localizations/vi.json`. `verify-dist.mjs` báo lỗi nếu thiếu khoá tên.
+Ngôn ngữ (B29 L8): trang cha gửi `opts.lang` trong `jr-init`. Không gửi (web cũ) thì tiếng Việt; giá trị lạ thì tiếng Anh; gói cũ bỏ qua `lang` nên web mới vẫn chạy (tiếng Việt). Chuỗi giao diện ở `art/i18n/<vi|en|zh|fr|es|id>.base.json` (ghi chú của khối, tên mặc định, "Đang lưu..."); tên nhân vật và nền (tiếng Anh, dùng chung) sinh từ `art/manifest.json`; `build-art.mjs` ghi `localizations/<ngôn ngữ>.json`. Logo và màn nạp: `files/editions/free/src/assets/moov-{logo,loading}[-<ngôn ngữ>].svg` (vi không có đuôi). Tên trình soạn và tên dự án mặc định ở `moov-jr-loader.js`. Chữ Trung dùng phông hệ thống (không kèm phông CJK). `verify-dist.mjs` báo lỗi nếu thiếu ngôn ngữ, lệch khoá hay lệch biến `{...}` so với `vi.json`.
 
 ## Bộ hình (J0)
 
@@ -55,7 +55,7 @@ Mọi hình và âm thanh là tác phẩm gốc của Moov, xem `art/LICENSE-ART
 
 `dist/jr/editor.html` là trang DUY NHẤT (không có `index.html`, `home.html`). Chạy trong `<iframe sandbox="allow-scripts">` (origin mờ). Máy chủ `/jr/` PHẢI trả `Access-Control-Allow-Origin: *` (ảnh `crossOrigin` từ origin mờ) và CSP `script-src 'self'` không `unsafe-eval`, không `unsafe-inline` (giá trị ở `web/next.config.mjs`; `test/serve.py` trả cùng giá trị, đổi một nơi thì đổi cả hai). Giao thức `postMessage` ghi ở đầu `files/editions/free/src/moov-jr-loader.js`; mẫu trang cha ở `test/parent.html`:
 
-- con → cha `jr-ready {sid}` (lặp mỗi giây tới khi cha trả lời); cha → con `jr-init {sid, state, opts}`; `opts = {mode: 'edit'|'look', home: boolean}`.
+- con → cha `jr-ready {sid}` (lặp mỗi giây tới khi cha trả lời); cha → con `jr-init {sid, state, opts}`; `opts = {mode: 'edit'|'look', home: boolean, lang?: string}`.
 - con → cha `jr-loaded {sid}` khi trình soạn đã nạp xong dự án (shim nhận `AndroidInterface.notifyEditorDoneLoading` của `Project.js`): các lần ghi trước đó và ngay sau đó là trình soạn tự ghi lúc mở.
 - con → cha `jr-save {sid, state}` sau mỗi câu lệnh ghi (cha chỉ nhận `sid` mới nhất; con tự lưu mỗi 8 giây khi có thay đổi). `state = {tables:{projects,usershapes,userbkgs}, seq, files, cookies}`.
 - cha → con `jr-flush {sid, id}`: lưu ngay; con trả `jr-flushed {sid, id}` sau khi đã gửi `jr-save`. Dùng trước khi nộp bài.

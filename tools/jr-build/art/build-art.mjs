@@ -2,7 +2,7 @@
 // Dựng bộ hình + âm thanh của Moov vào thư mục nguồn ScratchJr (hoặc bất kỳ thư mục ra nào).
 //   node build-art.mjs <thư mục src của ScratchJr: có media.json> [--check]
 // Ghi: svglibrary/<id>.svg (nhân vật + nền, đã chuẩn hoá), <id>.wav (âm thanh), media.json (thay hẳn: chỉ còn tài sản của Moov),
-// localizations/vi.json (trộn vi.base.json do người viết với tên nhân vật/nền sinh từ manifest.json), và đặt defaultSprite trong settings.json
+// localizations/<vi|en|zh|fr|es|id>.json (trộn <ngôn ngữ>.base.json do người viết với tên nhân vật/nền sinh từ manifest.json), và đặt defaultSprite trong settings.json
 // (nếu có) theo manifest.defaultCharacter: manifest.json là nguồn duy nhất của nhân vật mặc định.
 // --check: chỉ kiểm (SVG hợp lệ, manifest khớp tệp) rồi in thống kê, không ghi gì.
 import fs from 'node:fs';
@@ -78,12 +78,14 @@ for (const [f, s] of Object.entries(svgFiles)) fs.writeFileSync(path.join(out, '
 for (const [f, b] of Object.entries(wavs)) fs.writeFileSync(path.join(out, f), b);
 fs.writeFileSync(path.join(out, 'media.json'), JSON.stringify(mediaJson, null, 2) + '\n');
 
-const baseFile = path.join(HERE, 'i18n', 'vi.base.json');
-const vi = JSON.parse(fs.readFileSync(baseFile, 'utf8'));
-for (const s of assets.sprites) vi[`CHARACTER_${s.md5}`] = s.name;
-for (const b of assets.backgrounds) vi[`BACKGROUND_${b.md5}`] = b.name;
 fs.mkdirSync(path.join(out, 'localizations'), { recursive: true });
-fs.writeFileSync(path.join(out, 'localizations', 'vi.json'), JSON.stringify(vi, null, 2) + '\n');
+// Tên nhân vật/nền là tiếng Anh ở mọi ngôn ngữ (như bản tiếng Việt).
+for (const lang of ['vi', 'en', 'zh', 'fr', 'es', 'id']) {
+  const strings = JSON.parse(fs.readFileSync(path.join(HERE, 'i18n', `${lang}.base.json`), 'utf8'));
+  for (const s of assets.sprites) strings[`CHARACTER_${s.md5}`] = s.name;
+  for (const b of assets.backgrounds) strings[`BACKGROUND_${b.md5}`] = b.name;
+  fs.writeFileSync(path.join(out, 'localizations', `${lang}.json`), JSON.stringify(strings, null, 2) + '\n');
+}
 
 // settings.json: nhân vật mặc định theo manifest (không giữ bản sao thứ hai trong files/)
 const settingsFile = path.join(out, 'settings.json');

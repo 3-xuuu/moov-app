@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Kiểm thư mục dựng xong (dist/jr): mọi tệp mà media.json, trang HTML và CSS tham chiếu đều có; vi.json đủ khoá; không còn trang lobby; không lộ tên ScratchJr.
+// Kiểm thư mục dựng xong (dist/jr): mọi tệp mà media.json, trang HTML và CSS tham chiếu đều có; 6 tệp ngôn ngữ đủ khoá như vi.json; không còn trang lobby; không lộ tên ScratchJr.
 //   node verify-dist.mjs <dist/jr>
 import fs from 'node:fs';
 import path from 'node:path';
@@ -41,7 +41,20 @@ if (/\beval\(/.test(fs.readFileSync(path.join(root, 'app.bundle.js'), 'utf8'))) 
 if (!media.sprites.some((s) => s.md5 === settings.defaultSprite)) problems.push('defaultSprite không có trong media.json');
 for (const f of ['editor.html', 'app.bundle.js', 'moov-jr-shim.js', 'moov-jr-loader.js', 'LICENSE-ScratchJr.txt', 'NOTICE.txt', 'LICENSE-ART.md', 'assets/moov-logo.svg', 'assets/moov-loading.svg', 'assets/fonts/LICENSE.txt']) need(f, 'bắt buộc');
 for (const f of ['index.html', 'home.html', 'gettingstarted.html', 'inapp', 'assets/start', 'assets/lobby/intro.mp4', 'samples', 'pop.mp3']) if (exists(f)) problems.push(`còn ${f} của bản gốc`);
-for (const f of fs.readdirSync(path.join(root, 'localizations'))) if (f !== 'vi.json') problems.push('còn ngôn ngữ ' + f);
+const LANGS = ['vi', 'en', 'zh', 'fr', 'es', 'id'];
+for (const f of fs.readdirSync(path.join(root, 'localizations'))) if (!LANGS.map((l) => `${l}.json`).includes(f)) problems.push('còn ngôn ngữ ' + f);
+for (const l of LANGS) {
+  const suffix = l === 'vi' ? '' : `-${l}`;
+  for (const f of ['moov-logo', 'moov-loading']) need(`assets/${f}${suffix}.svg`, 'logo/màn nạp ' + l);
+  if (!exists(`localizations/${l}.json`)) { problems.push(`thiếu localizations/${l}.json`); continue; }
+  const strings = JSON.parse(fs.readFileSync(path.join(root, 'localizations', `${l}.json`), 'utf8'));
+  for (const k of Object.keys(vi)) if (!(k in strings)) problems.push(`${l}.json thiếu ${k}`);
+  for (const [k, v] of Object.entries(strings)) {
+    if (!(k in vi)) problems.push(`${l}.json thừa ${k}`);
+    else if (String(v).match(/\{\w+/g)?.sort().join() !== String(vi[k]).match(/\{\w+/g)?.sort().join()) problems.push(`${l}.json ${k}: biến khác vi.json`);
+    if (/scratch/i.test(String(v))) problems.push(`${l}.json ${k} còn chữ Scratch`);
+  }
+}
 
 // CSS: url(...) phải có thật (tệp font Verdana không còn trong font.css). Hai quy tắc chết của bản gốc (ảnh .png không có trong repo, mã chỉ dùng .svg) được bỏ qua.
 const UPSTREAM_DEAD = new Set(['editor.css ../assets/undo/undo.png', 'editor.css ../assets/undo/redo.png']);
@@ -56,15 +69,13 @@ for (const css of fs.readdirSync(path.join(root, 'css'))) {
 const html = fs.readFileSync(path.join(root, 'editor.html'), 'utf8');
 for (const m of html.matchAll(/src="([^"]+)"/g)) need(m[1], 'editor.html');
 if (/ScratchJr|Scratch Jr|Junior/i.test(html.replace(/scratchJrPage/g, ''))) problems.push('editor.html còn tên ScratchJr/Junior');
-// Chữ người dùng thấy: không có tên gốc, kể cả trong phần dịch
-for (const [k, v] of Object.entries(vi)) if (/scratch/i.test(String(v))) problems.push(`vi.json ${k} còn chữ Scratch`);
 // Logo/màn nạp của bản gốc (build.sh xoá): không được còn lại dù không ai tham chiếu. Mọi tệp tên có "logo" dưới assets/ phải nằm trong danh sách cho phép
 // (moov-logo.svg của Moov; fliplogo*.svg thực ra là hình nút Nhà, đã kiểm: không có chữ hay logo ScratchJr).
 for (const f of ['assets/pinfologo.png', 'assets/loading.png', 'assets/ui/fliplogo2.svg']) if (exists(f)) problems.push(`còn ${f}: logo/màn nạp của bản gốc chưa dùng tới, build.sh phải xoá`);
-const LOGO_OK = new Set(['assets/moov-logo.svg', 'assets/ui/fliplogo.svg', 'assets/ui/fliplogoPressed.svg']);
+const LOGO_OK = new Set([...LANGS.map((l) => `assets/moov-logo${l === 'vi' ? '' : `-${l}`}.svg`), 'assets/ui/fliplogo.svg', 'assets/ui/fliplogoPressed.svg']);
 const walk = (d) => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.posix.join(d, e.name)) : [path.posix.join(d, e.name)]);
 for (const f of walk('assets')) if (/logo/i.test(path.basename(f)) && !LOGO_OK.has(f) && !f.startsWith('assets/fonts/')) problems.push(`${f}: tệp "logo" không có trong danh sách cho phép`);
 for (const f of fs.readdirSync(path.join(root, 'assets'))) if (/scratchjr|catface/i.test(f)) problems.push('assets/' + f + ' mang tên/hình ScratchJr');
 
 if (problems.length) { console.error('LỖI bản dựng:\n - ' + problems.join('\n - ')); process.exit(1); }
-console.log(`verify-dist OK: ${media.sprites.length} nhân vật, ${media.backgrounds.length} nền, ${media.sounds.length} âm thanh, vi.json ${Object.keys(vi).length} khoá`);
+console.log(`verify-dist OK: ${media.sprites.length} nhân vật, ${media.backgrounds.length} nền, ${media.sounds.length} âm thanh, ${LANGS.length} ngôn ngữ, mỗi tệp ${Object.keys(vi).length} khoá`);

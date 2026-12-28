@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { connectJr, jrUrl, type JrHandlers, type JrHost, type JrMode } from './jrHost';
 import type { JrState } from './jrProject';
@@ -31,6 +31,8 @@ export function JrFrame({
   fill?: boolean;
 }) {
   const t = useTranslations('student.learn.jr');
+  // Giữ ngôn ngữ lúc mở khung: đổi ngôn ngữ giữa chừng mà dựng lại khung thì mất phần đang làm chưa lưu.
+  const [locale] = useState(useLocale());
   const frame = useRef<HTMLIFrameElement>(null);
   const [phase, setPhase] = useState<JrPhase>('loading');
   // Cha tạo `handlers` và `load` mới mỗi lần render: giữ qua ref để không dựng lại khung (và nạp lại dự án) mỗi lần.
@@ -52,7 +54,7 @@ export function JrFrame({
       onPhaseRef.current?.(next);
     };
     update('loading');
-    const connection = connectJr(element, mode, { onChanged: () => handlersRef.current?.onChanged?.(), onExit: () => handlersRef.current?.onExit?.() });
+    const connection = connectJr(element, mode, locale, { onChanged: () => handlersRef.current?.onChanged?.(), onExit: () => handlersRef.current?.onExit?.() });
     (async () => {
       try {
         const [host, state] = await Promise.all([connection.ready, loadRef.current(() => cancelled)]);
@@ -69,7 +71,7 @@ export function JrFrame({
       if (hostRef) hostRef.current = null;
       connection.destroy();
     };
-  }, [mode, reloadKey, hostRef]);
+  }, [mode, locale, reloadKey, hostRef]);
 
   const size = fill
     ? { width: 'min(100cqw, calc(100cqh * 4 / 3))' }

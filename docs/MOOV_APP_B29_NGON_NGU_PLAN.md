@@ -81,7 +81,7 @@
 | L4 | Dịch trang công khai và khu quản trị trung tâm (4 agent song song) | Xong 28/12 (`7a1e3de4`, `eccb702a`, `da173d8c`, và bản Indonesia); chưa xem trên màn hình thật, để L5 |
 | L6 | Trang bán khoá cho khách toàn cầu; làm sau L2, trước L4 để dịch chung một lượt | Web xong 28/12 (`533da5db`); còn api: V182, form nhận email, số điện thoại quốc tế, nước, ngôn ngữ. Không deploy web trước khi có phần api |
 | L5 | Duyệt code và bản dịch, e2e, `AGENTS.md`, `gen:api`, mở PR | Chưa làm |
-| L8 | Sân khấu Bé (`tools/jr-build`): gói hiện chỉ có tiếng Việt, cả giao diện tiếng Anh cũng ra tiếng Việt. Dựng lại gói có tiếng Anh và 4 tiếng mới; chủ dự án tải gói lên | Chưa làm |
+| L8 | Sân khấu Bé (`tools/jr-build`): gói hiện chỉ có tiếng Việt, cả giao diện tiếng Anh cũng ra tiếng Việt. Dựng lại gói có tiếng Anh và 4 tiếng mới; chủ dự án tải gói lên | Dựng xong 28/12, gói `jr-ff15b0f-c0f989b2.tar.gz`; chờ chủ dự án tải lên rồi mới sửa `web/jr.lock.json`. Web mới chạy với gói cũ thì vẫn hiện tiếng Việt |
 | L7 | App gửi 4 tiếng mới cho AI; lưu và chọn khoá học ở 4 tiếng mới | Chờ bên AI, làm ở nhánh sau |
 
 ## Kiểm
