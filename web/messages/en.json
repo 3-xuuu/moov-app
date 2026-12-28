@@ -513,7 +513,15 @@
     "COURSE_INVALID": "That course is not valid. Please reload the page.",
     "INQUIRY_KIND_INVALID": "The request could not be read. Please reload the page.",
     "INQUIRY_CONTACT_REQUIRED": "Please give us an email address or a phone number.",
-    "INQUIRY_EMAIL_INVALID": "That email address does not look right."
+    "INQUIRY_EMAIL_INVALID": "That email address does not look right.",
+    "HTTP_403": "This account is not allowed to do that.",
+    "HTTP_404": "We could not find this. It may have been removed or moved.",
+    "HTTP_405": "This page is out of date. Reload it and try again.",
+    "HTTP_429": "Too many actions at once. Wait a minute and try again.",
+    "HTTP_500": "Something went wrong on our side. Please try again in a few minutes.",
+    "HTTP_502": "The system is updating. Wait a few minutes and try again.",
+    "HTTP_503": "The system is updating. Wait a few minutes and try again.",
+    "HTTP_504": "The system took too long to answer. Wait a few minutes and try again."
   },
   "errorScreen": {
     "code": "Error code: {code}",
@@ -544,6 +552,13 @@
       "body": "Check your Wi-Fi or mobile data, then press Try again.",
       "kidBody": "Check your Wi-Fi, or ask a grown-up to help, then press Try again."
     }
+  },
+  "errorNotice": {
+    "topup": "Top up codes",
+    "askOwnerTopup": "Ask the center owner to top up codes.",
+    "quota": "Buy more quota",
+    "signIn": "Sign in again",
+    "ref": "Support code: {ref}"
   },
   "platform": {
     "title": "Moov App",

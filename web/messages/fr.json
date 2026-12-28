@@ -513,7 +513,15 @@
     "COURSE_PUBLISHED": "Ce cours a déjà été publié : impossible de le supprimer définitivement. Archivez-le.",
     "COURSE_HAS_TRANSLATIONS": "Ce cours a d’autres langues. Retirez-les avant de changer la langue principale.",
     "INQUIRY_CONTACT_REQUIRED": "Veuillez indiquer une adresse e-mail ou un numéro de téléphone.",
-    "INQUIRY_EMAIL_INVALID": "Cette adresse e-mail semble incorrecte."
+    "INQUIRY_EMAIL_INVALID": "Cette adresse e-mail semble incorrecte.",
+    "HTTP_403": "Ce compte n’est pas autorisé à faire cela.",
+    "HTTP_404": "Contenu introuvable. Il a peut-être été supprimé ou déplacé.",
+    "HTTP_405": "Cette page n’est plus à jour. Rechargez-la puis réessayez.",
+    "HTTP_429": "Trop d’actions à la fois. Attendez une minute puis réessayez.",
+    "HTTP_500": "Une erreur s’est produite de notre côté. Veuillez réessayer dans quelques minutes.",
+    "HTTP_502": "Le système est en cours de mise à jour. Attendez quelques minutes puis réessayez.",
+    "HTTP_503": "Le système est en cours de mise à jour. Attendez quelques minutes puis réessayez.",
+    "HTTP_504": "Le système a mis trop de temps à répondre. Attendez quelques minutes puis réessayez."
   },
   "errorScreen": {
     "code": "Code d’erreur : {code}",
@@ -544,6 +552,13 @@
       "body": "Vérifiez le Wi-Fi ou les données mobiles, puis appuyez sur « Réessayer ».",
       "kidBody": "Vérifie le Wi-Fi ou demande de l’aide à un adulte, puis appuie sur « Réessayer »."
     }
+  },
+  "errorNotice": {
+    "topup": "Recharger des codes",
+    "askOwnerTopup": "Demandez au responsable du centre de recharger des codes.",
+    "quota": "Acheter du quota",
+    "signIn": "Se reconnecter",
+    "ref": "Code d’assistance : {ref}"
   },
   "platform": {
     "title": "Moov App",

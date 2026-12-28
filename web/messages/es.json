@@ -513,7 +513,15 @@
     "COURSE_PUBLISHED": "Este curso ya se publicó y no se puede eliminar definitivamente. Archívelo.",
     "COURSE_HAS_TRANSLATIONS": "Este curso tiene otros idiomas. Quítelos antes de cambiar el idioma principal.",
     "INQUIRY_CONTACT_REQUIRED": "Indíquenos un correo electrónico o un número de teléfono.",
-    "INQUIRY_EMAIL_INVALID": "Ese correo electrónico no parece correcto."
+    "INQUIRY_EMAIL_INVALID": "Ese correo electrónico no parece correcto.",
+    "HTTP_403": "Esta cuenta no tiene permiso para hacer eso.",
+    "HTTP_404": "No encontramos este contenido. Puede que se haya eliminado o movido.",
+    "HTTP_405": "Esta página está desactualizada. Vuelva a cargarla e inténtelo de nuevo.",
+    "HTTP_429": "Demasiadas acciones a la vez. Espere un minuto y vuelva a intentarlo.",
+    "HTTP_500": "Algo falló de nuestro lado. Vuelva a intentarlo en unos minutos.",
+    "HTTP_502": "El sistema se está actualizando. Espere unos minutos y vuelva a intentarlo.",
+    "HTTP_503": "El sistema se está actualizando. Espere unos minutos y vuelva a intentarlo.",
+    "HTTP_504": "El sistema tardó demasiado en responder. Espere unos minutos y vuelva a intentarlo."
   },
   "errorScreen": {
     "code": "Código de error: {code}",
@@ -544,6 +552,13 @@
       "body": "Revise el Wi-Fi o los datos móviles y pulse «Volver a intentar».",
       "kidBody": "Revisa el Wi-Fi o pide ayuda a un adulto y pulsa «Volver a intentar»."
     }
+  },
+  "errorNotice": {
+    "topup": "Recargar códigos",
+    "askOwnerTopup": "Pida al titular del centro que recargue códigos.",
+    "quota": "Comprar más cupo",
+    "signIn": "Volver a iniciar sesión",
+    "ref": "Código de soporte: {ref}"
   },
   "platform": {
     "title": "Moov App",

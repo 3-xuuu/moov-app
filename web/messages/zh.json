@@ -513,7 +513,15 @@
     "COURSE_PUBLISHED": "这门课程发布过，无法彻底删除。请改为归档。",
     "COURSE_HAS_TRANSLATIONS": "这门课程已添加其他语言。请先移除这些语言，再更改主要语言。",
     "INQUIRY_CONTACT_REQUIRED": "请留下您的邮箱或电话号码。",
-    "INQUIRY_EMAIL_INVALID": "邮箱地址格式不正确。"
+    "INQUIRY_EMAIL_INVALID": "邮箱地址格式不正确。",
+    "HTTP_403": "此账号无权执行该操作。",
+    "HTTP_404": "找不到该内容，可能已被删除或移动。",
+    "HTTP_405": "当前页面版本过旧。请刷新页面后重试。",
+    "HTTP_429": "操作太快。请等一分钟后重试。",
+    "HTTP_500": "系统出错了，请过几分钟再试。",
+    "HTTP_502": "系统正在更新。请等几分钟后重试。",
+    "HTTP_503": "系统正在更新。请等几分钟后重试。",
+    "HTTP_504": "系统响应超时。请等几分钟后重试。"
   },
   "errorScreen": {
     "code": "错误代码：{code}",
@@ -544,6 +552,13 @@
       "body": "请检查 Wi-Fi 或移动数据，然后点“再试一次”。",
       "kidBody": "检查一下 Wi-Fi，或请大人帮忙看看，然后点“再试一次”。"
     }
+  },
+  "errorNotice": {
+    "topup": "充值",
+    "askOwnerTopup": "请联系机构负责人充值。",
+    "quota": "购买更多额度",
+    "signIn": "重新登录",
+    "ref": "支持代码：{ref}"
   },
   "platform": {
     "title": "Moov App",

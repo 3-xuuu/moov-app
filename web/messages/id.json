@@ -513,7 +513,15 @@
     "COURSE_PUBLISHED": "Kursus ini sudah pernah diterbitkan, jadi tidak bisa dihapus permanen. Arsipkan saja.",
     "COURSE_HAS_TRANSLATIONS": "Kursus ini punya bahasa tambahan. Hapus dulu sebelum mengganti bahasa utama.",
     "INQUIRY_CONTACT_REQUIRED": "Isi alamat email atau nomor telepon.",
-    "INQUIRY_EMAIL_INVALID": "Alamat email itu sepertinya salah."
+    "INQUIRY_EMAIL_INVALID": "Alamat email itu sepertinya salah.",
+    "HTTP_403": "Akun ini tidak boleh melakukan itu.",
+    "HTTP_404": "Konten ini tidak ditemukan. Mungkin sudah dihapus atau dipindahkan.",
+    "HTTP_405": "Halaman ini sudah usang. Muat ulang lalu coba lagi.",
+    "HTTP_429": "Terlalu banyak tindakan sekaligus. Tunggu satu menit lalu coba lagi.",
+    "HTTP_500": "Terjadi kesalahan di sistem. Coba lagi beberapa menit lagi.",
+    "HTTP_502": "Sistem sedang diperbarui. Tunggu beberapa menit lalu coba lagi.",
+    "HTTP_503": "Sistem sedang diperbarui. Tunggu beberapa menit lalu coba lagi.",
+    "HTTP_504": "Sistem terlalu lama merespons. Tunggu beberapa menit lalu coba lagi."
   },
   "errorScreen": {
     "code": "Kode galat: {code}",
@@ -544,6 +552,13 @@
       "body": "Periksa Wi-Fi atau data seluler, lalu tekan “Coba lagi”.",
       "kidBody": "Periksa Wi-Fi atau minta bantuan orang dewasa, lalu tekan “Coba lagi”."
     }
+  },
+  "errorNotice": {
+    "topup": "Isi ulang kode",
+    "askOwnerTopup": "Minta pemilik lembaga mengisi ulang kode.",
+    "quota": "Beli kuota tambahan",
+    "signIn": "Masuk lagi",
+    "ref": "Kode bantuan: {ref}"
   },
   "platform": {
     "title": "Moov App",

@@ -513,7 +513,15 @@
     "COURSE_INVALID": "Khoá học không hợp lệ. Hãy tải lại trang.",
     "INQUIRY_KIND_INVALID": "Không đọc được yêu cầu. Hãy tải lại trang.",
     "INQUIRY_CONTACT_REQUIRED": "Ba mẹ cho biết email hoặc số điện thoại nhé.",
-    "INQUIRY_EMAIL_INVALID": "Email chưa đúng."
+    "INQUIRY_EMAIL_INVALID": "Email chưa đúng.",
+    "HTTP_403": "Tài khoản này không được làm việc đó.",
+    "HTTP_404": "Không tìm thấy nội dung này. Có thể nó đã bị xoá hoặc chuyển đi.",
+    "HTTP_405": "Trang đang mở là bản cũ. Tải lại trang rồi thử lại.",
+    "HTTP_429": "Thao tác quá nhanh. Đợi một phút rồi thử lại.",
+    "HTTP_500": "Hệ thống gặp lỗi. Hãy thử lại sau ít phút.",
+    "HTTP_502": "Hệ thống đang cập nhật. Đợi ít phút rồi thử lại.",
+    "HTTP_503": "Hệ thống đang cập nhật. Đợi ít phút rồi thử lại.",
+    "HTTP_504": "Hệ thống trả lời quá lâu. Đợi ít phút rồi thử lại."
   },
   "errorScreen": {
     "code": "Mã lỗi: {code}",
@@ -544,6 +552,13 @@
       "body": "Kiểm tra Wi-Fi hoặc dữ liệu di động, rồi bấm Thử lại.",
       "kidBody": "Em kiểm tra Wi-Fi, hoặc nhờ người lớn xem giúp, rồi bấm Thử lại nhé."
     }
+  },
+  "errorNotice": {
+    "topup": "Nạp code",
+    "askOwnerTopup": "Nhờ chủ trung tâm nạp thêm code.",
+    "quota": "Mua thêm hạn mức",
+    "signIn": "Đăng nhập lại",
+    "ref": "Mã hỗ trợ: {ref}"
   },
   "platform": {
     "title": "Moov App",
