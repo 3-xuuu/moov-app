@@ -7231,7 +7231,9 @@
         "products": "Productos",
         "payments": "Cobros",
         "landings": "Páginas de curso",
-        "inquiries": "Consultas"
+        "inquiries": "Consultas",
+        "promoCodes": "Códigos de descuento",
+        "invoices": "Solicitudes de factura"
       },
       "revenue": {
         "title": "Ingresos",
@@ -9265,6 +9267,189 @@
       "stages": "{n, plural, one {etapa de aventura} many {de etapas de aventura} other {etapas de aventura}}",
       "lessons": "{n, plural, one {lección} many {de lecciones} other {lecciones}}",
       "projects": "{n, plural, one {proyecto que crea {kid}} many {de proyectos que crea {kid}} other {proyectos que crea {kid}}}"
+    }
+  },
+  "promo": {
+    "title": "Códigos de descuento",
+    "subtitle": {
+      "moov": "Códigos de descuento de Moov para las recargas de código de los centros y las compras de diamantes.",
+      "center": "Códigos de descuento para los pedidos de cursos de los padres. El descuento no se puede cambiar después de crearlo."
+    },
+    "new": "Nuevo código de descuento",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "turnOn": "Activar",
+    "turnOff": "Desactivar",
+    "editCode": "Editar el código de descuento {code}",
+    "deleteCode": "Eliminar el código de descuento {code}",
+    "turnOnCode": "Activar el código de descuento {code}",
+    "turnOffCode": "Desactivar el código de descuento {code}",
+    "empty": "Todavía no hay códigos de descuento.",
+    "applied": "Código de descuento {code}: {amount} de descuento",
+    "range": "{from}–{to} de {total} códigos de descuento",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "deleteTitle": "¿Eliminar este código de descuento?",
+    "deleteBody": "Solo se puede eliminar un código que nadie haya usado. Si ya se usó, desactívelo.",
+    "scope": {
+      "CENTER_CREDIT": "Recargas de código",
+      "STUDENT_AI": "Diamantes",
+      "COURSE": "Pedidos de cursos"
+    },
+    "status": {
+      "ACTIVE": "Activo",
+      "OFF": "Desactivado",
+      "SCHEDULED": "Programado",
+      "EXPIRED": "Vencido",
+      "USED_UP": "Agotado"
+    },
+    "summary": {
+      "percent": "{percent}% de descuento",
+      "amount": "{amount} de descuento",
+      "max": ", hasta {amount}",
+      "min": ", en pedidos desde {amount}"
+    },
+    "targets": {
+      "allCenters": "Todos los centros",
+      "allProducts": "Todos los productos",
+      "allBuyers": "Todos los padres",
+      "only": "Solo: {names}",
+      "centers": "{count, plural, one {# centro} other {# centros}}",
+      "products": "{count, plural, one {# producto} other {# productos}}"
+    },
+    "window": {
+      "both": "Del {from} al {to}",
+      "from": "Desde el {from}",
+      "until": "Hasta el {to}",
+      "always": "Sin límite de fecha"
+    },
+    "uses": {
+      "of": "{used} de {max} usos",
+      "count": "Usos: {used}",
+      "perBuyer": "{count, plural, one {# uso por comprador} other {# usos por comprador}}",
+      "perBuyerAny": "sin límite por comprador"
+    },
+    "notice": {
+      "created": "Código de descuento {code} creado.",
+      "saved": "Código de descuento {code} guardado.",
+      "deleted": "Código de descuento {code} eliminado.",
+      "on": "Código de descuento {code} activado.",
+      "off": "Código de descuento {code} desactivado."
+    },
+    "form": {
+      "createTitle": "Nuevo código de descuento",
+      "editTitle": "Editar el código de descuento",
+      "create": "Crear código",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "scope": "Se usa para",
+      "code": "Código de descuento",
+      "codeHint": "De 4 a 24 caracteres: letras A–Z, números y guiones.",
+      "name": "Nota (opcional)",
+      "nameHint": "Solo la ven los administradores.",
+      "discountType": "Tipo de descuento",
+      "types": {
+        "PERCENT": "Porcentaje",
+        "AMOUNT": "Importe fijo"
+      },
+      "percent": "Porcentaje de descuento",
+      "maxVnd": "Descuento máximo (VND)",
+      "maxUsd": "Descuento máximo (USD)",
+      "amountVnd": "Importe del descuento (VND)",
+      "amountUsd": "Importe del descuento (USD)",
+      "amountHint": "Indique al menos una moneda. Sin importe en una moneda, el código no sirve para pedidos pagados en ella.",
+      "minVnd": "Pedido mínimo (VND)",
+      "minUsd": "Pedido mínimo (USD)",
+      "targetsCenters": "Limitar a centros",
+      "targetsProducts": "Limitar a productos",
+      "targetsHint": "Si no selecciona nada, se aplica a todos.",
+      "searchCenters": "Buscar centros por nombre o dirección",
+      "noTargets": "No hay nada para elegir.",
+      "removeTarget": "Quitar {name}",
+      "startsAt": "Inicio (opcional)",
+      "endsAt": "Fin (opcional)",
+      "maxUses": "Usos en total",
+      "perBuyer": "Usos por comprador",
+      "blankUnlimited": "Deje vacío para no limitar.",
+      "preview": "Lo que recibe el comprador",
+      "previewEmpty": "Introduzca un descuento para ver la vista previa.",
+      "locked": "El descuento, el alcance y los destinatarios no se pueden cambiar: hay pedidos hechos con estas condiciones. Para cambiarlos, desactive este código y cree otro.",
+      "fieldError": "Revise este campo."
+    }
+  },
+  "invoice": {
+    "title": "Solicitudes de factura",
+    "subtitle": {
+      "moov": "Solicitudes de factura de recargas de código y compras de diamantes. Emita la factura en su programa de facturación y registre aquí el número.",
+      "center": "Solicitudes de factura de los padres por pedidos de cursos. Emita la factura en su programa de facturación y registre aquí el número."
+    },
+    "filterLabel": "Filtrar por estado",
+    "all": "Todas",
+    "status": {
+      "REQUESTED": "Por emitir",
+      "ISSUED": "Emitidas",
+      "REJECTED": "Rechazadas"
+    },
+    "accept": "Aceptar solicitudes de factura",
+    "acceptHint": "Si lo desactiva, los padres no podrán enviar solicitudes nuevas. Las ya enviadas siguen aquí.",
+    "emptyRequested": "No hay solicitudes pendientes.",
+    "empty": "No hay solicitudes.",
+    "pastEnd": "Esta página no tiene solicitudes.",
+    "firstPage": "Primera página",
+    "range": "{from}–{to} de {total} solicitudes",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "back": "Volver a la lista",
+    "buyerType": {
+      "COMPANY": "Empresa",
+      "PERSONAL": "Particular"
+    },
+    "order": "Pedido {ref}",
+    "paidAt": "Pagado el {date}",
+    "paid": "Importe pagado",
+    "discount": "Descuento",
+    "buyer": "Datos del comprador ({type})",
+    "field": {
+      "companyName": "Razón social",
+      "personName": "Nombre completo",
+      "taxCode": "Número fiscal",
+      "personId": "Número de identidad",
+      "address": "Dirección",
+      "email": "Correo para la factura",
+      "country": "País",
+      "note": "Nota"
+    },
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyField": "Copiar: {field}",
+    "issuedTitle": "Factura emitida",
+    "invoiceNo": "Número de factura",
+    "invoiceNoHint": "Letras, números, / o -, hasta 32 caracteres.",
+    "invoiceUrl": "Enlace de la factura (opcional)",
+    "urlHint": {
+      "moov": "Debe empezar por https://. El enlace se envía al comprador por correo.",
+      "center": "Debe empezar por https://. Los padres ven el enlace en la página de su pedido; el correo no lo incluye."
+    },
+    "openInvoice": "Abrir la factura",
+    "handledAt": "Registrado el {date}",
+    "rejectedNote": "Rechazada. Motivo enviado al comprador: {reason}",
+    "issueTitle": "Registrar la factura emitida",
+    "correctTitle": "Corregir el número de factura",
+    "issueNote": "Moov App no emite facturas. Emítala primero en su programa de facturación y registre aquí el número. El comprador recibe un correo.",
+    "issue": "Marcar como emitida",
+    "saveCorrection": "Guardar la corrección",
+    "fieldError": "Revise este campo.",
+    "reject": "Rechazar solicitud",
+    "rejectTitle": "¿Rechazar esta solicitud de factura?",
+    "rejectBody": "El comprador recibe un correo con el motivo.",
+    "rejectConfirm": "Rechazar",
+    "cancel": "Cancelar",
+    "reason": "Motivo",
+    "reasonHint": "Hasta 200 caracteres, sin enlaces ni números de teléfono.",
+    "notice": {
+      "issued": "Factura registrada. Se avisa al comprador por correo.",
+      "corrected": "Corrección guardada. Se vuelve a avisar al comprador.",
+      "rejected": "Solicitud rechazada."
     }
   }
 }

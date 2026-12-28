@@ -21,6 +21,7 @@ const TONE = { PENDING: 'warning', PAID: 'positive', EXPIRED: 'neutral', CANCELL
  */
 export function OrdersScreen() {
   const t = useTranslations('centerAdmin.shop.orders');
+  const tPromo = useTranslations('promo');
   const errorText = useErrorMessage();
   const format = useFormatter();
   const [filter, setFilter] = useState<OrderFilter>('ALL');
@@ -33,10 +34,11 @@ export function OrdersScreen() {
 
   const rows = orders.data?.pages.flatMap((p) => p.items ?? []) ?? [];
   const total = orders.data?.pages[0]?.total ?? 0;
-  const money = (o: ShopOrder) =>
-    o.currency === 'VND'
-      ? format.number((o.amountMinor ?? 0) / 100, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 })
-      : format.number((o.amountMinor ?? 0) / 100, { style: 'currency', currency: o.currency ?? 'USD' });
+  const amount = (minor: number | undefined, currency: string | undefined) =>
+    currency === 'VND'
+      ? format.number((minor ?? 0) / 100, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 })
+      : format.number((minor ?? 0) / 100, { style: 'currency', currency: currency ?? 'USD' });
+  const money = (o: ShopOrder) => amount(o.amountMinor, o.currency);
 
   return (
     <ShopFrame>
@@ -102,7 +104,10 @@ export function OrdersScreen() {
                         <div className="break-all">{o.buyerEmail}</div>
                         {o.childName ? <div className="text-xs text-muted">{t('child', { name: o.childName })}</div> : null}
                       </td>
-                      <td className="num px-4 py-3 font-semibold">{money(o)}</td>
+                      <td className="num px-4 py-3 font-semibold">
+                        {money(o)}
+                        {o.promoCode ? <div className="max-w-[220px] text-xs font-normal text-muted">{tPromo('applied', { code: o.promoCode, amount: amount(o.discountMinor, o.currency) })}</div> : null}
+                      </td>
                       <td className="px-4 py-3">
                         <StatusPill tone={TONE[status] ?? 'neutral'}>{t(`status.${status}`)}</StatusPill>
                         {o.codeActivated ? <div className="mt-1 text-xs text-muted">{t('codeActivated')}</div> : null}

@@ -7231,7 +7231,9 @@
         "products": "商品",
         "payments": "收款",
         "landings": "课程介绍页",
-        "inquiries": "咨询登记"
+        "inquiries": "咨询登记",
+        "promoCodes": "优惠码",
+        "invoices": "开票申请"
       },
       "revenue": {
         "title": "收入",
@@ -9265,6 +9267,189 @@
       "stages": "{n, plural, other {个冒险阶段}}",
       "lessons": "{n, plural, other {节课}}",
       "projects": "{n, plural, other {个项目由{kid}亲手完成}}"
+    }
+  },
+  "promo": {
+    "title": "优惠码",
+    "subtitle": {
+      "moov": "Moov 的优惠码，用于中心充值码和购买钻石。",
+      "center": "用于家长课程订单的优惠码。创建后无法修改折扣。"
+    },
+    "new": "新建优惠码",
+    "edit": "编辑",
+    "delete": "删除",
+    "turnOn": "启用",
+    "turnOff": "停用",
+    "editCode": "编辑优惠码 {code}",
+    "deleteCode": "删除优惠码 {code}",
+    "turnOnCode": "启用优惠码 {code}",
+    "turnOffCode": "停用优惠码 {code}",
+    "empty": "还没有优惠码。",
+    "applied": "优惠码 {code}：减 {amount}",
+    "range": "第 {from}–{to} 个，共 {total} 个优惠码",
+    "prev": "上一页",
+    "next": "下一页",
+    "deleteTitle": "要删除这个优惠码吗？",
+    "deleteBody": "只能删除无人使用过的优惠码。已使用过的请停用。",
+    "scope": {
+      "CENTER_CREDIT": "充值码",
+      "STUDENT_AI": "钻石",
+      "COURSE": "课程订单"
+    },
+    "status": {
+      "ACTIVE": "使用中",
+      "OFF": "已停用",
+      "SCHEDULED": "未开始",
+      "EXPIRED": "已过期",
+      "USED_UP": "已用完"
+    },
+    "summary": {
+      "percent": "优惠 {percent}%",
+      "amount": "立减 {amount}",
+      "max": "，最多减 {amount}",
+      "min": "，订单满 {amount}"
+    },
+    "targets": {
+      "allCenters": "所有中心",
+      "allProducts": "所有商品",
+      "allBuyers": "所有家长",
+      "only": "仅限：{names}",
+      "centers": "{count, plural, other {# 个中心}}",
+      "products": "{count, plural, other {# 个商品}}"
+    },
+    "window": {
+      "both": "{from} 至 {to}",
+      "from": "{from} 起",
+      "until": "截至 {to}",
+      "always": "不限时间"
+    },
+    "uses": {
+      "of": "已使用 {used}/{max} 次",
+      "count": "已使用 {used} 次",
+      "perBuyer": "{count, plural, other {每位买家 # 次}}",
+      "perBuyerAny": "买家次数不限"
+    },
+    "notice": {
+      "created": "已创建优惠码 {code}。",
+      "saved": "已保存优惠码 {code}。",
+      "deleted": "已删除优惠码 {code}。",
+      "on": "已启用优惠码 {code}。",
+      "off": "已停用优惠码 {code}。"
+    },
+    "form": {
+      "createTitle": "新建优惠码",
+      "editTitle": "编辑优惠码",
+      "create": "创建优惠码",
+      "save": "保存",
+      "cancel": "取消",
+      "scope": "适用于",
+      "code": "优惠码",
+      "codeHint": "4 至 24 个字符：字母 A–Z、数字、连字符。",
+      "name": "备注（选填）",
+      "nameHint": "仅管理员可见。",
+      "discountType": "折扣方式",
+      "types": {
+        "PERCENT": "按百分比",
+        "AMOUNT": "固定金额"
+      },
+      "percent": "折扣百分比",
+      "maxVnd": "最高减免（VND）",
+      "maxUsd": "最高减免（USD）",
+      "amountVnd": "减免金额（VND）",
+      "amountUsd": "减免金额（USD）",
+      "amountHint": "至少填写一种货币。未填写的货币，其订单无法使用此码。",
+      "minVnd": "最低订单金额（VND）",
+      "minUsd": "最低订单金额（USD）",
+      "targetsCenters": "限定中心",
+      "targetsProducts": "限定商品",
+      "targetsHint": "不选择则适用于全部。",
+      "searchCenters": "按名称或地址搜索中心",
+      "noTargets": "没有可选项。",
+      "removeTarget": "移除 {name}",
+      "startsAt": "开始时间（选填）",
+      "endsAt": "结束时间（选填）",
+      "maxUses": "总次数",
+      "perBuyer": "每位买家次数",
+      "blankUnlimited": "留空表示不限。",
+      "preview": "买家将获得",
+      "previewEmpty": "填写折扣后可预览。",
+      "locked": "折扣、适用范围和对象无法修改：已有订单按此条件下单。如需更改，请停用此优惠码并新建一个。",
+      "fieldError": "请检查此项。"
+    }
+  },
+  "invoice": {
+    "title": "开票申请",
+    "subtitle": {
+      "moov": "充值码和钻石订单的开票申请。请在开票软件中开具发票，然后在此登记发票号。",
+      "center": "家长为课程订单提交的开票申请。请在您的开票软件中开具发票，然后在此登记发票号。"
+    },
+    "filterLabel": "按状态筛选",
+    "all": "全部",
+    "status": {
+      "REQUESTED": "待开票",
+      "ISSUED": "已开票",
+      "REJECTED": "已拒绝"
+    },
+    "accept": "接受开票申请",
+    "acceptHint": "关闭后家长无法提交新申请，已提交的申请仍保留。",
+    "emptyRequested": "没有待开票的申请。",
+    "empty": "没有申请。",
+    "pastEnd": "本页没有申请。",
+    "firstPage": "回到首页",
+    "range": "第 {from}–{to} 条，共 {total} 条",
+    "prev": "上一页",
+    "next": "下一页",
+    "back": "返回列表",
+    "buyerType": {
+      "COMPANY": "公司",
+      "PERSONAL": "个人"
+    },
+    "order": "订单 {ref}",
+    "paidAt": "支付时间 {date}",
+    "paid": "实付金额",
+    "discount": "优惠金额",
+    "buyer": "买方信息（{type}）",
+    "field": {
+      "companyName": "单位名称",
+      "personName": "姓名",
+      "taxCode": "税号",
+      "personId": "个人身份证号",
+      "address": "地址",
+      "email": "收票邮箱",
+      "country": "国家/地区",
+      "note": "备注"
+    },
+    "copy": "复制",
+    "copied": "已复制",
+    "copyField": "复制{field}",
+    "issuedTitle": "已开发票",
+    "invoiceNo": "发票号",
+    "invoiceNoHint": "字母、数字、/ 或 -，最多 32 个字符。",
+    "invoiceUrl": "发票链接（选填）",
+    "urlHint": {
+      "moov": "须以 https:// 开头。链接会通过邮件发给买家。",
+      "center": "须以 https:// 开头。家长在订单页面查看链接，邮件中不附带。"
+    },
+    "openInvoice": "打开发票",
+    "handledAt": "登记时间 {date}",
+    "rejectedNote": "已拒绝。发给买家的原因：{reason}",
+    "issueTitle": "登记已开发票",
+    "correctTitle": "更正发票号",
+    "issueNote": "Moov App 不开具发票。请先在开票软件中开具，再在此登记号码。买家会收到邮件通知。",
+    "issue": "确认已开票",
+    "saveCorrection": "保存更正",
+    "fieldError": "请检查此项。",
+    "reject": "拒绝申请",
+    "rejectTitle": "要拒绝此开票申请吗？",
+    "rejectBody": "买家会收到附带原因的邮件。",
+    "rejectConfirm": "拒绝",
+    "cancel": "取消",
+    "reason": "原因",
+    "reasonHint": "最多 200 个字符，不含链接或电话号码。",
+    "notice": {
+      "issued": "已登记发票，并邮件通知买家。",
+      "corrected": "已保存更正，并再次通知买家。",
+      "rejected": "已拒绝申请。"
     }
   }
 }

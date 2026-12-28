@@ -7231,7 +7231,9 @@
         "products": "Produits",
         "payments": "Encaissement",
         "landings": "Pages de cours",
-        "inquiries": "Demandes"
+        "inquiries": "Demandes",
+        "promoCodes": "Codes promo",
+        "invoices": "Demandes de facture"
       },
       "revenue": {
         "title": "Revenus",
@@ -9265,6 +9267,189 @@
       "stages": "{n, plural, one {étape d’aventure} many {d’étapes d’aventure} other {étapes d’aventure}}",
       "lessons": "{n, plural, one {leçon} many {de leçons} other {leçons}}",
       "projects": "{n, plural, one {projet créé par {kid}} many {de projets créés par {kid}} other {projets créés par {kid}}}"
+    }
+  },
+  "promo": {
+    "title": "Codes promo",
+    "subtitle": {
+      "moov": "Codes promo de Moov pour les recharges de code des centres et les achats de diamants.",
+      "center": "Codes promo pour les achats de cours des parents. La remise ne peut plus être modifiée après la création."
+    },
+    "new": "Nouveau code promo",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "turnOn": "Activer",
+    "turnOff": "Désactiver",
+    "editCode": "Modifier le code promo {code}",
+    "deleteCode": "Supprimer le code promo {code}",
+    "turnOnCode": "Activer le code promo {code}",
+    "turnOffCode": "Désactiver le code promo {code}",
+    "empty": "Aucun code promo pour le moment.",
+    "applied": "Code promo {code} : {amount} de remise",
+    "range": "{from}–{to} sur {total} codes promo",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "deleteTitle": "Supprimer ce code promo ?",
+    "deleteBody": "Seul un code jamais utilisé peut être supprimé. S’il a servi, désactivez-le.",
+    "scope": {
+      "CENTER_CREDIT": "Recharges de code",
+      "STUDENT_AI": "Diamants",
+      "COURSE": "Achats de cours"
+    },
+    "status": {
+      "ACTIVE": "Actif",
+      "OFF": "Désactivé",
+      "SCHEDULED": "À venir",
+      "EXPIRED": "Expiré",
+      "USED_UP": "Épuisé"
+    },
+    "summary": {
+      "percent": "Remise de {percent} %",
+      "amount": "Remise de {amount}",
+      "max": ", jusqu’à {amount}",
+      "min": ", dès {amount} d’achat"
+    },
+    "targets": {
+      "allCenters": "Tous les centres",
+      "allProducts": "Tous les produits",
+      "allBuyers": "Tous les parents",
+      "only": "Seulement : {names}",
+      "centers": "{count, plural, one {# centre} other {# centres}}",
+      "products": "{count, plural, one {# produit} other {# produits}}"
+    },
+    "window": {
+      "both": "Du {from} au {to}",
+      "from": "À partir du {from}",
+      "until": "Jusqu’au {to}",
+      "always": "Sans limite de date"
+    },
+    "uses": {
+      "of": "{used} utilisations sur {max}",
+      "count": "Utilisations : {used}",
+      "perBuyer": "{count, plural, one {# utilisation par acheteur} other {# utilisations par acheteur}}",
+      "perBuyerAny": "sans limite par acheteur"
+    },
+    "notice": {
+      "created": "Code promo {code} créé.",
+      "saved": "Code promo {code} enregistré.",
+      "deleted": "Code promo {code} supprimé.",
+      "on": "Code promo {code} activé.",
+      "off": "Code promo {code} désactivé."
+    },
+    "form": {
+      "createTitle": "Nouveau code promo",
+      "editTitle": "Modifier le code promo",
+      "create": "Créer le code",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "scope": "Utilisé pour",
+      "code": "Code promo",
+      "codeHint": "4 à 24 caractères : lettres A–Z, chiffres, traits d’union.",
+      "name": "Note (facultatif)",
+      "nameHint": "Visible par les administrateurs uniquement.",
+      "discountType": "Type de remise",
+      "types": {
+        "PERCENT": "En pourcentage",
+        "AMOUNT": "Montant fixe"
+      },
+      "percent": "Pourcentage de remise",
+      "maxVnd": "Remise maximale (VND)",
+      "maxUsd": "Remise maximale (USD)",
+      "amountVnd": "Montant de la remise (VND)",
+      "amountUsd": "Montant de la remise (USD)",
+      "amountHint": "Renseignez au moins une devise. Sans montant dans une devise, le code ne s’applique pas aux commandes payées dans cette devise.",
+      "minVnd": "Commande minimale (VND)",
+      "minUsd": "Commande minimale (USD)",
+      "targetsCenters": "Réserver à des centres",
+      "targetsProducts": "Réserver à des produits",
+      "targetsHint": "Sans sélection, le code s’applique à tout.",
+      "searchCenters": "Chercher un centre par nom ou adresse",
+      "noTargets": "Aucun élément à choisir.",
+      "removeTarget": "Retirer {name}",
+      "startsAt": "Début (facultatif)",
+      "endsAt": "Fin (facultatif)",
+      "maxUses": "Nombre total d’utilisations",
+      "perBuyer": "Utilisations par acheteur",
+      "blankUnlimited": "Laisser vide pour aucune limite.",
+      "preview": "Ce que l’acheteur obtient",
+      "previewEmpty": "Saisissez une remise pour voir l’aperçu.",
+      "locked": "La remise, la portée et les cibles ne peuvent pas être modifiées : des commandes ont été passées à ces conditions. Pour les changer, désactivez ce code et créez-en un nouveau.",
+      "fieldError": "Vérifiez ce champ."
+    }
+  },
+  "invoice": {
+    "title": "Demandes de facture",
+    "subtitle": {
+      "moov": "Demandes de facture pour les recharges de code et les achats de diamants. Émettez la facture dans votre logiciel, puis saisissez son numéro ici.",
+      "center": "Demandes de facture des parents pour les achats de cours. Émettez la facture dans votre logiciel, puis saisissez son numéro ici."
+    },
+    "filterLabel": "Filtrer par statut",
+    "all": "Toutes",
+    "status": {
+      "REQUESTED": "À émettre",
+      "ISSUED": "Émises",
+      "REJECTED": "Refusées"
+    },
+    "accept": "Accepter les demandes de facture",
+    "acceptHint": "Désactivé, les parents ne peuvent plus envoyer de demande. Les demandes déjà envoyées restent ici.",
+    "emptyRequested": "Aucune demande en attente.",
+    "empty": "Aucune demande.",
+    "pastEnd": "Cette page ne contient aucune demande.",
+    "firstPage": "Première page",
+    "range": "{from}–{to} sur {total} demandes",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "back": "Retour à la liste",
+    "buyerType": {
+      "COMPANY": "Entreprise",
+      "PERSONAL": "Particulier"
+    },
+    "order": "Commande {ref}",
+    "paidAt": "Payée le {date}",
+    "paid": "Montant payé",
+    "discount": "Remise",
+    "buyer": "Coordonnées de l’acheteur ({type})",
+    "field": {
+      "companyName": "Raison sociale",
+      "personName": "Nom complet",
+      "taxCode": "Numéro fiscal",
+      "personId": "Numéro d’identité",
+      "address": "Adresse",
+      "email": "E-mail de facturation",
+      "country": "Pays",
+      "note": "Remarque"
+    },
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyField": "Copier : {field}",
+    "issuedTitle": "Facture émise",
+    "invoiceNo": "Numéro de facture",
+    "invoiceNoHint": "Lettres, chiffres, / ou -, 32 caractères au plus.",
+    "invoiceUrl": "Lien de la facture (facultatif)",
+    "urlHint": {
+      "moov": "Doit commencer par https://. Le lien est envoyé à l’acheteur par e-mail.",
+      "center": "Doit commencer par https://. Les parents voient le lien sur la page de leur commande ; l’e-mail ne le contient pas."
+    },
+    "openInvoice": "Ouvrir la facture",
+    "handledAt": "Saisi le {date}",
+    "rejectedNote": "Refusée. Motif envoyé à l’acheteur : {reason}",
+    "issueTitle": "Saisir la facture émise",
+    "correctTitle": "Corriger le numéro de facture",
+    "issueNote": "Moov App n’émet pas de factures. Émettez-la d’abord dans votre logiciel, puis saisissez le numéro ici. L’acheteur reçoit un e-mail.",
+    "issue": "Marquer comme émise",
+    "saveCorrection": "Enregistrer la correction",
+    "fieldError": "Vérifiez ce champ.",
+    "reject": "Refuser la demande",
+    "rejectTitle": "Refuser cette demande de facture ?",
+    "rejectBody": "L’acheteur reçoit un e-mail avec le motif.",
+    "rejectConfirm": "Refuser",
+    "cancel": "Annuler",
+    "reason": "Motif",
+    "reasonHint": "200 caractères au plus, sans lien ni numéro de téléphone.",
+    "notice": {
+      "issued": "Facture saisie. L’acheteur est informé par e-mail.",
+      "corrected": "Correction enregistrée. L’acheteur est de nouveau informé.",
+      "rejected": "Demande refusée."
     }
   }
 }

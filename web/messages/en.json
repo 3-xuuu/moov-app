@@ -4135,7 +4135,9 @@
       "close": "Close menu",
       "arena": "Arena",
       "templates": "Course templates",
-      "limits": "Limits and quotas"
+      "limits": "Limits and quotas",
+      "promoCodes": "Discount codes",
+      "invoices": "Invoice requests"
     },
     "worlds": {
       "title": "World library",
@@ -4891,7 +4893,7 @@
         },
         "shop": {
           "title": "Shop and payments",
-          "hint": "Order and trial limits, payment gateway webhooks and top-ups."
+          "hint": "Order and trial limits, payment gateway webhooks, top-ups, discount codes and invoices."
         },
         "ops": {
           "title": "Reports, notifications and directory",
@@ -4915,7 +4917,9 @@
         "percent": "%",
         "hourOfDay": "hour (0 to 23)",
         "mb": "MB",
-        "kb": "KB"
+        "kb": "KB",
+        "vnd": "VND",
+        "usd": "USD"
       },
       "items": {
         "image": {
@@ -5272,6 +5276,20 @@
         },
         "enrollment": {
           "expiry_reminder_days": "Course expiry reminders: days left when sent, descending, up to 4 (for example 7, 1)"
+        },
+        "invoice": {
+          "enabled": "Accept invoice requests (whole platform)",
+          "request_window_days": "Time to request an invoice after paying",
+          "saves_per_hour": "Invoice detail saves",
+          "mails_per_recipient_per_hour": "Center invoice result emails per recipient",
+          "moov_notify_email": "Moov email notified of invoice requests (empty sends none)"
+        },
+        "promo": {
+          "min_payable_vnd": "Discount codes: minimum amount to pay (VND)",
+          "min_payable_usd_cents": "Discount codes: minimum amount to pay (USD)",
+          "max_percent": "Discount codes: largest percentage",
+          "checks_per_minute": "Discount codes: code attempts",
+          "max_codes_per_center": "Discount codes: maximum per center"
         }
       }
     }
@@ -8386,7 +8404,9 @@
         "products": "Products",
         "payments": "Get paid",
         "landings": "Course pages",
-        "inquiries": "Inquiries"
+        "inquiries": "Inquiries",
+        "promoCodes": "Discount codes",
+        "invoices": "Invoice requests"
       },
       "revenue": {
         "title": "Revenue",
@@ -10481,6 +10501,189 @@
       "stages": "{n, plural, one {adventure stage} other {adventure stages}}",
       "lessons": "{n, plural, one {lesson} other {lessons}}",
       "projects": "{n, plural, one {project {kid} builds} other {projects {kid} builds}}"
+    }
+  },
+  "promo": {
+    "title": "Discount codes",
+    "subtitle": {
+      "moov": "Moov discount codes for center code top-ups and Diamond purchases.",
+      "center": "Discount codes for parents’ course orders. The discount cannot be changed after you create the code."
+    },
+    "new": "New discount code",
+    "edit": "Edit",
+    "delete": "Delete",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "editCode": "Edit discount code {code}",
+    "deleteCode": "Delete discount code {code}",
+    "turnOnCode": "Turn on discount code {code}",
+    "turnOffCode": "Turn off discount code {code}",
+    "empty": "No discount codes yet.",
+    "applied": "Discount code {code}: {amount} off",
+    "range": "{from}–{to} of {total} discount codes",
+    "prev": "Previous",
+    "next": "Next",
+    "deleteTitle": "Delete this discount code?",
+    "deleteBody": "Only a code nobody has used can be deleted. If it has been used, turn it off instead.",
+    "scope": {
+      "CENTER_CREDIT": "Code top-ups",
+      "STUDENT_AI": "Diamonds",
+      "COURSE": "Course orders"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "OFF": "Off",
+      "SCHEDULED": "Scheduled",
+      "EXPIRED": "Expired",
+      "USED_UP": "Used up"
+    },
+    "summary": {
+      "percent": "{percent}% off",
+      "amount": "{amount} off",
+      "max": ", up to {amount}",
+      "min": ", on orders of {amount} or more"
+    },
+    "targets": {
+      "allCenters": "All centers",
+      "allProducts": "All products",
+      "allBuyers": "All parents",
+      "only": "Only: {names}",
+      "centers": "{count, plural, one {# center} other {# centers}}",
+      "products": "{count, plural, one {# product} other {# products}}"
+    },
+    "window": {
+      "both": "{from} to {to}",
+      "from": "From {from}",
+      "until": "Until {to}",
+      "always": "No time limit"
+    },
+    "uses": {
+      "of": "{used} of {max} uses",
+      "count": "Uses: {used}",
+      "perBuyer": "{count, plural, one {# use per buyer} other {# uses per buyer}}",
+      "perBuyerAny": "no limit per buyer"
+    },
+    "notice": {
+      "created": "Discount code {code} created.",
+      "saved": "Discount code {code} saved.",
+      "deleted": "Discount code {code} deleted.",
+      "on": "Discount code {code} is on.",
+      "off": "Discount code {code} is off."
+    },
+    "form": {
+      "createTitle": "New discount code",
+      "editTitle": "Edit discount code",
+      "create": "Create code",
+      "save": "Save",
+      "cancel": "Cancel",
+      "scope": "Used for",
+      "code": "Discount code",
+      "codeHint": "4 to 24 characters: letters A–Z, digits, hyphens.",
+      "name": "Note (optional)",
+      "nameHint": "Only administrators see it.",
+      "discountType": "Discount type",
+      "types": {
+        "PERCENT": "Percentage",
+        "AMOUNT": "Fixed amount"
+      },
+      "percent": "Percent off",
+      "maxVnd": "Maximum discount (VND)",
+      "maxUsd": "Maximum discount (USD)",
+      "amountVnd": "Amount off (VND)",
+      "amountUsd": "Amount off (USD)",
+      "amountHint": "Fill at least one currency. A code with no amount in a currency cannot be used on orders paid in it.",
+      "minVnd": "Minimum order (VND)",
+      "minUsd": "Minimum order (USD)",
+      "targetsCenters": "Limit to centers",
+      "targetsProducts": "Limit to products",
+      "targetsHint": "Select nothing to apply to all.",
+      "searchCenters": "Search centers by name or address",
+      "noTargets": "Nothing to choose from.",
+      "removeTarget": "Remove {name}",
+      "startsAt": "Starts (optional)",
+      "endsAt": "Ends (optional)",
+      "maxUses": "Total uses",
+      "perBuyer": "Uses per buyer",
+      "blankUnlimited": "Leave empty for no limit.",
+      "preview": "What the buyer gets",
+      "previewEmpty": "Enter a discount to see the preview.",
+      "locked": "The discount, scope and targets cannot be changed: orders were placed on these terms. To change them, turn this code off and create a new one.",
+      "fieldError": "Check this field."
+    }
+  },
+  "invoice": {
+    "title": "Invoice requests",
+    "subtitle": {
+      "moov": "Invoice requests for code top-ups and Diamond purchases. Issue the invoice in your invoicing software, then record its number here.",
+      "center": "Parents’ invoice requests for course orders. Issue the invoice in your invoicing software, then record its number here."
+    },
+    "filterLabel": "Filter by status",
+    "all": "All",
+    "status": {
+      "REQUESTED": "To issue",
+      "ISSUED": "Issued",
+      "REJECTED": "Rejected"
+    },
+    "accept": "Accept invoice requests",
+    "acceptHint": "When off, parents cannot send new requests. Requests already sent stay here.",
+    "emptyRequested": "No requests are waiting.",
+    "empty": "No requests.",
+    "pastEnd": "This page has no requests.",
+    "firstPage": "First page",
+    "range": "{from}–{to} of {total} requests",
+    "prev": "Previous",
+    "next": "Next",
+    "back": "Back to the list",
+    "buyerType": {
+      "COMPANY": "Company",
+      "PERSONAL": "Individual"
+    },
+    "order": "Order {ref}",
+    "paidAt": "Paid {date}",
+    "paid": "Amount paid",
+    "discount": "Discount",
+    "buyer": "Buyer details ({type})",
+    "field": {
+      "companyName": "Company name",
+      "personName": "Full name",
+      "taxCode": "Tax ID",
+      "personId": "Personal ID number",
+      "address": "Address",
+      "email": "Invoice email",
+      "country": "Country",
+      "note": "Note"
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyField": "Copy {field}",
+    "issuedTitle": "Issued invoice",
+    "invoiceNo": "Invoice number",
+    "invoiceNoHint": "Letters, digits, / or -, up to 32 characters.",
+    "invoiceUrl": "Invoice link (optional)",
+    "urlHint": {
+      "moov": "Must start with https://. The link is sent to the buyer by email.",
+      "center": "Must start with https://. Parents see the link on their order page; the email does not include it."
+    },
+    "openInvoice": "Open the invoice",
+    "handledAt": "Recorded {date}",
+    "rejectedNote": "Rejected. Reason sent to the buyer: {reason}",
+    "issueTitle": "Record the issued invoice",
+    "correctTitle": "Correct the invoice number",
+    "issueNote": "Moov App does not issue invoices. Issue it in your invoicing software first, then record the number here. The buyer gets an email.",
+    "issue": "Mark as issued",
+    "saveCorrection": "Save the correction",
+    "fieldError": "Check this field.",
+    "reject": "Reject request",
+    "rejectTitle": "Reject this invoice request?",
+    "rejectBody": "The buyer gets an email with your reason.",
+    "rejectConfirm": "Reject",
+    "cancel": "Cancel",
+    "reason": "Reason",
+    "reasonHint": "Up to 200 characters, without links or phone numbers.",
+    "notice": {
+      "issued": "Invoice recorded. The buyer is notified by email.",
+      "corrected": "Correction saved. The buyer is notified again.",
+      "rejected": "Request rejected."
     }
   }
 }

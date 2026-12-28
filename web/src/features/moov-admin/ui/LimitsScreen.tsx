@@ -35,7 +35,7 @@ function storedOf(item: LimitItem, value: unknown): unknown {
 /** Chữ trong ô sang giá trị lưu; null khi ô trống hay không đọc được. */
 function toStored(item: LimitItem, shown: string): number | string | number[] | null {
   const text = shown.trim();
-  if (item.kind === 'text') return text === '' ? null : text.replace(/\s*,\s*/g, ',');
+  if (item.kind === 'text') return text === '' && !item.optional ? null : text.replace(/\s*,\s*/g, ',');
   if (item.kind === 'list') {
     const numbers = text.split(',').map((part) => part.trim());
     return numbers.every((part) => /^-?\d+$/.test(part)) ? numbers.map(Number) : null;

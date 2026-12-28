@@ -1,7 +1,7 @@
 // Sinh từ danh sách setting dạng số nguyên và bật tắt của `platform_settings` (V1 tới V137). Thêm setting mới: thêm một dòng ở đây,
 // thêm nhãn vi và en ở `moovAdmin.limits.items.<khoá>` và một luật ở `SettingValidator` của api (key chưa có luật thì api từ chối).
 export type LimitGroup = 'access' | 'codes' | 'parent' | 'media' | 'projects' | 'ai' | 'arena' | 'learning' | 'shop' | 'ops';
-export type LimitUnit = 'perHour' | 'perMinute' | 'perDay' | 'per10Minutes' | 'perYear' | 'perMonth' | 'perWeek' | 'perQuarterHour' | 'seconds' | 'minutes' | 'hours' | 'days' | 'weeks' | 'percent' | 'hourOfDay' | 'mb' | 'kb';
+export type LimitUnit = 'perHour' | 'perMinute' | 'perDay' | 'per10Minutes' | 'perYear' | 'perMonth' | 'perWeek' | 'perQuarterHour' | 'seconds' | 'minutes' | 'hours' | 'days' | 'weeks' | 'percent' | 'hourOfDay' | 'mb' | 'kb' | 'vnd' | 'usd';
 export interface LimitItem {
   key: string;
   /** Setting dạng object (`arena.rating_deltas`): mỗi trường là một ô, lưu thì gộp lại thành cả object. */
@@ -10,8 +10,10 @@ export interface LimitItem {
   /** `list`: dãy số nguyên cách nhau dấu phẩy, lưu thành mảng. `text`: chữ lưu nguyên. Api kiểm lại cả hai. */
   kind: 'int' | 'bool' | 'list' | 'text';
   unit?: LimitUnit;
-  /** Giá trị lưu = giá trị hiện trên màn nhân với số này (byte sang MB, mili giây sang phút). */
+  /** Giá trị lưu = giá trị hiện trên màn nhân với số này (byte sang MB, mili giây sang phút, cent sang USD). */
   factor?: number;
+  /** Ô `text` được để trống (lưu chuỗi rỗng): trống là tắt, không phải lỗi. */
+  optional?: boolean;
 }
 /** Khoá của ô trên màn và của nhãn: setting dạng object có thêm tên trường. */
 export const limitId = (item: LimitItem): string => (item.part ? `${item.key}.${item.part}` : item.key);
@@ -256,6 +258,16 @@ export const LIMITS: LimitItem[] = [
   { key: 'vocab.mastery_streak', group: 'learning', kind: 'int' },
   { key: 'vocab.own_max', group: 'learning', kind: 'int' },
   { key: 'vocab.own_writes_per_hour', group: 'learning', kind: 'int', unit: 'perHour' },
+  { key: 'invoice.enabled', group: 'shop', kind: 'bool' },
+  { key: 'invoice.request_window_days', group: 'shop', kind: 'int', unit: 'days' },
+  { key: 'invoice.saves_per_hour', group: 'shop', kind: 'int', unit: 'perHour' },
+  { key: 'invoice.mails_per_recipient_per_hour', group: 'shop', kind: 'int', unit: 'perHour' },
+  { key: 'invoice.moov_notify_email', group: 'shop', kind: 'text', optional: true },
+  { key: 'promo.min_payable_vnd', group: 'shop', kind: 'int', unit: 'vnd' },
+  { key: 'promo.min_payable_usd_cents', group: 'shop', kind: 'int', unit: 'usd', factor: 100 },
+  { key: 'promo.max_percent', group: 'shop', kind: 'int', unit: 'percent' },
+  { key: 'promo.checks_per_minute', group: 'shop', kind: 'int', unit: 'perMinute' },
+  { key: 'promo.max_codes_per_center', group: 'shop', kind: 'int' },
   { key: 'payment.bank_account_changes_per_hour', group: 'shop', kind: 'int', unit: 'perHour' },
   { key: 'payment.bank_feed_changes_per_hour', group: 'shop', kind: 'int', unit: 'perHour' },
   { key: 'payment.bank_feed_events_keep_days', group: 'shop', kind: 'int', unit: 'days' },

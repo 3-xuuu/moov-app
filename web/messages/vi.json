@@ -4135,7 +4135,9 @@
       "close": "Đóng menu",
       "arena": "Đấu trường",
       "templates": "Mẫu khoá học",
-      "limits": "Giới hạn và hạn mức"
+      "limits": "Giới hạn và hạn mức",
+      "promoCodes": "Mã giảm giá",
+      "invoices": "Yêu cầu hoá đơn"
     },
     "worlds": {
       "title": "Thư viện thế giới",
@@ -4891,7 +4893,7 @@
         },
         "shop": {
           "title": "Cửa hàng và thanh toán",
-          "hint": "Hạn mức đặt mua, học thử, webhook cổng thanh toán và đơn nạp."
+          "hint": "Hạn mức đặt mua, học thử, webhook cổng thanh toán, đơn nạp, mã giảm giá và hoá đơn."
         },
         "ops": {
           "title": "Báo cáo, thông báo và danh bạ",
@@ -4915,7 +4917,9 @@
         "percent": "%",
         "hourOfDay": "giờ (0 đến 23)",
         "mb": "MB",
-        "kb": "KB"
+        "kb": "KB",
+        "vnd": "đ",
+        "usd": "USD"
       },
       "items": {
         "image": {
@@ -5272,6 +5276,20 @@
         },
         "enrollment": {
           "expiry_reminder_days": "Nhắc sắp hết hạn khoá: còn bao nhiêu ngày thì gửi, giảm dần, tối đa 4 mốc (ví dụ 7, 1)"
+        },
+        "invoice": {
+          "enabled": "Nhận yêu cầu xuất hoá đơn (toàn hệ thống)",
+          "request_window_days": "Hạn xin hoá đơn sau khi trả tiền",
+          "saves_per_hour": "Số lần lưu thông tin hoá đơn",
+          "mails_per_recipient_per_hour": "Thư kết quả hoá đơn của trung tâm, mỗi người nhận",
+          "moov_notify_email": "Email Moov nhận báo có yêu cầu hoá đơn (trống là không gửi)"
+        },
+        "promo": {
+          "min_payable_vnd": "Mã giảm giá: số tiền trả tối thiểu (VND)",
+          "min_payable_usd_cents": "Mã giảm giá: số tiền trả tối thiểu (USD)",
+          "max_percent": "Mã giảm giá: giảm tối đa",
+          "checks_per_minute": "Mã giảm giá: số lần thử mã",
+          "max_codes_per_center": "Mã giảm giá: số mã tối đa mỗi trung tâm"
         }
       }
     }
@@ -8386,7 +8404,9 @@
         "products": "Sản phẩm",
         "payments": "Nhận tiền",
         "landings": "Trang giới thiệu",
-        "inquiries": "Đăng ký tư vấn"
+        "inquiries": "Đăng ký tư vấn",
+        "promoCodes": "Mã giảm giá",
+        "invoices": "Yêu cầu hoá đơn"
       },
       "revenue": {
         "title": "Doanh thu",
@@ -10481,6 +10501,189 @@
       "stages": "{n, plural, other {chặng phiêu lưu}}",
       "lessons": "{n, plural, other {bài học}}",
       "projects": "{n, plural, other {dự án {kid} tự làm}}"
+    }
+  },
+  "promo": {
+    "title": "Mã giảm giá",
+    "subtitle": {
+      "moov": "Mã giảm giá của Moov cho đơn nạp code của trung tâm và đơn mua Kim cương.",
+      "center": "Mã giảm giá cho đơn mua khoá học của phụ huynh. Mức giảm không sửa được sau khi tạo."
+    },
+    "new": "Tạo mã giảm giá",
+    "edit": "Sửa",
+    "delete": "Xoá",
+    "turnOn": "Bật",
+    "turnOff": "Tắt",
+    "editCode": "Sửa mã giảm giá {code}",
+    "deleteCode": "Xoá mã giảm giá {code}",
+    "turnOnCode": "Bật mã giảm giá {code}",
+    "turnOffCode": "Tắt mã giảm giá {code}",
+    "empty": "Chưa có mã giảm giá nào.",
+    "applied": "Mã giảm giá {code}: giảm {amount}",
+    "range": "{from}–{to} / {total} mã giảm giá",
+    "prev": "Trang trước",
+    "next": "Trang sau",
+    "deleteTitle": "Xoá mã giảm giá này?",
+    "deleteBody": "Chỉ xoá được mã chưa ai dùng. Mã đã có người dùng thì hãy tắt.",
+    "scope": {
+      "CENTER_CREDIT": "Nạp code",
+      "STUDENT_AI": "Kim cương",
+      "COURSE": "Đơn mua khoá học"
+    },
+    "status": {
+      "ACTIVE": "Đang chạy",
+      "OFF": "Đang tắt",
+      "SCHEDULED": "Chưa tới ngày",
+      "EXPIRED": "Hết hạn",
+      "USED_UP": "Hết lượt"
+    },
+    "summary": {
+      "percent": "Giảm {percent}%",
+      "amount": "Giảm {amount}",
+      "max": ", tối đa {amount}",
+      "min": ", đơn từ {amount}"
+    },
+    "targets": {
+      "allCenters": "Mọi trung tâm",
+      "allProducts": "Mọi sản phẩm",
+      "allBuyers": "Mọi phụ huynh",
+      "only": "Chỉ: {names}",
+      "centers": "{count, plural, other {# trung tâm}}",
+      "products": "{count, plural, other {# sản phẩm}}"
+    },
+    "window": {
+      "both": "{from} đến {to}",
+      "from": "Từ {from}",
+      "until": "Đến {to}",
+      "always": "Không giới hạn thời gian"
+    },
+    "uses": {
+      "of": "Đã dùng {used}/{max} lượt",
+      "count": "Đã dùng {used} lượt",
+      "perBuyer": "{count, plural, other {mỗi người mua # lượt}}",
+      "perBuyerAny": "không giới hạn mỗi người mua"
+    },
+    "notice": {
+      "created": "Đã tạo mã giảm giá {code}.",
+      "saved": "Đã lưu mã giảm giá {code}.",
+      "deleted": "Đã xoá mã giảm giá {code}.",
+      "on": "Đã bật mã giảm giá {code}.",
+      "off": "Đã tắt mã giảm giá {code}."
+    },
+    "form": {
+      "createTitle": "Tạo mã giảm giá",
+      "editTitle": "Sửa mã giảm giá",
+      "create": "Tạo mã giảm giá",
+      "save": "Lưu",
+      "cancel": "Huỷ",
+      "scope": "Dùng cho",
+      "code": "Mã giảm giá",
+      "codeHint": "4 đến 24 ký tự: chữ không dấu, số, gạch ngang.",
+      "name": "Ghi chú (không bắt buộc)",
+      "nameHint": "Chỉ người quản trị thấy.",
+      "discountType": "Kiểu giảm",
+      "types": {
+        "PERCENT": "Theo phần trăm",
+        "AMOUNT": "Số tiền cố định"
+      },
+      "percent": "Phần trăm giảm",
+      "maxVnd": "Giảm tối đa (VND)",
+      "maxUsd": "Giảm tối đa (USD)",
+      "amountVnd": "Số tiền giảm (VND)",
+      "amountUsd": "Số tiền giảm (USD)",
+      "amountHint": "Nhập ít nhất một loại tiền. Để trống loại nào thì mã không dùng được cho đơn trả bằng loại đó.",
+      "minVnd": "Đơn tối thiểu (VND)",
+      "minUsd": "Đơn tối thiểu (USD)",
+      "targetsCenters": "Chỉ áp cho trung tâm",
+      "targetsProducts": "Chỉ áp cho sản phẩm",
+      "targetsHint": "Không chọn gì là áp cho tất cả.",
+      "searchCenters": "Tìm trung tâm theo tên hoặc địa chỉ",
+      "noTargets": "Không có mục nào để chọn.",
+      "removeTarget": "Bỏ {name}",
+      "startsAt": "Bắt đầu (không bắt buộc)",
+      "endsAt": "Kết thúc (không bắt buộc)",
+      "maxUses": "Tổng số lượt",
+      "perBuyer": "Số lượt mỗi người mua",
+      "blankUnlimited": "Để trống là không giới hạn.",
+      "preview": "Người mua sẽ được",
+      "previewEmpty": "Nhập mức giảm để xem trước.",
+      "locked": "Mức giảm, phạm vi và đối tượng không sửa được: đơn đã đặt theo các điều kiện này. Muốn đổi thì tắt mã giảm giá này và tạo mã mới.",
+      "fieldError": "Kiểm tra lại ô này."
+    }
+  },
+  "invoice": {
+    "title": "Yêu cầu hoá đơn",
+    "subtitle": {
+      "moov": "Trung tâm và phụ huynh xin hoá đơn cho đơn nạp code và Kim cương. Xuất ở phần mềm hoá đơn rồi ghi số vào đây.",
+      "center": "Phụ huynh xin hoá đơn cho đơn mua khoá học. Xuất ở phần mềm hoá đơn của trung tâm rồi ghi số vào đây."
+    },
+    "filterLabel": "Lọc theo trạng thái",
+    "all": "Tất cả",
+    "status": {
+      "REQUESTED": "Chờ xuất",
+      "ISSUED": "Đã xuất",
+      "REJECTED": "Đã từ chối"
+    },
+    "accept": "Nhận yêu cầu xuất hoá đơn",
+    "acceptHint": "Tắt thì phụ huynh không gửi được yêu cầu mới. Yêu cầu đã gửi vẫn ở đây.",
+    "emptyRequested": "Không có yêu cầu nào chờ xuất.",
+    "empty": "Không có yêu cầu nào.",
+    "pastEnd": "Trang này không còn yêu cầu nào.",
+    "firstPage": "Về trang đầu",
+    "range": "{from}–{to} / {total} yêu cầu",
+    "prev": "Trang trước",
+    "next": "Trang sau",
+    "back": "Về danh sách",
+    "buyerType": {
+      "COMPANY": "Công ty",
+      "PERSONAL": "Cá nhân"
+    },
+    "order": "Đơn {ref}",
+    "paidAt": "Trả lúc {date}",
+    "paid": "Đã trả",
+    "discount": "Đã giảm",
+    "buyer": "Thông tin người mua ({type})",
+    "field": {
+      "companyName": "Tên đơn vị",
+      "personName": "Họ tên",
+      "taxCode": "Mã số thuế",
+      "personId": "Số định danh",
+      "address": "Địa chỉ",
+      "email": "Email nhận hoá đơn",
+      "country": "Quốc gia",
+      "note": "Ghi chú"
+    },
+    "copy": "Chép",
+    "copied": "Đã chép",
+    "copyField": "Chép {field}",
+    "issuedTitle": "Hoá đơn đã xuất",
+    "invoiceNo": "Số hoá đơn",
+    "invoiceNoHint": "Chữ, số, dấu / hoặc -, tối đa 32 ký tự.",
+    "invoiceUrl": "Link hoá đơn (không bắt buộc)",
+    "urlHint": {
+      "moov": "Bắt đầu bằng https://. Link được gửi trong email cho người mua.",
+      "center": "Bắt đầu bằng https://. Phụ huynh xem link ở trang đơn; email không kèm link."
+    },
+    "openInvoice": "Mở hoá đơn",
+    "handledAt": "Ghi lúc {date}",
+    "rejectedNote": "Đã từ chối. Lý do đã gửi cho người mua: {reason}",
+    "issueTitle": "Ghi hoá đơn đã xuất",
+    "correctTitle": "Sửa số hoá đơn",
+    "issueNote": "Moov App không phát hành hoá đơn. Hãy xuất ở phần mềm hoá đơn trước, rồi ghi số vào đây. Người mua nhận email báo.",
+    "issue": "Đã xuất hoá đơn",
+    "saveCorrection": "Lưu số mới",
+    "fieldError": "Kiểm tra lại ô này.",
+    "reject": "Từ chối yêu cầu",
+    "rejectTitle": "Từ chối yêu cầu xuất hoá đơn?",
+    "rejectBody": "Người mua nhận email kèm lý do.",
+    "rejectConfirm": "Từ chối",
+    "cancel": "Huỷ",
+    "reason": "Lý do",
+    "reasonHint": "Tối đa 200 ký tự, không kèm link hay số điện thoại.",
+    "notice": {
+      "issued": "Đã ghi hoá đơn. Người mua được báo qua email.",
+      "corrected": "Đã lưu số mới. Người mua được báo lại.",
+      "rejected": "Đã từ chối yêu cầu."
     }
   }
 }

@@ -7231,7 +7231,9 @@
         "products": "Produk",
         "payments": "Terima uang",
         "landings": "Halaman kursus",
-        "inquiries": "Konsultasi"
+        "inquiries": "Konsultasi",
+        "promoCodes": "Kode diskon",
+        "invoices": "Permintaan faktur"
       },
       "revenue": {
         "title": "Pendapatan",
@@ -9265,6 +9267,189 @@
       "stages": "{n, plural, other {tahap petualangan}}",
       "lessons": "{n, plural, other {pelajaran}}",
       "projects": "{n, plural, other {proyek buatan {kid}}}"
+    }
+  },
+  "promo": {
+    "title": "Kode diskon",
+    "subtitle": {
+      "moov": "Kode diskon Moov untuk isi ulang kode pusat dan pembelian berlian.",
+      "center": "Kode diskon untuk pesanan kursus orang tua. Besar diskon tidak bisa diubah setelah dibuat."
+    },
+    "new": "Buat kode diskon",
+    "edit": "Ubah",
+    "delete": "Hapus",
+    "turnOn": "Aktifkan",
+    "turnOff": "Nonaktifkan",
+    "editCode": "Ubah kode diskon {code}",
+    "deleteCode": "Hapus kode diskon {code}",
+    "turnOnCode": "Aktifkan kode diskon {code}",
+    "turnOffCode": "Nonaktifkan kode diskon {code}",
+    "empty": "Belum ada kode diskon.",
+    "applied": "Kode diskon {code}: potongan {amount}",
+    "range": "{from}–{to} dari {total} kode diskon",
+    "prev": "Sebelumnya",
+    "next": "Berikutnya",
+    "deleteTitle": "Hapus kode diskon ini?",
+    "deleteBody": "Hanya kode yang belum pernah dipakai yang bisa dihapus. Jika sudah dipakai, nonaktifkan saja.",
+    "scope": {
+      "CENTER_CREDIT": "Isi ulang kode",
+      "STUDENT_AI": "Berlian",
+      "COURSE": "Pesanan kursus"
+    },
+    "status": {
+      "ACTIVE": "Aktif",
+      "OFF": "Nonaktif",
+      "SCHEDULED": "Terjadwal",
+      "EXPIRED": "Kedaluwarsa",
+      "USED_UP": "Kuota habis"
+    },
+    "summary": {
+      "percent": "Diskon {percent}%",
+      "amount": "Potongan {amount}",
+      "max": ", maksimal {amount}",
+      "min": ", untuk pesanan mulai {amount}"
+    },
+    "targets": {
+      "allCenters": "Semua pusat",
+      "allProducts": "Semua produk",
+      "allBuyers": "Semua orang tua",
+      "only": "Hanya: {names}",
+      "centers": "{count, plural, other {# pusat}}",
+      "products": "{count, plural, other {# produk}}"
+    },
+    "window": {
+      "both": "{from} sampai {to}",
+      "from": "Mulai {from}",
+      "until": "Sampai {to}",
+      "always": "Tanpa batas waktu"
+    },
+    "uses": {
+      "of": "Dipakai {used} dari {max} kali",
+      "count": "Dipakai {used} kali",
+      "perBuyer": "{count, plural, other {# kali per pembeli}}",
+      "perBuyerAny": "tanpa batas per pembeli"
+    },
+    "notice": {
+      "created": "Kode diskon {code} dibuat.",
+      "saved": "Kode diskon {code} disimpan.",
+      "deleted": "Kode diskon {code} dihapus.",
+      "on": "Kode diskon {code} diaktifkan.",
+      "off": "Kode diskon {code} dinonaktifkan."
+    },
+    "form": {
+      "createTitle": "Buat kode diskon",
+      "editTitle": "Ubah kode diskon",
+      "create": "Buat kode",
+      "save": "Simpan",
+      "cancel": "Batal",
+      "scope": "Dipakai untuk",
+      "code": "Kode diskon",
+      "codeHint": "4 sampai 24 karakter: huruf A–Z, angka, tanda hubung.",
+      "name": "Catatan (opsional)",
+      "nameHint": "Hanya terlihat oleh admin.",
+      "discountType": "Jenis diskon",
+      "types": {
+        "PERCENT": "Persentase",
+        "AMOUNT": "Nominal tetap"
+      },
+      "percent": "Persen diskon",
+      "maxVnd": "Diskon maksimal (VND)",
+      "maxUsd": "Diskon maksimal (USD)",
+      "amountVnd": "Nominal diskon (VND)",
+      "amountUsd": "Nominal diskon (USD)",
+      "amountHint": "Isi setidaknya satu mata uang. Tanpa nominal pada suatu mata uang, kode tidak berlaku untuk pesanan dengan mata uang itu.",
+      "minVnd": "Pesanan minimal (VND)",
+      "minUsd": "Pesanan minimal (USD)",
+      "targetsCenters": "Batasi ke pusat",
+      "targetsProducts": "Batasi ke produk",
+      "targetsHint": "Jika tidak memilih, berlaku untuk semua.",
+      "searchCenters": "Cari pusat menurut nama atau alamat",
+      "noTargets": "Tidak ada pilihan.",
+      "removeTarget": "Hapus {name}",
+      "startsAt": "Mulai (opsional)",
+      "endsAt": "Berakhir (opsional)",
+      "maxUses": "Total pemakaian",
+      "perBuyer": "Pemakaian per pembeli",
+      "blankUnlimited": "Kosongkan jika tanpa batas.",
+      "preview": "Yang diterima pembeli",
+      "previewEmpty": "Isi diskon untuk melihat pratinjau.",
+      "locked": "Diskon, cakupan, dan sasaran tidak bisa diubah: pesanan dibuat dengan ketentuan ini. Untuk mengubahnya, nonaktifkan kode ini dan buat yang baru.",
+      "fieldError": "Periksa isian ini."
+    }
+  },
+  "invoice": {
+    "title": "Permintaan faktur",
+    "subtitle": {
+      "moov": "Permintaan faktur untuk isi ulang kode dan pembelian berlian. Terbitkan faktur di perangkat lunak faktur, lalu catat nomornya di sini.",
+      "center": "Permintaan faktur dari orang tua untuk pesanan kursus. Terbitkan faktur di perangkat lunak faktur Anda, lalu catat nomornya di sini."
+    },
+    "filterLabel": "Saring menurut status",
+    "all": "Semua",
+    "status": {
+      "REQUESTED": "Menunggu terbit",
+      "ISSUED": "Sudah terbit",
+      "REJECTED": "Ditolak"
+    },
+    "accept": "Terima permintaan faktur",
+    "acceptHint": "Jika dimatikan, orang tua tidak bisa mengirim permintaan baru. Permintaan yang sudah dikirim tetap ada di sini.",
+    "emptyRequested": "Tidak ada permintaan yang menunggu.",
+    "empty": "Tidak ada permintaan.",
+    "pastEnd": "Halaman ini tidak berisi permintaan.",
+    "firstPage": "Halaman pertama",
+    "range": "{from}–{to} dari {total} permintaan",
+    "prev": "Sebelumnya",
+    "next": "Berikutnya",
+    "back": "Kembali ke daftar",
+    "buyerType": {
+      "COMPANY": "Perusahaan",
+      "PERSONAL": "Perorangan"
+    },
+    "order": "Pesanan {ref}",
+    "paidAt": "Dibayar {date}",
+    "paid": "Jumlah dibayar",
+    "discount": "Diskon",
+    "buyer": "Data pembeli ({type})",
+    "field": {
+      "companyName": "Nama perusahaan",
+      "personName": "Nama lengkap",
+      "taxCode": "NPWP / nomor pajak",
+      "personId": "Nomor identitas",
+      "address": "Alamat",
+      "email": "Email penerima faktur",
+      "country": "Negara",
+      "note": "Catatan"
+    },
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "copyField": "Salin {field}",
+    "issuedTitle": "Faktur yang terbit",
+    "invoiceNo": "Nomor faktur",
+    "invoiceNoHint": "Huruf, angka, / atau -, maksimal 32 karakter.",
+    "invoiceUrl": "Tautan faktur (opsional)",
+    "urlHint": {
+      "moov": "Harus diawali https://. Tautan dikirim ke pembeli lewat email.",
+      "center": "Harus diawali https://. Orang tua melihat tautan di halaman pesanan; email tidak menyertakannya."
+    },
+    "openInvoice": "Buka faktur",
+    "handledAt": "Dicatat {date}",
+    "rejectedNote": "Ditolak. Alasan yang dikirim ke pembeli: {reason}",
+    "issueTitle": "Catat faktur yang terbit",
+    "correctTitle": "Perbaiki nomor faktur",
+    "issueNote": "Moov App tidak menerbitkan faktur. Terbitkan dulu di perangkat lunak faktur, lalu catat nomornya di sini. Pembeli menerima email.",
+    "issue": "Tandai sudah terbit",
+    "saveCorrection": "Simpan perbaikan",
+    "fieldError": "Periksa isian ini.",
+    "reject": "Tolak permintaan",
+    "rejectTitle": "Tolak permintaan faktur ini?",
+    "rejectBody": "Pembeli menerima email berisi alasannya.",
+    "rejectConfirm": "Tolak",
+    "cancel": "Batal",
+    "reason": "Alasan",
+    "reasonHint": "Maksimal 200 karakter, tanpa tautan atau nomor telepon.",
+    "notice": {
+      "issued": "Faktur dicatat. Pembeli diberi tahu lewat email.",
+      "corrected": "Perbaikan disimpan. Pembeli diberi tahu lagi.",
+      "rejected": "Permintaan ditolak."
     }
   }
 }
