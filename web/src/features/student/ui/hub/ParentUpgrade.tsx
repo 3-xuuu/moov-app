@@ -54,8 +54,9 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
   const id = useId();
   const locale = useLocale();
   // requestId đi cùng nội dung đơn (email, cách trả), KHÔNG cùng thông tin hoá đơn: còn một đơn nâng cấp chưa trả thì api không cho đơn thứ hai và người mua
-  // không tự huỷ được, nên sửa hoá đơn là gửi lại đúng đơn đó rồi ghi hoá đơn qua đường của đơn.
-  const request = useRef<{ content: string; id: string } | null>(null);
+  // không tự huỷ được, nên sửa hoá đơn là gửi lại đúng đơn đó rồi ghi hoá đơn qua đường của đơn. Nhớ theo TỪNG nội dung: sửa email rồi sửa lại như cũ vẫn
+  // phải ra đúng đơn đã tạo, không phải một yêu cầu mới bị từ chối.
+  const requests = useRef(new Map<string, string>());
   // Số tiền của đơn đã tạo cho đúng nội dung này: nút ghi số đó.
   const [known, setKnown] = useState<{ base: string; amountMinor: number } | null>(null);
   // Đơn vừa tạo có số tiền khác số đã hiện: chỉ đưa đi trả khi form còn đúng nội dung đó.
@@ -102,9 +103,10 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!emailOk || !agreed) return;
-    if (request.current?.content !== base) request.current = { content: base, id: crypto.randomUUID() };
+    const requestId = requests.current.get(base) ?? crypto.randomUUID();
+    requests.current.set(base, requestId);
     setRepriced(null);
-    place.mutate({ body: { ...draft, requestId: request.current.id }, due, base, content });
+    place.mutate({ body: { ...draft, requestId }, due, base, content });
   };
 
   return (
