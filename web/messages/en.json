@@ -3208,10 +3208,8 @@
         "nameHint": "As on the birth certificate. You can correct it only once after issue. No phone numbers or links.",
         "showProject": "Allow the graduation project to appear on the public verification page",
         "claim": "Request the certificate",
-        "download": {
-          "vi": "Download Vietnamese",
-          "en": "Download English"
-        },
+        "languageLabel": "Certificate language",
+        "downloadPdf": "Download PDF",
         "editName": "Edit name",
         "editOnce": "The name can be changed only once.",
         "saveName": "Save name",
@@ -3229,8 +3227,6 @@
         "title": "Parent email reports",
         "lead": "Get an email when your child finishes a stage, submits a stage challenge, a mock exam or the certificate exam, with a \"10 minutes together\" idea. At most one email a day per center.",
         "sendingTo": "Sending to {email}, in {language}.",
-        "vietnamese": "Vietnamese",
-        "english": "English",
         "change": "Change email",
         "stop": "Stop emails",
         "emailLabel": "Parent's email",
@@ -5392,8 +5388,6 @@
         "off": "Off: the student app has no Leaderboard tab."
       },
       "locale": "Student app language",
-      "locale_vi": "Tiếng Việt",
-      "locale_en": "English",
       "localeHint": "Students who have not picked a language see the app in this one.",
       "country": "Billing country",
       "countryHint": "Vietnam pays by VNPAY in VND (25,000đ per code); other countries pay by PayPal in USD (1 USD per code). It cannot be changed while a top-up is waiting for payment. When your center is in the directory, parents see this country. Changing it does not change where existing courses are sold.",
@@ -5735,25 +5729,7 @@
         "tooMany": "This batch has {count} usable codes, over the {max} cards one PDF can hold. Download Excel instead.",
         "secretNote": "Codes are secret. This download is written to the log.",
         "download": "Download PDF ({count} cards)",
-        "sampleNote": "The preview uses sample codes and a fake QR code. The PDF carries the batch's real codes and QR codes.",
-        "card": {
-          "vi": {
-            "code": "Mã kích hoạt",
-            "validMonths": "Hạn dùng {n} tháng kể từ khi kích hoạt.",
-            "validUntil": "Dùng được đến hết ngày {date}.",
-            "instruction": "Quét QR · đăng nhập · bấm Kích hoạt",
-            "link": "Quét mã QR hoặc nhập mã tại",
-            "footer": "Trang {page}/{pages} · Lô {number} · in {date} · moovpark.com"
-          },
-          "en": {
-            "code": "Activation code",
-            "validMonths": "Valid for {n, plural, one {# month} other {# months}} from activation.",
-            "validUntil": "Valid until the end of {date}.",
-            "instruction": "Scan QR · sign in · tap Activate",
-            "link": "Scan the QR code or enter the code at",
-            "footer": "Page {page}/{pages} · Batch {number} · printed {date} · moovpark.com"
-          }
-        }
+        "sampleNote": "The preview uses sample codes and a fake QR code. The PDF carries the batch's real codes and QR codes."
       },
       "detail": {
         "cancelUndo": "This can't be undone.",
@@ -8709,10 +8685,8 @@
         "uploaded": "Uploaded",
         "missing": "None",
         "remove": "Remove image",
-        "preview": {
-          "vi": "Preview Vietnamese",
-          "en": "Preview English"
-        },
+        "previewLanguage": "Preview language",
+        "previewPdf": "Preview PDF",
         "save": "Save design",
         "saved": "Design saved."
       },

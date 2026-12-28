@@ -1,11 +1,13 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { defaultLocale, isLocale, LANGUAGES, type Locale } from '@/i18n/config';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Notice } from '@/shared/ui/Notice';
+import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_ORANGE, CARD, H2, KID_INPUT } from './styles';
 
@@ -18,13 +20,13 @@ const KEY = ['student', 'parent', 'contact'] as const;
  */
 export function ParentContact() {
   const t = useTranslations('student.parent.contact');
-  const uiLocale = useLocale();
+  const uiLocale = useUiLocale();
   const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
   const contact = useQuery({ queryKey: KEY, queryFn: () => api.get<Contact>('/api/student/parent/contact'), retry: false });
   const [email, setEmail] = useState('');
-  const [locale, setLocale] = useState<'vi' | 'en'>(uiLocale === 'en' ? 'en' : 'vi');
+  const [locale, setLocale] = useState(uiLocale);
   const [agree, setAgree] = useState(false);
   const [editing, setEditing] = useState(false);
   const save = useMutation({
@@ -52,7 +54,7 @@ export function ParentContact() {
       {contact.isError ? <Notice tone="error">{errorText(contact.error)}</Notice> : null}
       {configured && !editing ? (
         <div className="flex flex-col gap-2">
-          <p className="text-[15px] text-site-ink">{t('sendingTo', { email: contact.data?.maskedEmail ?? '', language: t(contact.data?.locale === 'en' ? 'english' : 'vietnamese') })}</p>
+          <p className="text-[15px] text-site-ink">{t('sendingTo', { email: contact.data?.maskedEmail ?? '', language: LANGUAGES[isLocale(contact.data?.locale) ? contact.data.locale : defaultLocale].name })}</p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setEditing(true)} className="h-11 rounded-xl border-2 border-site-lift bg-white px-4 font-display text-[15px] font-bold text-site-ink">{t('change')}</button>
             <button type="button" disabled={remove.isPending} onClick={() => remove.mutate()} className="h-11 rounded-xl border-2 border-site-lift bg-white px-4 font-display text-[15px] font-bold text-site-ink">{t('stop')}</button>
@@ -71,9 +73,8 @@ export function ParentContact() {
           <label htmlFor={`${id}-email`} className="text-sm font-semibold text-site-ink">{t('emailLabel')}</label>
           <input id={`${id}-email`} type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} className={KID_INPUT} />
           <label htmlFor={`${id}-locale`} className="text-sm font-semibold text-site-ink">{t('languageLabel')}</label>
-          <select id={`${id}-locale`} value={locale} onChange={(e) => setLocale(e.target.value === 'en' ? 'en' : 'vi')} className={KID_INPUT}>
-            <option value="vi">{t('vietnamese')}</option>
-            <option value="en">{t('english')}</option>
+          <select id={`${id}-locale`} value={locale} onChange={(e) => setLocale(e.target.value as Locale)} className={KID_INPUT}>
+            <LanguageOptions />
           </select>
           <label className="flex cursor-pointer items-start gap-3 text-[15px]">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 size-6 flex-none accent-site-navy" />

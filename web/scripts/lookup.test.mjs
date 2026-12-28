@@ -80,9 +80,17 @@ test('only an unanswered request is resent with the same id; switches off close 
   assert.deepEqual(failureOf('LOOKUP_NEEDS_PAYMENT'), { kind: 'pay' });
 });
 
-test('text already in the chosen language falls back to English for Vietnamese and to Vietnamese for the rest', () => {
-  assert.equal(fallbackOf('vi'), 'en');
-  for (const [code] of TARGETS.slice(1)) assert.equal(fallbackOf(code), 'vi');
+test('text already in the chosen language falls back to the language of the user, or to English when that is the chosen one', () => {
+  for (const ui of ['vi', 'en']) {
+    assert.equal(fallbackOf('vi', ui), 'en');
+    for (const [code] of TARGETS.slice(1)) assert.equal(fallbackOf(code, ui), 'vi');
+  }
+  // Bốn giao diện mới: chữ đã ở đích thì về tiếng của em, không phải tiếng Việt.
+  for (const ui of ['zh', 'fr', 'es', 'id']) {
+    assert.equal(fallbackOf(ui, ui), 'en');
+    assert.equal(fallbackOf('en', ui), ui);
+    assert.equal(fallbackOf('vi', ui), ui);
+  }
 });
 
 test('ô chọn ngôn ngữ: bỏ tiếng của chữ đang tra, trừ khi ô đang hiện chính tiếng đó', () => {

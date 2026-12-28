@@ -308,9 +308,9 @@ test('chủ trung tâm đổi ngôn ngữ app và quốc gia thanh toán; app đ
   await openNav(page, isMobile, 'Thương hiệu');
   // Đăng ký ở Việt Nam: app bằng tiếng Việt, thanh toán VNPAY.
   await expect(page.getByLabel('Quốc gia thanh toán')).toHaveValue('VN');
-  await expect(page.getByRole('radio', { name: 'Tiếng Việt' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByLabel('Ngôn ngữ app học sinh')).toHaveValue('vi');
 
-  await page.getByRole('radio', { name: 'English' }).click();
+  await page.getByLabel('Ngôn ngữ app học sinh').selectOption('en');
   await page.getByLabel('Quốc gia thanh toán').selectOption('SG');
   await page.getByRole('button', { name: 'Lưu thay đổi' }).click();
   await expect(page.getByText('Đã lưu thay đổi.')).toBeVisible();
@@ -326,7 +326,7 @@ test('chủ trung tâm đổi ngôn ngữ app và quốc gia thanh toán; app đ
 
   await page.reload();
   await expect(page.getByLabel('Billing country')).toHaveValue('SG');
-  await expect(page.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByLabel('Student app language')).toHaveValue('en');
 });
 
 test('ảnh không phải PNG hoặc JPG bị từ chối với một câu rõ ràng', async ({ page, isMobile }) => {

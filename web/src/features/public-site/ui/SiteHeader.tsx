@@ -75,7 +75,7 @@ export async function SiteHeader({ area, current, overlay = false, familyAction 
           </Link>
         </div>
         <div className="ml-auto flex items-center gap-2.5 xl:hidden">
-          <LocaleSwitch label={t('language')} compact />
+          <LocaleSwitch label={t('language')} />
           <SiteMenu label={t('navLabel')} links={links} actions={actions} openLabel={t('openMenu')} closeLabel={t('closeMenu')} />
         </div>
       </div>

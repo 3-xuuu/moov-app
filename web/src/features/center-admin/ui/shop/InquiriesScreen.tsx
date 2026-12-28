@@ -1,8 +1,9 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { localeTag } from '@/i18n/config';
 import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
@@ -17,6 +18,7 @@ const SIZE = 20;
 /** Đăng ký tư vấn từ trang giới thiệu khoá (V123): chủ trung tâm gọi lại rồi đánh dấu. Số điện thoại bấm gọi được trên điện thoại. */
 export function InquiriesScreen() {
   const t = useTranslations('centerAdmin.shop.inquiries');
+  const locale = useLocale();
   const errorText = useErrorMessage();
   const client = useQueryClient();
   const [size, setSize] = useState(SIZE);
@@ -45,7 +47,7 @@ export function InquiriesScreen() {
                       {item.parentName} · <a href={`tel:${item.phone}`} className="text-accent-ink underline">{item.phone}</a>
                     </p>
                     <p className="text-sm text-muted">{t('child', { name: item.childName, age: item.childAge })} · {t('course', { course: item.courseKey })}</p>
-                    <p className="text-sm text-muted">{new Date(item.createdAt).toLocaleString()} · {t(`status.${item.status}`)}</p>
+                    <p className="text-sm text-muted">{new Date(item.createdAt).toLocaleString(localeTag(locale))} · {t(`status.${item.status}`)}</p>
                   </div>
                   <div className="flex shrink-0 gap-2">
                     {item.status === 'NEW' ? <Button variant="secondary" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ id: item.id, status: 'CONTACTED' })}>{t('markContacted')}</Button> : null}

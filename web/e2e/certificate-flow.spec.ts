@@ -183,9 +183,10 @@ test('từ dự án tới chứng chỉ: khoá lập trình cần dự án và t
 
   // ── Phụ huynh tải hai bản ──
   await student.reload();
-  for (const [button, lang] of [['Tải bản tiếng Việt', 'vi'], ['Tải bản tiếng Anh', 'en']] as const) {
+  for (const lang of ['vi', 'en'] as const) {
+    await certificates.getByLabel('Ngôn ngữ chứng chỉ').selectOption(lang);
     const download = student.waitForEvent('download');
-    await certificates.getByRole('link', { name: button }).click();
+    await certificates.getByRole('link', { name: 'Tải PDF' }).click();
     const file = await download;
     expect(file.suggestedFilename()).toContain(`-${lang}.pdf`);
     await file.saveAs(info.outputPath(`chung-chi-${lang}.pdf`));
@@ -196,7 +197,7 @@ test('từ dự án tới chứng chỉ: khoá lập trình cần dự án và t
   await passExam(student, home, math);
   await student.reload();
   await expect(certificates.getByRole('button', { name: 'Gửi yêu cầu cấp chứng chỉ' })).toHaveCount(1);
-  await expect(certificates.getByRole('link', { name: 'Tải bản tiếng Việt' })).toHaveCount(1);
+  await expect(certificates.getByRole('link', { name: 'Tải PDF' })).toHaveCount(1);
 
   // ── Chuông của em ──
   await student.goto(`${home}/notifications`);

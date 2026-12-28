@@ -4,11 +4,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react';
+import { defaultLocale, isLocale, type Locale } from '@/i18n/config';
 import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useImageLimit } from '@/shared/api/useImageLimit';
 import { Button } from '@/shared/ui/Button';
 import { CountrySelect } from '@/shared/ui/CountrySelect';
+import { LanguageOptions } from '@/shared/ui/languageChoice';
 import { appInitial, shortAppName } from '@/shared/appName';
 import { Notice } from '@/shared/ui/Notice';
 import { Switch } from '@/shared/ui/Switch';
@@ -136,7 +138,7 @@ function BrandingEditor({ saved, title, subtitle }: { saved: Branding; title: st
   const [greeting, setGreeting] = useState(saved.greeting ?? '');
   const [mascot, setMascot] = useState(saved.mascot ?? '');
   const [hideMoov, setHideMoov] = useState(saved.hideMoovBadge === true);
-  const [locale, setLocale] = useState<'vi' | 'en'>(saved.locale === 'en' ? 'en' : 'vi');
+  const [locale, setLocale] = useState<Locale>(isLocale(saved.locale) ? saved.locale : defaultLocale);
   const [country, setCountry] = useState(saved.billingCountry ?? '');
   const previewName = appName.trim() || session.name;
   const previewColor = HEX.test(color) ? color : DEFAULT_COLOR;
@@ -643,31 +645,26 @@ function CoverPanel({ saved }: { saved: Branding }) {
  * Ngôn ngữ app học sinh (khi em chưa tự chọn) và nước thanh toán (C1). Nước quyết định cổng: Việt Nam VNPAY bằng VND, nước khác PayPal bằng USD;
  * api từ chối đổi khi còn đơn nạp chờ thanh toán (`BILLING_COUNTRY_LOCKED`).
  */
-function LanguageCountryCard(props: { locale: 'vi' | 'en'; country: string; onLocale: (v: 'vi' | 'en') => void; onCountry: (v: string) => void }) {
+function LanguageCountryCard(props: { locale: Locale; country: string; onLocale: (v: Locale) => void; onCountry: (v: string) => void }) {
   const t = useTranslations('centerAdmin.branding');
-  const legendId = useId();
+  const selectId = useId();
   return (
     <section className="rounded-[var(--radius-card)] border border-border bg-surface p-5">
       <div className="flex flex-col gap-5">
         <div>
-          <p id={legendId} className="mb-2 text-sm font-medium">
+          <label htmlFor={selectId} className="mb-2 block text-sm font-medium">
             {t('locale')}
-          </p>
-          <div role="radiogroup" aria-labelledby={legendId} className="inline-flex overflow-hidden rounded-[var(--radius-control)] border border-control">
-            {(['vi', 'en'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={props.locale === value}
-                onClick={() => props.onLocale(value)}
-                className={`h-10 px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${props.locale === value ? 'bg-ink text-surface' : 'bg-surface hover:bg-raised'}`}
-              >
-                {t(`locale_${value}`)}
-              </button>
-            ))}
-          </div>
-          <p className="mt-1.5 text-xs text-muted">{t('localeHint')}</p>
+          </label>
+          <select
+            id={selectId}
+            value={props.locale}
+            onChange={(event) => props.onLocale(event.target.value as Locale)}
+            aria-describedby={`${selectId}-hint`}
+            className="block h-11 w-full max-w-xs rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent-track lg:h-10"
+          >
+            <LanguageOptions />
+          </select>
+          <p id={`${selectId}-hint`} className="mt-1.5 text-xs text-muted">{t('localeHint')}</p>
         </div>
         <CountrySelect label={t('country')} value={props.country} onChange={props.onCountry} hint={t('countryHint')} />
       </div>

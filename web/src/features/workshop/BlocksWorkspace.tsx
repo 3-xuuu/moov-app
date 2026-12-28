@@ -1,10 +1,9 @@
 'use client';
 
 import * as Blockly from 'blockly/core';
-import * as En from 'blockly/msg/en';
-import * as Vi from 'blockly/msg/vi';
 import { useLocale } from 'next-intl';
 import { useEffect, useRef } from 'react';
+import { loadBlocklyMessages } from '@/features/activities/blocks/blocklyMessages';
 import { loadBlocks, registerWorkshopBlocks, setDesign, toBlocks, toolboxFor, workshopTheme, type BlockLabels } from './blocks';
 import type { Design, TopBlock } from './model';
 
@@ -31,6 +30,7 @@ export default function BlocksWorkspace({ design, blocks, labels, readOnly, fill
   const setup = useRef({ design, blocks, labels, readOnly, locale });
   const workspaceRef = useRef<Blockly.WorkspaceSvg | null>(null);
   const labelsRef = useRef(labels);
+  const designRef = useRef(design);
   useEffect(() => {
     labelsRef.current = labels;
   });
@@ -38,44 +38,57 @@ export default function BlocksWorkspace({ design, blocks, labels, readOnly, fill
   useEffect(() => {
     const element = host.current;
     if (!element) return;
-    const { design: initialDesign, blocks: initial, labels: text, readOnly: locked, locale: lang } = setup.current;
-    Blockly.setLocale(lang === 'vi' ? (Vi as unknown as Record<string, string>) : (En as unknown as Record<string, string>));
-    setDesign(initialDesign);
-    registerWorkshopBlocks(text);
-    const phone = window.matchMedia('(max-width: 639px)').matches;
-    const workspace = Blockly.inject(element, {
-      toolbox: toolboxFor(initialDesign, text) as unknown as Blockly.utils.toolbox.ToolboxDefinition,
-      theme: workshopTheme,
-      renderer: 'zelos',
-      readOnly: locked === true,
-      // Điện thoại: thùng rác nổi đè lên khối; kéo khối thả vào hộp công cụ ở đáy là xoá (hành vi sẵn của Blockly).
-      trashcan: !locked && !phone,
-      sounds: false,
-      media: '/blockly/',
-      scrollbars: true,
-      zoom: { controls: false, wheel: false, startScale: phone ? 0.7 : 1, minScale: 0.5, maxScale: 1.4 },
-      move: { scrollbars: true, drag: true, wheel: false },
-      horizontalLayout: phone,
-      toolboxPosition: phone ? 'end' : 'start',
+    // Gói chữ tải không đồng bộ: rời màn trước khi tải xong thì không dựng nữa.
+    let left = false;
+    let dispose: (() => void) | undefined;
+    void loadBlocklyMessages(setup.current.locale).then((applyMessages) => {
+      if (left) return;
+      const { blocks: initial, labels: text, readOnly: locked } = setup.current;
+      // Thiết kế có thể đã đổi trong lúc chờ gói chữ.
+      const initialDesign = designRef.current;
+      applyMessages();
+      setDesign(initialDesign);
+      registerWorkshopBlocks(text);
+      const phone = window.matchMedia('(max-width: 639px)').matches;
+      const workspace = Blockly.inject(element, {
+        toolbox: toolboxFor(initialDesign, text) as unknown as Blockly.utils.toolbox.ToolboxDefinition,
+        theme: workshopTheme,
+        renderer: 'zelos',
+        readOnly: locked === true,
+        // Điện thoại: thùng rác nổi đè lên khối; kéo khối thả vào hộp công cụ ở đáy là xoá (hành vi sẵn của Blockly).
+        trashcan: !locked && !phone,
+        sounds: false,
+        media: '/blockly/',
+        scrollbars: true,
+        zoom: { controls: false, wheel: false, startScale: phone ? 0.7 : 1, minScale: 0.5, maxScale: 1.4 },
+        move: { scrollbars: true, drag: true, wheel: false },
+        horizontalLayout: phone,
+        toolboxPosition: phone ? 'end' : 'start',
+      });
+      workspaceRef.current = workspace;
+      loadBlocks(workspace, initial);
+      workspace.addChangeListener((event: Blockly.Events.Abstract) => {
+        if (event.isUiEvent) return;
+        const exported = toBlocks(workspace);
+        latest.current(exported.blocks, { loose: exported.loose, holes: exported.holes });
+      });
+      const resize = new ResizeObserver(() => Blockly.svgResize(workspace));
+      resize.observe(element);
+      dispose = () => {
+        workspaceRef.current = null;
+        resize.disconnect();
+        workspace.dispose();
+      };
     });
-    workspaceRef.current = workspace;
-    loadBlocks(workspace, initial);
-    workspace.addChangeListener((event: Blockly.Events.Abstract) => {
-      if (event.isUiEvent) return;
-      const exported = toBlocks(workspace);
-      latest.current(exported.blocks, { loose: exported.loose, holes: exported.holes });
-    });
-    const resize = new ResizeObserver(() => Blockly.svgResize(workspace));
-    resize.observe(element);
     return () => {
-      workspaceRef.current = null;
-      resize.disconnect();
-      workspace.dispose();
+      left = true;
+      dispose?.();
     };
   }, []);
 
   // Thiết kế đổi (đổi tên, thuộc tính) khi vùng khối còn sống: ô chọn và thanh khối theo thiết kế mới.
   useEffect(() => {
+    designRef.current = design;
     const workspace = workspaceRef.current;
     if (!workspace) return;
     setDesign(design);

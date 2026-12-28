@@ -5,6 +5,8 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useMemo, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { useStudentMe } from '@/features/student/ui/useStudentMe';
+import { defaultLocale, isLocale } from '@/i18n/config';
+import { LanguageOptions } from '@/shared/ui/languageChoice';
 import { api, ApiError, isApiError } from '@/shared/api/http';
 import { COUNTRY_CODES, countryName, guessCountry } from '@/shared/countries';
 import { cheapestFor, formatUsd, paysInUsd } from '@/shared/price';
@@ -15,7 +17,6 @@ import { SessionUnknown } from './SessionUnknown';
 
 const FOCUS = 'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy';
 const BTN = `inline-flex min-h-14 w-full items-center justify-center rounded-2xl bg-site-orange px-7 py-2 text-lg font-bold text-site-night shadow-[0_5px_0_var(--site-orange-edge)] active:translate-y-px active:shadow-[0_3px_0_var(--site-orange-edge)] disabled:opacity-60 ${FOCUS}`;
-const LOCALES = ['vi', 'en'] as const;
 const noopSubscribe = () => () => undefined;
 
 /** Nước đoán cho ô chọn: `?country=` từ trang khoá (cookie của trang Moov không sang host của trung tâm), rồi múi giờ và ngôn ngữ máy. */
@@ -78,7 +79,7 @@ export function BuyScreen() {
   const [selected, setSelected] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [child, setChild] = useState('');
-  const [mailLocale, setMailLocale] = useState<string>(LOCALES.includes(locale as 'vi' | 'en') ? locale : 'vi');
+  const [mailLocale, setMailLocale] = useState<string>(isLocale(locale) ? locale : defaultLocale);
   const [provider, setProvider] = useState<Provider | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -256,9 +257,7 @@ export function BuyScreen() {
             </Field>
             <Field label={t('form.language')}>
               <select value={mailLocale} onChange={(e) => { setMailLocale(e.target.value); renewRequest(); }} className={INPUT}>
-                {LOCALES.map((l) => (
-                  <option key={l} value={l}>{l === 'vi' ? 'Tiếng Việt' : 'English'}</option>
-                ))}
+                <LanguageOptions />
               </select>
             </Field>
           </div>
@@ -346,7 +345,7 @@ function TrialSection({ trials, country }: { trials: PublicProduct[]; country: s
 
   const start = useMutation({
     mutationFn: async (productId: string) => {
-      const request: OrderRequest = { productId, email: email.trim(), childName: child.trim() || undefined, locale: LOCALES.includes(locale as 'vi' | 'en') ? locale : 'vi', provider: 'FREE', acceptTerms: agreed, requestId, country: country || undefined };
+      const request: OrderRequest = { productId, email: email.trim(), childName: child.trim() || undefined, locale: isLocale(locale) ? locale : defaultLocale, provider: 'FREE', acceptTerms: agreed, requestId, country: country || undefined };
       const created = await api.post<CreatedOrder>('/api/public/shop/trials', request);
       return { created, request };
     },

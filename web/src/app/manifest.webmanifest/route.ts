@@ -1,4 +1,5 @@
 import { headers } from 'next/headers';
+import { htmlLang } from '@/i18n/config';
 import { getPublicCenter, safeColor } from '@/shared/api/server';
 import { DEFAULT_BACKGROUND, usableBackground } from '@/shared/brand';
 import { slugOfCustomHost } from '@/shared/customHost';
@@ -46,7 +47,7 @@ export async function GET() {
     // Thương hiệu (C4): màn chờ khi mở app theo nền, thanh trạng thái theo màu chính; trung tâm chưa chọn thì xanh nhạt của Moov như trước.
     background_color: usableBackground(center.backgroundColor) ?? DEFAULT_BACKGROUND,
     theme_color: safeColor(center.primaryColor) ?? DEFAULT_BACKGROUND,
-    lang: center.locale ?? 'vi',
+    lang: htmlLang(center.locale ?? 'vi'),
     icons,
   };
   return new Response(JSON.stringify(manifest), {

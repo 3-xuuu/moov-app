@@ -3,7 +3,8 @@ import { cookies, headers } from 'next/headers';
 import { getPublicCenter } from '@/shared/api/server';
 import { slugOfCustomHost } from '@/shared/customHost';
 import { SLUG } from '@/shared/slug';
-import { defaultLocale, isLocale, LOCALE_COOKIE, type Locale } from './config';
+import { defaultLocale, fromAcceptLanguage, isLocale, LOCALE_COOKIE, type Locale } from './config';
+import { withFallback, type Tree } from './messages';
 
 const APP_DOMAIN = process.env.APP_DOMAIN ?? 'app.moovpark.com';
 
@@ -41,12 +42,15 @@ async function resolveLocale(): Promise<Locale> {
     return (SLUG.test(slug) ? await centerLocale(slug) : null) ?? defaultLocale;
   }
 
-  const acceptLanguage = (await headers()).get('accept-language') ?? '';
-  const preferred = acceptLanguage
-    .split(',')
-    .map((part) => part.split(';')[0].trim().slice(0, 2).toLowerCase())
-    .find(isLocale);
-  return preferred ?? defaultLocale;
+  return fromAcceptLanguage((await headers()).get('accept-language') ?? '') ?? defaultLocale;
+}
+
+/** Chuỗi của một ngôn ngữ. `vi`, `en` đủ khoá; bốn ngôn ngữ còn lại được bù bằng tiếng Anh (`messages.ts`). */
+async function loadMessages(locale: Locale): Promise<Tree> {
+  const own: Tree = (await import(`../../messages/${locale}.json`)).default;
+  if (locale === 'vi' || locale === 'en') return own;
+  const en: Tree = (await import('../../messages/en.json')).default;
+  return withFallback(en, own);
 }
 
 /** Giờ hiện trên mọi màn khi không biết trung tâm (khu Moov, host lạ, api lỗi). */
@@ -76,6 +80,6 @@ export default getRequestConfig(async () => {
   return {
     locale,
     timeZone: await resolveTimeZone(),
-    messages: (await import(`../../messages/${locale}.json`)).default,
+    messages: await loadMessages(locale),
   };
 });

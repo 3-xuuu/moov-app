@@ -4,11 +4,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
+import { LANGUAGES, type Locale } from '@/i18n/config';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { DownloadButton } from '@/shared/ui/DownloadButton';
 import { DownloadIcon, ShieldIcon } from '@/shared/ui/icons';
+import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
 import { Notice } from '@/shared/ui/Notice';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { Switch } from '@/shared/ui/Switch';
@@ -18,9 +20,9 @@ import { useNow } from '@/shared/useNow';
 import { findWorld, planetImage } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
 import { batchNumber } from '../CodesScreen';
+import { CARD_TEXT } from './cardText';
 
 type Batch = components['schemas']['BatchView'];
-type CardLang = 'vi' | 'en';
 
 const COLUMNS = 2;
 const ROWS = 5;
@@ -65,14 +67,14 @@ function PrintEditor({ batch }: { batch: Batch }) {
   const world = batch.courseWorld ? findWorld(batch.courseWorld) : undefined;
   const [showWorld, setShowWorld] = useState(true);
   const [cutLines, setCutLines] = useState(true);
-  const [lang, setLang] = useState<CardLang>('vi');
+  const [lang, setLang] = useState<Locale>(useUiLocale());
   // null là "dùng câu mặc định của ngôn ngữ đang chọn": đổi ngôn ngữ thì câu mặc định đổi theo, câu tự gõ thì giữ nguyên.
   const [custom, setCustom] = useState<string | null>(null);
 
   const available = batch.counts?.available ?? 0;
   const pages = Math.max(1, Math.ceil(available / PER_PAGE));
   const tooMany = available > MAX_CARDS;
-  const defaultInstruction = t(`card.${lang}.instruction`);
+  const defaultInstruction = CARD_TEXT[lang].instruction;
   // Ô trống hoặc chỉ khoảng trắng là "dùng câu mặc định" (api cũng làm vậy): xem trước phải in đúng câu sẽ ra PDF.
   const typed = custom ?? defaultInstruction;
   const instruction = typed.trim() === '' ? defaultInstruction : typed.trim();
@@ -100,22 +102,17 @@ function PrintEditor({ batch }: { batch: Batch }) {
           <Switch label={t('world')} checked={showWorld && world !== undefined} onChange={setShowWorld} disabled={world === undefined} hint={world === undefined ? t('noWorld') : undefined} />
           <Switch label={t('cutLines')} checked={cutLines} onChange={setCutLines} />
           <div className="flex min-h-11 items-center justify-between gap-4 py-1">
-            <span id="print-lang-label" className="text-[15px] font-medium">
+            <label htmlFor="print-lang" className="text-[15px] font-medium">
               {t('language')}
-            </span>
-            <div role="group" aria-labelledby="print-lang-label" className="inline-flex rounded-[var(--radius-control)] bg-raised p-1">
-              {(['vi', 'en'] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={lang === value}
-                  onClick={() => setLang(value)}
-                  className={`h-8 min-w-11 rounded-[6px] px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent ${lang === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
-                >
-                  {value.toUpperCase()}
-                </button>
-              ))}
-            </div>
+            </label>
+            <select
+              id="print-lang"
+              value={lang}
+              onChange={(event) => setLang(event.target.value as Locale)}
+              className="h-11 max-w-[60%] min-w-0 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none focus:border-accent focus:ring-2 focus:ring-accent-track lg:h-10"
+            >
+              <LanguageOptions />
+            </select>
           </div>
         </div>
 
@@ -171,22 +168,22 @@ function PagePreview({
   showWorld: boolean;
   worldImage: string | null;
   cutLines: boolean;
-  lang: CardLang;
+  lang: Locale;
   instruction: string;
   centerName: string;
   slug: string;
 }) {
-  const t = useTranslations('centerAdmin.codes.printPage');
+  const text = CARD_TEXT[lang];
   const format = useFormatter();
   const now = useNow();
   // Ngày in theo lịch của trình duyệt; PDF dùng múi giờ của trung tâm nên có thể lệch một ngày quanh nửa đêm.
   const printed = now === null ? '' : format.dateTime(new Date(now), { day: '2-digit', month: '2-digit', year: 'numeric' });
   const validity = batch.expiresAt
-    ? t(`card.${lang}.validUntil`, { date: format.dateTime(new Date(batch.expiresAt), { day: '2-digit', month: '2-digit', year: 'numeric' }) })
-    : t(`card.${lang}.validMonths`, { n: batch.durationMonths ?? 0 });
+    ? text.validUntil(format.dateTime(new Date(batch.expiresAt), { day: '2-digit', month: '2-digit', year: 'numeric' }))
+    : text.validMonths(batch.durationMonths ?? 0);
 
   return (
-    <div className="mx-auto mt-4 w-full max-w-[640px]">
+    <div lang={LANGUAGES[lang].tag} className="mx-auto mt-4 w-full max-w-[640px]">
       {/* Khung tờ giấy là "container" của đơn vị cqw: phải là phần tử CHA của mọi thứ dùng cqw (kể cả lề), không phải chính nó. */}
       <div className="aspect-[210/297] w-full bg-white shadow-md" style={{ containerType: 'inline-size' }}>
         <div className="grid h-full grid-cols-2 grid-rows-5" style={{ padding: cq(28.35) }}>
@@ -198,8 +195,8 @@ function PagePreview({
               courseTitle={batch.courseTitle ?? ''}
               validity={validity}
               instruction={instruction}
-              codeLabel={t(`card.${lang}.code`)}
-              linkPrefix={t(`card.${lang}.link`)}
+              codeLabel={text.code}
+              linkPrefix={text.link}
               link={`${slug}.app.moovpark.com/activate`}
               worldImage={showWorld ? worldImage : null}
               cutLines={cutLines}
@@ -208,7 +205,7 @@ function PagePreview({
         </div>
       </div>
       <p className="mt-2 text-center text-[11px] text-muted">
-        {t(`card.${lang}.footer`, { page: 1, pages, number: batchNumber(batch.number), date: printed })}
+        {text.footer({ page: 1, pages, number: batchNumber(batch.number), date: printed })}
       </p>
     </div>
   );

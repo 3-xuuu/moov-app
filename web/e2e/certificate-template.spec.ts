@@ -21,7 +21,7 @@ test('mẫu chứng chỉ: chủ trung tâm sửa chữ, tải chữ ký, xem th
   await expect(page.getByRole('textbox', { name: 'Tiêu đề tiếng Việt' })).toHaveValue('BẰNG KHEN LẬP TRÌNH');
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Xem thử bản tiếng Việt' }).click();
+  await page.getByRole('button', { name: 'Xem thử PDF' }).click();
   expect((await download).suggestedFilename()).toBe('certificate-preview-vi.pdf');
 
   await page.getByRole('button', { name: 'Lưu mẫu' }).click();

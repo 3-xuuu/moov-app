@@ -3208,10 +3208,8 @@
         "nameHint": "Đúng như giấy khai sinh. Sau khi cấp chỉ tự sửa được một lần. Không nhập số điện thoại hay liên kết.",
         "showProject": "Cho phép hiện dự án tốt nghiệp ở trang xác thực công khai",
         "claim": "Gửi yêu cầu cấp chứng chỉ",
-        "download": {
-          "vi": "Tải bản tiếng Việt",
-          "en": "Tải bản tiếng Anh"
-        },
+        "languageLabel": "Ngôn ngữ chứng chỉ",
+        "downloadPdf": "Tải PDF",
         "editName": "Sửa tên",
         "editOnce": "Tên chỉ sửa được một lần.",
         "saveName": "Lưu tên",
@@ -3229,8 +3227,6 @@
         "title": "Email báo cáo cho phụ huynh",
         "lead": "Nhận email khi con xong một chặng, nộp thử thách chặng, thi thử hay thi chứng chỉ, kèm một gợi ý \"10 phút làm cùng con\". Tối đa một email mỗi ngày cho mỗi trung tâm.",
         "sendingTo": "Gửi tới {email}, bằng {language}.",
-        "vietnamese": "tiếng Việt",
-        "english": "tiếng Anh",
         "change": "Đổi email",
         "stop": "Ngừng nhận",
         "emailLabel": "Email của phụ huynh",
@@ -5392,8 +5388,6 @@
         "off": "Đang tắt: app học sinh không có mục Xếp hạng."
       },
       "locale": "Ngôn ngữ app học sinh",
-      "locale_vi": "Tiếng Việt",
-      "locale_en": "English",
       "localeHint": "Học sinh chưa tự chọn thì thấy app bằng ngôn ngữ này.",
       "country": "Quốc gia thanh toán",
       "countryHint": "Việt Nam thanh toán VNPAY bằng VND (25.000đ cho 1 code); nước khác thanh toán PayPal bằng USD (1 USD cho 1 code). Chưa đổi được khi còn đơn nạp chờ thanh toán. Khi bật danh bạ, phụ huynh thấy quốc gia này. Đổi nước này không tự đổi nơi bán của khoá đã có.",
@@ -5735,25 +5729,7 @@
         "tooMany": "Lô có {count} mã còn dùng, vượt {max} thẻ của một file PDF. Hãy tải Excel.",
         "secretNote": "Mã là bí mật. Lần tải này được ghi vào nhật ký.",
         "download": "Tải PDF ({count} thẻ)",
-        "sampleNote": "Bản xem trước dùng mã mẫu và mã QR giả. File PDF mang mã thật và QR thật của lô.",
-        "card": {
-          "vi": {
-            "code": "Mã kích hoạt",
-            "validMonths": "Hạn dùng {n} tháng kể từ khi kích hoạt.",
-            "validUntil": "Dùng được đến hết ngày {date}.",
-            "instruction": "Quét QR · đăng nhập · bấm Kích hoạt",
-            "link": "Quét mã QR hoặc nhập mã tại",
-            "footer": "Trang {page}/{pages} · Lô {number} · in {date} · moovpark.com"
-          },
-          "en": {
-            "code": "Activation code",
-            "validMonths": "Valid for {n} months from activation.",
-            "validUntil": "Valid until the end of {date}.",
-            "instruction": "Scan QR · sign in · tap Activate",
-            "link": "Scan the QR code or enter the code at",
-            "footer": "Page {page}/{pages} · Batch {number} · printed {date} · moovpark.com"
-          }
-        }
+        "sampleNote": "Bản xem trước dùng mã mẫu và mã QR giả. File PDF mang mã thật và QR thật của lô."
       },
       "detail": {
         "cancelUndo": "Không hoàn tác được.",
@@ -8709,10 +8685,8 @@
         "uploaded": "Đã tải lên",
         "missing": "Chưa có",
         "remove": "Gỡ ảnh",
-        "preview": {
-          "vi": "Xem thử bản tiếng Việt",
-          "en": "Xem thử bản tiếng Anh"
-        },
+        "previewLanguage": "Ngôn ngữ xem thử",
+        "previewPdf": "Xem thử PDF",
         "save": "Lưu mẫu",
         "saved": "Đã lưu mẫu."
       },

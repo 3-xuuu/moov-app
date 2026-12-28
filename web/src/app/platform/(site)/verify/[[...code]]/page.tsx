@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
+import { localeTag } from '@/i18n/config';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
 import { CertificateLookup } from '@/features/public-site/ui/CertificateLookup';
 import { SiteFooter } from '@/features/public-site/ui/SiteFooter';
@@ -23,7 +24,7 @@ const GRADE_KEYS = { PASS: 'pass', GOOD: 'good', EXCELLENT: 'excellent' } as con
 export default async function VerifyPage({ params }: { params: Promise<{ code?: string[] }> }) {
   if (siteWithoutApi()) notFound();
   const code = (await params).code?.[0];
-  const t = await getTranslations('site.verify');
+  const [t, locale] = await Promise.all([getTranslations('site.verify'), getLocale()]);
   const result = code ? await getCertificate(code) : null;
   const limited = result === 'limited';
   const cert = result === 'limited' ? null : result;
@@ -52,7 +53,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ code?: 
               <div><dt className="text-sm font-semibold text-site-muted">{t('issuedBy')}</dt><dd className="text-site-ink">{cert.centerName}</dd></div>
               <div>
                 <dt className="text-sm font-semibold text-site-muted">{t('issuedAt')}</dt>
-                <dd className="num text-site-ink">{new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(cert.issuedAt ?? 0))}</dd>
+                <dd className="num text-site-ink">{new Intl.DateTimeFormat(localeTag(locale), { dateStyle: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(cert.issuedAt ?? 0))}</dd>
               </div>
               <div><dt className="text-sm font-semibold text-site-muted">{t('code')}</dt><dd className="num text-site-ink">{cert.publicCode}</dd></div>
             </dl>

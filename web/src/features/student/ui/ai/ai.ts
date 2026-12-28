@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
+import { viOrEn } from '@/i18n/config';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { AI_KEY } from '../hub/keys';
@@ -87,7 +88,7 @@ export function useAiWriting(courseId: string, activityId: string) {
   const path = `/api/student/courses/${courseId}/activities/${activityId}/writing-grade`;
   const state = useQuery({ queryKey: key, queryFn: () => api.get<AiWritingPractice>(path), enabled: !!me.data, staleTime: 30_000, retry: false });
   const grade = useMutation({
-    mutationFn: (input: { requestId: string; text: string; acceptedCost?: number }) => api.post<AiWritingPractice>(path, { ...input, language: locale }),
+    mutationFn: (input: { requestId: string; text: string; acceptedCost?: number }) => api.post<AiWritingPractice>(path, { ...input, language: viOrEn(locale) }),
     onSuccess: (data) => queryClient.setQueryData(key, data),
     // Trừ (hay hoàn) Kim cương: số dư ở mọi nơi đổi.
     onSettled: () => queryClient.invalidateQueries({ queryKey: AI_KEY }),
@@ -112,7 +113,7 @@ export function useAiSpeaking(courseId: string, activityId: string, enabled = tr
   const grade = useMutation({
     mutationKey: speakingGradeKey(activityId),
     mutationFn: ({ requestId, recording, acceptedCost }: { requestId: string; recording: { blob: Blob; durationMs: number }; acceptedCost?: number }) => {
-      const query = new URLSearchParams({ requestId, durationMs: String(recording.durationMs), language: locale });
+      const query = new URLSearchParams({ requestId, durationMs: String(recording.durationMs), language: viOrEn(locale) });
       if (acceptedCost !== undefined) query.set('acceptedCost', String(acceptedCost));
       const form = new FormData();
       form.append('audio', recording.blob, recording.blob.type.includes('mp4') ? 'speech.m4a' : 'speech.webm');

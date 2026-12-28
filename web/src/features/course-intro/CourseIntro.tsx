@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, useState, type ReactNode } from 'react';
+import { localeTag } from '@/i18n/config';
 import { BTN_ORANGE, FOCUS, FOCUS_LIGHT } from '@/features/student/ui/hub/styles';
 import { formatUsd } from '@/shared/price';
 import { planetImage, WORLD_MAP_THEME, type WorldInfo } from '@/shared/worlds';
@@ -18,7 +19,7 @@ export type IntroAction = { label: string; href?: string; onClick?: () => void }
 /** `usdCents` khác null là khách trả USD: hiện giá này thay cho VND (`shared/price.ts`). */
 export type IntroPrice = { priceVnd: number; usdCents?: number | null; listPriceVnd?: number | null; durationMonths: number; several: boolean };
 
-const money = (vnd: number, locale: string) => new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(vnd);
+const money = (vnd: number, locale: string) => new Intl.NumberFormat(localeTag(locale), { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(vnd);
 const priceText = (price: IntroPrice, locale: string) => (price.usdCents ? formatUsd(price.usdCents) : money(price.priceVnd, locale));
 
 function ActionButton({ action, className }: { action: IntroAction; className: string }) {
