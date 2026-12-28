@@ -74,13 +74,14 @@
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
-| L0 | Bảng từ và cách xưng hô cho 4 tiếng | Đang làm 28/12 |
+| L0 | Bảng từ và cách xưng hô cho 4 tiếng | Xong 28/12 (`ebea17a8`) |
 | L1 | Api: V179, danh sách ngôn ngữ, thư, thông báo đẩy, thẻ in, font chữ Trung | Đang làm 28/12 |
-| L2 | Web: ô chọn ngôn ngữ, định dạng, Blockly, tra từ, `check-i18n` cho 6 tiếng | Đang làm 28/12 |
-| L3 | Dịch phần học sinh và phụ huynh, báo lỗi, mua khoá (4 agent song song) | Chưa làm |
+| L2 | Web: ô chọn ngôn ngữ, định dạng, Blockly, tra từ, `check-i18n` cho 6 tiếng | Xong 28/12 (`5766a87e`); e2e chưa chạy, để L5 |
+| L3 | Dịch phần học sinh và phụ huynh, báo lỗi, mua khoá (4 agent song song) | Đang dịch 28/12 |
 | L4 | Dịch trang công khai và khu quản trị trung tâm (4 agent song song) | Chưa làm |
-| L6 | Trang bán khoá cho khách toàn cầu; làm sau L2, trước L4 để dịch chung một lượt | Chưa làm |
+| L6 | Trang bán khoá cho khách toàn cầu; làm sau L2, trước L4 để dịch chung một lượt | Đang làm 28/12: web trước, api sau khi L1 xong |
 | L5 | Duyệt code và bản dịch, e2e, `AGENTS.md`, `gen:api`, mở PR | Chưa làm |
+| L8 | Sân khấu Bé (`tools/jr-build`): gói hiện chỉ có tiếng Việt, cả giao diện tiếng Anh cũng ra tiếng Việt. Dựng lại gói có tiếng Anh và 4 tiếng mới; chủ dự án tải gói lên | Chưa làm |
 | L7 | App gửi 4 tiếng mới cho AI; lưu và chọn khoá học ở 4 tiếng mới | Chờ bên AI, làm ở nhánh sau |
 
 ## Kiểm
