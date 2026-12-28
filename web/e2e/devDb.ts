@@ -196,3 +196,16 @@ export function attachPublishedWorld(slug: string, courseId: string, baseWorld: 
   sql(`UPDATE courses SET custom_world_id = '${id}', world = '${baseWorld}' WHERE id = '${courseId}'`);
   return id;
 }
+
+/** Mã giảm giá của Moov (nạp code hay Kim cương), giảm `percent`%, mỗi người mua một lượt. Màn tạo mã của Moov đã có e2e riêng. */
+export function moovPromo(scope: 'CENTER_CREDIT' | 'STUDENT_AI', code: string, percent: number): void {
+  if (!/^[A-Z0-9-]{4,24}$/.test(code) || !Number.isInteger(percent) || percent < 1 || percent > 90) throw new Error('mã hoặc phần trăm lạ');
+  sql(`INSERT INTO promo_codes (scope, code, discount_type, percent, created_by)
+       SELECT '${scope}', '${code}', 'PERCENT', ${percent}, id FROM staff_users ORDER BY created_at LIMIT 1`);
+}
+
+/** Cho lượt giữ mã của đơn hết hạn ngay (chuyển khoản giữ một giờ, test không đợi được). */
+export function lapsePromoHold(orderId: string): void {
+  if (!/^[0-9a-f-]{36}$/.test(orderId)) throw new Error('id đơn lạ');
+  sql(`UPDATE promo_redemptions SET held_until = now() - interval '1 minute' WHERE order_id = '${orderId}'`);
+}
