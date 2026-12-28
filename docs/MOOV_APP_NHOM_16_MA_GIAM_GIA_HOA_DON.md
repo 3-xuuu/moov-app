@@ -7,7 +7,7 @@ Chủ dự án yêu cầu 28/12/2026. Opus lên plan và duyệt từng lát, So
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
 | P1 | api: module `promo`, gắn vào 3 đường tạo đơn | xong, đã duyệt; phần "bỏ dở đơn rồi đặt lại" làm ở đầu P2 (`schema.d.ts` sinh lại ở P3) |
-| P2 | api: module `invoice`, gắn vào 3 loại đơn | xong, chờ duyệt (`schema.d.ts` sinh lại ở P3) |
+| P2 | api: module `invoice`, gắn vào 3 loại đơn | xong, đã duyệt; phần "có nhận hoá đơn không" làm ở đầu P3 (`schema.d.ts` sinh lại ở P3) |
 | P3 | web: màn quản trị (Moov admin, trung tâm) | chưa làm |
 | P4 | web: chỗ người mua nhập mã, điền hoá đơn; e2e | chưa làm |
 
@@ -134,7 +134,8 @@ Module mới, sở hữu `invoice_requests`, `invoice_center_settings`. Phụ th
 - Người bán: `GET /api/moov-admin/invoices?status=&page=&size=`, `GET /{id}` (có thông tin người mua), `POST /{id}/issue {invoiceNo, invoiceUrl?}`, `POST /{id}/reject {reason}`. Trung tâm: cùng bộ ở `/api/admin/shop/invoices` (OWNER, chỉ dòng `seller = CENTER` của chính mình), thêm `GET/PUT /settings {enabled}`. Moov admin chỉ thấy `seller = MOOV`.
 - `issue` trên yêu cầu đã `ISSUED` là sửa số hoá đơn gõ nhầm.
 - Người mua: `PUT /api/admin/topups/{id}/invoice`; `PUT /api/student/parent/ai-credit/orders/{id}/invoice`; `PUT /api/public/shop/orders/{id}/invoice` (header `X-Order-Token`, sai là cùng 404 `ORDER_NOT_FOUND`). Ba API đọc đơn trả thêm `invoice {status, invoiceNo, invoiceUrl, rejectReason, canRequest}`; không trả lại chi tiết đã điền ở đường công khai.
-- Hạn mức `invoice.saves_per_hour` (10) theo đơn.
+- Web hỏi trước khi có đơn (chốt sau khi duyệt P2): `InvoiceOptions {available, windowDays}`, `available` là công tắc chung và với đơn khoá là công tắc của trung tâm. Trả ở trường `invoice` của `GET /api/admin/topups/options`, ở `GET /api/student/parent/ai-credit/invoice-options` (cần mở khoá phụ huynh) và `GET /api/public/shop/invoice-options` (trung tâm từ host, hạn mức như các API đọc công khai của cửa hàng). `available` false thì form ẩn phần hoá đơn.
+- Hạn mức `invoice.saves_per_hour` (10) theo đơn. Thư kết quả của đơn do trung tâm bán có thêm trần theo người nhận `invoice.mails_per_recipient_per_hour` (10).
 - Nhật ký: `invoice.issue`, `invoice.reject`, `invoice.settings` (chỉ id và số hoá đơn).
 
 ### Thư (6 ngôn ngữ)
