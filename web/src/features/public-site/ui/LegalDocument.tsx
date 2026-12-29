@@ -9,9 +9,9 @@ const SECTIONS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'] as const;
 /**
  * Khung chung của các trang văn bản pháp lý: thẻ "bản nháp chờ pháp lý duyệt" (plan mục 3: văn bản thật phải qua luật sư
  * trước pilot), mục lục dính bên trái ở màn rộng, nội dung bên phải (dòng chữ ≤ 68 ký tự cho dễ đọc). `note` là phần thêm
- * ngay dưới ngày cập nhật.
+ * ngay dưới ngày cập nhật; `updated` là ngày riêng của văn bản đó (trống thì lấy ngày chung).
  */
-export async function LegalFrame({ toc, note, children }: { toc: { id: string; title: string }[]; note?: ReactNode; children: ReactNode }) {
+export async function LegalFrame({ toc, note, updated, children }: { toc: { id: string; title: string }[]; note?: ReactNode; updated?: string; children: ReactNode }) {
   const tl = await getTranslations('site.legal');
 
   return (
@@ -25,7 +25,7 @@ export async function LegalFrame({ toc, note, children }: { toc: { id: string; t
           </span>
           {tl('draftBody')}
         </p>
-        <p className="mt-4 text-sm font-semibold text-site-muted">{tl('updated')}</p>
+        <p className="mt-4 text-sm font-semibold text-site-muted">{updated ?? tl('updated')}</p>
         {note}
         <nav aria-label={tl('toc')} className="mt-5 hidden lg:block">
           <ul className="flex flex-col gap-1">
@@ -53,7 +53,7 @@ export async function LegalDocument({ doc, note }: { doc: 'terms' | 'privacy'; n
   const sections = SECTIONS.filter((key) => t.has(`${key}Title`));
 
   return (
-    <LegalFrame toc={sections.map((key) => ({ id: `${doc}-${key}`, title: t(`${key}Title`) }))} note={note}>
+    <LegalFrame toc={sections.map((key) => ({ id: `${doc}-${key}`, title: t(`${key}Title`) }))} note={note} updated={t.has('updated') ? t('updated') : undefined}>
       {sections.map((key) => (
         <section key={key} id={`${doc}-${key}`} className="scroll-mt-24 pb-9 last:pb-0">
           <h2 className="font-display text-2xl leading-[1.25] font-extrabold">{t(`${key}Title`)}</h2>
