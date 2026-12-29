@@ -6525,6 +6525,7 @@
       "review": {
         "title": "3. 审核建议",
         "empty": "AI 生成的练习会显示在这里供您挑选。点击“保存”之前，不会向课中添加任何内容。",
+        "alreadySaved": "本次生成的练习已保存到课中。",
         "running": "AI 正在生成，通常需要 30 秒到几分钟。您可以留在本页。",
         "runningTitle": "AI 正在生成练习",
         "runningCount": "已生成 {done}/{total}",

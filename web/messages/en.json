@@ -4274,6 +4274,11 @@
       "centerFilter": "Center: {name}",
       "centerFilterUnknown": "One center",
       "clearCenter": "Clear center filter",
+      "kind": {
+        "STUDENT_AI": "Student AI orders",
+        "COURSE": "Course orders"
+      },
+      "clearKind": "Clear order type filter",
       "col": {
         "created": "Created",
         "center": "Center",
@@ -4293,6 +4298,7 @@
       "result": "Order {ref}:",
       "outcome": {
         "CONFIRMED": "VNPAY confirmed the payment, {credits} codes added.",
+        "CONFIRMED_OTHER": "Payment confirmed and the order was delivered.",
         "ALREADY_PAID": "Already credited earlier, nothing added.",
         "NOT_FOUND": "Order not found.",
         "AMOUNT_MISMATCH": "VNPAY reports a different amount: no codes added.",
@@ -7721,6 +7727,7 @@
       "review": {
         "title": "3. Review suggestions",
         "empty": "Activities drafted by AI appear here for you to pick. Nothing is added to the lesson until you press Save.",
+        "alreadySaved": "The exercises from this run are already saved to the lesson.",
         "running": "AI is drafting, usually 30 seconds to a few minutes. You can stay on this page.",
         "runningTitle": "AI is drafting activities",
         "runningCount": "{done}/{total} drafted",

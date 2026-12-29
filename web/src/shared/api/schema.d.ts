@@ -9263,6 +9263,7 @@ export interface components {
             /** Format: date-time */
             finishedAt?: string;
             sourceCut?: components["schemas"]["SourceCut"][];
+            saved?: boolean;
         };
         GenerateRequest: {
             /** Format: uuid */

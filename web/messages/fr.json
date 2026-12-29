@@ -6525,6 +6525,7 @@
       "review": {
         "title": "3. Relire les propositions",
         "empty": "Les activités rédigées par l’IA apparaissent ici pour que vous les choisissiez. Rien n’est ajouté à la leçon tant que vous n’enregistrez pas.",
+        "alreadySaved": "Les activités de cette génération sont déjà enregistrées dans la leçon.",
         "running": "L’IA rédige, en général en 30 secondes à quelques minutes. Vous pouvez rester sur cette page.",
         "runningTitle": "L’IA rédige les activités",
         "runningCount": "Rédigées : {done}/{total}",

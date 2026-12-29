@@ -85,6 +85,8 @@ const grouped =
 // ── Lượt AI ─────────────────────────────────────────────────────────────────
 
 const JOB_KINDS = ['GENERATE', 'OUTLINE', 'COURSE', 'TRANSLATE', 'TTS', 'EXAM'] as const;
+/** Việc soạn bài từ nguồn của giáo viên. */
+const COMPOSES = ['GENERATE', 'OUTLINE', 'COURSE', 'EXAM'] as const;
 
 /** Trang thấy được kết quả của lượt AI: đúng màn đã bấm chạy, kèm `?job=` để màn tải lại lượt đó. */
 function jobHref(context: KindContext): string {
@@ -110,7 +112,9 @@ function aiJob(context: KindContext, failed: boolean): KindView {
   const course = text(context, 'courseTitle');
   if (failed) {
     const code = text(context, 'errorCode');
-    const reason = (code ? context.jobError(code) : null) ?? t('kind.AI.failedReason');
+    // `FAILED` là hỏng không rõ lý do, và câu của nó khuyên bổ sung nguồn: chỉ đúng với việc soạn bài.
+    const unclear = code === null || (code === 'FAILED' && !COMPOSES.some((known) => known === kind));
+    const reason = (unclear ? null : context.jobError(code)) ?? t('kind.AI.failedReason');
     return view(AlertIcon, t('kind.AI.failed', { job }), join(course, reason), jobHref(context), 'alert');
   }
   const failedItems = num(context, 'failedItems') ?? 0;
@@ -199,9 +203,14 @@ function mismatch(context: KindContext, href: string): KindView {
 
 // ── Khu Moov admin ──────────────────────────────────────────────────────────
 
+/** Màn Đơn nạp mặc định chỉ có đơn nạp code: đơn loại khác phải kèm `kind` mới thấy. */
 const topupsOf = (context: KindContext): string => {
   const center = id(context, 'centerId');
-  return center ? `/moov-admin/topups?center=${center}` : '/moov-admin/topups';
+  const kind = text(context, 'orderKind');
+  const query = new URLSearchParams();
+  if (center) query.set('center', center);
+  if (kind === 'STUDENT_AI' || kind === 'COURSE') query.set('kind', kind);
+  return query.size > 0 ? `/moov-admin/topups?${query.toString()}` : '/moov-admin/topups';
 };
 
 function countryName(locale: string, code: string | null): string | null {

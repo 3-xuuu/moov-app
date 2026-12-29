@@ -6525,6 +6525,7 @@
       "review": {
         "title": "3. Revisar sugerencias",
         "empty": "Aquí aparecen las actividades redactadas por la IA para que las elija. No se añade nada a la lección hasta que pulse Guardar.",
+        "alreadySaved": "Las actividades de esta generación ya están guardadas en la lección.",
         "running": "La IA está redactando; suele tardar de 30 segundos a unos minutos. Puede quedarse en esta página.",
         "runningTitle": "La IA está redactando actividades",
         "runningCount": "Redactadas: {done}/{total}",

@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { parseContent, type EBlock, type EContent } from '@/features/activities/editor/model';
@@ -69,6 +70,7 @@ function ComposeDialog({ courseId, lessonId, content, maxItems, onInsert, onClos
   const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number]>('MEDIUM');
   const [jobId, setJobId] = useState<string | null>(null);
   const [picked, setPicked] = useState(0);
+  const client = useQueryClient();
   const start = useStartGenerate();
   const job = useAiJob(jobId);
   const state = job.data?.status;
@@ -128,7 +130,7 @@ function ComposeDialog({ courseId, lessonId, content, maxItems, onInsert, onClos
 
   function insert() {
     if (!chosen) return;
-    if (jobId) void markJobSaved(jobId);
+    if (jobId) void markJobSaved(client, jobId);
     const lead = content.prompt.filter((block) => !unwritten(block));
     onInsert({ ...content, prompt: [...lead, ...chosen.prompt], aiPoints: chosen.aiPoints });
   }

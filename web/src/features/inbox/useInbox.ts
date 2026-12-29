@@ -19,10 +19,14 @@ export const INBOX_MESSAGES = { center: 'centerAdmin.inbox', moov: 'moovAdmin.in
 const inboxKey = (area: InboxArea) => ['inbox', area] as const;
 const countKey = (area: InboxArea) => [...inboxKey(area), 'count'] as const;
 
-/** Hỏi lại mỗi phút khi tab đang mở (react-query tự dừng khi tab ẩn). Hết phiên hay mất quyền thì thôi, không hỏi mãi. */
-function everyMinute(query: { state: { error: unknown } }): number | false {
+/**
+ * Hỏi lại mỗi phút khi tab đang mở (react-query tự dừng khi tab ẩn). Mất quyền (403) thì thôi. 401 thì hỏi thưa ra chứ không dừng hẳn: api
+ * chập chờn lúc làm mới phiên cũng ra 401, mà khung quản trị không tải lại nên dừng là chuông im tới hết buổi.
+ */
+function pollInterval(query: { state: { error: unknown } }): number | false {
   const error = query.state.error;
-  return isApiError(error) && (error.status === 401 || error.status === 403) ? false : 60_000;
+  if (!isApiError(error)) return 60_000;
+  return error.status === 403 ? false : error.status === 401 ? 5 * 60_000 : 60_000;
 }
 
 /** Số dòng chưa đọc trên chuông. Lỗi thì không hiện số, không báo gì. */
@@ -31,7 +35,7 @@ export function useUnreadCount(area: InboxArea): number {
     queryKey: countKey(area),
     queryFn: () => api.get<UnreadCount>(`${API[area]}/unread-count`),
     staleTime: 30_000,
-    refetchInterval: everyMinute,
+    refetchInterval: pollInterval,
     retry: false,
   });
   return count.isError ? 0 : (count.data?.unread ?? 0);
@@ -41,14 +45,14 @@ export function useInboxList(area: InboxArea, { unread, page, size }: { unread: 
   const client = useQueryClient();
   return useQuery({
     queryKey: [...inboxKey(area), 'list', { unread, page, size }],
-    queryFn: async () => {
-      const feed = await api.get<Feed>(API[area], { unread, page, size });
+    queryFn: async ({ signal }) => {
+      const feed = await apiRequest<Feed>(API[area], { query: { unread, page, size }, signal });
       // Trang vừa tải mang số chưa đọc mới hơn lần hỏi của chuông: để hai nơi không nói khác nhau.
       client.setQueryData<UnreadCount>(countKey(area), { unread: feed.unread });
       return feed;
     },
     staleTime: 0,
-    refetchInterval: everyMinute,
+    refetchInterval: pollInterval,
     // Đổi trang thì giữ trang cũ tới khi trang mới về, không nháy khung tải.
     placeholderData: keepPreviousData,
   });
@@ -62,6 +66,8 @@ export function useMarkRead(area: InboxArea) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (ids?: number[]) => apiRequest<components['schemas']['ReadResult']>(`${API[area]}/read`, { method: 'POST', json: ids ? { ids } : undefined, keepalive: true }),
+    // Bỏ các lượt tải gửi TRƯỚC khi đánh dấu: về muộn thì chúng ghi lại số chưa đọc cũ lên chuông.
+    onMutate: () => void client.cancelQueries({ queryKey: inboxKey(area) }),
     onSettled: () => client.invalidateQueries({ queryKey: inboxKey(area) }),
   });
 }

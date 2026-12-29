@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { addStaffNotice, latestEmailLink, resetRateLimits } from './devDb';
+import { addStaffNotice, latestEmailLink, resetRateLimits, setSetting, settingValue } from './devDb';
 import { adminUrl, login, MOOV_ADMIN, ownerOfNewCenter, PASSWORD, registerCenter, signInAsMoovAdmin, unique, type Center } from './helpers';
 import { payViaIpn } from './vnpay';
 
@@ -87,6 +87,49 @@ test('nạp code báo chủ trung tâm: chuông có số, bấm dòng thì sang 
   await expect(row(page, 'Đã nạp code vào ví')).not.toContainText('Chưa đọc:');
 });
 
+test('AI soạn bài xong: chuông mở lại bản nháp; đã lưu rồi thì không cho lưu lần nữa', async ({ page }) => {
+  const enabled = settingValue('ai.enabled');
+  const minSeconds = settingValue('notice.ai_job_min_seconds');
+  setSetting('ai.enabled', 'true');
+  // Lượt chạy ngắn thì không có chuông (người bấm còn đang nhìn màn hình), mà AI giả của dev xong ngay.
+  setSetting('notice.ai_job_min_seconds', '0');
+  try {
+    const center = await ownerOfNewCenter(page);
+    const origin = new URL(page.url()).origin;
+    const post = async (path: string, data: unknown) => {
+      const response = await page.request.post(`${origin}/api/admin${path}`, { headers: { Origin: origin }, data });
+      expect(response.ok(), `${path}: ${response.status()} ${await response.text()}`).toBeTruthy();
+      return response.json();
+    };
+    const course = (await post('/courses', { title: 'Khoá chuông AI' })).id as string;
+    let tree = await post(`/courses/${course}/modules`, { title: 'Chương 1' });
+    tree = await post(`/courses/${course}/modules/${tree.modules[0].id}/lessons`, { title: 'Con mèo', kind: 'STANDARD' });
+    const lesson = tree.modules[0].lessons[0].id as string;
+    await post('/ai/generate', { courseId: course, lessonId: lesson, types: ['MCQ'], topic: 'Cats', instructions: '', sourceText: '', sourceUrl: '' });
+
+    const openDraft = async () => {
+      await page.goto(adminUrl(center.slug, '/notifications'));
+      await row(page, 'Khoá chuông AI').getByRole('link').click();
+      await page.waitForURL(new RegExp(`/lessons/${lesson}/ai\\?job=`));
+    };
+    await expect(async () => {
+      await page.goto(adminUrl(center.slug, '/notifications'));
+      await expect(row(page, 'Khoá chuông AI')).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
+    await openDraft();
+    const save = page.getByRole('button', { name: /^Lưu 1 bài/ });
+    await save.click();
+    await page.waitForURL(adminUrl(center.slug, `/courses/${course}/lessons/${lesson}`));
+
+    await openDraft();
+    await expect(page.getByText('Các bài của lượt này đã được lưu vào bài học.')).toBeVisible();
+    await expect(save).toHaveCount(0);
+  } finally {
+    setSetting('ai.enabled', enabled);
+    setSetting('notice.ai_job_min_seconds', minSeconds);
+  }
+});
+
 test('mọi loại ở khu trung tâm hiện đúng chữ và đường mở', async ({ page }) => {
   const center = await ownerOfNewCenter(page);
   const job = { jobId: JOB, courseId: COURSE, courseTitle: 'Movers lớp tối thứ Bảy của trung tâm, học phần nghe và nói nâng cao' };
@@ -101,6 +144,7 @@ test('mọi loại ở khu trung tâm hiện đúng chữ và đường mở', a
     { kind: 'AI_JOB_DONE', params: { ...job, jobKind: 'COURSE', failedItems: 2 }, title: 'AI soạn khoá học: xong, còn phần lỗi', body: ['2 phần bị lỗi'], href: `/admin/courses/${COURSE}/ai?job=${JOB}` },
     { kind: 'AI_JOB_DONE', params: { ...job, jobKind: 'TRANSLATE' }, title: 'AI dịch khoá học: đã xong', href: `/admin/courses/${COURSE}/translate?job=${JOB}` },
     { kind: 'AI_JOB_DONE', params: { ...job, jobKind: 'TTS' }, title: 'Tạo giọng đọc: đã xong', href: `/admin/courses/${COURSE}` },
+    { kind: 'AI_JOB_FAILED', params: { ...job, jobKind: 'TTS', errorCode: 'FAILED' }, title: 'Tạo giọng đọc: không thành công', body: ['Mở để xem chi tiết.'], href: `/admin/courses/${COURSE}` },
     { kind: 'AI_JOB_FAILED', params: { ...job, jobKind: 'EXAM', errorCode: 'UPSTREAM_ERROR' }, title: 'AI soạn đề thi: không thành công', body: ['Dịch vụ AI đang gặp sự cố'], href: `/admin/courses/${COURSE}/ai-exam?job=${JOB}` },
     { kind: 'TOPUP_PAID', params: { topupId: OTHER_ID, credits: 40, currency: 'USD', amountMinor: 4000, balanceAfter: 55 }, title: 'Đã nạp code vào ví', body: ['+40 code', '40,00 US$', 'Số dư 55 code'], href: '/admin/wallet' },
     { kind: 'CREDIT_LOW', params: { balance: 7, threshold: 20 }, title: 'Ví sắp hết code', body: ['Còn 7 code.'], href: '/admin/wallet/topup' },
@@ -335,6 +379,9 @@ test('tải lỗi: chuông không hiện số, trang có Thử lại; mất quy�
   await page.waitForTimeout(500);
   expect(counted).toBe(before);
   expect(listed).toBe(listedBefore);
+  // Lượt hỏi lại ở nền bị lỗi không xoá các dòng đang đọc.
+  await expect(row(page, '1 dự án tốt nghiệp chờ chấm')).toBeVisible();
+  await expect(alert).toHaveCount(0);
 });
 
 test('giáo viên: không thấy dòng của chủ trung tâm, không có link sang màn chỉ chủ mở được', async ({ page, browser }) => {
@@ -379,7 +426,7 @@ test('khu Moov admin: trung tâm mới đăng ký và các loại của Moov', a
   if (await markAll(page).isEnabled()) await markAll(page).click();
   await expect(bell(page)).toHaveAccessibleName(bellName(0));
   addStaffNotice(null, MOOV_ADMIN, 'TOPUP_LARGE', { topupId: OTHER_ID, centerId, credits: 200, currency: 'VND', amountMinor: 500000000 });
-  addStaffNotice(null, MOOV_ADMIN, 'PAYMENT_MISMATCH', { topupId: OTHER_ID, centerId, orderKind: 'CENTER_CREDIT', currency: 'USD', expectedMinor: 1000, gatewayMinor: 100 });
+  addStaffNotice(null, MOOV_ADMIN, 'PAYMENT_MISMATCH', { topupId: OTHER_ID, centerId, orderKind: 'STUDENT_AI', currency: 'USD', expectedMinor: 1000, gatewayMinor: 100 });
   addStaffNotice(null, MOOV_ADMIN, 'AI_FAILURES', { count: 12, threshold: 10 });
   await page.reload();
   await expect(bell(page)).toHaveAccessibleName(bellName(3));
@@ -406,4 +453,12 @@ test('khu Moov admin: trung tâm mới đăng ký và các loại của Moov', a
   }
   await page.waitForURL(`**/moov-admin/topups?center=${centerId}`);
   await expect(bell(page)).toHaveAccessibleName(bellName(2));
+
+  // Đơn lệch tiền của học sinh không nằm trong danh sách mặc định (chỉ đơn nạp code): link mở đúng loại đơn.
+  await page.goto('/moov-admin/notifications?filter=unread');
+  await row(page, 'Tiền nạp về lệch số').getByRole('link').click();
+  await page.waitForURL(`**/moov-admin/topups?center=${centerId}&kind=STUDENT_AI`);
+  await expect(page.getByText('Đơn AI của học sinh', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Bỏ lọc loại đơn' }).click();
+  await page.waitForURL(`**/moov-admin/topups?center=${centerId}`);
 });

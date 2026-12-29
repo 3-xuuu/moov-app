@@ -6525,6 +6525,7 @@
       "review": {
         "title": "3. Tinjau saran",
         "empty": "Aktivitas susunan AI muncul di sini untuk Anda pilih. Tidak ada yang ditambahkan ke pelajaran sampai Anda menekan Simpan.",
+        "alreadySaved": "Aktivitas dari proses ini sudah disimpan ke pelajaran.",
         "running": "AI sedang menyusun, biasanya 30 detik sampai beberapa menit. Anda boleh tetap di halaman ini.",
         "runningTitle": "AI sedang menyusun aktivitas",
         "runningCount": "{done}/{total} tersusun",

@@ -57,7 +57,8 @@ export function InboxPanel({ id, area, ref, onLeave }: Props) {
             <ErrorNotice error={markAll.error} onRetry={() => markAll.mutate(undefined)} />
           </div>
         ) : null}
-        {feed.isError ? (
+        {/* Lượt hỏi lại ở nền bị lỗi thì giữ các dòng đang có. */}
+        {feed.isError && !feed.data ? (
           <LoadError error={feed.error} onRetry={() => feed.refetch()} className="p-3" />
         ) : feed.isPending ? (
           <InboxSkeleton label={tCommon('loading')} />

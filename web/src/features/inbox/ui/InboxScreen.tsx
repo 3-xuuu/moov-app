@@ -70,7 +70,8 @@ export function InboxScreen({ area }: { area: InboxArea }) {
       </div>
       {markAll.isError ? <ErrorNotice error={markAll.error} onRetry={() => markAll.mutate(undefined)} /> : null}
 
-      {feed.isError ? (
+      {/* Lượt hỏi lại ở nền bị lỗi thì giữ các dòng đang có. */}
+      {feed.isError && !feed.data ? (
         <LoadError error={feed.error} onRetry={() => feed.refetch()} />
       ) : feed.isPending || pastEnd ? (
         <div className="rounded-[var(--radius-card)] border border-border bg-surface">
@@ -84,7 +85,7 @@ export function InboxScreen({ area }: { area: InboxArea }) {
         </div>
       )}
 
-      {pages > 1 && !feed.isError ? (
+      {pages > 1 ? (
         <nav aria-label={t('pages')} className="flex items-center justify-between gap-3">
           <Button className="min-h-11" disabled={page === 0 || feed.isPlaceholderData} onClick={() => replaceQuery((query) => goTo(query, page - 1))}>
             {t('previous')}
