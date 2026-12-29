@@ -278,6 +278,34 @@ public class StudentEnrollments {
     }
 
     /**
+     * Người nhận thông báo tự soạn (V187): học sinh còn hạn ở CHÍNH trung tâm này (khoá kho Moov thì không lấy em học khoá đó ở trung tâm
+     * khác), mỗi em một lần dù có nhiều quyền học. Theo id học sinh tăng dần, quét keyset.
+     *
+     * @param courseId null là mọi khoá
+     * @param afterStudentId con trỏ: em cuối của trang trước, null là trang đầu
+     */
+    @Transactional(readOnly = true)
+    public List<UUID> activeStudents(UUID centerId, UUID courseId, UUID afterStudentId, int limit) {
+        return jdbc.sql("""
+                        SELECT DISTINCT student_id FROM enrollments
+                         WHERE center_id = :center AND access_end > now() AND (CAST(:course AS uuid) IS NULL OR course_id = :course)
+                           AND (CAST(:after AS uuid) IS NULL OR student_id > :after)
+                         ORDER BY student_id LIMIT :limit""")
+                .param("center", centerId).param("course", courseId).param("after", afterStudentId).param("limit", limit)
+                .query((rs, i) -> rs.getObject("student_id", UUID.class))
+                .list();
+    }
+
+    /** Số em mà {@link #activeStudents(UUID, UUID, UUID, int)} sẽ trả qua mọi trang. */
+    @Transactional(readOnly = true)
+    public long countActiveStudents(UUID centerId, UUID courseId) {
+        return jdbc.sql("""
+                        SELECT count(DISTINCT student_id) FROM enrollments
+                         WHERE center_id = :center AND access_end > now() AND (CAST(:course AS uuid) IS NULL OR course_id = :course)""")
+                .param("center", centerId).param("course", courseId).query(Long.class).single();
+    }
+
+    /**
      * Số quyền học khớp bộ lọc tại thời điểm {@code asOf} (xuất báo cáo dùng MỘT {@code asOf} cho cả file, để bộ lọc ACTIVE và EXPIRED không
      * trôi giữa các trang). Tách khỏi {@link #scan} để file lớn chỉ đếm một lần.
      */

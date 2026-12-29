@@ -521,7 +521,13 @@
     "HTTP_500": "Une erreur s’est produite de notre côté. Veuillez réessayer dans quelques minutes.",
     "HTTP_502": "Le système est en cours de mise à jour. Attendez quelques minutes puis réessayez.",
     "HTTP_503": "Le système est en cours de mise à jour. Attendez quelques minutes puis réessayez.",
-    "HTTP_504": "Le système a mis trop de temps à répondre. Attendez quelques minutes puis réessayez."
+    "HTTP_504": "Le système a mis trop de temps à répondre. Attendez quelques minutes puis réessayez.",
+    "ANNOUNCEMENT_TITLE_INVALID": "Le titre doit contenir entre 3 et 80 caractères, sur une seule ligne, sans lien, adresse e-mail ni numéro de téléphone.",
+    "ANNOUNCEMENT_BODY_INVALID": "Le message doit contenir entre 3 et 500 caractères, sans lien, adresse e-mail ni numéro de téléphone.",
+    "ANNOUNCEMENT_AUDIENCE_INVALID": "Choisissez à nouveau les destinataires : le cours ou le centre sélectionné n’est pas valide.",
+    "ANNOUNCEMENT_NO_RECIPIENTS": "Personne ne recevrait cette annonce. Choisissez d’autres destinataires.",
+    "ANNOUNCEMENT_LIMIT": "Vous avez atteint le nombre d’annonces autorisé aujourd’hui. Vous pourrez en envoyer de nouveau demain.",
+    "ANNOUNCEMENT_NOT_FOUND": "Cette annonce est introuvable."
   },
   "errorScreen": {
     "code": "Code d’erreur : {code}",

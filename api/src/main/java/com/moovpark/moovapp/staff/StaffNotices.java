@@ -2,6 +2,7 @@ package com.moovpark.moovapp.staff;
 
 import com.moovpark.moovapp.notification.StaffInbox;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 
@@ -34,6 +35,29 @@ public interface StaffNotices {
      * Dùng khi trước lúc ghi còn phải đọc gì đó, để một setting hỏng không chặn tiền về hay trừ credit.
      */
     void quietly(Runnable work);
+
+    /** Người cuối cùng của một mẻ: con trỏ của mẻ sau (thứ tự theo (trung tâm, người)). */
+    record Member(UUID centerId, UUID staffId) {
+    }
+
+    /** @param inserted số dòng hộp thư mới; {@code last} null khi mẻ rỗng; {@code done}: không còn ai sau mẻ này */
+    record Batch(int inserted, Member last, boolean done) {
+    }
+
+    /** @param people số dòng hộp thư sẽ tạo (một người ở hai trung tâm tính hai); {@code centers} số trung tâm có người nhận */
+    record Audience(long people, long centers) {
+    }
+
+    /** Ai sẽ nhận một thông báo gửi tới các trung tâm này (cùng điều kiện với {@link #announce}). */
+    Audience announcementAudience(Collection<UUID> centerIds, boolean ownersOnly);
+
+    /**
+     * Một mẻ thông báo tự soạn của Moov ({@link StaffInbox.Kind#ANNOUNCEMENT}). KHÁC các method trên: KHÔNG nuốt lỗi, vì mẻ lỗi mà con trỏ
+     * vẫn đi tiếp là mất người nhận; người gọi rollback và thử lại.
+     *
+     * @param after con trỏ: người cuối của mẻ trước, null là mẻ đầu
+     */
+    Batch announce(Collection<UUID> centerIds, boolean ownersOnly, Member after, int limit, Map<String, Object> params, String dedupeKey);
 
     /** Một sự kiện cho mọi Moov admin (khu Moov admin, không gắn trung tâm). */
     void toMoovAdmins(StaffInbox.Kind kind, Map<String, Object> params, String dedupeKey);

@@ -35,12 +35,22 @@ final class PushMessages {
             }
             case "RANK_UP", "CAPSTONE_SUBMITTED", "CAPSTONE_APPROVED", "CAPSTONE_RETURNED", "CERTIFICATE_ELIGIBLE", "CERTIFICATE_ISSUED", "CERTIFICATE_RETURNED",
                     "CERTIFICATE_REVOKED", "WRITING_GRADED" -> t.get(key);
+            // Chữ do trung tâm viết: hiện tiêu đề (cắt ngắn), không dịch.
+            case "ANNOUNCEMENT" -> {
+                String title = shorten(params.path("title").asText(""));
+                yield title.isEmpty() ? t.get("push.default") : title;
+            }
             default -> t.get("push.default");
         };
     }
 
     private static String shorten(String text) {
         String clean = text.strip();
-        return clean.length() <= MAX_TITLE ? clean : clean.substring(0, MAX_TITLE - 1) + "…";
+        if (clean.length() <= MAX_TITLE) {
+            return clean;
+        }
+        // Không cắt đôi một emoji (cặp surrogate).
+        int end = Character.isHighSurrogate(clean.charAt(MAX_TITLE - 2)) ? MAX_TITLE - 2 : MAX_TITLE - 1;
+        return clean.substring(0, end) + "…";
     }
 }

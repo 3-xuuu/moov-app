@@ -56,6 +56,12 @@ public class CenterLookup {
                 .list();
     }
 
+    /** Id mọi trung tâm khách hàng (không tính trung tâm MOOV), mọi trạng thái: người nhận thông báo "tất cả trung tâm" của Moov. */
+    @Transactional(readOnly = true)
+    public List<UUID> centerIds() {
+        return jdbc.sql("SELECT id FROM centers WHERE kind = 'CENTER'").query(UUID.class).list();
+    }
+
     /** Trung tâm loại CENTER. Trung tâm MOOV là kho giáo trình, không có app học sinh nên không trả về. */
     @Transactional(readOnly = true)
     public Optional<CenterRef> findBySlug(String slug) {

@@ -58,6 +58,13 @@ class MoovAdminSecurityIT {
             c -> withCookie(get("/api/moov-admin/notifications"), c),
             c -> withCookie(get("/api/moov-admin/notifications/unread-count"), c),
             c -> withCookie(post("/api/moov-admin/notifications/read"), c),
+            c -> withCookie(get("/api/moov-admin/announcements"), c),
+            c -> withCookie(post("/api/moov-admin/announcements").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"requestId\":\"" + UUID.randomUUID() + "\",\"audience\":\"ALL_CENTERS\",\"ownersOnly\":false,"
+                            + "\"title\":\"test\",\"body\":\"test\",\"titleEn\":\"test\",\"bodyEn\":\"test\"}"), c),
+            c -> withCookie(post("/api/moov-admin/announcements/audience-count").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"audience\":\"ALL_CENTERS\",\"ownersOnly\":false}"), c),
+            c -> withCookie(post("/api/moov-admin/announcements/" + SOME_ID + "/withdraw"), c),
             c -> withCookie(get("/api/moov-admin/settings"), c),
             c -> withCookie(put("/api/moov-admin/settings/device.max_active").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"value\":3}"), c),

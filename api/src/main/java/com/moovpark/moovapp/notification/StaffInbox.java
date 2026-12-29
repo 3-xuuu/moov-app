@@ -32,7 +32,16 @@ public class StaffInbox {
      */
     public enum Kind {
         ORDER_PAID, INQUIRY_NEW, CAPSTONE_WAITING, CERTIFICATE_WAITING, WRITING_WAITING, AI_JOB_DONE, AI_JOB_FAILED, TOPUP_PAID, CREDIT_LOW,
-        MIN_TOPUP_DUE, STORAGE_EXPIRING, CENTER_REGISTERED, TOPUP_LARGE, PAYMENT_MISMATCH, AI_FAILURES
+        MIN_TOPUP_DUE, STORAGE_EXPIRING, CENTER_REGISTERED, TOPUP_LARGE, PAYMENT_MISMATCH, AI_FAILURES,
+        /**
+         * Thông báo của Moov gửi trung tâm, do người viết (V187): params {@code announcementId}, {@code title}, {@code body} (tiếng Việt),
+         * {@code titleEn}, {@code bodyEn}. Người dùng giao diện tiếng Việt thấy bản vi, còn lại thấy bản en. Web render dạng chữ.
+         */
+        ANNOUNCEMENT
+    }
+
+    /** Một người ở một trung tâm: một dòng hộp thư. */
+    public record Recipient(UUID staffId, UUID centerId) {
     }
 
     /** @param count số sự kiện gộp vào dòng này (loại lẻ luôn là 1) */
@@ -67,6 +76,36 @@ public class StaffInbox {
         return jdbc.sql(insert(centerId) + " ON CONFLICT (staff_user_id, center_id, dedupe_key) DO NOTHING")
                 .param("staff", text(staffIds)).param("center", centerId == null ? null : centerId.toString()).param("kind", kind.name())
                 .param("params", text(params)).param("key", dedupeKey).param("count", 1).param("ownerOnly", ownerOnly).update();
+    }
+
+    /**
+     * Như {@link #push} nhưng người nhận ở nhiều trung tâm, một câu INSERT cho cả mẻ (thông báo tự soạn của Moov). Trùng (người, trung tâm,
+     * {@code dedupeKey}) thì bỏ qua.
+     *
+     * @return số dòng mới
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int pushAll(Collection<Recipient> recipients, Kind kind, Map<String, Object> params, String dedupeKey, boolean ownerOnly) {
+        if (recipients.isEmpty()) {
+            return 0;
+        }
+        List<Map<String, String>> rows = recipients.stream()
+                .map(r -> Map.of("staff_id", r.staffId().toString(), "center_id", r.centerId().toString())).toList();
+        return jdbc.sql("""
+                        INSERT INTO staff_notifications (staff_user_id, area, center_id, kind, params, dedupe_key, owner_only)
+                        SELECT t.staff_id, 'CENTER', t.center_id, :kind, CAST(:params AS jsonb), :key, :ownerOnly
+                          FROM jsonb_to_recordset(CAST(:rows AS jsonb)) AS t(staff_id uuid, center_id uuid)
+                         ORDER BY t.staff_id, t.center_id
+                        ON CONFLICT (staff_user_id, center_id, dedupe_key) DO NOTHING""")
+                .param("kind", kind.name()).param("params", text(params)).param("key", dedupeKey).param("ownerOnly", ownerOnly)
+                .param("rows", text(rows)).update();
+    }
+
+    /** Thu hồi một thông báo tự soạn khỏi mọi hộp thư nhân sự. @return số dòng đã xoá */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int withdrawAnnouncement(String dedupeKey) {
+        // kind viết thẳng trong câu lệnh để dùng được chỉ mục từng phần ix_staff_notifications_announcement.
+        return jdbc.sql("DELETE FROM staff_notifications WHERE kind = 'ANNOUNCEMENT' AND dedupe_key = :key").param("key", dedupeKey).update();
     }
 
     /**

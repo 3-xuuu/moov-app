@@ -34,7 +34,12 @@ public class InAppNotifications {
         /** Dự án tốt nghiệp và chứng chỉ (V156): params {@code courseId}, {@code courseTitle}. */
         CAPSTONE_SUBMITTED, CAPSTONE_APPROVED, CAPSTONE_RETURNED, CERTIFICATE_ELIGIBLE, CERTIFICATE_ISSUED, CERTIFICATE_RETURNED, CERTIFICATE_REVOKED,
         /** Mọi bài viết của một lần thi đã được chấm (V171): params {@code courseId}, {@code lessonId}, {@code attemptId}, {@code lessonTitle}. */
-        WRITING_GRADED
+        WRITING_GRADED,
+        /**
+         * Thông báo của trung tâm do người viết (V187): params {@code announcementId}, {@code title}, {@code body} (xuống dòng là \n). Ngoại lệ duy
+         * nhất của luật "không lưu chữ hiển thị"; web render dạng chữ, không bao giờ là HTML.
+         */
+        ANNOUNCEMENT
     }
 
     /** Người nhận một thông báo (một em ở một trung tâm). */
@@ -99,6 +104,20 @@ public class InAppNotifications {
         // Thông báo đẩy chỉ cho người vừa nhận thông báo MỚI (trùng khoá thì đã đẩy rồi), cùng transaction.
         push.enqueue(inserted, kind, payload);
         return inserted.size();
+    }
+
+    /**
+     * Thu hồi một thông báo tự soạn: xoá dòng ở mọi hộp thư học sinh và thông báo đẩy chưa gửi. Thông báo đẩy đã tới máy (hay đang được worker
+     * gửi dở) thì không lấy lại được. Người gọi đang giữ khoá dòng của bản thông báo nên không có mẻ nào ghi thêm sau đó.
+     *
+     * @return số dòng hộp thư đã xoá
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int withdrawAnnouncement(UUID announcementId, String dedupeKey) {
+        // kind viết thẳng trong câu lệnh (không bind) để dùng được chỉ mục từng phần ix_student_notifications_announcement.
+        int removed = jdbc.sql("DELETE FROM student_notifications WHERE kind = 'ANNOUNCEMENT' AND dedupe_key = :key").param("key", dedupeKey).update();
+        push.discardAnnouncement(announcementId);
+        return removed;
     }
 
     /**

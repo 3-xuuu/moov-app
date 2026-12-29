@@ -521,7 +521,13 @@
     "HTTP_500": "Algo falló de nuestro lado. Vuelva a intentarlo en unos minutos.",
     "HTTP_502": "El sistema se está actualizando. Espere unos minutos y vuelva a intentarlo.",
     "HTTP_503": "El sistema se está actualizando. Espere unos minutos y vuelva a intentarlo.",
-    "HTTP_504": "El sistema tardó demasiado en responder. Espere unos minutos y vuelva a intentarlo."
+    "HTTP_504": "El sistema tardó demasiado en responder. Espere unos minutos y vuelva a intentarlo.",
+    "ANNOUNCEMENT_TITLE_INVALID": "El título debe tener entre 3 y 80 caracteres, en una sola línea, sin enlaces, correos ni números de teléfono.",
+    "ANNOUNCEMENT_BODY_INVALID": "El mensaje debe tener entre 3 y 500 caracteres, sin enlaces, correos ni números de teléfono.",
+    "ANNOUNCEMENT_AUDIENCE_INVALID": "Vuelve a elegir los destinatarios: el curso o el centro seleccionado no es válido.",
+    "ANNOUNCEMENT_NO_RECIPIENTS": "Nadie recibiría este aviso. Elige otros destinatarios.",
+    "ANNOUNCEMENT_LIMIT": "Ya has enviado todos los avisos permitidos hoy. Mañana podrás enviar más.",
+    "ANNOUNCEMENT_NOT_FOUND": "No se encontró este aviso."
   },
   "errorScreen": {
     "code": "Código de error: {code}",
