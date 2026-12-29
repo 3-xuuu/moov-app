@@ -6,11 +6,12 @@ import { useId, useState, type Dispatch, type FormEvent, type ReactNode, type Se
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
 import { Switch } from '@/shared/ui/Switch';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type Rewards = components['schemas']['RewardsAdmin'];
 type Quest = components['schemas']['QuestAdmin'];
@@ -30,16 +31,12 @@ function whole(text: string, max: number): number | null {
 export function RewardsPanels() {
   const t = useTranslations('moovAdmin.settings');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const rewards = useQuery({ queryKey: REWARDS_KEY, queryFn: () => api.get<Rewards>('/api/moov-admin/rewards') });
 
   if (rewards.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
   if (rewards.isError) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(rewards.error)}</Notice>
-        <Button onClick={() => rewards.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <LoadError error={rewards.error} onRetry={() => rewards.refetch()} />
     );
   }
   return (
@@ -78,7 +75,6 @@ function useSaveRows<D extends object>(kind: 'quests' | 'items', setDrafts: Disp
 
 function PanelForm({ mutation, invalid, changes, children }: { mutation: ReturnType<typeof useSaveRows>; invalid: boolean; changes: Change[]; children: ReactNode }) {
   const t = useTranslations('moovAdmin.settings');
-  const errorText = useErrorMessage();
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,9 +84,7 @@ function PanelForm({ mutation, invalid, changes, children }: { mutation: ReturnT
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {mutation.isError ? (
-        <Notice tone="error">
-          {errorText(mutation.error)} {t('partialHint')}
-        </Notice>
+        <ErrorNotice error={mutation.error}>{t('partialHint')}</ErrorNotice>
       ) : null}
       {invalid ? <Notice tone="error">{t('rewardsInvalid')}</Notice> : null}
       {children}

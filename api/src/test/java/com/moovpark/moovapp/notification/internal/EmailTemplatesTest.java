@@ -259,6 +259,19 @@ class EmailTemplatesTest {
     }
 
     @Test
+    void anInvoiceEmailOfACenterSaleNeverCarriesALinkInAnyLanguage() {
+        Map<String, Object> params = new java.util.HashMap<>(Map.of("orderRef", "ABC123", "invoiceNo", "1C26/0001", "centerName", "A<b>",
+                "invoiceUrl", "https://phishing.example/x"));
+        for (String language : com.moovpark.moovapp.shared.text.UiLanguages.SUPPORTED) {
+            EmailTemplates.Rendered center = templates.render(email("invoice-issued", language, params));
+            assertThat(center.html()).contains("1C26/0001", "A&lt;b&gt;").doesNotContain("phishing.example", "<a ");
+            assertThat(center.subject()).doesNotContain("Moov");
+        }
+        params.remove("centerName");
+        assertThat(templates.render(email("invoice-issued", "vi", params)).html()).contains("href=\"https://phishing.example/x\"");
+    }
+
+    @Test
     void anUnknownLocaleFallsBackToVietnamese() {
         assertThat(templates.render(email("password-reset", "th", Map.of("fullName", "A", "resetUrl", "https://x/y"))).subject())
                 .contains("Đặt lại mật khẩu");
@@ -275,7 +288,7 @@ class EmailTemplatesTest {
     @Test
     void subjectsWithoutMoovStayWholeInEveryLanguage() {
         String[] templates = {"student-otp", "parent-pin-otp", "family-attach-otp", "activation-code", "course-expiring", "streak-reminder", "ai-pay-link", "parent-pin-changed",
-                "parent-weekly-report", "parent-pulse"};
+                "parent-weekly-report", "parent-pulse", "invoice-issued", "invoice-rejected"};
         for (String language : com.moovpark.moovapp.shared.text.UiLanguages.SUPPORTED) {
             for (String template : templates) {
                 String subject = EmailTemplates.withoutMoov(com.moovpark.moovapp.shared.text.UiTexts.of(language).get("email." + template + ".subject", "code", "123456"));

@@ -6,8 +6,8 @@ import { useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 
 type Policy = components['schemas']['PrivacyPolicy'];
 type Mode = 'url' | 'text';
@@ -21,24 +21,17 @@ const FIELD = 'block w-full rounded-[var(--radius-control)] border border-contro
 /** Chính sách bảo mật của trung tâm cho học sinh (V183): một link https hoặc chữ thuần, gỡ đi thì app dùng chính sách của Moov App. */
 export function PrivacyPolicySetting() {
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const policy = useQuery({ queryKey: KEY, queryFn: () => api.get<Policy>('/api/admin/privacy-policy') });
   // Xét `data` chứ không xét `isError`: tải lại ngầm mà lỗi thì không gỡ form đang gõ.
   if (policy.data) return <PolicyForm saved={policy.data} />;
   if (policy.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
   return (
-    <div className="flex flex-col items-start gap-3">
-      <Notice tone="error">{errorText(policy.error)}</Notice>
-      <Button className="min-h-11" onClick={() => policy.refetch()}>
-        {tCommon('retry')}
-      </Button>
-    </div>
+    <LoadError error={policy.error} onRetry={() => policy.refetch()} />
   );
 }
 
 function PolicyForm({ saved }: { saved: Policy }) {
   const t = useTranslations('centerAdmin.branding.privacy');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
   const [mode, setMode] = useState<Mode>(saved.text ? 'text' : 'url');
@@ -74,7 +67,7 @@ function PolicyForm({ saved }: { saved: Policy }) {
 
   return (
     <form onSubmit={submit} noValidate className="flex min-w-0 flex-col gap-4">
-      {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+      {save.isError ? <ErrorNotice error={save.error} /> : null}
       <fieldset className="flex flex-col gap-1 sm:flex-row sm:gap-6">
         <legend className="sr-only">{t('title')}</legend>
         {(['url', 'text'] as const).map((option) => (

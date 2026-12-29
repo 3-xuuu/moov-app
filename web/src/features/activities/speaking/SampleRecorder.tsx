@@ -6,8 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useHold } from '../editor/hold';
 import { clock } from '../listening/AudioClip';
 import { useRecorder, type Recording } from './recorder';
@@ -51,7 +51,6 @@ export function SampleRecorder({ number, text, locked, onMic, onSaved, maxSecond
 }) {
   const t = useTranslations(scope);
   const cancelled = useRef(false);
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const recorder = useRecorder();
   // `opening`: chờ người dùng cho phép micro.
@@ -219,7 +218,7 @@ export function SampleRecorder({ number, text, locked, onMic, onSaved, maxSecond
       </p>
       {micProblem ? <Notice tone="error">{micProblem}</Notice> : null}
       {problem && phase === 'idle' ? <Notice tone="error">{t(problem)}</Notice> : null}
-      {upload.isError ? <Notice tone="error">{errorText(upload.error)}</Notice> : null}
+      {upload.isError ? <ErrorNotice error={upload.error} /> : null}
     </div>
   );
 }

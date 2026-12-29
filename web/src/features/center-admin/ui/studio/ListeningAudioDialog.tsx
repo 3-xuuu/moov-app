@@ -11,6 +11,7 @@ import { guessLanguage, normalizeLine, scriptHash } from '@/features/activities/
 import { isRecord } from '@/features/activities/types';
 import { api, ApiError } from '@/shared/api/http';
 import { BUTTON_BASE, Button, CREDIT_BUTTON } from '@/shared/ui/Button';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -253,12 +254,7 @@ function ListeningAudioDialog({ courseId, tree, scope, onClose }: { courseId: st
             {t('loading')}
           </p>
         ) : list.isError || !quote ? (
-          <>
-            <Notice tone="error">{errorText(list.error)}</Notice>
-            <Button className="self-start" onClick={() => void list.refetch()}>
-              {tAudio('retry')}
-            </Button>
-          </>
+          <LoadError error={list.error} onRetry={() => void list.refetch()} />
         ) : (
           <>
             {!quote.available ? <Notice tone="info">{tAudio('unavailable')}</Notice> : null}

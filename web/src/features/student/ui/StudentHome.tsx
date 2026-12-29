@@ -4,8 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import type { ComponentType } from 'react';
 import { shown, type HomeBlock } from '@/shared/appLayout';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
+import { safeNext } from '@/shared/urls';
 import { useStudentBrand } from './brandContext';
 import { CodeCard } from './hub/CodeCard';
 import { QuestCard } from './hub/QuestCard';
@@ -30,12 +30,19 @@ export function StudentHome({ slug, centerName, logoUrl }: { slug: string; cente
   const queryClient = useQueryClient();
   const me = useStudentMe();
 
+  const onLoggedIn = (session: Parameters<Parameters<typeof StudentLogin>[0]['onLoggedIn']>[0]) => {
+    queryClient.setQueryData(STUDENT_ME_KEY, session);
+    // "Đăng nhập lại" ở khối lỗi (`ErrorNotice`) dẫn về đây kèm `next` là trang đang học dở; chỉ nhận đường dẫn của chính trang này.
+    const next = safeNext(new URLSearchParams(window.location.search).get('next'), window.location.origin);
+    if (next) window.location.assign(next);
+  };
+
   if (me.isPending) return <HomeSkeleton />;
   if (!me.data) {
     // Chưa đăng nhập (V3-01, V3-02): màn cửa vào nền navy phủ cả thanh điều hướng.
     return (
       <NightShell center={{ name: centerName, logoUrl }} bubble={t('signInBubble')}>
-        <StudentLogin onLoggedIn={(session) => queryClient.setQueryData(STUDENT_ME_KEY, session)} />
+        <StudentLogin onLoggedIn={onLoggedIn} />
       </NightShell>
     );
   }
@@ -46,14 +53,21 @@ const SIDE_BLOCKS: Record<HomeBlock, ComponentType> = { streak: StreakCard, ques
 
 function SignedInHome({ slug, centerName, logoUrl }: { slug: string; centerName: string; logoUrl: string | null }) {
   const t = useTranslations('student.hub');
-  const errorText = useErrorMessage();
   const { layout } = useStudentBrand();
   const home = useStudentHome();
   const enrollments = useStudentEnrollments();
   // Không gọi /api/student/courses ở đây: mọi API học bài đi qua StudentDevices.requireActive, hàm đó giành chỗ "máy đang
   // học" và đánh dấu máy đã học (tính vào hạn mức tự xoá máy). Trang chủ chỉ dùng /api/student/home (không qua cổng đó).
   if (home.isPending || enrollments.isPending) return <HomeSkeleton />;
-  if (home.isError || enrollments.isError) return <Notice tone="error">{errorText(home.error ?? enrollments.error)}</Notice>;
+  if (home.isError || enrollments.isError) return (
+    <LoadError
+      error={home.error ?? enrollments.error}
+      onRetry={() => {
+        void home.refetch();
+        void enrollments.refetch();
+      }}
+    />
+  );
 
   return (
     <>

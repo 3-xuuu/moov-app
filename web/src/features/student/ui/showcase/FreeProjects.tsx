@@ -6,8 +6,7 @@ import { useState } from 'react';
 import { isKind } from '@/features/showcase/kinds';
 import { isApiError } from '@/shared/api/http';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
 import { CARD, FOCUS } from '../hub/styles';
 import { useDeleteFreeProject, useFreeProjects, type FreeProject } from './showcase';
 
@@ -17,7 +16,6 @@ import { useDeleteFreeProject, useFreeProjects, type FreeProject } from './showc
  */
 export function FreeProjects() {
   const t = useTranslations('showcase.student');
-  const errorText = useErrorMessage();
   const list = useFreeProjects();
   const [removing, setRemoving] = useState<FreeProject | null>(null);
   const remove = useDeleteFreeProject();
@@ -32,7 +30,7 @@ export function FreeProjects() {
         </div>
       );
     }
-    return <Notice tone="error">{errorText(list.error)}</Notice>;
+    return <LoadError error={list.error} onRetry={() => list.refetch()} />;
   }
   return (
     <section aria-label={t('tabFree')} className="flex flex-col gap-4">
@@ -54,7 +52,7 @@ export function FreeProjects() {
           confirmLabel={t('freeDeleteConfirm')}
           cancelLabel={t('cancel')}
           pending={remove.isPending}
-          error={remove.isError ? errorText(remove.error) : null}
+          error={remove.error}
           onCancel={() => {
             setRemoving(null);
             remove.reset();

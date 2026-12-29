@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { AlertIcon } from '@/shared/ui/icons';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useCourseArchive } from './courseArchive';
 
 /**
@@ -15,7 +14,6 @@ import { useCourseArchive } from './courseArchive';
  */
 export function CourseArchiveCard({ courseId, title, published, counts }: { courseId: string; title: string; published: boolean; counts: { modules: number; lessons: number; activities: number } }) {
   const t = useTranslations('centerAdmin.studio.archive');
-  const errorText = useErrorMessage();
   const router = useRouter();
   const { archive, remove } = useCourseArchive(courseId);
   const [confirming, setConfirming] = useState<'archive' | 'delete' | null>(null);
@@ -47,7 +45,7 @@ export function CourseArchiveCard({ courseId, title, published, counts }: { cour
           confirmLabel={t('confirmButton')}
           cancelLabel={t('keep')}
           pending={archive.isPending}
-          error={archive.isError ? errorText(archive.error) : null}
+          error={archive.error}
           onConfirm={() => archive.mutate(undefined, { onSuccess: () => setConfirming(null) })}
           onCancel={() => setConfirming(null)}
         >
@@ -61,7 +59,7 @@ export function CourseArchiveCard({ courseId, title, published, counts }: { cour
           confirmLabel={t('deleteConfirm')}
           cancelLabel={t('keep')}
           pending={remove.isPending}
-          error={remove.isError ? errorText(remove.error) : null}
+          error={remove.error}
           onConfirm={() => remove.mutate(undefined, { onSuccess: () => router.push('/admin/courses') })}
           onCancel={() => setConfirming(null)}
         >

@@ -3,9 +3,8 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Button } from '@/shared/ui/Button';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAdminSession } from '../AdminContext';
 import { LandingSection } from '../shop/LandingEditorScreen';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
@@ -21,7 +20,6 @@ export function CourseIntroScreen({ courseId }: { courseId: string }) {
   const tShop = useTranslations('centerAdmin.shop.landings');
   const fromShop = useSearchParams().get('from') === 'shop';
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const session = useAdminSession();
   const course = useCourseTree(courseId);
   useShellCrumb(course.data?.title);
@@ -30,10 +28,7 @@ export function CourseIntroScreen({ courseId }: { courseId: string }) {
   // Đã có dữ liệu thì một lần tải lại hỏng không được gỡ form đang gõ.
   if (!course.data) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(course.error)}</Notice>
-        <Button onClick={() => course.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <LoadError error={course.error} onRetry={() => course.refetch()} />
     );
   }
   const tree = course.data;

@@ -345,12 +345,12 @@ class StudioIT {
         assertThat(jdbc.queryForObject("SELECT attempts FROM ai_studio_jobs", Integer.class)).as("attempts là khoá của lần nhận: không được lặp lại").isGreaterThan(attempts);
         // Chỉ bài lỗi được gọi lại; bài đã soạn giữ nguyên.
         staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.drafts.length()").value(1))
-                .andExpect(jsonPath("$.failed.length()").value(1));
+                .andExpect(jsonPath("$.failed.length()").value(1)).andExpect(jsonPath("$.saved").value(false));
         verify(gateway, times(3)).generateActivity(any(), any());
 
         staff(post("/api/admin/ai/jobs/" + job + "/saved"), ownerB, "b", null).andExpect(status().isNotFound());
         staff(post("/api/admin/ai/jobs/" + job + "/saved"), ownerA, "a", null).andExpect(status().isNoContent());
-        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.failed[0].retryable").value(false));
+        staff(get("/api/admin/ai/jobs/" + job), ownerA, "a", null).andExpect(jsonPath("$.failed[0].retryable").value(false)).andExpect(jsonPath("$.saved").value(true));
         staff(post("/api/admin/ai/jobs/" + job + "/retry"), ownerA, "a", Map.of()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("RETRY_NOT_AVAILABLE"));
         assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs", String.class)).isNull();
     }

@@ -96,6 +96,13 @@ class EmailTextGoldenTest {
         }
         add(lang, "storage-pack-expiring", "packs", map("centerName", NASTY, "packs", "1 GB (31/12/2026), 2,5 GB (01/01/2027)", "limitNow", "3 GB", "limitAfter", "500 MB",
                 "walletUrl", "https://x.test/admin/wallet"));
+        add(lang, "invoice-requested", "seller", map("orderRef", "ABC123", "adminUrl", "https://x.test/admin/shop/invoices"));
+        Map<String, Object> invoice = map("orderRef", "ABC123", "invoiceNo", "1C26/0001");
+        add(lang, "invoice-issued", "moov", with(invoice, "invoiceUrl", "https://x.test/i?a=1&b=2"));
+        add(lang, "invoice-issued", "moov-no-link", invoice);
+        add(lang, "invoice-issued", "center", with(invoice, "centerName", NASTY));
+        add(lang, "invoice-rejected", "moov", map("orderRef", "ABC123", "reason", NASTY));
+        add(lang, "invoice-rejected", "center", map("orderRef", "ABC123", "reason", NASTY, "centerName", NASTY));
         add(lang, "course-inquiry", "register", map("centerName", NASTY, "adminUrl", "https://x.test/admin/inquiries", "register", true));
         add(lang, "course-inquiry", "advice", map("centerName", NASTY, "adminUrl", "https://x.test/admin/inquiries"));
         for (String kind : List.of("CAPSTONE_APPROVED", "CAPSTONE_RETURNED", "CERTIFICATE_ELIGIBLE", "CERTIFICATE_ISSUED", "CERTIFICATE_RETURNED", "CERTIFICATE_REVOKED")) {

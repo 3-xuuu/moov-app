@@ -1,12 +1,17 @@
 package com.moovpark.moovapp.shared;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -20,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
 class SharedWebIT {
 
     private static final String OWN_ORIGIN = "https://app.moovpark.com";
@@ -97,6 +103,22 @@ class SharedWebIT {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("secret-detail"))));
+    }
+
+    @Test
+    void unexpectedErrorCarriesASupportRefThatIsInTheSameLogLine(CapturedOutput output) throws Exception {
+        String body = mvc.perform(get("/api/test/boom"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.ref", org.hamcrest.Matchers.matchesPattern("[2-9A-HJKMNP-Z]{8}")))
+                .andReturn().getResponse().getContentAsString();
+        String ref = com.jayway.jsonpath.JsonPath.read(body, "$.ref");
+
+        assertThat(output.getOut().lines().filter(line -> line.contains(ref)))
+                .singleElement()
+                .satisfies(line -> assertThat(line).contains("ERROR").contains("Unhandled exception ref=" + ref));
+        // Stack trace đứng ngay dưới dòng đó; lỗi nghiệp vụ thì không có mã hỗ trợ.
+        assertThat(output.getOut().substring(output.getOut().indexOf(ref))).contains("IllegalStateException: secret-detail");
+        mvc.perform(get("/api/test/conflict")).andExpect(jsonPath("$.ref").doesNotExist());
     }
 
     @Test

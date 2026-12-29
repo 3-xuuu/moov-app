@@ -3,8 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ModuleChestList, WeekChestCard } from './Chests';
 import { useStudentMe } from '../useStudentMe';
 import { useStudentQuests } from './quests';
@@ -20,7 +19,6 @@ import { useStudentBrand } from '../brandContext';
 export function QuestsScreen() {
   const t = useTranslations('student.quests');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const me = useStudentMe();
   const board = useStudentQuests();
   const shopHidden = useStudentBrand().layout.menu.hidden.includes('shop');
@@ -39,7 +37,7 @@ export function QuestsScreen() {
     );
   }
   if (board.isPending) return <QuestsSkeleton />;
-  if (board.isError) return <Notice tone="error">{errorText(board.error)}</Notice>;
+  if (board.isError) return <LoadError error={board.error} onRetry={() => board.refetch()} />;
   if (!board.data) {
     return (
       <div className={`mx-auto mt-6 flex max-w-xl flex-col items-center gap-4 p-8 text-center ${CARD}`}>

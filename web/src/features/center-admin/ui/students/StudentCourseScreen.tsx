@@ -6,10 +6,11 @@ import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { isRecord } from '@/features/activities/types';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useExamAttempt, useResetDevices, useStudentCourse, type ExamAttempt, type StudentCourseDetail } from './queries';
 import { StudentAvatarMark } from './StudentAvatarMark';
 
@@ -25,7 +26,6 @@ type Section = { name: string; pointsEarned: number; pointsPossible: number; ung
 export function StudentCourseScreen({ studentId, courseId }: { studentId: string; courseId: string }) {
   const t = useTranslations('centerAdmin.students');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const detail = useStudentCourse(studentId, courseId);
   // Bộ lọc của danh sách (chuỗi query) gửi kèm từ danh sách: quay lại đúng khoá, trạng thái, trang đang xem.
   const backQuery = useSearchParams().get('back');
@@ -40,7 +40,7 @@ export function StudentCourseScreen({ studentId, courseId }: { studentId: string
     return (
       <div className="flex flex-col items-start gap-3">
         {back}
-        <Notice tone="error">{errorText(detail.error)}</Notice>
+        <LoadError error={detail.error} onRetry={() => detail.refetch()} />
       </div>
     );
   }
@@ -249,7 +249,6 @@ function ExamCard({ exam }: { exam: Lesson }) {
 /** Reset thiết bị: hỏi lại trước, vì học sinh phải đăng nhập lại trên mọi máy. Không tính vào lượt tự xoá của em. */
 function DevicesCard({ studentId }: { studentId: string }) {
   const t = useTranslations('centerAdmin.students');
-  const errorText = useErrorMessage();
   const reset = useResetDevices(studentId);
   const [confirming, setConfirming] = useState(false);
 
@@ -266,7 +265,7 @@ function DevicesCard({ studentId }: { studentId: string }) {
       ) : null}
       {reset.isError ? (
         <div className="mt-3">
-          <Notice tone="error">{errorText(reset.error)}</Notice>
+          <ErrorNotice error={reset.error} />
         </div>
       ) : null}
       {confirming ? (

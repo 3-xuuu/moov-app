@@ -6,8 +6,9 @@ import { useState, type ReactNode } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { SubmittedProject } from '../capstones/CapstonesScreen';
 
 type Item = components['schemas']['CertificateRequestItem'];
@@ -23,7 +24,6 @@ export function usePendingRequests(page: number) {
 export function CertificateRequestsTab() {
   const t = useTranslations('centerAdmin.certificates');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const [page, setPage] = useState(0);
   const list = usePendingRequests(page);
   const total = list.data?.total ?? 0;
@@ -36,10 +36,7 @@ export function CertificateRequestsTab() {
         {list.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : list.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(list.error)}</Notice>
-            <Button onClick={() => list.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={list.error} onRetry={() => list.refetch()} />
         ) : (list.data?.items ?? []).length === 0 ? (
           <p className="text-sm text-muted">{t('requests.empty')}</p>
         ) : (
@@ -64,7 +61,6 @@ export function CertificateRequestsTab() {
 function RequestCard({ item }: { item: Item }) {
   const t = useTranslations('centerAdmin.certificates');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [viewing, setViewing] = useState(false);
   const [returning, setReturning] = useState(false);
@@ -109,8 +105,8 @@ function RequestCard({ item }: { item: Item }) {
         </div>
       ) : null}
       {item.eligible ? null : <div className="mt-3"><Notice tone="error">{t('requests.notEligible')}</Notice></div>}
-      {approve.isError ? <div className="mt-3"><Notice tone="error">{errorText(approve.error)}</Notice></div> : null}
-      {sendBack.isError ? <div className="mt-3"><Notice tone="error">{errorText(sendBack.error)}</Notice></div> : null}
+      {approve.isError ? <div className="mt-3"><ErrorNotice error={approve.error} /></div> : null}
+      {sendBack.isError ? <div className="mt-3"><ErrorNotice error={sendBack.error} /></div> : null}
       {returning ? (
         <form
           className="mt-3 flex flex-col gap-2"

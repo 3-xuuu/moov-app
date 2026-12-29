@@ -75,7 +75,7 @@ export function ItemActions({ item, onGone }: { item: ShowcaseItem; onGone?: () 
           cancelLabel={t('cancel')}
           pending={report.isPending}
           confirmDisabled={!reason}
-          error={report.isError ? errorText(report.error) : null}
+          error={report.error}
           onCancel={() => {
             setConfirm(null);
             setReason(null);
@@ -110,7 +110,7 @@ export function ItemActions({ item, onGone }: { item: ShowcaseItem; onGone?: () 
           confirmLabel={t('deleteConfirm')}
           cancelLabel={t('cancel')}
           pending={remove.isPending}
-          error={remove.isError ? errorText(remove.error) : null}
+          error={remove.error}
           onCancel={() => {
             setConfirm(null);
             remove.reset();

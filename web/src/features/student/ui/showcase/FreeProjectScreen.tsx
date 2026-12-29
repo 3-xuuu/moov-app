@@ -8,8 +8,8 @@ import { isKind } from '@/features/showcase/kinds';
 import { ShowcasePreview } from '@/features/showcase/ShowcasePreview';
 import { isApiError } from '@/shared/api/http';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ArrowLeftIcon } from '../hub/icons';
 import { BTN_ORANGE, CARD, FOCUS, H2 } from '../hub/styles';
 import { useStudentMe } from '../useStudentMe';
@@ -21,7 +21,6 @@ import { useDeleteFreeProject, useFreeProject } from './showcase';
  */
 export function FreeProjectScreen({ id }: { id: string }) {
   const t = useTranslations('showcase.student');
-  const errorText = useErrorMessage();
   const router = useRouter();
   const me = useStudentMe();
   const project = useFreeProject(id);
@@ -59,7 +58,7 @@ export function FreeProjectScreen({ id }: { id: string }) {
             <p className="text-site-text-2">{off ? t('closedBody') : t('freeNotFound')}</p>
           </div>
         ) : (
-          <Notice tone="error">{errorText(project.error)}</Notice>
+          <LoadError error={project.error} onRetry={() => project.refetch()} />
         )}
       </div>
     );
@@ -95,7 +94,7 @@ export function FreeProjectScreen({ id }: { id: string }) {
           confirmLabel={t('freeDeleteConfirm')}
           cancelLabel={t('cancel')}
           pending={remove.isPending}
-          error={remove.isError ? errorText(remove.error) : null}
+          error={remove.error}
           onCancel={() => {
             setConfirming(false);
             remove.reset();

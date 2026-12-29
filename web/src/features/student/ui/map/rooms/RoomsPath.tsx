@@ -241,6 +241,7 @@ function StudentObjects({ spec, mx, found, world, locked, onFound, roomName }: {
     const item = object.collectible;
     if (item && !locked && !found.has(item)) {
       // `mutateAsync`: mỗi lần chạm có kết quả riêng (callback của `mutate` bị bỏ nếu chạm tiếp lúc lượt trước chưa xong).
+      // Ghi hỏng thì im lặng: em chỉ đang chạm đồ chơi, chạm lại lần nữa là được.
       void find.mutateAsync({ world, item }).then(
         (result) => {
           if (result.created) {

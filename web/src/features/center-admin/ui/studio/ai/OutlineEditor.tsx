@@ -4,8 +4,7 @@ import { useTranslations } from 'next-intl';
 import { usePathname, useRouter } from 'next/navigation';
 import { useId, useState, type ComponentProps, type ReactNode } from 'react';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import {
   MAX_LESSONS,
   MAX_PER_LEVEL,
@@ -159,7 +158,6 @@ export function OutlineForm({
 }) {
   const t = useTranslations('centerAdmin.aiCourse.editor');
   const tType = useTranslations('centerAdmin.activityType');
-  const errorText = useErrorMessage();
   const [draft, setDraft] = useState<DraftOutline>(() => toDraft(outline));
   const types = typeOptions;
 
@@ -233,7 +231,7 @@ export function OutlineForm({
           </p>
         ) : null}
         {extra}
-        {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
+        {error ? <ErrorNotice error={error} /> : null}
         <Button variant="primary" pending={pending} disabled={problem != null || extraInvalid} onClick={() => void generate().catch(() => undefined)}>
           {pending ? (copy.pending ?? t('generating')) : (copy.submit ?? t('generate'))}
         </Button>

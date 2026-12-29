@@ -7,12 +7,12 @@ import { useEffect, useId, useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { BUTTON_BASE, Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ChevronRightIcon, ListIcon, LockIcon, PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { useDebounced } from '@/shared/useDebounced';
 import { worldOfCourse } from '@/shared/worlds';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAdminSession } from './AdminContext';
 import { COURSES_KEY } from './CoursesScreen';
 import { useIssueOptions } from './issueOptions';
@@ -59,7 +59,6 @@ export function CodesScreen() {
   const t = useTranslations('centerAdmin.codes');
   const tCommon = useTranslations('common');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const isOwner = useAdminSession().role === 'OWNER';
   const [issuing, setIssuing] = useState(false);
@@ -225,10 +224,7 @@ export function CodesScreen() {
         {batches.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : batches.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(batches.error)}</Notice>
-            <Button onClick={() => batches.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={batches.error} onRetry={() => batches.refetch()} />
         ) : rows.length === 0 && !filtering ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('empty')}</p>
         ) : shown.length === 0 ? (

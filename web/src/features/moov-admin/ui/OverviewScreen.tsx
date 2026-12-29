@@ -6,13 +6,11 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { LoadError } from '@/shared/ui/LoadError';
 import { centerHost } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
-import { Button } from '@/shared/ui/Button';
 import { ChevronRightIcon, HomeIcon, ReceiptIcon, StudentIcon, TicketIcon, WalletIcon } from '@/shared/ui/icons';
-import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type Overview = components['schemas']['Overview'];
 type TopupMonth = components['schemas']['TopupMonth'];
@@ -27,7 +25,6 @@ const CARD = 'rounded-[var(--radius-card)] border border-border bg-surface';
 export function OverviewScreen() {
   const t = useTranslations('moovAdmin.overview');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const overview = useQuery({
     queryKey: ['moov-admin', 'overview'],
     queryFn: () => api.get<Overview>('/api/moov-admin/overview'),
@@ -45,10 +42,7 @@ export function OverviewScreen() {
         {overview.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : overview.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(overview.error)}</Notice>
-            <Button onClick={() => overview.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={overview.error} onRetry={() => overview.refetch()} />
         ) : (
           <OverviewBody data={overview.data} />
         )}

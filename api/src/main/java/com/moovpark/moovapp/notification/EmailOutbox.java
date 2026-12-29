@@ -51,8 +51,12 @@ public class EmailOutbox {
     public static final String FAMILY_PROGRESS_TEMPLATE = "family-progress";
     /** Thư gộp cho chủ và giáo viên: còn bao nhiêu dự án chờ chấm, yêu cầu chứng chỉ chờ duyệt. Chỉ có số, không có tên học sinh. */
     public static final String CENTER_REVIEW_TEMPLATE = "center-review-waiting";
+    /** Kết quả yêu cầu xuất hoá đơn, gửi tới email người mua ghi trên yêu cầu (thường là phụ huynh). */
+    public static final String INVOICE_ISSUED_TEMPLATE = "invoice-issued";
+    public static final String INVOICE_REJECTED_TEMPLATE = "invoice-rejected";
     /** Mẫu gửi tới địa chỉ của gia đình học sinh: {@code EmailOutboxPurger} không giữ lâu sau khi gửi. */
-    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(FAMILY_PROGRESS_TEMPLATE, CODE_TEMPLATE, EXPIRY_TEMPLATE, STREAK_TEMPLATE, WEEKLY_REPORT_TEMPLATE, PARENT_PULSE_TEMPLATE, PARENT_PIN_CHANGED_TEMPLATE, AI_PAY_LINK_TEMPLATE);
+    public static final Set<String> FAMILY_ADDRESS_TEMPLATES = Set.of(FAMILY_PROGRESS_TEMPLATE, CODE_TEMPLATE, EXPIRY_TEMPLATE, STREAK_TEMPLATE, WEEKLY_REPORT_TEMPLATE, PARENT_PULSE_TEMPLATE, PARENT_PIN_CHANGED_TEMPLATE, AI_PAY_LINK_TEMPLATE,
+            INVOICE_ISSUED_TEMPLATE, INVOICE_REJECTED_TEMPLATE);
     public static final String ENCRYPTED_PREFIX = "enc:";
 
     /**

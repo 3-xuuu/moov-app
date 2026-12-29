@@ -176,9 +176,10 @@ class StudioJobService {
         return cuts;
     }
 
-    /** @param status PENDING, RUNNING, DONE hay FAILED; @param errorCode chỉ khi FAILED (mọi bài đều hỏng); @param drafts chỉ có khi đã có bài xong */
+    /** @param status PENDING, RUNNING, DONE hay FAILED; @param errorCode chỉ khi FAILED (mọi bài đều hỏng); @param drafts chỉ có khi đã có bài xong;
+     * @param saved bản nháp đã lưu vào bài học ({@link #markSaved}): web không cho lưu lần nữa */
     record Job(UUID id, UUID courseId, UUID lessonId, String status, int total, List<Draft> drafts, List<Failure> failed, String errorCode, Instant createdAt,
-               Instant finishedAt, List<SourceCut> sourceCut) {
+               Instant finishedAt, List<SourceCut> sourceCut, boolean saved) {
     }
 
     private final JdbcClient jdbc;
@@ -481,7 +482,7 @@ class StudioJobService {
         // Bài chưa xong của job còn chạy không phải lỗi: chỉ hiện lỗi khi job đã kết thúc.
         boolean over = finished != null;
         return new Job(rs.getObject("id", UUID.class), rs.getObject("course_id", UUID.class), rs.getObject("lesson_id", UUID.class), jobStatus,
-                items.size(), done, over ? failed : List.of(), rs.getString("error_code"), StudioJobStore.startedAt(result, rs.getTimestamp("created_at")), over ? finished.toInstant() : null, cuts(params));
+                items.size(), done, over ? failed : List.of(), rs.getString("error_code"), StudioJobStore.startedAt(result, rs.getTimestamp("created_at")), over ? finished.toInstant() : null, cuts(params), result.hasNonNull("applied"));
     }
 
     /** Trung tâm có job AI soạn bài nào (mọi loại trừ TTS đọc to, K8: job tự chạy sau xuất bản, không chặn giáo viên) đang chờ hay chạy không: mỗi trung tâm một job một lúc. */

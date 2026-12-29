@@ -6,11 +6,11 @@ import { useId, useState } from 'react';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { availabilityText } from '@/shared/ui/CountryAvailability';
 import { FormDialog } from '@/shared/ui/FormDialog';
+import { LoadError } from '@/shared/ui/LoadError';
 import { PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useSaveProduct, useSellableCourses, useShopProducts, type ShopProduct, type ShopProductInput } from './queries';
 import { ShopFrame } from './ShopTabs';
 import { CourseCountriesDialog } from '../studio/CourseCountries';
@@ -25,7 +25,6 @@ const SELECT = 'block h-10 w-full rounded-[var(--radius-control)] border border-
 export function ProductsScreen() {
   const t = useTranslations('centerAdmin.shop.products');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const products = useShopProducts();
   const tAvailability = useTranslations('common.availability');
   const locale = useLocale();
@@ -54,7 +53,7 @@ export function ProductsScreen() {
         {products.isPending ? (
           <p role="status" className="text-sm text-muted">…</p>
         ) : products.isError ? (
-          <Notice tone="error">{errorText(products.error)}</Notice>
+          <LoadError error={products.error} onRetry={() => products.refetch()} />
         ) : rows.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-6 text-sm text-muted">{t('empty')}</p>
         ) : (
@@ -133,7 +132,6 @@ function NoCategoryNote({ courseIds, courses }: { courseIds: string[]; courses: 
 function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | null; onClose: () => void; onSaved: () => void }) {
   const t = useTranslations('centerAdmin.shop.products.form');
   const tKind = useTranslations('centerAdmin.shop.products.kind');
-  const errorText = useErrorMessage();
   const id = useId();
   const courses = useSellableCourses();
   const save = useSaveProduct();
@@ -155,7 +153,7 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
       cancelLabel={t('cancel')}
       pending={save.isPending}
       submitDisabled={picked.length === 0}
-      error={save.isError ? errorText(save.error) : null}
+      error={save.error}
       onCancel={onClose}
       onSubmit={(data) => {
         const body: ShopProductInput = {

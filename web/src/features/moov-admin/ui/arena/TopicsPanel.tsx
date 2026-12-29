@@ -6,12 +6,12 @@ import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { FormDialog } from '@/shared/ui/FormDialog';
-import { Notice } from '@/shared/ui/Notice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { Switch } from '@/shared/ui/Switch';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type Topic = components['schemas']['TopicAdmin'];
 
@@ -25,7 +25,6 @@ export const useArenaTopics = () => useQuery({ queryKey: TOPICS_KEY, queryFn: ()
 export function TopicsPanel({ onQuestions }: { onQuestions: (topicId: string) => void }) {
   const t = useTranslations('moovAdmin.arena.topics');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const topics = useArenaTopics();
   const [dialog, setDialog] = useState<{ kind: 'create' } | { kind: 'edit'; topic: Topic } | null>(null);
 
@@ -41,10 +40,7 @@ export function TopicsPanel({ onQuestions }: { onQuestions: (topicId: string) =>
         {topics.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : topics.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(topics.error)}</Notice>
-            <Button onClick={() => topics.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={topics.error} onRetry={() => topics.refetch()} />
         ) : (
           <ul aria-label={t('list')} className="grid gap-3 lg:grid-cols-2">
             {topics.data.map((topic) => (
@@ -61,7 +57,6 @@ export function TopicsPanel({ onQuestions }: { onQuestions: (topicId: string) =>
 
 function TopicCard({ topic, onEdit, onQuestions }: { topic: Topic; onEdit: () => void; onQuestions: () => void }) {
   const t = useTranslations('moovAdmin.arena.topics');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const bank = topic.kind === 'BANK';
   const toggle = useMutation({
@@ -87,7 +82,7 @@ function TopicCard({ topic, onEdit, onQuestions }: { topic: Topic; onEdit: () =>
         <p className="text-sm text-muted">{t('generatedText')}</p>
       )}
       <Switch label={t('showLabel')} hint={t('showHint')} checked={topic.enabled ?? false} disabled={toggle.isPending} onChange={(next) => toggle.mutate(next)} />
-      {toggle.isError ? <Notice tone="error">{errorText(toggle.error)}</Notice> : null}
+      {toggle.isError ? <ErrorNotice error={toggle.error} /> : null}
       <div className="flex flex-wrap gap-2">
         <Button onClick={onEdit}>{t('edit', { name: topic.name ?? '' })}</Button>
         {bank ? <Button onClick={onQuestions}>{t('questions', { name: topic.name ?? '' })}</Button> : null}
@@ -98,7 +93,6 @@ function TopicCard({ topic, onEdit, onQuestions }: { topic: Topic; onEdit: () =>
 
 function TopicDialog({ topic, onClose }: { topic: Topic | null; onClose: () => void }) {
   const t = useTranslations('moovAdmin.arena.topics.dialog');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const creating = topic === null;
   const save = useMutation({
@@ -120,7 +114,7 @@ function TopicDialog({ topic, onClose }: { topic: Topic | null; onClose: () => v
       submitLabel={creating ? t('create') : t('save')}
       cancelLabel={t('cancel')}
       pending={save.isPending}
-      error={save.isError ? errorText(save.error) : null}
+      error={save.error}
       onSubmit={(form) => save.mutate(form)}
       onCancel={onClose}
     >

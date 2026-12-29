@@ -8,6 +8,8 @@ import { useFitScale } from '@/features/student/ui/map/rooms/useFitScale';
 import { api, ApiError } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
@@ -67,13 +69,10 @@ export function WorldEditorScreen({ id }: { id: string }) {
     const error = world.error ?? assets.error;
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(error)}</Notice>
-        <div className="flex gap-2">
-          <Button onClick={() => (world.isError ? world.refetch() : assets.refetch())}>{tCommon('retry')}</Button>
-          <Link href="/admin/worlds" className={`inline-flex h-10 items-center rounded-[var(--radius-control)] px-4 text-sm font-medium ${SECONDARY_BUTTON}`}>
+        <LoadError error={error} message={errorText(error)} onRetry={() => (world.isError ? world.refetch() : assets.refetch())} />
+        <Link href="/admin/worlds" className={`inline-flex h-10 items-center rounded-[var(--radius-control)] px-4 text-sm font-medium ${SECONDARY_BUTTON}`}>
             {t('back')}
           </Link>
-        </div>
       </div>
     );
   }
@@ -111,11 +110,11 @@ function EditorBody({ detail, assets, onReload }: { detail: WorldDetail; assets:
   // Điện thoại: danh sách phòng thu gọn (8 phòng đẩy canvas ra khỏi màn hình); máy tính luôn hiện.
   const [roomsOpen, setRoomsOpen] = useState(false);
   const [status, setStatus] = useState<Status>('saved');
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<unknown>(null);
   const [meta, setMeta] = useState({ draftVersion: detail.draftVersion, publishedVersion: detail.publishedVersion, unpublishedChanges: detail.unpublishedChanges });
   const [publishing, setPublishing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [publishError, setPublishError] = useState<string | null>(null);
+  const [publishError, setPublishError] = useState<{ message?: string; error?: unknown } | null>(null);
   const [canvasRef, scale] = useFitScale<HTMLDivElement>(ROOM_W, 1.25);
 
   const assetMap = useMemo(() => new Map(assets.map((asset) => [asset.id, asset])), [assets]);
@@ -168,7 +167,7 @@ function EditorBody({ detail, assets, onReload }: { detail: WorldDetail; assets:
         } else {
           setStatus('error');
         }
-        setSaveError(errorText(error));
+        setSaveError(error);
         return false;
       })
       .finally(() => {
@@ -250,7 +249,7 @@ function EditorBody({ detail, assets, onReload }: { detail: WorldDetail; assets:
     try {
       // Lưu nốt nháp trước: xuất bản bản cũ hơn cái đang thấy trên màn hình là bất ngờ.
       if (!(await flush())) {
-        setPublishError(problem ?? saveError ?? tEditor('publishNeedsSave'));
+        setPublishError(problem ? { message: problem } : saveError ? { error: saveError } : { message: tEditor('publishNeedsSave') });
         return;
       }
       const published = await api.post<WorldDetail>(`/api/admin/worlds/${detail.id}/publish`);
@@ -259,7 +258,7 @@ function EditorBody({ detail, assets, onReload }: { detail: WorldDetail; assets:
       setNotice(tEditor('published'));
       await queryClient.invalidateQueries({ queryKey: worldsKey });
     } catch (error) {
-      setPublishError(errorText(error));
+      setPublishError({ error });
     } finally {
       setPublishing(false);
     }
@@ -303,12 +302,17 @@ function EditorBody({ detail, assets, onReload }: { detail: WorldDetail; assets:
         </Notice>
       ) : null}
       {status === 'error' && saveError ? (
-        <Notice tone="error">
-          <p>{saveError}</p>
-          <Button className="mt-2" onClick={() => void flush()}>
-            {tEditor('retrySave')}
-          </Button>
-        </Notice>
+        <ErrorNotice
+          error={saveError}
+          message={
+            <>
+              <p>{errorText(saveError)}</p>
+              <Button className="mt-2" onClick={() => void flush()}>
+                {tEditor('retrySave')}
+              </Button>
+            </>
+          }
+        />
       ) : null}
       {problem ? (
         <Notice tone="warning">
@@ -316,7 +320,7 @@ function EditorBody({ detail, assets, onReload }: { detail: WorldDetail; assets:
           <p>{problem}</p>
         </Notice>
       ) : null}
-      {publishError ? <Notice tone="error">{publishError}</Notice> : null}
+      {publishError === null ? null : publishError.error === undefined ? <Notice tone="error">{publishError.message}</Notice> : <ErrorNotice error={publishError.error} message={errorText(publishError.error)} />}
       {notice ? <Notice tone="success">{notice}</Notice> : null}
       {meta.publishedVersion === 0 ? <p className="text-sm text-muted">{tEditor('notPublished')}</p> : null}
 

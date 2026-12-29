@@ -9,8 +9,8 @@ import type { components } from '@/shared/api/schema';
 import { formatBytes } from '@/shared/formatBytes';
 import { Button, BUTTON_BASE, CREDIT_BUTTON } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ISSUE_OPTIONS_KEY } from '../issueOptions';
 import { WALLET_KEY } from './queries';
 
@@ -31,7 +31,6 @@ export function QuotaCard({ balance }: { balance: number }) {
   const t = useTranslations('centerAdmin.wallet.quota');
   const tCommon = useTranslations('common');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const quota = useQuery({ queryKey: QUOTA_KEY, queryFn: () => api.get<QuotaView>('/api/admin/quotas'), staleTime: 0 });
   // Cùng khoá với thư viện media: tải file ở màn kia thì số ở đây cũng mới.
@@ -80,10 +79,7 @@ export function QuotaCard({ balance }: { balance: number }) {
       {quota.isPending ? (
         <p className="mt-4 text-sm text-muted">{tCommon('loading')}</p>
       ) : quota.isError || !view ? (
-        <div className="mt-4 flex flex-col items-start gap-3">
-          <Notice tone="error">{errorText(quota.error)}</Notice>
-          <Button onClick={() => quota.refetch()}>{tCommon('retry')}</Button>
-        </div>
+        <LoadError error={quota.error} onRetry={() => quota.refetch()} className="mt-4" />
       ) : (
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           <div className="flex flex-col items-start gap-3">
@@ -149,7 +145,7 @@ export function QuotaCard({ balance }: { balance: number }) {
           view={view}
           balance={balance}
           pending={buy.isPending}
-          error={buy.isError ? errorText(buy.error) : null}
+          error={buy.error}
           onConfirm={(quantity, credits) => buy.mutate({ ...buying, quantity, credits })}
           onCancel={() => setBuying(null)}
         />
@@ -197,7 +193,7 @@ function Meter({ label, used, total, text }: { label: string; used: number; tota
 }
 
 /** Chọn số gói, xem tổng tiền và số dư sau khi mua, rồi mới trừ credit. */
-function BuyDialog({ kind, view, balance, pending, error, onConfirm, onCancel }: { kind: Kind; view: QuotaView; balance: number; pending: boolean; error: string | null; onConfirm: (quantity: number, credits: number) => void; onCancel: () => void }) {
+function BuyDialog({ kind, view, balance, pending, error, onConfirm, onCancel }: { kind: Kind; view: QuotaView; balance: number; pending: boolean; error: unknown; onConfirm: (quantity: number, credits: number) => void; onCancel: () => void }) {
   const t = useTranslations('centerAdmin.wallet.quota');
   const format = useFormatter();
   const max = view.maxPacksPerPurchase ?? 1;

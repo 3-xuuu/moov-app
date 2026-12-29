@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { SHOWCASE_KINDS, isKind, type ShowcaseKind } from '@/features/showcase/kinds';
 import { isApiError } from '@/shared/api/http';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useStudentMe } from '../useStudentMe';
 import { BTN_ORANGE, CARD, FOCUS, H2 } from '../hub/styles';
 import { ItemActions } from './ItemActions';
@@ -138,9 +138,8 @@ function Closed() {
 
 function Gallery({ list, kind }: { list: ReturnType<typeof useShowcaseList>; kind: ShowcaseKind | null }) {
   const t = useTranslations('showcase.student');
-  const errorText = useErrorMessage();
   if (list.isPending) return <p className="text-base text-site-text-2">{t('loading')}</p>;
-  if (list.isError) return <Notice tone="error">{errorText(list.error)}</Notice>;
+  if (list.isError) return <LoadError error={list.error} onRetry={() => list.refetch()} />;
   const items = list.data?.items ?? [];
   if (items.length === 0) return <p className={`p-6 text-center text-base text-site-text-2 ${CARD}`}>{kind ? t('emptyKind') : t('empty')}</p>;
   return (
@@ -182,10 +181,9 @@ function ItemCard({ item }: { item: ShowcaseItem }) {
 
 function MineList() {
   const t = useTranslations('showcase.student');
-  const errorText = useErrorMessage();
   const mine = useShowcaseMine();
   if (mine.isPending) return <p className="text-base text-site-text-2">{t('loading')}</p>;
-  if (mine.isError) return isApiError(mine.error, 'SHOWCASE_OFF') ? <Closed /> : <Notice tone="error">{errorText(mine.error)}</Notice>;
+  if (mine.isError) return isApiError(mine.error, 'SHOWCASE_OFF') ? <Closed /> : <LoadError error={mine.error} onRetry={() => mine.refetch()} />;
   if (mine.data.length === 0) return <p className={`p-6 text-center text-base text-site-text-2 ${CARD}`}>{t('emptyMine')}</p>;
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

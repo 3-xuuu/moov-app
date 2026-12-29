@@ -16,10 +16,10 @@ import { CopyShare } from './ShareButtons';
 const CODE_LENGTH = 6;
 const cleanCode = (raw: string): string => raw.toUpperCase().replace(/[^A-HJKMNP-Z2-9]/g, '').slice(0, CODE_LENGTH);
 
-function ErrorCard({ error }: { error: unknown }) {
+function ErrorCard({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return (
     <div className="rounded-2xl bg-white p-3 text-site-ink">
-      <StudentError error={error} />
+      <StudentError error={error} onRetry={onRetry} />
     </div>
   );
 }
@@ -65,7 +65,7 @@ export function PracticeScreen() {
       <ArenaShell>
         {hud}
         <main className="mx-auto w-full max-w-xl px-4 py-8">
-          <ErrorCard error={current.error} />
+          <ErrorCard error={current.error} onRetry={() => void current.refetch()} />
         </main>
       </ArenaShell>
     );
@@ -106,7 +106,7 @@ function CreatePanel() {
         <p className="mt-1 text-[15px] text-white/85">{t('createText')}</p>
       </div>
       {tasks.isPending ? <div aria-busy="true" className="h-24 animate-pulse rounded-2xl bg-white/10 motion-reduce:animate-none" /> : null}
-      {tasks.isError ? <ErrorCard error={tasks.error} /> : null}
+      {tasks.isError ? <ErrorCard error={tasks.error} onRetry={() => void tasks.refetch()} /> : null}
       {tasks.data && list.length === 0 ? <p className="rounded-xl bg-white/10 px-3 py-2 text-[15px] text-white/90">{t('noTasks')}</p> : null}
       {list.length > 0 ? (
         <div role="radiogroup" aria-label={t('pickTask')} className="flex max-h-72 flex-col gap-2 overflow-y-auto">

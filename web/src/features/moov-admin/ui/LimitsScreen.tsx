@@ -6,10 +6,11 @@ import { useId, useMemo, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { SettingsRow } from '@/shared/ui/SettingsRow';
 import { Switch } from '@/shared/ui/Switch';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { LIMITS, LIMIT_GROUPS, limitId, type LimitGroup, type LimitItem } from '../limits';
 import { SETTINGS_KEY } from './SettingsScreen';
 
@@ -35,7 +36,7 @@ function storedOf(item: LimitItem, value: unknown): unknown {
 /** Chữ trong ô sang giá trị lưu; null khi ô trống hay không đọc được. */
 function toStored(item: LimitItem, shown: string): number | string | number[] | null {
   const text = shown.trim();
-  if (item.kind === 'text') return text === '' ? null : text.replace(/\s*,\s*/g, ',');
+  if (item.kind === 'text') return text === '' && !item.optional ? null : text.replace(/\s*,\s*/g, ',');
   if (item.kind === 'list') {
     const numbers = text.split(',').map((part) => part.trim());
     return numbers.every((part) => /^-?\d+$/.test(part)) ? numbers.map(Number) : null;
@@ -52,7 +53,6 @@ function toStored(item: LimitItem, shown: string): number | string | number[] | 
 export function LimitsScreen() {
   const t = useTranslations('moovAdmin.limits');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const searchId = useId();
   const [query, setQuery] = useState('');
   const settings = useQuery({ queryKey: SETTINGS_KEY, queryFn: () => api.get<Setting[]>('/api/moov-admin/settings') });
@@ -88,10 +88,7 @@ export function LimitsScreen() {
         {settings.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : settings.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(settings.error)}</Notice>
-            <Button onClick={() => settings.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={settings.error} onRetry={() => settings.refetch()} />
         ) : shown.length === 0 ? (
           <p role="status" className="text-sm text-muted">
             {t('empty')}
@@ -111,7 +108,6 @@ function LimitGroupPanel({ group, items, visible, byKey }: { group: LimitGroup; 
   const t = useTranslations('moovAdmin.limits');
   const ts = useTranslations('moovAdmin.settings');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Draft>(() => Object.fromEntries(items.map((item) => [limitId(item), toShown(item, storedOf(item, byKey.get(item.key)?.value))])));
 
@@ -154,9 +150,7 @@ function LimitGroupPanel({ group, items, visible, byKey }: { group: LimitGroup; 
     <SettingsRow title={t(`groups.${group}.title`)} hint={t(`groups.${group}.hint`)}>
       <form onSubmit={submit} className="flex flex-col gap-4">
         {mutation.isError ? (
-          <Notice tone="error">
-            {errorText(mutation.error)} {ts('partialHint')}
-          </Notice>
+          <ErrorNotice error={mutation.error}>{ts('partialHint')}</ErrorNotice>
         ) : null}
         {invalid ? <Notice tone="error">{t('invalid')}</Notice> : null}
         <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">

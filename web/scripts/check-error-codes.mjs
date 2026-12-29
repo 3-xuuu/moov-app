@@ -42,6 +42,9 @@ const NO_TEXT = {
   'trình duyệt luôn gửi đúng, chỉ công cụ ngoài gặp': ['LENGTH_REQUIRED', 'ORIGIN_NOT_ALLOWED'],
 };
 
+/** Mã web tự đặt khi phản hồi không kèm `code` (Caddy lúc deploy, proxy, giới hạn của máy chủ): api không ném nên phép soi Java không thấy, phải giữ tay. */
+const STATUS_CODES = ['HTTP_403', 'HTTP_404', 'HTTP_405', 'HTTP_429', 'HTTP_500', 'HTTP_502', 'HTTP_503', 'HTTP_504'];
+
 const exempt = new Set([...Object.values(OWN_TEXT), ...Object.values(NO_TEXT)].flat());
 const CODE = '"([A-Z][A-Z0-9_]{2,})"';
 const PATTERNS = [
@@ -80,7 +83,9 @@ const lost = Object.entries(OWN_TEXT).flatMap(([path, codes]) => {
   return codes.filter((code) => typeof own?.[code] !== 'string').map((code) => `${path}.${code}`);
 });
 for (const path of lost) console.error(`${path}: khai là có câu riêng nhưng messages không có`);
-if (missing.length || stale.length || lost.length) process.exit(1);
+const dropped = STATUS_CODES.filter((code) => typeof errors[code] !== 'string');
+for (const code of dropped) console.error(`errors.${code}: thiếu câu. Lúc deploy người dùng sẽ chỉ thấy "Có lỗi xảy ra"`);
+if (missing.length || stale.length || lost.length || dropped.length) process.exit(1);
 // Đọc sai thư mục hay đổi cách ném lỗi thì phép kiểm sẽ im lặng: chặn luôn.
 if (found.size < 400) {
   console.error(`Chỉ thấy ${found.size} mã lỗi trong ${API}: phép tìm có thể đã hỏng`);

@@ -3,8 +3,7 @@
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import type { CourseTree } from './courseTree';
 import { COURSE_LANGUAGES, useAddLanguage } from './languages';
 
@@ -15,7 +14,6 @@ import { COURSE_LANGUAGES, useAddLanguage } from './languages';
 export function LanguagesBar({ courseId, tree, aiAvailable }: { courseId: string; tree: CourseTree; aiAvailable: boolean }) {
   const t = useTranslations('centerAdmin.studio.languagesBar');
   const tLang = useTranslations('centerAdmin.studio.languages');
-  const errorText = useErrorMessage();
   const add = useAddLanguage(courseId);
   const languages = tree.languages ?? [];
   const missing = COURSE_LANGUAGES.filter((language) => !languages.includes(language));
@@ -48,7 +46,7 @@ export function LanguagesBar({ courseId, tree, aiAvailable }: { courseId: string
           {t('retranslateWithAi')}
         </Link>
       ) : null}
-      {add.isError ? <Notice tone="error">{errorText(add.error)}</Notice> : null}
+      {add.isError ? <ErrorNotice error={add.error} /> : null}
     </section>
   );
 }

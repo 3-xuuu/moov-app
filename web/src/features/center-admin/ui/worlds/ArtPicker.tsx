@@ -6,9 +6,9 @@ import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 import { api } from '@/shared/api/http';
 import { useImageLimit } from '@/shared/api/useImageLimit';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { MOOV_OBJECT_ART, MOOV_ROOM_ART, type WorldArt } from '@/shared/worldScene';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
 import { assetsKey, useWorldError, type WorldAsset, type WorldAssetKind } from './worldsApi';
 
 const sameArt = (a: WorldArt | undefined, b: WorldArt) => !!a && JSON.stringify(a) === JSON.stringify(b);
@@ -101,7 +101,7 @@ export function ArtPicker({
         <p className="mt-1 text-xs font-medium text-pill-warning-ink">{t('privacy')}</p>
         {upload.isError ? (
           <div className="mt-2">
-            <Notice tone="error">{errorText(upload.error)}</Notice>
+            <ErrorNotice error={upload.error} message={errorText(upload.error)} />
           </div>
         ) : null}
       </div>

@@ -220,7 +220,7 @@ export function CourseVoicePanel({ courseId, publishedVersion, isOwner }: { cour
           quote={quote}
           balance={data.balance ?? 0}
           pending={confirm.isPending}
-          error={confirm.error ? errorText(confirm.error) : null}
+          error={confirm.error}
           onConfirm={() => confirm.mutate({ requestId: order.requestId, credits: quote.credits, renew: order.renew })}
           onCancel={() => {
             confirm.reset();
@@ -234,7 +234,7 @@ export function CourseVoicePanel({ courseId, publishedVersion, isOwner }: { cour
           confirmLabel={t('disable')}
           cancelLabel={t('keep')}
           pending={settings.isPending}
-          error={settings.error ? errorText(settings.error) : null}
+          error={settings.error}
           onConfirm={() => settings.mutate({ enabled: false, languages: [] })}
           onCancel={() => {
             settings.reset();
@@ -356,7 +356,7 @@ function Sample({ file, label, name }: { file: string; label: string; name?: str
 }
 
 /** Bảng giá trước khi trả: đúng các số server đã tính, server tính lại lúc xác nhận và từ chối nếu khác. */
-function OrderDialog({ renew, quote, balance, pending, error, onConfirm, onCancel }: { renew: boolean; quote: Quote; balance: number; pending: boolean; error: string | null; onConfirm: () => void; onCancel: () => void }) {
+function OrderDialog({ renew, quote, balance, pending, error, onConfirm, onCancel }: { renew: boolean; quote: Quote; balance: number; pending: boolean; error: unknown; onConfirm: () => void; onCancel: () => void }) {
   const t = useTranslations('centerAdmin.studio.voice');
   const format = useFormatter();
   const short = quote.credits - balance;

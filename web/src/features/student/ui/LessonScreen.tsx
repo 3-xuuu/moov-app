@@ -108,7 +108,7 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
   if (lesson.isError) {
     return (
       <div className={`mx-4 mt-[max(env(safe-area-inset-top),1.5rem)] max-w-xl p-5 sm:mx-auto ${CARD}`}>
-        <StudentError error={lesson.error} onResolved={() => void lesson.refetch()} />
+        <StudentError error={lesson.error} onResolved={() => void lesson.refetch()} onRetry={() => void lesson.refetch()} />
       </div>
     );
   }

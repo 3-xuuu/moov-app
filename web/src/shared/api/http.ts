@@ -16,6 +16,8 @@ export class ApiError extends Error {
     public readonly fields: ReadonlyArray<{ field: string; message: string }> = [],
     /** Dữ liệu kèm theo của một số lỗi (ví dụ hạn học hiện tại và hạn mới ở COURSE_ALREADY_ACTIVE). */
     public readonly details: Readonly<Record<string, unknown>> = {},
+    /** Mã hỗ trợ của lỗi hệ thống (500): trùng với mã trong dòng log của api. */
+    public readonly ref?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -36,6 +38,8 @@ type Options = {
   /** Header thêm (chỉ khi thật sự cần, ví dụ `X-Project-Version`). */
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** Lời gọi vẫn đi tiếp khi trang bị thay ngay sau đó (đánh dấu đã đọc rồi chuyển trang). Body tối đa 64 KB. */
+  keepalive?: boolean;
 };
 
 /**
@@ -93,6 +97,7 @@ async function send(path: string, opts: Options): Promise<Response> {
       body,
       credentials: 'same-origin',
       signal: opts.signal,
+      keepalive: opts.keepalive,
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
@@ -102,8 +107,8 @@ async function send(path: string, opts: Options): Promise<Response> {
 
 async function toError(res: Response): Promise<ApiError> {
   try {
-    const problem = (await res.json()) as { code?: string; detail?: string; fields?: Array<{ field: string; message: string }>; details?: Record<string, unknown> };
-    return new ApiError(res.status, problem.code ?? `HTTP_${res.status}`, problem.detail ?? res.statusText, problem.fields ?? [], problem.details ?? {});
+    const problem = (await res.json()) as { code?: string; detail?: string; fields?: Array<{ field: string; message: string }>; details?: Record<string, unknown>; ref?: string };
+    return new ApiError(res.status, problem.code ?? `HTTP_${res.status}`, problem.detail ?? res.statusText, problem.fields ?? [], problem.details ?? {}, problem.ref);
   } catch {
     return new ApiError(res.status, `HTTP_${res.status}`, res.statusText);
   }

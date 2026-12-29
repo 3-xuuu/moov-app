@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { subjectOf } from '@/shared/courseSubjects';
@@ -55,7 +56,6 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   const tType = useTranslations('centerAdmin.activityType');
   const tLeave = useTranslations('centerAdmin.aiLeave');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -105,7 +105,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   if (tree.isError || !tree.data) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(tree.error)}</Notice>
+        <LoadError error={tree.error} onRetry={() => tree.refetch()} />
         <Link href="/admin/courses" className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
           {t('backToCourses')}
         </Link>
@@ -222,7 +222,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
       </div>
 
       {wrongJob ? <Notice tone="info">{t('wrongJob')}</Notice> : null}
-      {job.isError && jobId ? <Notice tone="error">{errorText(job.error)}</Notice> : null}
+      {job.isError && jobId ? <LoadError error={job.error} onRetry={() => job.refetch()} /> : null}
 
       {showJob && job.data ? (
         <CourseJobPanel job={job.data} onRestart={restart} restartLabel={t('restart')} />
@@ -408,7 +408,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
           </section>
 
           {problem && hasInput ? <Notice tone="warning">{t(`problem.${problem}`, { total, max: maxTotal, per })}</Notice> : null}
-          {start.isError ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
+          {start.isError ? <ErrorNotice error={start.error} /> : null}
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" variant="primary" pending={start.isPending} disabled={problem != null || running}>
               {start.isPending ? t('starting') : t('start')}

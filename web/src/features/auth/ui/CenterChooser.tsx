@@ -6,11 +6,10 @@ import { ArrowRightIcon } from '@/features/public-site/ui/icons';
 import { useLoginRedirect } from './useLoginRedirect';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { centerUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 /* eslint-disable @next/next/no-img-element -- logo từ bucket công khai và ảnh tĩnh, không qua image optimizer (AGENTS.md) */
 
@@ -53,7 +52,6 @@ function Avatar({ name, logoUrl }: { name: string; logoUrl?: string }) {
 export function CenterChooser() {
   const t = useTranslations('auth.centers');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const origin = useOrigin();
   const centers = useQuery({ queryKey: ['me', 'centers'], queryFn: () => api.get<MyCenter[]>('/api/me/centers') });
   const me = useQuery({ queryKey: ['auth', 'me'], queryFn: () => api.get<StaffProfile>('/api/auth/me') });
@@ -68,7 +66,7 @@ export function CenterChooser() {
   if (centers.isError || me.isError) {
     return (
       <div className="flex w-full max-w-[480px] flex-col gap-3">
-        <Notice tone="error">{errorText(centers.error ?? me.error)}</Notice>
+        <ErrorNotice error={centers.error ?? me.error} />
         <Button
           onClick={() => {
             if (centers.isError) void centers.refetch();

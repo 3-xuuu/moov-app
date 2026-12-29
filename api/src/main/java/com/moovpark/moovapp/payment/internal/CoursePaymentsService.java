@@ -52,6 +52,11 @@ class CoursePaymentsService implements CoursePayments {
     }
 
     @Override
+    public Duration linkLifetime(String provider) {
+        return Duration.ofMinutes(settings.getInt(TopupService.CHECKOUT_MINUTES));
+    }
+
+    @Override
     @Transactional
     public void register(Registration r) {
         if (!"VNPAY".equals(r.provider()) && !"PAYPAL".equals(r.provider())) {
@@ -83,7 +88,7 @@ class CoursePaymentsService implements CoursePayments {
                 .param("amountVnd", "VND".equals(r.currency()) ? r.amountMinor() / 100 : 0L)
                 .param("provider", r.provider()).param("currency", r.currency()).param("minor", r.amountMinor())
                 .param("ref", id.toString().replace("-", "")).param("course", r.courseOrderId())
-                .param("expires", Instant.now().plus(Duration.ofMinutes(settings.getInt(TopupService.CHECKOUT_MINUTES))).atOffset(ZoneOffset.UTC))
+                .param("expires", Instant.now().plus(linkLifetime(r.provider())).atOffset(ZoneOffset.UTC))
                 .update();
     }
 
@@ -122,6 +127,12 @@ class CoursePaymentsService implements CoursePayments {
         jdbc.sql("UPDATE topup_orders SET provider_ref = :ref, checkout_url = :url WHERE id = :id AND provider = 'PAYPAL' AND checkout_url IS NULL")
                 .param("ref", created.providerRef()).param("url", created.approvalUrl()).param("id", row.id()).update();
         return jdbc.sql("SELECT checkout_url FROM topup_orders WHERE id = :id").param("id", row.id()).query(String.class).optional();
+    }
+
+    @Override
+    public boolean promoRefused(UUID courseOrderId) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM topup_orders WHERE course_order_id = :course AND failure_code = :code)")
+                .param("course", courseOrderId).param("code", TopupService.PROMO_REFUSED_CODE).query(Boolean.class).single();
     }
 
     @Override

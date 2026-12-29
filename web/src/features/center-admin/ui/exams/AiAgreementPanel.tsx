@@ -6,14 +6,13 @@ import { AI_WRITING_TASKS, aiTaskIndex } from '@/features/activities/writing/aiT
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 /** Điểm AI lệch điểm giáo viên bao nhiêu, theo dạng đề: số đo để quyết định có tin được AI hay chưa. Api chỉ tính bài giáo viên chấm trước khi xem điểm AI. */
 export function AiAgreementPanel() {
   const t = useTranslations('centerAdmin.writings.ai');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const data = useQuery({
     queryKey: ['admin', 'exam-writing-draft', 'agreement'],
     queryFn: () => api.get<components['schemas']['WritingAgreement']>('/api/admin/ai/exam-writings/agreement'),
@@ -26,7 +25,7 @@ export function AiAgreementPanel() {
       <h2 className="text-base font-semibold">{t('agreement.title')}</h2>
       <p className="mt-0.5 max-w-[720px] text-[13px] text-muted">{t('agreement.hint')}</p>
       {data.isPending ? <p className="mt-3 text-sm text-muted">{tCommon('loading')}</p> : null}
-      {data.isError ? <div className="mt-3"><Notice tone="error">{errorText(data.error)}</Notice></div> : null}
+      {data.isError ? <LoadError error={data.error} onRetry={() => data.refetch()} className="mt-3" /> : null}
       {data.isSuccess && tasks.length === 0 ? <div className="mt-3"><Notice tone="info">{t('agreement.empty')}</Notice></div> : null}
       {tasks.length > 0 ? (
         <div className="mt-3 overflow-x-auto">

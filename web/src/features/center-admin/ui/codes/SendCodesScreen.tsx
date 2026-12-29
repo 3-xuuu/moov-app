@@ -22,6 +22,8 @@ import { useErrorMessage } from "@/shared/ui/useErrorMessage";
 import { useAdminSession } from "../AdminContext";
 import { batchNumber } from "../CodesScreen";
 import { parseRecipients } from "./recipients";
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 
 type Batch = components["schemas"]["BatchView"];
 type SendPlan = components["schemas"]["SendPlan"];
@@ -212,8 +214,7 @@ export function SendCodesScreen({ batchId }: { batchId: string }) {
     return (
       <div className="flex max-w-[420px] flex-col items-start gap-3">
         {back}
-        <Notice tone="error">{errorText(batch.error)}</Notice>
-        <Button onClick={() => batch.refetch()}>{tCommon("retry")}</Button>
+        <LoadError error={batch.error} onRetry={() => batch.refetch()} />
       </div>
     );
   }
@@ -499,9 +500,7 @@ export function SendCodesScreen({ batchId }: { batchId: string }) {
             </div>
           ) : null}
           {send.isError ? (
-            <Notice tone="error">
-              {errorText(send.error)} {attempt ? t("retryHint") : null}
-            </Notice>
+            <ErrorNotice error={send.error}>{attempt ? t('retryHint') : null}</ErrorNotice>
           ) : null}
           {results ? null : attempt && send.isError ? (
             <div className="flex flex-wrap justify-end gap-2">

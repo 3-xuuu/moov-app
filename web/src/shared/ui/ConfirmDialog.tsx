@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from './Button';
+import { DialogError } from './ErrorNotice';
 
 /**
  * Hộp thoại xác nhận cho thao tác không hoàn tác được (Figma V5-07 "Huỷ mã này?"). Dùng `<dialog>` gốc: trình duyệt lo khoá focus trong
@@ -10,7 +11,7 @@ import { Button } from './Button';
  * @param icon         ô biểu tượng cạnh tiêu đề (ví dụ cảnh báo); @param subtitle dòng nổi bật dưới tiêu đề (ví dụ mã đang huỷ)
  * @param hint         chú thích nhỏ ở cuối thân hộp
  * @param confirmLabel chữ nút xác nhận (nói rõ hậu quả, ví dụ "Huỷ mã · hoàn 1 credit")
- * @param error        lỗi của lần xác nhận trước, hiện trong hộp
+ * @param error        lỗi của lần xác nhận trước (lỗi của api, hay câu kiểm tại chỗ), hiện trong hộp
  */
 export function ConfirmDialog({
   title,
@@ -41,7 +42,7 @@ export function ConfirmDialog({
   pending: boolean;
   /** Chưa cho xác nhận (ví dụ chưa chọn lý do); nút vẫn hiện. */
   confirmDisabled?: boolean;
-  error?: string | null;
+  error?: unknown;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
@@ -83,11 +84,7 @@ export function ConfirmDialog({
       <div className="flex flex-col gap-3 px-6 pt-4 pb-5 text-[15px] text-ink">
         {children}
         {hint ? <p className="text-[13px] text-muted">{hint}</p> : null}
-        {error ? (
-          <p role="alert" className="text-sm text-negative">
-            {error}
-          </p>
-        ) : null}
+        <DialogError error={error} />
       </div>
       <div className="flex flex-wrap justify-end gap-2 border-t border-rule px-6 py-4">
         <Button autoFocus onClick={onCancel} disabled={pending}>

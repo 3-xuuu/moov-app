@@ -4,11 +4,11 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
 import { SourceCutNotice } from './SourceCutNotice';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { FailureActions, NoRetryNote, OFF_TOPIC, useFailureText } from './FailureActions';
 import { cancelAiJob, useApplyCourse, useCancelJob, useRetryJob, type CourseJob, type JobItem } from './aiCourse';
@@ -27,7 +27,6 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
   const tType = useTranslations('centerAdmin.activityType');
   const failureText = useFailureText();
   const tLeave = useTranslations('centerAdmin.aiLeave');
-  const errorText = useErrorMessage();
   const router = useRouter();
   const apply = useApplyCourse(job.id);
   const kind = job.kind === 'TRANSLATE' ? 'TRANSLATE' : job.kind === 'EXAM' ? 'EXAM' : job.targetCourseId ? 'APPEND' : 'COURSE';
@@ -109,6 +108,7 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
             <Button pending={stop.isPending} onClick={() => stop.mutate()}>
               {t('stop')}
             </Button>
+            {stop.isError ? <ErrorNotice error={stop.error} /> : null}
           </div>
         </div>
       ) : null}
@@ -136,7 +136,7 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
               <span className="text-xs text-muted">{t('retryHint')}</span>
             </div>
           ) : null}
-          {retry.isError ? <Notice tone="error">{errorText(retry.error)}</Notice> : null}
+          {retry.isError ? <ErrorNotice error={retry.error} /> : null}
           {kind === 'TRANSLATE' && kept > 0 ? <Notice tone="info">{t('kept', { n: kept })}</Notice> : null}
           {kind === 'TRANSLATE' && job.titles > 0 ? (
             <Notice tone={job.titlesDone < job.titles ? 'warning' : 'info'}>
@@ -176,7 +176,7 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
         <ul className="divide-y divide-control rounded-[var(--radius-card)] border border-control bg-surface">{job.items.map(itemRow)}</ul>
       ) : null}
 
-      {apply.isError ? <Notice tone="error">{errorText(apply.error)}</Notice> : null}
+      {apply.isError ? <ErrorNotice error={apply.error} /> : null}
 
       <div className="flex flex-wrap items-center gap-3">
         {job.status === 'DONE' && job.courseId ? (

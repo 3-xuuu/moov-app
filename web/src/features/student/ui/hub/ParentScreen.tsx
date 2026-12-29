@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { isApiError } from '@/shared/api/http';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useNow } from '@/shared/useNow';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -24,7 +25,6 @@ export function ParentScreen() {
   const t = useTranslations('student.parent');
   const me = useStudentMe();
   const status = useParentStatus();
-  const errorText = useErrorMessage();
   const [resetting, setResetting] = useState(false);
 
   if (me.isPending) return null;
@@ -39,7 +39,7 @@ export function ParentScreen() {
     );
   }
   if (status.isPending) return <p aria-hidden="true" className="mx-auto h-64 max-w-md animate-pulse rounded-[calc(24px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />;
-  if (status.isError) return <Notice tone="error">{errorText(status.error)}</Notice>;
+  if (status.isError) return <LoadError error={status.error} onRetry={() => status.refetch()} />;
 
   const data = status.data;
   if (!data.hasPin || resetting || data.resetRequired) return <PinSetup status={data} reset={data.hasPin ?? false} onDone={() => setResetting(false)} onCancel={data.hasPin && !data.resetRequired ? () => setResetting(false) : undefined} />;

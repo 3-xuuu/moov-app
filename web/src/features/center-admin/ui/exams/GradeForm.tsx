@@ -5,9 +5,9 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { AiDraftPanel, aiMarks, type useWritingDraft } from './AiDraftPanel';
 import { CRITERION_NAMES } from './criteria';
 import { criteriaOf, parseScore, previewScore, refOf, roundBand, sum, type Marks, type WritingItem } from './grading';
@@ -39,7 +39,6 @@ export function GradeForm({ item, siblings, draft, aiOn, nextLabel, onDirty, onS
   const tGloss = useTranslations('centerAdmin.writings.ai.criterion');
   const locale = useLocale();
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const id = useId();
   const criteria = criteriaOf(item);
   const scale = item.scoreScale ?? 'NONE';
@@ -303,7 +302,7 @@ export function GradeForm({ item, siblings, draft, aiOn, nextLabel, onDirty, onS
         </p>
       </div>
 
-      {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+      {save.isError ? <ErrorNotice error={save.error} /> : null}
       <div className="flex flex-wrap justify-between gap-2 border-t border-rule pt-3">
         <Button className="h-11" disabled={!ready} pending={save.isPending && !save.variables?.next} onClick={() => submit(false)}>
           {item.status === 'GRADED' ? tWritings('regrade') : tWritings('grade')}

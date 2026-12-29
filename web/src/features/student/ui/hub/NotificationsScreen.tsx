@@ -4,8 +4,9 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { useNow } from '@/shared/useNow';
 import { useStudentMe } from '../useStudentMe';
@@ -68,7 +69,6 @@ const PROGRESS_KINDS = ['CAPSTONE_SUBMITTED', 'CAPSTONE_APPROVED', 'CAPSTONE_RET
 
 function NotificationList() {
   const t = useTranslations('student.notifications');
-  const errorText = useErrorMessage();
   const [page, setPage] = useState(0);
   const feed = useNotifications(page);
   const markRead = useMarkRead();
@@ -98,9 +98,14 @@ function NotificationList() {
           </button>
         ) : null}
       </div>
+      {markRead.isError ? (
+        <div className="mt-3">
+          <ErrorNotice error={markRead.error} />
+        </div>
+      ) : null}
       {feed.isError ? (
         <div className="mt-3">
-          <Notice tone="error">{errorText(feed.error)}</Notice>
+          <LoadError error={feed.error} onRetry={() => feed.refetch()} />
         </div>
       ) : null}
       {feed.isPending ? (
@@ -276,7 +281,6 @@ function HistoryPanel() {
 function HistoryList({ range }: { range: Range }) {
   const t = useTranslations('student.notifications');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const history = useHistory();
   if (history.isPending) {
     return (
@@ -287,7 +291,7 @@ function HistoryList({ range }: { range: Range }) {
       </div>
     );
   }
-  if (history.isError) return <div className="mt-4"><Notice tone="error">{errorText(history.error)}</Notice></div>;
+  if (history.isError) return <LoadError error={history.error} onRetry={() => void history.refetch()} className="mt-4" />;
 
   // "Hôm nay" là ngày api trả (múi giờ trung tâm), không phải ngày của máy. Tuần này: từ thứ Hai của ngày đó.
   const today = history.data.to ?? '';

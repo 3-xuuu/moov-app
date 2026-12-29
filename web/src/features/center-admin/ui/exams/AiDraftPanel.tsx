@@ -9,8 +9,9 @@ import { AI_POINTS_INPUT_MAX, AI_WRITING_TASKS as TASKS, aiConvertsToPercent, ai
 import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button, BUTTON_BASE, SECONDARY_BUTTON } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useAdminSession } from '../AdminContext';
 import { CRITERION_NAMES } from './criteria';
 import type { Criterion, Marks, Ref } from './grading';
@@ -66,7 +67,6 @@ export function AiDraftPanel({ attempt, view, criteria, onUse, onUseAll, onUseSc
   const tDesk = useTranslations('centerAdmin.writingDesk');
   const tCommon = useTranslations('common');
   const locale = useLocale();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const session = useAdminSession();
   const status = useWritingDraftStatus();
@@ -142,7 +142,7 @@ export function AiDraftPanel({ attempt, view, criteria, onUse, onUseAll, onUseSc
     <section aria-label={t('title')} className="flex flex-col gap-3">
       <p className="text-[13px] text-muted">{t('note')}</p>
       {view.isPending ? <p className="text-sm text-muted">{tCommon('loading')}</p> : null}
-      {view.isError ? <Notice tone="error">{errorText(view.error)}</Notice> : null}
+      {view.isError ? <LoadError error={view.error} onRetry={() => view.refetch()} /> : null}
       {grade && savedTask >= 0 ? <p className="text-[13px] text-muted">{t('gradedAs', { task: `${t(`rubric.${TASKS[savedTask].rubric}`)} · ${t(`taskType.${TASKS[savedTask].taskType}`)}` })}</p> : null}
       {grade ? <GradeView grade={grade} rubric={draft?.rubric} usable={usable} onUse={onUse} /> : null}
       {grade ? (
@@ -153,7 +153,7 @@ export function AiDraftPanel({ attempt, view, criteria, onUse, onUseAll, onUseSc
       ) : (
         settings
       )}
-      {create.isError && !saidShort ? <Notice tone="error">{errorText(create.error)}</Notice> : null}
+      {create.isError && !saidShort ? <ErrorNotice error={create.error} /> : null}
       {needed !== undefined && left !== undefined ? <p className="num text-sm">{t('runs', { needed, left })}</p> : null}
       {short ? (
         session.role === 'OWNER' && !session.isMoov ? (

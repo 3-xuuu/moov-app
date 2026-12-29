@@ -4,8 +4,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useWritingDraft } from './AiDraftPanel';
 import { GradeForm } from './GradeForm';
 import { QUEUE_KEY, fetchAttempt, fetchQueue, refOf, sum, type QueuePage, type Ref, type System, type WritingItem } from './grading';
@@ -34,7 +35,6 @@ export function GradingView({ attemptId, activityId, system, aiOn, queue, onOpen
   const tWritings = useTranslations('centerAdmin.writings');
   const tCommon = useTranslations('common');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const attemptKey = [...QUEUE_KEY, 'attempt', attemptId];
   const attempt = useQuery({ queryKey: attemptKey, queryFn: () => fetchAttempt(attemptId), staleTime: 0, refetchOnWindowFocus: false });
@@ -80,7 +80,9 @@ export function GradingView({ attemptId, activityId, system, aiOn, queue, onOpen
     return (
       <div className="flex flex-col items-start gap-3">
         {back}
-        {attempt.isPending ? <p className="text-sm text-muted">{tCommon('loading')}</p> : <Notice tone="error">{attempt.isError ? errorText(attempt.error) : t('notFound')}</Notice>}
+        {attempt.isPending ? <p className="text-sm text-muted">{tCommon('loading')}</p> : (
+        attempt.isError ? <LoadError error={attempt.error} onRetry={() => attempt.refetch()} /> : <Notice tone="error">{t('notFound')}</Notice>
+      )}
       </div>
     );
   }
@@ -187,7 +189,7 @@ export function GradingView({ attemptId, activityId, system, aiOn, queue, onOpen
         {notice ? <p className="mt-3 rounded-[var(--radius-control)] bg-pill-positive-bg px-4 py-2 text-sm font-medium text-pill-positive-ink">{notice}</p> : null}
         {nextError ? (
           <div className="mt-2">
-            <Notice tone="error">{errorText(nextError)}</Notice>
+            <ErrorNotice error={nextError} />
           </div>
         ) : null}
       </div>

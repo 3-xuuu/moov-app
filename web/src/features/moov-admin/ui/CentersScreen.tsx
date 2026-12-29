@@ -7,8 +7,7 @@ import { useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
 import { CenterStatusPill, type CenterStatus } from './CenterStatusPill';
 
 type CenterPage = components['schemas']['PageResponseSummary'];
@@ -21,7 +20,6 @@ export function CentersScreen() {
   const t = useTranslations('moovAdmin');
   const tCommon = useTranslations('common');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<CenterStatus | ''>('');
   const [page, setPage] = useState(0);
@@ -86,10 +84,7 @@ export function CentersScreen() {
         {centers.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : centers.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(centers.error)}</Notice>
-            <Button onClick={() => centers.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={centers.error} onRetry={() => centers.refetch()} />
         ) : rows.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">
             {query || status ? t('centers.empty') : t('centers.none')}

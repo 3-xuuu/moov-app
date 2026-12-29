@@ -9,9 +9,9 @@ import { subjectOf, type CourseSubject } from '@/shared/courseSubjects';
 import { ACTIVITY_TYPES } from '@/features/activities/editor/model';
 import { OutlineForm } from '@/features/center-admin/ui/studio/ai/OutlineEditor';
 import type { Outline } from '@/features/center-admin/ui/studio/ai/aiCourse';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useCourseDraft, useSaveTemplate, useTemplateDetail, useWorldList, type TemplateDraft } from './queries';
 
 /** Trần gợi ý bài tập của một khung (api: 60 bài học × 30 gợi ý). */
@@ -26,7 +26,6 @@ const EMPTY_OUTLINE: Outline = { title: '', description: null, modules: [{ title
 export function TemplateEditorScreen({ templateId }: { templateId: string | null }) {
   const t = useTranslations('moovAdmin.templates.editor');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const params = useSearchParams();
   const fromCourse = templateId ? null : params.get('fromCourse');
   const detail = useTemplateDetail(templateId);
@@ -39,7 +38,14 @@ export function TemplateEditorScreen({ templateId }: { templateId: string | null
   if (loadError) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(loadError)}</Notice>
+        <LoadError
+          error={loadError}
+          onRetry={() => {
+            if (detail.isError) void detail.refetch();
+            if (draft.isError) void draft.refetch();
+            if (worlds.isError) void worlds.refetch();
+          }}
+        />
         <Link href="/moov-admin/templates" className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
           {t('back')}
         </Link>

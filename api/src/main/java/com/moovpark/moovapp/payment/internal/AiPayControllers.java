@@ -2,8 +2,11 @@ package com.moovpark.moovapp.payment.internal;
 
 import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.invoice.InvoiceDetails;
+import com.moovpark.moovapp.invoice.InvoiceRequests;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.promo.PromoCodes;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
 import com.moovpark.moovapp.shared.web.ClientIp;
@@ -14,13 +17,16 @@ import com.moovpark.moovapp.student.ParentMode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -42,7 +48,11 @@ class AiPayControllers {
     }
 
     /** @param requestId do giao diện sinh mỗi lần mở form; gửi lại cùng giá trị thì chỉ có một đơn */
-    record AiBuyRequest(@Min(1) int credits, @NotNull UUID requestId, @Pattern(regexp = "VNPAY|PAYPAL") String provider, @Pattern(regexp = UiLanguages.PATTERN) String locale) {
+    record AiBuyRequest(@Min(1) int credits, @NotNull UUID requestId, @Pattern(regexp = "VNPAY|PAYPAL") String provider, @Pattern(regexp = UiLanguages.PATTERN) String locale,
+                        @Size(max = 40) String promoCode, InvoiceDetails invoice) {
+    }
+
+    record PromoAiQuoteRequest(@Min(1) int credits, @Pattern(regexp = "VNPAY|PAYPAL") String provider, @NotBlank @Size(max = 40) String code) {
     }
 
     record AiCheckoutRequest(@Pattern(regexp = UiLanguages.PATTERN) String locale) {
@@ -80,7 +90,7 @@ class AiPayControllers {
 
     /** Phụ huynh mua ngay trong chế độ phụ huynh (V4-04), sau khi mở khoá bằng PIN. */
     @RestController
-    @RequestMapping("/api/student/parent/ai-credit/orders")
+    @RequestMapping("/api/student/parent/ai-credit")
     static class ParentOrders {
 
         private final AiOrderService orders;
@@ -88,8 +98,13 @@ class AiPayControllers {
         private final CurrentTenant tenant;
         private final CenterLookup centers;
         private final ClientIp clientIp;
+        private final PromoCodes promos;
+        private final InvoiceRequests invoices;
 
-        ParentOrders(AiOrderService orders, ParentMode parentMode, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp) {
+        ParentOrders(AiOrderService orders, ParentMode parentMode, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp, PromoCodes promos,
+                     InvoiceRequests invoices) {
+            this.promos = promos;
+            this.invoices = invoices;
             this.orders = orders;
             this.parentMode = parentMode;
             this.tenant = tenant;
@@ -98,15 +113,41 @@ class AiPayControllers {
         }
 
         /** 201 nếu vừa tạo, 200 nếu là lần gửi lặp cùng requestId. {@code paymentUrl} là link để chuyển sang VNPAY. */
-        @PostMapping
+        @PostMapping("/orders")
         ResponseEntity<AiOrderService.AiOrderCreated> buyAiCredit(HttpServletRequest http, @Valid @RequestBody AiBuyRequest request) {
             UUID studentId = parentMode.requireUnlocked(http);
-            AiOrderService.AiOrderCreated created = orders.buyNow(studentId, centerId(), request.credits(), request.requestId(), request.provider(), localeOf(request.locale()), clientIp.exact(http));
+            AiOrderService.AiOrderCreated created = orders.buyNow(studentId, centerId(), request.credits(), request.requestId(), request.provider(), request.promoCode(), request.invoice(),
+                    localeOf(request.locale()), clientIp.exact(http));
             return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).body(created);
         }
 
+        /** Giá sau khi áp mã của Moov, để màn mua hiện trước khi tạo đơn. */
+        @PostMapping("/promo-quote")
+        PromoCodes.PromoQuote promoQuote(HttpServletRequest http, @Valid @RequestBody PromoAiQuoteRequest request) {
+            UUID studentId = parentMode.requireUnlocked(http);
+            promos.checkLimit("student", studentId.toString());
+            return orders.promoQuote(studentId, centerId(), request.credits(), request.provider(), request.code());
+        }
+
+        /** Có nhận yêu cầu xuất hoá đơn cho đơn Kim cương không, để màn mua hiện hay ẩn phần hoá đơn. */
+        @GetMapping("/invoice-options")
+        InvoiceRequests.InvoiceOptions invoiceOptions(HttpServletRequest http) {
+            parentMode.requireUnlocked(http);
+            return invoices.options(centerId(), InvoiceRequests.SELLER_MOOV);
+        }
+
+        /** Xin (hay sửa) hoá đơn do Moov xuất cho một đơn Kim cương của con. */
+        @PutMapping("/orders/{id}/invoice")
+        InvoiceRequests.InvoiceSummary saveInvoice(HttpServletRequest http, @PathVariable UUID id, @RequestBody InvoiceDetails request) {
+            UUID studentId = parentMode.requireUnlocked(http);
+            // Đơn của người khác là 404 trước khi tính hạn mức: không đốt được hạn mức của đơn không phải của mình.
+            orders.requireOrder(studentId, id);
+            invoices.checkSaveLimit(id);
+            return orders.saveInvoice(studentId, id, request);
+        }
+
         /** Các đơn nạp AI của con ở trung tâm này, mới nhất trước (kể cả đơn chưa trả hay thất bại). */
-        @GetMapping
+        @GetMapping("/orders")
         PageResponse<AiOrderService.AiOrder> listParentAiOrders(HttpServletRequest http, @RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
             UUID studentId = parentMode.requireUnlocked(http);
             return orders.ordersOf(studentId, Paging.of(page, size));
