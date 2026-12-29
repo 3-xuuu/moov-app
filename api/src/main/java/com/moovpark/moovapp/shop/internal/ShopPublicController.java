@@ -5,8 +5,11 @@ import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.content.CourseOverviews;
 import com.moovpark.moovapp.content.PublishedCourses;
+import com.moovpark.moovapp.invoice.InvoiceDetails;
+import com.moovpark.moovapp.invoice.InvoiceRequests;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.platform.RateLimiter;
+import com.moovpark.moovapp.promo.PromoCodes;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
 import com.moovpark.moovapp.shared.web.ClientIp;
@@ -20,9 +23,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -55,10 +60,14 @@ class ShopPublicController {
     private final PublishedCourses published;
     private final CourseOverviews overviews;
     private final UsdSales usdSales;
+    private final PromoCodes promos;
+    private final InvoiceRequests invoices;
 
     ShopPublicController(ProductService products, OrderService orders, CourseCatalog catalog, CurrentTenant tenant, CenterLookup centers, ClientIp clientIp,
                          RateLimiter limiter, PlatformSettings settings, LandingService landingContent, PublishedCourses published, CourseOverviews overviews,
-                         UsdSales usdSales) {
+                         UsdSales usdSales, PromoCodes promos, InvoiceRequests invoices) {
+        this.promos = promos;
+        this.invoices = invoices;
         this.published = published;
         this.overviews = overviews;
         this.usdSales = usdSales;
@@ -88,13 +97,17 @@ class ShopPublicController {
                          List<ShopPublicCourse> courseDetails, List<String> countries) {
     }
 
+    /** @param promoCode học thử miễn phí nên gửi mã là 400 {@code PROMO_NOT_APPLICABLE} */
     record ShopTrialRequest(@NotNull UUID productId, @NotBlank @Size(max = 254) String email, @Size(max = 60) String childName, @Size(max = 5) String locale,
-                            boolean acceptTerms, @NotNull UUID requestId, @Size(max = 2) String country) {
+                            boolean acceptTerms, @NotNull UUID requestId, @Size(max = 2) String country, @Size(max = 40) String promoCode) {
     }
 
     record ShopCreateOrderRequest(@NotNull UUID productId, @NotBlank @Size(max = 254) String email, @Size(max = 60) String childName,
                               @Size(max = 5) String locale, @NotBlank @Size(max = 12) String provider, boolean acceptTerms, @NotNull UUID requestId,
-                              @Size(max = 2) String country) {
+                              @Size(max = 2) String country, @Size(max = 40) String promoCode, InvoiceDetails invoice) {
+    }
+
+    record PromoShopQuoteRequest(@NotNull UUID productId, @NotBlank @Size(max = 12) String provider, @NotBlank @Size(max = 40) String code) {
     }
 
     @GetMapping("/products")
@@ -212,12 +225,29 @@ class ShopPublicController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.paymentMethods(center()));
     }
 
+    /** Trung tâm có nhận yêu cầu xuất hoá đơn không, để trang mua hiện hay ẩn phần hoá đơn. */
+    @GetMapping("/invoice-options")
+    ResponseEntity<InvoiceRequests.InvoiceOptions> invoiceOptions(HttpServletRequest http) {
+        limit(http);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(invoices.options(center().id(), InvoiceRequests.SELLER_CENTER));
+    }
+
+    /** Giá sau khi áp mã, để trang mua hiện trước khi đặt đơn. Đơn tạo ra kiểm lại mã từ đầu. */
+    @PostMapping("/promo-quote")
+    ResponseEntity<PromoCodes.PromoQuote> promoQuote(HttpServletRequest http, @Valid @RequestBody PromoShopQuoteRequest request) {
+        limit(http);
+        promos.checkLimit("ip", clientIp.of(http));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(orders.promoQuote(tenant.requireCenterSlug(), request.productId(), request.provider(), request.code()));
+    }
+
     @PostMapping("/orders")
     ResponseEntity<OrderService.ShopOrderCreated> create(HttpServletRequest http, @Valid @RequestBody ShopCreateOrderRequest request) {
         limit(http);
         OrderService.ShopOrderCreated created = orders.create(tenant.requireCenterSlug(),
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), request.provider(),
-                        request.acceptTerms(), request.requestId(), request.country()),
+                        request.acceptTerms(), request.requestId(), request.country(), request.promoCode(), request.invoice()),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }
@@ -228,7 +258,7 @@ class ShopPublicController {
         limit(http);
         OrderService.ShopOrderCreated created = orders.createTrial(tenant.requireCenterSlug(),
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), "FREE", request.acceptTerms(), request.requestId(),
-                        request.country()),
+                        request.country(), request.promoCode(), null),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }
@@ -239,6 +269,32 @@ class ShopPublicController {
                                                    @RequestHeader(value = "X-Order-Token", required = false) String token) {
         limit(http);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.publicView(tenant.requireCenterSlug(), id, token));
+    }
+
+    /** Người mua tự huỷ đơn chưa trả của mình (trả lại lượt mã giảm giá đang giữ). */
+    @PostMapping("/orders/{id}/cancel")
+    ResponseEntity<OrderService.ShopPublicOrder> cancel(HttpServletRequest http, @PathVariable UUID id,
+                                                        @RequestHeader(value = "X-Order-Token", required = false) String token) {
+        limit(http);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.cancelByBuyer(tenant.requireCenterSlug(), id, token));
+    }
+
+    /** Xin (hay sửa) hoá đơn do trung tâm xuất. Không trả lại thông tin đã điền. */
+    @PutMapping("/orders/{id}/invoice")
+    ResponseEntity<InvoiceRequests.InvoiceSummary> saveInvoice(HttpServletRequest http, @PathVariable UUID id,
+                                                              @RequestHeader(value = "X-Order-Token", required = false) String token,
+                                                              @RequestBody InvoiceDetails request) {
+        limit(http);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(orders.saveInvoice(tenant.requireCenterSlug(), id, token, request));
+    }
+
+    /** Rút yêu cầu hoá đơn của đơn còn chờ trả; không có yêu cầu nào cũng 204. */
+    @DeleteMapping("/orders/{id}/invoice")
+    ResponseEntity<Void> withdrawInvoice(HttpServletRequest http, @PathVariable UUID id,
+                                         @RequestHeader(value = "X-Order-Token", required = false) String token) {
+        limit(http);
+        orders.withdrawInvoice(tenant.requireCenterSlug(), id, token);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
     private CenterLookup.CenterRef center() {

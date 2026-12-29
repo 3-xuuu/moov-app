@@ -207,6 +207,20 @@ class UpgradeIT {
         return mvc.perform(post("/api/admin/shop/orders/" + orderId + "/mark-paid").header("X-Forwarded-Host", HOST).header("Origin", ORIGIN).cookie(owner));
     }
 
+    @Test
+    void theBuyerCannotCancelAnUpgradeOrderButTheCenterStillCan() throws Exception {
+        buyAndActivate(singles.get(0));
+        JsonNode created = body(upgradeOrder(combo, "BANK_QR", UUID.randomUUID()).andExpect(status().isCreated()));
+        UUID orderId = UUID.fromString(created.get("id").asText());
+
+        // Huỷ rồi đặt đơn nâng cấp mới sẽ trừ gói lẻ hai lần khi cả hai cùng được trả.
+        mvc.perform(post("/api/public/shop/orders/" + orderId + "/cancel").header("X-Forwarded-Host", HOST).header("Origin", ORIGIN).header("X-Client-IP", "198.51.100.77")
+                        .header("X-Order-Token", created.get("accessToken").asText()))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("ORDER_NOT_CANCELLABLE"));
+        assertThat(jdbc.queryForObject("SELECT status FROM course_orders WHERE id = ?", String.class, orderId)).isEqualTo("PENDING");
+        mvc.perform(post("/api/admin/shop/orders/" + orderId + "/cancel").header("X-Forwarded-Host", HOST).header("Origin", ORIGIN).cookie(owner)).andExpect(status().isOk());
+    }
+
     private Map<String, Object> upgradeBody(UUID product, String provider, UUID requestId) {
         Map<String, Object> body = new HashMap<>();
         body.put("productId", product);

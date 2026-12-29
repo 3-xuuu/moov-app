@@ -1,10 +1,11 @@
 'use client';
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { htmlLang } from '@/i18n/config';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { topupRef } from '@/shared/topupRef';
@@ -194,7 +195,10 @@ export function TopupsScreen() {
                         <CenterLink order={order} />
                       </td>
                       <td className="num py-3 text-right font-medium">{isOtherKind(order) ? '—' : format.number(order.credits ?? 0)}</td>
-                      <td className="num py-3 text-right">{format.number((order.amountMinor ?? 0) / 100, { style: 'currency', currency: order.currency ?? 'VND' })}</td>
+                      <td className="num py-3 text-right">
+                        {format.number((order.amountMinor ?? 0) / 100, { style: 'currency', currency: order.currency ?? 'VND' })}
+                        <Discount order={order} />
+                      </td>
                       <td className="py-3 pl-6">
                         <OrderStatusPill order={order} />
                       </td>
@@ -227,6 +231,7 @@ export function TopupsScreen() {
                     {isOtherKind(order) ? null : <span className="font-semibold">{t('creditsValue', { credits: format.number(order.credits ?? 0) })} · </span>}
                     <span className="text-muted">{format.number((order.amountMinor ?? 0) / 100, { style: 'currency', currency: order.currency ?? 'VND' })}</span>
                   </p>
+                  <Discount order={order} />
                   <p className="num mt-1 text-[13px] text-muted">
                     {t('col.checked')}: <Checked order={order} />
                   </p>
@@ -256,6 +261,20 @@ export function TopupsScreen() {
         ) : null}
       </div>
     </>
+  );
+}
+
+/** Đơn nạp có mã giảm giá: số hiện ở cột tiền là số thực trả, dòng này nói đã giảm bao nhiêu. */
+function Discount({ order }: { order: Order }) {
+  const t = useTranslations('promo');
+  const locale = useLocale();
+  const format = useFormatter();
+  if (!order.promoCode) return null;
+  const amount = format.number((order.discountMinor ?? 0) / 100, { style: 'currency', currency: order.currency ?? 'VND' });
+  return (
+    <span lang={htmlLang(locale)} className="num block text-[13px] text-muted">
+      {t('applied', { code: order.promoCode, amount })}
+    </span>
   );
 }
 

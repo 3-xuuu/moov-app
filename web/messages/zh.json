@@ -74,6 +74,24 @@
     "READ_ALOUD_PAYMENT_REQUIRED": "缺少的部分需要支付码，须由机构负责人确认。",
     "INSUFFICIENT_CREDIT": "余额不足，无法扣除这么多码。",
     "IDEMPOTENCY_KEY_REUSED": "此请求已用不同内容提交过。请重新打开表单后再试。",
+    "PROMO_NOT_FOUND": "找不到这个优惠码。",
+    "PROMO_NOT_STARTED": "这个优惠码还没到使用时间。",
+    "PROMO_EXPIRED": "这个优惠码已过期。",
+    "PROMO_USED_UP": "这个优惠码已被用完。",
+    "PROMO_ALREADY_USED": "您已用完此优惠码的次数，或有未付款的订单正在占用它。",
+    "PROMO_HELD": "此优惠码正被您的一个未付款订单占用。请支付该订单，或等占用到期后再试。",
+    "PROMO_MIN_ORDER": "订单金额未达到使用此优惠码的最低要求。",
+    "PROMO_NOT_APPLICABLE": "这个优惠码不适用于本订单。",
+    "PROMO_INVALID": "优惠码信息有误，请检查后重试。",
+    "PROMO_CODE_TAKEN": "这个优惠码已存在，请换一个。",
+    "PROMO_LIMIT": "优惠码数量已达上限。请删除未使用过的优惠码后重试。",
+    "PROMO_IN_USE": "这个优惠码已有人使用，无法删除。您可以将它停用。",
+    "INVOICE_WINDOW_CLOSED": "此订单的开票申请期限已过。",
+    "INVOICE_ALREADY_ISSUED": "发票已开具。",
+    "INVOICE_TAX_CODE_INVALID": "税号不正确。",
+    "INVOICE_DETAILS_INVALID": "开票信息无效。",
+    "INVOICE_NOT_AVAILABLE": "此订单不支持申请开票。",
+    "INVOICE_NOT_FOUND": "未找到开票申请。",
     "PAYOUT_TOO_SMALL": "金额低于最低提现额。",
     "DELTA_ZERO": "增减的码数量不能为 0。",
     "SETTING_INVALID": "该值无效。",
@@ -514,6 +532,8 @@
     "COURSE_HAS_TRANSLATIONS": "这门课程已添加其他语言。请先移除这些语言，再更改主要语言。",
     "INQUIRY_CONTACT_REQUIRED": "请留下您的邮箱或电话号码。",
     "INQUIRY_EMAIL_INVALID": "邮箱地址格式不正确。",
+    "ORDER_NOT_CANCELLABLE": "此订单无法自行取消，请联系培训中心。",
+    "INVOICE_CHANGED": "买家刚刚修改了开票信息，请重新核对后再操作。",
     "HTTP_403": "此账号无权执行该操作。",
     "HTTP_404": "找不到该内容，可能已被删除或移动。",
     "HTTP_405": "当前页面版本过旧。请刷新页面后重试。",
@@ -3281,8 +3301,7 @@
         "creditText": "钻石用于支付 Moov AI 的提示和口语练习。钻石永不过期。",
         "packCredits": "{count} 钻石",
         "noPacks": "本机构所在国家暂时还没有钻石套餐出售，请联系机构。",
-        "buy": "购买此套餐",
-        "payFailed": "打不开支付渠道，请再点一次“购买此套餐”。",
+        "payFailed": "打不开支付渠道，请再点一次付款按钮。",
         "currency": "币种",
         "currencyVnd": "用 VND 支付（VNPAY）",
         "currencyUsd": "用 USD 支付（PayPal）",
@@ -3318,7 +3337,21 @@
         },
         "at": "来自 {center}",
         "balanceAfter": "剩余 {count}",
-        "paid": "已支付 {amount}"
+        "paid": "已支付 {amount}",
+        "choosePack": "选择钻石套餐",
+        "pay": "支付 {amount}",
+        "total": "应付",
+        "repriced": "价格刚刚有变动，本订单应付 {amount}。",
+        "orders": "钻石订单",
+        "ordersLoading": "正在加载订单…",
+        "orderPromo": "优惠码 {code}：优惠 {amount}",
+        "orderStatus": {
+          "PENDING": "待支付",
+          "PAID": "已支付",
+          "FAILED": "支付失败",
+          "CANCELLED": "已取消",
+          "EXPIRED": "已过期"
+        }
       },
       "upgrade": {
         "title": "升级到组合套餐",
@@ -3328,7 +3361,11 @@
         "pay": "补付 {amount}",
         "upgrade": "升级到组合套餐",
         "emailHint": "用于接收订单确认的邮箱。",
-        "submit": "支付 {amount} 并升级"
+        "submit": "支付 {amount} 并升级",
+        "unpaid": "此设备上还有未支付的升级订单 {ref}，暂时无法下新订单。",
+        "openUnpaid": "打开该订单",
+        "invoiceNotSaved": "订单已创建，但发票信息未能保存。请修改后重新提交，或先付款，之后在订单页面申请发票。",
+        "invoiceNotRemoved": "未能撤销发票申请，因此尚未跳转到付款。请重试。"
       },
       "certificates": {
         "confirm": "我确认这是孩子的真实姓名",
@@ -6198,7 +6235,8 @@
         "expired": "{credits} 个码的订单已超过支付时限。",
         "again": "重新充值",
         "retry": "重试",
-        "dismiss": "关闭"
+        "dismiss": "关闭",
+        "refused": "优惠码已用完，因此没有扣款，也没有增加码。"
       },
       "topup": {
         "back": "钱包与账单",
@@ -6225,7 +6263,8 @@
         "paypalHint": "PayPal 账户或国际银行卡",
         "redirectHintPaypal": "即将跳转到 PayPal 支付，完成后返回本页。",
         "once": "每个订单只到账一次，即使支付网关多次发送确认。",
-        "noLink": "该订单已超过支付时限。请再次点击支付，创建新订单。"
+        "noLink": "该订单已超过支付时限。请再次点击支付，创建新订单。",
+        "repriced": "价格刚刚有变动，本订单应付 {amount}。"
       },
       "blocked": {
         "bannerTitle": "已暂停生成新激活码。",
@@ -6249,7 +6288,9 @@
         "redirecting": "正在返回机构钱包…",
         "openWallet": "打开钱包与账单",
         "notFound": "找不到该充值订单。",
-        "retry": "重试"
+        "retry": "重试",
+        "refused": "优惠码已用完，因此没有扣款。请重新下充值订单。",
+        "newOrder": "重新充值"
       },
       "quota": {
         "title": "提升额度",
@@ -6294,6 +6335,23 @@
         "writingDialog": "加购批改次数",
         "writingHint": "批改没有免费次数。购买的包不予退款，次数永不过期。重新批改算一次新的批改。如果 AI 出错，次数会退还。",
         "getWritingRuns": "批改次数"
+      },
+      "history": {
+        "title": "充值订单",
+        "empty": "还没有充值订单。",
+        "credits": "充值 {credits} 个码",
+        "refused": "优惠码已用完，未扣款。",
+        "status": {
+          "PENDING": "待支付",
+          "PAID": "已支付",
+          "FAILED": "支付失败",
+          "CANCELLED": "已取消",
+          "EXPIRED": "已过期"
+        },
+        "pages": "充值订单翻页",
+        "previous": "上一页",
+        "next": "下一页",
+        "pageOf": "第 {page}/{pages} 页"
       }
     },
     "exam": {
@@ -7258,7 +7316,9 @@
         "products": "商品",
         "payments": "收款",
         "landings": "课程介绍页",
-        "inquiries": "咨询登记"
+        "inquiries": "咨询登记",
+        "promoCodes": "优惠码",
+        "invoices": "开票申请"
       },
       "revenue": {
         "title": "收入",
@@ -7364,7 +7424,8 @@
         "loadMore": "查看更多",
         "shown": "已显示 {shown} / {total} 笔订单",
         "upgrade": "升级",
-        "trial": "试学"
+        "trial": "试学",
+        "cancelledByBuyer": "买家已取消"
       },
       "products": {
         "subtitle": "向家长销售的单门课程或组合套餐。价格和时长由您设定。",
@@ -7618,7 +7679,8 @@
           "outcome": {
             "AMOUNT_MISMATCH": "金额不符",
             "WRONG_ACCOUNT": "账户错误",
-            "NO_ORDER": "未找到订单号"
+            "NO_ORDER": "未找到订单号",
+            "PROMO_LIMIT": "优惠码次数已用完"
           }
         }
       }
@@ -8982,7 +9044,9 @@
           "amount": "金额",
           "method": "支付方式",
           "paidAt": "支付时间"
-        }
+        },
+        "refused": "优惠码已用完，因此没有扣款。请在应用的家长区重新下单。",
+        "newOrder": "重新下单"
       }
     }
   },
@@ -9203,7 +9267,9 @@
       "pay": "支付 {amount}",
       "payTransfer": "转账 {amount}",
       "fine": "激活码自孩子激活之日起 {months} 个月内有效。",
-      "needTerms": "请先同意条款再继续。"
+      "needTerms": "请先同意条款再继续。",
+      "repriced": "价格刚刚有变动，本订单应付 {amount}。",
+      "continuePay": "继续支付 {amount}"
     },
     "order": {
       "metaTitle": "课程订单",
@@ -9238,10 +9304,21 @@
       "expiredTitle": "订单已过期",
       "expired": "订单超时未收到付款。如果您已经转账，请带订单号联系机构。",
       "cancelledTitle": "订单已取消",
-      "cancelled": "机构取消了这笔订单。如果您已经转账，请带订单号联系机构。",
+      "cancelled": "订单已取消。如果您已经转账，请带订单号联系机构。",
       "upgradedTitle": "已升级",
       "upgradedBody": "组合套餐里的课程已为孩子开通，自今天起可学 {months} 个月。孩子照常打开应用学习即可。",
-      "openApp": "打开孩子的应用"
+      "openApp": "打开孩子的应用",
+      "toPay": "应付",
+      "refusedTitle": "未扣款",
+      "refused": "付款时优惠码已用完，因此没有扣款。请重新下单。",
+      "newOrder": "重新下单",
+      "lapsedTitle": "优惠保留时间已过",
+      "lapsed": "请先不要转账。点下面的按钮重新保留优惠，之后会显示二维码。",
+      "keepDiscount": "保留优惠并付款",
+      "usedUp": "优惠码已用完，您可以不用优惠码重新下单。",
+      "newWithoutCode": "不用优惠码重新下单",
+      "discountUntil": "优惠保留至 {time}，请在此之前转账。",
+      "codeReturnsLater": "本订单的支付链接过期后，优惠码才会释放。"
     },
     "return": {
       "title": "支付结果",
@@ -9272,6 +9349,20 @@
       "placeholder": "选择国家",
       "none": "机构在您选择的国家暂时没有在售套餐。",
       "choose": "请选择所在国家以查看套餐。"
+    },
+    "cancel": {
+      "cta": "取消订单",
+      "title": "要取消这笔订单吗？",
+      "body": "如果您已经转账或已在支付页面付款，请不要取消，等待订单确认即可。",
+      "confirm": "取消订单",
+      "keep": "保留订单"
+    },
+    "earlier": {
+      "pending": "此设备上还有未支付的订单 {ref}（{amount}）正在使用这个优惠码。",
+      "open": "打开该订单",
+      "cancelled": "订单已取消，点付款即可下新订单。",
+      "cancelledLater": "订单已取消。该订单的支付链接过期后（几十分钟）优惠码才会释放。",
+      "paid": "订单 {ref}（{product}）已经付款，并使用了此优惠码。该订单无需再次付款。"
     }
   },
   "sharePlay": {
@@ -9367,6 +9458,244 @@
       "stages": "{n, plural, other {个冒险阶段}}",
       "lessons": "{n, plural, other {节课}}",
       "projects": "{n, plural, other {个项目由{kid}亲手完成}}"
+    }
+  },
+  "promo": {
+    "title": "优惠码",
+    "subtitle": {
+      "moov": "Moov 的优惠码，用于中心充值码和购买钻石。",
+      "center": "用于家长课程订单的优惠码。创建后无法修改折扣。"
+    },
+    "new": "新建优惠码",
+    "edit": "编辑",
+    "delete": "删除",
+    "turnOn": "启用",
+    "turnOff": "停用",
+    "editCode": "编辑优惠码 {code}",
+    "deleteCode": "删除优惠码 {code}",
+    "turnOnCode": "启用优惠码 {code}",
+    "turnOffCode": "停用优惠码 {code}",
+    "empty": "还没有优惠码。",
+    "applied": "优惠码 {code}：减 {amount}",
+    "range": "第 {from}–{to} 个，共 {total} 个优惠码",
+    "prev": "上一页",
+    "next": "下一页",
+    "deleteTitle": "要删除这个优惠码吗？",
+    "deleteBody": "只能删除无人使用过的优惠码。已使用过的请停用。",
+    "scope": {
+      "CENTER_CREDIT": "充值码",
+      "STUDENT_AI": "钻石",
+      "COURSE": "课程订单"
+    },
+    "status": {
+      "ACTIVE": "使用中",
+      "OFF": "已停用",
+      "SCHEDULED": "未开始",
+      "EXPIRED": "已过期",
+      "USED_UP": "已用完"
+    },
+    "summary": {
+      "percent": "优惠 {percent}%",
+      "amount": "立减 {amount}",
+      "max": "，最多减 {amount}",
+      "min": "，订单满 {amount}",
+      "noMax": "（{currency} 订单：无上限）",
+      "noMin": "（{currency} 订单：无最低金额）"
+    },
+    "targets": {
+      "allCenters": "所有中心",
+      "allProducts": "所有商品",
+      "allBuyers": "所有家长",
+      "only": "仅限：{names}",
+      "centers": "{count, plural, other {# 个中心}}",
+      "products": "{count, plural, other {# 个商品}}",
+      "product": "{name} · {months, plural, other {# 个月}}",
+      "hidden": "{label}（已隐藏）"
+    },
+    "window": {
+      "both": "{from} 至 {to}",
+      "from": "{from} 起",
+      "until": "截至 {to}",
+      "always": "不限时间"
+    },
+    "uses": {
+      "of": "已使用 {used}/{max} 次",
+      "count": "已使用 {used} 次",
+      "perBuyer": "{count, plural, other {每位买家 # 次}}",
+      "perBuyerAny": "买家次数不限"
+    },
+    "notice": {
+      "created": "已创建优惠码 {code}。",
+      "saved": "已保存优惠码 {code}。",
+      "deleted": "已删除优惠码 {code}。",
+      "on": "已启用优惠码 {code}。",
+      "off": "已停用优惠码 {code}。"
+    },
+    "form": {
+      "createTitle": "新建优惠码",
+      "editTitle": "编辑优惠码",
+      "create": "创建优惠码",
+      "save": "保存",
+      "cancel": "取消",
+      "scope": "适用于",
+      "code": "优惠码",
+      "codeHint": "4 至 24 个字符：字母 A–Z、数字、连字符。",
+      "name": "备注（选填）",
+      "nameHint": "仅管理员可见。",
+      "discountType": "折扣方式",
+      "types": {
+        "PERCENT": "按百分比",
+        "AMOUNT": "固定金额"
+      },
+      "percent": "折扣百分比",
+      "maxVnd": "最高减免（VND）",
+      "maxUsd": "最高减免（USD）",
+      "amountVnd": "减免金额（VND）",
+      "amountUsd": "减免金额（USD）",
+      "amountHint": "至少填写一种货币。未填写的货币，其订单无法使用此码。",
+      "minVnd": "最低订单金额（VND）",
+      "minUsd": "最低订单金额（USD）",
+      "targetsCenters": "限定中心",
+      "targetsProducts": "限定商品",
+      "targetsHint": "不选择则适用于全部。",
+      "searchCenters": "按名称或地址搜索中心",
+      "noTargets": "没有可选项。",
+      "removeTarget": "移除 {name}",
+      "startsAt": "开始时间（选填）",
+      "endsAt": "结束时间（选填）",
+      "maxUses": "总次数",
+      "perBuyer": "每位买家次数",
+      "blankUnlimited": "留空表示不限。",
+      "preview": "买家将获得",
+      "previewEmpty": "填写折扣后可预览。",
+      "locked": "折扣、适用范围和对象无法修改：已有订单按此条件下单。如需更改，请停用此优惠码并新建一个。",
+      "fieldError": "请检查此项。",
+      "maxHint": "某种货币留空时，用该货币支付的订单折扣不设上限。",
+      "minHint": "某种货币留空时，用该货币支付的订单不要求最低金额。",
+      "dateError": "日期无效，年份最大为 9999。"
+    },
+    "buyer": {
+      "label": "优惠码",
+      "apply": "使用",
+      "remove": "移除优惠码",
+      "applied": "已使用优惠码 {code}",
+      "checking": "正在检查优惠码…",
+      "unapplied": "请点“使用”应用优惠码，或清空此框后再付款。",
+      "tooMany": "尝试次数过多，请等一分钟后再试。",
+      "minOrder": "此优惠码仅适用于满 {amount} 的订单。",
+      "listPrice": "原价",
+      "discount": "优惠码 {code}",
+      "heldUntil": "优惠码保留至 {time}。",
+      "earlierGone": "之前的订单已没有支付链接，请在 {time} 之后再试。",
+      "continueEarlier": "继续之前的订单，支付 {amount}"
+    }
+  },
+  "invoice": {
+    "title": "开票申请",
+    "subtitle": {
+      "moov": "充值码和钻石订单的开票申请。请在开票软件中开具发票，然后在此登记发票号。",
+      "center": "家长为课程订单提交的开票申请。请在您的开票软件中开具发票，然后在此登记发票号。"
+    },
+    "filterLabel": "按状态筛选",
+    "all": "全部",
+    "status": {
+      "REQUESTED": "待开票",
+      "ISSUED": "已开票",
+      "REJECTED": "已拒绝"
+    },
+    "accept": "接受开票申请",
+    "acceptHint": "关闭后家长无法提交新申请，已提交的申请仍保留。",
+    "emptyRequested": "没有待开票的申请。",
+    "empty": "没有申请。",
+    "pastEnd": "本页没有申请。",
+    "firstPage": "回到首页",
+    "range": "第 {from}–{to} 条，共 {total} 条",
+    "prev": "上一页",
+    "next": "下一页",
+    "back": "返回列表",
+    "buyerType": {
+      "COMPANY": "公司",
+      "PERSONAL": "个人"
+    },
+    "order": "订单 {ref}",
+    "paidAt": "支付时间 {date}",
+    "paid": "实付金额",
+    "discount": "优惠金额",
+    "buyer": "买方信息（{type}）",
+    "field": {
+      "companyName": "单位名称",
+      "personName": "姓名",
+      "taxCode": "税号",
+      "personId": "个人身份证号",
+      "address": "地址",
+      "email": "收票邮箱",
+      "country": "国家/地区",
+      "note": "备注"
+    },
+    "copy": "复制",
+    "copied": "已复制",
+    "copyField": "复制{field}",
+    "issuedTitle": "已开发票",
+    "invoiceNo": "发票号",
+    "invoiceNoHint": "字母、数字、/ 或 -，最多 32 个字符。",
+    "invoiceUrl": "发票链接（选填）",
+    "urlHint": {
+      "moov": "须以 https:// 开头。链接会通过邮件发给买家。",
+      "center": "须以 https:// 开头。家长在订单页面查看链接，邮件中不附带。"
+    },
+    "openInvoice": "打开发票",
+    "handledAt": "登记时间 {date}",
+    "rejectedNote": "已拒绝。发给买家的原因：{reason}",
+    "issueTitle": "登记已开发票",
+    "correctTitle": "更正发票号",
+    "issueNote": "Moov App 不开具发票。请先在开票软件中开具，再在此登记号码。买家会收到邮件通知。",
+    "issue": "确认已开票",
+    "saveCorrection": "保存更正",
+    "fieldError": "请检查此项。",
+    "reject": "拒绝申请",
+    "rejectTitle": "要拒绝此开票申请吗？",
+    "rejectBody": "买家会收到附带原因的邮件。",
+    "rejectConfirm": "拒绝",
+    "cancel": "取消",
+    "reason": "原因",
+    "reasonHint": "最多 200 个字符，不含链接或电话号码。",
+    "changed": {
+      "notice": "买家刚刚修改了发票信息，上方显示的是新信息。请核对并确认后，再登记或拒绝。",
+      "confirm": "我已核对新信息"
+    },
+    "notice": {
+      "issued": "已登记发票，并邮件通知买家。",
+      "corrected": "已保存更正，并再次通知买家。",
+      "rejected": "已拒绝申请。",
+      "notMailed": "已保存，但未发送邮件：该邮箱在过去一小时内收到的邮件过多。买家可在订单页面查看结果。"
+    },
+    "ask": {
+      "want": "我需要发票",
+      "window": "付款后 {days} 天内也可以申请。",
+      "buyerType": "发票抬头类型",
+      "personal": "个人",
+      "company": "公司或机构",
+      "country": "国家或地区",
+      "companyName": "单位名称",
+      "personName": "购买人姓名",
+      "taxCode": "税号",
+      "personalId": "身份识别号（选填）",
+      "taxCodeOptional": "税号（选填）",
+      "address": "地址",
+      "addressOptional": "地址（选填）",
+      "email": "接收发票的邮箱",
+      "note": "备注（选填）",
+      "fieldError": "请检查此项。",
+      "title": "发票",
+      "requested": "已提交开票申请，卖方开具后会发邮件通知您。",
+      "rejected": "申请被拒绝：{reason}",
+      "issued": "发票号码：{number}",
+      "open": "在 {host} 打开发票",
+      "request": "申请发票",
+      "sendAgain": "重新提交开票信息",
+      "send": "提交申请",
+      "sent": "开票信息已提交。",
+      "personalIdWrong": "身份识别号不正确。应为 12 位数字；不填也可以。"
     }
   }
 }

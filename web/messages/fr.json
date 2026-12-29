@@ -74,6 +74,24 @@
     "READ_ALOUD_PAYMENT_REQUIRED": "La partie manquante coûte des codes ; le responsable du centre doit confirmer.",
     "INSUFFICIENT_CREDIT": "Solde insuffisant pour déduire autant de codes.",
     "IDEMPOTENCY_KEY_REUSED": "Cette demande a déjà été envoyée avec un autre contenu. Rouvrez le formulaire, puis réessayez.",
+    "PROMO_NOT_FOUND": "Ce code promo est introuvable.",
+    "PROMO_NOT_STARTED": "Ce code promo n’est pas encore valable.",
+    "PROMO_EXPIRED": "Ce code promo a expiré.",
+    "PROMO_USED_UP": "Ce code promo a atteint son nombre maximal d’utilisations.",
+    "PROMO_ALREADY_USED": "Vous avez déjà utilisé ce code de réduction, ou une commande non payée le réserve encore.",
+    "PROMO_HELD": "Ce code de réduction est réservé par l’une de vos commandes non payées. Payez cette commande, ou attendez la fin de la réservation puis réessayez.",
+    "PROMO_MIN_ORDER": "Le montant de la commande est inférieur au minimum requis pour ce code.",
+    "PROMO_NOT_APPLICABLE": "Ce code promo ne s’applique pas à cette commande.",
+    "PROMO_INVALID": "Certaines informations du code promo ne sont pas valides. Vérifiez-les et réessayez.",
+    "PROMO_CODE_TAKEN": "Ce code promo existe déjà. Choisissez-en un autre.",
+    "PROMO_LIMIT": "Vous avez atteint le nombre maximal de codes promo. Supprimez un code inutilisé puis réessayez.",
+    "PROMO_IN_USE": "Ce code a déjà été utilisé et ne peut pas être supprimé. Vous pouvez le désactiver.",
+    "INVOICE_WINDOW_CLOSED": "Le délai pour demander une facture pour cette commande est dépassé.",
+    "INVOICE_ALREADY_ISSUED": "La facture a déjà été émise.",
+    "INVOICE_TAX_CODE_INVALID": "Le numéro fiscal n’est pas valide.",
+    "INVOICE_DETAILS_INVALID": "Les informations de facturation ne sont pas valides.",
+    "INVOICE_NOT_AVAILABLE": "Cette commande n’accepte pas de demande de facture.",
+    "INVOICE_NOT_FOUND": "Demande de facture introuvable.",
     "PAYOUT_TOO_SMALL": "Le montant est inférieur au retrait minimum.",
     "DELTA_ZERO": "Le nombre de codes doit être différent de 0.",
     "SETTING_INVALID": "Cette valeur n’est pas valide.",
@@ -514,6 +532,8 @@
     "COURSE_HAS_TRANSLATIONS": "Ce cours a d’autres langues. Retirez-les avant de changer la langue principale.",
     "INQUIRY_CONTACT_REQUIRED": "Veuillez indiquer une adresse e-mail ou un numéro de téléphone.",
     "INQUIRY_EMAIL_INVALID": "Cette adresse e-mail semble incorrecte.",
+    "ORDER_NOT_CANCELLABLE": "Cette commande ne peut pas être annulée ici. Contactez le centre.",
+    "INVOICE_CHANGED": "L’acheteur vient de modifier les informations de facturation. Vérifiez-les, puis recommencez.",
     "HTTP_403": "Ce compte n’est pas autorisé à faire cela.",
     "HTTP_404": "Contenu introuvable. Il a peut-être été supprimé ou déplacé.",
     "HTTP_405": "Cette page n’est plus à jour. Rechargez-la puis réessayez.",
@@ -3281,8 +3301,7 @@
         "creditText": "Les diamants paient les indices et l’entraînement à l’oral avec Moov AI. Ils n’expirent jamais.",
         "packCredits": "{count} diamants",
         "noPacks": "Aucun pack de diamants n’est encore vendu dans le pays de ce centre. Contactez le centre.",
-        "buy": "Acheter ce pack",
-        "payFailed": "Impossible d’ouvrir la passerelle de paiement. Touchez de nouveau « Acheter ce pack ».",
+        "payFailed": "Impossible d’ouvrir la passerelle de paiement. Touchez de nouveau le bouton de paiement.",
         "currency": "Devise",
         "currencyVnd": "Payer en VND (VNPAY)",
         "currencyUsd": "Payer en USD (PayPal)",
@@ -3318,7 +3337,21 @@
         },
         "at": "Au centre {center}",
         "balanceAfter": "solde : {count}",
-        "paid": "Payé : {amount}"
+        "paid": "Payé : {amount}",
+        "choosePack": "Choisir un pack de Diamants",
+        "pay": "Payer {amount}",
+        "total": "À payer",
+        "repriced": "Le prix vient de changer. Cette commande coûte {amount}.",
+        "orders": "Commandes de Diamants",
+        "ordersLoading": "Chargement des commandes…",
+        "orderPromo": "Code promo {code} : {amount} de remise",
+        "orderStatus": {
+          "PENDING": "En attente de paiement",
+          "PAID": "Payée",
+          "FAILED": "Échouée",
+          "CANCELLED": "Annulée",
+          "EXPIRED": "Expirée"
+        }
       },
       "upgrade": {
         "title": "Passer au pack",
@@ -3328,7 +3361,11 @@
         "pay": "Payer {amount} de plus",
         "upgrade": "Passer au pack",
         "emailHint": "E-mail pour la confirmation de commande.",
-        "submit": "Payer {amount} et passer au pack"
+        "submit": "Payer {amount} et passer au pack",
+        "unpaid": "Sur cet appareil, la commande de mise à niveau {ref} n’est pas encore payée : impossible d’en créer une nouvelle.",
+        "openUnpaid": "Ouvrir cette commande",
+        "invoiceNotSaved": "La commande est créée, mais les informations de facture n’ont pas été enregistrées. Corrigez-les et renvoyez, ou payez d’abord et demandez la facture ensuite sur la page de la commande.",
+        "invoiceNotRemoved": "La demande de facture n’a pas pu être retirée : vous n’avez pas été redirigé vers le paiement. Réessayez."
       },
       "certificates": {
         "confirm": "Je confirme que c’est le vrai nom complet de mon enfant",
@@ -6198,7 +6235,8 @@
         "expired": "La commande de {credits} codes a expiré avant le paiement.",
         "again": "Recharger à nouveau",
         "retry": "Réessayer",
-        "dismiss": "Fermer"
+        "dismiss": "Fermer",
+        "refused": "Le code promo est épuisé : rien n’a été débité et aucun code n’a été ajouté."
       },
       "topup": {
         "back": "Solde et facturation",
@@ -6225,7 +6263,8 @@
         "paypalHint": "Compte PayPal ou carte internationale",
         "redirectHintPaypal": "Vous allez être redirigé vers PayPal pour payer, puis ramené ici.",
         "once": "Chaque commande n’est créditée qu’une fois, même si la passerelle la confirme plusieurs fois.",
-        "noLink": "Cette commande a expiré. Appuyez à nouveau sur « Payer » pour en créer une autre."
+        "noLink": "Cette commande a expiré. Appuyez à nouveau sur « Payer » pour en créer une autre.",
+        "repriced": "Le prix vient de changer. Cette commande coûte {amount}."
       },
       "blocked": {
         "bannerTitle": "La création de nouveaux codes est suspendue.",
@@ -6249,7 +6288,9 @@
         "redirecting": "Retour au portefeuille de votre centre…",
         "openWallet": "Ouvrir le portefeuille",
         "notFound": "Cette commande de recharge est introuvable.",
-        "retry": "Réessayer"
+        "retry": "Réessayer",
+        "refused": "Le code promo est épuisé : rien n’a été débité. Passez une nouvelle recharge.",
+        "newOrder": "Nouvelle recharge"
       },
       "quota": {
         "title": "Augmenter vos limites",
@@ -6294,6 +6335,23 @@
         "writingDialog": "Acheter des corrections",
         "writingHint": "Aucune utilisation gratuite. Les packs ne sont pas remboursables et les utilisations n’expirent pas. Corriger à nouveau compte comme une nouvelle correction. Si l’IA échoue, les utilisations sont rendues.",
         "getWritingRuns": "Corrections"
+      },
+      "history": {
+        "title": "Commandes de recharge",
+        "empty": "Aucune recharge pour le moment.",
+        "credits": "Recharge de {credits} codes",
+        "refused": "Code promo épuisé ; rien n’a été débité.",
+        "status": {
+          "PENDING": "En attente de paiement",
+          "PAID": "Payée",
+          "FAILED": "Échouée",
+          "CANCELLED": "Annulée",
+          "EXPIRED": "Expirée"
+        },
+        "pages": "Pages des recharges",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "pageOf": "Page {page}/{pages}"
       }
     },
     "exam": {
@@ -7258,7 +7316,9 @@
         "products": "Produits",
         "payments": "Encaissement",
         "landings": "Pages de cours",
-        "inquiries": "Demandes"
+        "inquiries": "Demandes",
+        "promoCodes": "Codes promo",
+        "invoices": "Demandes de facture"
       },
       "revenue": {
         "title": "Revenus",
@@ -7364,7 +7424,8 @@
         "loadMore": "Voir plus",
         "shown": "Commandes : {shown} sur {total}",
         "upgrade": "Mise à niveau",
-        "trial": "Essai"
+        "trial": "Essai",
+        "cancelledByBuyer": "Annulée par l’acheteur"
       },
       "products": {
         "subtitle": "Cours à l’unité ou packs vendus aux parents. Vous fixez le prix et la durée.",
@@ -7618,7 +7679,8 @@
           "outcome": {
             "AMOUNT_MISMATCH": "Montant incorrect",
             "WRONG_ACCOUNT": "Mauvais compte",
-            "NO_ORDER": "Numéro de commande absent"
+            "NO_ORDER": "Numéro de commande absent",
+            "PROMO_LIMIT": "Code de réduction épuisé"
           }
         }
       }
@@ -8982,7 +9044,9 @@
           "amount": "Montant",
           "method": "Moyen de paiement",
           "paidAt": "Payé le"
-        }
+        },
+        "refused": "Le code promo est épuisé : rien n’a été débité. Ouvrez l’espace parents de l’application pour recommander.",
+        "newOrder": "Passer une nouvelle commande"
       }
     }
   },
@@ -9203,7 +9267,9 @@
       "pay": "Payer {amount}",
       "payTransfer": "Virer {amount}",
       "fine": "Le code est valable {months} mois à partir du jour où votre enfant l’active.",
-      "needTerms": "Acceptez les conditions pour continuer."
+      "needTerms": "Acceptez les conditions pour continuer.",
+      "repriced": "Le prix vient de changer. Cette commande coûte {amount}.",
+      "continuePay": "Continuer et payer {amount}"
     },
     "order": {
       "metaTitle": "Commande de cours",
@@ -9238,10 +9304,21 @@
       "expiredTitle": "Commande expirée",
       "expired": "Cette commande a expiré sans paiement. Si vous avez déjà payé, contactez le centre avec le numéro de commande.",
       "cancelledTitle": "Commande annulée",
-      "cancelled": "Le centre a annulé cette commande. Si vous avez déjà payé, contactez le centre avec le numéro de commande.",
+      "cancelled": "Cette commande a été annulée. Si vous avez déjà payé, contactez le centre avec le numéro de commande.",
       "upgradedTitle": "Pack activé",
       "upgradedBody": "Les cours du pack sont ouverts à votre enfant pour {months} mois à partir d’aujourd’hui. Votre enfant ouvre l’appli comme d’habitude.",
-      "openApp": "Ouvrir l’appli de l’enfant"
+      "openApp": "Ouvrir l’appli de l’enfant",
+      "toPay": "À payer",
+      "refusedTitle": "Vous n’avez pas été débité",
+      "refused": "Le code promo a été épuisé pendant le paiement : rien n’a été débité. Passez une nouvelle commande.",
+      "newOrder": "Passer une nouvelle commande",
+      "lapsedTitle": "La remise n’est plus réservée",
+      "lapsed": "Ne faites pas encore le virement. Touchez le bouton ci-dessous pour réserver de nouveau la remise ; le code QR s’affichera.",
+      "keepDiscount": "Garder la remise et payer",
+      "usedUp": "Le code promo est épuisé. Vous pouvez passer une nouvelle commande sans code.",
+      "newWithoutCode": "Nouvelle commande sans code",
+      "discountUntil": "La remise est réservée jusqu’à {time}. Faites le virement avant.",
+      "codeReturnsLater": "Le code promo redeviendra disponible quand le lien de paiement de cette commande expirera."
     },
     "return": {
       "title": "Résultat du paiement",
@@ -9272,6 +9349,20 @@
       "placeholder": "Choisir un pays",
       "none": "Le centre ne vend aucune formule dans le pays choisi.",
       "choose": "Choisissez votre pays pour voir les formules."
+    },
+    "cancel": {
+      "cta": "Annuler la commande",
+      "title": "Annuler cette commande ?",
+      "body": "N’annulez pas si vous avez déjà fait le virement ou payé sur la page de paiement : attendez la confirmation.",
+      "confirm": "Annuler la commande",
+      "keep": "Garder la commande"
+    },
+    "earlier": {
+      "pending": "Sur cet appareil, la commande {ref} ({amount}) n’est pas payée et utilise ce code.",
+      "open": "Ouvrir cette commande",
+      "cancelled": "Commande annulée. Touchez le bouton de paiement pour en créer une nouvelle.",
+      "cancelledLater": "Commande annulée. Le code sera de nouveau disponible quand le lien de paiement de cette commande expirera (quelques dizaines de minutes).",
+      "paid": "La commande {ref} ({product}) est déjà payée et a utilisé ce code. Il n’y a plus rien à payer pour cette commande."
     }
   },
   "sharePlay": {
@@ -9367,6 +9458,244 @@
       "stages": "{n, plural, one {étape d’aventure} many {d’étapes d’aventure} other {étapes d’aventure}}",
       "lessons": "{n, plural, one {leçon} many {de leçons} other {leçons}}",
       "projects": "{n, plural, one {projet créé par {kid}} many {de projets créés par {kid}} other {projets créés par {kid}}}"
+    }
+  },
+  "promo": {
+    "title": "Codes promo",
+    "subtitle": {
+      "moov": "Codes promo de Moov pour les recharges de code des centres et les achats de diamants.",
+      "center": "Codes promo pour les achats de cours des parents. La remise ne peut plus être modifiée après la création."
+    },
+    "new": "Nouveau code promo",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "turnOn": "Activer",
+    "turnOff": "Désactiver",
+    "editCode": "Modifier le code promo {code}",
+    "deleteCode": "Supprimer le code promo {code}",
+    "turnOnCode": "Activer le code promo {code}",
+    "turnOffCode": "Désactiver le code promo {code}",
+    "empty": "Aucun code promo pour le moment.",
+    "applied": "Code promo {code} : {amount} de remise",
+    "range": "{from}–{to} sur {total} codes promo",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "deleteTitle": "Supprimer ce code promo ?",
+    "deleteBody": "Seul un code jamais utilisé peut être supprimé. S’il a servi, désactivez-le.",
+    "scope": {
+      "CENTER_CREDIT": "Recharges de code",
+      "STUDENT_AI": "Diamants",
+      "COURSE": "Achats de cours"
+    },
+    "status": {
+      "ACTIVE": "Actif",
+      "OFF": "Désactivé",
+      "SCHEDULED": "À venir",
+      "EXPIRED": "Expiré",
+      "USED_UP": "Épuisé"
+    },
+    "summary": {
+      "percent": "Remise de {percent} %",
+      "amount": "Remise de {amount}",
+      "max": ", jusqu’à {amount}",
+      "min": ", dès {amount} d’achat",
+      "noMax": " (commandes en {currency} : sans plafond)",
+      "noMin": " (commandes en {currency} : sans minimum)"
+    },
+    "targets": {
+      "allCenters": "Tous les centres",
+      "allProducts": "Tous les produits",
+      "allBuyers": "Tous les parents",
+      "only": "Seulement : {names}",
+      "centers": "{count, plural, one {# centre} other {# centres}}",
+      "products": "{count, plural, one {# produit} other {# produits}}",
+      "product": "{name} · {months, plural, one {# mois} other {# mois}}",
+      "hidden": "{label} (masqué)"
+    },
+    "window": {
+      "both": "Du {from} au {to}",
+      "from": "À partir du {from}",
+      "until": "Jusqu’au {to}",
+      "always": "Sans limite de date"
+    },
+    "uses": {
+      "of": "{used} utilisations sur {max}",
+      "count": "Utilisations : {used}",
+      "perBuyer": "{count, plural, one {# utilisation par acheteur} other {# utilisations par acheteur}}",
+      "perBuyerAny": "sans limite par acheteur"
+    },
+    "notice": {
+      "created": "Code promo {code} créé.",
+      "saved": "Code promo {code} enregistré.",
+      "deleted": "Code promo {code} supprimé.",
+      "on": "Code promo {code} activé.",
+      "off": "Code promo {code} désactivé."
+    },
+    "form": {
+      "createTitle": "Nouveau code promo",
+      "editTitle": "Modifier le code promo",
+      "create": "Créer le code",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "scope": "Utilisé pour",
+      "code": "Code promo",
+      "codeHint": "4 à 24 caractères : lettres A–Z, chiffres, traits d’union.",
+      "name": "Note (facultatif)",
+      "nameHint": "Visible par les administrateurs uniquement.",
+      "discountType": "Type de remise",
+      "types": {
+        "PERCENT": "En pourcentage",
+        "AMOUNT": "Montant fixe"
+      },
+      "percent": "Pourcentage de remise",
+      "maxVnd": "Remise maximale (VND)",
+      "maxUsd": "Remise maximale (USD)",
+      "amountVnd": "Montant de la remise (VND)",
+      "amountUsd": "Montant de la remise (USD)",
+      "amountHint": "Renseignez au moins une devise. Sans montant dans une devise, le code ne s’applique pas aux commandes payées dans cette devise.",
+      "minVnd": "Commande minimale (VND)",
+      "minUsd": "Commande minimale (USD)",
+      "targetsCenters": "Réserver à des centres",
+      "targetsProducts": "Réserver à des produits",
+      "targetsHint": "Sans sélection, le code s’applique à tout.",
+      "searchCenters": "Chercher un centre par nom ou adresse",
+      "noTargets": "Aucun élément à choisir.",
+      "removeTarget": "Retirer {name}",
+      "startsAt": "Début (facultatif)",
+      "endsAt": "Fin (facultatif)",
+      "maxUses": "Nombre total d’utilisations",
+      "perBuyer": "Utilisations par acheteur",
+      "blankUnlimited": "Laisser vide pour aucune limite.",
+      "preview": "Ce que l’acheteur obtient",
+      "previewEmpty": "Saisissez une remise pour voir l’aperçu.",
+      "locked": "La remise, la portée et les cibles ne peuvent pas être modifiées : des commandes ont été passées à ces conditions. Pour les changer, désactivez ce code et créez-en un nouveau.",
+      "fieldError": "Vérifiez ce champ.",
+      "maxHint": "Si une devise reste vide, les commandes payées dans cette devise sont remisées sans plafond.",
+      "minHint": "Si une devise reste vide, les commandes payées dans cette devise n’ont pas de montant minimum.",
+      "dateError": "Date non valide. L’année ne peut pas dépasser 9999."
+    },
+    "buyer": {
+      "label": "Code promo",
+      "apply": "Appliquer",
+      "remove": "Retirer le code",
+      "applied": "Code {code} appliqué",
+      "checking": "Vérification du code…",
+      "unapplied": "Touchez « Appliquer » pour utiliser le code, ou videz la case avant de payer.",
+      "tooMany": "Trop d’essais. Attendez une minute puis réessayez.",
+      "minOrder": "Ce code demande une commande d’au moins {amount}.",
+      "listPrice": "Prix",
+      "discount": "Code promo {code}",
+      "heldUntil": "Le code est réservé jusqu’à {time}.",
+      "earlierGone": "La commande précédente n’a plus de lien de paiement. Réessayez après {time}.",
+      "continueEarlier": "Reprendre la commande précédente, payer {amount}"
+    }
+  },
+  "invoice": {
+    "title": "Demandes de facture",
+    "subtitle": {
+      "moov": "Demandes de facture pour les recharges de code et les achats de diamants. Émettez la facture dans votre logiciel, puis saisissez son numéro ici.",
+      "center": "Demandes de facture des parents pour les achats de cours. Émettez la facture dans votre logiciel, puis saisissez son numéro ici."
+    },
+    "filterLabel": "Filtrer par statut",
+    "all": "Toutes",
+    "status": {
+      "REQUESTED": "À émettre",
+      "ISSUED": "Émises",
+      "REJECTED": "Refusées"
+    },
+    "accept": "Accepter les demandes de facture",
+    "acceptHint": "Désactivé, les parents ne peuvent plus envoyer de demande. Les demandes déjà envoyées restent ici.",
+    "emptyRequested": "Aucune demande en attente.",
+    "empty": "Aucune demande.",
+    "pastEnd": "Cette page ne contient aucune demande.",
+    "firstPage": "Première page",
+    "range": "{from}–{to} sur {total} demandes",
+    "prev": "Précédent",
+    "next": "Suivant",
+    "back": "Retour à la liste",
+    "buyerType": {
+      "COMPANY": "Entreprise",
+      "PERSONAL": "Particulier"
+    },
+    "order": "Commande {ref}",
+    "paidAt": "Payée le {date}",
+    "paid": "Montant payé",
+    "discount": "Remise",
+    "buyer": "Coordonnées de l’acheteur ({type})",
+    "field": {
+      "companyName": "Raison sociale",
+      "personName": "Nom complet",
+      "taxCode": "Numéro fiscal",
+      "personId": "Numéro d’identité",
+      "address": "Adresse",
+      "email": "E-mail de facturation",
+      "country": "Pays",
+      "note": "Remarque"
+    },
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyField": "Copier : {field}",
+    "issuedTitle": "Facture émise",
+    "invoiceNo": "Numéro de facture",
+    "invoiceNoHint": "Lettres, chiffres, / ou -, 32 caractères au plus.",
+    "invoiceUrl": "Lien de la facture (facultatif)",
+    "urlHint": {
+      "moov": "Doit commencer par https://. Le lien est envoyé à l’acheteur par e-mail.",
+      "center": "Doit commencer par https://. Les parents voient le lien sur la page de leur commande ; l’e-mail ne le contient pas."
+    },
+    "openInvoice": "Ouvrir la facture",
+    "handledAt": "Saisi le {date}",
+    "rejectedNote": "Refusée. Motif envoyé à l’acheteur : {reason}",
+    "issueTitle": "Saisir la facture émise",
+    "correctTitle": "Corriger le numéro de facture",
+    "issueNote": "Moov App n’émet pas de factures. Émettez-la d’abord dans votre logiciel, puis saisissez le numéro ici. L’acheteur reçoit un e-mail.",
+    "issue": "Marquer comme émise",
+    "saveCorrection": "Enregistrer la correction",
+    "fieldError": "Vérifiez ce champ.",
+    "reject": "Refuser la demande",
+    "rejectTitle": "Refuser cette demande de facture ?",
+    "rejectBody": "L’acheteur reçoit un e-mail avec le motif.",
+    "rejectConfirm": "Refuser",
+    "cancel": "Annuler",
+    "reason": "Motif",
+    "reasonHint": "200 caractères au plus, sans lien ni numéro de téléphone.",
+    "changed": {
+      "notice": "L’acheteur vient de modifier les informations de facturation. Les nouvelles sont affichées ci-dessus : vérifiez-les puis confirmez avant d’enregistrer ou de refuser.",
+      "confirm": "J’ai vérifié les nouvelles informations"
+    },
+    "notice": {
+      "issued": "Facture saisie. L’acheteur est informé par e-mail.",
+      "corrected": "Correction enregistrée. L’acheteur est de nouveau informé.",
+      "rejected": "Demande refusée.",
+      "notMailed": "Enregistré, mais aucun e-mail n’a été envoyé car cette adresse en a déjà reçu trop au cours de la dernière heure. L’acheteur voit le résultat sur la page de la commande."
+    },
+    "ask": {
+      "want": "J’ai besoin d’une facture",
+      "window": "Vous pouvez aussi la demander dans les {days} jours après le paiement.",
+      "buyerType": "Facture au nom de",
+      "personal": "Un particulier",
+      "company": "Une entreprise ou organisation",
+      "country": "Pays",
+      "companyName": "Raison sociale",
+      "personName": "Nom complet",
+      "taxCode": "Numéro fiscal",
+      "personalId": "Numéro d’identité (facultatif)",
+      "taxCodeOptional": "Numéro fiscal (facultatif)",
+      "address": "Adresse",
+      "addressOptional": "Adresse (facultatif)",
+      "email": "E-mail de facturation",
+      "note": "Remarque (facultatif)",
+      "fieldError": "Vérifiez ce champ.",
+      "title": "Facture",
+      "requested": "Facture demandée. Le vendeur l’émettra et vous préviendra par e-mail.",
+      "rejected": "Demande refusée : {reason}",
+      "issued": "Numéro de facture : {number}",
+      "open": "Ouvrir la facture sur {host}",
+      "request": "Demander une facture",
+      "sendAgain": "Renvoyer les informations de facturation",
+      "send": "Envoyer la demande",
+      "sent": "Informations de facturation envoyées.",
+      "personalIdWrong": "Le numéro d’identité n’est pas valide. Il compte 12 chiffres ; vous pouvez laisser le champ vide."
     }
   }
 }

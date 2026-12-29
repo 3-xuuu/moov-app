@@ -323,6 +323,20 @@ final class SettingValidator {
             case "topup.packages" -> topupPackages(value);
             case "min_topup" -> minTopup(value);
             case "code.credit_cost" -> creditCost(value);
+            // Mã giảm giá (V185). Sàn số phải trả không thấp hơn mức cổng nhận (VNPAY 5.000đ, Stripe 50 cent). Mã giảm 100% không làm: trần phần trăm là 99.
+            case "promo.min_payable_vnd" -> integer(key, value, 5_000, 10_000_000);
+            case "promo.min_payable_usd_cents" -> integer(key, value, 50, 1_000_000);
+            case "promo.max_percent" -> integer(key, value, 1, 99);
+            case "promo.checks_per_minute" -> integer(key, value, 1, 1_000);
+            case "promo.max_codes_per_center" -> integer(key, value, 1, 10_000);
+            case "promo.transfer_hold_minutes" -> integer(key, value, 10, 1_440);
+            // Yêu cầu xuất hoá đơn (V186). Địa chỉ nhận thư báo có yêu cầu của Moov; chuỗi trống là không gửi.
+            case "invoice.enabled" -> bool(key, value);
+            case "invoice.request_window_days" -> integer(key, value, 1, 365);
+            case "invoice.saves_per_hour" -> integer(key, value, 1, 1_000);
+            case "invoice.mails_per_recipient_per_hour" -> integer(key, value, 1, 1_000);
+            case "invoice.moov_notify_email" -> optionalEmail(key, value);
+            case "invoice.unpaid_keep_days" -> integer(key, value, 7, 365);
             default -> throw invalid(key + " chưa có quy tắc kiểm tra nên chưa sửa được.");
         }
     }
@@ -480,6 +494,14 @@ final class SettingValidator {
             java.time.ZoneId.of(value.textValue());
         } catch (java.time.DateTimeException e) {
             throw invalid(name + " không phải múi giờ hợp lệ.");
+        }
+    }
+
+    /** Chuỗi trống hoặc một địa chỉ email ASCII: giá trị đi vào header thư. */
+    private static void optionalEmail(String name, JsonNode value) {
+        if (value == null || !value.isTextual() || value.textValue().length() > 254
+                || !value.textValue().matches("|[A-Za-z0-9._%+'-]{1,64}@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+")) {
+            throw invalid(name + " phải là một địa chỉ email, hoặc để trống.");
         }
     }
 

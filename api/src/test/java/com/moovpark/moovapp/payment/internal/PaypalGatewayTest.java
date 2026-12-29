@@ -3,6 +3,7 @@ package com.moovpark.moovapp.payment.internal;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -15,6 +16,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 /** PayPal Orders v2 against a stubbed HTTP server: no network, no credentials. */
@@ -104,6 +106,24 @@ class PaypalGatewayTest {
         assertThat(result.kind()).isEqualTo(PaymentGateway.Kind.SUCCESS);
         assertThat(result.amountMinor()).isEqualTo(5000L);
         assertThat(result.orderRef()).isEqualTo("0123456789abcdef0123456789abcdef");
+    }
+
+    @Test
+    void onlyAnInstrumentDeclinedCaptureIsDeclinedEveryOtherFailureStaysUnknown() {
+        token(3600);
+        String capture = BASE + "/v2/checkout/orders/" + ORDER + "/capture";
+        server.expect(once(), requestTo(capture)).andRespond(withStatus(HttpStatus.UNPROCESSABLE_ENTITY).contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"UNPROCESSABLE_ENTITY\",\"details\":[{\"issue\":\"INSTRUMENT_DECLINED\"}]}"));
+        server.expect(once(), requestTo(capture)).andRespond(withStatus(HttpStatus.UNPROCESSABLE_ENTITY).contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"UNPROCESSABLE_ENTITY\",\"details\":[{\"issue\":\"ORDER_ALREADY_CAPTURED\"}]}"));
+        server.expect(once(), requestTo(capture)).andRespond(withStatus(HttpStatus.UNPROCESSABLE_ENTITY).contentType(MediaType.TEXT_HTML).body("<html></html>"));
+        server.expect(once(), requestTo(capture)).andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        assertThat(gateway.capture(ORDER).kind()).isEqualTo(PaymentGateway.Kind.DECLINED);
+        assertThat(gateway.capture(ORDER).kind()).isEqualTo(PaymentGateway.Kind.INCONCLUSIVE);
+        assertThat(gateway.capture(ORDER).kind()).isEqualTo(PaymentGateway.Kind.INCONCLUSIVE);
+        assertThat(gateway.capture(ORDER).kind()).isEqualTo(PaymentGateway.Kind.INCONCLUSIVE);
+        server.verify();
     }
 
     @Test

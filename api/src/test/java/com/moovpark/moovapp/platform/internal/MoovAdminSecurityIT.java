@@ -69,6 +69,19 @@ class MoovAdminSecurityIT {
             c -> withCookie(get("/api/moov-admin/audit-log"), c),
             c -> withCookie(get("/api/moov-admin/overview"), c),
             c -> withCookie(get("/api/moov-admin/topups"), c),
+            c -> withCookie(get("/api/moov-admin/promo-codes"), c),
+            c -> withCookie(post("/api/moov-admin/promo-codes").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"scope\":\"STUDENT_AI\",\"code\":\"SEC-TEST\",\"discountType\":\"PERCENT\",\"percent\":10}"), c),
+            c -> withCookie(patch("/api/moov-admin/promo-codes/" + SOME_ID).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"active\":false}"), c),
+            c -> withCookie(delete("/api/moov-admin/promo-codes/" + SOME_ID), c),
+            c -> withCookie(get("/api/moov-admin/promo-codes/" + SOME_ID + "/redemptions"), c),
+            c -> withCookie(get("/api/moov-admin/invoices"), c),
+            c -> withCookie(get("/api/moov-admin/invoices/" + SOME_ID), c),
+            c -> withCookie(post("/api/moov-admin/invoices/" + SOME_ID + "/issue").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"invoiceNo\":\"SEC-1\"}"), c),
+            c -> withCookie(post("/api/moov-admin/invoices/" + SOME_ID + "/reject").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"reason\":\"test\"}"), c),
             c -> withCookie(get("/api/moov-admin/templates"), c),
             c -> withCookie(get("/api/moov-admin/templates/" + SOME_ID), c),
             c -> withCookie(get("/api/moov-admin/templates/source-courses"), c),

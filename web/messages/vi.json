@@ -74,6 +74,24 @@
     "READ_ALOUD_PAYMENT_REQUIRED": "Phần còn thiếu phải trả code, chủ trung tâm xác nhận.",
     "INSUFFICIENT_CREDIT": "Số dư không đủ để trừ chừng này code.",
     "IDEMPOTENCY_KEY_REUSED": "Yêu cầu này đã được gửi với nội dung khác. Mở lại form rồi thử lại.",
+    "PROMO_NOT_FOUND": "Không tìm thấy mã giảm giá này.",
+    "PROMO_NOT_STARTED": "Mã giảm giá chưa tới ngày dùng.",
+    "PROMO_EXPIRED": "Mã giảm giá đã hết hạn.",
+    "PROMO_USED_UP": "Mã giảm giá đã hết lượt dùng.",
+    "PROMO_ALREADY_USED": "Bạn đã dùng hết lượt của mã giảm giá này, hoặc đang có đơn chưa thanh toán giữ mã.",
+    "PROMO_HELD": "Mã đang được giữ cho một đơn chưa thanh toán của bạn. Hãy trả đơn đó, hoặc đợi hết hạn giữ rồi thử lại.",
+    "PROMO_MIN_ORDER": "Đơn chưa đạt giá trị tối thiểu để dùng mã này.",
+    "PROMO_NOT_APPLICABLE": "Mã giảm giá không áp dụng cho đơn này.",
+    "PROMO_INVALID": "Thông tin mã giảm giá chưa hợp lệ. Hãy kiểm tra lại.",
+    "PROMO_CODE_TAKEN": "Đã có mã giảm giá này. Hãy đặt mã khác.",
+    "PROMO_LIMIT": "Đã đạt số mã giảm giá tối đa. Xoá mã chưa dùng rồi thử lại.",
+    "PROMO_IN_USE": "Mã đã có người dùng nên không xoá được. Bạn có thể tắt mã.",
+    "INVOICE_WINDOW_CLOSED": "Đã quá hạn xin hoá đơn cho đơn này.",
+    "INVOICE_ALREADY_ISSUED": "Hoá đơn đã được xuất.",
+    "INVOICE_TAX_CODE_INVALID": "Mã số thuế chưa đúng.",
+    "INVOICE_DETAILS_INVALID": "Thông tin xuất hoá đơn chưa hợp lệ.",
+    "INVOICE_NOT_AVAILABLE": "Đơn này không nhận yêu cầu xuất hoá đơn.",
+    "INVOICE_NOT_FOUND": "Không tìm thấy yêu cầu xuất hoá đơn.",
     "PAYOUT_TOO_SMALL": "Số tiền rút nhỏ hơn mức tối thiểu.",
     "DELTA_ZERO": "Số code cộng hoặc trừ phải khác 0.",
     "SETTING_INVALID": "Giá trị không hợp lệ.",
@@ -514,6 +532,8 @@
     "INQUIRY_KIND_INVALID": "Không đọc được yêu cầu. Hãy tải lại trang.",
     "INQUIRY_CONTACT_REQUIRED": "Ba mẹ cho biết email hoặc số điện thoại nhé.",
     "INQUIRY_EMAIL_INVALID": "Email chưa đúng.",
+    "ORDER_NOT_CANCELLABLE": "Đơn này không tự huỷ được. Hãy liên hệ trung tâm.",
+    "INVOICE_CHANGED": "Người mua vừa sửa thông tin hoá đơn. Hãy kiểm lại rồi thao tác.",
     "HTTP_403": "Tài khoản này không được làm việc đó.",
     "HTTP_404": "Không tìm thấy nội dung này. Có thể nó đã bị xoá hoặc chuyển đi.",
     "HTTP_405": "Trang đang mở là bản cũ. Tải lại trang rồi thử lại.",
@@ -3281,8 +3301,7 @@
         "creditText": "Kim cương dùng cho gợi ý và luyện nói cùng Moov AI. Kim cương không hết hạn.",
         "packCredits": "{count} Kim cương",
         "noPacks": "Chưa có gói Kim cương nào bán ở nước của trung tâm. Hãy liên hệ trung tâm.",
-        "buy": "Mua gói này",
-        "payFailed": "Chưa mở được cổng thanh toán. Bấm Mua gói này lần nữa.",
+        "payFailed": "Chưa mở được cổng thanh toán. Bấm nút trả tiền lần nữa.",
         "currency": "Loại tiền",
         "currencyVnd": "Trả bằng VND (VNPAY)",
         "currencyUsd": "Trả bằng USD (PayPal)",
@@ -3318,7 +3337,21 @@
         },
         "at": "Tại {center}",
         "balanceAfter": "còn {count}",
-        "paid": "Đã trả {amount}"
+        "paid": "Đã trả {amount}",
+        "choosePack": "Chọn gói Kim cương",
+        "pay": "Trả {amount}",
+        "total": "Phải trả",
+        "repriced": "Giá vừa thay đổi. Đơn này phải trả {amount}.",
+        "orders": "Đơn mua Kim cương",
+        "ordersLoading": "Đang tải đơn…",
+        "orderPromo": "Mã giảm giá {code}: giảm {amount}",
+        "orderStatus": {
+          "PENDING": "Chờ thanh toán",
+          "PAID": "Đã trả",
+          "FAILED": "Không thành công",
+          "CANCELLED": "Đã huỷ",
+          "EXPIRED": "Hết hạn"
+        }
       },
       "upgrade": {
         "title": "Nâng lên Combo",
@@ -3328,7 +3361,11 @@
         "pay": "Trả thêm {amount}",
         "upgrade": "Nâng lên Combo",
         "emailHint": "Email nhận xác nhận đơn.",
-        "submit": "Trả {amount} và nâng cấp"
+        "submit": "Trả {amount} và nâng cấp",
+        "unpaid": "Máy này còn đơn nâng cấp {ref} chưa trả nên chưa đặt được đơn mới.",
+        "openUnpaid": "Mở đơn đó",
+        "invoiceNotSaved": "Đơn đã tạo nhưng chưa lưu được thông tin hoá đơn. Sửa rồi gửi lại, hoặc trả tiền trước và xin hoá đơn sau ở trang đơn.",
+        "invoiceNotRemoved": "Chưa bỏ được yêu cầu xuất hoá đơn nên chưa chuyển sang trả tiền. Hãy thử lại."
       },
       "certificates": {
         "confirm": "Tôi xác nhận đây là họ và tên thật của bé",
@@ -4163,7 +4200,9 @@
       "close": "Đóng menu",
       "arena": "Đấu trường",
       "templates": "Mẫu khoá học",
-      "limits": "Giới hạn và hạn mức"
+      "limits": "Giới hạn và hạn mức",
+      "promoCodes": "Mã giảm giá",
+      "invoices": "Yêu cầu hoá đơn"
     },
     "worlds": {
       "title": "Thư viện thế giới",
@@ -4924,7 +4963,7 @@
         },
         "shop": {
           "title": "Cửa hàng và thanh toán",
-          "hint": "Hạn mức đặt mua, học thử, webhook cổng thanh toán và đơn nạp."
+          "hint": "Hạn mức đặt mua, học thử, webhook cổng thanh toán, đơn nạp, mã giảm giá và hoá đơn."
         },
         "ops": {
           "title": "Báo cáo, thông báo và danh bạ",
@@ -4948,7 +4987,9 @@
         "percent": "%",
         "hourOfDay": "giờ (0 đến 23)",
         "mb": "MB",
-        "kb": "KB"
+        "kb": "KB",
+        "vnd": "đ",
+        "usd": "USD"
       },
       "items": {
         "image": {
@@ -5311,6 +5352,22 @@
         },
         "enrollment": {
           "expiry_reminder_days": "Nhắc sắp hết hạn khoá: còn bao nhiêu ngày thì gửi, giảm dần, tối đa 4 mốc (ví dụ 7, 1)"
+        },
+        "invoice": {
+          "enabled": "Nhận yêu cầu xuất hoá đơn (toàn hệ thống)",
+          "request_window_days": "Hạn xin hoá đơn sau khi trả tiền",
+          "saves_per_hour": "Số lần lưu thông tin hoá đơn",
+          "mails_per_recipient_per_hour": "Thư kết quả hoá đơn của trung tâm, mỗi người nhận",
+          "moov_notify_email": "Email Moov nhận báo có yêu cầu hoá đơn (trống là không gửi)",
+          "unpaid_keep_days": "Giữ yêu cầu hoá đơn của đơn không trả"
+        },
+        "promo": {
+          "min_payable_vnd": "Mã giảm giá: số tiền trả tối thiểu (VND)",
+          "min_payable_usd_cents": "Mã giảm giá: số tiền trả tối thiểu (USD)",
+          "max_percent": "Mã giảm giá: giảm tối đa",
+          "checks_per_minute": "Mã giảm giá: số lần thử mã",
+          "max_codes_per_center": "Mã giảm giá: số mã tối đa mỗi trung tâm",
+          "transfer_hold_minutes": "Mã giảm giá: thời gian giữ lượt cho đơn chuyển khoản"
         }
       }
     },
@@ -7400,7 +7457,8 @@
         "expired": "Đơn {credits} code đã hết hạn thanh toán.",
         "again": "Nạp lại",
         "retry": "Thử lại",
-        "dismiss": "Đóng"
+        "dismiss": "Đóng",
+        "refused": "Mã giảm giá đã hết lượt nên chưa thu tiền và chưa cộng code."
       },
       "topup": {
         "back": "Ví & Thanh toán",
@@ -7427,7 +7485,8 @@
         "paypalHint": "Tài khoản PayPal hoặc thẻ quốc tế",
         "redirectHintPaypal": "Bạn sẽ được chuyển sang trang PayPal để thanh toán và quay lại đây sau khi xong.",
         "once": "Mỗi đơn chỉ được cộng code một lần, kể cả khi cổng thanh toán gửi xác nhận nhiều lần.",
-        "noLink": "Đơn này đã hết hạn thanh toán. Bấm lại để tạo đơn mới."
+        "noLink": "Đơn này đã hết hạn thanh toán. Bấm lại để tạo đơn mới.",
+        "repriced": "Giá vừa thay đổi. Đơn này phải trả {amount}."
       },
       "blocked": {
         "bannerTitle": "Tạm khoá tạo mã mới.",
@@ -7451,7 +7510,9 @@
         "redirecting": "Đang chuyển về Ví của trung tâm…",
         "openWallet": "Mở Ví & Thanh toán",
         "notFound": "Không tìm thấy đơn nạp này.",
-        "retry": "Thử lại"
+        "retry": "Thử lại",
+        "refused": "Mã giảm giá đã hết lượt nên chưa thu tiền. Hãy đặt đơn nạp mới.",
+        "newOrder": "Nạp đơn mới"
       },
       "quota": {
         "title": "Nâng hạn mức",
@@ -7496,6 +7557,23 @@
         "writingDialog": "Mua lượt chấm viết",
         "writingHint": "Không có lượt miễn phí. Gói đã mua không hoàn lại, lượt không hết hạn. Chấm lại là một lần chấm mới. AI lỗi thì lượt được trả lại.",
         "getWritingRuns": "Lượt chấm viết"
+      },
+      "history": {
+        "title": "Đơn nạp code",
+        "empty": "Chưa có đơn nạp nào.",
+        "credits": "Nạp {credits} code",
+        "refused": "Mã giảm giá đã hết lượt, chưa thu tiền.",
+        "status": {
+          "PENDING": "Chờ thanh toán",
+          "PAID": "Đã trả",
+          "FAILED": "Không thành công",
+          "CANCELLED": "Đã huỷ",
+          "EXPIRED": "Hết hạn"
+        },
+        "pages": "Chuyển trang đơn nạp",
+        "previous": "Trang trước",
+        "next": "Trang sau",
+        "pageOf": "Trang {page}/{pages}"
       }
     },
     "exam": {
@@ -8460,7 +8538,9 @@
         "products": "Sản phẩm",
         "payments": "Nhận tiền",
         "landings": "Trang giới thiệu",
-        "inquiries": "Đăng ký tư vấn"
+        "inquiries": "Đăng ký tư vấn",
+        "promoCodes": "Mã giảm giá",
+        "invoices": "Yêu cầu hoá đơn"
       },
       "revenue": {
         "title": "Doanh thu",
@@ -8566,7 +8646,8 @@
         "loadMore": "Xem thêm",
         "shown": "{shown} trên {total} đơn",
         "upgrade": "Nâng cấp",
-        "trial": "Học thử"
+        "trial": "Học thử",
+        "cancelledByBuyer": "Người mua đã huỷ"
       },
       "products": {
         "subtitle": "Khoá lẻ hoặc Combo bán cho phụ huynh. Giá và thời hạn do trung tâm đặt.",
@@ -8820,7 +8901,8 @@
           "outcome": {
             "AMOUNT_MISMATCH": "Lệch số tiền",
             "WRONG_ACCOUNT": "Sai tài khoản",
-            "NO_ORDER": "Không thấy mã đơn"
+            "NO_ORDER": "Không thấy mã đơn",
+            "PROMO_LIMIT": "Mã giảm giá đã hết lượt"
           }
         }
       }
@@ -10245,7 +10327,9 @@
           "amount": "Số tiền",
           "method": "Cổng thanh toán",
           "paidAt": "Thanh toán lúc"
-        }
+        },
+        "refused": "Mã giảm giá đã hết lượt nên chưa thu tiền. Mở khu phụ huynh trong app để đặt đơn mới.",
+        "newOrder": "Đặt đơn mới"
       }
     }
   },
@@ -10466,7 +10550,9 @@
       "pay": "Trả tiền {amount}",
       "payTransfer": "Chuyển khoản {amount}",
       "fine": "Mã kích hoạt dùng được trong {months} tháng kể từ lúc bé kích hoạt.",
-      "needTerms": "Hãy đồng ý điều khoản để tiếp tục."
+      "needTerms": "Hãy đồng ý điều khoản để tiếp tục.",
+      "repriced": "Giá vừa thay đổi. Đơn này phải trả {amount}.",
+      "continuePay": "Tiếp tục trả {amount}"
     },
     "order": {
       "metaTitle": "Đơn mua khoá học",
@@ -10501,10 +10587,21 @@
       "expiredTitle": "Đơn đã hết hạn",
       "expired": "Đơn này quá hạn mà chưa nhận được tiền. Nếu bạn đã chuyển tiền, hãy liên hệ trung tâm kèm mã đơn.",
       "cancelledTitle": "Đơn đã bị huỷ",
-      "cancelled": "Trung tâm đã huỷ đơn này. Nếu bạn đã chuyển tiền, hãy liên hệ trung tâm kèm mã đơn.",
+      "cancelled": "Đơn này đã bị huỷ. Nếu bạn đã chuyển tiền, hãy liên hệ trung tâm kèm mã đơn.",
       "upgradedTitle": "Đã nâng cấp",
       "upgradedBody": "Các khoá của Combo đã mở cho bé, học trong {months} tháng kể từ hôm nay. Bé mở app như thường để học.",
-      "openApp": "Mở app của bé"
+      "openApp": "Mở app của bé",
+      "toPay": "Phải trả",
+      "refusedTitle": "Chưa thu tiền",
+      "refused": "Mã giảm giá đã hết lượt trong lúc thanh toán nên chúng tôi chưa thu tiền. Hãy đặt đơn mới.",
+      "newOrder": "Đặt đơn mới",
+      "lapsedTitle": "Hết thời gian giữ mức giảm",
+      "lapsed": "Đừng chuyển khoản lúc này. Bấm nút dưới để giữ lại mức giảm, rồi mã QR hiện ra.",
+      "keepDiscount": "Giữ mức giảm và thanh toán",
+      "usedUp": "Mã giảm giá đã hết lượt. Bạn có thể đặt đơn mới không dùng mã.",
+      "newWithoutCode": "Đặt đơn mới không dùng mã",
+      "discountUntil": "Mức giảm được giữ đến {time}. Hãy chuyển khoản trước giờ đó.",
+      "codeReturnsLater": "Mã giảm giá được trả lại khi link thanh toán của đơn này hết hạn."
     },
     "return": {
       "title": "Kết quả thanh toán",
@@ -10535,6 +10632,20 @@
       "placeholder": "Chọn nước",
       "none": "Trung tâm chưa bán gói nào ở nước bạn chọn.",
       "choose": "Chọn nước của bạn để thấy các gói."
+    },
+    "cancel": {
+      "cta": "Huỷ đơn",
+      "title": "Huỷ đơn này?",
+      "body": "Đừng huỷ nếu bạn đã chuyển tiền hay đã trả ở cổng thanh toán: hãy đợi đơn được xác nhận.",
+      "confirm": "Huỷ đơn",
+      "keep": "Giữ đơn"
+    },
+    "earlier": {
+      "pending": "Trên máy này còn đơn {ref} chưa trả ({amount}) đang dùng mã giảm giá này.",
+      "open": "Mở đơn đó",
+      "cancelled": "Đã huỷ đơn. Bấm trả tiền để đặt đơn mới.",
+      "cancelledLater": "Đã huỷ đơn. Mã giảm giá được trả lại khi link thanh toán của đơn đó hết hạn (vài chục phút).",
+      "paid": "Đơn {ref} ({product}) đã được thanh toán và đã dùng mã giảm giá này. Không cần trả tiền thêm cho đơn đó."
     }
   },
   "sharePlay": {
@@ -10630,6 +10741,244 @@
       "stages": "{n, plural, other {chặng phiêu lưu}}",
       "lessons": "{n, plural, other {bài học}}",
       "projects": "{n, plural, other {dự án {kid} tự làm}}"
+    }
+  },
+  "promo": {
+    "title": "Mã giảm giá",
+    "subtitle": {
+      "moov": "Mã giảm giá của Moov cho đơn nạp code của trung tâm và đơn mua Kim cương.",
+      "center": "Mã giảm giá cho đơn mua khoá học của phụ huynh. Mức giảm không sửa được sau khi tạo."
+    },
+    "new": "Tạo mã giảm giá",
+    "edit": "Sửa",
+    "delete": "Xoá",
+    "turnOn": "Bật",
+    "turnOff": "Tắt",
+    "editCode": "Sửa mã giảm giá {code}",
+    "deleteCode": "Xoá mã giảm giá {code}",
+    "turnOnCode": "Bật mã giảm giá {code}",
+    "turnOffCode": "Tắt mã giảm giá {code}",
+    "empty": "Chưa có mã giảm giá nào.",
+    "applied": "Mã giảm giá {code}: giảm {amount}",
+    "range": "{from}–{to} / {total} mã giảm giá",
+    "prev": "Trang trước",
+    "next": "Trang sau",
+    "deleteTitle": "Xoá mã giảm giá này?",
+    "deleteBody": "Chỉ xoá được mã chưa ai dùng. Mã đã có người dùng thì hãy tắt.",
+    "scope": {
+      "CENTER_CREDIT": "Nạp code",
+      "STUDENT_AI": "Kim cương",
+      "COURSE": "Đơn mua khoá học"
+    },
+    "status": {
+      "ACTIVE": "Đang chạy",
+      "OFF": "Đang tắt",
+      "SCHEDULED": "Chưa tới ngày",
+      "EXPIRED": "Hết hạn",
+      "USED_UP": "Hết lượt"
+    },
+    "summary": {
+      "percent": "Giảm {percent}%",
+      "amount": "Giảm {amount}",
+      "max": ", tối đa {amount}",
+      "min": ", đơn từ {amount}",
+      "noMax": " (đơn {currency}: không giới hạn)",
+      "noMin": " (đơn {currency}: không yêu cầu tối thiểu)"
+    },
+    "targets": {
+      "allCenters": "Mọi trung tâm",
+      "allProducts": "Mọi sản phẩm",
+      "allBuyers": "Mọi phụ huynh",
+      "only": "Chỉ: {names}",
+      "centers": "{count, plural, other {# trung tâm}}",
+      "products": "{count, plural, other {# sản phẩm}}",
+      "product": "{name} · {months, plural, other {# tháng}}",
+      "hidden": "{label} (đang ẩn)"
+    },
+    "window": {
+      "both": "{from} đến {to}",
+      "from": "Từ {from}",
+      "until": "Đến {to}",
+      "always": "Không giới hạn thời gian"
+    },
+    "uses": {
+      "of": "Đã dùng {used}/{max} lượt",
+      "count": "Đã dùng {used} lượt",
+      "perBuyer": "{count, plural, other {mỗi người mua # lượt}}",
+      "perBuyerAny": "không giới hạn mỗi người mua"
+    },
+    "notice": {
+      "created": "Đã tạo mã giảm giá {code}.",
+      "saved": "Đã lưu mã giảm giá {code}.",
+      "deleted": "Đã xoá mã giảm giá {code}.",
+      "on": "Đã bật mã giảm giá {code}.",
+      "off": "Đã tắt mã giảm giá {code}."
+    },
+    "form": {
+      "createTitle": "Tạo mã giảm giá",
+      "editTitle": "Sửa mã giảm giá",
+      "create": "Tạo mã giảm giá",
+      "save": "Lưu",
+      "cancel": "Huỷ",
+      "scope": "Dùng cho",
+      "code": "Mã giảm giá",
+      "codeHint": "4 đến 24 ký tự: chữ không dấu, số, gạch ngang.",
+      "name": "Ghi chú (không bắt buộc)",
+      "nameHint": "Chỉ người quản trị thấy.",
+      "discountType": "Kiểu giảm",
+      "types": {
+        "PERCENT": "Theo phần trăm",
+        "AMOUNT": "Số tiền cố định"
+      },
+      "percent": "Phần trăm giảm",
+      "maxVnd": "Giảm tối đa (VND)",
+      "maxUsd": "Giảm tối đa (USD)",
+      "amountVnd": "Số tiền giảm (VND)",
+      "amountUsd": "Số tiền giảm (USD)",
+      "amountHint": "Nhập ít nhất một loại tiền. Để trống loại nào thì mã không dùng được cho đơn trả bằng loại đó.",
+      "minVnd": "Đơn tối thiểu (VND)",
+      "minUsd": "Đơn tối thiểu (USD)",
+      "targetsCenters": "Chỉ áp cho trung tâm",
+      "targetsProducts": "Chỉ áp cho sản phẩm",
+      "targetsHint": "Không chọn gì là áp cho tất cả.",
+      "searchCenters": "Tìm trung tâm theo tên hoặc địa chỉ",
+      "noTargets": "Không có mục nào để chọn.",
+      "removeTarget": "Bỏ {name}",
+      "startsAt": "Bắt đầu (không bắt buộc)",
+      "endsAt": "Kết thúc (không bắt buộc)",
+      "maxUses": "Tổng số lượt",
+      "perBuyer": "Số lượt mỗi người mua",
+      "blankUnlimited": "Để trống là không giới hạn.",
+      "preview": "Người mua sẽ được",
+      "previewEmpty": "Nhập mức giảm để xem trước.",
+      "locked": "Mức giảm, phạm vi và đối tượng không sửa được: đơn đã đặt theo các điều kiện này. Muốn đổi thì tắt mã giảm giá này và tạo mã mới.",
+      "fieldError": "Kiểm tra lại ô này.",
+      "maxHint": "Để trống loại nào thì đơn trả bằng loại đó được giảm không giới hạn mức tối đa.",
+      "minHint": "Để trống loại nào thì đơn trả bằng loại đó không cần đạt giá trị tối thiểu.",
+      "dateError": "Ngày không hợp lệ. Năm tối đa là 9999."
+    },
+    "buyer": {
+      "label": "Mã giảm giá",
+      "apply": "Áp dụng",
+      "remove": "Bỏ mã giảm giá",
+      "applied": "Đang dùng mã giảm giá {code}",
+      "checking": "Đang kiểm tra mã giảm giá…",
+      "unapplied": "Bấm “Áp dụng” để dùng mã giảm giá, hoặc xoá ô này rồi trả tiền.",
+      "tooMany": "Bạn thử quá nhiều lần. Chờ một phút rồi thử lại.",
+      "minOrder": "Mã giảm giá này dùng cho đơn từ {amount}.",
+      "listPrice": "Giá gốc",
+      "discount": "Mã giảm giá {code}",
+      "heldUntil": "Mã giảm giá đang được giữ tới {time}.",
+      "earlierGone": "Đơn trước không còn link thanh toán. Thử lại sau {time}.",
+      "continueEarlier": "Tiếp tục đơn trước, trả {amount}"
+    }
+  },
+  "invoice": {
+    "title": "Yêu cầu hoá đơn",
+    "subtitle": {
+      "moov": "Trung tâm và phụ huynh xin hoá đơn cho đơn nạp code và Kim cương. Xuất ở phần mềm hoá đơn rồi ghi số vào đây.",
+      "center": "Phụ huynh xin hoá đơn cho đơn mua khoá học. Xuất ở phần mềm hoá đơn của trung tâm rồi ghi số vào đây."
+    },
+    "filterLabel": "Lọc theo trạng thái",
+    "all": "Tất cả",
+    "status": {
+      "REQUESTED": "Chờ xuất",
+      "ISSUED": "Đã xuất",
+      "REJECTED": "Đã từ chối"
+    },
+    "accept": "Nhận yêu cầu xuất hoá đơn",
+    "acceptHint": "Tắt thì phụ huynh không gửi được yêu cầu mới. Yêu cầu đã gửi vẫn ở đây.",
+    "emptyRequested": "Không có yêu cầu nào chờ xuất.",
+    "empty": "Không có yêu cầu nào.",
+    "pastEnd": "Trang này không còn yêu cầu nào.",
+    "firstPage": "Về trang đầu",
+    "range": "{from}–{to} / {total} yêu cầu",
+    "prev": "Trang trước",
+    "next": "Trang sau",
+    "back": "Về danh sách",
+    "buyerType": {
+      "COMPANY": "Công ty",
+      "PERSONAL": "Cá nhân"
+    },
+    "order": "Đơn {ref}",
+    "paidAt": "Trả lúc {date}",
+    "paid": "Đã trả",
+    "discount": "Đã giảm",
+    "buyer": "Thông tin người mua ({type})",
+    "field": {
+      "companyName": "Tên đơn vị",
+      "personName": "Họ tên",
+      "taxCode": "Mã số thuế",
+      "personId": "Số định danh",
+      "address": "Địa chỉ",
+      "email": "Email nhận hoá đơn",
+      "country": "Quốc gia",
+      "note": "Ghi chú"
+    },
+    "copy": "Chép",
+    "copied": "Đã chép",
+    "copyField": "Chép {field}",
+    "issuedTitle": "Hoá đơn đã xuất",
+    "invoiceNo": "Số hoá đơn",
+    "invoiceNoHint": "Chữ, số, dấu / hoặc -, tối đa 32 ký tự.",
+    "invoiceUrl": "Link hoá đơn (không bắt buộc)",
+    "urlHint": {
+      "moov": "Bắt đầu bằng https://. Link được gửi trong email cho người mua.",
+      "center": "Bắt đầu bằng https://. Phụ huynh xem link ở trang đơn; email không kèm link."
+    },
+    "openInvoice": "Mở hoá đơn",
+    "handledAt": "Ghi lúc {date}",
+    "rejectedNote": "Đã từ chối. Lý do đã gửi cho người mua: {reason}",
+    "issueTitle": "Ghi hoá đơn đã xuất",
+    "correctTitle": "Sửa số hoá đơn",
+    "issueNote": "Moov App không phát hành hoá đơn. Hãy xuất ở phần mềm hoá đơn trước, rồi ghi số vào đây. Người mua nhận email báo.",
+    "issue": "Đã xuất hoá đơn",
+    "saveCorrection": "Lưu số mới",
+    "fieldError": "Kiểm tra lại ô này.",
+    "reject": "Từ chối yêu cầu",
+    "rejectTitle": "Từ chối yêu cầu xuất hoá đơn?",
+    "rejectBody": "Người mua nhận email kèm lý do.",
+    "rejectConfirm": "Từ chối",
+    "cancel": "Huỷ",
+    "reason": "Lý do",
+    "reasonHint": "Tối đa 200 ký tự, không kèm link hay số điện thoại.",
+    "changed": {
+      "notice": "Người mua vừa sửa thông tin hoá đơn, bên trên là bản mới. Hãy kiểm lại rồi xác nhận trước khi ghi hoá đơn hay từ chối.",
+      "confirm": "Tôi đã kiểm bản mới"
+    },
+    "notice": {
+      "issued": "Đã ghi hoá đơn. Người mua được báo qua email.",
+      "corrected": "Đã lưu số mới. Người mua được báo lại.",
+      "rejected": "Đã từ chối yêu cầu.",
+      "notMailed": "Đã lưu, nhưng chưa gửi email vì địa chỉ này đã nhận quá nhiều thư trong một giờ. Người mua xem được ở trang đơn."
+    },
+    "ask": {
+      "want": "Tôi cần xuất hoá đơn",
+      "window": "Cũng có thể xin trong {days} ngày sau khi trả tiền.",
+      "buyerType": "Xuất cho",
+      "personal": "Cá nhân",
+      "company": "Công ty, tổ chức",
+      "country": "Quốc gia",
+      "companyName": "Tên đơn vị",
+      "personName": "Họ tên người mua",
+      "taxCode": "Mã số thuế",
+      "personalId": "Số định danh (không bắt buộc)",
+      "taxCodeOptional": "Mã số thuế (không bắt buộc)",
+      "address": "Địa chỉ",
+      "addressOptional": "Địa chỉ (không bắt buộc)",
+      "email": "Email nhận hoá đơn",
+      "note": "Ghi chú (không bắt buộc)",
+      "fieldError": "Kiểm tra lại ô này.",
+      "title": "Hoá đơn",
+      "requested": "Đã gửi yêu cầu xuất hoá đơn. Bên bán sẽ xuất và báo qua email.",
+      "rejected": "Yêu cầu bị từ chối: {reason}",
+      "issued": "Số hoá đơn: {number}",
+      "open": "Mở hoá đơn tại {host}",
+      "request": "Yêu cầu xuất hoá đơn",
+      "sendAgain": "Gửi lại thông tin hoá đơn",
+      "send": "Gửi yêu cầu",
+      "sent": "Đã gửi thông tin hoá đơn.",
+      "personalIdWrong": "Số định danh chưa đúng. Số định danh có 12 chữ số; không có thì để trống."
     }
   }
 }

@@ -65,7 +65,7 @@ class SignedInOrderController {
         limit(http);
         OrderService.ShopOrderCreated created = orders.createSignedIn(tenant.requireCenterSlug(), currentStudent.requireId(),
                 new OrderService.NewOrder(request.productId(), request.email(), request.childName(), request.locale(), request.provider(),
-                        request.acceptTerms(), request.requestId(), request.country()),
+                        request.acceptTerms(), request.requestId(), request.country(), request.promoCode(), request.invoice()),
                 clientIp.of(http));
         return ResponseEntity.status(created.created() ? HttpStatus.CREATED : HttpStatus.OK).cacheControl(CacheControl.noStore()).body(created);
     }

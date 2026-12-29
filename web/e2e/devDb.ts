@@ -197,6 +197,31 @@ export function attachPublishedWorld(slug: string, courseId: string, baseWorld: 
   return id;
 }
 
+/** Mã giảm giá của Moov (nạp code hay Kim cương), giảm `percent`%, mỗi người mua một lượt. Màn tạo mã của Moov đã có e2e riêng. */
+export function moovPromo(scope: 'CENTER_CREDIT' | 'STUDENT_AI', code: string, percent: number): void {
+  if (!/^[A-Z0-9-]{4,24}$/.test(code) || !Number.isInteger(percent) || percent < 1 || percent > 90) throw new Error('mã hoặc phần trăm lạ');
+  sql(`INSERT INTO promo_codes (scope, code, discount_type, percent, created_by)
+       SELECT '${scope}', '${code}', 'PERCENT', ${percent}, id FROM staff_users ORDER BY created_at LIMIT 1`);
+}
+
+/** Cho lượt giữ mã của đơn hết hạn ngay (chuyển khoản giữ một giờ, test không đợi được). */
+export function lapsePromoHold(orderId: string): void {
+  if (!/^[0-9a-f-]{36}$/.test(orderId)) throw new Error('id đơn lạ');
+  sql(`UPDATE promo_redemptions SET held_until = now() - interval '1 minute' WHERE order_id = '${orderId}'`);
+}
+
+/** Đổi giá VND của một gói ngay trong DB (người bán sửa giá lúc người mua đang mở trang). */
+export function setShopPrice(slug: string, sku: string, priceVnd: number): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !/^[A-Za-z0-9-]+$/.test(sku) || !Number.isInteger(priceVnd) || priceVnd <= 0) throw new Error('slug, sku hoặc giá lạ');
+  sql(`UPDATE course_products SET price_vnd = ${priceVnd} WHERE sku = '${sku}' AND center_id = (SELECT id FROM centers WHERE slug = '${slug}')`);
+}
+
+/** Nước thanh toán của trung tâm (ngoài `VN` là trả USD). */
+export function setBillingCountry(slug: string, country: string): void {
+  if (!/^[a-z0-9-]+$/.test(slug) || !/^[A-Z]{2}$/.test(country)) throw new Error('slug hoặc nước lạ');
+  sql(`UPDATE centers SET billing_country = '${country}' WHERE slug = '${slug}'`);
+}
+
 /**
  * Ghi thẳng một dòng vào hộp thư của nhân sự (V184), cho các loại thông báo mà e2e không dựng được bằng sự kiện thật. `slug` null là hộp thư
  * khu Moov admin. `minutesAgo` xếp thứ tự dòng (trang xếp theo `updated_at`).

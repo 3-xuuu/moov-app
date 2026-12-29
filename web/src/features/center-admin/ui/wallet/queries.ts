@@ -9,7 +9,10 @@ export type LedgerRow = components['schemas']['LedgerRow'];
 type LedgerPage = components['schemas']['PageResponseLedgerRow'];
 export type TopupOptions = components['schemas']['Options'];
 export type TopupOrder = components['schemas']['OrderView'];
-type TopupCreated = components['schemas']['Created'];
+export type TopupCreated = components['schemas']['Created'];
+type TopupPage = components['schemas']['PageResponseOrderView'];
+/** Không lấy từ schema: tên `CreateRequest` của api bị một record khác đè trong `schema.d.ts`. */
+export type TopupRequest = { credits: number; requestId: string; promoCode?: string; invoice?: components['schemas']['InvoiceDetails'] };
 
 /** Thứ tự chip lọc của sổ (Figma V5-02). */
 export const LEDGER_TYPES = ['TOPUP', 'CODE_ISSUE', 'CODE_CANCEL_REFUND', 'MANUAL_ADJUST', 'AI_REVENUE', 'AI_VOICE', 'AI_VOICE_REFUND', 'AI_PACK', 'STORAGE_PACK'] as const;
@@ -42,9 +45,11 @@ export function useLedger(type: LedgerType | null, page: number) {
   });
 }
 
+export const TOPUP_OPTIONS_KEY = ['admin', 'topups', 'options'] as const;
+
 export function useTopupOptions(enabled = true) {
   return useQuery({
-    queryKey: ['admin', 'topups', 'options'],
+    queryKey: TOPUP_OPTIONS_KEY,
     queryFn: () => api.get<TopupOptions>('/api/admin/topups/options'),
     enabled,
   });
@@ -67,7 +72,7 @@ export function useTopupOrder(orderId: string | null) {
     // 4xx (id sai, đơn của trung tâm khác) không thử lại: báo lỗi ngay.
     retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
     refetchInterval: (query) =>
-      query.state.data?.status === 'PENDING' && query.state.dataUpdateCount < ORDER_POLL_MAX ? ORDER_POLL_MS : false,
+      query.state.data?.status === 'PENDING' && !query.state.data.promoRefused && query.state.dataUpdateCount < ORDER_POLL_MAX ? ORDER_POLL_MS : false,
     // Mỗi lần đọc đơn còn PENDING trả cùng dữ liệu: mặc định React Query không vẽ lại, nên `gaveUp` dưới đây sẽ không bao
     // giờ thành true. Vẽ lại sau mỗi lần đọc (màn này nhỏ).
     notifyOnChangeProps: 'all',
@@ -77,9 +82,23 @@ export function useTopupOrder(orderId: string | null) {
   return { order, gaveUp: order.data?.status === 'PENDING' && reads >= ORDER_POLL_MAX };
 }
 
+export const createTopup = (body: TopupRequest) => api.post<TopupCreated>('/api/admin/topups', body);
+
 export function useCreateTopup() {
-  return useMutation({
-    mutationFn: (body: { credits: number; requestId: string }) => api.post<TopupCreated>('/api/admin/topups', body),
+  // gcTime 0: thân đơn có thể mang thông tin hoá đơn, không giữ lại trong bộ nhớ đệm.
+  return useMutation({ mutationFn: createTopup, gcTime: 0 });
+}
+
+export const TOPUP_PAGE_SIZE = 5;
+export const TOPUP_LIST_KEY = ['admin', 'topups', 'list'] as const;
+
+/** Đơn nạp của trung tâm, mới nhất trước (chỉ OWNER). */
+export function useTopupOrders(page: number) {
+  return useQuery({
+    queryKey: [...TOPUP_LIST_KEY, page],
+    queryFn: () => api.get<TopupPage>('/api/admin/topups', { page, size: TOPUP_PAGE_SIZE }),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
   });
 }
 

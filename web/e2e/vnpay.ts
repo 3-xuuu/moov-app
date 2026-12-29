@@ -21,8 +21,11 @@ function sign(params: Record<string, string>): Record<string, string> {
   return { ...params, vnp_SecureHash: createHmac('sha512', SECRET).update(data).digest('hex') };
 }
 
-/** Đọc link thanh toán web vừa chuyển tới, gọi IPN thành công đúng số tiền; trả id đơn (dạng có gạch). */
-export async function payViaIpn(request: APIRequestContext, paymentUrl: string): Promise<string> {
+/**
+ * Đọc link thanh toán web vừa chuyển tới, gọi IPN đúng số tiền; trả id đơn (dạng có gạch). `responseCode` khác `00` là VNPAY báo không thu được (`24`: khách
+ * huỷ).
+ */
+export async function payViaIpn(request: APIRequestContext, paymentUrl: string, responseCode = '00'): Promise<string> {
   const link = new URL(paymentUrl);
   const ref = link.searchParams.get('vnp_TxnRef') ?? '';
   const params = sign({
@@ -31,9 +34,9 @@ export async function payViaIpn(request: APIRequestContext, paymentUrl: string):
     vnp_BankCode: 'NCB',
     vnp_OrderInfo: 'Nap code',
     vnp_PayDate: '20261115101500',
-    vnp_ResponseCode: '00',
+    vnp_ResponseCode: responseCode,
     vnp_TransactionNo: String(Date.now() % 100_000_000),
-    vnp_TransactionStatus: '00',
+    vnp_TransactionStatus: responseCode === '00' ? '00' : '02',
     vnp_TxnRef: ref,
   });
   const res = await request.get(`${API}/api/public/payments/vnpay/ipn`, { params });

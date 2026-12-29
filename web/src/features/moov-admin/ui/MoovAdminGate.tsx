@@ -15,7 +15,7 @@ import { loginUrl } from '@/shared/urls';
 import { AppShell } from '@/shared/ui/AppShell';
 import { ErrorScreen } from '@/shared/ui/ErrorScreen';
 import { LocaleSelect } from '@/shared/ui/LocaleSelect';
-import { ChartIcon, HomeIcon, LibraryIcon, ListIcon, ReceiptIcon, PlanetIcon, SettingsIcon, ShieldIcon, SwordsIcon } from '@/shared/ui/icons';
+import { ChartIcon, HomeIcon, LibraryIcon, ListIcon, PrinterIcon, ReceiptIcon, PlanetIcon, SettingsIcon, ShieldIcon, SwordsIcon, TicketIcon } from '@/shared/ui/icons';
 import { FailureScreen } from '@/shared/ui/RouteErrorScreen';
 
 type StaffProfile = components['schemas']['StaffProfile'];
@@ -24,6 +24,8 @@ const NAV = [
   { href: '/moov-admin', label: 'overview', icon: ChartIcon },
   { href: '/moov-admin/centers', label: 'centers', icon: HomeIcon },
   { href: '/moov-admin/topups', label: 'topups', icon: ReceiptIcon },
+  { href: '/moov-admin/promo-codes', label: 'promoCodes', icon: TicketIcon },
+  { href: '/moov-admin/invoices', label: 'invoices', icon: PrinterIcon },
   { href: '/moov-admin/templates', label: 'templates', icon: LibraryIcon },
   { href: '/moov-admin/worlds', label: 'worlds', icon: PlanetIcon },
   { href: '/moov-admin/arena', label: 'arena', icon: SwordsIcon },
