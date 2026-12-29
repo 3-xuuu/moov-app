@@ -6,7 +6,7 @@ Chủ dự án duyệt plan 29/12/2026. Nhánh `feat/practice-hub`, worktree `.w
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
-| L0 | Mockup `docs/design/v12/`, icon, đếm bài Nghe và Đọc đang có | đang làm 29/12, chờ duyệt mockup rồi mới code |
+| L0 | Mockup `docs/design/v12/`, icon, đếm bài Nghe và Đọc đang có | chưa; duyệt mockup xong mới code |
 | L1 | api: phân loại 4 kỹ năng, danh sách bài, số liệu trang tổng | chưa |
 | L2 | web: trang `/practice`, trang từng kỹ năng, `?only=`, lối vào | chưa |
 | L3 | api, web: Ôn câu sai | chưa |
@@ -79,7 +79,7 @@ Vấn đề tìm thấy thêm:
 ### L0. Mockup và kiểm dữ liệu (chờ duyệt rồi mới code)
 - `docs/design/v12/`: trang `/practice`, trang Luyện nghe, màn làm lượt ôn và màn kết quả; mỗi màn có bản máy tính và điện thoại.
 - Icon mới cùng kiểu 3D: `icon-practice`, `icon-listening`. Đọc dùng `badge-book` có sẵn.
-- Đếm bài Nghe, Đọc trong các khoá đang bán (chỉ đọc). Nếu gần như chưa có bài nghe thì báo lại trước, vì trang sẽ trống.
+- Đếm bài Nghe, Đọc trong các khoá đang bán (chỉ đọc). Nếu gần như chưa có bài nghe thì báo lại trước, vì trang sẽ trống. Thử đếm 29/12 bằng một câu quét mọi khoá trên prod thì quá 20 giây và bị ngắt, chưa có số: lần sau đếm từng khoá một.
 
 ### L1. Api: 4 kỹ năng
 - Mới `content/PracticeSkills.java`: hàm thuần `of(type, content)`. Thêm `skill` vào `PublishedCourses.ActivityOutline`, tính lúc parse snapshot nên khoá cũ không cần xuất bản lại.
