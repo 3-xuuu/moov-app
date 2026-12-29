@@ -854,7 +854,8 @@
         "previous": "上一张",
         "next": "下一张",
         "again": "再复习",
-        "known": "记住了"
+        "known": "记住了",
+        "video": "视频"
       },
       "mcq": {
         "options": "选项",
@@ -5348,9 +5349,9 @@
     },
     "media": {
       "title": "素材库",
-      "subtitle": "图片支持 PNG、JPEG、WebP，最大 {image}。音频支持 MP3、M4A、WAV，最大 {audio}。视频只需在课中粘贴 YouTube 或 Vimeo 链接。",
+      "subtitle": "PNG、JPEG、WebP 图片最大 {image}。MP3、M4A、WAV 音频最大 {audio}。MP4、WebM 视频最大 {video}。",
       "upload": "上传",
-      "subtitleShort": "课中使用的图片和音频。视频只需在课中粘贴 YouTube 或 Vimeo 链接。",
+      "subtitleShort": "课程中使用的图片、音频和视频。",
       "searchLabel": "按文件名搜索",
       "searchPlaceholder": "搜索文件名",
       "emptySearch": "没有文件名包含“{q}”的文件。",
@@ -5366,7 +5367,7 @@
       "filterImage": "图片",
       "filterAudio": "音频",
       "filterLabel": "文件类型",
-      "empty": "还没有文件。上传图片或音频即可在课中使用。",
+      "empty": "还没有文件。上传图片、音频或视频用于课程。",
       "delete": "删除",
       "confirm": "确认删除",
       "cancel": "取消",
@@ -5376,7 +5377,7 @@
       "tooLargeImage": "“{name}”超过 {max}。",
       "tooLargeAudio": "“{name}”超过 {max}。",
       "failedFile": "无法上传“{name}”：{reason}",
-      "unsupportedType": "“{name}”不是支持的图片或音频格式。",
+      "unsupportedType": "“{name}”不是支持的图片、音频或视频。",
       "imageAlt": "图片 {name}",
       "deleteNamed": "删除 {name}",
       "confirmNamed": "确认删除 {name}",
@@ -5402,7 +5403,10 @@
         "save": "保存共享设置",
         "cancel": "取消",
         "unshare": "取消共享"
-      }
+      },
+      "tooLargeFile": "“{name}”超过 {max} MB。",
+      "tooLargeVideo": "“{name}”超过 {max}。",
+      "filterVideo": "视频"
     },
     "activityType": {
       "CONTENT": "内容页",
@@ -5522,7 +5526,7 @@
       "mediaNone": "— 无 —",
       "mediaUnknown": "已选文件（不在最近 100 个之内）",
       "mediaLoadFailed": "素材库加载失败。",
-      "mediaEmpty": "还没有这类文件。请到素材库上传。",
+      "mediaEmpty": "媒体库中还没有此类文件。",
       "block": {
         "TEXT": "文字",
         "IMAGE": "图片",
@@ -6040,7 +6044,13 @@
           "newFileHint": "如果修改了原文，请记得上传新文件。",
           "recordHint": "读完整段后点“停止”。最长 3 分钟。"
         }
-      }
+      },
+      "choiceImage": "附加图片",
+      "choiceAudio": "附加音频",
+      "attachImage": "+ 图片",
+      "attachAudio": "+ 音频",
+      "blockVideoFile": "或选择视频文件",
+      "cardVideo": "视频（可选）"
     },
     "directory": {
       "title": "机构名录",

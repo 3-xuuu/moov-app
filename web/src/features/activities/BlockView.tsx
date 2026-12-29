@@ -86,6 +86,9 @@ export function BlockView({ blocks, noAutoplay = false }: { blocks: Block[]; /**
           case 'AUDIO':
             return block.url ? <BlockAudio key={index} src={block.url} label={t('audio')} /> : null;
           case 'VIDEO':
+            if (block.src) return <video key={index} controls playsInline preload="metadata" src={block.src} aria-label={t('video')} className="aspect-video w-full rounded-[var(--radius-card)] bg-raised" />;
+            // File đã gỡ: api không gửi `src` lẫn link, đừng dựng khung nhúng trống.
+            if (!block.url) return null;
             return <VideoEmbed key={index} url={block.url} title={t('video')} />;
           case 'GRAPH':
             return <GraphPlot key={index} expressions={block.expressions} xMin={block.xMin} xMax={block.xMax} yMin={block.yMin} yMax={block.yMax} />;

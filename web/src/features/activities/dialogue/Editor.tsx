@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Button } from '@/shared/ui/Button';
 import { CloseIcon } from '@/shared/ui/icons';
-import { ExplanationField, MediaPicker, RowControls, TextArea, TextInput, moved } from '../editor/fields';
+import { ChoiceMedia, BlocksEditor, ExplanationField, MediaPicker, RowControls, TextArea, TextInput, moved } from '../editor/fields';
 import { DIALOGUE_MAX_OPTIONS, DIALOGUE_MAX_TURNS, newOption, newTurn, type ETurn, type EditorProps } from '../editor/model';
 
 /**
@@ -13,6 +13,7 @@ import { DIALOGUE_MAX_OPTIONS, DIALOGUE_MAX_TURNS, newOption, newTurn, type ETur
  */
 export function DialogueEditor({ content, onChange }: EditorProps<'DIALOGUE'>) {
   const t = useTranslations('centerAdmin.activityEditor.dialogue');
+  const tEditor = useTranslations('centerAdmin.activityEditor');
   const { turns } = content;
   const partner = content.partnerName.trim() || t('partnerFallback');
   const setTurns = (next: ETurn[]) => onChange({ ...content, turns: next });
@@ -23,6 +24,7 @@ export function DialogueEditor({ content, onChange }: EditorProps<'DIALOGUE'>) {
   return (
     <div className="flex flex-col gap-4">
       <p className="rounded-[var(--radius-card)] bg-accent-soft px-4 py-3 text-sm text-accent-ink">{t('linearHint')}</p>
+      <BlocksEditor optional label={tEditor('promptOptional')} blocks={content.prompt ?? []} onChange={(prompt) => onChange({ ...content, prompt })} />
       <TextInput label={t('partnerName')} hint={t('partnerNameHint')} value={content.partnerName} maxLength={100} onChange={(partnerName) => onChange({ ...content, partnerName })} />
 
       <fieldset className="flex flex-col gap-2">
@@ -107,6 +109,14 @@ function StudentOptions({ turn, n, onChange }: { turn: ETurn; n: number; onChang
             >
               <CloseIcon />
             </button>
+            <div className="basis-full">
+              <ChoiceMedia
+                image={option.imageMediaId}
+                audio={option.audioMediaId}
+                onImage={(imageMediaId) => onChange(options.map((entry) => (entry._k === option._k ? { ...entry, imageMediaId } : entry)))}
+                onAudio={(audioMediaId) => onChange(options.map((entry) => (entry._k === option._k ? { ...entry, audioMediaId } : entry)))}
+              />
+            </div>
           </li>
         ))}
       </ul>

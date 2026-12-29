@@ -854,7 +854,8 @@
         "previous": "Kartu sebelumnya",
         "next": "Kartu berikutnya",
         "again": "Pelajari lagi",
-        "known": "Sudah hafal"
+        "known": "Sudah hafal",
+        "video": "Video"
       },
       "mcq": {
         "options": "Pilihan jawaban",
@@ -5348,9 +5349,9 @@
     },
     "media": {
       "title": "Pustaka media",
-      "subtitle": "Gambar PNG, JPEG, WebP maksimal {image}. Audio MP3, M4A, WAV maksimal {audio}. Untuk video, cukup tempel tautan YouTube atau Vimeo di pelajaran.",
+      "subtitle": "Gambar PNG, JPEG, WebP maksimal {image}. Audio MP3, M4A, WAV maksimal {audio}. Video MP4, WebM maksimal {video}.",
       "upload": "Unggah",
-      "subtitleShort": "Gambar dan audio yang dipakai di pelajaran. Untuk video, cukup tempel tautan YouTube atau Vimeo di pelajaran.",
+      "subtitleShort": "Gambar, audio, dan video untuk pelajaran.",
       "searchLabel": "Cari berdasarkan nama file",
       "searchPlaceholder": "Cari nama file",
       "emptySearch": "Tidak ada nama file yang mengandung “{q}”.",
@@ -5366,7 +5367,7 @@
       "filterImage": "Gambar",
       "filterAudio": "Audio",
       "filterLabel": "Jenis file",
-      "empty": "Belum ada file. Unggah gambar atau audio untuk dipakai di pelajaran.",
+      "empty": "Belum ada berkas. Unggah gambar, audio, atau video untuk pelajaran.",
       "delete": "Hapus",
       "confirm": "Konfirmasi hapus",
       "cancel": "Batal",
@@ -5376,7 +5377,7 @@
       "tooLargeImage": "“{name}” lebih besar dari {max}.",
       "tooLargeAudio": "“{name}” lebih besar dari {max}.",
       "failedFile": "“{name}” gagal diunggah: {reason}",
-      "unsupportedType": "“{name}” bukan file gambar atau audio yang didukung.",
+      "unsupportedType": "\"{name}\" bukan gambar, audio, atau video yang didukung.",
       "imageAlt": "Gambar {name}",
       "deleteNamed": "Hapus {name}",
       "confirmNamed": "Konfirmasi hapus {name}",
@@ -5402,7 +5403,10 @@
         "save": "Simpan",
         "cancel": "Batal",
         "unshare": "Berhenti berbagi"
-      }
+      },
+      "tooLargeFile": "\"{name}\" lebih besar dari {max} MB.",
+      "tooLargeVideo": "\"{name}\" lebih besar dari {max}.",
+      "filterVideo": "Video"
     },
     "activityType": {
       "CONTENT": "Halaman materi",
@@ -5522,7 +5526,7 @@
       "mediaNone": "— Tidak ada —",
       "mediaUnknown": "File terpilih (tidak termasuk 100 file terbaru)",
       "mediaLoadFailed": "Pustaka media gagal dimuat.",
-      "mediaEmpty": "Belum ada file jenis ini. Unggah di Pustaka media.",
+      "mediaEmpty": "Belum ada berkas jenis ini di pustaka.",
       "block": {
         "TEXT": "Teks",
         "IMAGE": "Gambar",
@@ -6040,7 +6044,13 @@
           "newFileHint": "Jika Anda mengubah naskah, ingat untuk mengunggah file baru.",
           "recordHint": "Baca seluruh teks, lalu tekan Stop. Maksimal 3 menit."
         }
-      }
+      },
+      "choiceImage": "Gambar lampiran",
+      "choiceAudio": "Audio lampiran",
+      "attachImage": "+ Gambar",
+      "attachAudio": "+ Audio",
+      "blockVideoFile": "Atau pilih berkas video",
+      "cardVideo": "Video (opsional)"
     },
     "directory": {
       "title": "Direktori lembaga",

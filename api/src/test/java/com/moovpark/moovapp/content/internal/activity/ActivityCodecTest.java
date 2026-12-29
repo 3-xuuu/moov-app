@@ -364,6 +364,23 @@ class ActivityCodecTest {
     }
 
     @Test
+    void optionsAndItemsMayCarryAPictureAndASoundAndAVideoBlockIsALinkOrAFile() throws Exception {
+        String image = "11111111-1111-1111-1111-111111111111";
+        String sound = "22222222-2222-2222-2222-222222222222";
+        String video = "33333333-3333-3333-3333-333333333333";
+        ActivityCodec.Parsed mcq = parse(ActivityType.MCQ, "{\"prompt\":[{\"type\":\"VIDEO\",\"mediaId\":\"" + video + "\"}],\"options\":[{\"id\":\"a\",\"text\":\"A\",\"correct\":true,\"imageMediaId\":\""
+                + image + "\",\"audioMediaId\":\"" + sound + "\"},{\"id\":\"b\",\"text\":\"B\",\"correct\":false}]}");
+        assertThat(mcq.content().mediaRefs()).extracting(ActivityContent.MediaRef::kind).containsExactly("VIDEO", "IMAGE", "AUDIO");
+        assertThat(mcq.json().at("/options/0/audioMediaId").asText()).isEqualTo(sound);
+        assertThat(mcq.json().at("/options/1").has("imageMediaId")).isFalse();
+        ActivityCodec.Parsed passage = parse(ActivityType.PASSAGE, "{\"blocks\":[" + TEXT + "],\"questions\":[{\"id\":\"q1\",\"kind\":\"TFNG\",\"prompt\":\"P\",\"answer\":\"TRUE\",\"imageMediaId\":\"" + image + "\"}]}");
+        assertThat(passage.content().mediaRefs()).extracting(ActivityContent.MediaRef::kind).containsExactly("IMAGE");
+
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"VIDEO\",\"url\":\"https://youtu.be/dQw4w9WgXcQ\",\"mediaId\":\"" + video + "\"}]}", "đúng một trong hai");
+        assertInvalid(ActivityType.CONTENT, "{\"blocks\":[{\"type\":\"VIDEO\"}]}", "đúng một trong hai");
+    }
+
+    @Test
     void fillBlankMatchAndOrderMayCarryAPictureInTheirPromptAndTheMediaIsLinked() throws Exception {
         String image = "{\"type\":\"IMAGE\",\"mediaId\":\"11111111-1111-1111-1111-111111111111\",\"alt\":\"hình\"}";
         ActivityCodec.Parsed fill = parse(ActivityType.FILL_BLANK, "{\"prompt\":[" + image + "],\"text\":\"Cần số {{1}}.\",\"blanks\":[{\"answers\":[\"4\"]}]}");

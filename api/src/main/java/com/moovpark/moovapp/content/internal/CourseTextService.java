@@ -442,7 +442,7 @@ public class CourseTextService {
     }
 
     /**
-     * Ảnh của bản dịch có thể khác ảnh bài gốc (ảnh có chữ theo ngôn ngữ) và file của bài nghe cũng vậy, nhưng phải là media đúng loại của chính trung tâm chủ khoá: không dò được media trung tâm khác.
+     * Ảnh, âm thanh, video của bản dịch có thể khác bài gốc (có chữ hay tiếng theo ngôn ngữ), nhưng phải là media đúng loại của chính trung tâm chủ khoá: không dò được media trung tâm khác.
      */
     private boolean mediaBelongsToCenter(UUID centerId, ActivityCodec.Parsed parsed) {
         for (var ref : translatedRefs(parsed)) {
@@ -455,14 +455,13 @@ public class CourseTextService {
         return true;
     }
 
-    /** Media mà bản dịch được có riêng: ảnh, và file của bài nghe. */
+    /** Mọi media của bản dịch: bản dịch đổi được file riêng của nó, file đó phải được kiểm và liên kết như file của bài gốc. */
     private static Set<ActivityContent.MediaRef> translatedRefs(ActivityCodec.Parsed parsed) {
-        boolean listening = parsed.content() instanceof ActivityContent.Listening;
-        return parsed.content().mediaRefs().stream().filter(r -> listening || "IMAGE".equals(r.kind())).collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+        return new java.util.LinkedHashSet<>(parsed.content().mediaRefs());
     }
 
     /**
-     * Ảnh bản dịch dùng được ghi vào {@code activity_media} như ảnh của bài gốc: bản xuất bản gom ảnh từ đó ({@code course_version_media}) và việc xoá media bị chặn khi còn dùng.
+     * Media bản dịch dùng được ghi vào {@code activity_media} như media của bài gốc: bản xuất bản gom media từ đó ({@code course_version_media}) và việc xoá media bị chặn khi còn dùng.
      * Chỉ thêm, không bớt: ảnh cũ của bản dịch (đã đổi đi) còn dòng liên kết tới lần lưu bài gốc kế tiếp ({@code ActivityService#saveMediaRefs} dựng lại từ đầu).
      */
     private void linkImages(UUID activityId, ActivityCodec.Parsed parsed) {

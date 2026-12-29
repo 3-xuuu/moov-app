@@ -854,7 +854,8 @@
         "previous": "Carte précédente",
         "next": "Carte suivante",
         "again": "Revoir",
-        "known": "Je sais"
+        "known": "Je sais",
+        "video": "Vidéo"
       },
       "mcq": {
         "options": "Réponses",
@@ -5348,9 +5349,9 @@
     },
     "media": {
       "title": "Médiathèque",
-      "subtitle": "Images PNG, JPEG, WebP jusqu’à {image}. Audio MP3, M4A, WAV jusqu’à {audio}. Pour la vidéo, collez simplement un lien YouTube ou Vimeo dans la leçon.",
+      "subtitle": "Images PNG, JPEG, WebP jusqu’à {image}. Audio MP3, M4A, WAV jusqu’à {audio}. Vidéo MP4, WebM jusqu’à {video}.",
       "upload": "Importer",
-      "subtitleShort": "Images et audios utilisés dans les leçons. Pour la vidéo, collez un lien YouTube ou Vimeo dans la leçon.",
+      "subtitleShort": "Images, audio et vidéos utilisés dans les leçons.",
       "searchLabel": "Rechercher par nom de fichier",
       "searchPlaceholder": "Nom du fichier",
       "emptySearch": "Aucun nom de fichier ne contient « {q} ».",
@@ -5366,7 +5367,7 @@
       "filterImage": "Images",
       "filterAudio": "Audio",
       "filterLabel": "Type de fichier",
-      "empty": "Aucun fichier pour l’instant. Importez des images ou des audios à utiliser dans les leçons.",
+      "empty": "Aucun fichier. Importez des images, de l’audio ou des vidéos pour les leçons.",
       "delete": "Supprimer",
       "confirm": "Confirmer la suppression",
       "cancel": "Annuler",
@@ -5376,7 +5377,7 @@
       "tooLargeImage": "« {name} » dépasse {max}.",
       "tooLargeAudio": "« {name} » dépasse {max}.",
       "failedFile": "Impossible d’importer « {name} » : {reason}",
-      "unsupportedType": "« {name} » n’est pas une image ou un audio pris en charge.",
+      "unsupportedType": "« {name} » n’est pas une image, un audio ou une vidéo pris en charge.",
       "imageAlt": "Image {name}",
       "deleteNamed": "Supprimer {name}",
       "confirmNamed": "Confirmer la suppression de {name}",
@@ -5402,7 +5403,10 @@
         "save": "Enregistrer le partage",
         "cancel": "Annuler",
         "unshare": "Arrêter le partage"
-      }
+      },
+      "tooLargeFile": "« {name} » dépasse {max} Mo.",
+      "tooLargeVideo": "« {name} » dépasse {max}.",
+      "filterVideo": "Vidéo"
     },
     "activityType": {
       "CONTENT": "Page de contenu",
@@ -5522,7 +5526,7 @@
       "mediaNone": "— Aucun —",
       "mediaUnknown": "Fichier choisi (hors des 100 plus récents)",
       "mediaLoadFailed": "Impossible de charger la médiathèque.",
-      "mediaEmpty": "Aucun fichier de ce type. Importez-en dans la Médiathèque.",
+      "mediaEmpty": "Aucun fichier de ce type dans la médiathèque.",
       "block": {
         "TEXT": "Texte",
         "IMAGE": "Image",
@@ -6040,7 +6044,13 @@
           "newFileHint": "Si vous modifiez le script, pensez à importer un nouveau fichier.",
           "recordHint": "Lisez tout le passage, puis appuyez sur « Arrêter ». 3 minutes au maximum."
         }
-      }
+      },
+      "choiceImage": "Image jointe",
+      "choiceAudio": "Audio joint",
+      "attachImage": "+ Image",
+      "attachAudio": "+ Audio",
+      "blockVideoFile": "Ou choisir un fichier vidéo",
+      "cardVideo": "Vidéo (facultatif)"
     },
     "directory": {
       "title": "Annuaire des centres",

@@ -854,7 +854,8 @@
         "previous": "Tarjeta anterior",
         "next": "Tarjeta siguiente",
         "again": "Repasar",
-        "known": "Ya la sé"
+        "known": "Ya la sé",
+        "video": "Vídeo"
       },
       "mcq": {
         "options": "Respuestas",
@@ -5348,9 +5349,9 @@
     },
     "media": {
       "title": "Biblioteca multimedia",
-      "subtitle": "Imágenes PNG, JPEG y WebP hasta {image}. Audio MP3, M4A y WAV hasta {audio}. Para video, pegue un enlace de YouTube o Vimeo en la lección.",
+      "subtitle": "Imágenes PNG, JPEG, WebP de hasta {image}. Audio MP3, M4A, WAV de hasta {audio}. Vídeo MP4, WebM de hasta {video}.",
       "upload": "Subir",
-      "subtitleShort": "Imágenes y audios usados en las lecciones. Para video, pegue un enlace de YouTube o Vimeo en la lección.",
+      "subtitleShort": "Imágenes, audio y vídeo que se usan en las lecciones.",
       "searchLabel": "Buscar por nombre de archivo",
       "searchPlaceholder": "Buscar archivo",
       "emptySearch": "Ningún nombre de archivo contiene “{q}”.",
@@ -5366,7 +5367,7 @@
       "filterImage": "Imágenes",
       "filterAudio": "Audio",
       "filterLabel": "Tipo de archivo",
-      "empty": "Todavía no hay archivos. Suba imágenes o audios para usarlos en las lecciones.",
+      "empty": "Aún no hay archivos. Sube imágenes, audio o vídeo para las lecciones.",
       "delete": "Eliminar",
       "confirm": "Confirmar",
       "cancel": "Cancelar",
@@ -5376,7 +5377,7 @@
       "tooLargeImage": "“{name}” supera los {max}.",
       "tooLargeAudio": "“{name}” supera los {max}.",
       "failedFile": "No se pudo subir “{name}”: {reason}",
-      "unsupportedType": "“{name}” no es una imagen ni un audio compatible.",
+      "unsupportedType": "\"{name}\" no es una imagen, audio o vídeo compatible.",
       "imageAlt": "Imagen {name}",
       "deleteNamed": "Eliminar {name}",
       "confirmNamed": "Confirmar eliminación de {name}",
@@ -5402,7 +5403,10 @@
         "save": "Guardar",
         "cancel": "Cancelar",
         "unshare": "Dejar de compartir"
-      }
+      },
+      "tooLargeFile": "\"{name}\" supera {max} MB.",
+      "tooLargeVideo": "\"{name}\" supera {max}.",
+      "filterVideo": "Vídeo"
     },
     "activityType": {
       "CONTENT": "Página de contenido",
@@ -5522,7 +5526,7 @@
       "mediaNone": "— Ninguno —",
       "mediaUnknown": "Archivo elegido (fuera de los últimos 100)",
       "mediaLoadFailed": "No se pudo cargar la biblioteca multimedia.",
-      "mediaEmpty": "Todavía no hay archivos de este tipo. Súbalos en la Biblioteca multimedia.",
+      "mediaEmpty": "Aún no hay archivos de este tipo en la biblioteca.",
       "block": {
         "TEXT": "Texto",
         "IMAGE": "Imagen",
@@ -6040,7 +6044,13 @@
           "newFileHint": "Si edita el guion, recuerde subir un archivo nuevo.",
           "recordHint": "Lea todo el texto y pulse Detener. Máximo 3 minutos."
         }
-      }
+      },
+      "choiceImage": "Imagen adjunta",
+      "choiceAudio": "Audio adjunto",
+      "attachImage": "+ Imagen",
+      "attachAudio": "+ Audio",
+      "blockVideoFile": "O elige un archivo de vídeo",
+      "cardVideo": "Vídeo (opcional)"
     },
     "directory": {
       "title": "Directorio de centros",

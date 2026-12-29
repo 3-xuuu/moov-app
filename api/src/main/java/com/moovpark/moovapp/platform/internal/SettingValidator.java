@@ -20,6 +20,7 @@ final class SettingValidator {
     private static final Set<String> CREDIT_MONTHS = Set.of("1", "3", "6", "9", "12");
     private static final long MAX_QUOTA_BYTES = 1L << 40; // 1 TiB
     private static final long MAX_UPLOAD_BYTES = 30L * 1024 * 1024; // dưới trần 32MB Caddy mở cho /api/admin/media
+    private static final long MAX_VIDEO_BYTES = 300L * 1024 * 1024; // dưới trần 310MB Caddy mở cho /api/admin/media
     private static final long MAX_IMAGE_PIXELS = 40_000_000L;
 
     private SettingValidator() {
@@ -36,6 +37,7 @@ final class SettingValidator {
             case "storage.quota_bytes" -> integer(key, value, 0, MAX_QUOTA_BYTES);
             // Trần của api: spring.servlet.multipart.max-file-size. Đặt cao hơn thì file vẫn bị Spring chặn trước.
             case "media.max_image_bytes", "media.max_audio_bytes" -> integer(key, value, 1, MAX_UPLOAD_BYTES);
+            case "media.max_video_bytes" -> integer(key, value, 1, MAX_VIDEO_BYTES);
             case "media.uploads_per_hour", "media.stock_searches_per_hour", "branding.uploads_per_hour" -> integer(key, value, 1, 10_000);
             case "domain.checks_per_hour", "domain.changes_per_day" -> integer(key, value, 1, 1_000);
             // Nhóm 9 (E1): app của em cài lên điện thoại. Link công khai (LINK) mặc định tắt vì là dữ liệu của trẻ em.

@@ -12,7 +12,8 @@ export type Block =
   | { type: 'TEXT'; markdown: string; speak?: boolean; lang?: string; audioUrl?: string; autoplay?: boolean }
   | { type: 'IMAGE'; url: string | null; alt: string | null }
   | { type: 'AUDIO'; url: string | null }
-  | { type: 'VIDEO'; url: string }
+  // Link YouTube, Vimeo ở `url`; file tải lên ở `src` (URL ký, null khi media không còn).
+  | { type: 'VIDEO'; url: string; src?: string }
   | { type: 'GRAPH'; expressions: string[]; xMin: number; xMax: number; yMin: number; yMax: number }
   // Khối dẫn chuyện (Nhóm 13): SAY là lời robot (mở một cảnh mới), STEP là một bước "Thử tay". Chỉ có ở CONTENT; ngoài `StoryPlayer` hiện như chữ thường (BlockView). Giữ cùng các trường đọc to như TEXT.
   | { type: 'SAY'; text: string; mood: Mood; speak?: boolean; lang?: string; audioUrl?: string; autoplay?: boolean }
@@ -26,15 +27,18 @@ export type Mood = (typeof MOODS)[number];
 export const PHASES = ['OPEN', 'EXPLORE', 'TRY', 'CLOSE'] as const;
 export type Phase = (typeof PHASES)[number];
 
+/** Đáp án, mục hay vế: chữ, kèm ảnh và âm thanh tuỳ chọn (URL ký). */
+export type ChoiceItem = { id: string; text: string; imageUrl?: string; audioUrl?: string };
+
 export type Activity =
   | { type: 'CONTENT'; blocks: Block[]; phase?: Phase }
-  | { type: 'FLASHCARD'; cards: { id: string; front: string; back: string; phonetic: string | null; example: string | null; imageUrl: string | null; audioUrl: string | null }[] }
-  | { type: 'MCQ'; prompt: Block[]; multiple: boolean; options: { id: string; text: string }[] }
+  | { type: 'FLASHCARD'; cards: { id: string; front: string; back: string; phonetic: string | null; example: string | null; imageUrl: string | null; audioUrl: string | null; videoUrl?: string }[] }
+  | { type: 'MCQ'; prompt: Block[]; multiple: boolean; options: ChoiceItem[] }
   | { type: 'FILL_BLANK'; prompt?: Block[]; text: string; blankCount: number }
-  | { type: 'MATCH'; prompt?: Block[]; lefts: { id: string; text: string; imageUrl: string | null }[]; rights: { id: string; text: string }[] }
-  | { type: 'ORDER'; prompt?: Block[]; items: { id: string; text: string }[] }
+  | { type: 'MATCH'; prompt?: Block[]; lefts: { id: string; text: string; imageUrl: string | null; audioUrl?: string }[]; rights: ChoiceItem[] }
+  | { type: 'ORDER'; prompt?: Block[]; items: ChoiceItem[] }
   | { type: 'NUMERIC'; prompt: Block[]; unit: string | null }
-  | { type: 'DIALOGUE'; partnerName: string; turns: DialogueTurn[] }
+  | { type: 'DIALOGUE'; prompt?: Block[]; partnerName: string; turns: DialogueTurn[] }
   | { type: 'WRITING'; prompt: Block[]; maxWords: number | null; minWords: number | null }
   // `audioUrl`: file của giáo viên; `voiceUrl`: giọng AI đã tạo, chỉ có khi câu không có file giáo viên.
   | { type: 'SPEAKING'; prompt: Block[]; sentences: { id: string; text: string; audioUrl: string | null; voiceUrl?: string }[] }
@@ -43,7 +47,7 @@ export type Activity =
   | { type: 'CODE_GRID'; prompt: Block[]; rows: string[]; allowedBlocks: BlockType[]; maxBlocks: number; starBlocks: number; guide?: Guide }
   | { type: 'PASSAGE'; blocks: Block[]; questions: PassageQuestion[] }
   // Bài nghe: trước khi nộp api KHÔNG gửi lời băng, lời giải. `audioUrl` null là bài chưa có âm thanh; `maxPlays` 0 là nghe không giới hạn.
-  | { type: 'LISTENING'; audioUrl: string | null; maxPlays: number; questions: PassageQuestion[] }
+  | { type: 'LISTENING'; prompt?: Block[]; audioUrl: string | null; maxPlays: number; questions: PassageQuestion[] }
   | { type: 'APP_BUILDER'; prompt: Block[]; template: Project; rubric: AppRubric; assets: AppAsset[]; guide?: Guide }
   | { type: 'BLOCK_STAGE'; prompt: Block[]; hasStarter: boolean; rubric: StageRubric; guide?: Guide }
   | { type: 'BLOCK_JR'; prompt: Block[]; hasStarter: boolean; rubric: JrRubric; guide?: Guide }
@@ -69,10 +73,11 @@ export type CodeTest = { id: string; input: string; hidden: boolean; expected: s
 export type CodeTestResult = { id: string; passed: boolean; hidden: boolean; expected: string | null };
 
 /** Câu con của bài đọc (B25) đã bỏ đáp án: trắc nghiệm (một hay nhiều đáp án), True/False/Not Given, hoặc điền từ. */
-export type PassageQuestion =
-  | { id: string; kind: 'MCQ'; prompt: string; multiple: boolean; options: { id: string; text: string }[] }
+export type PassageQuestion = { imageUrl?: string; audioUrl?: string } & (
+  | { id: string; kind: 'MCQ'; prompt: string; multiple: boolean; options: ChoiceItem[] }
   | { id: string; kind: 'TFNG'; prompt: string }
-  | { id: string; kind: 'FILL'; prompt: string };
+  | { id: string; kind: 'FILL'; prompt: string }
+);
 
 /** Câu trả lời của một câu con: {@code {optionIds}} (MCQ), {@code {value}} (TFNG: TRUE, FALSE, NOT_GIVEN) hoặc {@code {text}} (FILL). */
 export type PassagePick = { optionIds: string[] } | { value: string } | { text: string };
@@ -80,7 +85,7 @@ export type PassagePick = { optionIds: string[] } | { value: string } | { text: 
 /** Lượt hội thoại đã bỏ đáp án: lời nhân vật công khai; lượt của học sinh chỉ có các câu chọn (không có cờ đúng). */
 export type DialogueTurn =
   | { id: string; speaker: 'PARTNER'; text: string; audioUrl: string | null }
-  | { id: string; speaker: 'STUDENT'; options: { id: string; text: string }[] };
+  | { id: string; speaker: 'STUDENT'; options: ChoiceItem[] };
 
 /** Câu trả lời gửi lên, đúng hình dạng `ActivityScorer` đọc. */
 export type Answer =
@@ -203,7 +208,9 @@ export function parseBlock(value: unknown): Block | null {
       return { type: 'AUDIO', url: str(value.url) };
     case 'VIDEO': {
       const url = str(value.url);
-      return url === null ? null : { type: 'VIDEO', url };
+      if (url !== null) return { type: 'VIDEO', url };
+      const src = optStr(value.src);
+      return { type: 'VIDEO', url: '', ...(src ? { src } : {}) };
     }
     case 'GRAPH': {
       const expressions = list(value.expressions, str);
@@ -216,11 +223,18 @@ export function parseBlock(value: unknown): Block | null {
   }
 }
 
-function idText(value: unknown): { id: string; text: string } | null {
+/** Ảnh, âm thanh đi kèm: chỉ có trường khi api gửi URL. */
+function choiceMedia(value: Record<string, unknown>): { imageUrl?: string; audioUrl?: string } {
+  const imageUrl = optStr(value.imageUrl);
+  const audioUrl = optStr(value.audioUrl);
+  return { ...(imageUrl ? { imageUrl } : {}), ...(audioUrl ? { audioUrl } : {}) };
+}
+
+function idText(value: unknown): ChoiceItem | null {
   if (!isRecord(value)) return null;
   const id = str(value.id);
   const text = str(value.text);
-  return id === null || text === null ? null : { id, text };
+  return id === null || text === null ? null : { id, text, ...choiceMedia(value) };
 }
 
 /** Một gợi ý tĩnh của Bí kíp (cờ đọc to như khối TEXT: `speak` hiện nút loa, `audioUrl` là audio dựng sẵn). */
@@ -291,7 +305,8 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
         const id = str(card.id);
         const front = str(card.front);
         const back = str(card.back);
-        return id === null || front === null || back === null ? null : { id, front, back, phonetic: str(card.phonetic), example: str(card.example), imageUrl: str(card.imageUrl), audioUrl: str(card.audioUrl) };
+        const videoUrl = optStr(card.videoUrl);
+        return id === null || front === null || back === null ? null : { id, front, back, phonetic: str(card.phonetic), example: str(card.example), imageUrl: str(card.imageUrl), audioUrl: str(card.audioUrl), ...(videoUrl ? { videoUrl } : {}) };
       });
       return cards ? { type, cards } : null;
     }
@@ -326,7 +341,8 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
     case 'DIALOGUE': {
       const partnerName = str(content.partnerName);
       const turns = list(content.turns, parseTurn);
-      return partnerName !== null && turns ? { type, partnerName, turns } : null;
+      const prompt = content.prompt === undefined ? [] : list(content.prompt, parseBlock);
+      return partnerName !== null && turns && prompt ? { type, ...(prompt.length > 0 ? { prompt } : {}), partnerName, turns } : null;
     }
     case 'WRITING': {
       const prompt = list(content.prompt, parseBlock);
@@ -413,7 +429,8 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
     }
     case 'LISTENING': {
       const questions = list(content.questions, parseQuestion);
-      return questions && typeof content.maxPlays === 'number' ? { type, audioUrl: optStr(content.audioUrl) ?? null, maxPlays: content.maxPlays, questions } : null;
+      const prompt = content.prompt === undefined ? [] : list(content.prompt, parseBlock);
+      return questions && prompt && typeof content.maxPlays === 'number' ? { type, ...(prompt.length > 0 ? { prompt } : {}), audioUrl: optStr(content.audioUrl) ?? null, maxPlays: content.maxPlays, questions } : null;
     }
     default:
       return null;
@@ -422,14 +439,15 @@ function parseActivityBody(type: string | undefined, content: unknown): Activity
 
 function parseQuestion(entry: unknown): PassageQuestion | null {
   if (!isRecord(entry)) return null;
+  const media = choiceMedia(entry);
   const id = str(entry.id);
   const prompt = str(entry.prompt);
   if (id === null || prompt === null) return null;
   if (entry.kind === 'MCQ') {
     const options = list(entry.options, idText);
-    return options ? { id, kind: 'MCQ', prompt, multiple: entry.multiple === true, options } : null;
+    return options ? { id, kind: 'MCQ', prompt, multiple: entry.multiple === true, options, ...media } : null;
   }
-  return entry.kind === 'TFNG' || entry.kind === 'FILL' ? { id, kind: entry.kind, prompt } : null;
+  return entry.kind === 'TFNG' || entry.kind === 'FILL' ? { id, kind: entry.kind, prompt, ...media } : null;
 }
 
 function parseTurn(value: unknown): DialogueTurn | null {

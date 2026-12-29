@@ -854,7 +854,8 @@
         "previous": "Previous card",
         "next": "Next card",
         "again": "Review again",
-        "known": "Got it"
+        "known": "Got it",
+        "video": "Video"
       },
       "mcq": {
         "options": "Answers",
@@ -5189,7 +5190,8 @@
           "max_image_bytes": "Max image file size",
           "max_image_pixels": "Max pixels per image",
           "stock_searches_per_hour": "Stock photo searches per center per hour",
-          "uploads_per_hour": "Image or audio uploads per center per hour"
+          "uploads_per_hour": "Image or audio uploads per center per hour",
+          "max_video_bytes": "Largest video file"
         },
         "notice": {
           "ai_job_min_seconds": "Notify when an AI job that ran longer than this finishes",
@@ -6665,9 +6667,9 @@
     },
     "media": {
       "title": "Media library",
-      "subtitle": "Images PNG, JPEG, WebP up to {image}. Audio MP3, M4A, WAV up to {audio}. For video, just paste a YouTube or Vimeo link in the lesson.",
+      "subtitle": "PNG, JPEG, WebP images up to {image}. MP3, M4A, WAV audio up to {audio}. MP4, WebM video up to {video}.",
       "upload": "Upload",
-      "subtitleShort": "Images and audio used in lessons. For video, just paste a YouTube or Vimeo link in the lesson.",
+      "subtitleShort": "Images, audio and video used in lessons.",
       "searchLabel": "Search by file name",
       "searchPlaceholder": "Search file name",
       "emptySearch": "No file name contains \"{q}\".",
@@ -6683,7 +6685,7 @@
       "filterImage": "Images",
       "filterAudio": "Audio",
       "filterLabel": "File type",
-      "empty": "No files yet. Upload images or audio to use in lessons.",
+      "empty": "No files yet. Upload images, audio or video to use in lessons.",
       "delete": "Delete",
       "confirm": "Confirm delete",
       "cancel": "Cancel",
@@ -6693,7 +6695,7 @@
       "tooLargeImage": "\"{name}\" is larger than {max}.",
       "tooLargeAudio": "\"{name}\" is larger than {max}.",
       "failedFile": "Could not upload \"{name}\": {reason}",
-      "unsupportedType": "\"{name}\" is not a supported image or audio file.",
+      "unsupportedType": "\"{name}\" is not a supported image, audio or video file.",
       "imageAlt": "Image {name}",
       "deleteNamed": "Delete {name}",
       "confirmNamed": "Confirm delete {name}",
@@ -6719,7 +6721,10 @@
         "save": "Save sharing",
         "cancel": "Cancel",
         "unshare": "Stop sharing"
-      }
+      },
+      "tooLargeFile": "\"{name}\" is larger than {max} MB.",
+      "tooLargeVideo": "\"{name}\" is larger than {max}.",
+      "filterVideo": "Video"
     },
     "activityType": {
       "CONTENT": "Content page",
@@ -6839,7 +6844,7 @@
       "mediaNone": "— None —",
       "mediaUnknown": "Selected file (not among the latest 100)",
       "mediaLoadFailed": "Couldn't load the media library.",
-      "mediaEmpty": "No files of this kind yet. Upload them in the Media library.",
+      "mediaEmpty": "No files of this type in the library yet.",
       "block": {
         "TEXT": "Text",
         "IMAGE": "Image",
@@ -7357,7 +7362,13 @@
           "newFileHint": "If you edit the script, remember to upload a new file.",
           "recordHint": "Read the whole passage, then press Stop. 3 minutes at most."
         }
-      }
+      },
+      "choiceImage": "Attached image",
+      "choiceAudio": "Attached audio",
+      "attachImage": "+ Image",
+      "attachAudio": "+ Audio",
+      "blockVideoFile": "Or choose a video file",
+      "cardVideo": "Video (optional)"
     },
     "directory": {
       "title": "Center directory",

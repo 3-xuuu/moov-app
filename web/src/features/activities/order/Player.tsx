@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ArrowDownIcon, ArrowUpIcon } from '@/shared/ui/icons';
 import { BlockView } from '../BlockView';
+import { ChoiceAudio, ChoiceImage } from '../ChoiceMedia';
 import { CorrectAnswer } from '../CorrectAnswer';
 import type { PlayerProps } from '../player';
 import { boolList, stringList } from '../types';
@@ -23,7 +24,8 @@ export function OrderPlayer({ activity, feedback, onChange, initial }: PlayerPro
   });
   const done = feedback !== null;
   const results = boolList(feedback?.results);
-  const textOf = (id: string) => activity.items.find((item) => item.id === id)?.text ?? '';
+  const itemOf = (id: string) => activity.items.find((item) => item.id === id);
+  const textOf = (id: string) => itemOf(id)?.text ?? '';
 
   const move = (from: number, to: number) => {
     if (to < 0 || to >= order.length) return;
@@ -50,7 +52,11 @@ export function OrderPlayer({ activity, feedback, onChange, initial }: PlayerPro
               }`}
             >
               <span className="num w-5 shrink-0 text-sm text-muted">{index + 1}</span>
-              <span className="min-w-0 flex-1 text-base">{textOf(id)}</span>
+              <span className="min-w-0 flex-1 text-base">
+                <ChoiceImage url={itemOf(id)?.imageUrl} />
+                {textOf(id)}
+              </span>
+              <ChoiceAudio url={itemOf(id)?.audioUrl} />
               {done ? (
                 <span className="sr-only">{ok ? t('right') : t('wrong')}</span>
               ) : (

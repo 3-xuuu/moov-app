@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useStudentBrand } from '@/features/student/ui/brandContext';
 import { BlockView } from '../BlockView';
 import { Choice, type Verdict } from '../Choice';
+import { ChoiceImage, WithAudio } from '../ChoiceMedia';
 import { MathText } from '../MathText';
 import type { PlayerProps } from '../player';
 import { stringList } from '../types';
@@ -41,8 +42,8 @@ export function McqPlayer({ activity, feedback, onChange, initial }: PlayerProps
         {activity.options.map((option, index) => {
           const verdict = verdictOf(option.id);
           return (
+            <WithAudio key={option.id} url={option.audioUrl}>
             <Choice
-              key={option.id}
               kind={activity.multiple ? 'checkbox' : 'radio'}
               name={name}
               selected={chosen.includes(option.id)}
@@ -52,8 +53,10 @@ export function McqPlayer({ activity, feedback, onChange, initial }: PlayerProps
               disabled={feedback !== null}
               onClick={() => toggle(option.id)}
             >
+              <ChoiceImage url={option.imageUrl} />
               <MathText text={option.text} />
             </Choice>
+            </WithAudio>
           );
         })}
         </div>

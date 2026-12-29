@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { BlockView } from '../BlockView';
+import { ChoiceAudio, ChoiceImage } from '../ChoiceMedia';
 import { Choice, type Verdict } from '../Choice';
 import { CorrectAnswer } from '../CorrectAnswer';
 import type { PlayerProps } from '../player';
@@ -152,6 +153,7 @@ export function MatchPlayer({ activity, feedback, onChange, initial }: PlayerPro
                 </Choice>
                 <span ref={plugRef(`l:${left.id}`)} aria-hidden="true" className={`absolute top-1/2 -right-3 z-20 size-5 -translate-y-1/2 rounded-full border-4 ${plugTone(selected === left.id || paired !== undefined, verdict)}`} />
                 </div>
+                <ChoiceAudio url={left.audioUrl} />
                 {done && verdict === 'wrong' ? <CorrectAnswer compact>{rightText(typeof correctRight === 'string' ? correctRight : undefined)}</CorrectAnswer> : null}
               </div>
             );
@@ -163,11 +165,15 @@ export function MatchPlayer({ activity, feedback, onChange, initial }: PlayerPro
             const owner = Object.keys(pairs).find((key) => pairs[key] === right.id);
             const verdict: Verdict = done && owner ? (results[owner] ? 'right' : 'wrong') : null;
             return (
-              <div key={right.id} className="relative">
+              <div key={right.id} className="flex flex-col gap-1">
+              <div className="relative">
                 <Choice compact selected={usedRights.has(right.id)} verdict={verdict} verdictLabel={verdict === 'right' ? t('right') : t('wrong')} disabled={done} onClick={() => tapRight(right.id)}>
+                  <ChoiceImage url={right.imageUrl} />
                   {right.text}
                 </Choice>
                 <span ref={plugRef(`r:${right.id}`)} aria-hidden="true" className={`absolute top-1/2 -left-3 z-20 size-5 -translate-y-1/2 rounded-full border-4 ${plugTone(usedRights.has(right.id), verdict)}`} />
+              </div>
+              <ChoiceAudio url={right.audioUrl} />
               </div>
             );
           })}

@@ -70,9 +70,9 @@ class MediaController {
     PageResponse<MediaService.MediaView> list(@RequestParam(required = false) String kind, @RequestParam(required = false) String q, @RequestParam(required = false) Integer page,
                                               @RequestParam(required = false) Integer size) {
         CenterAccess.Context context = access.require(CenterRole.TEACHER);
-        if (kind != null && !MediaSniffer.IMAGE.equals(kind) && !MediaSniffer.AUDIO.equals(kind) && !MediaSniffer.PROJECT.equals(kind)
+        if (kind != null && !MediaSniffer.IMAGE.equals(kind) && !MediaSniffer.AUDIO.equals(kind) && !MediaSniffer.VIDEO.equals(kind) && !MediaSniffer.PROJECT.equals(kind)
                 && !MediaSniffer.JR_PROJECT.equals(kind)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "kind phải là IMAGE, AUDIO, PROJECT hoặc JR_PROJECT.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "kind phải là IMAGE, AUDIO, VIDEO, PROJECT hoặc JR_PROJECT.");
         }
         // Cắt khoảng trắng TRƯỚC khi đo (store cũng cắt), đếm theo code point: chữ Việt dạng tổ hợp không tốn hai ký tự.
         String term = q == null ? null : q.trim();

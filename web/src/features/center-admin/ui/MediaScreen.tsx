@@ -21,7 +21,7 @@ import { useAdminSession } from './AdminContext';
 type MediaPage = components['schemas']['PageResponseMediaView'];
 type Media = components['schemas']['MediaView'];
 type Usage = components['schemas']['Usage'];
-type Filter = 'ALL' | 'IMAGE' | 'AUDIO';
+type Filter = 'ALL' | 'IMAGE' | 'AUDIO' | 'VIDEO';
 /** Hai tab: ảnh của trung tâm, kho ảnh (Pixabay) ẩn khi api tắt. */
 type Tab = 'own' | 'stock';
 
@@ -31,9 +31,9 @@ const PAGE_SIZE = 24;
 const SEARCH_DELAY_MS = 300;
 const SEARCH_MAX = 100;
 const URL_REFRESH_MS = 50 * 60 * 1000;
-const FILTERS: Filter[] = ['ALL', 'IMAGE', 'AUDIO'];
+const FILTERS: Filter[] = ['ALL', 'IMAGE', 'AUDIO', 'VIDEO'];
 // Chỉ để hộp chọn file lọc sẵn; server mới là nơi quyết định loại file (đọc nội dung, không tin đuôi hay MIME).
-const ACCEPT = 'image/png,image/jpeg,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,.mp3,.m4a,.wav';
+const ACCEPT = 'image/png,image/jpeg,image/webp,audio/mpeg,audio/mp4,audio/wav,audio/x-wav,video/mp4,video/webm,.mp3,.m4a,.wav,.mp4,.m4v,.webm';
 const MEDIA_KEY = ['admin', 'media'] as const;
 const USAGE_KEY = ['admin', 'media', 'usage'] as const;
 
@@ -108,9 +108,10 @@ export function MediaScreen() {
     if (!limits) return null;
     const isImage = file.type.startsWith('image/');
     const isAudio = file.type.startsWith('audio/') || /\.(mp3|m4a|wav)$/i.test(file.name);
-    if (!isImage && !isAudio) return t('unsupportedType', { name: file.name });
-    const max = isImage ? limits.maxImageBytes : limits.maxAudioBytes;
-    if (max !== undefined && file.size > max) return t(isImage ? 'tooLargeImage' : 'tooLargeAudio', { name: file.name, max: size(max) });
+    const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|webm)$/i.test(file.name);
+    if (!isImage && !isAudio && !isVideo) return t('unsupportedType', { name: file.name });
+    const max = isImage ? limits.maxImageBytes : isAudio ? limits.maxAudioBytes : limits.maxVideoBytes;
+    if (max !== undefined && file.size > max) return t(isImage ? 'tooLargeImage' : isAudio ? 'tooLargeAudio' : 'tooLargeVideo', { name: file.name, max: size(max) });
     return null;
   }
 
@@ -165,7 +166,7 @@ export function MediaScreen() {
         <div className="min-w-0">
           <h1 ref={heading} tabIndex={-1} className="text-2xl leading-8 font-semibold tracking-[-0.01em] outline-none">{t('title')}</h1>
           <p className="mt-1 max-w-[720px] text-sm text-muted">
-            {usage.data ? t('subtitle', { image: size(usage.data.maxImageBytes), audio: size(usage.data.maxAudioBytes) }) : t('subtitleShort')}
+            {usage.data ? t('subtitle', { image: size(usage.data.maxImageBytes), audio: size(usage.data.maxAudioBytes), video: size(usage.data.maxVideoBytes) }) : t('subtitleShort')}
           </p>
         </div>
         <div>
@@ -210,7 +211,7 @@ export function MediaScreen() {
                 onClick={() => setFilter(value)}
                 className={`h-9 rounded-[6px] px-3.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent ${filter === value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
               >
-                {t(`filter${value === 'ALL' ? 'All' : value === 'IMAGE' ? 'Image' : 'Audio'}`)}
+                {t(`filter${value === 'ALL' ? 'All' : value === 'IMAGE' ? 'Image' : value === 'AUDIO' ? 'Audio' : 'Video'}`)}
               </button>
             ))}
           </div>
@@ -304,6 +305,8 @@ function MediaCard({ item, size, pending, onDelete }: { item: Media; size: strin
         // object-contain: ảnh minh hoạ nhiều khung hình (đảo, rương) hiện đủ, không bị cắt như object-cover.
         // eslint-disable-next-line @next/next/no-img-element
         <img src={item.url} alt={t('imageAlt', { name })} width={200} height={130} loading="lazy" className="h-[130px] w-full bg-raised object-contain p-2" />
+      ) : item.kind === 'VIDEO' ? (
+        <video controls preload="metadata" src={item.url} aria-label={name} className="h-[130px] w-full bg-raised object-contain" />
       ) : (
         <div className="flex h-[130px] flex-col items-center justify-center gap-2 bg-accent-soft px-3 text-accent-ink">
           <MusicIcon size={24} />

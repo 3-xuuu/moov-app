@@ -12520,6 +12520,7 @@ export interface components {
             maxImageBytes?: number;
             /** Format: int64 */
             maxAudioBytes?: number;
+            maxVideoBytes?: number;
             stockAvailable?: boolean;
         };
         StockHitView: {

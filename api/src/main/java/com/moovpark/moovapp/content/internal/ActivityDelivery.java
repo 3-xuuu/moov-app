@@ -215,13 +215,16 @@ public class ActivityDelivery {
             // Bài đọc kèm câu con (B25): phần đề và câu hỏi công khai; đáp án đúng (correct, answer, answers), caseSensitive và lời giải thích KHÔNG đi.
             case ActivityContent.Passage passage -> {
                 out.set("blocks", blocks(passage.blocks(), urlOf));
-                putQuestions(out, passage.questions());
+                putQuestions(out, passage.questions(), urlOf);
             }
             // Bài nghe: chỉ file, số lượt và câu hỏi. Lời băng, băm của nó, lời giải thích và đáp án KHÔNG đi.
             case ActivityContent.Listening listening -> {
+                if (listening.prompt() != null) {
+                    out.set("prompt", blocks(listening.prompt(), urlOf));
+                }
                 out.put("audioUrl", listening.audioMediaId() == null ? null : urlOf.apply(listening.audioMediaId()));
                 out.put("maxPlays", listening.maxPlays());
-                putQuestions(out, listening.questions());
+                putQuestions(out, listening.questions(), urlOf);
             }
             // Xưởng App (B28): đề, dự án mẫu (điểm xuất phát của em), rubric (tiêu chí, công khai) và ảnh, âm thanh của bài. Lời giải thích KHÔNG đi.
             case ActivityContent.AppBuilder app -> {
@@ -319,6 +322,7 @@ public class ActivityDelivery {
                     }
                     putUrl(node, "imageUrl", card.imageMediaId(), urlOf);
                     putUrl(node, "audioUrl", card.audioMediaId(), urlOf);
+                    putUrl(node, "videoUrl", card.videoMediaId(), urlOf);
                 }
             }
             case ActivityContent.Mcq mcq -> {
@@ -326,7 +330,7 @@ public class ActivityDelivery {
                 out.put("multiple", mcq.multiple());
                 ArrayNode options = out.putArray("options");
                 for (ActivityContent.Mcq.Option option : mcq.options()) {
-                    options.addObject().put("id", option.id()).put("text", option.text());
+                    putChoice(options.addObject().put("id", option.id()).put("text", option.text()), option.imageMediaId(), option.audioMediaId(), urlOf);
                 }
             }
             case ActivityContent.FillBlank fill -> {
@@ -347,11 +351,11 @@ public class ActivityDelivery {
                     ObjectNode node = lefts.addObject();
                     node.put("id", tokenOf.apply(ActivityTokens.MATCH_LEFT, pair.id()));
                     node.put("text", pair.left());
-                    putUrl(node, "imageUrl", pair.leftImageMediaId(), urlOf);
+                    putChoice(node, pair.leftImageMediaId(), pair.leftAudioMediaId(), urlOf);
                 }
                 ArrayNode rights = out.putArray("rights");
                 for (ActivityContent.Match.Pair pair : shuffled(match.pairs())) {
-                    rights.addObject().put("id", tokenOf.apply(ActivityTokens.MATCH_RIGHT, pair.id())).put("text", pair.right());
+                    putChoice(rights.addObject().put("id", tokenOf.apply(ActivityTokens.MATCH_RIGHT, pair.id())).put("text", pair.right()), pair.rightImageMediaId(), pair.rightAudioMediaId(), urlOf);
                 }
             }
             case ActivityContent.Order order -> {
@@ -362,12 +366,15 @@ public class ActivityDelivery {
                 }
                 ArrayNode items = out.putArray("items");
                 for (ActivityContent.Order.Item item : shuffled(order.items())) {
-                    items.addObject().put("id", tokenOf.apply(ActivityTokens.ORDER_ITEM, item.id())).put("text", item.text());
+                    putChoice(items.addObject().put("id", tokenOf.apply(ActivityTokens.ORDER_ITEM, item.id())).put("text", item.text()), item.imageMediaId(), item.audioMediaId(), urlOf);
                 }
             }
             case ActivityContent.Dialogue dialogue -> {
                 // Lời của nhân vật công khai (kịch bản không rẽ nhánh); lượt của học sinh chỉ có id và chữ của từng câu, KHÔNG có
                 // cờ correct. Câu chọn được xáo mỗi lần phát (giáo viên hay đặt câu đúng lên đầu); thứ tự lượt thì giữ nguyên.
+                if (dialogue.prompt() != null) {
+                    out.set("prompt", blocks(dialogue.prompt(), urlOf));
+                }
                 out.put("partnerName", dialogue.partnerName());
                 ArrayNode turns = out.putArray("turns");
                 for (ActivityContent.Dialogue.Turn turn : dialogue.turns()) {
@@ -380,7 +387,7 @@ public class ActivityDelivery {
                     } else {
                         ArrayNode options = node.putArray("options");
                         for (ActivityContent.Dialogue.Option option : shuffled(turn.options())) {
-                            options.addObject().put("id", option.id()).put("text", option.text());
+                            putChoice(options.addObject().put("id", option.id()).put("text", option.text()), option.imageMediaId(), option.audioMediaId(), urlOf);
                         }
                     }
                 }
@@ -435,21 +442,28 @@ public class ActivityDelivery {
     }
 
     /** Câu con của bài đọc và bài nghe, đã bỏ đáp án. */
-    private static void putQuestions(ObjectNode out, List<ActivityContent.Passage.Question> list) {
+    private static void putQuestions(ObjectNode out, List<ActivityContent.Passage.Question> list, Function<UUID, String> urlOf) {
         ArrayNode questions = out.putArray("questions");
         for (ActivityContent.Passage.Question q : list) {
             ObjectNode node = questions.addObject();
             node.put("id", q.id());
             node.put("kind", q.kind().name());
             node.put("prompt", q.prompt());
+            putChoice(node, q.imageMediaId(), q.audioMediaId(), urlOf);
             if (q.kind() == ActivityContent.Passage.Kind.MCQ) {
                 node.put("multiple", q.multiple());
                 ArrayNode options = node.putArray("options");
                 for (ActivityContent.Passage.Option option : q.options()) {
-                    options.addObject().put("id", option.id()).put("text", option.text());
+                    putChoice(options.addObject().put("id", option.id()).put("text", option.text()), option.imageMediaId(), option.audioMediaId(), urlOf);
                 }
             }
         }
+    }
+
+    /** Ảnh và âm thanh tuỳ chọn đi kèm một đáp án, mục, vế hay câu hỏi: {@code imageUrl}, {@code audioUrl} (URL ký), không có thì vắng. */
+    private static void putChoice(ObjectNode node, UUID imageMediaId, UUID audioMediaId, Function<UUID, String> urlOf) {
+        putUrl(node, "imageUrl", imageMediaId, urlOf);
+        putUrl(node, "audioUrl", audioMediaId, urlOf);
     }
 
     private ArrayNode blocks(List<Block> blocks, Function<UUID, String> urlOf) {
@@ -469,7 +483,15 @@ public class ActivityDelivery {
                     node.put("type", "AUDIO");
                     putUrl(node, "url", audio.mediaId(), urlOf);
                 }
-                case Block.Video video -> node.put("type", "VIDEO").put("url", video.url());
+                // Link (YouTube, Vimeo) ở `url`; file tải lên ở `src` (URL ký).
+                case Block.Video video -> {
+                    node.put("type", "VIDEO");
+                    if (video.url() != null) {
+                        node.put("url", video.url());
+                    } else {
+                        putUrl(node, "src", video.mediaId(), urlOf);
+                    }
+                }
                 case Block.Say say -> node.put("type", "SAY").put("text", say.text()).put("mood", say.mood().name());
                 case Block.Step step -> {
                     node.put("type", "STEP").put("text", step.text());

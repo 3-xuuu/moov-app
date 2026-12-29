@@ -197,6 +197,17 @@ class MediaIT {
     }
 
     @Test
+    void aVideoIsStoredAsItsOwnKindWithItsOwnLimit() throws Exception {
+        byte[] head = "\0\0\0 ftypisom\0\0\0\0".getBytes(StandardCharsets.ISO_8859_1);
+        upload("a", ownerA, "bai.mp4", "video/mp4", file(head, 300)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("VIDEO")).andExpect(jsonPath("$.contentType").value("video/mp4"));
+
+        jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'media.max_video_bytes'");
+        upload("a", ownerA, "to.mp4", "video/mp4", file(head, 101)).andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("MEDIA_TOO_LARGE"));
+        jdbc.update("UPDATE platform_settings SET value = '104857600' WHERE key = 'media.max_video_bytes'");
+    }
+
+    @Test
     void eachKindHasItsOwnSizeLimitFromSettings() throws Exception {
         jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'media.max_image_bytes'");
         jdbc.update("UPDATE platform_settings SET value = '500' WHERE key = 'media.max_audio_bytes'");

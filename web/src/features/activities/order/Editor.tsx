@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/shared/ui/Button';
-import { BlocksEditor, ExplanationField, ItemCard, RowControls, TextInput, moved } from '../editor/fields';
+import { ChoiceMedia, BlocksEditor, ExplanationField, ItemCard, RowControls, TextInput, moved } from '../editor/fields';
 import { newId, newKey, type EditorProps } from '../editor/model';
 
 const MAX_ITEMS = 10;
@@ -24,6 +24,12 @@ export function OrderEditor({ content, onChange }: EditorProps<'ORDER'>) {
             controls={<RowControls index={index} length={items.length} minLength={2} label={t('orderItem', { n: index + 1 })} onMove={(from, to) => onChange({ ...content, items: moved(items, from, to) })} onRemove={() => onChange({ ...content, items: items.filter((entry) => entry._k !== item._k) })} />}
           >
             <TextInput label={t('orderText')} value={item.text} maxLength={300} onChange={(text) => onChange({ ...content, items: items.map((entry) => (entry._k === item._k ? { ...entry, text } : entry)) })} />
+            <ChoiceMedia
+              image={item.imageMediaId}
+              audio={item.audioMediaId}
+              onImage={(imageMediaId) => onChange({ ...content, items: items.map((entry) => (entry._k === item._k ? { ...entry, imageMediaId } : entry)) })}
+              onAudio={(audioMediaId) => onChange({ ...content, items: items.map((entry) => (entry._k === item._k ? { ...entry, audioMediaId } : entry)) })}
+            />
           </ItemCard>
         ))}
       </ul>

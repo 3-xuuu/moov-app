@@ -28,6 +28,7 @@ export function FlashcardEditor({ content, onChange }: EditorProps<'FLASHCARD'>)
             <TextInput label={t('cardExample')} value={card.example} maxLength={500} onChange={(example) => patch(card._k, { example })} />
             <MediaPicker kind="IMAGE" label={t('cardImage')} value={card.imageMediaId} onChange={(imageMediaId) => patch(card._k, { imageMediaId })} />
             <MediaPicker kind="AUDIO" label={t('cardAudio')} value={card.audioMediaId} onChange={(audioMediaId) => patch(card._k, { audioMediaId })} />
+            <MediaPicker kind="VIDEO" label={t('cardVideo')} value={card.videoMediaId ?? ''} onChange={(videoMediaId) => patch(card._k, { videoMediaId })} />
           </ItemCard>
         ))}
       </ul>

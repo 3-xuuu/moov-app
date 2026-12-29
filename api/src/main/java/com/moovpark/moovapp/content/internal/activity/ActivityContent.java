@@ -39,6 +39,11 @@ public sealed interface ActivityContent {
         return List.of();
     }
 
+    /** Ảnh và âm thanh tuỳ chọn của một đáp án, mục hay câu hỏi. */
+    private static Stream<MediaRef> refsOf(UUID image, UUID audio) {
+        return Stream.of(image == null ? null : new MediaRef(image, "IMAGE"), audio == null ? null : new MediaRef(audio, "AUDIO")).filter(java.util.Objects::nonNull);
+    }
+
     /** Dùng cho mọi loại có đề bài là danh sách khối. */
     private static Stream<MediaRef> refsOf(List<Block> blocks) {
         if (blocks == null) {
@@ -47,6 +52,7 @@ public sealed interface ActivityContent {
         return blocks.stream().flatMap(block -> switch (block) {
             case Block.Image image -> Stream.of(new MediaRef(image.mediaId(), "IMAGE"));
             case Block.Audio audio -> Stream.of(new MediaRef(audio.mediaId(), "AUDIO"));
+            case Block.Video video when video.mediaId() != null -> Stream.of(new MediaRef(video.mediaId(), "VIDEO"));
             case Block.Step step when step.imageMediaId() != null -> Stream.of(new MediaRef(step.imageMediaId(), "IMAGE"));
             default -> Stream.empty();
         });
@@ -93,7 +99,12 @@ public sealed interface ActivityContent {
          * @param phonetic phiên âm, tuỳ chọn; @param example câu ví dụ, tuỳ chọn
          */
         public record Card(@Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String front, @NotBlank @Size(max = 300) String back,
-                           @Size(max = 100) String phonetic, @Size(max = 500) String example, UUID imageMediaId, UUID audioMediaId) {
+                           @Size(max = 100) String phonetic, @Size(max = 500) String example, UUID imageMediaId, UUID audioMediaId,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) UUID videoMediaId) {
+            public Card(String id, String front, String back, String phonetic, String example, UUID imageMediaId, UUID audioMediaId) {
+                this(id, front, back, phonetic, example, imageMediaId, audioMediaId, null);
+            }
+
             public Card {
                 if ((id == null || id.isBlank()) && front != null && !front.isBlank()) {
                     id = ActivityCodec.cardId(front);
@@ -103,9 +114,8 @@ public sealed interface ActivityContent {
 
         @Override
         public List<MediaRef> mediaRefs() {
-            return cards.stream().flatMap(card -> Stream.of(
-                    card.imageMediaId() == null ? null : new MediaRef(card.imageMediaId(), "IMAGE"),
-                    card.audioMediaId() == null ? null : new MediaRef(card.audioMediaId(), "AUDIO"))).filter(java.util.Objects::nonNull).toList();
+            return cards.stream().flatMap(card -> Stream.concat(refsOf(card.imageMediaId(), card.audioMediaId()),
+                    card.videoMediaId() == null ? Stream.empty() : Stream.of(new MediaRef(card.videoMediaId(), "VIDEO")))).toList();
         }
     }
 
@@ -114,12 +124,16 @@ public sealed interface ActivityContent {
                @NotNull @Size(min = 2, max = 8) List<@NotNull @Valid Option> options,
                boolean multiple,
                @Size(max = 1000) String explanation) implements ActivityContent {
-        public record Option(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text, boolean correct) {
+        public record Option(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text, boolean correct,
+                             @JsonInclude(JsonInclude.Include.NON_NULL) UUID imageMediaId, @JsonInclude(JsonInclude.Include.NON_NULL) UUID audioMediaId) {
+            public Option(String id, String text, boolean correct) {
+                this(id, text, correct, null, null);
+            }
         }
 
         @Override
         public List<MediaRef> mediaRefs() {
-            return refsOf(prompt).toList();
+            return Stream.concat(refsOf(prompt), options.stream().flatMap(o -> refsOf(o.imageMediaId(), o.audioMediaId()))).toList();
         }
     }
 
@@ -153,12 +167,16 @@ public sealed interface ActivityContent {
         }
 
         public record Pair(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String left,
-                           UUID leftImageMediaId, @NotBlank @Size(max = 300) String right) {
+                           UUID leftImageMediaId, @NotBlank @Size(max = 300) String right, @JsonInclude(JsonInclude.Include.NON_NULL) UUID leftAudioMediaId,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) UUID rightImageMediaId, @JsonInclude(JsonInclude.Include.NON_NULL) UUID rightAudioMediaId) {
+            public Pair(String id, String left, UUID leftImageMediaId, String right) {
+                this(id, left, leftImageMediaId, right, null, null, null);
+            }
         }
 
         @Override
         public List<MediaRef> mediaRefs() {
-            return Stream.concat(refsOf(prompt), pairs.stream().filter(pair -> pair.leftImageMediaId() != null).map(pair -> new MediaRef(pair.leftImageMediaId(), "IMAGE"))).toList();
+            return Stream.concat(refsOf(prompt), pairs.stream().flatMap(pair -> Stream.concat(refsOf(pair.leftImageMediaId(), pair.leftAudioMediaId()), refsOf(pair.rightImageMediaId(), pair.rightAudioMediaId())))).toList();
         }
     }
 
@@ -172,10 +190,14 @@ public sealed interface ActivityContent {
 
         @Override
         public List<MediaRef> mediaRefs() {
-            return refsOf(prompt).toList();
+            return Stream.concat(refsOf(prompt), items.stream().flatMap(i -> refsOf(i.imageMediaId(), i.audioMediaId()))).toList();
         }
 
-        public record Item(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text) {
+        public record Item(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text,
+                           @JsonInclude(JsonInclude.Include.NON_NULL) UUID imageMediaId, @JsonInclude(JsonInclude.Include.NON_NULL) UUID audioMediaId) {
+            public Item(String id, String text) {
+                this(id, text, null, null);
+            }
         }
     }
 
@@ -187,8 +209,13 @@ public sealed interface ActivityContent {
      */
     record Dialogue(@NotBlank @Size(max = 100) String partnerName,
                     @NotNull @Size(min = 2, max = 20) List<@NotNull @Valid Turn> turns,
-                    @Size(max = 1000) String explanation) implements ActivityContent {
+                    @Size(max = 1000) String explanation,
+                    @JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 10) List<@NotNull @Valid Block> prompt) implements ActivityContent {
         public enum Speaker {PARTNER, STUDENT}
+
+        public Dialogue(String partnerName, List<Turn> turns, String explanation) {
+            this(partnerName, turns, explanation, null);
+        }
 
         /**
          * Lượt của nhân vật ({@code PARTNER}): có {@code text}, tuỳ chọn audio, không có {@code options}. Lượt của học sinh
@@ -199,12 +226,17 @@ public sealed interface ActivityContent {
                            @Size(max = 4) List<@NotNull @Valid Option> options) {
         }
 
-        public record Option(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text, boolean correct) {
+        public record Option(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text, boolean correct,
+                             @JsonInclude(JsonInclude.Include.NON_NULL) UUID imageMediaId, @JsonInclude(JsonInclude.Include.NON_NULL) UUID audioMediaId) {
+            public Option(String id, String text, boolean correct) {
+                this(id, text, correct, null, null);
+            }
         }
 
         @Override
         public List<MediaRef> mediaRefs() {
-            return turns.stream().filter(turn -> turn.audioMediaId() != null).map(turn -> new MediaRef(turn.audioMediaId(), "AUDIO")).toList();
+            return Stream.concat(refsOf(prompt), turns.stream().flatMap(turn -> Stream.concat(refsOf(null, turn.audioMediaId()),
+                    turn.options() == null ? Stream.<MediaRef>empty() : turn.options().stream().flatMap(o -> refsOf(o.imageMediaId(), o.audioMediaId()))))).toList();
         }
     }
 
@@ -432,15 +464,28 @@ public sealed interface ActivityContent {
         /** Trường dùng theo {@code kind}: MCQ có {@code options} và {@code multiple}; TFNG có {@code answer}; FILL có {@code answers} và {@code caseSensitive}. */
         public record Question(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotNull Kind kind, @NotBlank @Size(max = 500) String prompt,
                                @Size(max = 6) List<@NotNull @Valid Option> options, boolean multiple, Tfng answer,
-                               @Size(max = 10) List<@NotBlank @Size(max = 100) String> answers, boolean caseSensitive) {
+                               @Size(max = 10) List<@NotBlank @Size(max = 100) String> answers, boolean caseSensitive,
+                               @JsonInclude(JsonInclude.Include.NON_NULL) UUID imageMediaId, @JsonInclude(JsonInclude.Include.NON_NULL) UUID audioMediaId) {
+            public Question(String id, Kind kind, String prompt, List<Option> options, boolean multiple, Tfng answer, List<String> answers, boolean caseSensitive) {
+                this(id, kind, prompt, options, multiple, answer, answers, caseSensitive, null, null);
+            }
         }
 
-        public record Option(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text, boolean correct) {
+        public record Option(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @NotBlank @Size(max = 300) String text, boolean correct,
+                             @JsonInclude(JsonInclude.Include.NON_NULL) UUID imageMediaId, @JsonInclude(JsonInclude.Include.NON_NULL) UUID audioMediaId) {
+            public Option(String id, String text, boolean correct) {
+                this(id, text, correct, null, null);
+            }
+        }
+
+        static Stream<MediaRef> questionRefs(List<Question> questions) {
+            return questions.stream().flatMap(q -> Stream.concat(refsOf(q.imageMediaId(), q.audioMediaId()),
+                    q.options() == null ? Stream.<MediaRef>empty() : q.options().stream().flatMap(o -> refsOf(o.imageMediaId(), o.audioMediaId()))));
         }
 
         @Override
         public List<MediaRef> mediaRefs() {
-            return refsOf(blocks).toList();
+            return Stream.concat(refsOf(blocks), questionRefs(questions)).toList();
         }
     }
 
@@ -454,7 +499,12 @@ public sealed interface ActivityContent {
                      @Min(0) @Max(3) Integer maxPlays,
                      @NotEmpty @Size(max = 10) List<Passage.@NotNull @Valid Question> questions,
                      @Size(max = 1000) String explanation,
-                     @Pattern(regexp = "[0-9a-f]{64}") String audioScriptHash) implements ActivityContent {
+                     @Pattern(regexp = "[0-9a-f]{64}") String audioScriptHash,
+                     @JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 10) List<@NotNull @Valid Block> prompt) implements ActivityContent {
+
+        public Listening(List<Line> script, UUID audioMediaId, Integer maxPlays, List<Passage.Question> questions, String explanation, String audioScriptHash) {
+            this(script, audioMediaId, maxPlays, questions, explanation, audioScriptHash, null);
+        }
 
         /** {@code speaker} null là độc thoại. */
         public record Line(@NotBlank @Pattern(regexp = "[a-z0-9]{1,12}") String id, @Size(max = 40) String speaker, @NotNull @Pattern(regexp = "female|male") String voice,
@@ -463,7 +513,7 @@ public sealed interface ActivityContent {
 
         @Override
         public List<MediaRef> mediaRefs() {
-            return audioMediaId == null ? List.of() : List.of(new MediaRef(audioMediaId, "AUDIO"));
+            return Stream.of(refsOf(prompt), refsOf(null, audioMediaId), Passage.questionRefs(questions)).flatMap(java.util.function.Function.identity()).toList();
         }
     }
 

@@ -184,7 +184,7 @@ class GcsFileStorage implements FileStorage {
         if (XLSX.equals(contentType)) {
             return "attachment; filename=\"bao-cao-hoc-sinh.xlsx\"";
         }
-        return contentType != null && (contentType.startsWith("image/") || contentType.startsWith("audio/")) ? "inline" : "attachment";
+        return contentType != null && (contentType.startsWith("image/") || contentType.startsWith("audio/") || contentType.startsWith("video/")) ? "inline" : "attachment";
     }
 
     /**
@@ -192,7 +192,7 @@ class GcsFileStorage implements FileStorage {
      * cache sau khi file đã bị xoá. Ảnh và audio cache trong phiên (URL ký sống 1 giờ) để phát lại trong bài không tải lại.
      */
     static String cacheControl(String contentType) {
-        return contentType != null && (contentType.startsWith("image/") || contentType.startsWith("audio/")) ? "private, max-age=3600" : "no-store";
+        return contentType != null && (contentType.startsWith("image/") || contentType.startsWith("audio/") || contentType.startsWith("video/")) ? "private, max-age=3600" : "no-store";
     }
 
     static ServiceAccountCredentials credentials(StorageProperties.Gcs gcs) {

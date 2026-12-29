@@ -854,7 +854,8 @@
         "previous": "Thẻ trước",
         "next": "Thẻ sau",
         "again": "Ôn lại",
-        "known": "Đã thuộc"
+        "known": "Đã thuộc",
+        "video": "Video"
       },
       "mcq": {
         "options": "Các đáp án",
@@ -5189,7 +5190,8 @@
           "max_image_bytes": "Dung lượng tối đa một ảnh",
           "max_image_pixels": "Số điểm ảnh tối đa một ảnh",
           "stock_searches_per_hour": "Số lần tìm ảnh kho mỗi trung tâm mỗi giờ",
-          "uploads_per_hour": "Số lần tải ảnh hay audio mỗi trung tâm mỗi giờ"
+          "uploads_per_hour": "Số lần tải ảnh hay audio mỗi trung tâm mỗi giờ",
+          "max_video_bytes": "Dung lượng tối đa một video"
         },
         "notice": {
           "ai_job_min_seconds": "Job AI chạy lâu hơn số giây này mới báo khi xong",
@@ -6665,9 +6667,9 @@
     },
     "media": {
       "title": "Thư viện media",
-      "subtitle": "Ảnh PNG, JPEG, WebP tối đa {image}. Audio MP3, M4A, WAV tối đa {audio}. Video chỉ dán link YouTube hoặc Vimeo trong bài.",
+      "subtitle": "Ảnh PNG, JPEG, WebP tối đa {image}. Audio MP3, M4A, WAV tối đa {audio}. Video MP4, WebM tối đa {video}.",
       "upload": "Tải lên",
-      "subtitleShort": "Ảnh và audio dùng trong bài học. Video chỉ dán link YouTube hoặc Vimeo trong bài.",
+      "subtitleShort": "Ảnh, audio và video dùng trong bài học.",
       "searchLabel": "Tìm theo tên file",
       "searchPlaceholder": "Tìm tên file",
       "emptySearch": "Không có file nào có tên chứa \"{q}\".",
@@ -6683,7 +6685,7 @@
       "filterImage": "Ảnh",
       "filterAudio": "Audio",
       "filterLabel": "Loại file",
-      "empty": "Chưa có file nào. Tải ảnh hoặc audio lên để dùng trong bài học.",
+      "empty": "Chưa có file nào. Tải ảnh, audio hoặc video lên để dùng trong bài học.",
       "delete": "Xoá",
       "confirm": "Xác nhận xoá",
       "cancel": "Huỷ",
@@ -6693,7 +6695,7 @@
       "tooLargeImage": "\"{name}\" lớn hơn {max}.",
       "tooLargeAudio": "\"{name}\" lớn hơn {max}.",
       "failedFile": "Không tải được \"{name}\": {reason}",
-      "unsupportedType": "\"{name}\" không phải ảnh hay audio được hỗ trợ.",
+      "unsupportedType": "\"{name}\" không phải ảnh, audio hay video được hỗ trợ.",
       "imageAlt": "Ảnh {name}",
       "deleteNamed": "Xoá {name}",
       "confirmNamed": "Xác nhận xoá {name}",
@@ -6719,7 +6721,10 @@
         "save": "Lưu chia sẻ",
         "cancel": "Huỷ",
         "unshare": "Thôi chia sẻ"
-      }
+      },
+      "tooLargeFile": "\"{name}\" lớn hơn {max} MB.",
+      "tooLargeVideo": "\"{name}\" lớn hơn {max}.",
+      "filterVideo": "Video"
     },
     "activityType": {
       "CONTENT": "Trang nội dung",
@@ -6839,7 +6844,7 @@
       "mediaNone": "— Chưa chọn —",
       "mediaUnknown": "File đã chọn (không còn trong 100 file gần nhất)",
       "mediaLoadFailed": "Không tải được thư viện media.",
-      "mediaEmpty": "Thư viện chưa có file loại này. Tải lên ở mục Thư viện media.",
+      "mediaEmpty": "Thư viện chưa có file loại này.",
       "block": {
         "TEXT": "Chữ",
         "IMAGE": "Ảnh",
@@ -7357,7 +7362,13 @@
           "newFileHint": "Sửa lời băng thì thầy cô nhớ tải file mới.",
           "recordHint": "Đọc cả đoạn hội thoại rồi bấm Dừng. Tối đa 3 phút."
         }
-      }
+      },
+      "choiceImage": "Ảnh kèm theo",
+      "choiceAudio": "Âm thanh kèm theo",
+      "attachImage": "+ Ảnh",
+      "attachAudio": "+ Âm thanh",
+      "blockVideoFile": "Hoặc chọn file video",
+      "cardVideo": "Video (tuỳ chọn)"
     },
     "directory": {
       "title": "Danh bạ trung tâm",

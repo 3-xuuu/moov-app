@@ -71,7 +71,7 @@
 	}
 	handle @media_upload {
 		request_body {
-			max_size 32MB
+			max_size 310MB
 		}
 		import api_proxy
 	}

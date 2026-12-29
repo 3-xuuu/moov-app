@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/shared/ui/Button';
-import { BlocksEditor, ExplanationField, ItemCard, MediaPicker, RowControls, TextInput, moved } from '../editor/fields';
+import { ChoiceMedia, BlocksEditor, ExplanationField, ItemCard, MediaPicker, RowControls, TextInput, moved } from '../editor/fields';
 import { newId, newKey, type EditorProps } from '../editor/model';
 
 const MAX_PAIRS = 10;
@@ -25,7 +25,9 @@ export function MatchEditor({ content, onChange }: EditorProps<'MATCH'>) {
           >
             <TextInput label={t('pairLeft')} value={pair.left} maxLength={300} onChange={(left) => patch(pair._k, { left })} />
             <MediaPicker kind="IMAGE" label={t('pairLeftImage')} value={pair.leftImageMediaId} onChange={(leftImageMediaId) => patch(pair._k, { leftImageMediaId })} />
+            <ChoiceMedia of={t('pairLeft')} audio={pair.leftAudioMediaId} onAudio={(leftAudioMediaId) => patch(pair._k, { leftAudioMediaId })} />
             <TextInput label={t('pairRight')} value={pair.right} maxLength={300} onChange={(right) => patch(pair._k, { right })} />
+            <ChoiceMedia of={t('pairRight')} image={pair.rightImageMediaId} audio={pair.rightAudioMediaId} onImage={(rightImageMediaId) => patch(pair._k, { rightImageMediaId })} onAudio={(rightAudioMediaId) => patch(pair._k, { rightAudioMediaId })} />
           </ItemCard>
         ))}
       </ul>

@@ -220,12 +220,12 @@ public class ActivityCodec {
                 throw invalid("lượt " + turn.id() + " của học sinh phải có đúng một câu đúng");
             }
             turns.add(new ActivityContent.Dialogue.Turn(turn.id(), turn.speaker(), null, null,
-                    options.stream().map(o -> new ActivityContent.Dialogue.Option(o.id(), o.text().trim(), o.correct())).toList()));
+                    options.stream().map(o -> new ActivityContent.Dialogue.Option(o.id(), o.text().trim(), o.correct(), o.imageMediaId(), o.audioMediaId())).toList()));
         }
         if (studentTurns == 0) {
             throw invalid("hội thoại cần ít nhất một lượt của học sinh");
         }
-        return new ActivityContent.Dialogue(dialogue.partnerName().trim(), turns, blankToNull(dialogue.explanation()));
+        return new ActivityContent.Dialogue(dialogue.partnerName().trim(), turns, blankToNull(dialogue.explanation()), optionalBlocks(dialogue.prompt()));
     }
 
     /** Đề của mọi loại bài trừ CONTENT: không có khối dẫn chuyện (SAY, STEP chỉ có ở trang CONTENT, nơi app dựng cảnh từ chúng). */
@@ -286,8 +286,15 @@ public class ActivityCodec {
 
     private Block canonicalBlock(Block block) {
         return switch (block) {
-            case Block.Video video -> new Block.Video(VideoLinks.canonicalize(video.url())
-                    .orElseThrow(() -> invalid("link video phải là YouTube hoặc Vimeo (https)")));
+            case Block.Video video -> {
+                boolean link = video.url() != null && !video.url().isBlank();
+                if (link == (video.mediaId() != null)) {
+                    throw invalid("khối video cần đúng một trong hai: link YouTube, Vimeo hoặc file video");
+                }
+                yield link ? new Block.Video(VideoLinks.canonicalize(video.url())
+                        .orElseThrow(() -> invalid("link video phải là YouTube hoặc Vimeo (https)")))
+                        : new Block.Video(null, video.mediaId());
+            }
             case Block.Graph graph -> {
                 double[] bounds = {graph.xMin(), graph.xMax(), graph.yMin(), graph.yMax()};
                 boolean sane = java.util.Arrays.stream(bounds).allMatch(b -> Double.isFinite(b) && Math.abs(b) <= GRAPH_MAX_BOUND);
@@ -344,7 +351,7 @@ public class ActivityCodec {
         }
         requireDistinct("id thẻ", flashcards.cards().stream().map(ActivityContent.Flashcards.Card::id).toList());
         return new ActivityContent.Flashcards(flashcards.cards().stream().map(c -> new ActivityContent.Flashcards.Card(
-                c.id(), c.front().strip(), c.back().strip(), blankToNull(c.phonetic()), blankToNull(c.example()), c.imageMediaId(), c.audioMediaId())).toList());
+                c.id(), c.front().strip(), c.back().strip(), blankToNull(c.phonetic()), blankToNull(c.example()), c.imageMediaId(), c.audioMediaId(), c.videoMediaId())).toList());
     }
 
     /** Bài đọc kèm câu con (B25): id câu con không trùng, mỗi câu con chỉ có đúng các trường của dạng của nó và đủ để chấm. */
@@ -376,7 +383,7 @@ public class ActivityCodec {
             throw invalid("hai người nói phải khác giọng");
         }
         return new ActivityContent.Listening(script, listening.audioMediaId(), listening.maxPlays() == null ? 2 : listening.maxPlays(), checkQuestions(listening.questions()),
-                blankToNull(listening.explanation()), listening.audioMediaId() == null ? null : listening.audioScriptHash());
+                blankToNull(listening.explanation()), listening.audioMediaId() == null ? null : listening.audioScriptHash(), optionalBlocks(listening.prompt()));
     }
 
     /** Câu con của bài đọc và bài nghe: id không trùng, mỗi câu chỉ có đúng các trường của dạng của nó và đủ để chấm. */
@@ -420,7 +427,7 @@ public class ActivityCodec {
             }
             questions.add(new ActivityContent.Passage.Question(q.id(), q.kind(), q.prompt().strip(), q.kind() == ActivityContent.Passage.Kind.MCQ ? options : null,
                     q.kind() == ActivityContent.Passage.Kind.MCQ && q.multiple(), q.answer(), q.kind() == ActivityContent.Passage.Kind.FILL ? answers : null,
-                    q.kind() == ActivityContent.Passage.Kind.FILL && q.caseSensitive()));
+                    q.kind() == ActivityContent.Passage.Kind.FILL && q.caseSensitive(), q.imageMediaId(), q.audioMediaId()));
         }
         return List.copyOf(questions);
     }

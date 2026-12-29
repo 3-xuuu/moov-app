@@ -66,6 +66,8 @@ export function FlashcardPlayer({ activity, onChange, rating = false }: PlayerPr
         <span className={`text-[15px] ${flipped ? 'text-site-sky-text' : 'text-muted'}`}>{flipped ? t('showFront') : t('showBack')}</span>
       </button>
       {card.audioUrl ? <BlockAudio key={card.id} src={card.audioUrl} label={t('audio')} /> : null}
+      {/* Video nằm ngoài nút lật thẻ: bấm phát không được lật thẻ. */}
+      {card.videoUrl ? <video key={`${card.id}-video`} controls playsInline preload="metadata" src={card.videoUrl} aria-label={t('video')} className="max-h-64 w-full rounded-[var(--radius-card)] bg-raised" /> : null}
       {rating && flipped ? (
         <div className="flex gap-2">
           <Button className="h-14 flex-1 rounded-2xl border-2 border-b-4 font-display text-base font-bold" aria-pressed={again.includes(card.id)} onClick={() => rate(true)}>
