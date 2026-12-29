@@ -1,5 +1,5 @@
 /** Loại bài luyện (C6) và đổi đoạn đường dẫn thành loại. Không 'use client': trang (server) và màn hình (client) đều dùng. */
-export const PRACTICE_TYPES = ['SPEAKING', 'WRITING'] as const;
+export const PRACTICE_TYPES = ['LISTENING', 'SPEAKING', 'READING', 'WRITING'] as const;
 export type PracticeType = (typeof PRACTICE_TYPES)[number];
 
 /** Đoạn đường dẫn (`speaking`, `writing`) thành loại bài; null nếu lạ. */

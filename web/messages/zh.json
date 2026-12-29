@@ -2359,7 +2359,8 @@
         "LESSONS_DONE": "学完 {count} 节课",
         "CORRECT_STREAK": "连续答对 {count} 道题",
         "REVIEW_WRONG_WORDS": "复习生词本里 {count} 个容易错的词",
-        "SPEAKING": "口语练习：{count} 句得分达到 {pct}% 以上"
+        "SPEAKING": "口语练习：{count} 句得分达到 {pct}% 以上",
+        "DAILY_CHALLENGE": "今天完成 {count} 道练习"
       },
       "claim": "领取",
       "claimed": "已领取",
@@ -3678,11 +3679,15 @@
       "tabs": {
         "label": "练习类型",
         "SPEAKING": "口语",
-        "WRITING": "写作"
+        "WRITING": "写作",
+        "LISTENING": "听力",
+        "READING": "阅读"
       },
       "skill": {
         "SPEAKING": "口语",
-        "WRITING": "写作"
+        "WRITING": "写作",
+        "LISTENING": "听力",
+        "READING": "阅读"
       },
       "systems": {
         "label": "考试类型",
@@ -3952,7 +3957,21 @@
         "title": "写作练习",
         "emptyTitle": "还没有写作题",
         "emptyText": "你有效期内的课程还没有写作题。问问老师吧。"
-      }
+      },
+      "LISTENING": {
+        "title": "听力",
+        "emptyTitle": "暂无练习",
+        "emptyText": "暂无练习"
+      },
+      "READING": {
+        "title": "阅读",
+        "emptyTitle": "暂无练习",
+        "emptyText": "暂无练习"
+      },
+      "title": "练习",
+      "review": "错题复习",
+      "finished": "本轮复习已结束。",
+      "daily": "今日挑战"
     },
     "game": {
       "hud": "游戏导航",
@@ -3976,7 +3995,8 @@
         "notifications": "通知",
         "speaking": "口语练习",
         "writing": "写作练习"
-      }
+      },
+      "practice": "练习"
     },
     "collectibles": {
       "title": "收藏品",
@@ -8031,7 +8051,9 @@
         "skillLabel": "技能",
         "skill": {
           "WRITING": "写作",
-          "SPEAKING": "口语"
+          "SPEAKING": "口语",
+          "LISTENING": "听力",
+          "READING": "阅读"
         },
         "systemLabel": "考试类型",
         "name": "试卷名称",

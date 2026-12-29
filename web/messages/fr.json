@@ -2359,7 +2359,8 @@
         "LESSONS_DONE": "Leçons à terminer : {count}",
         "CORRECT_STREAK": "Bonnes réponses d’affilée : {count}",
         "REVIEW_WRONG_WORDS": "Mots difficiles à réviser dans le Carnet : {count}",
-        "SPEAKING": "Phrases à dire avec {pct} % ou plus : {count}"
+        "SPEAKING": "Phrases à dire avec {pct} % ou plus : {count}",
+        "DAILY_CHALLENGE": "Termine {count} exercices aujourd’hui"
       },
       "claim": "Récupérer",
       "claimed": "Récupérée",
@@ -3678,11 +3679,15 @@
       "tabs": {
         "label": "Type d’entraînement",
         "SPEAKING": "Oral",
-        "WRITING": "Écrit"
+        "WRITING": "Écrit",
+        "LISTENING": "Écoute",
+        "READING": "Lecture"
       },
       "skill": {
         "SPEAKING": "Oral",
-        "WRITING": "Écrit"
+        "WRITING": "Écrit",
+        "LISTENING": "Écoute",
+        "READING": "Lecture"
       },
       "systems": {
         "label": "Examen",
@@ -3952,7 +3957,21 @@
         "title": "Entraînement à l’écrit",
         "emptyTitle": "Pas encore d’exercices d’écriture",
         "emptyText": "Tes cours en cours n’ont pas encore d’exercices d’écriture. Demande à ton prof."
-      }
+      },
+      "LISTENING": {
+        "title": "Écoute",
+        "emptyTitle": "Aucun exercice disponible",
+        "emptyText": "Aucun exercice disponible"
+      },
+      "READING": {
+        "title": "Lecture",
+        "emptyTitle": "Aucun exercice disponible",
+        "emptyText": "Aucun exercice disponible"
+      },
+      "title": "Entraînement",
+      "review": "Revoir les erreurs",
+      "finished": "Cette session est terminée.",
+      "daily": "Défi du jour"
     },
     "game": {
       "hud": "Navigation du jeu",
@@ -3976,7 +3995,8 @@
         "notifications": "Notifications",
         "speaking": "Entraînement à l’oral",
         "writing": "Entraînement à l’écrit"
-      }
+      },
+      "practice": "Entraînement"
     },
     "collectibles": {
       "title": "Objets à collectionner",
@@ -8031,7 +8051,9 @@
         "skillLabel": "Compétence",
         "skill": {
           "WRITING": "Écrit",
-          "SPEAKING": "Oral"
+          "SPEAKING": "Oral",
+          "LISTENING": "Écoute",
+          "READING": "Lecture"
         },
         "systemLabel": "Examen",
         "name": "Titre",

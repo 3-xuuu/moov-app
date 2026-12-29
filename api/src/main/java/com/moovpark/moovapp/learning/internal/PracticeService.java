@@ -51,7 +51,7 @@ class PracticeService {
      * @param writingTasks {@code taskType} các bài viết theo thứ tự soạn, để thẻ ghi "Task 1, Task 2"
      */
     record PracticeItem(UUID courseId, String courseTitle, String world, UUID lessonId, String lessonTitle, String lessonKind, Integer timeLimitMinutes, int activities, int activitiesDone,
-                        String system, String variant, int sections, String state, Best best, List<String> writingTasks) {
+                        String system, String variant, int sections, String state, Best best, List<String> writingTasks, boolean learned) {
     }
 
     record SystemCount(String system, int count) {
@@ -67,7 +67,7 @@ class PracticeService {
     private record ExamProgress(String state, Best best) {
     }
 
-    private record Listed(PublishedCourses.Outline outline, PublishedCourses.LessonOutline lesson, int activities, int done) {
+    private record Listed(PublishedCourses.Outline outline, PublishedCourses.LessonOutline lesson, int activities, int done, boolean learned) {
     }
 
     private final JdbcClient jdbc;
@@ -76,7 +76,10 @@ class PracticeService {
     private final StudentLanguages languages;
     private final ObjectMapper json;
 
-    PracticeService(JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, StudentLanguages languages, ObjectMapper json) {
+    private final Quests quests;
+
+    PracticeService(Quests quests, JdbcClient jdbc, StudentEnrollments enrollments, PublishedCourses published, StudentLanguages languages, ObjectMapper json) {
+        this.quests = quests;
         this.json = json;
         this.languages = languages;
         this.jdbc = jdbc;
@@ -84,13 +87,161 @@ class PracticeService {
         this.published = published;
     }
 
-    /** Luyện nói gồm cả đọc to ({@code SPEAKING}) và nói tự do ({@code TALK}). */
-    private static boolean matches(String type, String activityType) {
-        return type.equals(activityType) || SPEAKING.equals(type) && "TALK".equals(activityType);
+    record ReviewEntry(UUID courseId, UUID lessonId, String language, LearningService.ActivityView activity) {}
+
+    boolean prepareDaily(UUID studentId, UUID centerId) {
+        return !candidates(studentId, centerId, true).isEmpty();
     }
 
-    /** @param type {@link #SPEAKING} hoặc {@link #WRITING} (controller đã kiểm) */
-    // Cố ý KHÔNG @Transactional (như HomeService): `PublishedCourses.outlines` có thể phải phân tích một bản xuất bản lớn lúc cache nguội, không giữ kết nối DB suốt thời gian đó. Các lần đọc độc lập.
+    private List<Candidate> candidates(UUID studentId, UUID centerId, boolean daily) {
+        var active = enrollments.list(studentId, centerId).stream().filter(e -> e.activeAt(Instant.now())).toList();
+        var outlines = languages.outlines(centerId, studentId, active.stream().map(StudentEnrollments.Entitlement::courseId).toList(), LearningService.chosenLanguages(active));
+        Map<UUID, UUID> lessons = new HashMap<>();
+        Set<UUID> eligible = new HashSet<>();
+        for (var outline : outlines.values()) {
+            for (var module : outline.modules()) {
+                for (var lesson : module.lessons()) {
+                    if (!"EXAM".equals(lesson.kind())) {
+                        lessons.put(lesson.id(), outline.courseId());
+                        for (var activity : lesson.activities()) {
+                            if (reviewable(activity.type())) eligible.add(activity.id());
+                        }
+                    }
+                }
+            }
+        }
+        Map<UUID, Candidate> pool = new java.util.LinkedHashMap<>();
+        var rows = jdbc.sql("""
+                SELECT course_id, lesson_id, activity_id FROM activity_progress
+                WHERE student_id = :student AND center_id = :center AND best_fraction < 1
+                ORDER BY updated_at, activity_id
+                """).param("student", studentId).param("center", centerId)
+                .query((rs, i) -> new Candidate(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class))).list();
+        for (var row : rows) {
+            if (eligible.contains(row.activity()) && row.course().equals(lessons.get(row.lesson()))) pool.put(row.activity(), row);
+        }
+        if (daily) {
+            var opened = new HashSet<>(jdbc.sql("SELECT DISTINCT lesson_id FROM activity_progress WHERE student_id = :student AND center_id = :center")
+                    .param("student", studentId).param("center", centerId).query(UUID.class).list());
+            var mistakes = new java.util.LinkedHashMap<>(pool);
+            pool.clear();
+            for (var mistake : mistakes.values()) {
+                if (pool.size() == 3) break;
+                pool.put(mistake.activity(), mistake);
+            }
+            Map<String, List<Candidate>> groups = new HashMap<>();
+            for (var outline : outlines.values()) {
+                for (var module : outline.modules()) {
+                    for (var lesson : module.lessons()) {
+                        if (!opened.contains(lesson.id()) || !lessons.containsKey(lesson.id())) continue;
+                        for (var a : lesson.activities()) {
+                            if (!reviewable(a.type())) continue;
+                            var candidate = new Candidate(outline.courseId(), lesson.id(), a.id());
+                            if (a.skill() != null && !mistakes.containsKey(a.id())) groups.computeIfAbsent(a.skill(), key -> new ArrayList<>()).add(candidate);
+                        }
+                    }
+                }
+            }
+            var candidates = pool;
+            groups.values().stream().sorted(java.util.Comparator.comparingInt(List::size))
+                    .flatMap(List::stream).forEach(a -> candidates.putIfAbsent(a.activity(), a));
+            int target = jdbc.sql("SELECT target FROM daily_quests WHERE kind = 'DAILY_CHALLENGE' AND enabled")
+                    .query(Integer.class).optional().orElse(0);
+            boolean available = target > 0 && pool.size() >= target;
+            var ids = pool.keySet().stream().limit(target).map(UUID::toString).collect(java.util.stream.Collectors.joining(","));
+            var day = quests.today(centerId);
+            jdbc.sql("""
+                    INSERT INTO daily_challenges(student_id, center_id, day, activity_ids)
+                    SELECT :student, :center, :day, string_to_array(:ids, ',')::uuid[] WHERE :available
+                    ON CONFLICT DO NOTHING
+                    """).param("student", studentId).param("center", centerId).param("day", day).param("ids", ids).param("available", available).update();
+            var saved = jdbc.sql("""
+                    SELECT unnest(activity_ids) FROM daily_challenges
+                    WHERE student_id = :student AND center_id = :center AND day = :day
+                    """).param("student", studentId).param("center", centerId).param("day", day).query(UUID.class).list();
+            if (!available) return List.of();
+            var selected = new java.util.LinkedHashMap<UUID, Candidate>();
+            for (var id : saved) {
+                if (pool.containsKey(id)) selected.put(id, pool.get(id));
+            }
+            if (selected.size() < target) {
+                for (var candidate : pool.values()) {
+                    selected.putIfAbsent(candidate.activity(), candidate);
+                    if (selected.size() >= target) break;
+                }
+                var replacement = selected.keySet().stream().map(UUID::toString).collect(java.util.stream.Collectors.joining(","));
+                jdbc.sql("""
+                        UPDATE daily_challenges SET activity_ids = string_to_array(:ids, ',')::uuid[]
+                        WHERE student_id = :student AND center_id = :center AND day = :day
+                        """).param("student", studentId).param("center", centerId).param("day", day).param("ids", replacement).update();
+            }
+            pool = selected;
+        }
+        return List.copyOf(pool.values());
+    }
+
+    List<ReviewEntry> session(UUID studentId, UUID centerId, LearningService learning, boolean daily) {
+        var selected = candidates(studentId, centerId, daily);
+        Map<UUID, LearningService.LessonView> loaded = new HashMap<>();
+        List<ReviewEntry> entries = new ArrayList<>();
+        for (var row : selected) {
+
+            var lesson = loaded.computeIfAbsent(row.lesson(), id -> learning.lesson(studentId, centerId, row.course(), id));
+            for (var activity : lesson.activities()) {
+                if (activity.id().equals(row.activity()) && reviewable(activity.type())) {
+                    entries.add(new ReviewEntry(row.course(), row.lesson(), lesson.language(), activity));
+                    break;
+                }
+            }
+            if (!daily && entries.size() == 10) break;
+        }
+        return entries;
+    }
+
+    private record Candidate(UUID course, UUID lesson, UUID activity) {}
+
+    private static boolean reviewable(String type) {
+        return Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "NUMERIC", "DIALOGUE", "PASSAGE", "LISTENING").contains(type);
+    }
+
+    record DailyStatus(int done, int target) {}
+
+    record Summary(Map<String, Integer> counts, PracticeItem resume, int mistakes, DailyStatus daily) {}
+
+    Summary summary(UUID studentId, UUID centerId) {
+        var active = enrollments.list(studentId, centerId).stream().filter(e -> e.activeAt(Instant.now())).toList();
+        var outlines = languages.outlines(centerId, studentId, active.stream().map(StudentEnrollments.Entitlement::courseId).toList(), LearningService.chosenLanguages(active));
+        Map<UUID, Double> fractions = new HashMap<>();
+        jdbc.sql("SELECT activity_id, best_fraction FROM activity_progress WHERE student_id = :student AND center_id = :center")
+                .param("student", studentId).param("center", centerId)
+                .query((rs, i) -> fractions.put(rs.getObject("activity_id", UUID.class), rs.getDouble("best_fraction"))).list();
+        Map<String, Integer> counts = new HashMap<>();
+        int mistakes = 0;
+        for (var outline : outlines.values()) {
+            for (var module : outline.modules()) {
+                for (var lesson : module.lessons()) {
+                    Set<String> skills = new HashSet<>();
+                    for (var activity : lesson.activities()) {
+                        if (activity.skill() != null && skills.add(activity.skill())) {
+                            counts.merge(activity.skill(), 1, Integer::sum);
+                        }
+                        if (!"EXAM".equals(lesson.kind()) && fractions.getOrDefault(activity.id(), 1.0) < 1
+                                && reviewable(activity.type())) {
+                            mistakes++;
+                        }
+                    }
+                }
+            }
+        }
+        boolean available = prepareDaily(studentId, centerId);
+        var daily = jdbc.sql("""
+                SELECT cardinality(done_ids), cardinality(activity_ids) FROM daily_challenges
+                WHERE student_id = :student AND center_id = :center AND day = :day
+                """).param("student", studentId).param("center", centerId).param("day", quests.today(centerId))
+                .query((rs, i) -> new DailyStatus(rs.getInt(1), rs.getInt(2))).optional().orElse(null);
+        return new Summary(counts, null, mistakes, available ? daily : null);
+    }
+
     Practice list(UUID studentId, UUID centerId, String type) {
         Instant now = Instant.now();
         List<StudentEnrollments.Entitlement> active = enrollments.list(studentId, centerId).stream().filter(entitlement -> entitlement.activeAt(now)).toList();
@@ -107,12 +258,12 @@ class PracticeService {
             }
             for (PublishedCourses.ModuleOutline module : outline.modules()) {
                 for (PublishedCourses.LessonOutline lesson : module.lessons()) {
-                    List<PublishedCourses.ActivityOutline> matching = lesson.activities().stream().filter(activity -> matches(type, activity.type())).toList();
+                    List<PublishedCourses.ActivityOutline> matching = lesson.activities().stream().filter(activity -> type.equals(activity.skill())).toList();
                     if (matching.isEmpty()) {
                         continue;
                     }
                     int doneCount = (int) matching.stream().filter(activity -> done.contains(activity.id())).count();
-                    listed.add(new Listed(outline, lesson, matching.size(), doneCount));
+                    listed.add(new Listed(outline, lesson, matching.size(), doneCount, lesson.activities().stream().anyMatch(a -> done.contains(a.id()))));
                 }
             }
         }
@@ -127,7 +278,7 @@ class PracticeService {
                     : new ExamProgress(entry.done() == 0 ? NEW : entry.done() < entry.activities() ? DOING : DONE, null);
             PracticeSet set = lesson.practiceSet();
             items.add(new PracticeItem(entry.outline().courseId(), entry.outline().title(), entry.outline().world(), lesson.id(), lesson.title(), lesson.kind(), lesson.timeLimitMinutes(),
-                    entry.activities(), entry.done(), set == null ? null : set.system(), set == null ? null : set.variant(), lesson.sections(), progress.state(), progress.best(), lesson.writingTasks()));
+                    entry.activities(), entry.done(), set == null ? null : set.system(), set == null ? null : set.variant(), lesson.sections(), progress.state(), progress.best(), lesson.writingTasks(), entry.learned()));
         }
         List<SystemCount> systems = PracticeSet.SYSTEMS.stream()
                 .map(system -> new SystemCount(system, (int) items.stream().filter(item -> system.equals(item.system())).count()))

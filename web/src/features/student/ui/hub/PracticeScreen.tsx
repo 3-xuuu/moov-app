@@ -7,7 +7,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { LoadError } from '@/shared/ui/LoadError';
 import { useStudentMe } from '../useStudentMe';
 import { ChevronLeftIcon, ChevronRightIcon } from './icons';
-import { usePractice, type PracticeItem, type PracticeType } from './practice';
+import { PRACTICE_TYPES, usePractice, type PracticeItem, type PracticeType } from './practice';
 import { PracticeCard } from './PracticeCard';
 import { chosenSystem, COURSE, systemsOf, type SystemKey } from './practiceSystems';
 import { BTN_ORANGE, CARD, FOCUS, H2 } from './styles';
@@ -46,7 +46,9 @@ export function PracticeScreen({ type }: { type: PracticeType }) {
   const all = practice.data?.items ?? [];
   const systems = systemsOf(practice.data);
   const system = chosenSystem(systems, all, params.get('system'));
-  const items = all.filter((item) => (item.system ?? COURSE) === system);
+  const items = all.filter((item) => (item.system ?? COURSE) === system)
+    .sort((a, b) => Number((b as PracticeItem & { learned?: boolean }).learned ?? false)
+      - Number((a as PracticeItem & { learned?: boolean }).learned ?? false));
   const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, Number(params.get('page')) || 1));
   const resume = items.find((item) => item.state === 'DOING');
@@ -56,8 +58,8 @@ export function PracticeScreen({ type }: { type: PracticeType }) {
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-4">
       <h1 className={H2}>{tType('title')}</h1>
-      <nav aria-label={tHub('tabs.label')} className="grid grid-cols-2 gap-1.5 self-center rounded-2xl bg-site-lift p-1.5 sm:min-w-80">
-        {(['SPEAKING', 'WRITING'] as const).map((value) => (
+      <nav aria-label={tHub('tabs.label')} className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 self-center rounded-2xl bg-site-lift p-1.5 sm:min-w-80">
+        {PRACTICE_TYPES.map((value) => (
           <Link
             key={value}
             href={`/practice/${value.toLowerCase()}${params.get('system') ? `?system=${params.get('system')}` : ''}`}

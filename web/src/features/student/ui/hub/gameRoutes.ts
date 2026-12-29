@@ -11,6 +11,7 @@ export const GAME_ROUTES = [
   { path: '/notifications', title: 'notifications' },
   { path: '/practice/speaking', title: 'speaking' },
   { path: '/practice/writing', title: 'writing' },
+  { path: '/practice', title: 'practice' },
 ] as const;
 
 export type GameTitle = (typeof GAME_ROUTES)[number]['title'];

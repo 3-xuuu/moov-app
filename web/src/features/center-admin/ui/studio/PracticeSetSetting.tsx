@@ -12,7 +12,7 @@ import { SYSTEMS } from '../exams/grading';
 import { fetchPracticeSet, practiceSetKey } from './practiceGaps';
 
 type PracticeSet = components['schemas']['PracticeSet'];
-type Skill = 'WRITING' | 'SPEAKING';
+type Skill = 'WRITING' | 'SPEAKING' | 'LISTENING' | 'READING';
 
 /** Hệ thi của trang Luyện (api `PracticeSet.SYSTEMS`): nhiều hơn hàng chờ chấm Viết một hệ, vì Starters không có bài viết để chấm. */
 const PRACTICE_SYSTEMS = ['STARTERS', ...SYSTEMS] as const;
@@ -36,10 +36,10 @@ export function PracticeSetSetting({ courseId, lessonId }: { courseId: string; l
     },
   });
   const types = subjectTypes(tree.data?.subject);
-  if (current.isPending || current.isError || (!types.includes('WRITING') && !types.includes('TALK'))) return null;
+  if (current.isPending || current.isError || !types.some((type) => ['WRITING', 'TALK', 'SPEAKING', 'LISTENING', 'PASSAGE', 'MCQ'].includes(type))) return null;
   const { system, skill, variant } = current.data;
   const activities = findLesson(tree.data, lessonId)?.lesson.activities ?? [];
-  const defaultSkill: Skill = activities.some((activity) => activity.type === 'TALK' || activity.type === 'SPEAKING') ? 'SPEAKING' : 'WRITING';
+  const defaultSkill: Skill = activities.some((activity) => activity.type === 'TALK' || activity.type === 'SPEAKING') ? 'SPEAKING' : types.includes('WRITING') ? 'WRITING' : types.includes('PASSAGE') ? 'READING' : 'LISTENING';
 
   function choose(nextSystem: string, nextSkill: string, nextVariant: string | undefined) {
     const needsVariant = nextSystem === 'IELTS' && nextSkill === 'WRITING';
@@ -63,7 +63,7 @@ export function PracticeSetSetting({ courseId, lessonId }: { courseId: string; l
           <div className="min-w-32">
             <label htmlFor={`${id}-skill`} className="mb-1 block text-sm font-medium">{t('skill')}</label>
             <select id={`${id}-skill`} value={skill ?? defaultSkill} onChange={(event) => choose(system, event.target.value, variant)} className={SELECT}>
-              {(['WRITING', 'SPEAKING'] as const).map((value) => (
+              {(['WRITING', 'SPEAKING', 'LISTENING', 'READING'] as const).map((value) => (
                 <option key={value} value={value}>{tSkill(value)}</option>
               ))}
             </select>

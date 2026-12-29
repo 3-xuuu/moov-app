@@ -2359,7 +2359,8 @@
         "LESSONS_DONE": "Selesaikan {count} pelajaran",
         "CORRECT_STREAK": "Jawab benar {count} soal berturut-turut",
         "REVIEW_WRONG_WORDS": "Ulangi {count} kata yang sering salah di Buku kosakata",
-        "SPEAKING": "Latihan berbicara: {count} kalimat bernilai {pct}% ke atas"
+        "SPEAKING": "Latihan berbicara: {count} kalimat bernilai {pct}% ke atas",
+        "DAILY_CHALLENGE": "Selesaikan {count} latihan hari ini"
       },
       "claim": "Ambil",
       "claimed": "Diambil",
@@ -3678,11 +3679,15 @@
       "tabs": {
         "label": "Jenis latihan",
         "SPEAKING": "Berbicara",
-        "WRITING": "Menulis"
+        "WRITING": "Menulis",
+        "LISTENING": "Menyimak",
+        "READING": "Membaca"
       },
       "skill": {
         "SPEAKING": "Berbicara",
-        "WRITING": "Menulis"
+        "WRITING": "Menulis",
+        "LISTENING": "Menyimak",
+        "READING": "Membaca"
       },
       "systems": {
         "label": "Jenis ujian",
@@ -3952,7 +3957,21 @@
         "title": "Latihan menulis",
         "emptyTitle": "Belum ada tugas menulis",
         "emptyText": "Kursusmu yang masih aktif belum punya tugas menulis. Tanya gurumu, ya."
-      }
+      },
+      "LISTENING": {
+        "title": "Menyimak",
+        "emptyTitle": "Belum ada latihan",
+        "emptyText": "Belum ada latihan"
+      },
+      "READING": {
+        "title": "Membaca",
+        "emptyTitle": "Belum ada latihan",
+        "emptyText": "Belum ada latihan"
+      },
+      "title": "Latihan",
+      "review": "Tinjau kesalahan",
+      "finished": "Sesi ini selesai.",
+      "daily": "Tantangan hari ini"
     },
     "game": {
       "hud": "Navigasi permainan",
@@ -3976,7 +3995,8 @@
         "notifications": "Notifikasi",
         "speaking": "Latihan berbicara",
         "writing": "Latihan menulis"
-      }
+      },
+      "practice": "Latihan"
     },
     "collectibles": {
       "title": "Koleksi",
@@ -8031,7 +8051,9 @@
         "skillLabel": "Keterampilan",
         "skill": {
           "WRITING": "Menulis",
-          "SPEAKING": "Berbicara"
+          "SPEAKING": "Berbicara",
+          "LISTENING": "Menyimak",
+          "READING": "Membaca"
         },
         "systemLabel": "Jenis ujian",
         "name": "Judul",

@@ -29,7 +29,7 @@ export function GameHud() {
   const has = (code: MenuItem) => !hidden.includes(code);
   const left: Tile[] = [
     ...(has('arena') ? [{ href: '/arena', label: t('arena'), icon: 'icon-challenge' }] : []),
-    { href: '/practice/speaking', label: t('speaking'), icon: 'icon-speaking' },
+    { href: '/practice', label: t('practice'), icon: 'icon-practice' },
     { href: '/practice/writing', label: t('writing'), icon: 'icon-writing' },
     ...(has('vocab') ? [{ href: '/vocab?filter=WRONG', label: t('vocab'), icon: 'icon-vocab' }] : []),
   ];
@@ -84,7 +84,7 @@ function HudTile({ tile, active }: { tile: Tile; active: boolean }) {
         }`}
       >
         <span className="relative">
-          <img src={`/site/${tile.icon}.webp`} alt="" width={36} height={36} className="size-9 object-contain" />
+          <img src={`/site/${tile.icon}.${tile.icon === 'icon-practice' ? 'svg' : 'webp'}`} alt="" width={36} height={36} className="size-9 object-contain" />
           {tile.badge}
         </span>
         {tile.label}

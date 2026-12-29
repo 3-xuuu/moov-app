@@ -50,7 +50,11 @@ import java.util.stream.Collectors;
 @Service
 public class PublishedCourses {
 
-    public record ActivityOutline(UUID id, String type, String title, int points) {
+    public record ActivityOutline(UUID id, String type, String title, int points, String skill) {
+        public ActivityOutline(UUID id, String type, String title, int points) {
+            this(id, type, title, points, PracticeSkills.of(type, com.fasterxml.jackson.databind.node.MissingNode.getInstance()));
+        }
+
     }
 
     /**
@@ -1155,7 +1159,7 @@ public class PublishedCourses {
                     activities.put(id, new PublishedActivity(id, lessonId, lessonKind, type, title, points,
                             node.path("section").isTextual() ? node.path("section").asText() : null, codec.read(type, useText ? translated.path("content") : node.path("content")),
                             node.path("hintEnabled").asBoolean(false), lang != null && !useText));
-                    outlines.add(new ActivityOutline(id, type.name(), title, points));
+                    outlines.add(new ActivityOutline(id, type.name(), title, points, PracticeSkills.of(type.name(), node.path("content"))));
                     sections.add(node.path("section").asText(""));
                     // Đọc từ nội dung GỐC: bản dịch không bắt buộc mang theo aiGuide.
                     JsonNode guide = node.path("content").path("aiGuide");

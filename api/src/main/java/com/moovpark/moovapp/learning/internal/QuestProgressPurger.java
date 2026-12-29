@@ -70,6 +70,7 @@ class QuestProgressPurger {
 
     private int purge() {
         LocalDate cutoff = LocalDate.now(ZONE).minusDays(settings.getInt("quest.keep_days"));
+        jdbc.sql("DELETE FROM daily_challenges WHERE day < :cutoff").param("cutoff", cutoff).update();
         int total = 0;
         int batch;
         do {

@@ -53,7 +53,9 @@ function isPictureOnly(content: unknown): boolean {
 
 export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonId: string }) {
   // Đọc bằng useSearchParams (không bằng window.location: chuyển trang bằng Link dựng màn trước khi địa chỉ đổi); trang cha bọc Suspense.
-  const startId = useSearchParams().get('activity');
+  const params = useSearchParams();
+  const startId = params.get('activity');
+  const only = params.get('only');
   const t = useTranslations('student.learn');
   const me = useStudentMe();
   const studentId = useOfflineStudentId();
@@ -113,10 +115,19 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
     );
   }
   if (!lesson.data) return null;
+  const all = lesson.data.activities ?? [];
+  const filtered = only && ['LISTENING', 'SPEAKING', 'READING', 'WRITING'].includes(only) && lesson.data.kind !== 'EXAM'
+    ? all.filter((activity, index) => {
+        if ((activity as { skill?: string }).skill === only) return true;
+        const blocks = (activity.content as { blocks?: { type: string }[] })?.blocks;
+        return activity.type === 'CONTENT' && blocks?.length === 1 && blocks[0]?.type === 'IMAGE'
+          && (all[index + 1] as { skill?: string } | undefined)?.skill === only;
+      })
+    : all;
   if (needsOverview && course.isPending && course.fetchStatus === 'fetching') return <p className="p-4 text-site-muted">…</p>;
   return (
     <CourseWelcome key={courseId} courseId={courseId} course={openedOffline ? undefined : course.data} studentId={overviewStudentId} destination="lesson">
-      <LessonPlayer courseId={courseId} lessonId={lessonId} lesson={lesson.data} startId={startId} />
+      <LessonPlayer courseId={courseId} lessonId={lessonId} lesson={{ ...lesson.data, activities: filtered }} startId={startId} />
     </CourseWelcome>
   );
 }
@@ -128,6 +139,9 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
  */
 function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: string; lessonId: string; lesson: LessonView; startId: string | null }) {
   const t = useTranslations('student.learn');
+  const skill = useSearchParams().get('only');
+  const practice = skill && ['LISTENING', 'SPEAKING', 'READING', 'WRITING'].includes(skill) && lesson.kind !== 'EXAM'
+    ? `/practice/${skill.toLowerCase()}` : null;
   const activities = useMemo(() => lesson.activities ?? [], [lesson.activities]);
   // `?activity=<id>` (nút "Làm lại" của màn xem lại) bắt đầu ở bài tập đó. Chọn MỘT lần lúc mount, như bài đầu tiên chưa làm.
   const [index, setIndex] = useState(
@@ -244,7 +258,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
       <header ref={headerRef} className={`sticky top-0 z-20 shrink-0 border-b-2 bg-white pt-[env(safe-area-inset-top)] ${theme ? 'border-[var(--map-main)]' : 'border-site-lift'}`}>
         <div className="mx-auto flex w-full max-w-[1440px] items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-7 lg:gap-6 lg:py-3">
           <Link
-            href={`/courses/${courseId}`}
+            href={practice ?? `/courses/${courseId}`}
             aria-label={t('toMap')}
             className={`flex h-12 shrink-0 items-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-3 font-display font-bold text-site-navy shadow-[0_3px_0_var(--site-lift)] lg:px-4 ${FOCUS}`}
           >
@@ -341,8 +355,9 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
             number={position >= 0 ? position + 1 : null}
             stats={stats}
             // Xem lại bài vừa nộp (không có với đề thi: api không cho xem lại).
-            reviewHref={lesson.kind === 'EXAM' ? null : reviewPath(courseId, lessonId)}
-            next={position >= 0 ? (lessons.slice(position + 1).find((item) => (item.lesson.activitiesTotal ?? 0) > 0) ?? null) : null}
+            practiceHref={practice}
+            reviewHref={lesson.kind === 'EXAM' ? null : reviewPath(courseId, lessonId) + (practice ? `?only=${skill}` : '')}
+            next={!practice && position >= 0 ? (lessons.slice(position + 1).find((item) => (item.lesson.activitiesTotal ?? 0) > 0) ?? null) : null}
           />
         ) : null}
         {current ? (

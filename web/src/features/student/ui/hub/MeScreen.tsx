@@ -56,8 +56,7 @@ export function MeScreen({ center }: { center: { name: string; logoUrl: string |
         const MenuLink = MENU_LINKS[code];
         return where === null ? null : <MenuLink key={code} where={where} />;
       })}
-      <PracticeLink type="speaking" />
-      <PracticeLink type="writing" />
+      <PracticeLink />
       <ParentLink />
       <CentersSection />
       <SettingsSection />
@@ -192,15 +191,12 @@ function ReferLink({ where }: { where: string }) {
 }
 
 /** Luyện nói và Luyện viết (C6). Trên máy tính cũng có ở HUD của màn game (khung app mới); ở Em là đường vào trên mọi màn hình. */
-function PracticeLink({ type }: { type: 'speaking' | 'writing' }) {
-  const t = useTranslations('student.me');
+function PracticeLink() {
+  const t = useTranslations('student.practice');
   return (
-    <Link href={`/practice/${type}`} className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
-      <img src="/site/icon-vocab.webp" alt="" width={44} height={44} className="size-11 shrink-0" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-display text-base font-bold text-site-ink">{t(`practice_${type}`)}</span>
-        <span className="block text-sm text-site-muted">{t(`practice_${type}Hint`)}</span>
-      </span>
+    <Link href="/practice" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+      <img src="/site/icon-practice.svg" alt="" width={44} height={44} className="size-11 shrink-0" />
+      <span className="min-w-0 flex-1 font-display text-base font-bold text-site-ink">{t('title')}</span>
       <ChevronRightIcon size={20} />
     </Link>
   );

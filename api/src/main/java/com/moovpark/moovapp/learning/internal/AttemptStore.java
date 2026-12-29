@@ -39,8 +39,10 @@ class AttemptStore {
     private final ObjectMapper json;
     private final Gamification gamification;
     private final Vocab vocab;
+    private final Quests quests;
 
-    AttemptStore(JdbcClient jdbc, ObjectMapper json, Gamification gamification, Vocab vocab) {
+    AttemptStore(JdbcClient jdbc, ObjectMapper json, Gamification gamification, Vocab vocab, Quests quests) {
+        this.quests = quests;
         this.jdbc = jdbc;
         this.json = json;
         this.gamification = gamification;
@@ -112,6 +114,7 @@ class AttemptStore {
         vocab.record(studentId, centerId, courseId, scored.vocab());
         // XP, streak, huy hiệu: cùng transaction, từ kết quả `first` vừa quyết định ở trên.
         Gamification.Gain gain = gamification.onAttempt(studentId, centerId, courseId, scored.lessonId(), activityId, substantive(scored) ? scored.type() : null, earned, scored.pointsPossible(), scored.pointsPossible() > 0 && fraction.compareTo(BigDecimal.ONE) >= 0, activeMs, first, improvement);
+        quests.onChallengeAttempt(studentId, centerId, activityId);
         return new Outcome(fraction.doubleValue(), scored.pointsPossible(), earned, first, improvement > 0, Math.max(previousBest, earned), "CODE_GRID".equals(scored.type()) ? withCenterRecord(centerId, activityId, scored.feedback()) : scored.feedback(), false, gain);
     }
 

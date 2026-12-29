@@ -322,6 +322,8 @@ class EnergyQuestsIT {
 
     @Test
     void theBoardRunsAFixedNumberOfStatementsWhateverTheProgress() throws Exception {
+        // Nạp snapshot khoá học vào cache trước khi so số truy vấn ở hai mức tiến độ.
+        board(anna, "a").andExpect(status().isOk());
         int few = QueryCounter.count(() -> board(anna, "a").andExpect(status().isOk()));
         completeAllLessons(anna);
         studyDays(anna, THIS_WEEK, 3);

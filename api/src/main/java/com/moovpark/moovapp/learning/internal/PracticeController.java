@@ -37,11 +37,19 @@ class PracticeController {
     @GetMapping
     PracticeService.Practice list(@RequestParam String type) {
         var studentId = student.requireId();
-        if (!PracticeService.SPEAKING.equals(type) && !PracticeService.WRITING.equals(type)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "type phải là SPEAKING hoặc WRITING.");
+        if (type == null || !com.moovpark.moovapp.content.PracticeSet.SKILLS.contains(type)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "type phải là SPEAKING, WRITING, LISTENING hoặc READING.");
         }
         var center = centers.findBySlug(tenant.requireCenterSlug())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
         return practice.list(studentId, center.id(), type);
+    }
+
+    @GetMapping("/summary")
+    PracticeService.Summary summary() {
+        var studentId = student.requireId();
+        var center = centers.findBySlug(tenant.requireCenterSlug())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));
+        return practice.summary(studentId, center.id());
     }
 }

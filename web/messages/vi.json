@@ -2359,7 +2359,8 @@
         "LESSONS_DONE": "Học xong {count} bài học",
         "CORRECT_STREAK": "Trả lời đúng {count} câu liên tiếp",
         "REVIEW_WRONG_WORDS": "Ôn {count} từ hay sai trong Sổ tay",
-        "SPEAKING": "Luyện nói {count} câu đạt từ {pct}%"
+        "SPEAKING": "Luyện nói {count} câu đạt từ {pct}%",
+        "DAILY_CHALLENGE": "Hoàn thành {count} bài luyện hôm nay"
       },
       "claim": "Nhận",
       "claimed": "Đã nhận",
@@ -3678,11 +3679,15 @@
       "tabs": {
         "label": "Loại bài luyện",
         "SPEAKING": "Nói",
-        "WRITING": "Viết"
+        "WRITING": "Viết",
+        "LISTENING": "Nghe",
+        "READING": "Đọc"
       },
       "skill": {
         "SPEAKING": "Nói",
-        "WRITING": "Viết"
+        "WRITING": "Viết",
+        "LISTENING": "Nghe",
+        "READING": "Đọc"
       },
       "systems": {
         "label": "Hệ thi",
@@ -3952,7 +3957,21 @@
         "title": "Luyện viết",
         "emptyTitle": "Chưa có bài viết",
         "emptyText": "Các khoá còn hạn của em chưa có bài viết nào. Hỏi thầy cô nhé."
-      }
+      },
+      "LISTENING": {
+        "title": "Nghe",
+        "emptyTitle": "Chưa có bài tập",
+        "emptyText": "Chưa có bài tập"
+      },
+      "READING": {
+        "title": "Đọc",
+        "emptyTitle": "Chưa có bài tập",
+        "emptyText": "Chưa có bài tập"
+      },
+      "title": "Luyện tập",
+      "review": "Ôn câu sai",
+      "finished": "Đã hết câu trong lượt ôn này.",
+      "daily": "Thử thách hôm nay"
     },
     "game": {
       "hud": "Điều hướng game",
@@ -3976,7 +3995,8 @@
         "notifications": "Thông báo",
         "speaking": "Luyện nói",
         "writing": "Luyện viết"
-      }
+      },
+      "practice": "Luyện tập"
     },
     "collectibles": {
       "title": "Đồ sưu tầm",
@@ -9348,7 +9368,9 @@
         "skillLabel": "Kỹ năng",
         "skill": {
           "WRITING": "Viết",
-          "SPEAKING": "Nói"
+          "SPEAKING": "Nói",
+          "LISTENING": "Nghe",
+          "READING": "Đọc"
         },
         "systemLabel": "Hệ thi",
         "name": "Tên đề",

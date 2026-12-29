@@ -91,7 +91,7 @@ class LearningService {
     }
 
     /** @param hintAvailable giáo viên đã bật Auto-Hint cho bài này (B18); em chỉ xin được gợi ý khi lần nộp gần nhất sai và AI đang bật */
-    record ActivityView(UUID id, String type, String title, int points, JsonNode content, boolean done, boolean hintAvailable) {
+    record ActivityView(UUID id, String type, String title, int points, JsonNode content, boolean done, boolean hintAvailable, String skill) {
     }
 
     /** @param language ngôn ngữ của chữ đang phát (V84): app gửi lại khi nộp bài để chấm đúng bản em đã làm, dù em vừa đổi ngôn ngữ ở máy khác */
@@ -226,7 +226,7 @@ class LearningService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND", "Không tìm thấy bài học."));
         Set<UUID> done = doneActivities(studentId, centerId, courseId);
         return new LessonView(lesson.id(), lesson.title(), lesson.kind(), lesson.activities().stream()
-                .map(a -> new ActivityView(a.id(), a.type(), a.title(), a.points(), a.content(), done.contains(a.id()), a.hintAvailable())).toList(), served.code());
+                .map(a -> new ActivityView(a.id(), a.type(), a.title(), a.points(), a.content(), done.contains(a.id()), a.hintAvailable(), com.moovpark.moovapp.content.PracticeSkills.of(a.type(), a.content()))).toList(), served.code());
     }
 
     /**

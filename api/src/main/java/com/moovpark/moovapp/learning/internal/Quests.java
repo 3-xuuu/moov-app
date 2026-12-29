@@ -31,7 +31,7 @@ class Quests {
 
     /** Loại nhiệm vụ; trùng với {@code ck_daily_quests_kind}. */
     enum Kind {
-        LESSONS_DONE, CORRECT_STREAK, REVIEW_WRONG_WORDS, SPEAKING
+        LESSONS_DONE, CORRECT_STREAK, REVIEW_WRONG_WORDS, SPEAKING, DAILY_CHALLENGE
     }
 
     /**
@@ -51,6 +51,7 @@ class Quests {
     }
 
     private final JdbcClient jdbc;
+    private final org.springframework.beans.factory.ObjectProvider<PracticeService> practice;
     private final CenterLookup centers;
     private final EnergyLedger energy;
     private final Chests chests;
@@ -58,9 +59,10 @@ class Quests {
     private final PlatformSettings settings;
     private final ParentSettings parentSettings;
 
-    Quests(JdbcClient jdbc, CenterLookup centers, EnergyLedger energy, Chests chests, StudentEnrollments enrollments, PlatformSettings settings, ParentSettings parentSettings) {
+    Quests(org.springframework.beans.factory.ObjectProvider<PracticeService> practice, JdbcClient jdbc, CenterLookup centers, EnergyLedger energy, Chests chests, StudentEnrollments enrollments, PlatformSettings settings, ParentSettings parentSettings) {
         this.settings = settings;
         this.parentSettings = parentSettings;
+        this.practice = practice;
         this.jdbc = jdbc;
         this.centers = centers;
         this.energy = energy;
@@ -89,6 +91,20 @@ class Quests {
 
     /** Em vừa học xong một bài học (mọi bài tập đã làm, và bài tập vừa nộp là bài cuối). */
     @Transactional(propagation = Propagation.MANDATORY)
+    void onChallengeAttempt(UUID studentId, UUID centerId, UUID activityId) {
+        LocalDate day = today(centerId);
+        var updated = jdbc.sql("""
+                UPDATE daily_challenges SET done_ids = array_append(done_ids, :activity)
+                WHERE student_id = :student AND center_id = :center AND day = :day
+                  AND :activity = ANY(activity_ids) AND NOT (:activity = ANY(done_ids))
+                RETURNING student_id
+                """).param("activity", activityId).param("student", studentId).param("center", centerId)
+                .param("day", day).query(UUID.class).optional();
+        if (updated.isPresent()) {
+            add(studentId, centerId, day, Kind.DAILY_CHALLENGE, 1);
+        }
+    }
+
     void onLessonDone(UUID studentId, UUID centerId, LocalDate day) {
         add(studentId, centerId, day, Kind.LESSONS_DONE, 1);
     }
@@ -115,7 +131,7 @@ class Quests {
      *
      * @throws ApiException 404 {@code PROFILE_NOT_FOUND} em chưa có khoá nào ở trung tâm này (như bảng xếp hạng); khoá đã hết hạn vẫn xem được
      */
-    @Transactional(readOnly = true)
+    @Transactional
     QuestBoard board(UUID studentId, UUID centerId) {
         if (enrollments.list(studentId, centerId).isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "PROFILE_NOT_FOUND", "Em chưa có khoá học nào ở trung tâm này.");
@@ -128,9 +144,9 @@ class Quests {
                                COALESCE(p.progress, 0) AS progress, p.claimed_at IS NOT NULL AS claimed
                           FROM daily_quests q
                           LEFT JOIN quest_progress p ON p.student_id = :student AND p.center_id = :center AND p.day = :day AND p.quest_key = q.key
-                         WHERE q.enabled AND (q.kind <> 'SPEAKING' OR :speaking) AND (q.kind <> 'REVIEW_WRONG_WORDS' OR :vocab)
+                         WHERE q.enabled AND (q.kind <> 'DAILY_CHALLENGE' OR :daily) AND (q.kind <> 'SPEAKING' OR :speaking) AND (q.kind <> 'REVIEW_WRONG_WORDS' OR :vocab)
                          ORDER BY q.position""")
-                .param("student", studentId).param("center", centerId).param("day", today).param("speaking", speakingAvailable(studentId)).param("vocab", vocabAvailable(studentId, centerId))
+                .param("student", studentId).param("center", centerId).param("day", today).param("daily", dailyAvailable(studentId, centerId)).param("speaking", speakingAvailable(studentId)).param("vocab", vocabAvailable(studentId, centerId))
                 .query((rs, i) -> new QuestView(rs.getString("key"), rs.getString("kind"), rs.getInt("target"), (Integer) rs.getObject("threshold_pct"),
                         rs.getInt("progress"), rs.getInt("reward"), rs.getInt("progress") >= rs.getInt("target"), rs.getBoolean("claimed")))
                 .list();
@@ -150,9 +166,9 @@ class Quests {
                         UPDATE quest_progress SET claimed_at = now()
                          WHERE student_id = :student AND center_id = :center AND day = :day AND quest_key = :key
                            AND claimed_at IS NULL AND progress >= target
-                           AND EXISTS (SELECT 1 FROM daily_quests q WHERE q.key = quest_progress.quest_key AND q.enabled AND (q.kind <> 'SPEAKING' OR :speaking) AND (q.kind <> 'REVIEW_WRONG_WORDS' OR :vocab))
+                           AND EXISTS (SELECT 1 FROM daily_quests q WHERE q.key = quest_progress.quest_key AND q.enabled AND (q.kind <> 'DAILY_CHALLENGE' OR :daily) AND (q.kind <> 'SPEAKING' OR :speaking) AND (q.kind <> 'REVIEW_WRONG_WORDS' OR :vocab))
                         RETURNING reward_energy""")
-                .param("student", studentId).param("center", centerId).param("day", today).param("key", key).param("speaking", speakingAvailable(studentId)).param("vocab", vocabAvailable(studentId, centerId))
+                .param("student", studentId).param("center", centerId).param("day", today).param("key", key).param("daily", dailyAvailable(studentId, centerId)).param("speaking", speakingAvailable(studentId)).param("vocab", vocabAvailable(studentId, centerId))
                 .query(Integer.class).optional().orElse(null);
         if (reward == null) {
             // Không chiếm được: đã nhận (bấm lại, trả "đã nhận" không cộng gì), chưa đủ tiến độ, hoặc không có nhiệm vụ này (kể cả đang tắt:
@@ -162,8 +178,8 @@ class Quests {
             if (Boolean.TRUE.equals(claimed)) {
                 return new Chests.RewardClaim(0, energy.balance(studentId, centerId), true);
             }
-            boolean known = jdbc.sql("SELECT EXISTS (SELECT 1 FROM daily_quests WHERE key = :key AND enabled AND (kind <> 'SPEAKING' OR :speaking) AND (kind <> 'REVIEW_WRONG_WORDS' OR :vocab))")
-                    .param("key", key).param("speaking", speakingAvailable(studentId)).param("vocab", vocabAvailable(studentId, centerId)).query(Boolean.class).single();
+            boolean known = jdbc.sql("SELECT EXISTS (SELECT 1 FROM daily_quests WHERE key = :key AND enabled AND (kind <> 'DAILY_CHALLENGE' OR :daily) AND (kind <> 'SPEAKING' OR :speaking) AND (kind <> 'REVIEW_WRONG_WORDS' OR :vocab))")
+                    .param("key", key).param("daily", dailyAvailable(studentId, centerId)).param("speaking", speakingAvailable(studentId)).param("vocab", vocabAvailable(studentId, centerId)).query(Boolean.class).single();
             if (!known) {
                 throw new ApiException(HttpStatus.NOT_FOUND, "QUEST_NOT_FOUND", "Không tìm thấy nhiệm vụ.");
             }
@@ -183,6 +199,10 @@ class Quests {
      * khi có. {@code learning} không phụ thuộc {@code ai} (ngược lại mới đúng), nên đây chưa tính "cổng AI có sẵn sàng không": hai công tắc do Moov bật khi
      * engine đã chạy ({@code ai.pronunciation_enabled} mặc định tắt vì ai-service chưa có endpoint chấm phát âm).
      */
+    private boolean dailyAvailable(UUID studentId, UUID centerId) {
+        return practice.getObject().prepareDaily(studentId, centerId);
+    }
+
     private boolean speakingAvailable(UUID studentId) {
         return settings.getBoolean("ai.enabled") && settings.getBoolean("ai.pronunciation_enabled") && parentSettings.rules(studentId).aiEnabled();
     }

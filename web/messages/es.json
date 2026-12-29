@@ -2359,7 +2359,8 @@
         "LESSONS_DONE": "Termina {count} lecciones",
         "CORRECT_STREAK": "Responde bien {count} preguntas seguidas",
         "REVIEW_WRONG_WORDS": "Repasa {count} palabras difíciles de tu Cuaderno",
-        "SPEAKING": "Practica hablar: {count} frases con {pct}% o más"
+        "SPEAKING": "Practica hablar: {count} frases con {pct}% o más",
+        "DAILY_CHALLENGE": "Completa {count} ejercicios hoy"
       },
       "claim": "Recoger",
       "claimed": "Recogido",
@@ -3678,11 +3679,15 @@
       "tabs": {
         "label": "Tipo de práctica",
         "SPEAKING": "Hablar",
-        "WRITING": "Escribir"
+        "WRITING": "Escribir",
+        "LISTENING": "Escucha",
+        "READING": "Lectura"
       },
       "skill": {
         "SPEAKING": "Hablar",
-        "WRITING": "Escribir"
+        "WRITING": "Escribir",
+        "LISTENING": "Escucha",
+        "READING": "Lectura"
       },
       "systems": {
         "label": "Examen",
@@ -3952,7 +3957,21 @@
         "title": "Práctica de escritura",
         "emptyTitle": "Todavía no hay textos",
         "emptyText": "Tus cursos activos todavía no tienen tareas de escritura. Pregunta a tu profe."
-      }
+      },
+      "LISTENING": {
+        "title": "Escucha",
+        "emptyTitle": "Sin ejercicios disponibles",
+        "emptyText": "Sin ejercicios disponibles"
+      },
+      "READING": {
+        "title": "Lectura",
+        "emptyTitle": "Sin ejercicios disponibles",
+        "emptyText": "Sin ejercicios disponibles"
+      },
+      "title": "Práctica",
+      "review": "Repasar errores",
+      "finished": "No quedan preguntas en esta sesión.",
+      "daily": "Reto de hoy"
     },
     "game": {
       "hud": "Navegación del juego",
@@ -3976,7 +3995,8 @@
         "notifications": "Notificaciones",
         "speaking": "Práctica oral",
         "writing": "Práctica de escritura"
-      }
+      },
+      "practice": "Práctica"
     },
     "collectibles": {
       "title": "Coleccionables",
@@ -8031,7 +8051,9 @@
         "skillLabel": "Destreza",
         "skill": {
           "WRITING": "Escribir",
-          "SPEAKING": "Hablar"
+          "SPEAKING": "Hablar",
+          "LISTENING": "Escucha",
+          "READING": "Lectura"
         },
         "systemLabel": "Examen",
         "name": "Título",

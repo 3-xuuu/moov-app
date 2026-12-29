@@ -21,6 +21,6 @@ export function usePractice(type: PracticeType) {
 }
 
 /** Nơi mở một bài luyện: bài học thường vào trình phát bài học, đề thi vào phòng thi (có đồng hồ và phần Viết). */
-export function practiceHref(item: Pick<PracticeItem, 'courseId' | 'lessonId' | 'lessonKind'>): string {
-  return item.lessonKind === 'EXAM' ? `/courses/${item.courseId}/exams/${item.lessonId}` : `/courses/${item.courseId}/lessons/${item.lessonId}`;
+export function practiceHref(item: Pick<PracticeItem, 'courseId' | 'lessonId' | 'lessonKind'>, type?: PracticeType): string {
+  return item.lessonKind === 'EXAM' ? `/courses/${item.courseId}/exams/${item.lessonId}` : `/courses/${item.courseId}/lessons/${item.lessonId}${type ? `?only=${type}` : ''}`;
 }

@@ -13,7 +13,7 @@ public record PracticeSet(String skill, String system, String variant) {
     public static final String SPEAKING = "SPEAKING";
     public static final String IELTS = "IELTS";
 
-    public static final List<String> SKILLS = List.of(WRITING, SPEAKING);
+    public static final List<String> SKILLS = List.of(WRITING, SPEAKING, "LISTENING", "READING");
     /** Thứ tự hiển thị của các hệ ở trang chọn đề. Starters không có bộ chấm Viết nên không nằm trong {@link WritingRubrics#SYSTEMS}. */
     public static final List<String> SYSTEMS = Stream.concat(Stream.of("STARTERS"), WritingRubrics.SYSTEMS.stream()).toList();
     public static final List<String> VARIANTS = List.of("ACADEMIC", "GENERAL");
@@ -21,7 +21,7 @@ public record PracticeSet(String skill, String system, String variant) {
     /** Câu mô tả chỗ sai của giá trị người dùng gửi; null là hợp lệ. Không kiểm trong constructor vì bộ suy từ bài cũ được phép để {@code variant} trống. */
     public String problem() {
         if (skill == null || !SKILLS.contains(skill)) {
-            return "skill phải là WRITING hoặc SPEAKING.";
+            return "skill phải là một trong " + String.join(", ", SKILLS) + ".";
         }
         if (system == null || !SYSTEMS.contains(system)) {
             return "system phải là một trong " + String.join(", ", SYSTEMS) + ".";

@@ -31,13 +31,13 @@ test('khung app học sinh (C6): màn học sáng không menu trung tâm; màn g
   } else {
     // Máy tính: HUD với tám ô icon, ô của màn đang mở sáng lên.
     const hud = student.getByRole('navigation', { name: 'Điều hướng game' });
-    for (const name of ['Thách đấu', 'Luyện nói', 'Luyện viết', 'Từ vựng', 'Xếp hạng', 'Nhiệm vụ', 'Sổ tay', 'Thông báo']) {
+    for (const name of ['Thách đấu', 'Luyện tập', 'Luyện viết', 'Từ vựng', 'Xếp hạng', 'Nhiệm vụ', 'Sổ tay', 'Thông báo']) {
       await expect(hud.getByRole('link', { name: new RegExp(name) })).toBeVisible();
     }
     await expect(hud.getByRole('link', { name: /Nhiệm vụ/ })).toHaveAttribute('aria-current', 'page');
-    await hud.getByRole('link', { name: 'Luyện nói' }).click();
-    await student.waitForURL(/\/practice\/speaking$/);
-    await expect(hud.getByRole('link', { name: 'Luyện nói' })).toHaveAttribute('aria-current', 'page');
+    await hud.getByRole('link', { name: 'Luyện tập' }).click();
+    await student.waitForURL(/\/practice$/);
+    await expect(hud.getByRole('link', { name: 'Luyện tập' })).toHaveAttribute('aria-current', 'page');
   }
 
   // Menu Em có mục "Trung tâm của em" để chuyển trung tâm.

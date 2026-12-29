@@ -18,7 +18,7 @@ test('Luyện nói và Luyện viết: danh sách bài có loại bài tập đ�
   await expect(student.getByText('Bài trong khoá học: chưa làm 1 đề.')).toBeVisible();
   await expect(student.getByRole('group', { name: 'Hệ thi' })).toHaveCount(0);
   await speaking.first().getByRole('link', { name: /Làm đề này/ }).click();
-  await student.waitForURL(/\/courses\/[^/]+\/lessons\/[^/]+$/);
+  await student.waitForURL(/\/courses\/[^/]+\/lessons\/[^/]+\?only=SPEAKING$/);
 
   await student.goto(`${home}/practice/writing`);
   await expect(student.getByRole('heading', { level: 1, name: 'Luyện viết' })).toBeVisible();
@@ -30,9 +30,11 @@ test('Luyện nói và Luyện viết: danh sách bài có loại bài tập đ�
 
   // Đường vào ở trang Em, và loại lạ không có trang.
   await student.goto(`${home}/me`);
-  await expect(student.getByRole('link', { name: /Luyện nói/ })).toBeVisible();
-  // Trang đang stream nên mã trạng thái vẫn 200: kiểm nội dung (không có danh sách, có trang không tìm thấy).
+  await expect(student.getByRole('link', { name: /Luyện tập/ }).first()).toBeVisible();
   await student.goto(`${home}/practice/listening`);
-  await expect(student.getByRole('heading', { level: 1, name: /Luyện/ })).toHaveCount(0);
+  await expect(student.getByRole('heading', { level: 1, name: 'Nghe' })).toBeVisible();
+  await student.goto(`${home}/practice/reading`);
+  await expect(student.getByRole('heading', { level: 1, name: 'Đọc' })).toBeVisible();
+  await student.goto(`${home}/practice/unknown`);
   await expect(student.getByText(/404|could not be found|Không tìm thấy/i).first()).toBeVisible();
 });

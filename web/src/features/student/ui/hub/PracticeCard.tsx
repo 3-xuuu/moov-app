@@ -37,9 +37,9 @@ export function PracticeCard({ item, type, number, primary }: { item: PracticeIt
   const exam = item.lessonKind === 'EXAM';
   const state = item.state === 'DOING' || item.state === 'WAITING' || item.state === 'DONE' ? item.state : 'NEW';
   const { tone, Icon } = STATES[state];
-  const href = practiceHref(item);
+  const href = practiceHref(item, type);
   // Bài đã nộp hay đã làm xong mở lại để xem: đề thi vào kết quả lần gần nhất, bài học vào trang xem lại.
-  const seen = exam ? `${href}?result=last` : `${href}/review`;
+  const seen = exam ? `${href}?result=last` : `${practiceHref(item)}/review?only=${type}`;
   const main =
     state === 'DOING'
       ? { href, label: t('action.resume', { n: number }) }

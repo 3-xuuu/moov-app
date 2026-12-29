@@ -2359,7 +2359,8 @@
         "LESSONS_DONE": "Finish {count} lessons",
         "CORRECT_STREAK": "Answer {count} questions correctly in a row",
         "REVIEW_WRONG_WORDS": "Review {count} tricky words in your Notebook",
-        "SPEAKING": "Practise speaking: {count} sentences scoring {pct}% or more"
+        "SPEAKING": "Practise speaking: {count} sentences scoring {pct}% or more",
+        "DAILY_CHALLENGE": "Complete {count} exercises today"
       },
       "claim": "Claim",
       "claimed": "Claimed",
@@ -3678,11 +3679,15 @@
       "tabs": {
         "label": "Practice type",
         "SPEAKING": "Speaking",
-        "WRITING": "Writing"
+        "WRITING": "Writing",
+        "LISTENING": "Listening",
+        "READING": "Reading"
       },
       "skill": {
         "SPEAKING": "Speaking",
-        "WRITING": "Writing"
+        "WRITING": "Writing",
+        "LISTENING": "Listening",
+        "READING": "Reading"
       },
       "systems": {
         "label": "Exam",
@@ -3952,7 +3957,21 @@
         "title": "Writing practice",
         "emptyTitle": "No writing tasks yet",
         "emptyText": "Your active courses have no writing tasks yet. Ask your teacher."
-      }
+      },
+      "LISTENING": {
+        "title": "Listening",
+        "emptyTitle": "No exercises yet",
+        "emptyText": "No exercises yet"
+      },
+      "READING": {
+        "title": "Reading",
+        "emptyTitle": "No exercises yet",
+        "emptyText": "No exercises yet"
+      },
+      "title": "Practice",
+      "review": "Review mistakes",
+      "finished": "No more questions in this session.",
+      "daily": "Today’s challenge"
     },
     "game": {
       "hud": "Game navigation",
@@ -3976,7 +3995,8 @@
         "notifications": "Notifications",
         "speaking": "Speaking practice",
         "writing": "Writing practice"
-      }
+      },
+      "practice": "Practice"
     },
     "collectibles": {
       "title": "Collectibles",
@@ -9348,7 +9368,9 @@
         "skillLabel": "Skill",
         "skill": {
           "WRITING": "Writing",
-          "SPEAKING": "Speaking"
+          "SPEAKING": "Speaking",
+          "LISTENING": "Listening",
+          "READING": "Reading"
         },
         "systemLabel": "Exam",
         "name": "Title",

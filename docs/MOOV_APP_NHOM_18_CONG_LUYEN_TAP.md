@@ -6,12 +6,12 @@ Chủ dự án duyệt plan 29/12/2026. Nhánh `feat/practice-hub`, worktree `.w
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
-| L0 | Mockup `docs/design/v12/`, icon, đếm bài Nghe và Đọc đang có | chưa; duyệt mockup xong mới code |
-| L1 | api: phân loại 4 kỹ năng, danh sách bài, số liệu trang tổng | chưa |
-| L2 | web: trang `/practice`, trang từng kỹ năng, `?only=`, lối vào | chưa |
-| L3 | api, web: Ôn câu sai | chưa |
-| L4 | api, web: Thử thách hôm nay (migration dự kiến V188) | chưa |
-| L5 | e2e cả nhóm, 6 ngôn ngữ, `gen:api`, `AGENTS.md` | chưa |
+| L0 | Mockup `docs/design/v12/`, icon, đếm bài Nghe và Đọc đang có | Đã duyệt mockup, còn thiếu số liệu production |
+| L1 | api: phân loại 4 kỹ năng, danh sách bài, số liệu trang tổng | Đã thêm API, còn thiếu tiếp tục và điểm đề Nghe/Đọc |
+| L2 | web: trang `/practice`, trang từng kỹ năng, `?only=`, lối vào | Đã có cổng và lọc kỹ năng, còn thiếu cấu hình bố cục và lọc khóa |
+| L3 | api, web: Ôn câu sai | Đã có lượt ôn, còn thiếu kiểm thử tích hợp và tải gộp |
+| L4 | api, web: Thử thách hôm nay (migration dự kiến V188) | Đã có V188 và nhiệm vụ, còn thiếu kiểm thử đồng thời và thay bài |
+| L5 | e2e cả nhóm, 6 ngôn ngữ, `gen:api`, `AGENTS.md` | Đang kiểm tra, còn gen:api và E2E |
 
 ## Bối cảnh
 

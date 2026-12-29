@@ -36,6 +36,7 @@ export function LessonComplete({
   stats,
   next,
   reviewHref = null,
+  practiceHref,
 }: {
   courseId: string;
   lessonTitle: string;
@@ -44,7 +45,9 @@ export function LessonComplete({
   next: MapLesson | null;
   /** Đường tới màn xem lại bài (P6 làm route `.../lessons/<id>/review`). Chưa có route thì không đưa: nút "Xem lại bài" ẩn. */
   reviewHref?: string | null;
+  practiceHref?: string | null;
 }) {
+  const tPractice = useTranslations('student.practice');
   const t = useTranslations('student.learn.complete');
   const format = useFormatter();
   // Nhạc hoàn thành một lần khi màn hiện ra. Ref chặn lần chạy đôi của effect ở StrictMode (dev).
@@ -103,11 +106,11 @@ export function LessonComplete({
           ))}
           <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link
-              href={`/courses/${courseId}`}
+              href={practiceHref ?? `/courses/${courseId}`}
               className={`inline-flex h-14 items-center justify-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-5 font-display text-lg font-bold text-site-ink shadow-[0_4px_0_var(--site-lift)] ${FOCUS}`}
             >
               <MapIcon size={20} />
-              {t('toMap')}
+              {practiceHref ? tPractice('title') : t('toMap')}
             </Link>
             {reviewHref ? (
               <Link

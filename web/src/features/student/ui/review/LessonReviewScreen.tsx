@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
@@ -105,7 +106,13 @@ export function LessonReviewScreen({ courseId, lessonId }: { courseId: string; l
   const triggers = useRef(new Map<string, HTMLButtonElement>());
   const detailId = useId();
 
-  const items = useMemo(() => review.data?.activities ?? [], [review.data]);
+  const only = useSearchParams().get('only');
+  const items = useMemo(() => {
+    const rows = review.data?.activities ?? [];
+    if (!only || !['LISTENING', 'SPEAKING', 'READING', 'WRITING'].includes(only)) return rows;
+    const ids = new Set(lesson.data?.activities?.filter((a) => (a as { skill?: string }).skill === only).map((a) => a.id));
+    return rows.filter((row) => ids.has(row.activityId));
+  }, [review.data, lesson.data, only]);
   const counts = countStatuses(items);
   const lessonState = course.data ? flattenLessons(course.data).find((entry) => entry.lesson.id === lessonId) : undefined;
   const stars = starsOf(scoreOf(lessonState?.lesson));

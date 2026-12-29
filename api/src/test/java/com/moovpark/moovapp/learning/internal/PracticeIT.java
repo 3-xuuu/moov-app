@@ -120,7 +120,9 @@ class PracticeIT {
         StudentFixtures.Browser bob = new StudentFixtures(mvc, jdbc, outbox).login("student2@example.com", null);
         mvc.perform(get("/api/student/practice").param("type", "SPEAKING").header("X-Forwarded-Host", host("a")).cookie(bob.cookies())).andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0));
-        practice("LISTENING", "a").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        practice("LISTENING", "a").andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+        practice("READING", "a").andExpect(status().isOk()).andExpect(jsonPath("$.items").isEmpty());
+        practice("UNKNOWN", "a").andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         mvc.perform(get("/api/student/practice").param("type", "SPEAKING").header("X-Forwarded-Host", host("a"))).andExpect(status().isUnauthorized());
         practice("SPEAKING", "zzz").andExpect(status().isNotFound());
     }

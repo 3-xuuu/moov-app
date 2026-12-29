@@ -1,0 +1,32 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Luyện tập · Moov</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e5f6ff url(../assets/hero-sky.jpg) center/cover fixed;color:#183963;font:16px system-ui}main{max-width:960px;margin:auto;padding:24px 16px}a,button,select{font:inherit;font-weight:700;text-decoration:none;color:inherit;border:0;background:white;border-radius:16px;padding:13px;cursor:pointer}header,article,a,nav{display:flex;align-items:center;gap:14px}header{margin-bottom:24px}h1,h2,p{margin:6px 0}h1{font-size:26px}article,section a,form{background:white;border-radius:24px;padding:22px;box-shadow:0 5px #bdd6ed}article{background:linear-gradient(120deg,#4434bd,#8059ed);color:white;margin-bottom:26px}img{width:88px}article img{width:23%;max-width:190px}div{flex:1}progress{width:100%;accent-color:#ffd143;margin:10px 0}article a,button{background:#ffdc55;color:#493408;width:fit-content;box-shadow:0 4px #df9b23}section{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}small,p{font-weight:500}nav{overflow:auto;margin-bottom:18px}nav a.active{background:#255adb;color:white}form{max-width:640px;margin:auto}label{display:block;padding:16px;border:2px solid #dae7f6;border-radius:14px;margin:14px 0}label:has(:checked){background:#edf5ff;border-color:#3576df}footer{margin:32px auto;display:flex;flex-wrap:wrap;gap:8px}footer a{font-size:13px}
+@media(max-width:650px){section{grid-template-columns:1fr}section a{padding:12px}img{width:62px}article{padding:16px;gap:6px}h2{font-size:19px}nav{gap:5px}nav a{padding:10px}h1{font-size:22px}}
+
+:focus-visible{outline:4px solid #112e68;outline-offset:4px}
+section a[href]:hover,button:hover{transform:translateY(-2px)}
+nav a{min-height:44px;display:grid;place-items:center}
+header img{width:42px}
+header a{padding:8px;min-width:44px;justify-content:center}
+section small{color:#496180}
+form button{margin-top:10px}
+@media(max-width:650px){main{padding-top:14px}header{margin-bottom:16px}article img{width:28%}section{gap:14px}nav a{flex:1}}
+</style><main></main>
+<script>
+const screens=['Luyện tập','Luyện nghe','Ôn câu sai','Kết quả']
+const icon=name=>'<img alt="" src="../assets/'+name+(['icon-practice','icon-listening'].includes(name)?'.svg':'.png')+'">'
+const link=(id,title)=>'<a href="#'+id+'">'+title+'</a>'
+function render(){
+ const page=Number(location.hash.slice(1))||0
+ const cards=[['icon-listening','Nghe','4/12 bài'],['icon-speaking','Nói','3/10 bài'],['badge-book','Đọc','6/14 bài'],['icon-writing','Viết','2/8 bài'],['icon-history','Ôn câu sai','12 bài cần ôn'],['icon-vocab','Từ vựng','Ôn từ đã học']]
+ const hub='<article>'+icon('mascot-rocket')+'<div><h2>Thử thách hôm nay</h2>2/5 bài · +20 năng lượng<progress aria-label="Thử thách hôm nay" value="2" max="5"></progress><button>Làm tiếp</button></div></article><section>'+cards.map(([img,title,count],i)=>link(i===0?1:i===4?2:0,icon(img)+'<div><h2>'+title+'</h2><small>'+count+'</small></div>›')).join('')+'</section>'
+ const listening='<nav>'+cards.slice(0,4).map(([,title],i)=>'<a class="'+(i?'':'active')+'">'+title+'</a>').join('')+'</nav><select aria-label="Khóa học"><option>Tất cả khóa học</option><option>English Starter</option><option>English Plus</option></select><h2 style="margin:24px 0 14px">Bài trong khóa học</h2><section>'+['My family','At school','My pets','At the zoo'].map((title,i)=>'<a>'+icon('icon-listening')+'<div><small>English '+(i<2?'Starter':'Plus')+' · Bài '+(i+1)+'</small><h2>'+title+'</h2>'+(i<2?'Đã học':'Luyện trước')+'</div>›</a>').join('')+'</section>'
+ const review='<form><b>Câu 10/10</b><progress aria-label="Lượt ôn" value="10" max="10"></progress><p>Chọn từ đúng để hoàn thành câu.</p><h2>She ___ a blue bike.</h2>'+['have','has','having'].map(t=>'<label><input required type="radio" name="answer" value="'+t+'"> '+t+'</label>').join('')+'<button>Kiểm tra</button></form>'
+ const correct=sessionStorage.answer==='has'
+ const result='<form>'+icon('mascot-celebrate')+'<h2>Hoàn thành lượt ôn!</h2><p>Đúng '+(correct?9:8)+'/10 bài · Còn '+(correct?3:4)+' bài cần ôn</p><p>Đáp án câu 10 · She <b>has</b> a blue bike.</p>'+link(2,'Ôn tiếp')+link(0,'Về Luyện tập')+'</form>'
+ document.querySelector('main').innerHTML='<header>'+link(0,page?'‹':icon('icon-practice'))+'<h1>'+screens[page]+'</h1></header>'+[hub,listening,review,result][page]+'<footer>'+screens.map((title,i)=>link(i,title)).join('')+'</footer>'
+ if(page===2)document.querySelector('form').onsubmit=e=>{e.preventDefault();sessionStorage.answer=e.target.answer.value;location.hash='3'}
+}
+onhashchange=()=>{render();window.scrollTo(0,0)}
+render()
+</script></html>
