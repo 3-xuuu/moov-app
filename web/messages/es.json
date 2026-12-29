@@ -6583,6 +6583,7 @@
       "review": {
         "title": "3. Revisar sugerencias",
         "empty": "Aquí aparecen las actividades redactadas por la IA para que las elija. No se añade nada a la lección hasta que pulse Guardar.",
+        "alreadySaved": "Las actividades de esta generación ya están guardadas en la lección.",
         "running": "La IA está redactando; suele tardar de 30 segundos a unos minutos. Puede quedarse en esta página.",
         "runningTitle": "La IA está redactando actividades",
         "runningCount": "Redactadas: {done}/{total}",
@@ -8127,6 +8128,82 @@
       "pictureNote": "Una pregunta de imagen necesita un bloque de imagen en el enunciado.",
       "noMachine": "La conversación libre no tiene puntuación: los estudiantes se graban y se escuchan en su dispositivo. Cuando Moov activa la corrección oral con IA, pueden pedir que la IA la corrija; solo entonces se envía la grabación, que no se guarda.",
       "cuesHint": "Un punto por línea, hasta 6 puntos de 200 caracteres."
+    },
+    "inbox": {
+      "title": "Notificaciones",
+      "bell": "{n, plural, =0 {Notificaciones} other {Notificaciones, # sin leer}}",
+      "viewAll": "Ver todas",
+      "markAll": "Marcar todo como leído",
+      "filterLabel": "Filtrar notificaciones",
+      "all": "Todas",
+      "unread": "Sin leer",
+      "unreadPrefix": "Sin leer:",
+      "empty": "Todavía no hay notificaciones.",
+      "emptyUnread": "No hay notificaciones sin leer.",
+      "pages": "Páginas de notificaciones",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "pageOf": "Página {page} de {pages}",
+      "justNow": "Ahora mismo",
+      "kind": {
+        "OTHER": "Tiene una notificación nueva",
+        "ORDER_PAID": {
+          "title": "Se ha pagado un pedido de curso",
+          "ref": "Pedido {ref}"
+        },
+        "INQUIRY_NEW": {
+          "title": "{n, plural, one {# consulta nueva sobre cursos} other {# consultas nuevas sobre cursos}}"
+        },
+        "CAPSTONE_WAITING": {
+          "title": "{n, plural, one {# proyecto final por calificar} other {# proyectos finales por calificar}}"
+        },
+        "CERTIFICATE_WAITING": {
+          "title": "{n, plural, one {# solicitud de certificado por revisar} other {# solicitudes de certificado por revisar}}"
+        },
+        "WRITING_WAITING": {
+          "title": "{n, plural, one {# texto por corregir} other {# textos por corregir}}"
+        },
+        "AI": {
+          "job": {
+            "GENERATE": "Ejercicios con IA",
+            "OUTLINE": "Esquema del curso con IA",
+            "COURSE": "Redacción del curso con IA",
+            "TRANSLATE": "Traducción del curso con IA",
+            "TTS": "Audio de lectura",
+            "EXAM": "Preguntas de examen con IA",
+            "OTHER": "Tarea de IA"
+          },
+          "done": "{job}: listo",
+          "partial": "{job}: listo, con algunos errores",
+          "failed": "{job}: no se completó",
+          "failedItems": "{n, plural, one {# parte con error. Ábralo para revisar.} other {# partes con error. Ábralo para revisar.}}",
+          "failedReason": "Ábralo para ver los detalles."
+        },
+        "TOPUP_PAID": {
+          "title": "Códigos añadidos a su monedero",
+          "credits": "{n, plural, one {+# código} other {+# códigos}}",
+          "balance": "{n, plural, one {Saldo: # código} other {Saldo: # códigos}}"
+        },
+        "CREDIT_LOW": {
+          "title": "Quedan pocos códigos en el monedero",
+          "body": "{n, plural, one {Queda # código.} other {Quedan # códigos.}}"
+        },
+        "MIN_TOPUP_DUE": {
+          "title": "Se acerca el plazo de la recarga mínima",
+          "blocked": "Creación de códigos en pausa: falta la recarga mínima",
+          "progress": "Recargado: {done}/{required} códigos",
+          "deadline": "Plazo: {date}"
+        },
+        "STORAGE_EXPIRING": {
+          "title": "El almacenamiento adicional está por vencer",
+          "expires": "Vence el {date}"
+        },
+        "PAYMENT_MISMATCH": {
+          "title": "El importe de un pago no coincide",
+          "expected": "Esperado: {amount}",
+          "got": "La pasarela informó {amount}"
+        }
+      }
     }
   },
   "site": {

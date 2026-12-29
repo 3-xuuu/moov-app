@@ -52,7 +52,7 @@ test('Moov admin đổi trạng thái trung tâm, bắt buộc ghi lý do', asyn
   await state.getByLabel('Lý do', { exact: true }).fill('Chậm thanh toán');
   await state.getByRole('button', { name: 'Lưu trạng thái' }).click();
 
-  await expect(state.getByText('Đã lưu.')).toBeVisible();
+  await expect(state.getByText('Đã lưu.', { exact: true })).toBeVisible();
   await expect(page.getByText('Tạm ngưng', { exact: true }).first()).toBeVisible();
   await expect(state.getByRole('radio', { name: /Tạm ngưng/ })).toBeChecked();
 });
@@ -81,7 +81,7 @@ test('Moov admin thấy trung tâm quá hạn nạp tối thiểu ở Tổng qua
     await state.getByRole('switch', { name: 'Miễn mức nạp tối thiểu' }).check();
     await state.getByLabel('Lý do', { exact: true }).fill('Trung tâm pilot theo hợp đồng');
     await state.getByRole('button', { name: 'Lưu trạng thái' }).click();
-    await expect(state.getByText('Đã lưu.')).toBeVisible();
+    await expect(state.getByText('Đã lưu.', { exact: true })).toBeVisible();
     await expect(state.getByText('Đang miễn: không bị khoá nút Tạo mã vì nạp thiếu.')).toBeVisible();
     await expect(page.getByText('Miễn mức nạp', { exact: true })).toBeVisible();
 
@@ -152,13 +152,13 @@ test('Moov admin sửa một cài đặt, rồi trả lại giá trị cũ', asy
   const panel = page.locator('form').filter({ has: field });
   await field.fill(original === '3' ? '4' : '3');
   await panel.getByRole('button', { name: 'Lưu' }).click();
-  await expect(panel.getByText('Đã lưu.')).toBeVisible();
+  await expect(panel.getByText('Đã lưu.', { exact: true })).toBeVisible();
 
   await page.reload();
   await expect(page.getByLabel('Số thiết bị tối đa')).toHaveValue(original === '3' ? '4' : '3');
   await page.getByLabel('Số thiết bị tối đa').fill(original);
   await page.locator('form').filter({ has: page.getByLabel('Số thiết bị tối đa') }).getByRole('button', { name: 'Lưu' }).click();
-  await expect(page.getByText('Đã lưu.')).toBeVisible();
+  await expect(page.getByText('Đã lưu.', { exact: true })).toBeVisible();
 });
 
 test('Moov admin bật rồi tắt link công khai của Xưởng App và sửa hạn mức xuất bản', async ({ page, isMobile }) => {
@@ -174,14 +174,14 @@ test('Moov admin bật rồi tắt link công khai của Xưởng App và sửa 
     const linkPanel = page.locator('form').filter({ has: field });
     await field.selectOption(flipped);
     await linkPanel.getByRole('button', { name: 'Lưu' }).click();
-    await expect(linkPanel.getByText('Đã lưu.')).toBeVisible();
+    await expect(linkPanel.getByText('Đã lưu.', { exact: true })).toBeVisible();
     expect(settingValue('workshop.link_publish_enabled')).toBe(flipped);
 
     const limit = page.getByLabel('App tối đa mỗi em');
     const limitPanel = page.locator('form').filter({ has: limit });
     await limit.fill(newCap);
     await limitPanel.getByRole('button', { name: 'Lưu' }).click();
-    await expect(limitPanel.getByText('Đã lưu.')).toBeVisible();
+    await expect(limitPanel.getByText('Đã lưu.', { exact: true })).toBeVisible();
     expect(settingValue('workshop.max_publications_per_student')).toBe(newCap);
   } finally {
     setSetting('workshop.link_publish_enabled', link);
@@ -206,7 +206,7 @@ test('Moov admin đổi công tắc AI của từng tính năng: chỉ ghi công
     // Trong lúc tab này mở (ô công tắc tổng vẫn hiện giá trị cũ), admin khác đổi công tắc tổng. Lưu ở tab này không được ghi đè nó.
     setSetting('ai.enabled', masterByOtherAdmin);
     await panel.getByRole('button', { name: 'Lưu' }).click();
-    await expect(panel.getByText('Đã lưu.')).toBeVisible();
+    await expect(panel.getByText('Đã lưu.', { exact: true })).toBeVisible();
 
     expect(settingValue('ai.pronunciation_enabled')).toBe(flipped);
     expect(settingValue('ai.enabled')).toBe(masterByOtherAdmin);
@@ -236,7 +236,7 @@ test('Moov admin gỡ một trung tâm khỏi danh bạ công khai, rồi cho hi
   await ownerPage.getByLabel('Hiện trung tâm trên danh bạ').check();
   await ownerPage.getByLabel('Giới thiệu ngắn').fill('Toán tư duy cho học sinh tiểu học.');
   await ownerPage.getByRole('button', { name: 'Lưu thay đổi' }).click();
-  await expect(ownerPage.getByText('Đã lưu.')).toBeVisible();
+  await expect(ownerPage.getByText('Đã lưu.', { exact: true })).toBeVisible();
 
   await signInAsMoovAdmin(page);
   await openCenterAsMoovAdmin(page, center);

@@ -4313,6 +4313,11 @@
       "centerFilter": "Trung tâm: {name}",
       "centerFilterUnknown": "Một trung tâm",
       "clearCenter": "Bỏ lọc trung tâm",
+      "kind": {
+        "STUDENT_AI": "Đơn AI của học sinh",
+        "COURSE": "Đơn mua khoá"
+      },
+      "clearKind": "Bỏ lọc loại đơn",
       "col": {
         "created": "Tạo lúc",
         "center": "Trung tâm",
@@ -4332,6 +4337,7 @@
       "result": "Đơn {ref}:",
       "outcome": {
         "CONFIRMED": "VNPAY xác nhận đã thanh toán, đã cộng {credits} code.",
+        "CONFIRMED_OTHER": "Đã xác nhận thanh toán và giao đơn.",
         "ALREADY_PAID": "Đơn đã được cộng từ trước, không cộng thêm.",
         "NOT_FOUND": "Không tìm thấy đơn.",
         "AMOUNT_MISMATCH": "VNPAY báo số tiền khác với đơn: không cộng code.",
@@ -5362,6 +5368,42 @@
           "checks_per_minute": "Mã giảm giá: số lần thử mã",
           "max_codes_per_center": "Mã giảm giá: số mã tối đa mỗi trung tâm",
           "transfer_hold_minutes": "Mã giảm giá: thời gian giữ lượt cho đơn chuyển khoản"
+        }
+      }
+    },
+    "inbox": {
+      "title": "Thông báo",
+      "bell": "{n, plural, =0 {Thông báo} other {Thông báo, # chưa đọc}}",
+      "viewAll": "Xem tất cả",
+      "markAll": "Đánh dấu đọc hết",
+      "filterLabel": "Lọc thông báo",
+      "all": "Tất cả",
+      "unread": "Chưa đọc",
+      "unreadPrefix": "Chưa đọc:",
+      "empty": "Chưa có thông báo nào.",
+      "emptyUnread": "Không còn thông báo chưa đọc.",
+      "pages": "Phân trang thông báo",
+      "previous": "Trước",
+      "next": "Sau",
+      "pageOf": "Trang {page} / {pages}",
+      "justNow": "Vừa xong",
+      "kind": {
+        "OTHER": "Bạn có thông báo mới",
+        "CENTER_REGISTERED": {
+          "title": "Có trung tâm mới đăng ký"
+        },
+        "TOPUP_LARGE": {
+          "title": "Có đơn nạp lớn",
+          "credits": "{n, plural, other {# code}}"
+        },
+        "PAYMENT_MISMATCH": {
+          "title": "Tiền nạp về lệch số",
+          "expected": "Cần {amount}",
+          "got": "Cổng báo {amount}"
+        },
+        "AI_FAILURES": {
+          "title": "Nhiều lượt AI bị lỗi",
+          "body": "{n, plural, other {# lượt lỗi trong một giờ}} (ngưỡng {threshold})"
         }
       }
     }
@@ -7763,6 +7805,7 @@
       "review": {
         "title": "3. Duyệt đề xuất",
         "empty": "Bài AI soạn sẽ hiện ở đây để bạn chọn. Chưa có bài nào được thêm vào bài học cho tới khi bạn bấm Lưu.",
+        "alreadySaved": "Các bài của lượt này đã được lưu vào bài học.",
         "running": "AI đang soạn bài, thường mất 30 giây tới vài phút. Bạn có thể ở lại trang này.",
         "runningTitle": "AI đang soạn bài",
         "runningCount": "Đã soạn {done}/{total} bài",
@@ -9307,6 +9350,82 @@
       "pictureNote": "Đề tả tranh cần một khối ảnh trong đề bài.",
       "noMachine": "Nói tự do không tính điểm: em ghi âm và nghe lại trên máy của em. Khi Moov mở AI chấm bài nói, em có thể bấm để AI chấm thử; chỉ lúc đó bản ghi mới được gửi đi, không lưu lại.",
       "cuesHint": "Mỗi dòng một ý, tối đa 6 ý, mỗi ý 200 ký tự."
+    },
+    "inbox": {
+      "title": "Thông báo",
+      "bell": "{n, plural, =0 {Thông báo} other {Thông báo, # chưa đọc}}",
+      "viewAll": "Xem tất cả",
+      "markAll": "Đánh dấu đọc hết",
+      "filterLabel": "Lọc thông báo",
+      "all": "Tất cả",
+      "unread": "Chưa đọc",
+      "unreadPrefix": "Chưa đọc:",
+      "empty": "Chưa có thông báo nào.",
+      "emptyUnread": "Không còn thông báo chưa đọc.",
+      "pages": "Phân trang thông báo",
+      "previous": "Trước",
+      "next": "Sau",
+      "pageOf": "Trang {page} / {pages}",
+      "justNow": "Vừa xong",
+      "kind": {
+        "OTHER": "Bạn có thông báo mới",
+        "ORDER_PAID": {
+          "title": "Có đơn mua khoá đã trả tiền",
+          "ref": "Mã đơn {ref}"
+        },
+        "INQUIRY_NEW": {
+          "title": "{n, plural, other {# đăng ký tư vấn mới}}"
+        },
+        "CAPSTONE_WAITING": {
+          "title": "{n, plural, other {# dự án tốt nghiệp chờ chấm}}"
+        },
+        "CERTIFICATE_WAITING": {
+          "title": "{n, plural, other {# yêu cầu chứng chỉ chờ duyệt}}"
+        },
+        "WRITING_WAITING": {
+          "title": "{n, plural, other {# bài viết chờ chấm}}"
+        },
+        "AI": {
+          "job": {
+            "GENERATE": "AI soạn bài tập",
+            "OUTLINE": "AI lập dàn bài",
+            "COURSE": "AI soạn khoá học",
+            "TRANSLATE": "AI dịch khoá học",
+            "TTS": "Tạo giọng đọc",
+            "EXAM": "AI soạn đề thi",
+            "OTHER": "Việc AI"
+          },
+          "done": "{job}: đã xong",
+          "partial": "{job}: xong, còn phần lỗi",
+          "failed": "{job}: không thành công",
+          "failedItems": "{n, plural, other {# phần bị lỗi, mở để xem.}}",
+          "failedReason": "Mở để xem chi tiết."
+        },
+        "TOPUP_PAID": {
+          "title": "Đã nạp code vào ví",
+          "credits": "{n, plural, other {+# code}}",
+          "balance": "{n, plural, other {Số dư # code}}"
+        },
+        "CREDIT_LOW": {
+          "title": "Ví sắp hết code",
+          "body": "{n, plural, other {Còn # code.}}"
+        },
+        "MIN_TOPUP_DUE": {
+          "title": "Sắp tới hạn nạp mức tối thiểu",
+          "blocked": "Tạm khoá tạo mã: chưa nạp đủ mức tối thiểu",
+          "progress": "Đã nạp {done}/{required} code",
+          "deadline": "Hạn {date}"
+        },
+        "STORAGE_EXPIRING": {
+          "title": "Dung lượng mua thêm sắp hết hạn",
+          "expires": "Hết hạn {date}"
+        },
+        "PAYMENT_MISMATCH": {
+          "title": "Tiền về lệch số",
+          "expected": "Cần {amount}",
+          "got": "Cổng báo {amount}"
+        }
+      }
     }
   },
   "site": {

@@ -1,5 +1,5 @@
 import type { components } from '@/shared/api/schema';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 import { ApiError, api } from '@/shared/api/http';
 import { subjectTypes } from '@/shared/courseSubjects';
@@ -27,6 +27,8 @@ export type AiJob = {
   /** Giờ api nhận job (ISO); đồng hồ "đã chạy" tính từ đây. */
   createdAt?: string;
   sourceCut?: SourceCut[];
+  /** Bản nháp đã lưu vào bài học: không cho lưu lần nữa. */
+  saved?: boolean;
 };
 
 /** Loại bài AI sinh được (api `StudioJobService.TYPES`, đủ 18 dạng); khớp `activityType` trong messages. */
@@ -174,8 +176,10 @@ export function useAiJob(id: string | null) {
 }
 
 /** Báo api job này đã lưu vào bài học, để không soạn lại bài lỗi rồi lưu lần nữa (nhân đôi bài). Hỏng thì thôi: bản nháp đã lưu xong. */
-export function markJobSaved(jobId: string): Promise<void> {
-  return api.post<void>(`/api/admin/ai/jobs/${jobId}/saved`).catch(() => undefined);
+export async function markJobSaved(client: QueryClient, jobId: string): Promise<void> {
+  // Bản trong cache còn mới thì màn duyệt không hỏi lại api: mở lại job từ chuông ngay sau khi lưu vẫn phải thấy là đã lưu.
+  client.setQueryData<AiJob>(jobKey(jobId), (job) => (job ? { ...job, saved: true } : job));
+  await api.post<void>(`/api/admin/ai/jobs/${jobId}/saved`).catch(() => undefined);
 }
 
 /** Lưu các bản nháp đã chọn vào bài học một lần; trả cả cây mới nên ghi đè cache của khoá. */

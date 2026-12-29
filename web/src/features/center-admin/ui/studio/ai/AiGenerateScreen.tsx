@@ -1,5 +1,6 @@
 'use client';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -55,6 +56,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
   const courses = useOwnCourses(picking);
   const status = useAiStatus();
   const start = useStartGenerate();
+  const client = useQueryClient();
   const save = useSaveDrafts(courseId, lessonId);
   const jobId = params.get('job');
   const job = useAiJob(jobId);
@@ -107,7 +109,8 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
     else leftEarly.current = true;
   });
   // Chỉ nhận bản nháp của job thuộc bài học này: `?job=` của bài khác thì không cho lưu vào đây.
-  const drafts = useMemo(() => (job.data?.status === 'DONE' && job.data.lessonId === lessonId ? job.data.drafts : []), [job.data, lessonId]);
+  // Đã lưu rồi (mở lại từ chuông thông báo) cũng không: lưu lần nữa là nhân đôi bài.
+  const drafts = useMemo(() => (job.data?.status === 'DONE' && job.data.lessonId === lessonId && !job.data.saved ? job.data.drafts : []), [job.data, lessonId]);
   const chosen = drafts.filter((d) => !unchecked.has(titleKey(d.index))).map((d) => ({ ...d, title: (titles[titleKey(d.index)] ?? d.title).trim() || d.title }));
 
   if (status.isPending || (!picking && tree.isPending) || (picking && courses.isPending)) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
@@ -185,7 +188,7 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
 
   async function saveChosen(picked: AiDraft[]) {
     await save.mutateAsync(picked);
-    if (jobId) await markJobSaved(jobId);
+    if (jobId) await markJobSaved(client, jobId);
     // Bỏ `?job=` khỏi lịch sử trước khi đi: bấm Back mà còn job thì bản nháp đã lưu hiện lại và lưu lần nữa sẽ nhân đôi bài.
     router.replace(pathname, { scroll: false });
     router.push(back);
@@ -437,6 +440,14 @@ export function AiGenerateScreen({ courseId: fixedCourse, lessonId: fixedLesson 
           </div>
 
           {!jobId && !start.isPending ? <p className="mt-3 rounded-[var(--radius-card)] border border-dashed border-control p-6 text-sm text-muted">{t('review.empty')}</p> : null}
+          {job.data?.saved && job.data.lessonId === lessonId ? (
+            <div className="mt-3 flex flex-col items-start gap-3">
+              <Notice tone="info">{t('review.alreadySaved')}</Notice>
+              <Link href={back} className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
+                {t('backToLesson')}
+              </Link>
+            </div>
+          ) : null}
           {running ? <GenerateWait job={job.data?.lessonId === lessonId ? job.data : undefined} requested={total} /> : null}
           {job.isError && !job.data ? (
             <LoadError error={job.error} onRetry={() => job.refetch()} className="mt-3" />

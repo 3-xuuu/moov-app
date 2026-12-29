@@ -6583,6 +6583,7 @@
       "review": {
         "title": "3. 审核建议",
         "empty": "AI 生成的练习会显示在这里供您挑选。点击“保存”之前，不会向课中添加任何内容。",
+        "alreadySaved": "本次生成的练习已保存到课中。",
         "running": "AI 正在生成，通常需要 30 秒到几分钟。您可以留在本页。",
         "runningTitle": "AI 正在生成练习",
         "runningCount": "已生成 {done}/{total}",
@@ -8127,6 +8128,82 @@
       "pictureNote": "看图题需在题目中添加一个图片块。",
       "noMachine": "自由对话不计分：学生在自己的设备上录音并回听。当 Moov 开启 AI 口语批改后，学生可请 AI 试评；仅此时录音才会发送，且不会保存。",
       "cuesHint": "每行一条要点，最多 6 条，每条 200 字符以内。"
+    },
+    "inbox": {
+      "title": "通知",
+      "bell": "{n, plural, =0 {通知} other {通知，# 条未读}}",
+      "viewAll": "查看全部",
+      "markAll": "全部标为已读",
+      "filterLabel": "筛选通知",
+      "all": "全部",
+      "unread": "未读",
+      "unreadPrefix": "未读：",
+      "empty": "暂无通知。",
+      "emptyUnread": "没有未读通知。",
+      "pages": "通知分页",
+      "previous": "上一页",
+      "next": "下一页",
+      "pageOf": "第 {page} 页，共 {pages} 页",
+      "justNow": "刚刚",
+      "kind": {
+        "OTHER": "您有一条新通知",
+        "ORDER_PAID": {
+          "title": "有课程订单已付款",
+          "ref": "订单号 {ref}"
+        },
+        "INQUIRY_NEW": {
+          "title": "{n, plural, other {# 条新的课程咨询}}"
+        },
+        "CAPSTONE_WAITING": {
+          "title": "{n, plural, other {# 个结业项目待批改}}"
+        },
+        "CERTIFICATE_WAITING": {
+          "title": "{n, plural, other {# 个证书申请待审核}}"
+        },
+        "WRITING_WAITING": {
+          "title": "{n, plural, other {# 篇作文待批改}}"
+        },
+        "AI": {
+          "job": {
+            "GENERATE": "AI 出练习题",
+            "OUTLINE": "AI 拟大纲",
+            "COURSE": "AI 编写课程",
+            "TRANSLATE": "AI 翻译课程",
+            "TTS": "生成朗读音频",
+            "EXAM": "AI 出考题",
+            "OTHER": "AI 任务"
+          },
+          "done": "{job}：已完成",
+          "partial": "{job}：已完成，部分出错",
+          "failed": "{job}：失败",
+          "failedItems": "{n, plural, other {# 个部分出错，请打开查看。}}",
+          "failedReason": "请打开查看详情。"
+        },
+        "TOPUP_PAID": {
+          "title": "码已充值到钱包",
+          "credits": "{n, plural, other {+# 个码}}",
+          "balance": "{n, plural, other {余额 # 个码}}"
+        },
+        "CREDIT_LOW": {
+          "title": "钱包里的码快用完了",
+          "body": "{n, plural, other {还剩 # 个码。}}"
+        },
+        "MIN_TOPUP_DUE": {
+          "title": "最低充值额即将到期",
+          "blocked": "已暂停生成激活码：未达到最低充值额",
+          "progress": "已充值 {done}/{required} 个码",
+          "deadline": "截止 {date}"
+        },
+        "STORAGE_EXPIRING": {
+          "title": "扩容空间即将到期",
+          "expires": "{date} 到期"
+        },
+        "PAYMENT_MISMATCH": {
+          "title": "到账金额不符",
+          "expected": "应收 {amount}",
+          "got": "支付网关报告 {amount}"
+        }
+      }
     }
   },
   "site": {

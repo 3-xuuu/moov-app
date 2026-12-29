@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 import { AccountRow } from '@/features/auth/ui/AccountRow';
 import { signOutTo } from '@/features/auth/ui/signOut';
 import { useLoginRedirect } from '@/features/auth/ui/useLoginRedirect';
+import { InboxBell } from '@/features/inbox/ui/InboxBell';
+import { INBOX_PAGE, useUnreadCount } from '@/features/inbox/useInbox';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { loginUrl } from '@/shared/urls';
@@ -60,6 +62,8 @@ export function MoovAdminGate({ children }: { children: ReactNode }) {
         navLabel={t('nav.label')}
         menuLabels={{ open: t('nav.menu'), close: t('nav.close') }}
         items={items}
+        bell={(place) => <MoovBell place={place} />}
+        fallbackTitle={pathname === INBOX_PAGE.moov ? t('inbox.title') : undefined}
         topRight={
           <>
             <LocaleSelect />
@@ -102,4 +106,10 @@ export function MoovAdminGate({ children }: { children: ReactNode }) {
       code={isApiError(me.error) && me.error.status > 0 ? String(me.error.status) : undefined}
     />
   );
+}
+
+/** Component riêng để chỉ hỏi số chưa đọc khi đã chắc là Moov admin (cổng còn đang kiểm tra thì chưa gọi). */
+function MoovBell({ place }: { place: 'phone' | 'desktop' }) {
+  const unread = useUnreadCount('moov');
+  return <InboxBell area="moov" place={place} unread={unread} />;
 }

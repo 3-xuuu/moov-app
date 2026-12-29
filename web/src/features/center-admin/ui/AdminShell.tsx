@@ -8,6 +8,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AccountRow } from '@/features/auth/ui/AccountRow';
+import { InboxBell } from '@/features/inbox/ui/InboxBell';
+import { INBOX_PAGE, useUnreadCount } from '@/features/inbox/useInbox';
 import { signOutTo } from '@/features/auth/ui/signOut';
 import { platformUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
@@ -61,6 +63,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const session = useAdminSession();
   const pathname = usePathname();
   const waiting = useWaiting(session.role === 'OWNER');
+  const unread = useUnreadCount('center');
   const items = NAV.filter((item) => RANK[session.role] >= RANK[item.minRole] && !(item.centersOnly && session.isMoov)).map((item) => ({
     href: item.href,
     label: t(`nav.${item.label}`),
@@ -77,6 +80,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
       navLabel={t('nav.label')}
       menuLabels={{ open: t('nav.menu'), close: t('nav.close') }}
       items={items}
+      bell={(place) => <InboxBell area="center" place={place} unread={unread} />}
+      fallbackTitle={pathname.endsWith(INBOX_PAGE.center) ? t('inbox.title') : undefined}
       topRight={
         <>
           <LocaleSelect />

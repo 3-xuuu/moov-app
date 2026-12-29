@@ -24,6 +24,8 @@ type Reconciled = components['schemas']['ReconcileResponse'];
 const PAGE_SIZE = 20;
 const STATUSES = ['PENDING', 'PAID', 'FAILED', 'CANCELLED', 'EXPIRED'] as const;
 type OrderStatus = (typeof STATUSES)[number];
+/** Đơn không phải nạp code (tiền vẫn qua cổng của Moov). Mặc định màn này chỉ liệt kê đơn nạp code; `?kind=` mở loại khác (thông báo lệch tiền link tới). */
+const OTHER_KINDS = ['STUDENT_AI', 'COURSE'] as const;
 const OUTCOMES = ['CONFIRMED', 'ALREADY_PAID', 'NOT_FOUND', 'AMOUNT_MISMATCH', 'RECORDED', 'INVALID', 'UNCHANGED'] as const;
 
 const TONE: Record<OrderStatus, 'positive' | 'warning' | 'negative' | 'neutral'> = {
@@ -38,9 +40,23 @@ function isStatus(value: string | null | undefined): value is OrderStatus {
   return STATUSES.some((s) => s === value);
 }
 
+/** Đơn không cộng code cho trung tâm: cột Code để trống. */
+const isOtherKind = (order: Order) => OTHER_KINDS.some((value) => value === order.kind);
+
+function FilterChip({ label, clearLabel, onClear }: { label: string; clearLabel: string; onClear: () => void }) {
+  return (
+    <span className="inline-flex h-9 items-center gap-1 rounded-[var(--radius-control)] border border-control bg-surface pr-1 pl-3 text-sm">
+      {label}
+      <button type="button" aria-label={clearLabel} onClick={onClear} className="grid size-7 place-items-center rounded-[6px] text-muted hover:bg-raised hover:text-ink">
+        <CloseIcon />
+      </button>
+    </span>
+  );
+}
+
 /**
  * Đơn nạp của mọi trung tâm (A5, không có frame Figma: theo khung V6-09). Câu hỏi của màn hình: đơn nào chưa có kết quả,
- * và trung tâm báo đã trả mà chưa thấy credit thì hỏi VNPAY ngay (đối soát tay). Bộ lọc nằm trên URL (`?status=&center=`)
+ * và trung tâm báo đã trả mà chưa thấy credit thì hỏi VNPAY ngay (đối soát tay). Bộ lọc nằm trên URL (`?status=&center=&kind=`)
  * để màn Tổng quan và chi tiết trung tâm link thẳng tới.
  */
 export function TopupsScreen() {
@@ -53,12 +69,13 @@ export function TopupsScreen() {
   const statusParam = params.get('status');
   const status = isStatus(statusParam) ? statusParam : null;
   const center = params.get('center');
+  const kind = OTHER_KINDS.find((value) => value === params.get('kind')) ?? null;
   const page = Math.max(0, Math.floor(Number(params.get('page') ?? 0)) || 0);
   const [result, setResult] = useState<{ ref: string; text: string; tone: 'success' | 'info' } | null>(null);
 
   const orders = useQuery({
-    queryKey: ['moov-admin', 'topups', { status, center, page }],
-    queryFn: () => api.get<OrderPage>('/api/moov-admin/topups', { status: status ?? undefined, center: center ?? undefined, page, size: PAGE_SIZE }),
+    queryKey: ['moov-admin', 'topups', { status, center, kind, page }],
+    queryFn: () => api.get<OrderPage>('/api/moov-admin/topups', { status: status ?? undefined, center: center ?? undefined, kind: kind ?? undefined, page, size: PAGE_SIZE }),
     placeholderData: keepPreviousData,
   });
 
@@ -69,7 +86,12 @@ export function TopupsScreen() {
       const outcome = OUTCOMES.find((o) => o === data.outcome);
       setResult({
         ref: topupRef(order.id),
-        text: outcome ? t(`outcome.${outcome}`, { credits: format.number(data.order?.credits ?? 0) }) : t('outcome.other', { outcome: data.outcome ?? '' }),
+        text:
+          outcome === 'CONFIRMED' && isOtherKind(order)
+            ? t('outcome.CONFIRMED_OTHER')
+            : outcome
+              ? t(`outcome.${outcome}`, { credits: format.number(data.order?.credits ?? 0) })
+              : t('outcome.other', { outcome: data.outcome ?? '' }),
         tone: outcome === 'CONFIRMED' ? 'success' : 'info',
       });
       void queryClient.invalidateQueries({ queryKey: ['moov-admin'] });
@@ -81,6 +103,12 @@ export function TopupsScreen() {
   const from = total === 0 ? 0 : page * PAGE_SIZE + 1;
   const to = page * PAGE_SIZE + rows.length;
   const centerName = center ? rows.find((row) => row.centerId === center)?.centerName : undefined;
+
+  const clearFilter = (name: 'center' | 'kind') =>
+    replaceQuery((query) => {
+      query.delete(name);
+      query.delete('page');
+    });
 
   return (
     <>
@@ -110,23 +138,9 @@ export function TopupsScreen() {
               </button>
             ))}
           </div>
+          {kind ? <FilterChip label={t(`kind.${kind}`)} clearLabel={t('clearKind')} onClear={() => clearFilter('kind')} /> : null}
           {center ? (
-            <span className="inline-flex h-9 items-center gap-1 rounded-[var(--radius-control)] border border-control bg-surface pr-1 pl-3 text-sm">
-              {centerName ? t('centerFilter', { name: centerName }) : t('centerFilterUnknown')}
-              <button
-                type="button"
-                aria-label={t('clearCenter')}
-                onClick={() =>
-                  replaceQuery((query) => {
-                    query.delete('center');
-                    query.delete('page');
-                  })
-                }
-                className="grid size-7 place-items-center rounded-[6px] text-muted hover:bg-raised hover:text-ink"
-              >
-                <CloseIcon />
-              </button>
-            </span>
+            <FilterChip label={centerName ? t('centerFilter', { name: centerName }) : t('centerFilterUnknown')} clearLabel={t('clearCenter')} onClear={() => clearFilter('center')} />
           ) : null}
         </div>
 
@@ -151,7 +165,7 @@ export function TopupsScreen() {
           </div>
         ) : rows.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">
-            {status || center ? t('empty') : t('none')}
+            {status || center || kind ? t('empty') : t('none')}
           </p>
         ) : (
           <>
@@ -180,7 +194,7 @@ export function TopupsScreen() {
                       <td className="max-w-[220px] py-3 pr-3">
                         <CenterLink order={order} />
                       </td>
-                      <td className="num py-3 text-right font-medium">{format.number(order.credits ?? 0)}</td>
+                      <td className="num py-3 text-right font-medium">{isOtherKind(order) ? '—' : format.number(order.credits ?? 0)}</td>
                       <td className="num py-3 text-right">
                         {format.number((order.amountMinor ?? 0) / 100, { style: 'currency', currency: order.currency ?? 'VND' })}
                         <Discount order={order} />
@@ -214,8 +228,8 @@ export function TopupsScreen() {
                     <OrderStatusPill order={order} />
                   </div>
                   <p className="num mt-3 text-sm">
-                    <span className="font-semibold">{t('creditsValue', { credits: format.number(order.credits ?? 0) })}</span>
-                    <span className="text-muted"> · {format.number((order.amountMinor ?? 0) / 100, { style: 'currency', currency: order.currency ?? 'VND' })}</span>
+                    {isOtherKind(order) ? null : <span className="font-semibold">{t('creditsValue', { credits: format.number(order.credits ?? 0) })} · </span>}
+                    <span className="text-muted">{format.number((order.amountMinor ?? 0) / 100, { style: 'currency', currency: order.currency ?? 'VND' })}</span>
                   </p>
                   <Discount order={order} />
                   <p className="num mt-1 text-[13px] text-muted">

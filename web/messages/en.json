@@ -4313,6 +4313,11 @@
       "centerFilter": "Center: {name}",
       "centerFilterUnknown": "One center",
       "clearCenter": "Clear center filter",
+      "kind": {
+        "STUDENT_AI": "Student AI orders",
+        "COURSE": "Course orders"
+      },
+      "clearKind": "Clear order type filter",
       "col": {
         "created": "Created",
         "center": "Center",
@@ -4332,6 +4337,7 @@
       "result": "Order {ref}:",
       "outcome": {
         "CONFIRMED": "VNPAY confirmed the payment, {credits} codes added.",
+        "CONFIRMED_OTHER": "Payment confirmed and the order was delivered.",
         "ALREADY_PAID": "Already credited earlier, nothing added.",
         "NOT_FOUND": "Order not found.",
         "AMOUNT_MISMATCH": "VNPAY reports a different amount: no codes added.",
@@ -5362,6 +5368,42 @@
           "checks_per_minute": "Discount codes: code attempts",
           "max_codes_per_center": "Discount codes: maximum per center",
           "transfer_hold_minutes": "Discount codes: how long a bank transfer order holds a use"
+        }
+      }
+    },
+    "inbox": {
+      "title": "Notifications",
+      "bell": "{n, plural, =0 {Notifications} other {Notifications, # unread}}",
+      "viewAll": "View all",
+      "markAll": "Mark all as read",
+      "filterLabel": "Filter notifications",
+      "all": "All",
+      "unread": "Unread",
+      "unreadPrefix": "Unread:",
+      "empty": "No notifications yet.",
+      "emptyUnread": "No unread notifications.",
+      "pages": "Notification pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "justNow": "Just now",
+      "kind": {
+        "OTHER": "You have a new notification",
+        "CENTER_REGISTERED": {
+          "title": "A new center has registered"
+        },
+        "TOPUP_LARGE": {
+          "title": "Large top-up received",
+          "credits": "{n, plural, one {# code} other {# codes}}"
+        },
+        "PAYMENT_MISMATCH": {
+          "title": "A top-up amount does not match",
+          "expected": "Expected {amount}",
+          "got": "Gateway reported {amount}"
+        },
+        "AI_FAILURES": {
+          "title": "Many AI runs are failing",
+          "body": "{n, plural, one {# failed run in an hour} other {# failed runs in an hour}} (threshold {threshold})"
         }
       }
     }
@@ -7763,6 +7805,7 @@
       "review": {
         "title": "3. Review suggestions",
         "empty": "Activities drafted by AI appear here for you to pick. Nothing is added to the lesson until you press Save.",
+        "alreadySaved": "The exercises from this run are already saved to the lesson.",
         "running": "AI is drafting, usually 30 seconds to a few minutes. You can stay on this page.",
         "runningTitle": "AI is drafting activities",
         "runningCount": "{done}/{total} drafted",
@@ -9307,6 +9350,82 @@
       "pictureNote": "A picture question needs an image block in the question.",
       "noMachine": "Free speaking has no score: students record and listen back on their own device. When Moov turns AI speaking marking on, a student can ask AI to mark it; only then is the recording sent, and it is not saved.",
       "cuesHint": "One point per line, up to 6 points of 200 characters."
+    },
+    "inbox": {
+      "title": "Notifications",
+      "bell": "{n, plural, =0 {Notifications} other {Notifications, # unread}}",
+      "viewAll": "View all",
+      "markAll": "Mark all as read",
+      "filterLabel": "Filter notifications",
+      "all": "All",
+      "unread": "Unread",
+      "unreadPrefix": "Unread:",
+      "empty": "No notifications yet.",
+      "emptyUnread": "No unread notifications.",
+      "pages": "Notification pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "justNow": "Just now",
+      "kind": {
+        "OTHER": "You have a new notification",
+        "ORDER_PAID": {
+          "title": "A course order has been paid",
+          "ref": "Order {ref}"
+        },
+        "INQUIRY_NEW": {
+          "title": "{n, plural, one {# new course inquiry} other {# new course inquiries}}"
+        },
+        "CAPSTONE_WAITING": {
+          "title": "{n, plural, one {# graduation project to grade} other {# graduation projects to grade}}"
+        },
+        "CERTIFICATE_WAITING": {
+          "title": "{n, plural, one {# certificate request to review} other {# certificate requests to review}}"
+        },
+        "WRITING_WAITING": {
+          "title": "{n, plural, one {# writing answer to grade} other {# writing answers to grade}}"
+        },
+        "AI": {
+          "job": {
+            "GENERATE": "AI exercises",
+            "OUTLINE": "AI course outline",
+            "COURSE": "AI course writing",
+            "TRANSLATE": "AI course translation",
+            "TTS": "Voice audio",
+            "EXAM": "AI exam questions",
+            "OTHER": "AI task"
+          },
+          "done": "{job}: done",
+          "partial": "{job}: done, with some errors",
+          "failed": "{job}: failed",
+          "failedItems": "{n, plural, one {# part failed. Open to check.} other {# parts failed. Open to check.}}",
+          "failedReason": "Open to see the details."
+        },
+        "TOPUP_PAID": {
+          "title": "Codes added to your wallet",
+          "credits": "{n, plural, one {+# code} other {+# codes}}",
+          "balance": "{n, plural, one {Balance: # code} other {Balance: # codes}}"
+        },
+        "CREDIT_LOW": {
+          "title": "Your wallet is running low",
+          "body": "{n, plural, one {# code left.} other {# codes left.}}"
+        },
+        "MIN_TOPUP_DUE": {
+          "title": "Minimum top-up is due soon",
+          "blocked": "Code creation paused: minimum top-up not reached",
+          "progress": "Topped up {done} of {required} codes",
+          "deadline": "Due {date}"
+        },
+        "STORAGE_EXPIRING": {
+          "title": "Extra storage is about to expire",
+          "expires": "Expires {date}"
+        },
+        "PAYMENT_MISMATCH": {
+          "title": "A payment amount does not match",
+          "expected": "Expected {amount}",
+          "got": "Gateway reported {amount}"
+        }
+      }
     }
   },
   "site": {
