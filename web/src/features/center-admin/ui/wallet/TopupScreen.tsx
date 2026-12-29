@@ -47,9 +47,9 @@ export function TopupScreen() {
         <LoadError
           error={options.error ?? wallet.error}
           onRetry={() => {
-              void options.refetch();
-              void wallet.refetch();
-            }}
+            void options.refetch();
+            void wallet.refetch();
+          }}
         />
       ) : !options.data.available || (options.data.packages ?? []).length === 0 ? (
         <Notice tone="error">{t('unavailable')}</Notice>

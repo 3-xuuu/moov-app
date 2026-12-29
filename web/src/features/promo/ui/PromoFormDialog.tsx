@@ -7,7 +7,6 @@ import { useDebounced } from '@/shared/useDebounced';
 import { FormDialog } from '@/shared/ui/FormDialog';
 import { TicketIcon } from '@/shared/ui/icons';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { usePromoChange, type Promo, type PromoArea, type PromoCreate, type PromoUpdate } from '../queries';
 import { useCenterTargets, useProductTargets } from '../targets';
 import { usePromoSentence, type PromoTerms } from '../terms';
@@ -37,7 +36,6 @@ const fromLocalInput = (value: string) => (value ? new Date(value).toISOString()
 export function PromoFormDialog({ area, promo, targetNames, onClose, onSaved }: { area: PromoArea; promo: Promo | null; targetNames: string; onClose: () => void; onSaved: (code: string) => void }) {
   const t = useTranslations('promo.form');
   const ts = useTranslations('promo.scope');
-  const errorText = useErrorMessage();
   const change = usePromoChange(area);
   const sentence = usePromoSentence();
 
@@ -142,7 +140,7 @@ export function PromoFormDialog({ area, promo, targetNames, onClose, onSaved }: 
       cancelLabel={t('cancel')}
       pending={change.isPending}
       submitDisabled={targetsMissing}
-      error={change.isError ? errorText(change.error) : null}
+      error={change.error}
       onSubmit={submit}
       onCancel={onClose}
     >
@@ -202,7 +200,6 @@ export function PromoFormDialog({ area, promo, targetNames, onClose, onSaved }: 
               onChange={setTargets}
               loading={picker.isPending}
               error={picker.isError ? picker.error : null}
-              retrying={picker.isFetching}
               onRetry={() => void picker.refetch()}
               {...(picksCenters ? { searchLabel: t('searchCenters'), search, onSearch: setSearch } : {})}
             />

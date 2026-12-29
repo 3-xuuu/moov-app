@@ -6,9 +6,9 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { htmlLang } from '@/i18n/config';
 import { countryName } from '@/shared/countries';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Switch } from '@/shared/ui/Switch';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useReplaceQuery } from '@/shared/useReplaceQuery';
 import { INVOICE_PAGE_SIZE, useInvoices, useInvoiceSettings, useSaveInvoiceSettings, type InvoiceArea, INVOICE_STATUSES } from '../queries';
 import { InvoiceDetailPanel } from './InvoiceDetailPanel';
@@ -22,7 +22,6 @@ import { InvoicePill, useOrderMoney } from './shared';
 export function InvoiceScreen({ area }: { area: InvoiceArea }) {
   const t = useTranslations('invoice');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const format = useFormatter();
   const locale = useLocale();
   const money = useOrderMoney();
@@ -86,11 +85,8 @@ export function InvoiceScreen({ area }: { area: InvoiceArea }) {
             <p role="status" className="text-sm text-muted">
               {tCommon('loading')}
             </p>
-          ) : invoices.isError ? (
-            <div className="flex flex-col items-start gap-3">
-              <Notice tone="error">{errorText(invoices.error)}</Notice>
-              <Button onClick={() => invoices.refetch()}>{tCommon('retry')}</Button>
-            </div>
+          ) : invoices.isError && !invoices.data ? (
+            <LoadError error={invoices.error} onRetry={() => void invoices.refetch()} />
           ) : rows.length === 0 ? (
             <div className="flex flex-col items-start gap-3 rounded-[var(--radius-card)] border border-dashed border-control px-4 py-6">
               <p className="text-sm text-muted">{total > 0 ? t('pastEnd') : status === 'REQUESTED' ? t('emptyRequested') : t('empty')}</p>
@@ -144,10 +140,8 @@ export function InvoiceScreen({ area }: { area: InvoiceArea }) {
 /** Trung tâm bật tắt việc nhận yêu cầu mới; yêu cầu đã gửi vẫn ở lại. */
 function AcceptSwitch() {
   const t = useTranslations('invoice');
-  const errorText = useErrorMessage();
   const settings = useInvoiceSettings(true);
   const save = useSaveInvoiceSettings();
-  const error = settings.error ?? save.error;
   return (
     <div className="flex max-w-[720px] flex-col gap-2">
       {settings.data ? (
@@ -155,7 +149,8 @@ function AcceptSwitch() {
           <Switch label={t('accept')} hint={t('acceptHint')} checked={settings.data.enabled === true} disabled={save.isPending} onChange={(next) => save.mutate(next)} />
         </div>
       ) : null}
-      {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
+      {settings.isError && !settings.data ? <LoadError error={settings.error} onRetry={() => void settings.refetch()} /> : null}
+      {save.isError ? <ErrorNotice error={save.error} /> : null}
     </div>
   );
 }

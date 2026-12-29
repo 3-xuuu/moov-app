@@ -4,7 +4,6 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { cancelOrder, type PublicOrder } from './buyApi';
 
 /**
@@ -20,7 +19,6 @@ export function CancelOrder({ orderId, token, onCancelled, onFailed, className }
   className: string;
 }) {
   const t = useTranslations('buy.cancel');
-  const errorText = useErrorMessage();
   const [asking, setAsking] = useState(false);
   const cancel = useMutation({
     mutationFn: () => cancelOrder(orderId, token),
@@ -41,7 +39,7 @@ export function CancelOrder({ orderId, token, onCancelled, onFailed, className }
           confirmLabel={t('confirm')}
           cancelLabel={t('keep')}
           pending={cancel.isPending}
-          error={cancel.isError ? errorText(cancel.error) : null}
+          error={cancel.error}
           onConfirm={() => cancel.mutate()}
           onCancel={() => setAsking(false)}
         >

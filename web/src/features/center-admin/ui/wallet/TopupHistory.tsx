@@ -8,9 +8,8 @@ import type { InvoiceBody, InvoiceSummary } from '@/features/invoice/useInvoiceD
 import { useMinorMoney } from '@/features/promo/usePromo';
 import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { TOPUP_PAGE_SIZE, useTopupOrders, type TopupOrder } from './queries';
 
 const TONES = { PENDING: 'warning', PAID: 'positive', FAILED: 'negative', CANCELLED: 'neutral', EXPIRED: 'neutral' } as const;
@@ -19,7 +18,6 @@ const TONES = { PENDING: 'warning', PAID: 'positive', FAILED: 'negative', CANCEL
 export function TopupHistory() {
   const t = useTranslations('centerAdmin.wallet.history');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const [page, setPage] = useState(0);
   const orders = useTopupOrders(page);
   const items = orders.data?.items ?? [];
@@ -33,10 +31,7 @@ export function TopupHistory() {
       {orders.isPending ? (
         <p role="status" className="mt-3 text-sm text-muted">{tCommon('loading')}</p>
       ) : orders.isError && !orders.data ? (
-        <div className="mt-3 flex flex-col items-start gap-3">
-          <Notice tone="error">{errorText(orders.error)}</Notice>
-          <Button onClick={() => orders.refetch()}>{tCommon('retry')}</Button>
-        </div>
+        <LoadError error={orders.error} onRetry={() => void orders.refetch()} className="mt-3" />
       ) : items.length === 0 ? (
         <p className="mt-3 text-sm text-muted">{t('empty')}</p>
       ) : (

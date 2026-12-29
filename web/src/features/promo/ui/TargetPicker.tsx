@@ -2,9 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useId } from 'react';
-import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
 
 export interface Target {
   id: string;
@@ -24,7 +22,6 @@ export function TargetPicker({
   onSearch,
   loading,
   error,
-  retrying,
   onRetry,
 }: {
   legend: string;
@@ -38,12 +35,10 @@ export function TargetPicker({
   loading: boolean;
   /** Danh sách tải lỗi: hiện lỗi và nút thử lại, KHÔNG được hiện như "không có mục nào" (người tạo sẽ tưởng áp cho tất cả là ý mình). */
   error: unknown;
-  retrying: boolean;
   onRetry: () => void;
 }) {
   const t = useTranslations('promo.form');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const searchId = useId();
   const chosen = new Set(selected.map((s) => s.id));
   return (
@@ -87,12 +82,7 @@ export function TargetPicker({
         </>
       ) : null}
       {error ? (
-        <div className="flex flex-col items-start gap-2">
-          <Notice tone="error">{errorText(error)}</Notice>
-          <Button pending={retrying} onClick={onRetry}>
-            {tCommon('retry')}
-          </Button>
-        </div>
+        <LoadError error={error} onRetry={onRetry} />
       ) : loading ? (
         <p role="status" className="text-sm text-muted">
           {tCommon('loading')}

@@ -4,11 +4,12 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { htmlLang } from '@/i18n/config';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { AlertIcon, PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useNow } from '@/shared/useNow';
 import { PROMO_PAGE_SIZE, usePromoChange, usePromos, type Promo, type PromoArea } from '../queries';
 import { useCenterTargets, useProductTargets } from '../targets';
@@ -32,7 +33,6 @@ function statusOf(promo: Promo, now: number | null): keyof typeof TONE {
 export function PromoScreen({ area }: { area: PromoArea }) {
   const t = useTranslations('promo');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const format = useFormatter();
   const locale = useLocale();
   const now = useNow();
@@ -96,17 +96,14 @@ export function PromoScreen({ area }: { area: PromoArea }) {
         </Button>
       </div>
       {notice ? <Notice tone="success">{notice}</Notice> : null}
-      {change.isError && !deleting && !editing ? <Notice tone="error">{errorText(change.error)}</Notice> : null}
+      {change.isError && !deleting && !editing ? <ErrorNotice error={change.error} /> : null}
 
       {promos.isPending ? (
         <p role="status" className="text-sm text-muted">
           {tCommon('loading')}
         </p>
-      ) : promos.isError ? (
-        <div className="flex flex-col items-start gap-3">
-          <Notice tone="error">{errorText(promos.error)}</Notice>
-          <Button onClick={() => promos.refetch()}>{tCommon('retry')}</Button>
-        </div>
+      ) : promos.isError && !promos.data ? (
+        <LoadError error={promos.error} onRetry={() => void promos.refetch()} />
       ) : total === 0 ? (
         <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-6 text-sm text-muted">{t('empty')}</p>
       ) : (
@@ -206,7 +203,7 @@ export function PromoScreen({ area }: { area: PromoArea }) {
           confirmLabel={t('delete')}
           cancelLabel={t('form.cancel')}
           pending={change.isPending}
-          error={change.isError ? errorText(change.error) : null}
+          error={change.error}
           onCancel={() => {
             change.reset();
             setDeleting(null);

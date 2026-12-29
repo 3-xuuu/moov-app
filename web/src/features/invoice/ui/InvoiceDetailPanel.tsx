@@ -5,11 +5,12 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError } from '@/shared/api/http';
 import { countryName } from '@/shared/countries';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { FormDialog } from '@/shared/ui/FormDialog';
 import { CopyIcon, ReceiptIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useInvoice, useInvoiceChange, type InvoiceArea, type InvoiceRow } from '../queries';
 
 /** Kết quả của lần xuất hay từ chối: {@code warning} khi đã ghi mà thư không gửi được (quá hạn mức). */
@@ -19,7 +20,6 @@ import { InvoicePill, useOrderMoney } from './shared';
 export function InvoiceDetailPanel({ area, id }: { area: InvoiceArea; id: string }) {
   const t = useTranslations('invoice');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const format = useFormatter();
   const locale = useLocale();
   const money = useOrderMoney();
@@ -42,10 +42,7 @@ export function InvoiceDetailPanel({ area, id }: { area: InvoiceArea; id: string
   // Hỏi lại mà lỗi thì giữ nguyên màn đang xem (và chữ đang gõ), chỉ báo lỗi khi chưa có gì để hiện.
   if (!detail.data) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(detail.error)}</Notice>
-        <Button onClick={() => detail.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <LoadError error={detail.error} onRetry={() => void detail.refetch()} />
     );
   }
 
@@ -202,7 +199,6 @@ function IssueForm({
   onSaved: (notice: Saved | null) => void;
 }) {
   const t = useTranslations('invoice');
-  const errorText = useErrorMessage();
   const change = useInvoiceChange(area);
   const [invoiceNo, setInvoiceNo] = useState(request.invoiceNo ?? '');
   const [invoiceUrl, setInvoiceUrl] = useState(request.invoiceUrl ?? '');
@@ -252,7 +248,7 @@ function IssueForm({
           autoComplete="off"
           error={badField === 'invoiceUrl' ? t('fieldError') : undefined}
         />
-        {change.isError && !staleError(change.error, change.variables?.body.detailsVersion, changed, detailsVersion) ? <Notice tone="error">{errorText(change.error)}</Notice> : null}
+        {change.isError && !staleError(change.error, change.variables?.body.detailsVersion, changed, detailsVersion) ? <ErrorNotice error={change.error} /> : null}
         <Button type="submit" variant="primary" className="self-start" pending={change.isPending} disabled={unchanged || changed}>
           <ReceiptIcon />
           {issued ? t('saveCorrection') : t('issue')}
@@ -280,7 +276,6 @@ function RejectDialog({
   onSaved: (notice: Saved) => void;
 }) {
   const t = useTranslations('invoice');
-  const errorText = useErrorMessage();
   const change = useInvoiceChange(area);
   return (
     <FormDialog
@@ -289,7 +284,7 @@ function RejectDialog({
       submitLabel={t('rejectConfirm')}
       cancelLabel={t('cancel')}
       pending={change.isPending}
-      error={change.isError && !staleError(change.error, change.variables?.body.detailsVersion, changed, detailsVersion) ? errorText(change.error) : null}
+      error={change.isError && !staleError(change.error, change.variables?.body.detailsVersion, changed, detailsVersion) ? change.error : null}
       submitDisabled={changed}
       onCancel={onClose}
       onSubmit={(data) =>
