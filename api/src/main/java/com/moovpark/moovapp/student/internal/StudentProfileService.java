@@ -9,7 +9,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -52,6 +55,15 @@ class StudentProfileService implements StudentProfiles {
                            SET terms_version = EXCLUDED.terms_version, terms_accepted_at = EXCLUDED.terms_accepted_at""")
                 .param("student", studentId).param("center", centerId).param("version", properties.termsVersion())
                 .update();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> unlocked(Collection<UUID> studentIds) {
+        if (studentIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.sql("SELECT id FROM students WHERE id IN (:ids) AND disabled_at IS NULL").param("ids", studentIds).query(UUID.class).list());
     }
 
     @Override
