@@ -7,11 +7,12 @@ import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { formatBytes } from '@/shared/formatBytes';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { BookIcon, ImageIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { centerKey } from './queries';
 
 type CoursePage = components['schemas']['PageResponseModeratedCourse'];
@@ -106,14 +107,10 @@ function Paged({
 }) {
   const t = useTranslations('moovAdmin.center.content');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   if (query.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
   if (query.isError) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(query.error)}</Notice>
-        <Button onClick={() => query.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <LoadError error={query.error} onRetry={() => query.refetch()} />
     );
   }
   if (count === 0) return <p className="text-sm text-muted">{empty}</p>;
@@ -198,7 +195,6 @@ function MediaRow({ centerId, media }: { centerId: string; media: Media }) {
 /** Nút gỡ mở ra bước xác nhận: hậu quả, lý do bắt buộc (vào nhật ký), nút "Gỡ hẳn". Không hoàn tác được trên giao diện. */
 function RemoveForm({ centerId, path, name, action, warning, done }: { centerId: string; path: string; name: string; action: string; warning: string; done: string }) {
   const t = useTranslations('moovAdmin.center.content');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const remove = useMutation({
@@ -226,7 +222,7 @@ function RemoveForm({ centerId, path, name, action, warning, done }: { centerId:
     <form onSubmit={submit} className="mt-2 flex flex-col gap-3 rounded-[var(--radius-control)] border border-pill-negative-bg bg-pill-negative-bg/40 p-3">
       <p className="text-[13px]">{warning}</p>
       <TextField label={t('reason')} name="reason" minLength={3} maxLength={500} required hint={t('reasonHint')} autoFocus />
-      {remove.isError ? <Notice tone="error">{errorText(remove.error)}</Notice> : null}
+      {remove.isError ? <ErrorNotice error={remove.error} /> : null}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onClick={() => setOpen(false)}>
           {t('cancel')}

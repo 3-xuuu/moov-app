@@ -5,8 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
 
 type AuditPage = components['schemas']['PageResponseEntry'];
 type AuditEntry = components['schemas']['Entry'];
@@ -17,7 +16,6 @@ const PAGE_SIZE = 50;
 export function AuditLogScreen() {
   const t = useTranslations('moovAdmin.audit');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const log = useInfiniteQuery({
     queryKey: ['moov-admin', 'audit-log'],
     queryFn: ({ pageParam }) => api.get<AuditPage>('/api/moov-admin/audit-log', { page: pageParam, size: PAGE_SIZE }),
@@ -38,10 +36,7 @@ export function AuditLogScreen() {
         {log.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : log.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(log.error)}</Notice>
-            <Button onClick={() => log.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={log.error} onRetry={() => log.refetch()} />
         ) : rows.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('empty')}</p>
         ) : (

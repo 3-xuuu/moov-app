@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
 import { useLibraryCourse, useLibraryMembership } from './queries';
@@ -20,7 +20,6 @@ export function LibraryCourseScreen({ courseId }: { courseId: string }) {
   const t = useTranslations('centerAdmin.library');
   const tWorld = useTranslations('student.worlds');
   const session = useAdminSession();
-  const errorText = useErrorMessage();
   const detail = useLibraryCourse(courseId);
   const { add, remove } = useLibraryMembership(courseId);
   const [confirming, setConfirming] = useState(false);
@@ -35,7 +34,7 @@ export function LibraryCourseScreen({ courseId }: { courseId: string }) {
     return (
       <div className="flex flex-col items-start gap-3">
         {back}
-        <Notice tone="error">{errorText(detail.error)}</Notice>
+        <LoadError error={detail.error} onRetry={() => detail.refetch()} />
       </div>
     );
   }
@@ -96,7 +95,7 @@ export function LibraryCourseScreen({ courseId }: { courseId: string }) {
           </div>
         </section>
       ) : null}
-      {actionError ? <Notice tone="error">{errorText(actionError)}</Notice> : null}
+      {actionError ? <ErrorNotice error={actionError} /> : null}
 
       <section aria-labelledby="outline-title" className="flex flex-col gap-4">
         <h2 id="outline-title" className="text-lg font-semibold">

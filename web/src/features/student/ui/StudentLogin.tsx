@@ -6,8 +6,7 @@ import Link from 'next/link';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { SegmentedCode } from './auth/SegmentedCode';
 import { BTN_ORANGE, FOCUS, KID_INPUT } from './hub/styles';
 import { ProfilePicker } from './family/ProfilePicker';
@@ -23,7 +22,6 @@ type Session = components['schemas']['Session'];
 export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) => void }) {
   const t = useTranslations('student.login');
   const locale = useLocale();
-  const errorText = useErrorMessage();
   const fieldId = useId();
   const [identifier, setIdentifier] = useState('');
   const [code, setCode] = useState('');
@@ -74,7 +72,7 @@ export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) =>
           <h1 className="font-display text-[28px] leading-tight font-bold">{t('title')}</h1>
           <p className="mt-1 text-base text-site-text-2">{t('lead')}</p>
         </div>
-        {request.isError ? <Notice tone="error">{errorText(request.error)}</Notice> : null}
+        {request.isError ? <ErrorNotice error={request.error} /> : null}
         <div>
           <label htmlFor={fieldId} className="mb-2 block font-display text-[15px] font-semibold text-site-text-2">
             {t('identifier')}
@@ -117,8 +115,8 @@ export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) =>
         <h1 className="font-display text-[28px] leading-tight font-bold">{t('codeTitle')}</h1>
         <p className="num mt-1 text-base text-site-text-2">{t('codeSent', { to: identifier.trim() })}</p>
       </div>
-      {verify.isError ? <Notice tone="error">{errorText(verify.error)}</Notice> : null}
-      {request.isError ? <Notice tone="error">{errorText(request.error)}</Notice> : null}
+      {verify.isError ? <ErrorNotice error={verify.error} /> : null}
+      {request.isError ? <ErrorNotice error={request.error} /> : null}
       <SegmentedCode
         label={t('code')}
         groups={[1, 1, 1, 1, 1, 1]}

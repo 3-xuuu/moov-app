@@ -4,8 +4,8 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { isKind } from '@/features/showcase/kinds';
 import { FormDialog } from '@/shared/ui/FormDialog';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { KID_INPUT } from '../hub/styles';
 import { useShowcaseMine, useSubmittable, useSubmitShowcase, type ShowcaseMine } from './showcase';
 
@@ -19,7 +19,6 @@ const clip = (value: string) => Array.from(value).slice(0, TITLE_MAX).join('');
  */
 export function SubmitDialog({ onClose, onSubmitted }: { onClose: () => void; onSubmitted: (item: ShowcaseMine) => void }) {
   const t = useTranslations('showcase.student');
-  const errorText = useErrorMessage();
   const projects = useSubmittable(true);
   const mine = useShowcaseMine();
   const submit = useSubmitShowcase();
@@ -46,7 +45,7 @@ export function SubmitDialog({ onClose, onSubmitted }: { onClose: () => void; on
       cancelLabel={t('cancel')}
       pending={submit.isPending}
       submitDisabled={picked === null || !picked.saved || trimmed === ''}
-      error={submit.isError ? errorText(submit.error) : null}
+      error={submit.error}
       onCancel={onClose}
       onSubmit={() => {
         if (!picked || !picked.saved || !picked.courseId || !picked.activityId || trimmed === '') return;
@@ -56,7 +55,7 @@ export function SubmitDialog({ onClose, onSubmitted }: { onClose: () => void; on
       {projects.isPending ? (
         <p className="text-sm text-muted">{t('loading')}</p>
       ) : projects.isError ? (
-        <Notice tone="error">{errorText(projects.error)}</Notice>
+        <LoadError error={projects.error} onRetry={() => projects.refetch()} />
       ) : list.length === 0 ? (
         <Notice tone="info">{t('noProjects')}</Notice>
       ) : (

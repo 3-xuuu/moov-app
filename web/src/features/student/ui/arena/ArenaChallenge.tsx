@@ -73,7 +73,14 @@ export function ArenaChallenge() {
         {hud}
         <main className="mx-auto w-full max-w-xl px-4 py-8">
           <div className="rounded-2xl bg-white p-3 text-site-ink">
-            <StudentError error={current.error ?? lobby.error} onResolved={() => void current.refetch()} />
+            <StudentError
+              error={current.error ?? lobby.error}
+              onResolved={() => void current.refetch()}
+              onRetry={() => {
+                void current.refetch();
+                void lobby.refetch();
+              }}
+            />
           </div>
         </main>
       </ArenaShell>

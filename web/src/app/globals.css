@@ -471,7 +471,7 @@ a:hover > .site-world {
 /*
  * Khung màn game (C6, GameFrame): ribbon xanh lá đã là tiêu đề nhìn thấy được của màn, nên `<h1>` của màn con chỉ còn cho trình đọc màn hình (cùng nội dung, không lặp hai lần trên màn hình).
  */
-.game-sheet h1 {
+.game-sheet h1:not([data-error-title]) {
   position: absolute;
   width: 1px;
   height: 1px;

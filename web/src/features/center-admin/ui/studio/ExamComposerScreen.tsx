@@ -9,11 +9,11 @@ import { isActivityType, isGraded, typesFor } from '@/features/activities/editor
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from '@/shared/ui/icons';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ActivityRow } from './ActivityRow';
 import { PublishCourseButton } from './CourseCountries';
 import { ExamConfigPanel, examConfigKey } from './ExamConfigPanel';
@@ -66,7 +66,6 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
   const t = useTranslations('centerAdmin.exam');
   const tStudio = useTranslations('centerAdmin.studio');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   // Cùng khoá truy vấn với ExamRulesPanel nên chỉ một lượt tải; hai thẻ "Số lần làm" và "Hiện đáp án" đọc luật đang lưu thay vì ghi chữ cố định.
   const examConfig = useQuery({ queryKey: examConfigKey(courseId, lessonId), queryFn: () => api.get<components['schemas']['Config']>(`/api/admin/courses/${courseId}/lessons/${lessonId}/exam-config`) });
@@ -92,8 +91,7 @@ export function ExamComposerScreen({ courseId, lessonId, initialSection }: Props
     return (
       <div className="flex flex-col items-start gap-3">
         {back}
-        <Notice tone="error">{errorText(course.error)}</Notice>
-        <Button onClick={() => course.refetch()}>{tCommon('retry')}</Button>
+        <LoadError error={course.error} onRetry={() => course.refetch()} />
       </div>
     );
   }

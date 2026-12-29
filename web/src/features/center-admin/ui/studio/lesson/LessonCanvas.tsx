@@ -7,8 +7,8 @@ import { ActivityPlayer } from '@/features/activities/ActivityPlayer';
 import { parseActivity } from '@/features/activities/types';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type Delivered = components['schemas']['Delivered'];
 
@@ -21,7 +21,6 @@ export const previewKey = (courseId: string, activityId: string) => ['admin', 'a
  */
 export function LessonCanvas({ courseId, activityId, index, total }: { courseId: string; activityId: string | null; index: number; total: number }) {
   const t = useTranslations('centerAdmin.lessonEditor');
-  const errorText = useErrorMessage();
   const [device, setDevice] = useState<'laptop' | 'phone'>('laptop');
   const preview = useQuery({
     queryKey: previewKey(courseId, activityId ?? ''),
@@ -65,7 +64,7 @@ export function LessonCanvas({ courseId, activityId, index, total }: { courseId:
           ) : preview.isPending ? (
             <p className="py-16 text-center text-sm text-muted">…</p>
           ) : preview.isError ? (
-            <Notice tone="error">{errorText(preview.error)}</Notice>
+            <LoadError error={preview.error} onRetry={() => preview.refetch()} />
           ) : activity ? (
             <>
               <div className="flex items-center gap-3" aria-hidden="true">

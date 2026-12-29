@@ -9,6 +9,7 @@ import type { components } from '@/shared/api/schema';
 import { BUTTON_BASE, Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { DownloadButton } from '@/shared/ui/DownloadButton';
+import { LoadError } from '@/shared/ui/LoadError';
 import { AlertIcon, CloseIcon, DownloadIcon, MailIcon, PrinterIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
@@ -42,7 +43,6 @@ export function CodeBatchScreen({ batchId }: { batchId: string }) {
   const tDetail = useTranslations('centerAdmin.codes.detail');
   const tCommon = useTranslations('common');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const isOwner = useAdminSession().role === 'OWNER';
   const [notice, setNotice] = useState<string | null>(null);
@@ -92,10 +92,7 @@ export function CodeBatchScreen({ batchId }: { batchId: string }) {
   if (batch.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
   if (batch.isError) {
     return (
-      <div className="flex max-w-[420px] flex-col items-start gap-3">
-        <Notice tone="error">{errorText(batch.error)}</Notice>
-        <Button onClick={() => batch.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <LoadError error={batch.error} onRetry={() => batch.refetch()} className="max-w-[420px]" />
     );
   }
 
@@ -195,9 +192,7 @@ export function CodeBatchScreen({ batchId }: { batchId: string }) {
           </div>
         ) : null}
         {codes.isError ? (
-          <div className="px-4 pb-3">
-            <Notice tone="error">{errorText(codes.error)}</Notice>
-          </div>
+          <LoadError error={codes.error} onRetry={() => codes.refetch()} className="px-4 pb-3" />
         ) : null}
         {codes.isSuccess && rows.length === 0 ? (
           <p className="border-t border-rule px-4 py-6 text-sm text-muted">{tDetail('noCodes')}</p>
@@ -257,7 +252,7 @@ export function CodeBatchScreen({ batchId }: { batchId: string }) {
           confirmLabel={tDetail('cancelConfirm', { credit: per })}
           cancelLabel={tDetail('keepCode')}
           pending={cancel.isPending}
-          error={cancel.isError ? errorText(cancel.error) : null}
+          error={cancel.error}
           hint={tDetail('cancelHint')}
           onConfirm={() => cancel.mutate(cancelling)}
           onCancel={() => setCancelling(null)}

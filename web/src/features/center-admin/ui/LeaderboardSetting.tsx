@@ -4,9 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 
 type Setting = components['schemas']['LeaderboardSetting'];
 
@@ -19,7 +18,6 @@ const KEY = ['admin', 'leaderboard'] as const;
 export function LeaderboardSetting() {
   const t = useTranslations('centerAdmin.branding.leaderboard');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const setting = useQuery({ queryKey: KEY, queryFn: () => api.get<Setting>('/api/admin/leaderboard') });
   const save = useMutation({
@@ -30,10 +28,7 @@ export function LeaderboardSetting() {
   if (setting.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
   if (setting.isError) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(setting.error)}</Notice>
-        <Button onClick={() => setting.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <LoadError error={setting.error} onRetry={() => setting.refetch()} />
     );
   }
   // Đang lưu thì hiện giá trị vừa chọn (lạc quan); lỗi thì quay về giá trị đã lưu và báo lỗi.
@@ -55,7 +50,7 @@ export function LeaderboardSetting() {
           <span className="mt-0.5 block text-[13px] text-muted">{enabled ? t('on') : t('off')}</span>
         </span>
       </label>
-      {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+      {save.isError ? <ErrorNotice error={save.error} /> : null}
     </div>
   );
 }

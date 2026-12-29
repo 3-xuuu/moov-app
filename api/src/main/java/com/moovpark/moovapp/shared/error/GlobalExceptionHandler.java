@@ -16,16 +16,21 @@ import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Mọi lỗi trả về dạng {@code ProblemDetail} (RFC 7807) kèm trường {@code code}.
  * Lỗi của Spring MVC (sai method, thiếu tham số, JSON hỏng, 404...) do lớp cha lo, ở đây chỉ thêm {@code code}.
- * Lỗi lạ trả 500 chung chung, stack trace chỉ nằm trong log.
+ * Lỗi lạ trả 500 chung chung kèm mã hỗ trợ {@code ref}; stack trace chỉ nằm trong log, ở đúng dòng có mã đó.
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    /** Bỏ 0, O, 1, I, L: người dùng đọc mã qua điện thoại hay chép từ ảnh. */
+    private static final String REF_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+    private static final int REF_LENGTH = 8;
 
     @ExceptionHandler(ApiException.class)
     public ProblemDetail handleApi(ApiException ex) {
@@ -47,8 +52,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpected(Exception ex) {
-        log.error("Unhandled exception", ex);
-        return problem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Lỗi hệ thống.");
+        String ref = newRef();
+        log.error("Unhandled exception ref={}", ref, ex);
+        ProblemDetail problem = problem(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Lỗi hệ thống.");
+        problem.setProperty("ref", ref);
+        return problem;
     }
 
     @Override
@@ -71,6 +79,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             detail.setProperty("code", "HTTP_" + statusCode.value());
         }
         return response;
+    }
+
+    /** Mã ngẫu nhiên, không lấy gì từ exception hay request. Chỉ để tìm dòng log, không phải bí mật. */
+    private static String newRef() {
+        StringBuilder ref = new StringBuilder(REF_LENGTH);
+        ThreadLocalRandom.current().ints(REF_LENGTH, 0, REF_CHARS.length()).forEach(i -> ref.append(REF_CHARS.charAt(i)));
+        return ref.toString();
     }
 
     private static ProblemDetail problem(HttpStatus status, String code, String detail) {

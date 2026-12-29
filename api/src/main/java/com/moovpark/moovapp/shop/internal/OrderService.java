@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.shop.internal;
 
+import com.moovpark.moovapp.notification.StaffInbox;
+import com.moovpark.moovapp.staff.StaffNotices;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.center.CenterLookup;
@@ -169,13 +171,15 @@ class OrderService implements CourseOrderSettlement {
     private final StudentEnrollments enrollments;
     private final PromoCodes promos;
     private final InvoiceRequests invoices;
+    private final StaffNotices notices;
 
     OrderService(JdbcClient jdbc, TransactionTemplate tx, ProductService products, CenterLookup centers, CodeIssuing codes, CreditQuery credit,
                  EmailOutbox outbox, PlatformSettings settings, RateLimiter limiter, PiiCipher cipher, AuditLog audit, AppUrls urls, ObjectMapper json,
                  CoursePayments payments, CenterGateways centerGateways, BankAccounts bankAccounts, UpgradeService upgrades, CourseCatalog catalog,
-                 StudentEnrollments enrollments, PromoCodes promos, InvoiceRequests invoices) {
+                 StudentEnrollments enrollments, PromoCodes promos, InvoiceRequests invoices, StaffNotices notices) {
         this.promos = promos;
         this.invoices = invoices;
+        this.notices = notices;
         this.enrollments = enrollments;
         this.upgrades = upgrades;
         this.catalog = catalog;
@@ -700,6 +704,11 @@ class OrderService implements CourseOrderSettlement {
         payload.put("provider", row.provider());
         payload.put("creditFree", exempt);
         audit.record(confirmedBy == null ? AuditLog.ACTOR_SYSTEM : AuditLog.ACTOR_STAFF, confirmedBy, centerId, "shop.order_paid", "course_order", row.id().toString(), payload);
+        // Học thử không có tiền nên không báo. Cùng transaction với PAID: rollback thì thông báo cũng mất, IPN lặp đã trả về ở đầu method.
+        if (!"TRIAL".equals(row.kind())) {
+            notices.toOwner(centerId, StaffInbox.Kind.ORDER_PAID, Map.of("orderId", row.id(), "ref", row.ref(), "productName", row.productName(),
+                    "amountMinor", row.amountMinor(), "currency", row.currency()), "order:" + row.id());
+        }
     }
 
     /** Huỷ đơn chưa trả (người bán). Đơn đã trả không huỷ được ở đây: huỷ mã là việc ở màn mã kích hoạt. Gọi lặp không sao. */

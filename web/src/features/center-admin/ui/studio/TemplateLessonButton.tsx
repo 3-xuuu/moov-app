@@ -9,9 +9,8 @@ import { subjectTypes } from '@/shared/courseSubjects';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { FormDialog } from '@/shared/ui/FormDialog';
-import { Notice } from '@/shared/ui/Notice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { courseKey, useCourseTree, type ModuleNode } from './courseTree';
 
 type Template = components['schemas']['TemplateView'];
@@ -57,7 +56,6 @@ export function TemplateLessonButton({ courseId, module, disabled }: { courseId:
 function TemplateDialog({ courseId, module, onClose }: { courseId: string; module: ModuleNode; onClose: () => void }) {
   const t = useTranslations('centerAdmin.practice.create');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
   const templates = useQuery({ queryKey: ['admin', 'practice-templates'], queryFn: () => api.get<Template[]>('/api/admin/practice-templates'), staleTime: 60_000 });
@@ -92,12 +90,12 @@ function TemplateDialog({ courseId, module, onClose }: { courseId: string; modul
       cancelLabel={t('cancel')}
       pending={create.isPending || create.isSuccess}
       submitDisabled={!chosen || title.trim() === ''}
-      error={create.isError ? errorText(create.error) : null}
+      error={create.error}
       onSubmit={() => create.mutate()}
       onCancel={onClose}
     >
       {templates.isPending ? <p className="text-sm text-muted">{tCommon('loading')}</p> : null}
-      {templates.isError ? <Notice tone="error">{errorText(templates.error)}</Notice> : null}
+      {templates.isError ? <LoadError error={templates.error} onRetry={() => templates.refetch()} /> : null}
       {chosen ? (
         <div className="grid items-start gap-5 md:grid-cols-[14rem_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-4">

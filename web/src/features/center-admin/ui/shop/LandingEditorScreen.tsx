@@ -7,9 +7,10 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import { api, ApiError } from '@/shared/api/http';
 import { useImageLimit } from '@/shared/api/useImageLimit';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useOrigin } from '@/shared/useOrigin';
 
 type Testimonial = { quote: string; author: string };
@@ -29,12 +30,11 @@ const key = (courseId: string) => ['admin', 'shop', 'landing', courseId] as cons
  * (tên, tuổi, chặng, bài, học phí) tự dựng từ khoá nên không có ở đây. Mục nào để trống thì trang công khai ẩn mục đó. Ảnh lưu ngay khi chọn; chữ lưu bằng nút Lưu.
  */
 export function LandingSection({ courseId }: { courseId: string }) {
-  const errorText = useErrorMessage();
   const origin = useOrigin();
   // Không giữ cache: form chỉ nạp một lần lúc mở.
   const view = useQuery({ queryKey: key(courseId), queryFn: () => api.get<View>(`/api/admin/shop/landings/${courseId}`), gcTime: 0 });
   if (view.isPending) return <p role="status" className="text-sm text-muted">…</p>;
-  if (!view.data) return <Notice tone="error">{errorText(view.error)}</Notice>;
+  if (!view.data) return <LoadError error={view.error} onRetry={() => view.refetch()} />;
   // Khoá theo khoá học, không theo lần tải: tải ảnh lên không được xoá chữ đang gõ.
   return <Editor key={courseId} courseId={courseId} view={view.data} origin={origin} />;
 }
@@ -42,7 +42,6 @@ export function LandingSection({ courseId }: { courseId: string }) {
 function Editor({ courseId, view, origin }: { courseId: string; view: View; origin: string | null }) {
   const t = useTranslations('centerAdmin.shop.landings');
   const limit = useImageLimit('landing');
-  const errorText = useErrorMessage();
   const client = useQueryClient();
   const c = view.content;
   const [enabled, setEnabled] = useState(c.enabled);
@@ -156,7 +155,7 @@ function Editor({ courseId, view, origin }: { courseId: string; view: View; orig
       </section>
 
       {checked && invalid ? <Notice tone="error">{t('fixFields')}</Notice> : null}
-      {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+      {save.isError ? <ErrorNotice error={save.error} /> : null}
       {saved ? <p role="status" className="text-sm font-medium text-positive">{t('saved')}</p> : null}
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" pending={save.isPending} onClick={submit}>{t('save')}</Button>
@@ -182,7 +181,6 @@ function PublicLink({ courseId, origin }: { courseId: string; origin: string }) 
 /** Một ô ảnh: chọn file là tải lên ngay (api xử lý lại ảnh, tối đa 4MB, PNG hoặc JPG). */
 function ImageSlot({ courseId, slot, url }: { courseId: string; slot: (typeof SLOTS)[number]; url?: string }) {
   const t = useTranslations('centerAdmin.shop.landings');
-  const errorText = useErrorMessage();
   const client = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
   const done = (next: View) => client.setQueryData(key(courseId), next);
@@ -211,7 +209,8 @@ function ImageSlot({ courseId, slot, url }: { courseId: string; slot: (typeof SL
         <Button pending={upload.isPending} onClick={() => input.current?.click()}>{url ? t('replaceImage') : t('addImage')}</Button>
         {url ? <Button pending={remove.isPending} onClick={() => remove.mutate()}>{t('removeImage')}</Button> : null}
       </div>
-      {upload.isError ? <Notice tone="error">{errorText(upload.error)}</Notice> : null}
+      {upload.isError ? <ErrorNotice error={upload.error} /> : null}
+      {remove.isError ? <ErrorNotice error={remove.error} /> : null}
     </div>
   );
 }

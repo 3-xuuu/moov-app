@@ -6,10 +6,10 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { AlertIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useCourseArchive } from './courseArchive';
 import type { CourseTree } from './courseTree';
 
@@ -21,7 +21,6 @@ export function ArchivedCourse({ courseId, tree, isOwner }: { courseId: string; 
   const t = useTranslations('centerAdmin.studio');
   const ta = useTranslations('centerAdmin.studio.archive');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const router = useRouter();
   const { restore, remove } = useCourseArchive(courseId);
   const [deleting, setDeleting] = useState(false);
@@ -52,7 +51,7 @@ export function ArchivedCourse({ courseId, tree, isOwner }: { courseId: string; 
           <strong className="block">{ta('archivedTitle')}</strong>
           {ta('archivedBody', { date })}
         </Notice>
-        {restore.isError ? <Notice tone="error">{errorText(restore.error)}</Notice> : null}
+        {restore.isError ? <ErrorNotice error={restore.error} /> : null}
         {!isOwner ? <p className="text-sm text-muted">{ta('onlyOwner')}</p> : null}
         {isOwner && !tree.publishedAt ? (
           <div>
@@ -71,7 +70,7 @@ export function ArchivedCourse({ courseId, tree, isOwner }: { courseId: string; 
           confirmLabel={ta('deleteConfirm')}
           cancelLabel={ta('keep')}
           pending={remove.isPending}
-          error={remove.isError ? errorText(remove.error) : null}
+          error={remove.error}
           onConfirm={() => remove.mutate(undefined, { onSuccess: () => router.push('/admin/courses') })}
           onCancel={() => setDeleting(false)}
         >

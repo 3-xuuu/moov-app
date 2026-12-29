@@ -7,6 +7,7 @@ import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { formatLocalDate, minTopupState } from '@/shared/minTopup';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -134,7 +135,7 @@ export function StatePanel({ centerId, current, wallet }: { centerId: string; cu
         ) : wallet.isError && !isApiError(wallet.error, 'CENTER_NOT_FOUND') ? (
           // Không tải được ví thì nói rõ: không lặng lẽ giấu công tắc miễn.
           <div className="flex flex-col items-start gap-2">
-            <Notice tone="error">{t('walletFailed', { error: errorText(wallet.error) })}</Notice>
+            <ErrorNotice error={wallet.error} message={t('walletFailed', { error: errorText(wallet.error) })} />
             <Button onClick={() => wallet.refetch()} pending={wallet.isFetching}>
               {tCommon('retry')}
             </Button>
@@ -154,7 +155,7 @@ export function StatePanel({ centerId, current, wallet }: { centerId: string; cu
           />
         ) : null}
 
-        {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+        {save.isError ? <ErrorNotice error={save.error} /> : null}
         {save.isSuccess && !dirty ? <Notice tone="success">{t('saved')}</Notice> : null}
 
         <Button type="submit" pending={save.isPending} disabled={!dirty} className="self-end">

@@ -5,11 +5,10 @@ import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { LoadError } from '@/shared/ui/LoadError';
 import { centerUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
-import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type ReturnInfo = components['schemas']['ReturnInfo'];
 
@@ -19,7 +18,6 @@ type ReturnInfo = components['schemas']['ReturnInfo'];
  */
 export function TopupReturn({ orderId }: { orderId: string }) {
   const t = useTranslations('centerAdmin.wallet.return');
-  const errorText = useErrorMessage();
   const origin = useOrigin();
   const info = useQuery({
     queryKey: ['public', 'topups', orderId],
@@ -40,8 +38,7 @@ export function TopupReturn({ orderId }: { orderId: string }) {
     const missing = info.error instanceof ApiError && (info.error.status === 404 || info.error.status === 400);
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{missing ? t('notFound') : errorText(info.error)}</Notice>
-        {missing ? null : <Button onClick={() => info.refetch()}>{t('retry')}</Button>}
+        {missing ? <Notice tone="error">{t('notFound')}</Notice> : <LoadError error={info.error} onRetry={() => info.refetch()} />}
       </div>
     );
   }

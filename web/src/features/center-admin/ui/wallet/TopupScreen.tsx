@@ -13,9 +13,10 @@ import { DiscountLines, PromoField, usePromoErrorText } from '@/features/promo/u
 import { usePromo, type PromoQuote } from '@/features/promo/usePromo';
 import { api, ApiError } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ArrowLeftIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { createTopup, packageFor, TOPUP_OPTIONS_KEY, useCreateTopup, useTopupOptions, useWallet, type TopupCreated, type TopupOptions, type Wallet } from './queries';
 
 /**
@@ -26,7 +27,6 @@ import { createTopup, packageFor, TOPUP_OPTIONS_KEY, useCreateTopup, useTopupOpt
 export function TopupScreen() {
   const t = useTranslations('centerAdmin.wallet.topup');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const options = useTopupOptions();
   const wallet = useWallet();
 
@@ -44,17 +44,13 @@ export function TopupScreen() {
       {options.isPending || wallet.isPending ? (
         <p className="text-sm text-muted">{tCommon('loading')}</p>
       ) : !options.data || !wallet.data ? (
-        <div className="flex flex-col items-start gap-3">
-          <Notice tone="error">{errorText(options.error ?? wallet.error)}</Notice>
-          <Button
-            onClick={() => {
+        <LoadError
+          error={options.error ?? wallet.error}
+          onRetry={() => {
               void options.refetch();
               void wallet.refetch();
             }}
-          >
-            {tCommon('retry')}
-          </Button>
-        </div>
+        />
       ) : !options.data.available || (options.data.packages ?? []).length === 0 ? (
         <Notice tone="error">{t('unavailable')}</Notice>
       ) : (
@@ -260,7 +256,7 @@ function TopupForm({ options, wallet }: { options: TopupOptions; wallet: Wallet 
 
         {create.isError ? (
           <div className="mt-4">
-            <Notice tone="error">{create.error instanceof ApiError && create.error.code.startsWith('PROMO_') ? promoErrorText(create.error) : invoiceErrorText(create.error)}</Notice>
+            <ErrorNotice error={create.error} message={create.error instanceof ApiError && create.error.code.startsWith('PROMO_') ? promoErrorText(create.error) : invoiceErrorText(create.error)} />
           </div>
         ) : null}
         {noLink ? (

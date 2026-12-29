@@ -7,11 +7,10 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { isActivityType, type ActivityType } from '@/features/activities/editor/model';
 import { api } from '@/shared/api/http';
-import { Button } from '@/shared/ui/Button';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { courseStatus, examHref, findLesson, sectionNames, useCourseEdit, useCourseTree, type CourseTree } from '../courseTree';
 import { CapstoneToggle } from '../CapstoneToggle';
 import { PublishCourseButton } from '../CourseCountries';
@@ -43,7 +42,6 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
   const tStudio = useTranslations('centerAdmin.studio');
   const tCommon = useTranslations('common');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
@@ -74,8 +72,7 @@ export function LessonEditorScreen({ courseId, lessonId }: { courseId: string; l
   if (tree.isError || !tree.data) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{tree.isError ? errorText(tree.error) : t('loadFailed')}</Notice>
-        <Button onClick={() => tree.refetch()}>{tCommon('retry')}</Button>
+        <LoadError error={tree.error} message={tree.isError ? undefined : t('loadFailed')} onRetry={() => tree.refetch()} />
       </div>
     );
   }

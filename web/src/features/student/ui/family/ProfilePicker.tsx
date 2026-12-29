@@ -2,9 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { isApiError } from '@/shared/api/http';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_NAVY, CARD, FOCUS, KID_INPUT } from '../hub/styles';
 import type { StudentSession } from '../useStudentMe';
 import { avatarEmoji } from './avatars';
@@ -16,7 +15,6 @@ import { useSelectProfile, type Profile } from './family';
  */
 export function ProfilePicker({ profiles, pinRequired = false, onPicked }: { profiles: Profile[]; pinRequired?: boolean; onPicked: (session: StudentSession) => void }) {
   const t = useTranslations('student.family');
-  const errorText = useErrorMessage();
   const select = useSelectProfile();
   const [chosen, setChosen] = useState<Profile | null>(null);
   const [pin, setPin] = useState('');
@@ -91,7 +89,7 @@ export function ProfilePicker({ profiles, pinRequired = false, onPicked }: { pro
         </form>
       ) : null}
       {select.isError && !(isApiError(select.error, 'PIN_REQUIRED') && !pinInvalid) ? (
-        <Notice tone="error">{isApiError(select.error, 'PIN_NOT_SET') ? t('pinNotSet') : errorText(select.error)}</Notice>
+        <ErrorNotice error={select.error} message={isApiError(select.error, 'PIN_NOT_SET') ? t('pinNotSet') : undefined} />
       ) : null}
     </div>
   );

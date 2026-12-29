@@ -6,10 +6,10 @@ import { useState, type ReactNode } from 'react';
 import { api } from '@/shared/api/http';
 import { DEFAULT_LAYOUT, HOME_REQUIRED, layoutOf, MAX_TABS, move, setMenuHidden, shown, TAB_ITEMS, type AppLayout, type HomeBlock, type MenuItem, type TabItem } from '@/shared/appLayout';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ArrowDownIcon, ArrowUpIcon, SaveIcon } from '@/shared/ui/icons';
-import { Notice } from '@/shared/ui/Notice';
 import { Switch } from '@/shared/ui/Switch';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 const LAYOUT_KEY = ['admin', 'branding', 'layout'] as const;
 const LAYOUT_URL = '/api/admin/branding/layout';
@@ -17,16 +17,12 @@ const LAYOUT_URL = '/api/admin/branding/layout';
 /** Bố cục app học sinh (Nhóm 14, U6): bật tắt, đổi thứ tự, chọn kiểu. Có nút lên xuống thay cho kéo thả để dùng được bằng bàn phím và trên điện thoại. */
 export function AppLayoutEditor() {
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const saved = useQuery({ queryKey: LAYOUT_KEY, queryFn: async () => layoutOf(await api.get<unknown>(LAYOUT_URL)) });
   // Có dữ liệu là giữ form: tải lại ngầm mà lỗi (rớt mạng) không được xoá bản nháp.
   if (saved.data) return <Editor saved={saved.data} />;
   if (saved.isError) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(saved.error)}</Notice>
-        <Button onClick={() => saved.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <LoadError error={saved.error} onRetry={() => saved.refetch()} />
     );
   }
   return <p className="text-sm text-muted">{tCommon('loading')}</p>;
@@ -34,7 +30,6 @@ export function AppLayoutEditor() {
 
 function Editor({ saved }: { saved: AppLayout }) {
   const t = useTranslations('centerAdmin.branding.layout');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState(saved);
   const save = useMutation({
@@ -71,7 +66,7 @@ function Editor({ saved }: { saved: AppLayout }) {
       </div>
       {save.isError ? (
         <div className="mt-4">
-          <Notice tone="error">{errorText(save.error)}</Notice>
+          <ErrorNotice error={save.error} />
         </div>
       ) : null}
 

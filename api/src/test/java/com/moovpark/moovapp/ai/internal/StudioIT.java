@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
@@ -55,6 +56,8 @@ class StudioIT {
     PasswordEncoder encoder;
     @Autowired
     StudioJobProcessor processor;
+    @Autowired
+    AiFailureWatch failureWatch;
     @MockitoSpyBean
     AiGateway gateway;
     final ObjectMapper json = new ObjectMapper();
@@ -232,6 +235,102 @@ class StudioIT {
         generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted());
         processor.runOnce();
         generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void theRequesterIsToldWhenALongJobEndsOrAnyJobFailsButNotAboutQuickOrCancelledOnes() throws Exception {
+        generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted());
+        processor.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_DONE")).as("job nhanh: người soạn còn đang đợi").isEmpty();
+
+        UUID slow = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        jdbc.update("UPDATE ai_studio_jobs SET created_at = now() - interval '2 minutes' WHERE id = ?", slow);
+        processor.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_DONE")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "owner-a@example.com").containsEntry("center_id", centerA).containsEntry("owner_only", false);
+            assertThat(row.get("dedupe_key").toString()).startsWith("ai-job:" + slow + ":");
+            assertThat(row.get("params").toString()).contains(slow.toString(), "\"jobKind\"", course.toString(), "\"courseTitle\": \"English A1\"");
+        });
+
+        UUID cancelled = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        staff(post("/api/admin/ai/jobs/" + cancelled + "/cancel"), ownerA, "a", Map.of()).andExpect(status().isNoContent());
+        processor.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_FAILED")).as("tự dừng thì không báo").isEmpty();
+
+        org.mockito.Mockito.doThrow(refused("ACTIVITY_GENERATION_INVALID", "TYPE_FAILED", List.of("MCQ", "PASSAGE"), List.of())).when(gateway).generateActivity(any(), any());
+        UUID failed = UUID.fromString(body(generate(ownerA, "a", request(List.of("MATCH"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_FAILED")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "owner-a@example.com");
+            assertThat(row.get("dedupe_key").toString()).startsWith("ai-job:" + failed + ":");
+            assertThat(row.get("params").toString()).contains("\"errorCode\"");
+        });
+    }
+
+    @Test
+    void writingFailedDraftsAgainTellsTheRequesterAgainWhenThatRunEnds() throws Exception {
+        doCallRealMethod().doThrow(new AiGatewayException("UPSTREAM_ERROR", "hỏng")).doCallRealMethod().when(gateway).generateActivity(any(), any());
+        UUID job = UUID.fromString(body(generate(ownerA, "a", request(List.of("MCQ", "MATCH"), "Cats")).andExpect(status().isAccepted())).get("id").asText());
+        jdbc.update("UPDATE ai_studio_jobs SET created_at = now() - interval '2 hours' WHERE id = ?", job);
+        processor.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_DONE")).hasSize(1);
+
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        fixtures.addMember(centerA, fixtures.createStaff("colleague@example.com", "NONE"), "TEACHER", "ACTIVE");
+        Cookie colleague = fixtures.login("colleague@example.com");
+        staff(post("/api/admin/ai/jobs/" + job + "/retry"), colleague, "a", Map.of()).andExpect(status().isAccepted());
+        jdbc.update("UPDATE ai_studio_jobs SET result = jsonb_set(result, '{retrying}', to_jsonb(?::text)) WHERE id = ?",
+                java.time.Instant.now().minusSeconds(120).toString(), job);
+        processor.runOnce();
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_DONE")).as("lượt soạn lại là một sự kiện mới").hasSize(2);
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_DONE").stream().filter(row -> row.get("params").toString().contains("\"failedItems\": 1"))).as("lượt đầu còn một bài hỏng").hasSize(1);
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_DONE").stream().map(row -> row.get("email"))).as("báo người bấm của từng lượt")
+                .containsExactlyInAnyOrder("owner-a@example.com", "colleague@example.com");
+    }
+
+    @Test
+    void documentsTheCenterChoseBadlyAreNotAnAiIncident() throws Exception {
+        new StaffFixtures(mvc, jdbc, encoder).createStaff("boss@example.com", "MOOV_ADMIN");
+        jdbc.update("UPDATE platform_settings SET value = '1' WHERE key = 'notice.moov_ai_failures_per_hour'");
+        try {
+            generate(ownerA, "a", request(List.of("MCQ"), "Cats")).andExpect(status().isAccepted());
+            for (String code : List.of("SOURCE_UNSUITABLE", "NO_CREDIT", "CANCELLED")) {
+                jdbc.update("UPDATE ai_studio_jobs SET status = 'FAILED', error_code = ?, finished_at = now()", code);
+                failureWatch.runOnce();
+            }
+            assertThat(StaffNoticeRows.of(jdbc, "AI_FAILURES")).isEmpty();
+            jdbc.update("UPDATE ai_studio_jobs SET error_code = 'UPSTREAM_ERROR'");
+            failureWatch.runOnce();
+            assertThat(StaffNoticeRows.of(jdbc, "AI_FAILURES")).hasSize(1);
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'notice.moov_ai_failures_per_hour'");
+        }
+    }
+
+    @Test
+    void moovAdminsAreToldOncePerHourWhenAiJobsKeepFailing() throws Exception {
+        new StaffFixtures(mvc, jdbc, encoder).createStaff("boss@example.com", "MOOV_ADMIN");
+        jdbc.update("UPDATE platform_settings SET value = '2' WHERE key = 'notice.moov_ai_failures_per_hour'");
+        try {
+            org.mockito.Mockito.doThrow(refused("ACTIVITY_GENERATION_INVALID", "TYPE_FAILED", List.of("MCQ", "PASSAGE"), List.of())).when(gateway).generateActivity(any(), any());
+            generate(ownerA, "a", request(List.of("MATCH"), "Cats")).andExpect(status().isAccepted());
+            processor.runOnce();
+            failureWatch.runOnce();
+            assertThat(StaffNoticeRows.of(jdbc, "AI_FAILURES")).isEmpty();
+
+            generate(ownerA, "a", request(List.of("MATCH"), "Cats")).andExpect(status().isAccepted());
+            processor.runOnce();
+            failureWatch.runOnce();
+            failureWatch.runOnce();
+            assertThat(StaffNoticeRows.of(jdbc, "AI_FAILURES")).singleElement().satisfies(row -> {
+                assertThat(row).containsEntry("email", "boss@example.com").containsEntry("area", "MOOV");
+                assertThat(row.get("params").toString()).contains("\"count\": 2", "\"threshold\": 2");
+            });
+            String oldest = jdbc.queryForObject("SELECT to_char(date_trunc('hour', min(finished_at) AT TIME ZONE 'UTC'), 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') FROM ai_studio_jobs WHERE status = 'FAILED'", String.class);
+            assertThat(StaffNoticeRows.of(jdbc, "AI_FAILURES").getFirst()).as("khoá theo job lỗi cũ nhất: sang giờ mới không báo lại cùng đợt lỗi").containsEntry("dedupe_key", "ai-failures:" + oldest);
+        } finally {
+            jdbc.update("UPDATE platform_settings SET value = '10' WHERE key = 'notice.moov_ai_failures_per_hour'");
+        }
     }
 
     @Test

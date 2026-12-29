@@ -5,8 +5,8 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { subjectOf } from '@/shared/courseSubjects';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { aiTypesFor, ENGLISH_ONLY_TYPES, useAiStatus } from '../studio/ai/aiGenerate';
 import { useCourseJob, useStartFromTemplate } from '../studio/ai/aiCourse';
 import { CourseJobPanel } from '../studio/ai/CourseJobPanel';
@@ -21,7 +21,6 @@ export function TemplateScreen({ templateId }: { templateId: string }) {
   const t = useTranslations('centerAdmin.templates');
   const tType = useTranslations('centerAdmin.activityType');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -36,7 +35,7 @@ export function TemplateScreen({ templateId }: { templateId: string }) {
   if (template.isError || !template.data) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(template.error)}</Notice>
+        <LoadError error={template.error} onRetry={() => template.refetch()} />
         <Link href="/admin/templates" className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
           {t('back')}
         </Link>
@@ -80,8 +79,8 @@ export function TemplateScreen({ templateId }: { templateId: string }) {
       </div>
 
       <div className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-raised p-4">
-        {use.isError ? <Notice tone="error">{errorText(use.error)}</Notice> : null}
-        {startAi.isError ? <Notice tone="error">{errorText(startAi.error)}</Notice> : null}
+        {use.isError ? <ErrorNotice error={use.error} /> : null}
+        {startAi.isError ? <ErrorNotice error={startAi.error} /> : null}
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="primary" pending={use.isPending} disabled={busy && !use.isPending} onClick={() => void createFromTemplate().catch(() => undefined)}>
             {use.isPending ? t('using') : t('use')}
@@ -97,7 +96,7 @@ export function TemplateScreen({ templateId }: { templateId: string }) {
       </div>
 
       {jobId != null && job.data && job.data.kind === 'COURSE' ? <CourseJobPanel job={job.data} /> : null}
-      {jobId != null && job.isError && !job.data ? <Notice tone="error">{t('jobMissing')}</Notice> : null}
+      {jobId != null && job.isError && !job.data ? <LoadError error={job.error} message={t('jobMissing')} onRetry={() => void job.refetch()} /> : null}
 
       <section aria-label={t('skeleton')} className="flex flex-col gap-4">
         <h2 className="text-base font-semibold">{t('skeleton')}</h2>

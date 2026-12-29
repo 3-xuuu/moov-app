@@ -6,10 +6,10 @@ import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { CertificateRequestsTab, usePendingRequests } from './CertificateRequestsTab';
 import { CertificateTemplateTab } from './CertificateTemplateTab';
 
@@ -23,7 +23,6 @@ const TABS = ['requests', 'issued', 'template'] as const;
 export function CertificatesScreen() {
   const t = useTranslations('centerAdmin.certificates');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const [tab, setTab] = useState<(typeof TABS)[number]>('requests');
   const waiting = usePendingRequests(0).data?.total ?? 0;
   // Mở tab mẫu rồi thì giữ nó: chuyển tab không được xoá chữ đang gõ.
@@ -65,10 +64,7 @@ export function CertificatesScreen() {
         {list.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : list.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(list.error)}</Notice>
-            <Button onClick={() => list.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={list.error} onRetry={() => list.refetch()} />
         ) : (list.data?.items ?? []).length === 0 ? (
           <p className="text-sm text-muted">{t('empty')}</p>
         ) : (
@@ -95,7 +91,6 @@ export function CertificatesScreen() {
 function Row({ item }: { item: Item }) {
   const t = useTranslations('centerAdmin.certificates');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
@@ -140,7 +135,7 @@ function Row({ item }: { item: Item }) {
         <form className="mt-3 flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (renameReady) rename.mutate(); }}>
           <TextField label={t('renameName')} value={name} maxLength={80} autoComplete="off" onChange={(e) => setName(e.target.value)} />
           <TextField label={t('renameReason')} value={renameReason} maxLength={500} onChange={(e) => setRenameReason(e.target.value)} />
-          {rename.isError ? <Notice tone="error">{errorText(rename.error)}</Notice> : null}
+          {rename.isError ? <ErrorNotice error={rename.error} /> : null}
           <div className="flex gap-2">
             <Button type="submit" variant="primary" pending={rename.isPending} disabled={!renameReady}>{t('renameSave')}</Button>
             <Button onClick={() => setRenaming(false)}>{t('cancel')}</Button>
@@ -154,7 +149,7 @@ function Row({ item }: { item: Item }) {
             <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} maxLength={500} className="mt-1 block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent" />
           </label>
           <p className="text-xs text-muted">{t('reasonHint')}</p>
-          {revoke.isError ? <Notice tone="error">{errorText(revoke.error)}</Notice> : null}
+          {revoke.isError ? <ErrorNotice error={revoke.error} /> : null}
           <div className="flex gap-2">
             <Button variant="danger" pending={revoke.isPending} disabled={reason.trim().length < 3} onClick={() => revoke.mutate()}>{t('confirm')}</Button>
             <Button onClick={() => setAsking(false)}>{t('cancel')}</Button>

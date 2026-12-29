@@ -1,17 +1,7 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { RouteErrorScreen } from '@/shared/ui/RouteErrorScreen';
 
-export default function AdminError({ reset }: { error: Error; reset: () => void }) {
-  const t = useTranslations();
-  return (
-    <div className="flex max-w-[420px] flex-col gap-3">
-      <Notice tone="error">{t('errors.generic')}</Notice>
-      <Button className="self-start" onClick={reset}>
-        {t('common.retry')}
-      </Button>
-    </div>
-  );
+export default function AdminError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  return <RouteErrorScreen skin="admin" home="/admin" frame="block" error={error} reset={reset} />;
 }

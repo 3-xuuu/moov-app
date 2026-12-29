@@ -9,8 +9,9 @@ import { useStudentMe } from '@/features/student/ui/useStudentMe';
 import { ApiError, isApiError } from '@/shared/api/http';
 import { cleanCode, groupCode } from '@/shared/passCode';
 import { formatUsd } from '@/shared/price';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { majorAmount, placeOrder, readOrder, saveOrderInvoice, useSavedOrder, type PublicOrder, type SavedOrder } from './buyApi';
 import { CancelOrder } from './CancelOrder';
 import { SessionUnknown } from './SessionUnknown';
@@ -50,6 +51,9 @@ export function OrderScreen({ orderId }: { orderId: string }) {
   }
   const data = order.data;
   // Lượt hỏi lại nền bị lỗi (mạng chập chờn) mà đã có dữ liệu thì giữ trang: mã kích hoạt, mã QR đang xem không được biến mất.
+  if (order.isError && !data) {
+    return <LoadError error={order.error} onRetry={() => void order.refetch()} />;
+  }
   if (!data) {
     return <Notice tone="error">{t('notFound')}</Notice>;
   }
@@ -137,7 +141,6 @@ function Pending({ order, orderId, saved }: { order: PublicOrder; orderId: strin
   const tSession = useTranslations('buy.session');
   const tOwned = useTranslations('buy.owned');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const amount = useOrderAmount();
   const heldUntil = useHeldUntil();
   const client = useQueryClient();
@@ -172,9 +175,7 @@ function Pending({ order, orderId, saved }: { order: PublicOrder; orderId: strin
   const problem = sessionUnknown ? (
     <SessionUnknown onRetry={() => void me.refetch()} />
   ) : resume.isError ? (
-    <Notice tone="error">
-      {isApiError(resume.error, 'UNAUTHENTICATED') ? tSession('lost') : usedUp ? t('usedUp') : (ownedText(resume.error) ?? errorText(resume.error))}
-    </Notice>
+    <ErrorNotice error={resume.error} message={isApiError(resume.error, 'UNAUTHENTICATED') ? tSession('lost') : usedUp ? t('usedUp') : (ownedText(resume.error) ?? undefined)} />
   ) : null;
   const newWithoutCode = usedUp ? (
     <Link href={`/buy?product=${encodeURIComponent(saved.request.productId)}`} className={BTN_LINE}>{t('newWithoutCode')}</Link>

@@ -7,9 +7,8 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { RevenueChart } from './RevenueChart';
 import { dayAllowed, EARLIEST, GROUPS, PRESETS, rangeOf, utcDate, vietnamToday, type Group } from './revenueRange';
 import { ShopFrame } from './ShopTabs';
@@ -34,7 +33,6 @@ function chip(selected: boolean) {
 /** Doanh thu cửa hàng: bốn mốc nhanh, rồi khoảng đang xem (nằm trên URL) với biểu đồ, bảng số, theo sản phẩm và cách thanh toán. */
 export function RevenueScreen() {
   const t = useTranslations('centerAdmin.shop.revenue');
-  const errorText = useErrorMessage();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -88,10 +86,7 @@ export function RevenueScreen() {
         </div>
 
         {report.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(report.error)}</Notice>
-            <Button onClick={() => void report.refetch()}>{t('retry')}</Button>
-          </div>
+          <LoadError error={report.error} onRetry={() => report.refetch()} />
         ) : report.data ? (
           <div className={`flex flex-col gap-5 ${report.isPlaceholderData ? 'opacity-60' : ''}`}>
             <Period data={report.data} />

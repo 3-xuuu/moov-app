@@ -8,8 +8,9 @@ import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { useImageLimit } from '@/shared/api/useImageLimit';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { FormDialog } from '@/shared/ui/FormDialog';
-import { Notice } from '@/shared/ui/Notice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { Switch } from '@/shared/ui/Switch';
 import { TextField } from '@/shared/ui/TextField';
@@ -29,7 +30,6 @@ const URL_OF: Record<Kind, (world: World) => string | undefined> = { planet: (w)
 export function WorldsScreen() {
   const t = useTranslations('moovAdmin.worlds');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const worlds = useQuery({ queryKey: KEY, queryFn: () => api.get<World[]>('/api/moov-admin/worlds'), staleTime: 0 });
   const [dialog, setDialog] = useState<{ kind: 'create' } | { kind: 'edit'; world: World } | null>(null);
 
@@ -49,10 +49,7 @@ export function WorldsScreen() {
         {worlds.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : worlds.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(worlds.error)}</Notice>
-            <Button onClick={() => worlds.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={worlds.error} onRetry={() => worlds.refetch()} />
         ) : (
           <ul aria-label={t('title')} className="grid gap-4 lg:grid-cols-2">
             {worlds.data.map((world) => (
@@ -70,7 +67,6 @@ export function WorldsScreen() {
 
 function WorldCard({ world, onEdit }: { world: World; onEdit: () => void }) {
   const t = useTranslations('moovAdmin.worlds');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const slug = world.slug ?? '';
   const toggle = useMutation({
@@ -99,7 +95,7 @@ function WorldCard({ world, onEdit }: { world: World; onEdit: () => void }) {
         ))}
       </div>
       <Switch label={t('showLabel')} hint={t('showHint')} checked={world.active ?? false} disabled={toggle.isPending} onChange={(next) => toggle.mutate(next)} />
-      {toggle.isError ? <Notice tone="error">{errorText(toggle.error)}</Notice> : null}
+      {toggle.isError ? <ErrorNotice error={toggle.error} /> : null}
       <div>
         <Button onClick={onEdit}>{t('edit', { name: world.nameVi ?? slug })}</Button>
       </div>
@@ -151,7 +147,6 @@ function ImageSlot({ slug, kind, url, name }: { slug: string; kind: Kind; url: s
 
 function WorldDialog({ world, onClose }: { world: World | null; onClose: () => void }) {
   const t = useTranslations('moovAdmin.worlds.dialog');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const creating = world === null;
   const save = useMutation({
@@ -174,7 +169,7 @@ function WorldDialog({ world, onClose }: { world: World | null; onClose: () => v
       submitLabel={creating ? t('create') : t('save')}
       cancelLabel={t('cancel')}
       pending={save.isPending}
-      error={save.isError ? errorText(save.error) : null}
+      error={save.error}
       onSubmit={(form) => save.mutate(form)}
       onCancel={onClose}
     >

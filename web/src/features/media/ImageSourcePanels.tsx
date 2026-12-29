@@ -4,9 +4,9 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { SearchIcon } from '@/shared/ui/icons';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { SHARED_PAGE_SIZE, useImportImage, useSharedImages, useStockImages, type Media, type StockHit } from './stockQueries';
 
 const CARD_GRID = 'grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))]';
@@ -22,7 +22,6 @@ const STOCK_MAX_PAGE = 20;
  */
 export function SharedImagesPanel({ onImported }: { onImported: (media: Media) => void }) {
   const t = useTranslations('centerAdmin.imageSources');
-  const errorText = useErrorMessage();
   const [typed, setTyped] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
@@ -57,8 +56,8 @@ export function SharedImagesPanel({ onImported }: { onImported: (media: Media) =
   return (
     <div className="flex flex-col gap-4">
       <SearchBox label={t('searchShared')} placeholder={t('searchSharedPlaceholder')} value={typed} onChange={onSearch} />
-      {pick.isError ? <Notice tone="error">{errorText(pick.error)}</Notice> : null}
-      {shared.isError ? <Notice tone="error">{errorText(shared.error)}</Notice> : null}
+      {pick.isError ? <ErrorNotice error={pick.error} /> : null}
+      {shared.isError ? <LoadError error={shared.error} onRetry={() => shared.refetch()} /> : null}
       {shared.isPending ? <p className="text-sm text-muted">…</p> : null}
       {shared.isSuccess && items.length === 0 ? <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{search ? t('sharedNoMatch', { q: search }) : t('sharedEmpty')}</p> : null}
       {items.length > 0 ? (
@@ -95,7 +94,6 @@ export function SharedImagesPanel({ onImported }: { onImported: (media: Media) =
  */
 export function StockImagesPanel({ onImported }: { onImported: (media: Media) => void }) {
   const t = useTranslations('centerAdmin.imageSources');
-  const errorText = useErrorMessage();
   const locale = useLocale();
   const [typed, setTyped] = useState('');
   const [query, setQuery] = useState('');
@@ -121,8 +119,8 @@ export function StockImagesPanel({ onImported }: { onImported: (media: Media) =>
         </Button>
       </form>
       <p className="text-xs text-muted">{t('stockHint')}</p>
-      {pick.isError ? <Notice tone="error">{errorText(pick.error)}</Notice> : null}
-      {stock.isError ? <Notice tone="error">{errorText(stock.error)}</Notice> : null}
+      {pick.isError ? <ErrorNotice error={pick.error} /> : null}
+      {stock.isError ? <LoadError error={stock.error} onRetry={() => stock.refetch()} /> : null}
       {stock.isPending ? <p className="text-sm text-muted">…</p> : null}
       {query === '' && hits.length > 0 ? <p className="text-sm text-muted">{t('stockPopular')}</p> : null}
       {stock.isSuccess && hits.length === 0 ? (

@@ -7,15 +7,14 @@ import { useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import { ArrowRightIcon } from '@/features/public-site/ui/icons';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { NewPasswordFields, readNewPassword } from './NewPasswordFields';
 
 /** Đặt mật khẩu bằng link trong email (chào mừng chủ trung tâm, Moov admin, quên mật khẩu). */
 export function SetPasswordForm({ token }: { token: string | undefined }) {
   const t = useTranslations('auth.setPassword');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const [mismatch, setMismatch] = useState(false);
   const save = useMutation({
     mutationFn: (password: string) => api.post<void>('/api/auth/set-password', { token, password }),
@@ -43,7 +42,7 @@ export function SetPasswordForm({ token }: { token: string | undefined }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+      {save.isError ? <ErrorNotice error={save.error} /> : null}
       <NewPasswordFields mismatch={mismatch} />
       <Button type="submit" variant="primary" pending={save.isPending} className="mt-2 w-full">
         {t('submit')}

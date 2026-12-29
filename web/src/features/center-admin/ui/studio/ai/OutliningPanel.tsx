@@ -3,8 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { useCancelJob } from './aiCourse';
 import { clock, Spinner } from './aiWait';
 
@@ -17,14 +16,13 @@ const SLOW_AFTER = 120;
 /** Nút Dừng: gọi api dừng job và CHỈ khi api nhận thì mới báo cho màn hình quay về form; lỗi mạng thì giữ nguyên màn chờ và báo lỗi (job vẫn chạy, còn đường dẫn `?job=`). */
 function StopButton({ jobId, onStopped }: { jobId: string; onStopped: () => void }) {
   const t = useTranslations('centerAdmin.aiCourse.wait');
-  const errorText = useErrorMessage();
   const stop = useCancelJob(jobId);
   return (
     <div className="mt-3 flex flex-col items-start gap-2">
       <Button pending={stop.isPending} onClick={() => stop.mutate(undefined, { onSuccess: onStopped })}>
         {t('stop')}
       </Button>
-      {stop.isError ? <Notice tone="error">{errorText(stop.error)}</Notice> : null}
+      {stop.isError ? <ErrorNotice error={stop.error} /> : null}
     </div>
   );
 }

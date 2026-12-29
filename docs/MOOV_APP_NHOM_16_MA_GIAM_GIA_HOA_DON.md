@@ -11,7 +11,7 @@ Chủ dự án yêu cầu 28/12/2026. Opus lên plan và duyệt từng lát, So
 | P3 | web: màn quản trị (Moov admin, trung tâm) | xong, đã duyệt; P1 đến P3 đã qua `/code-review`, sửa hết các lỗi tìm ra |
 | P4 | web: chỗ người mua nhập mã, điền hoá đơn; e2e | xong phần code, chờ duyệt |
 
-Migration: P1 là **V184**, P2 là **V185** (V183 đã thuộc PR #60 `feat/legal-pages`; PR đó phải lên main TRƯỚC nhánh này). Kiểm lại số ngay trước khi push.
+Migration: P1 là **V185**, P2 là **V186** (V183 của trang pháp lý, V184 của hộp thư nhân sự Nhóm 17, đều đã ở main). Kiểm lại số ngay trước khi push.
 
 ## Phạm vi
 

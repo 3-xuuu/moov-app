@@ -9,11 +9,11 @@ import { deleteOrderInvoice, readSavedOrders, saveOrder, saveOrderInvoice, type 
 import { InvoiceSection, useInvoiceErrorText } from '@/features/invoice/ui/BuyerInvoice';
 import { useInvoiceDraft, type InvoiceBody, type InvoiceOptions } from '@/features/invoice/useInvoiceDraft';
 import { useStudentMe } from '@/features/student/ui/useStudentMe';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { useConsentLinks } from '@/shared/ui/LegalLinks';
+import { Notice } from '@/shared/ui/Notice';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS, H2, KID_INPUT } from './styles';
 
 type Quote = components['schemas']['ShopUpgradeQuote'];
@@ -51,7 +51,6 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
   const consent = useConsentLinks();
   const format = useFormatter();
   const router = useRouter();
-  const errorText = useErrorMessage();
   const id = useId();
   const locale = useLocale();
   // requestId đi cùng nội dung đơn (email, cách trả), KHÔNG cùng thông tin hoá đơn: còn một đơn nâng cấp chưa trả thì api không cho đơn thứ hai và người mua
@@ -188,9 +187,9 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
             <span>{tBuy.rich('terms', consent.tags)}</span>
           </label>
           {reserved ? (
-            <UnpaidUpgrade studentId={studentId} fallback={errorText(place.error)} />
+            <UnpaidUpgrade studentId={studentId} error={place.error} />
           ) : place.isError ? (
-            <Notice tone="error">{invoiceErrorText(place.error)}</Notice>
+            <ErrorNotice error={place.error} message={invoiceErrorText(place.error)} />
           ) : null}
           {failed ? (
             <Notice tone="error">
@@ -224,7 +223,7 @@ function OptionRow({ option, methods, emailHint, open, onToggle }: { option: Opt
  * Đơn nâng cấp chưa trả của ĐÚNG em này mà trình duyệt đã đặt, gói nào cũng được (một đơn đang giữ khoản trừ chặn mọi gói): dẫn tới để trả. Không bao giờ
  * đưa đơn của anh chị em. Không có (đặt ở máy khác) thì nói lỗi của api.
  */
-function UnpaidUpgrade({ studentId, fallback }: { studentId: string | undefined; fallback: string }) {
+function UnpaidUpgrade({ studentId, error }: { studentId: string | undefined; error: unknown }) {
   const t = useTranslations('student.parent.upgrade');
   const unpaid = useQuery({
     queryKey: ['public', 'shop', 'saved-upgrade', studentId],
@@ -234,7 +233,7 @@ function UnpaidUpgrade({ studentId, fallback }: { studentId: string | undefined;
     queryFn: async () => (await readSavedOrders((saved) => saved.studentId === studentId, 20)).find(({ order }) => order.upgrade && order.status === 'PENDING') ?? null,
   });
   if (studentId !== undefined && unpaid.isPending) return null;
-  if (!unpaid.data) return <Notice tone="error">{fallback}</Notice>;
+  if (!unpaid.data) return <ErrorNotice error={error} />;
   return (
     <Notice tone="warning">
       <span className="block">{t('unpaid', { ref: unpaid.data.order.ref ?? '' })}</span>

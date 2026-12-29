@@ -4,9 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { api, ApiError } from '@/shared/api/http';
-import { Button } from '@/shared/ui/Button';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 /**
  * Trang VNPAY đưa khách về (trang Moov, vì merchant VNPAY cấu hình theo một tên miền): hỏi api đơn cổng này thuộc trung tâm nào rồi chuyển khách sang
@@ -14,7 +13,6 @@ import { useErrorMessage } from '@/shared/ui/useErrorMessage';
  */
 export function CourseReturn({ orderId }: { orderId: string }) {
   const t = useTranslations('buy.return');
-  const errorText = useErrorMessage();
   const link = useQuery({
     queryKey: ['public', 'course-return', orderId],
     queryFn: () => api.get<{ url?: string }>(`/api/public/payments/course-returns/${encodeURIComponent(orderId)}`),
@@ -30,8 +28,7 @@ export function CourseReturn({ orderId }: { orderId: string }) {
     const missing = link.error instanceof ApiError && (link.error.status === 404 || link.error.status === 400);
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{missing ? t('notFound') : errorText(link.error)}</Notice>
-        {missing ? null : <Button onClick={() => link.refetch()}>{t('retry')}</Button>}
+        {missing ? <Notice tone="error">{t('notFound')}</Notice> : <LoadError error={link.error} onRetry={() => link.refetch()} />}
       </div>
     );
   }

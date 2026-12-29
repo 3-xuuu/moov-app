@@ -3,8 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh hành tinh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { useTemplates, type TemplateSummary } from './queries';
 
@@ -14,7 +13,6 @@ import { useTemplates, type TemplateSummary } from './queries';
  */
 export function TemplatesScreen() {
   const t = useTranslations('centerAdmin.templates');
-  const errorText = useErrorMessage();
   const templates = useTemplates();
   const items = templates.data ?? [];
 
@@ -24,7 +22,7 @@ export function TemplatesScreen() {
         <h1 className="text-2xl leading-8 font-bold">{t('title')}</h1>
         <p className="mt-1 max-w-[640px] text-sm text-muted">{t('subtitle')}</p>
       </div>
-      {templates.isError ? <Notice tone="error">{errorText(templates.error)}</Notice> : null}
+      {templates.isError ? <LoadError error={templates.error} onRetry={() => templates.refetch()} /> : null}
       {templates.isPending ? <p className="text-sm text-muted">…</p> : null}
       {templates.isSuccess && items.length === 0 ? <p className="rounded-[var(--radius-card)] border border-border bg-surface p-5 text-sm text-muted">{t('empty')}</p> : null}
       {items.length > 0 ? (

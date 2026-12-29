@@ -3,8 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { api } from '@/shared/api/http';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 
 type Flag = { capstone?: boolean };
 
@@ -14,7 +13,6 @@ type Flag = { capstone?: boolean };
  */
 export function CapstoneToggle({ courseId, lessonId, onChanged }: { courseId: string; lessonId: string; onChanged: () => void }) {
   const t = useTranslations('centerAdmin.studio.capstone');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const key = ['admin', 'capstone-flag', courseId, lessonId] as const;
   const flag = useQuery({ queryKey: key, queryFn: () => api.get<Flag>(`/api/admin/courses/${courseId}/lessons/${lessonId}/capstone`) });
@@ -39,7 +37,7 @@ export function CapstoneToggle({ courseId, lessonId, onChanged }: { courseId: st
         {t('label')}
       </label>
       <p className="ml-7 text-xs text-muted">{t('hint')}</p>
-      {save.isError ? <div className="mt-2"><Notice tone="error">{errorText(save.error)}</Notice></div> : null}
+      {save.isError ? <div className="mt-2"><ErrorNotice error={save.error} /></div> : null}
     </div>
   );
 }

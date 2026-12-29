@@ -13,7 +13,6 @@ import {
   BUTTON_BASE,
   CREDIT_BUTTON,
   SECONDARY_BUTTON,
-  Button,
 } from "@/shared/ui/Button";
 import {
   ChevronRightIcon,
@@ -26,11 +25,10 @@ import {
   CheckIcon,
   ReceiptIcon,
 } from "@/shared/ui/icons";
-import { Notice } from "@/shared/ui/Notice";
-import { useErrorMessage } from "@/shared/ui/useErrorMessage";
 import { planetImage, worldOfCourse } from "@/shared/worlds";
 import { useAdminSession } from "./AdminContext";
 import { useWallet } from "./wallet/queries";
+import { LoadError } from '@/shared/ui/LoadError';
 
 type CenterOverview = components["schemas"]["CenterOverview"];
 type Week = components["schemas"]["CenterOverviewWeek"];
@@ -50,7 +48,6 @@ export function OverviewStats() {
   const t = useTranslations("centerAdmin.overview");
   const tCommon = useTranslations("common");
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const session = useAdminSession();
   const isOwner = session.role === "OWNER";
   const overview = useQuery({
@@ -126,10 +123,7 @@ export function OverviewStats() {
       {overview.isPending ? (
         <p className="text-sm text-muted">{tCommon("loading")}</p>
       ) : overview.isError ? (
-        <div className="flex flex-col items-start gap-3">
-          <Notice tone="error">{errorText(overview.error)}</Notice>
-          <Button onClick={() => overview.refetch()}>{tCommon("retry")}</Button>
-        </div>
+        <LoadError error={overview.error} onRetry={() => overview.refetch()} />
       ) : (
         <>
           <Kpis data={overview.data} balance={wallet.data?.balance} />

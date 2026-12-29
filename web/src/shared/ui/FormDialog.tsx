@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
 import { Button } from './Button';
+import { DialogError } from './ErrorNotice';
 
 /**
  * Hộp thoại có biểu mẫu (Figma V5-12 "Mời giáo viên"). Cùng cách dựng với `ConfirmDialog`: `<dialog>` gốc lo khoá focus, nền mờ, Esc
@@ -41,7 +42,8 @@ export function FormDialog({
   submitDisabled?: boolean;
   /** Hộp rộng cho biểu mẫu hai cột (chọn mẫu đề); thân hộp tự cuộn khi cao hơn màn hình. */
   wide?: boolean;
-  error?: string | null;
+  /** Lỗi của api, hay câu kiểm tại chỗ. */
+  error?: unknown;
   onSubmit: (data: FormData) => void;
   onCancel: () => void;
   children: ReactNode;
@@ -96,11 +98,7 @@ export function FormDialog({
         <div className="flex flex-col gap-4 px-6 pt-5 pb-5">
           {children}
           {hint ? <p className="text-[13px] text-muted">{hint}</p> : null}
-          {error ? (
-            <p role="alert" className="text-sm text-negative">
-              {error}
-            </p>
-          ) : null}
+          <DialogError error={error} />
         </div>
         <div className="flex flex-wrap justify-end gap-2 border-t border-rule px-6 py-4">
           <Button onClick={onCancel} disabled={pending}>

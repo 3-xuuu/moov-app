@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { api } from '@/shared/api/http';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useNow } from '@/shared/useNow';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
@@ -12,7 +13,6 @@ import { FormDialog } from '@/shared/ui/FormDialog';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type Season = components['schemas']['SeasonAdmin'];
 
@@ -40,7 +40,6 @@ function fromLocalInput(value: FormDataEntryValue | null): string | null {
 export function SeasonsPanel() {
   const t = useTranslations('moovAdmin.arena.seasons');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const format = useFormatter();
   const now = useNow();
   const seasons = useQuery({ queryKey: SEASONS_KEY, queryFn: () => api.get<Season[]>('/api/moov-admin/arena/seasons'), staleTime: 0 });
@@ -59,10 +58,7 @@ export function SeasonsPanel() {
         {seasons.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : seasons.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(seasons.error)}</Notice>
-            <Button onClick={() => seasons.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={seasons.error} onRetry={() => seasons.refetch()} />
         ) : seasons.data.length === 0 ? (
           <Notice tone="info">{t('empty')}</Notice>
         ) : (
@@ -102,7 +98,6 @@ export function SeasonsPanel() {
 
 function SeasonDialog({ season, onClose }: { season: Season | null; onClose: () => void }) {
   const t = useTranslations('moovAdmin.arena.seasons.dialog');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const creating = season === null;
   const now = useNow();
@@ -135,7 +130,7 @@ function SeasonDialog({ season, onClose }: { season: Season | null; onClose: () 
       submitLabel={creating ? t('create') : t('save')}
       cancelLabel={t('cancel')}
       pending={save.isPending}
-      error={rangeError ?? (save.isError ? errorText(save.error) : null)}
+      error={rangeError ?? save.error}
       onSubmit={submit}
       onCancel={onClose}
     >
@@ -156,7 +151,6 @@ function SeasonDialog({ season, onClose }: { season: Season | null; onClose: () 
 
 function DeleteSeasonDialog({ season, onClose }: { season: Season; onClose: () => void }) {
   const t = useTranslations('moovAdmin.arena.seasons.deleteDialog');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const remove = useMutation({
     mutationFn: () => api.del<void>(`/api/moov-admin/arena/seasons/${season.id}`),
@@ -172,7 +166,7 @@ function DeleteSeasonDialog({ season, onClose }: { season: Season; onClose: () =
       confirmLabel={t('confirm')}
       cancelLabel={t('cancel')}
       pending={remove.isPending}
-      error={remove.isError ? errorText(remove.error) : null}
+      error={remove.error}
       onConfirm={() => remove.mutate()}
       onCancel={onClose}
     >

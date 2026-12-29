@@ -4,10 +4,11 @@ import { useTranslations } from 'next-intl';
 import { useId, useState, type FormEvent } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { AlertIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BankFeedCard } from './BankFeedCard';
 import { GatewayCards } from './GatewayCards';
 import { usePaymentAccounts, useRemoveBank, useSaveBank, type PaymentAccounts } from './queries';
@@ -22,7 +23,6 @@ const SELECT = 'block h-10 w-full rounded-[var(--radius-control)] border border-
  */
 export function PaymentAccountsScreen() {
   const t = useTranslations('centerAdmin.shop.payments');
-  const errorText = useErrorMessage();
   const accounts = usePaymentAccounts();
   return (
     <ShopFrame>
@@ -31,7 +31,7 @@ export function PaymentAccountsScreen() {
         {accounts.isPending ? (
           <p role="status" className="text-sm text-muted">…</p>
         ) : accounts.isError ? (
-          <Notice tone="error">{errorText(accounts.error)}</Notice>
+          <LoadError error={accounts.error} onRetry={() => accounts.refetch()} />
         ) : (
           <>
             <BankCard accounts={accounts.data} />
@@ -47,7 +47,6 @@ export function PaymentAccountsScreen() {
 function BankCard({ accounts }: { accounts: PaymentAccounts }) {
   const t = useTranslations('centerAdmin.shop.payments');
   const tBack = useTranslations('centerAdmin.shop.orders');
-  const errorText = useErrorMessage();
   const id = useId();
   const save = useSaveBank();
   const remove = useRemoveBank();
@@ -83,7 +82,7 @@ function BankCard({ accounts }: { accounts: PaymentAccounts }) {
         <TextField label={t('name')} hint={t('nameHint')} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" required maxLength={60} />
         <p className="rounded-[var(--radius-control)] bg-pill-warning-bg px-3 py-2 text-sm text-pill-warning-ink">{t('changeWarning')}</p>
         {notice ? <Notice tone="success">{notice}</Notice> : null}
-        {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+        {save.isError ? <ErrorNotice error={save.error} /> : null}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" variant="primary" pending={save.isPending} disabled={!code || !number || !name}>{t('save')}</Button>
           {bank ? <Button variant="danger" onClick={() => { remove.reset(); setRemoving(true); }}>{t('remove')}</Button> : null}
@@ -96,7 +95,7 @@ function BankCard({ accounts }: { accounts: PaymentAccounts }) {
           confirmLabel={t('remove')}
           cancelLabel={tBack('back')}
           pending={remove.isPending}
-          error={remove.isError ? errorText(remove.error) : null}
+          error={remove.error}
           onCancel={() => setRemoving(false)}
           onConfirm={() => remove.mutate(undefined, { onSuccess: () => { setRemoving(false); setCode(''); setNumber(''); setName(''); setNotice(t('removed')); } })}
         >

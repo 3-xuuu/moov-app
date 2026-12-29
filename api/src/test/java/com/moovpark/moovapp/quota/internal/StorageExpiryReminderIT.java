@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.quota.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
 import org.junit.jupiter.api.AfterEach;
@@ -76,6 +77,10 @@ class StorageExpiryReminderIT {
         expireIn(pack, -1);
         assertThat(reminder.runOnce()).isZero();
 
+        assertThat(StaffNoticeRows.of(jdbc, "STORAGE_EXPIRING")).as("mỗi mốc một thông báo, chỉ chủ trung tâm").hasSize(2).allSatisfy(row -> {
+            assertThat(row).containsEntry("email", "owner-a@example.com").containsEntry("owner_only", true);
+            assertThat(row.get("params").toString()).contains("\"bytes\"", "\"expiresAt\"", "\"packs\": 1");
+        });
         List<Map<String, Object>> mails = mails();
         assertThat(mails).hasSize(2).allSatisfy(mail -> {
             assertThat(mail.get("to_email")).as("chỉ chủ trung tâm").isEqualTo("owner-a@example.com");

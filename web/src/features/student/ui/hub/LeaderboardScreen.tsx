@@ -3,9 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
-import { RetryNotice } from '../RetryNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useStudentMe } from '../useStudentMe';
 import { AvatarFace } from './AvatarFace';
 import { useLeaderboard, weekEnd, type LeaderboardEntry } from './gamification';
@@ -60,7 +58,7 @@ export function LeaderboardScreen() {
               </button>
             ))}
           </div>
-          {home.isError ? <RetryNotice error={home.error} onRetry={() => void home.refetch()} /> : null}
+          {home.isError ? <LoadError error={home.error} onRetry={() => void home.refetch()} /> : null}
           {scope ? <Board scope={scope} scopeName={scopeName} nickname={nickname} /> : <p className="text-site-muted">…</p>}
         </>
       )}
@@ -75,11 +73,10 @@ function Card({ children, className = '' }: { children: React.ReactNode; classNa
 function Board({ scope, scopeName, nickname }: { scope: string; scopeName: string; nickname: string | null }) {
   const t = useTranslations('student.leaderboard');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const board = useLeaderboard(scope === CENTER ? null : scope);
 
   if (board.isPending) return <p className="text-site-muted">…</p>;
-  if (board.isError) return <Notice tone="error">{errorText(board.error)}</Notice>;
+  if (board.isError) return <LoadError error={board.error} onRetry={() => board.refetch()} />;
   if (board.data.enabled === false) return <Card><p className="text-base text-site-text-2">{t('disabled')}</p></Card>;
 
   const entries = board.data.entries ?? [];

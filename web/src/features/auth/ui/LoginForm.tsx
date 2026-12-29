@@ -6,12 +6,12 @@ import Link from 'next/link';
 import type { FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { centerUrl, safeNext } from '@/shared/urls';
 import { ArrowRightIcon } from '@/features/public-site/ui/icons';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { PasswordField } from './PasswordField';
 
 type StaffProfile = components['schemas']['StaffProfile'];
@@ -23,7 +23,6 @@ type MyCenter = components['schemas']['MyCenter'];
  */
 export function LoginForm({ next }: { next?: string }) {
   const t = useTranslations('auth.login');
-  const errorText = useErrorMessage();
 
   const login = useMutation({
     mutationFn: async (body: { email: string; password: string }) => {
@@ -47,7 +46,7 @@ export function LoginForm({ next }: { next?: string }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate={false}>
-      {login.isError ? <Notice tone="error">{errorText(login.error)}</Notice> : null}
+      {login.isError ? <ErrorNotice error={login.error} /> : null}
       {login.isSuccess ? <Notice>{t('redirecting')}</Notice> : null}
       <TextField label={t('email')} name="email" type="email" autoComplete="email" inputMode="email" required autoFocus />
       <PasswordField

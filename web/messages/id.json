@@ -533,7 +533,53 @@
     "INQUIRY_CONTACT_REQUIRED": "Isi alamat email atau nomor telepon.",
     "INQUIRY_EMAIL_INVALID": "Alamat email itu sepertinya salah.",
     "ORDER_NOT_CANCELLABLE": "Pesanan ini tidak bisa dibatalkan di sini. Hubungi pusat belajar.",
-    "INVOICE_CHANGED": "Pembeli baru saja mengubah data faktur. Periksa lagi, lalu lanjutkan."
+    "INVOICE_CHANGED": "Pembeli baru saja mengubah data faktur. Periksa lagi, lalu lanjutkan.",
+    "HTTP_403": "Akun ini tidak boleh melakukan itu.",
+    "HTTP_404": "Konten ini tidak ditemukan. Mungkin sudah dihapus atau dipindahkan.",
+    "HTTP_405": "Halaman ini sudah usang. Muat ulang lalu coba lagi.",
+    "HTTP_429": "Terlalu banyak tindakan sekaligus. Tunggu satu menit lalu coba lagi.",
+    "HTTP_500": "Terjadi kesalahan di sistem. Coba lagi beberapa menit lagi.",
+    "HTTP_502": "Sistem sedang diperbarui. Tunggu beberapa menit lalu coba lagi.",
+    "HTTP_503": "Sistem sedang diperbarui. Tunggu beberapa menit lalu coba lagi.",
+    "HTTP_504": "Sistem terlalu lama merespons. Tunggu beberapa menit lalu coba lagi."
+  },
+  "errorScreen": {
+    "code": "Kode galat: {code}",
+    "home": "Ke beranda",
+    "reload": "Muat ulang",
+    "findCenter": "Cari lembaga",
+    "notFound": {
+      "title": "Halaman ini tidak ditemukan",
+      "body": "Alamatnya mungkin salah ketik, atau halamannya sudah dipindahkan. Buka beranda untuk melanjutkan.",
+      "kidBody": "Alamatnya mungkin salah ketik, atau halamannya sudah pindah. Buka beranda untuk lanjut belajar, ya."
+    },
+    "noCenter": {
+      "title": "Tidak ada lembaga di alamat ini",
+      "body": "Periksa alamatnya, atau pakai “Cari lembaga” untuk membuka halaman yang benar."
+    },
+    "error": {
+      "title": "Halaman ini sedang bermasalah",
+      "body": "Tekan “Coba lagi”. Jika masih belum bisa, tunggu beberapa menit lalu buka lagi halamannya.",
+      "kidBody": "Tekan “Coba lagi”, ya. Kalau masih belum bisa, tunggu beberapa menit lalu kembali."
+    },
+    "updating": {
+      "title": "Sistem sedang diperbarui",
+      "body": "Biasanya hanya beberapa menit. Tekan “Muat ulang” untuk membuka halaman lagi.",
+      "kidBody": "Cuma beberapa menit. Tekan “Muat ulang” untuk membuka halaman lagi."
+    },
+    "offline": {
+      "title": "Perangkat sedang tidak tersambung internet",
+      "body": "Periksa Wi-Fi atau data seluler, lalu tekan “Coba lagi”.",
+      "kidBody": "Periksa Wi-Fi atau minta bantuan orang dewasa, lalu tekan “Coba lagi”."
+    }
+  },
+  "errorNotice": {
+    "topup": "Isi ulang kode",
+    "askOwnerTopup": "Minta pemilik lembaga mengisi ulang kode.",
+    "quota": "Beli kuota tambahan",
+    "signIn": "Masuk lagi",
+    "newTab": "Dibuka di tab baru, isian Anda di sini tetap tersimpan. Setelah selesai, kembali dan coba lagi.",
+    "ref": "Kode bantuan: {ref}"
   },
   "platform": {
     "title": "Moov App",
@@ -4170,11 +4216,9 @@
       "TEACHER": "Guru"
     },
     "gate": {
-      "notMemberTitle": "Anda tidak bisa membuka lembaga ini",
+      "notMemberTitle": "Akun ini tidak bisa membuka halaman ini",
       "notMemberBody": "Akun yang sedang Anda pakai bukan anggota {name}. Jika baru saja diundang, buka dulu tautan di email Anda.",
-      "switchAccount": "Masuk dengan akun lain",
-      "loadFailed": "Data lembaga gagal dimuat.",
-      "notFound": "Tidak ada lembaga di alamat ini."
+      "switchAccount": "Ganti akun"
     },
     "overview": {
       "greeting": "Halo, {name}",
@@ -8302,7 +8346,6 @@
         "howTitle": "Cara mulai"
       }
     },
-    "errorTitle": "Halaman ini belum bisa dimuat",
     "pages": {
       "educators": {
         "metaTitle": "Untuk pendidik: aplikasi belajar milik lembaga Anda | Moov App",

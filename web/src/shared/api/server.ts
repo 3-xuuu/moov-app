@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { cache } from 'react';
 import type { LegalLinks } from '@/shared/ui/LegalLinks';
+import { apiFetch } from './apiFetch';
 import type { components } from './schema';
 
 /**
@@ -20,7 +21,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
  * cùng một request chỉ gọi api một lần. Không cache giữa các request: chủ trung tâm đổi logo là thấy ngay.
  */
 export const getPublicCenter = cache(async (slug: string): Promise<PublicCenter | null> => {
-  const res = await fetch(`${API_INTERNAL_URL}/api/public/centers/current`, {
+  const res = await apiFetch(`${API_INTERNAL_URL}/api/public/centers/current`, {
     headers: { 'X-Forwarded-Host': `${slug}.${APP_DOMAIN}`, Accept: 'application/json' },
     cache: 'no-store',
     signal: AbortSignal.timeout(5_000),
@@ -35,11 +36,16 @@ export function safeColor(color: string | undefined): string | undefined {
   return color && HEX_COLOR.test(color) ? color : undefined;
 }
 
-/** Link của các ô đồng ý trên trang trung tâm (xem `shared/ui/LegalLinks.tsx`). Trang Moov cùng giao thức và cổng với request, tên miền là APP_DOMAIN. */
-export async function legalLinks(center: PublicCenter): Promise<LegalLinks> {
+/** Origin của trang Moov nhìn từ request này: cùng giao thức và cổng, tên miền là APP_DOMAIN. */
+export async function moovOrigin(): Promise<string> {
   const origin = new URL(await requestOrigin());
+  return `${origin.protocol}//${APP_DOMAIN}${origin.port ? `:${origin.port}` : ''}`;
+}
+
+/** Link của các ô đồng ý trên trang trung tâm (xem `shared/ui/LegalLinks.tsx`). */
+export async function legalLinks(center: PublicCenter): Promise<LegalLinks> {
   return {
-    moovOrigin: `${origin.protocol}//${APP_DOMAIN}${origin.port ? `:${origin.port}` : ''}`,
+    moovOrigin: await moovOrigin(),
     centerPolicy: center.privacyPolicyUrl ?? (center.hasPrivacyPolicyText ? '/privacy-policy' : null),
   };
 }
@@ -48,7 +54,7 @@ export type CenterPrivacyPolicy = components['schemas']['PrivacyPolicy'];
 
 /** Chính sách bảo mật riêng của trung tâm (V183), cho trang `/privacy-policy`. */
 export async function getPrivacyPolicy(slug: string): Promise<CenterPrivacyPolicy> {
-  const res = await fetch(`${API_INTERNAL_URL}/api/public/centers/current/privacy-policy`, {
+  const res = await apiFetch(`${API_INTERNAL_URL}/api/public/centers/current/privacy-policy`, {
     headers: { 'X-Forwarded-Host': `${slug}.${APP_DOMAIN}`, Accept: 'application/json' },
     cache: 'no-store',
     signal: AbortSignal.timeout(5_000),
@@ -116,7 +122,7 @@ export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage
   if (query.page) params.set('page', String(query.page));
   if (query.size) params.set('size', String(query.size));
   const clientIp = clientIpOf(await headers());
-  const res = await fetch(`${API_INTERNAL_URL}/api/public/directory?${params}`, {
+  const res = await apiFetch(`${API_INTERNAL_URL}/api/public/directory?${params}`, {
     headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
     cache: 'no-store',
     signal: AbortSignal.timeout(5_000),
@@ -137,7 +143,7 @@ export async function getDirectory(query: DirectoryQuery): Promise<DirectoryPage
  */
 export const getDirectoryEntry = cache(async (slug: string): Promise<DirectoryEntry | null> => {
   const clientIp = clientIpOf(await headers());
-  const res = await fetch(`${API_INTERNAL_URL}/api/public/directory/${encodeURIComponent(slug)}`, {
+  const res = await apiFetch(`${API_INTERNAL_URL}/api/public/directory/${encodeURIComponent(slug)}`, {
     headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
     cache: 'no-store',
     signal: AbortSignal.timeout(5_000),
@@ -156,7 +162,7 @@ export const getDirectoryEntry = cache(async (slug: string): Promise<DirectoryEn
 export const getCenterShopProducts = cache(async (slug: string): Promise<CenterShopProduct[]> => {
   const clientIp = clientIpOf(await headers());
   try {
-    const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/products`, {
+    const res = await apiFetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/products`, {
       headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
       cache: 'no-store',
       signal: AbortSignal.timeout(5_000),
@@ -175,7 +181,7 @@ export const getCenterShopProducts = cache(async (slug: string): Promise<CenterS
 export const getCenterPaymentMethods = cache(async (slug: string): Promise<string[]> => {
   const clientIp = clientIpOf(await headers());
   try {
-    const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/payment-methods`, {
+    const res = await apiFetch(`${API_INTERNAL_URL}/api/public/shop/payment-methods`, {
       headers: { 'X-Forwarded-Host': `${slug}.${APP_DOMAIN}`, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
       cache: 'no-store',
       signal: AbortSignal.timeout(5_000),
@@ -217,7 +223,7 @@ export async function getCatalog(query: CatalogQuery): Promise<Catalog> {
   if (query.page) params.set('page', String(query.page));
   if (query.size) params.set('size', String(query.size));
   const clientIp = clientIpOf(await headers());
-  const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/catalog?${params}`, {
+  const res = await apiFetch(`${API_INTERNAL_URL}/api/public/shop/catalog?${params}`, {
     headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
     cache: 'no-store',
     signal: AbortSignal.timeout(5_000),
@@ -252,7 +258,7 @@ export type CatalogLink = { centerSlug: string; courseId: string; category: stri
 /** Mọi trang khoá đang bán, ở mọi nước: cho sitemap. */
 export async function getCatalogLinks(): Promise<CatalogLink[]> {
   const clientIp = clientIpOf(await headers());
-  const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/catalog/links`, {
+  const res = await apiFetch(`${API_INTERNAL_URL}/api/public/shop/catalog/links`, {
     headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
     cache: 'no-store',
     signal: AbortSignal.timeout(5_000),
@@ -303,19 +309,20 @@ export type LandingCustom = {
   images: Record<string, string>;
 };
 
-/** Trang giới thiệu một khoá cho phụ huynh: phần tự dựng từ khoá đã xuất bản (chặng, bài, tuổi) và các gói đang bán. Không có khoá, lỗi mạng hay api cũ thì null. */
+/**
+ * Trang giới thiệu một khoá cho phụ huynh: phần tự dựng từ khoá đã xuất bản (chặng, bài, tuổi) và các gói đang bán. Null CHỈ khi api nói không có khoá: trang
+ * trả HTTP 404 thật, nên lỗi tạm thời (quá giờ, 429, 5xx) mà thành null thì công cụ tìm kiếm gỡ mất trang của khoá đang bán.
+ */
 export const getCourseLanding = cache(async (slug: string, courseId: string, lang?: string): Promise<CourseLanding | null> => {
   const clientIp = clientIpOf(await headers());
-  try {
-    const res = await fetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/courses/${encodeURIComponent(courseId)}/landing${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`, {
-      headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5_000),
-    });
-    return res.ok ? ((await res.json()) as CourseLanding) : null;
-  } catch {
-    return null;
-  }
+  const res = await apiFetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/courses/${encodeURIComponent(courseId)}/landing${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`, {
+    headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5_000),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`/api/public/shop/centers/<slug>/courses/<khoá>/landing trả ${res.status}`);
+  return (await res.json()) as CourseLanding;
 });
 
 export type CertificateVerify = components['schemas']['CertificateVerifyView'];
@@ -323,7 +330,7 @@ export type CertificateVerify = components['schemas']['CertificateVerifyView'];
 /** Tra chứng chỉ cho trang xác thực công khai (K6). Mã không có hay sai định dạng là null; hạn mức theo IP do api quyết (429 thì lỗi). Không cache: chứng chỉ có thể bị thu hồi bất cứ lúc nào. */
 export async function getCertificate(code: string): Promise<CertificateVerify | null | 'limited'> {
   const clientIp = clientIpOf(await headers());
-  const res = await fetch(`${API_INTERNAL_URL}/api/public/certificates/${encodeURIComponent(code)}`, {
+  const res = await apiFetch(`${API_INTERNAL_URL}/api/public/certificates/${encodeURIComponent(code)}`, {
     headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
     cache: 'no-store',
     signal: AbortSignal.timeout(5_000),

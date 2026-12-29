@@ -8,7 +8,9 @@ import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { FormDialog } from '@/shared/ui/FormDialog';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { StatusPill } from '@/shared/ui/StatusPill';
@@ -29,7 +31,7 @@ export function WorldsScreen() {
   const [creating, setCreating] = useState(false);
   const [archiving, setArchiving] = useState<WorldSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<unknown>(null);
 
   const duplicate = useMutation({
     mutationFn: (id: string) => api.post<WorldDetail>(`/api/admin/worlds/${id}/duplicate`),
@@ -40,7 +42,7 @@ export function WorldsScreen() {
     },
     onError: (error) => {
       setNotice(null);
-      setProblem(errorText(error));
+      setProblem(error);
     },
   });
 
@@ -58,17 +60,14 @@ export function WorldsScreen() {
 
       <div className="mt-6 flex min-w-0 flex-col gap-4">
         {notice ? <Notice tone="success">{notice}</Notice> : null}
-        {problem ? <Notice tone="error">{problem}</Notice> : null}
+        {problem ? <ErrorNotice error={problem} message={errorText(problem)} /> : null}
 
         {worlds.isPending ? (
           <p role="status" className="text-sm text-muted">
             {tCommon('loading')}
           </p>
         ) : worlds.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(worlds.error)}</Notice>
-            <Button onClick={() => worlds.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={worlds.error} message={errorText(worlds.error)} onRetry={() => worlds.refetch()} />
         ) : worlds.data.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-6 text-sm text-muted">{t('empty')}</p>
         ) : (

@@ -13,6 +13,7 @@ import { AppTeacherView } from '@/features/activities/app/TeacherView';
 import { blankContent, isGraded, isHintable, type ActivityType, type EContent } from '@/features/activities/editor/model';
 import { api, isApiError } from '@/shared/api/http';
 import { Button } from '@/shared/ui/Button';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { Switch } from '@/shared/ui/Switch';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -63,7 +64,6 @@ type Props = {
  */
 export function ActivityProperties(props: Props) {
   const t = useTranslations('centerAdmin.lessonEditor');
-  const errorText = useErrorMessage();
   const editId = props.mode.kind === 'edit' ? props.mode.id : '';
   const loaded = useQuery({
     queryKey: ['admin', 'activity', props.courseId, editId],
@@ -77,7 +77,7 @@ export function ActivityProperties(props: Props) {
 
   if (props.mode.kind === 'edit') {
     if (loaded.isPending) return <p className="text-sm text-muted">…</p>;
-    if (loaded.isError) return <Notice tone="error">{errorText(loaded.error)}</Notice>;
+    if (loaded.isError) return <LoadError error={loaded.error} onRetry={() => loaded.refetch()} />;
     if (!loaded.data) return <Notice tone="error">{t('unreadable')}</Notice>;
     return <PropertiesForm key={props.mode.id} {...props} type={loaded.data.type} initial={{ title: loaded.data.title, points: loaded.data.points == null ? '' : String(loaded.data.points), section: loaded.data.section, hintEnabled: loaded.data.hintEnabled, content: loaded.data.content }} />;
   }

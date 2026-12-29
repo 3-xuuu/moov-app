@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.credit.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.moovpark.moovapp.credit.CreditLedger;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -75,6 +76,10 @@ class MinTopupIT {
         assertThat(blocked()).isFalse();
         assertThat(count("min_topup_reminders")).isEqualTo(1);
         assertThat(count("email_outbox")).isEqualTo(1);
+        assertThat(StaffNoticeRows.of(jdbc, "MIN_TOPUP_DUE")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "owner-min@example.com").containsEntry("owner_only", true);
+            assertThat(row.get("params").toString()).contains("\"periodCredits\"", "\"requiredCredits\": 50", "\"toppedUpCredits\"", "\"deadline\"", "\"blocked\": false");
+        });
         assertThat(jdbc.queryForMap("""
                         SELECT to_email, template, locale, payload->>'requiredCredits' AS required,
                                payload->>'blocked' AS blocked

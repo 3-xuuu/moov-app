@@ -9,6 +9,7 @@ import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
@@ -30,7 +31,6 @@ const BASE = '/api/admin/showcase';
 export function ShowcaseModerationScreen() {
   const t = useTranslations('showcase.admin');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const [status, setStatus] = useState<Status>('PENDING');
   const [page, setPage] = useState(0);
   const [previewing, setPreviewing] = useState<Entry | null>(null);
@@ -73,10 +73,7 @@ export function ShowcaseModerationScreen() {
         {list.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : list.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(list.error)}</Notice>
-            <Button onClick={() => list.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={list.error} onRetry={() => list.refetch()} />
         ) : (list.data?.items ?? []).length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-control bg-surface p-6 text-center text-sm text-muted">{t(`empty.${status}`)}</p>
         ) : (
@@ -220,7 +217,6 @@ function PreviewDialog({ entry, onClose }: { entry: Entry; onClose: () => void }
 
 function DeleteDialog({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   const t = useTranslations('showcase.admin');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const remove = useMutation({
     mutationFn: () => api.del<void>(`${BASE}/${entry.id}`),
@@ -238,7 +234,7 @@ function DeleteDialog({ entry, onClose }: { entry: Entry; onClose: () => void })
       confirmLabel={t('deleteConfirm')}
       cancelLabel={t('cancel')}
       pending={remove.isPending}
-      error={remove.isError ? errorText(remove.error) : null}
+      error={remove.error}
       onCancel={() => {
         remove.reset();
         onClose();

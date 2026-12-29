@@ -7,8 +7,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { BUTTON_BASE, Button, CREDIT_BUTTON } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useHold } from '../editor/hold';
 import { LISTENING_MAX_CHARS, LISTENING_MAX_LINES, type ListeningVoice } from '../editor/model';
 import { SampleRecorder } from '../speaking/SampleRecorder';
@@ -32,14 +32,14 @@ const FILE_NAME = /\.(mp3|m4a|wav)$/i;
 export function AudioPanel({ lines, mediaId, audioHash, fileName, onAudio }: { lines: Line[]; mediaId: string; audioHash: string | null; fileName: string; onAudio: (mediaId: string, hash: string | null) => void }) {
   const t = useTranslations('centerAdmin.activityEditor.listening.audio');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const languageId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
   const [chosenLanguage, setChosenLanguage] = useState<'vi' | 'en' | null>(null);
   const [recording, setRecording] = useState(false);
-  const [wrongFile, setWrongFile] = useState<string | null>(null);
+  // Câu kiểm tại chỗ (`message`) hay lỗi của api khi tải file (`error`).
+  const [wrongFile, setWrongFile] = useState<{ message: string } | { error: unknown } | null>(null);
   const [reused, setReused] = useState(false);
   // URL của file vừa tạo hay vừa tải, để nghe thử ngay trước khi danh sách media tải lại.
   const [fresh, setFresh] = useState<{ id: string; url: string } | null>(null);
@@ -115,7 +115,7 @@ export function AudioPanel({ lines, mediaId, audioHash, fileName, onAudio }: { l
       apply.current(saved.id ?? '', null);
       void queryClient.invalidateQueries({ queryKey: ['admin', 'media'] });
     },
-    onError: (error) => setWrongFile(errorText(error)),
+    onError: (error) => setWrongFile({ error }),
   });
 
   useHold(generate.isPending || upload.isPending);
@@ -142,7 +142,7 @@ export function AudioPanel({ lines, mediaId, audioHash, fileName, onAudio }: { l
     setConfirming(false);
     generate.reset();
     if (!FILE_NAME.test(picked.name)) {
-      setWrongFile(t('wrongType'));
+      setWrongFile({ message: t('wrongType') });
       return;
     }
     upload.mutate(picked);
@@ -197,7 +197,7 @@ export function AudioPanel({ lines, mediaId, audioHash, fileName, onAudio }: { l
       ) : view === 'failed' ? (
         <>
           <p className="text-sm font-semibold text-negative">{t('failed')}</p>
-          <Notice tone="error">{generate.error instanceof ApiError && generate.error.code === 'AI_FAILED' ? t('busy') : errorText(generate.error)}</Notice>
+          <ErrorNotice error={generate.error} message={generate.error instanceof ApiError && generate.error.code === 'AI_FAILED' ? t('busy') : undefined} />
           <Button variant="primary" className="h-11" disabled={!ready} onClick={() => (confirming && data ? send() : start())}>
             {t('retry')}
           </Button>
@@ -205,7 +205,7 @@ export function AudioPanel({ lines, mediaId, audioHash, fileName, onAudio }: { l
       ) : view === 'wrongFile' ? (
         <>
           <p className="text-sm font-semibold text-negative">{t('badFile')}</p>
-          <Notice tone="error">{wrongFile}</Notice>
+          {wrongFile && 'error' in wrongFile ? <ErrorNotice error={wrongFile.error} /> : <Notice tone="error">{wrongFile?.message}</Notice>}
         </>
       ) : view === 'confirm' ? (
         quote.isPending ? (
@@ -214,7 +214,7 @@ export function AudioPanel({ lines, mediaId, audioHash, fileName, onAudio }: { l
           </p>
         ) : quote.isError || !data ? (
           <>
-            <Notice tone="error">{errorText(quote.error)}</Notice>
+            <ErrorNotice error={quote.error} />
             <div className="grid grid-cols-2 gap-2">
               <Button className="h-11" onClick={() => setConfirming(false)}>
                 {t('cancel')}

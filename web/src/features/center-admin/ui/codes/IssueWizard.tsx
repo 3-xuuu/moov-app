@@ -9,12 +9,13 @@ import { useState } from 'react';
 import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, ChevronRightIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { TextField } from '@/shared/ui/TextField';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { COURSES_KEY } from '../CoursesScreen';
 import { ISSUE_OPTIONS_KEY, type IssueOptions } from '../issueOptions';
@@ -35,10 +36,8 @@ type Step = (typeof STEPS)[number];
 export function IssueWizard({ options, onClose, onCreated }: { options: IssueOptions; onClose: () => void; onCreated: (batch: Batch) => void }) {
   const t = useTranslations('centerAdmin.codes');
   const tw = useTranslations('centerAdmin.codes.wizard');
-  const tCommon = useTranslations('common');
   const tWorld = useTranslations('student.worlds');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   useShellCrumb(tw('crumb'));
   // Mỗi lần mở một requestId (AGENTS.md, mục Web): gửi lại sau lỗi mạng thì api chỉ tạo một lô.
@@ -163,12 +162,7 @@ export function IssueWizard({ options, onClose, onCreated }: { options: IssueOpt
       {stepper}
 
       {courses.isError ? (
-        <div>
-          <Notice tone="error">{errorText(courses.error)}</Notice>
-          <Button className="mt-2" onClick={() => courses.refetch()}>
-            {tCommon('retry')}
-          </Button>
-        </div>
+        <LoadError error={courses.error} onRetry={() => courses.refetch()} />
       ) : null}
 
       {step === 'course' ? (
@@ -340,7 +334,7 @@ export function IssueWizard({ options, onClose, onCreated }: { options: IssueOpt
                   {t('form.notEnough', { total: format.number(cost), balance: format.number(balance) })}
                 </p>
               ) : null}
-              {create.isError ? <Notice tone="error">{errorText(create.error)}</Notice> : null}
+              {create.isError ? <ErrorNotice error={create.error} /> : null}
               <div className="flex gap-2">
                 <Button onClick={back} disabled={create.isPending}>
                   <ArrowLeftIcon />

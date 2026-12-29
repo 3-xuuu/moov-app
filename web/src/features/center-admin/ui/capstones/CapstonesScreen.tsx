@@ -10,9 +10,9 @@ import type { Project } from '@/features/workshop/model';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type Item = components['schemas']['CapstoneQueueItem'];
 type Submitted = components['schemas']['CapstoneProject'];
@@ -30,7 +30,6 @@ const KEY = ['admin', 'capstones'] as const;
 export function CapstonesScreen() {
   const t = useTranslations('centerAdmin.capstones');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const [status, setStatus] = useState<Status>('PENDING');
   const [page, setPage] = useState(0);
   const list = useQuery({
@@ -71,10 +70,7 @@ export function CapstonesScreen() {
         {list.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : list.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(list.error)}</Notice>
-            <Button onClick={() => list.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={list.error} onRetry={() => list.refetch()} />
         ) : (list.data?.items ?? []).length === 0 ? (
           <p className="text-sm text-muted">{t(`empty.${status}`)}</p>
         ) : (
@@ -98,7 +94,6 @@ export function CapstonesScreen() {
 
 function CapstoneCard({ item }: { item: Item }) {
   const t = useTranslations('centerAdmin.capstones');
-  const errorText = useErrorMessage();
   const format = useFormatter();
   const queryClient = useQueryClient();
   const [scores, setScores] = useState<Record<string, string>>(() => Object.fromEntries(CRITERIA.map((c) => [c, String(item.scores?.[c] ?? '')])));
@@ -171,7 +166,7 @@ function CapstoneCard({ item }: { item: Item }) {
         <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={3} maxLength={2000} className="mt-1 block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 py-2 text-base outline-none focus:border-accent" />
       </label>
       {problem ? <p role="alert" className="mt-2 text-sm text-negative">{problem}</p> : null}
-      {grade.isError ? <div className="mt-2"><Notice tone="error">{errorText(grade.error)}</Notice></div> : null}
+      {grade.isError ? <div className="mt-2"><ErrorNotice error={grade.error} /></div> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="primary" pending={grade.isPending} disabled={tooLow} onClick={() => submit(true)}>{t('approve')}</Button>
         <Button pending={grade.isPending} onClick={() => submit(false)}>{t('revision')}</Button>

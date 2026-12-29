@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.payment.internal;
 
+import com.moovpark.moovapp.notification.StaffInbox;
+import com.moovpark.moovapp.staff.StaffNotices;
 import com.moovpark.moovapp.payment.CourseOrderSettlement;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.promo.PromoCodes;
@@ -34,11 +36,13 @@ class CenterGatewaySettlement {
     private final JdbcClient jdbc;
     private final CourseOrderSettlement courseSettlement;
     private final AuditLog audit;
+    private final StaffNotices notices;
 
     private final PromoCodes promos;
 
-    CenterGatewaySettlement(JdbcClient jdbc, CourseOrderSettlement courseSettlement, PromoCodes promos, AuditLog audit) {
+    CenterGatewaySettlement(JdbcClient jdbc, CourseOrderSettlement courseSettlement, PromoCodes promos, AuditLog audit, StaffNotices notices) {
         this.promos = promos;
+        this.notices = notices;
         this.jdbc = jdbc;
         this.courseSettlement = courseSettlement;
         this.audit = audit;
@@ -120,6 +124,15 @@ class CenterGatewaySettlement {
                     payload.put("gatewayMinor", result.amountMinor());
                     audit.record(AuditLog.ACTOR_SYSTEM, null, centerId, "payment.amount_mismatch", "center_gateway_payment", order.id().toString(), payload);
                     log.warn("Đơn cổng riêng {} báo thành công nhưng lệch số tiền", order.id());
+                    // Tiền về tài khoản của chính trung tâm nên báo chủ trung tâm, không báo Moov.
+                    Map<String, Object> notice = new LinkedHashMap<>();
+                    notice.put("paymentId", order.id());
+                    notice.put("courseOrderId", order.courseOrderId());
+                    notice.put("provider", provider);
+                    notice.put("currency", order.currency());
+                    notice.put("expectedMinor", order.amountMinor());
+                    notice.put("gatewayMinor", result.amountMinor());
+                    notices.toOwner(centerId, StaffInbox.Kind.PAYMENT_MISMATCH, notice, "mismatch:" + order.id());
                 }
                 jdbc.sql("UPDATE center_gateway_payments SET status = 'FAILED', failure_code = :code WHERE id = :id AND status <> 'PAID'")
                         .param("code", AMOUNT_MISMATCH_CODE).param("id", order.id()).update();

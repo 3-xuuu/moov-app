@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.content.ReadAloudAudio;
@@ -380,6 +381,10 @@ class ReadAloudIT {
         assertThat(jdbc.queryForMap("SELECT status, error_code FROM ai_studio_jobs WHERE kind = 'TTS' ORDER BY created_at DESC LIMIT 1")).containsEntry("status", "FAILED").containsEntry("error_code", "DAILY_LIMIT");
         assertThat(stateOf(course, ownerA, "a").get("errorCode").asText()).isEqualTo("DAILY_LIMIT");
         staff(post("/api/admin/ai/read-aloud/courses/" + course), ownerA, null).andExpect(status().isTooManyRequests());
+        assertThat(StaffNoticeRows.of(jdbc, "AI_JOB_FAILED")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "owner-a@example.com");
+            assertThat(row.get("params").toString()).contains("\"errorCode\": \"DAILY_LIMIT\"", "\"jobKind\": \"TTS\"", course.toString());
+        });
     }
 
     // ── Đường phát công khai ───────────────────────────────────────────────────

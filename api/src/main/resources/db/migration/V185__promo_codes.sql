@@ -1,4 +1,4 @@
--- Mã giảm giá (docs/MOOV_APP_NHOM_16_MA_GIAM_GIA_HOA_DON.md, P1). V183 thuộc PR feat/legal-pages, nên số này có chủ đích.
+-- Mã giảm giá (docs/MOOV_APP_NHOM_16_MA_GIAM_GIA_HOA_DON.md, P1).
 
 CREATE TABLE promo_codes (
     id                     uuid         DEFAULT gen_random_uuid() NOT NULL,

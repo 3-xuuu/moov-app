@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { ApiError } from '@/shared/api/http';
 import { isRecord } from '@/features/activities/types';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { findLesson, type CourseTree } from './courseTree';
 import { listeningAudioHref } from './ListeningAudioDialog';
@@ -27,8 +27,7 @@ export function PublishError({ error, courseId, tree }: { error: unknown; course
   // Bài nghe thiếu âm thanh: `questions` là số file còn thiếu, không phải số câu.
   const linkKey = error instanceof ApiError && error.code === 'LISTENING_AUDIO_MISSING' ? 'listeningLink' : 'lessonLink';
   return (
-    <Notice tone="error">
-      <p>{errorText(error)}</p>
+    <ErrorNotice error={error} message={<p>{errorText(error)}</p>}>
       {lessons.length > 0 ? (
         <ul className="mt-1">
           {lessons.map((lesson) => (
@@ -48,6 +47,6 @@ export function PublishError({ error, courseId, tree }: { error: unknown; course
           {t('listeningAll')}
         </Link>
       ) : null}
-    </Notice>
+    </ErrorNotice>
   );
 }

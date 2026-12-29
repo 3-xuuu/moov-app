@@ -1,5 +1,7 @@
 package com.moovpark.moovapp.quota.internal;
 
+import com.moovpark.moovapp.notification.StaffInbox;
+import com.moovpark.moovapp.staff.StaffNotices;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.platform.PlatformSettings;
@@ -49,8 +51,11 @@ class StorageExpiryReminder {
     private final StaffMembers staff;
     private final EmailOutbox outbox;
     private final AppUrls urls;
+    private final StaffNotices notices;
 
-    StorageExpiryReminder(JdbcClient jdbc, TransactionTemplate tx, PlatformSettings settings, CenterQuotas quotas, CenterLookup centers, StaffMembers staff, EmailOutbox outbox, AppUrls urls) {
+    StorageExpiryReminder(JdbcClient jdbc, TransactionTemplate tx, PlatformSettings settings, CenterQuotas quotas, CenterLookup centers, StaffMembers staff, StaffNotices notices,
+                          EmailOutbox outbox, AppUrls urls) {
+        this.notices = notices;
         this.jdbc = jdbc;
         this.tx = tx;
         this.settings = settings;
@@ -115,6 +120,9 @@ class StorageExpiryReminder {
                 jdbc.sql("UPDATE quota_purchases SET expiry_reminded_days = :days WHERE id = :id").param("days", pack.milestone()).param("id", pack.id()).update();
             }
             outbox.enqueue(owner.email(), TEMPLATE, owner.locale(), params(center, UiTexts.of(owner.locale()), entry.getValue()));
+            Due first = entry.getValue().getFirst();
+            notices.toOwner(center.id(), StaffInbox.Kind.STORAGE_EXPIRING, Map.of("bytes", entry.getValue().stream().mapToLong(Due::bytes).sum(),
+                    "expiresAt", first.expiresAt().toString(), "packs", entry.getValue().size()), "storage:" + first.id() + ":" + first.milestone());
             sent++;
         }
         return sent;

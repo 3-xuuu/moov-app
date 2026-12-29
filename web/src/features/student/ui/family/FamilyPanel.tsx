@@ -2,8 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { BTN_NAVY, CARD, FOCUS, KID_INPUT } from '../hub/styles';
 import { AVATARS, avatarEmoji } from './avatars';
 import { useAttach, useAttachOtp, useFamilyChildren, useLeaveFamily, useRemoveChild, useSaveChild, type FamilyChild } from './family';
@@ -14,7 +15,6 @@ import { useAttach, useAttachOtp, useFamilyChildren, useLeaveFamily, useRemoveCh
  */
 export function FamilyPanel() {
   const t = useTranslations('student.family');
-  const errorText = useErrorMessage();
   const children = useFamilyChildren(true);
   const save = useSaveChild();
   const remove = useRemoveChild();
@@ -44,7 +44,7 @@ export function FamilyPanel() {
         </h2>
         <p className="mt-1 text-[15px] text-site-text-2">{t('lead')}</p>
       </div>
-      {children.isError ? <Notice tone="error">{errorText(children.error)}</Notice> : null}
+      {children.isError ? <LoadError error={children.error} onRetry={() => children.refetch()} /> : null}
       <ul className="flex flex-col gap-2">
         {(children.data ?? []).map((child, index) => (
           <li key={child.id} className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-site-lift px-3 py-2">
@@ -73,7 +73,7 @@ export function FamilyPanel() {
           </li>
         ))}
       </ul>
-      {remove.isError ? <Notice tone="error">{errorText(remove.error)}</Notice> : null}
+      {remove.isError ? <ErrorNotice error={remove.error} /> : null}
 
       {editing ? (
         <form onSubmit={submit} className="flex flex-col gap-3 rounded-xl bg-site-paper p-4">
@@ -98,7 +98,7 @@ export function FamilyPanel() {
               ))}
             </div>
           </fieldset>
-          {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+          {save.isError ? <ErrorNotice error={save.error} /> : null}
           <div className="flex gap-2">
             <button type="submit" disabled={save.isPending || name.trim().length < 2} className={`${BTN_NAVY} disabled:opacity-60`}>
               {t('save')}
@@ -120,7 +120,7 @@ export function FamilyPanel() {
         <h3 className="font-display text-base font-semibold">{t('ownDeviceTitle')}</h3>
         <p className="mt-1 text-sm text-site-text-2">{t('ownDeviceLead')}</p>
         {leave.isSuccess ? <p className="mt-2 text-sm font-semibold text-site-green">{t('ownDeviceDone')}</p> : null}
-        {leave.isError ? <Notice tone="error">{errorText(leave.error)}</Notice> : null}
+        {leave.isError ? <ErrorNotice error={leave.error} /> : null}
         <button type="button" disabled={leave.isPending || leave.isSuccess} onClick={() => leave.mutate()} className={`mt-2 min-h-11 text-sm font-semibold text-site-navy underline disabled:opacity-60 ${FOCUS}`}>
           {t('ownDeviceButton')}
         </button>
@@ -135,7 +135,6 @@ export function FamilyPanel() {
  */
 function AttachAccount() {
   const t = useTranslations('student.family.attach');
-  const errorText = useErrorMessage();
   const sendCodes = useAttachOtp();
   const attach = useAttach();
   const [open, setOpen] = useState(false);
@@ -185,8 +184,8 @@ function AttachAccount() {
           </button>
         </form>
       )}
-      {sendCodes.isError ? <Notice tone="error">{errorText(sendCodes.error)}</Notice> : null}
-      {attach.isError ? <Notice tone="error">{errorText(attach.error)}</Notice> : null}
+      {sendCodes.isError ? <ErrorNotice error={sendCodes.error} /> : null}
+      {attach.isError ? <ErrorNotice error={attach.error} /> : null}
     </div>
   );
 }

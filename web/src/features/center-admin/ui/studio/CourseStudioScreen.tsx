@@ -7,13 +7,13 @@ import { useState } from 'react';
 import { api } from '@/shared/api/http';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { LinkButton } from '@/shared/ui/LinkButton';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { platformUrl } from '@/shared/urls';
 import { useOrigin } from '@/shared/useOrigin';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { WORLDS } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
 import { ArchivedCourse } from './ArchivedCourse';
@@ -47,7 +47,6 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   const tCommon = useTranslations('common');
   const tWorld = useTranslations('student.worlds');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [addingModule, setAddingModule] = useState(false);
   // Lần xuất bản đầu hỏi nơi hiện và bán (như cửa hàng ứng dụng); các lần sau đổi ở dòng "Hiện và bán ở".
@@ -111,8 +110,7 @@ export function CourseStudioScreen({ courseId }: { courseId: string }) {
   if (course.isError || !course.data) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <Notice tone="error">{course.isError ? errorText(course.error) : t('loadFailed')}</Notice>
-        <Button onClick={() => course.refetch()}>{tCommon('retry')}</Button>
+        <LoadError error={course.error} message={course.isError ? undefined : t('loadFailed')} onRetry={() => course.refetch()} />
       </div>
     );
   }

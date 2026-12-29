@@ -6,9 +6,9 @@ import { useId, useState, type FormEvent } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type DomainState = components['schemas']['CustomDomainState'];
 type Domain = components['schemas']['CustomDomainResponse'];
@@ -22,7 +22,6 @@ const DOMAIN_KEY = ['admin', 'domain'] as const;
  */
 export function CustomDomainCard() {
   const t = useTranslations('centerAdmin.domain');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const hostId = useId();
   const [host, setHost] = useState('');
@@ -70,7 +69,7 @@ export function CustomDomainCard() {
       <p className="mt-1 text-xs text-muted">{t('intro')}</p>
       {save.isError ? (
         <div className="mt-3">
-          <Notice tone="error">{errorText(save.error)}</Notice>
+          <ErrorNotice error={save.error} />
         </div>
       ) : null}
 
@@ -79,10 +78,10 @@ export function CustomDomainCard() {
           domain={domain}
           lastCheck={lastCheck}
           checking={check.isPending}
-          checkError={check.isError ? errorText(check.error) : null}
+          checkError={check.error}
           onCheck={() => check.mutate()}
           removing={remove.isPending}
-          removeError={remove.isError ? errorText(remove.error) : null}
+          removeError={remove.error}
           confirmRemove={confirmRemove}
           onAskRemove={() => setConfirmRemove(true)}
           onCancelRemove={() => setConfirmRemove(false)}
@@ -106,10 +105,10 @@ function DomainDetails(props: {
   domain: Domain;
   lastCheck: CheckResult | null;
   checking: boolean;
-  checkError: string | null;
+  checkError: unknown;
   onCheck: () => void;
   removing: boolean;
-  removeError: string | null;
+  removeError: unknown;
   confirmRemove: boolean;
   onAskRemove: () => void;
   onCancelRemove: () => void;
@@ -180,8 +179,8 @@ function DomainDetails(props: {
           <li>{lastCheck.pointsOk ? t('pointsOk') : t('pointsMissing', { host })}</li>
         </ul>
       ) : null}
-      {props.checkError ? <Notice tone="error">{props.checkError}</Notice> : null}
-      {props.removeError ? <Notice tone="error">{props.removeError}</Notice> : null}
+      {props.checkError ? <ErrorNotice error={props.checkError} /> : null}
+      {props.removeError ? <ErrorNotice error={props.removeError} /> : null}
 
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" pending={props.checking} onClick={props.onCheck}>

@@ -9,9 +9,8 @@ import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { CountrySelect } from '@/shared/ui/CountrySelect';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useGuessedCountry } from '@/shared/useGuessedCountry';
 import { AuthCentered, AuthPanel, AuthSplit } from './AuthShell';
 
@@ -28,7 +27,6 @@ type Registered = components['schemas']['RegisteredCenter'];
 export function RegisterCenterForm() {
   const t = useTranslations('auth.register');
   const tShell = useTranslations('auth.shell');
-  const errorText = useErrorMessage();
   const [name, setName] = useState('');
   // Nước của trung tâm: người dùng chưa chọn thì dùng nước đoán theo múi giờ.
   const [picked, setPicked] = useState<string | null>(null);
@@ -53,13 +51,12 @@ export function RegisterCenterForm() {
 
   if (register.isSuccess) return <CheckEmail email={register.variables.ownerEmail} adminUrl={register.data.adminUrl ?? ''} onRetry={() => register.reset()} />;
 
-  const formError = register.isError ? errorText(register.error) : undefined;
 
   return (
     <AuthSplit image="/site/auth-register-hd.webp" title={tShell('registerTitle')} points={[tShell('registerP1'), tShell('registerP2'), tShell('registerP3')]}>
       <AuthPanel title={t('title')} subtitle={t('subtitle')} cta="orange" wide>
         <form onSubmit={submit} className="flex flex-col gap-4">
-          {formError ? <Notice tone="error">{formError}</Notice> : null}
+          {register.isError ? <ErrorNotice error={register.error} /> : null}
           <TextField label={t('centerName')} name="centerName" value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={80} required autoFocus />
           <TextField label={t('ownerName')} name="ownerFullName" autoComplete="name" minLength={2} maxLength={120} required />
           <TextField label={t('ownerEmail')} name="ownerEmail" type="email" autoComplete="email" inputMode="email" maxLength={254} required hint={t('ownerEmailHint')} />

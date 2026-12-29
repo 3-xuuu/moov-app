@@ -3,9 +3,8 @@
 import { useMutation } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { apiDownload } from '@/shared/api/http';
+import { ErrorNotice } from './ErrorNotice';
 import { Button } from './Button';
-import { Notice } from './Notice';
-import { useErrorMessage } from './useErrorMessage';
 
 /**
  * Nút tải file từ api. Lỗi (hết hạn mức, lô không có mã để in) hiện ngay dưới nút bằng câu báo lỗi của app, không dẫn
@@ -27,7 +26,6 @@ export function DownloadButton({
   /** Cho nút (ví dụ `w-full`). */
   className?: string;
 }) {
-  const errorText = useErrorMessage();
   const download = useMutation({
     mutationFn: () => apiDownload(path),
     onSuccess: ({ blob, filename }) => {
@@ -46,7 +44,7 @@ export function DownloadButton({
         {icon}
         {download.isPending ? pendingLabel : label}
       </Button>
-      {download.isError ? <Notice tone="error">{errorText(download.error)}</Notice> : null}
+      {download.isError ? <ErrorNotice error={download.error} /> : null}
     </div>
   );
 }

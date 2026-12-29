@@ -12,8 +12,8 @@ import { DiscountLines, PromoField, usePromoErrorText } from '@/features/promo/u
 import { useMinorMoney, usePromo, type PromoQuote } from '@/features/promo/usePromo';
 import { api, ApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { orderMoney } from '@/features/payments/money';
 import { useAiCredit } from '../ai/ai';
 import { useStudentMe } from '../useStudentMe';
@@ -50,7 +50,6 @@ function Credit() {
   const t = useTranslations('student.parent.ai');
   const format = useFormatter();
   const locale = useLocale();
-  const errorText = useErrorMessage();
   const credit = useAiCredit();
   const studentId = useStudentMe().data?.student?.id ?? '';
   // Một mã yêu cầu cho mỗi nội dung đơn (gói, cách trả, mã giảm giá, thông tin hoá đơn): bấm lại (mạng lỗi, bấm đúp) thì cùng đơn; đổi thì mã mới.
@@ -171,7 +170,7 @@ function Credit() {
           ))}
         </div>
       ) : null}
-      {credit.isError ? <div className="mt-3"><Notice tone="error">{errorText(credit.error)}</Notice></div> : null}
+      {credit.isError ? <LoadError error={credit.error} onRetry={() => void credit.refetch()} className="mt-3" /> : null}
       {credit.isSuccess && packs.length === 0 ? <p className="mt-4 text-[15px] text-site-text-2">{t('noPacks')}</p> : null}
       {pack ? (
         <form onSubmit={submit} noValidate className="mt-4 flex flex-col gap-4">
@@ -250,7 +249,6 @@ const ORDER_TONES: Record<string, string> = {
 function Orders() {
   const t = useTranslations('student.parent.ai');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const money = useMinorMoney();
   const client = useQueryClient();
   const [page, setPage] = useState(0);
@@ -271,7 +269,7 @@ function Orders() {
       <h2 id="ai-orders-title" className="font-display text-lg font-bold text-site-ink">
         {t('orders')}
       </h2>
-      {orders.isError && !locked ? <div className="mt-3"><Notice tone="error">{errorText(orders.error)}</Notice></div> : null}
+      {orders.isError && !locked ? <LoadError error={orders.error} onRetry={() => void orders.refetch()} className="mt-3" /> : null}
       {orders.isPending ? <p role="status" className="mt-3 text-[15px] text-site-text-2">{t('ordersLoading')}</p> : null}
       <ul className="mt-3 grid grid-cols-1 gap-2">
         {items.map((order) => (
@@ -318,7 +316,6 @@ function Pager({ page, total, size = PAGE, onPage }: { page: number; total: numb
 function AiLog() {
   const t = useTranslations('student.parent.ai');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const [page, setPage] = useState(0);
   const log = useQuery({ queryKey: [...PARENT_KEY, 'ai-log', page], queryFn: () => api.get<LogPage>('/api/student/parent/ai-log', { page, size: PAGE }), placeholderData: keepPreviousData });
   const locked = useLockedWatcher(log.error);
@@ -329,7 +326,7 @@ function AiLog() {
         {t('log')}
       </h2>
       <p className="text-[13px] text-site-muted">{t('logHint')}</p>
-      {log.isError && !locked ? <div className="mt-3"><Notice tone="error">{errorText(log.error)}</Notice></div> : null}
+      {log.isError && !locked ? <LoadError error={log.error} onRetry={() => void log.refetch()} className="mt-3" /> : null}
       {log.data && items.length === 0 ? <p className="mt-3 text-[15px] text-site-text-2">{t('logNone')}</p> : null}
       {items.length > 0 ? (
         <ul className="mt-3 grid grid-cols-1 gap-2">
@@ -358,7 +355,6 @@ function AiLog() {
 function Ledger() {
   const t = useTranslations('student.parent.ai');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const [page, setPage] = useState(0);
   const ledger = useQuery({ queryKey: [...PARENT_KEY, 'ai-ledger', page], queryFn: () => api.get<LedgerPage>('/api/student/parent/ai-credit/ledger', { page, size: PAGE }), placeholderData: keepPreviousData });
   const locked = useLockedWatcher(ledger.error);
@@ -373,7 +369,7 @@ function Ledger() {
       <h2 id="ai-ledger-title" className="font-display text-lg font-bold text-site-ink">
         {t('ledger')}
       </h2>
-      {ledger.isError && !locked ? <div className="mt-3"><Notice tone="error">{errorText(ledger.error)}</Notice></div> : null}
+      {ledger.isError && !locked ? <LoadError error={ledger.error} onRetry={() => void ledger.refetch()} className="mt-3" /> : null}
       {ledger.data && items.length === 0 ? <p className="mt-3 text-[15px] text-site-text-2">{t('ledgerNone')}</p> : null}
       {items.length > 0 ? (
         <ul className="mt-3 grid grid-cols-1 gap-2">

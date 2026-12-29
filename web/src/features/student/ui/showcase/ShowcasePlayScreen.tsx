@@ -6,8 +6,9 @@ import { useRouter } from 'next/navigation';
 import { isKind } from '@/features/showcase/kinds';
 import { ShowcasePreview } from '@/features/showcase/ShowcasePreview';
 import { isApiError } from '@/shared/api/http';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ArrowLeftIcon } from '../hub/icons';
 import { BTN_ORANGE, CARD, FOCUS, H2 } from '../hub/styles';
 import { useStudentMe } from '../useStudentMe';
@@ -20,7 +21,6 @@ import { useRemix, useShowcaseItem } from './showcase';
  */
 export function ShowcasePlayScreen({ id }: { id: string }) {
   const t = useTranslations('showcase.student');
-  const errorText = useErrorMessage();
   const router = useRouter();
   const me = useStudentMe();
   const item = useShowcaseItem(id);
@@ -57,7 +57,7 @@ export function ShowcasePlayScreen({ id }: { id: string }) {
             <p className="text-site-text-2">{off ? t('closedBody') : t('notFound')}</p>
           </div>
         ) : (
-          <Notice tone="error">{errorText(item.error)}</Notice>
+          <LoadError error={item.error} onRetry={() => item.refetch()} />
         )}
       </div>
     );
@@ -88,7 +88,7 @@ export function ShowcasePlayScreen({ id }: { id: string }) {
           >
             {remix.isPending ? t('remixing') : t('remix')}
           </button>
-          {remix.isError ? <Notice tone="error">{errorText(remix.error)}</Notice> : null}
+          {remix.isError ? <ErrorNotice error={remix.error} /> : null}
         </section>
       )}
       <section aria-label={t('reactions')} className={`p-4 ${CARD}`}>

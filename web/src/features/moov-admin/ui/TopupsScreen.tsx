@@ -9,12 +9,13 @@ import { htmlLang } from '@/i18n/config';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { topupRef } from '@/shared/topupRef';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useReplaceQuery } from '@/shared/useReplaceQuery';
 import { Button } from '@/shared/ui/Button';
 import { CloseIcon, RefreshIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type OrderPage = components['schemas']['PageResponseTopupOrderRow'];
 type Order = components['schemas']['TopupOrderRow'];
@@ -46,7 +47,6 @@ export function TopupsScreen() {
   const t = useTranslations('moovAdmin.topups');
   const tCommon = useTranslations('common');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const params = useSearchParams();
   const replaceQuery = useReplaceQuery();
@@ -136,16 +136,13 @@ export function TopupsScreen() {
               {t('result', { ref: result.ref })} {result.text}
             </Notice>
           ) : null}
-          {reconcile.isError ? <Notice tone="error">{errorText(reconcile.error)}</Notice> : null}
+          {reconcile.isError ? <ErrorNotice error={reconcile.error} /> : null}
         </div>
 
         {orders.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : orders.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(orders.error)}</Notice>
-            <Button onClick={() => orders.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={orders.error} onRetry={() => orders.refetch()} />
         ) : rows.length === 0 && total > 0 ? (
           // Trang đã quá cuối (đơn vừa đổi trạng thái rời bộ lọc, hoặc link cũ): không nói "chưa có đơn nào".
           <div className="flex flex-col items-start gap-3 rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3">

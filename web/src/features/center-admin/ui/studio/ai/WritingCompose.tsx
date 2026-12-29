@@ -5,10 +5,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { parseContent, type EBlock, type EContent } from '@/features/activities/editor/model';
 import { AI_WRITING_TASKS, aiTaskIndex } from '@/features/activities/writing/aiTasks';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { FormDialog } from '@/shared/ui/FormDialog';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useCourseTree } from '../courseTree';
 import { cancelAiJob } from './aiCourse';
 import { aiTypesFor, markJobSaved, useAiJob, useAiStatus, useStartGenerate, type AiDraft } from './aiGenerate';
@@ -63,7 +64,6 @@ function ComposeDialog({ courseId, lessonId, content, maxItems, onInsert, onClos
   const t = useTranslations('centerAdmin.practice.compose');
   const tAi = useTranslations('centerAdmin.writings.ai');
   const tJob = useTranslations('centerAdmin.aiGenerate.jobError');
-  const errorText = useErrorMessage();
   const id = useId();
   const [topic, setTopic] = useState('');
   const [difficulty, setDifficulty] = useState<(typeof DIFFICULTIES)[number]>('MEDIUM');
@@ -181,8 +181,8 @@ function ComposeDialog({ courseId, lessonId, content, maxItems, onInsert, onClos
               <Spinner /> {t('running')}
             </p>
           ) : null}
-          {start.isError ? <Notice tone="error">{errorText(start.error)}</Notice> : null}
-          {job.isError ? <Notice tone="error">{errorText(job.error)}</Notice> : null}
+          {start.isError ? <ErrorNotice error={start.error} /> : null}
+          {job.isError ? <LoadError error={job.error} onRetry={() => job.refetch()} /> : null}
           {(state === 'DONE' || state === 'FAILED') && drafts.length === 0 ? <Notice tone="error">{tJob(failure && tJob.has(failure as 'FAILED') ? (failure as 'FAILED') : 'FAILED')}</Notice> : null}
           {drafts.length === 0 && !running && !jobId ? <p className="rounded-[var(--radius-control)] border border-dashed border-control px-3 py-4 text-sm text-muted">{t('empty')}</p> : null}
           {drafts.map((draft, index) => (

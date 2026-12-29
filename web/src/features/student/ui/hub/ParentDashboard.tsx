@@ -6,7 +6,8 @@ import { PushCard } from '../../push/PushCard';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
@@ -25,7 +26,6 @@ import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS, H2 } from './styles';
  */
 export function ParentDashboard({ emailHint }: { emailHint?: string }) {
   const t = useTranslations('student.parent');
-  const errorText = useErrorMessage();
   const lock = useLock();
   const [days, setDays] = useState<OverviewDays>(7);
   const overview = useParentOverview(days, true);
@@ -61,8 +61,8 @@ export function ParentDashboard({ emailHint }: { emailHint?: string }) {
           </button>
         </div>
       </div>
-      {lock.isError ? <Notice tone="error">{errorText(lock.error)}</Notice> : null}
-      {overview.isError && !locked ? <Notice tone="error">{errorText(overview.error)}</Notice> : null}
+      {lock.isError ? <ErrorNotice error={lock.error} /> : null}
+      {overview.isError && !locked ? <LoadError error={overview.error} onRetry={() => overview.refetch()} /> : null}
       {overview.isPending ? <OverviewSkeleton /> : overview.data ? <OverviewBody data={overview.data} days={days} /> : null}
       <PushCard />
       <ParentUpgrade emailHint={emailHint} />
@@ -332,11 +332,10 @@ const CURFEWS = ['19:00', '19:30', '20:00', '20:30', '21:00', '21:30', '22:00'];
  * Giới hạn là biện pháp nhắc nhở (thời gian do app đo), chặn MỞ bài chứ không chặn nộp bài đang làm. Lưu thay cả bộ cài đặt (api PUT).
  */
 function Settings() {
-  const errorText = useErrorMessage();
   const settings = useParentSettings(true);
   const locked = useLockedWatcher(settings.error);
   if (settings.isPending) return <div aria-hidden="true" className="h-64 animate-pulse rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />;
-  if (settings.isError) return locked ? null : <Notice tone="error">{errorText(settings.error)}</Notice>;
+  if (settings.isError) return locked ? null : <LoadError error={settings.error} onRetry={() => settings.refetch()} />;
   // Không đặt `key` theo dữ liệu: lưu xong cache đổi, form dựng lại sẽ mất dòng "Đã lưu". Form giữ nháp của chính nó (đã bằng bản lưu).
   return <SettingsForm saved={settings.data} />;
 }

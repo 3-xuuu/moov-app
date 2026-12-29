@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { useNow } from '@/shared/useNow';
 import { AvatarFace } from '../hub/AvatarFace';
 import { lookProps } from '../hub/avatars';
@@ -140,7 +141,7 @@ export function ArenaLobby() {
       <ArenaShell>
         {hud}
         <main className="mx-auto w-full max-w-xl px-4 py-8">
-          <StudentError error={lobby.error} />
+          <StudentError error={lobby.error} onRetry={() => void lobby.refetch()} />
         </main>
       </ArenaShell>
     );
@@ -163,7 +164,10 @@ export function ArenaLobby() {
               </div>
             </ArenaPanel>
           ) : waiting ? (
-            <Searching waitedSeconds={queue.data?.waitedSeconds ?? data.queue?.waitedSeconds ?? 0} onCancel={() => leave.mutate()} cancelling={leave.isPending} />
+            <>
+              <Searching waitedSeconds={queue.data?.waitedSeconds ?? data.queue?.waitedSeconds ?? 0} onCancel={() => leave.mutate()} cancelling={leave.isPending} />
+              {leave.isError ? <ErrorNotice error={leave.error} /> : null}
+            </>
           ) : (
             <>
               <fieldset className="min-w-0">

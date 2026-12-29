@@ -72,7 +72,7 @@ export function CourseOverviewScreen({ courseId, fromParent }: { courseId: strin
   return (
     <main className="mx-auto max-w-2xl px-4 py-8">
       <BackLink href={fromParent ? '/parent' : `/courses/${courseId}`} label={t(fromParent ? 'backParent' : 'backMap')} />
-      {course.isError ? <StudentError error={course.error} onResolved={() => void course.refetch()} /> : <p role="status">{t('loading')}</p>}
+      {course.isError ? <StudentError error={course.error} onResolved={() => void course.refetch()} onRetry={() => void course.refetch()} /> : <p role="status">{t('loading')}</p>}
     </main>
   );
 }

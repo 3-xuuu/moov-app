@@ -5,8 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { LoadError } from '@/shared/ui/LoadError';
 import { signed } from './queries';
 
 type LedgerPage = components['schemas']['LedgerPage'];
@@ -22,7 +21,6 @@ const TYPES = ['TOPUP', 'MANUAL_ADJUST', 'CODE_ISSUE', 'CODE_CANCEL_REFUND', 'AI
 export function LedgerPanel({ centerId }: { centerId: string }) {
   const t = useTranslations('moovAdmin.center.ledger');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const ledger = useInfiniteQuery({
     queryKey: ['moov-admin', 'ledger', centerId],
     queryFn: ({ pageParam }) =>
@@ -45,10 +43,7 @@ export function LedgerPanel({ centerId }: { centerId: string }) {
       {ledger.isPending ? (
         <p className="px-5 pb-5 text-sm text-muted">{tCommon('loading')}</p>
       ) : ledger.isError ? (
-        <div className="flex flex-col items-start gap-3 px-5 pb-5">
-          <Notice tone="error">{errorText(ledger.error)}</Notice>
-          <Button onClick={() => ledger.refetch()}>{tCommon('retry')}</Button>
-        </div>
+        <LoadError error={ledger.error} onRetry={() => ledger.refetch()} className="px-5 pb-5" />
       ) : entries.length === 0 ? (
         <p className="px-5 pb-5 text-sm text-muted">{t('empty')}</p>
       ) : (

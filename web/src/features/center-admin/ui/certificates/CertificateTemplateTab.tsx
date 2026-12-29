@@ -8,11 +8,12 @@ import type { components } from '@/shared/api/schema';
 import { useImageLimit } from '@/shared/api/useImageLimit';
 import { contrast, WHITE } from '@/shared/brand';
 import { Button } from '@/shared/ui/Button';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { Switch } from '@/shared/ui/Switch';
 import { TextField } from '@/shared/ui/TextField';
 import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 
 type View = components['schemas']['CertificateTemplateView'];
 type Form = components['schemas']['CertificateTemplateRequest'];
@@ -25,15 +26,11 @@ const CARD = 'flex flex-col gap-3 rounded-[var(--radius-card)] border border-bor
 /** Mẫu chứng chỉ của trung tâm (một mẫu chung, bố cục cố định): chữ, màu, logo, điểm, người ký, chữ ký, con dấu. Xem thử PDF trước khi lưu. */
 export function CertificateTemplateTab() {
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const view = useQuery({ queryKey: KEY, queryFn: () => api.get<View>(PATH), staleTime: 0 });
   if (view.isPending) return <p className="mt-5 text-sm text-muted">{tCommon('loading')}</p>;
   if (view.isError) {
     return (
-      <div className="mt-5 flex flex-col items-start gap-3">
-        <Notice tone="error">{errorText(view.error)}</Notice>
-        <Button onClick={() => view.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <LoadError error={view.error} onRetry={() => view.refetch()} className="mt-5" />
     );
   }
   return <Editor view={view.data} />;
@@ -41,7 +38,6 @@ export function CertificateTemplateTab() {
 
 function Editor({ view }: { view: View }) {
   const t = useTranslations('centerAdmin.certificates.template');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   // Chỉ nạp một lần: tải ảnh lên làm truy vấn đổi, không được xoá chữ đang gõ.
   const [form, setForm] = useState<Form>(() => ({
@@ -124,8 +120,8 @@ function Editor({ view }: { view: View }) {
         <ImageSlot slot="stamp" uploaded={view.hasStamp ?? false} />
       </section>
 
-      {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
-      {preview.isError ? <Notice tone="error">{errorText(preview.error)}</Notice> : null}
+      {save.isError ? <ErrorNotice error={save.error} /> : null}
+      {preview.isError ? <ErrorNotice error={preview.error} /> : null}
       {save.isSuccess ? <Notice tone="success">{t('saved')}</Notice> : null}
       <div className="flex flex-wrap items-end gap-2">
         <Button type="submit" variant="primary" pending={save.isPending}>{t('save')}</Button>
@@ -162,7 +158,6 @@ function ColorField({ label, value, fallback, onChange }: { label: string; value
 function ImageSlot({ slot, uploaded }: { slot: 'signature' | 'stamp'; uploaded: boolean }) {
   const t = useTranslations('centerAdmin.certificates.template');
   const limit = useImageLimit('certificate');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const id = useId();
   const change = useMutation({
@@ -194,7 +189,7 @@ function ImageSlot({ slot, uploaded }: { slot: 'signature' | 'stamp'; uploaded: 
         {uploaded ? <Button variant="ghost" pending={change.isPending} onClick={() => change.mutate(null)}>{t('remove')}</Button> : null}
       </div>
       <p className="mt-1.5 text-xs text-muted">{t('imageHint', { size: limit.size })}</p>
-      {change.isError ? <Notice tone="error">{errorText(change.error)}</Notice> : null}
+      {change.isError ? <ErrorNotice error={change.error} /> : null}
     </div>
   );
 }

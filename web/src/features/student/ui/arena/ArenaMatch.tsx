@@ -51,7 +51,7 @@ function LiveMatch({ matchId }: { matchId: string }) {
     // Máy khác đang học, máy chưa đăng ký hay hết hạn: `StudentError` hỏi "Học trên máy này?" rồi tải lại luồng.
     body = (
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8">
-        <StudentError error={error} onResolved={reopen} />
+        <StudentError error={error} onResolved={reopen} onRetry={reopen} />
       </main>
     );
   } else if (missing && !snapshot) {

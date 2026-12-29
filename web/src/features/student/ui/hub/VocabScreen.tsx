@@ -5,7 +5,8 @@ import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Notice } from '@/shared/ui/Notice';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
@@ -32,7 +33,6 @@ export function VocabScreen() {
   // Mỗi phím gõ không phải một lượt hỏi api: chờ em ngừng gõ 300ms rồi mới tìm (ô nhập vẫn theo từng phím).
   const searched = useDebounced(query.trim(), 300);
   const book = useVocab({ courseId, filter, q: searched, page });
-  const errorText = useErrorMessage();
 
   if (me.isPending) return null;
   if (!me.data) {
@@ -62,7 +62,7 @@ export function VocabScreen() {
   return (
     <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-5">
       <h1 className={H2}>{t('title')}</h1>
-      {book.isError ? <Notice tone="error">{errorText(book.error)}</Notice> : null}
+      {book.isError ? <LoadError error={book.error} onRetry={() => book.refetch()} /> : null}
       {book.isPending ? (
         <VocabSkeleton />
       ) : !book.data ? null /* lỗi lần tải đầu: chỉ có thông báo lỗi ở trên, không báo "sổ trống" (em tưởng mất hết từ) */ : learned === 0 && !searched ? (
@@ -184,7 +184,7 @@ function WordRow({ item }: { item: VocabItem }) {
   const remove = useDeleteOwnWord();
   const own = item.courseId === OWN_COURSE_ID && !!item.termKey;
   return (
-    <li className="flex items-center gap-3 rounded-2xl border-2 border-site-lift bg-white p-3">
+    <li className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-site-lift bg-white p-3">
       {item.audioUrl ? <SpeakButton url={item.audioUrl} label={t('listen', { term: item.term ?? '' })} /> : null}
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2 font-display text-lg font-bold text-site-ink">
@@ -215,6 +215,11 @@ function WordRow({ item }: { item: VocabItem }) {
           </button>
         ) : null}
       </div>
+      {remove.isError ? (
+        <div className="w-full">
+          <ErrorNotice error={remove.error} />
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -357,7 +362,6 @@ function QuickReview({ items }: { items: VocabItem[] }) {
 /** Em tự thêm một từ vào sổ (từ tự thêm dùng để ôn, không tính vào nhiệm vụ). Chữ qua bộ lọc của api; lỗi hiện ngay dưới form. */
 function AddWordForm() {
   const t = useTranslations('student.vocab');
-  const errorText = useErrorMessage();
   const add = useAddOwnWord();
   const [term, setTerm] = useState('');
   const [meaning, setMeaning] = useState('');
@@ -401,7 +405,7 @@ function AddWordForm() {
           {t('own.add')}
         </button>
       </div>
-      {add.isError ? <Notice tone="error">{errorText(add.error)}</Notice> : null}
+      {add.isError ? <ErrorNotice error={add.error} /> : null}
     </form>
   );
 }

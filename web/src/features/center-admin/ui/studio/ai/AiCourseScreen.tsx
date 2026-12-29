@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
 import { Button } from '@/shared/ui/Button';
 import { Notice } from '@/shared/ui/Notice';
@@ -206,9 +208,7 @@ export function AiCourseScreen({ courseId }: { courseId?: string }) {
       <h1 className="mt-3 text-2xl font-semibold">{t(courseId ? 'append.title' : 'title')}</h1>
       <p className="mt-1 max-w-[62ch] text-sm text-muted">{t(courseId ? 'append.subtitle' : 'subtitle')}</p>
       {courseId && tree.isError ? (
-        <div className="mt-3">
-          <Notice tone="error">{errorText(tree.error)}</Notice>
-        </div>
+        <LoadError error={tree.error} onRetry={() => tree.refetch()} className="mt-3" />
       ) : null}
 
       <ol className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
@@ -370,7 +370,7 @@ export function AiCourseScreen({ courseId }: { courseId?: string }) {
 
             {start.isError ? (
               <div className="mt-4">
-                <Notice tone="error">{errorText(start.error)}</Notice>
+                <ErrorNotice error={start.error} />
               </div>
             ) : null}
             <div className="mt-5 flex flex-wrap items-center gap-3">

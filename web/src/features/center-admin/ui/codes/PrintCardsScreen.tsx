@@ -9,13 +9,13 @@ import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { DownloadButton } from '@/shared/ui/DownloadButton';
+import { LoadError } from '@/shared/ui/LoadError';
 import { DownloadIcon, ShieldIcon } from '@/shared/ui/icons';
 import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
 import { Notice } from '@/shared/ui/Notice';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { Switch } from '@/shared/ui/Switch';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useNow } from '@/shared/useNow';
 import { findWorld, planetImage } from '@/shared/worlds';
 import { useAdminSession } from '../AdminContext';
@@ -44,17 +44,13 @@ const cq = (pt: number) => `${((pt / PAGE_PT) * 100).toFixed(3)}cqw`;
 export function PrintCardsScreen({ batchId }: { batchId: string }) {
   const t = useTranslations('centerAdmin.codes.printPage');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const batch = useQuery({ queryKey: ['admin', 'code-batch', batchId], queryFn: () => api.get<Batch>(`/api/admin/code-batches/${batchId}`) });
   useShellCrumb(batch.data ? t('crumb', { number: batchNumber(batch.data.number) }) : null);
 
   if (batch.isPending) return <p className="text-sm text-muted">{tCommon('loading')}</p>;
   if (batch.isError) {
     return (
-      <div className="flex max-w-[420px] flex-col items-start gap-3">
-        <Notice tone="error">{errorText(batch.error)}</Notice>
-        <Button onClick={() => batch.refetch()}>{tCommon('retry')}</Button>
-      </div>
+      <LoadError error={batch.error} onRetry={() => batch.refetch()} className="max-w-[420px]" />
     );
   }
   return <PrintEditor batch={batch.data} />;

@@ -49,15 +49,13 @@ function Reopened({ courseId, lessonId, result }: { courseId: string; lessonId: 
   // Chưa đăng nhập: phòng thi tự hiện màn mời đăng nhập.
   if (opened || (!me.isPending && !me.data)) return <ExamScreen courseId={courseId} lessonId={lessonId} initialResult={opened?.result ?? null} />;
   if (failed) {
+    const reload = () => {
+      void exams.refetch();
+      if (attemptId) void attempt.refetch();
+    };
     return (
       <div className="mx-auto max-w-xl p-6">
-        <StudentError
-          error={failed}
-          onResolved={() => {
-            void exams.refetch();
-            if (attemptId) void attempt.refetch();
-          }}
-        />
+        <StudentError error={failed} onResolved={reload} onRetry={reload} />
       </div>
     );
   }

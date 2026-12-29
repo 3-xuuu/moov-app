@@ -226,7 +226,7 @@ test('chủ trung tâm không vào được Moov admin', async ({ page }) => {
 
   await page.goto('http://app.localhost:3000/moov-admin');
 
-  await expect(page.getByRole('heading', { name: 'Không vào được Moov admin' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tài khoản này không mở được trang này' })).toBeVisible();
 });
 
 test('Moov admin gỡ một trung tâm khỏi danh bạ công khai, rồi cho hiện lại', async ({ page, browser }) => {
@@ -247,7 +247,7 @@ test('Moov admin gỡ một trung tâm khỏi danh bạ công khai, rồi cho hi
   await expect(panel.getByText('Đã gỡ khỏi danh bạ.', { exact: false })).toBeVisible();
 
   await page.goto(`/parents/${center.slug}`);
-  await expect(page.getByText('This page could not be found')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Không tìm thấy trang này' })).toBeVisible();
   // Chủ trung tâm thấy lý do thẻ không hiện.
   await ownerPage.reload();
   await expect(ownerPage.getByText('Moov đã gỡ trung tâm khỏi danh bạ.', { exact: false })).toBeVisible();

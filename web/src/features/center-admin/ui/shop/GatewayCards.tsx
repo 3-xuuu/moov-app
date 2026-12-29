@@ -4,11 +4,11 @@ import { useTranslations } from 'next-intl';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { AlertIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { maskedSecret } from './gatewayFormat';
 import { useRemoveGateway, useSaveGateway, type GatewayInput, type GatewayKind, type GatewayView } from './queries';
 
@@ -38,7 +38,6 @@ export function GatewayCards({ gateways }: { gateways: GatewayView[] }) {
 function GatewayCard({ kind, view }: { kind: GatewayKind; view: GatewayView | undefined }) {
   const t = useTranslations('centerAdmin.shop.payments');
   const tBack = useTranslations('centerAdmin.shop.orders');
-  const errorText = useErrorMessage();
   const save = useSaveGateway();
   const remove = useRemoveGateway();
   const [first, setFirst] = useState('');
@@ -127,7 +126,7 @@ function GatewayCard({ kind, view }: { kind: GatewayKind; view: GatewayView | un
           </>
         )}
         {notice ? <Notice tone="success">{notice}</Notice> : null}
-        {save.isError ? <Notice tone="error">{errorText(save.error)}</Notice> : null}
+        {save.isError ? <ErrorNotice error={save.error} /> : null}
         <div className="flex flex-wrap gap-3">
           <Button type="submit" variant="primary" pending={save.isPending} disabled={!body}>{set ? t('gateway.update') : t('gateway.connect')}</Button>
           {set ? <Button variant="danger" onClick={() => { remove.reset(); setRemoving(true); }}>{t('gateway.remove')}</Button> : null}
@@ -167,7 +166,7 @@ function GatewayCard({ kind, view }: { kind: GatewayKind; view: GatewayView | un
           confirmLabel={t('gateway.remove')}
           cancelLabel={tBack('back')}
           pending={remove.isPending}
-          error={remove.isError ? errorText(remove.error) : null}
+          error={remove.error}
           onCancel={() => setRemoving(false)}
           onConfirm={() => remove.mutate(kind, { onSuccess: () => { setRemoving(false); setFirst(''); setSecond(''); setNotice(t('gateway.removed')); } })}
         >

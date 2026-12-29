@@ -4,12 +4,13 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { AlertIcon, CheckIcon, MailIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
 import { useDebounced } from '@/shared/useDebounced';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ORDER_FILTERS, useOrderAction, useShopOrders, type OrderFilter, type ShopOrder } from './queries';
 import { ShopFrame } from './ShopTabs';
 
@@ -22,7 +23,6 @@ const TONE = { PENDING: 'warning', PAID: 'positive', EXPIRED: 'neutral', CANCELL
 export function OrdersScreen() {
   const t = useTranslations('centerAdmin.shop.orders');
   const tPromo = useTranslations('promo');
-  const errorText = useErrorMessage();
   const format = useFormatter();
   const [filter, setFilter] = useState<OrderFilter>('ALL');
   const [search, setSearch] = useState('');
@@ -61,15 +61,12 @@ export function OrdersScreen() {
           <TextField label={t('search')} value={search} onChange={(e) => setSearch(e.target.value)} className="w-full max-w-[260px]" />
         </div>
         {notice ? <Notice tone="success">{notice}</Notice> : null}
-        {action.isError && !asking ? <Notice tone="error">{errorText(action.error)}</Notice> : null}
+        {action.isError && !asking ? <ErrorNotice error={action.error} /> : null}
 
         {orders.isPending ? (
           <p role="status" className="text-sm text-muted">…</p>
         ) : orders.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(orders.error)}</Notice>
-            <Button onClick={() => orders.refetch()}>{t('back')}</Button>
-          </div>
+          <LoadError error={orders.error} onRetry={() => orders.refetch()} />
         ) : rows.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-6 text-sm text-muted">{t('empty')}</p>
         ) : (
@@ -163,7 +160,7 @@ export function OrdersScreen() {
           confirmLabel={asking.kind === 'mark-paid' ? t('markPaid') : t('cancel')}
           cancelLabel={t('back')}
           pending={action.isPending}
-          error={action.isError ? errorText(action.error) : null}
+          error={action.error}
           onCancel={() => setAsking(null)}
           onConfirm={() =>
             action.mutate(

@@ -4,8 +4,7 @@
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { isApiError } from '@/shared/api/http';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { sfx } from '../fx/sfx';
 import { CheckIcon, XIcon } from '../hub/icons';
 import { answerArena, type ArenaSnapshot } from './arena';
@@ -24,7 +23,6 @@ const LETTERS = ['A', 'B', 'C', 'D'];
  */
 export function QuestionStage({ matchId, snapshot, receivedAt }: { matchId: string; snapshot: ArenaSnapshot; receivedAt: number }) {
   const t = useTranslations('student.arena');
-  const errorText = useErrorMessage();
   const question = snapshot.question;
   const reveal = snapshot.reveal;
   const no = question?.no ?? snapshot.questionNo ?? 0;
@@ -124,7 +122,7 @@ export function QuestionStage({ matchId, snapshot, receivedAt }: { matchId: stri
           {t('waitingOthers')}
         </p>
       ) : null}
-      {error ? <Notice tone="error">{errorText(error)}</Notice> : null}
+      {error ? <ErrorNotice error={error} /> : null}
 
       {/* Lựa chọn nằm sát đáy (Figma V2-12; vùng ngón cái trên điện thoại), phần giữa màn để trống cho hiệu ứng bắn trên nền đấu trường. */}
       {kind ? (

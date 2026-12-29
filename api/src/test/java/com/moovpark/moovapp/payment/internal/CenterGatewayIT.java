@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.payment.internal;
 
+import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.shared.crypto.PiiCipher;
@@ -282,6 +283,7 @@ class CenterGatewayIT {
         assertThat(count("activation_codes")).isEqualTo(1);
         assertThat(count("email_outbox")).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT credit_balance FROM centers WHERE id = ?", Integer.class, centerA)).isEqualTo(49);
+        assertThat(StaffNoticeRows.recipients(jdbc, "ORDER_PAID")).as("IPN lặp không báo hai lần; giáo viên không nhận").containsExactly("owner-a@example.com");
     }
 
     @Test
@@ -334,6 +336,11 @@ class CenterGatewayIT {
         assertThat(jdbc.queryForMap("SELECT status, failure_code FROM center_gateway_payments")).containsEntry("status", "FAILED").containsEntry("failure_code", "AMOUNT");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_log WHERE action = 'payment.amount_mismatch'", Long.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT status FROM course_orders", String.class)).isEqualTo("PENDING");
+        // Lệch tiền ở cổng riêng: báo chủ trung tâm một lần, không báo Moov.
+        assertThat(StaffNoticeRows.of(jdbc, "PAYMENT_MISMATCH")).singleElement().satisfies(row -> {
+            assertThat(row).containsEntry("email", "owner-a@example.com").containsEntry("area", "CENTER").containsEntry("center_id", centerA).containsEntry("owner_only", true);
+            assertThat(row.get("params").toString()).contains("\"paymentId\"", "\"courseOrderId\"", "\"provider\"", "\"expectedMinor\"", "\"gatewayMinor\"");
+        });
 
         // Khách huỷ trên VNPAY: ghi nhận, không phát mã. Trả đúng số tiền về sau thì phát.
         ipn(centerA, signedIpn(payment, 59_900_000L, TMN_A, HASH_A, "24", "02")).andExpect(jsonPath("$.RspCode").value("00"));
@@ -352,9 +359,11 @@ class CenterGatewayIT {
         ipn(centerA, signedIpn(payment, 59_900_000L, TMN_A, HASH_A, "00", "00")).andExpect(jsonPath("$.RspCode").value("99"));
         assertThat(jdbc.queryForObject("SELECT status FROM center_gateway_payments", String.class)).isEqualTo("PENDING");
         assertThat(count("activation_codes")).isZero();
+        assertThat(StaffNoticeRows.of(jdbc, "ORDER_PAID")).as("rollback thì không còn thông báo").isEmpty();
         jdbc.update("UPDATE centers SET code_issuing_blocked = false WHERE id = ?", centerA);
         ipn(centerA, signedIpn(payment, 59_900_000L, TMN_A, HASH_A, "00", "00")).andExpect(jsonPath("$.RspCode").value("00"));
         assertThat(count("activation_codes")).isEqualTo(1);
+        assertThat(StaffNoticeRows.of(jdbc, "ORDER_PAID")).hasSize(1);
     }
 
     // ── PayPal riêng ──────────────────────────────────────────────────────────

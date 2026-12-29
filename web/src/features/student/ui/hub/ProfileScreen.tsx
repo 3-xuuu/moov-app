@@ -4,8 +4,8 @@
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Notice } from '@/shared/ui/Notice';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useStudentMe } from '../useStudentMe';
@@ -28,14 +28,13 @@ export function ProfileScreen() {
   const t = useTranslations('student.profile');
   const me = useStudentMe();
   const progress = useStudentProgress();
-  const errorText = useErrorMessage();
   if (me.isPending) return null;
   if (!me.data) return <div className={`mx-auto max-w-md p-6 ${CARD}`}><p className="text-base text-site-text-2">{t('signedOut')}</p></div>;
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
       <h1 className={H2}>{t('title')}</h1>
-      {progress.isError ? <Notice tone="error">{errorText(progress.error)}</Notice> : null}
+      {progress.isError ? <LoadError error={progress.error} onRetry={() => progress.refetch()} /> : null}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
         <IdentityCard contact={me.data.student?.contact ?? ''} progress={progress.data} />
         <div className={`flex flex-col gap-6 p-5 lg:p-6 ${CARD}`}>
@@ -51,7 +50,6 @@ export function ProfileScreen() {
 
 function IdentityCard({ contact, progress }: { contact: string; progress: StudentProgress | undefined }) {
   const t = useTranslations('student.profile');
-  const errorText = useErrorMessage();
   const { clear } = useNickname();
   const [editing, setEditing] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -121,7 +119,7 @@ function IdentityCard({ contact, progress }: { contact: string; progress: Studen
                 {t('leaveBoard')}
               </button>
             )}
-            {clear.isError ? <Notice tone="error">{errorText(clear.error)}</Notice> : null}
+            {clear.isError ? <ErrorNotice error={clear.error} /> : null}
           </div>
         )
       ) : null}

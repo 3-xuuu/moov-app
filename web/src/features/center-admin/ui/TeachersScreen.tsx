@@ -7,13 +7,14 @@ import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { Button } from '@/shared/ui/Button';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { FormDialog } from '@/shared/ui/FormDialog';
+import { LoadError } from '@/shared/ui/LoadError';
 import { AlertIcon, MailIcon, UserPlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { initials } from '@/shared/initials';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useNow } from '@/shared/useNow';
 
 type Member = components['schemas']['Member'];
@@ -37,12 +38,10 @@ function avatarTone(id: string): string {
  */
 export function TeachersScreen() {
   const t = useTranslations('centerAdmin.teachers');
-  const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [inviting, setInviting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<unknown>(null);
 
   const members = useInfiniteQuery({
     queryKey: MEMBERS_KEY,
@@ -84,15 +83,12 @@ export function TeachersScreen() {
 
       <div className="mt-6 flex min-w-0 flex-col gap-4">
         {notice ? <Notice tone="success">{notice}</Notice> : null}
-        {problem ? <Notice tone="error">{problem}</Notice> : null}
+        {problem ? <ErrorNotice error={problem} /> : null}
 
         {members.isPending ? (
           <MembersSkeleton />
         ) : members.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(members.error)}</Notice>
-            <Button onClick={() => members.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={members.error} onRetry={() => members.refetch()} />
         ) : (
           <>
             <MembersTable
@@ -102,9 +98,9 @@ export function TeachersScreen() {
                 setProblem(null);
                 void done();
               }}
-              onFailed={(message) => {
+              onFailed={(error) => {
                 setNotice(null);
-                setProblem(message);
+                setProblem(error);
               }}
             />
             {/* Mới chỉ có chủ trung tâm: khung bảng giữ nguyên, thêm một câu chỉ việc tiếp theo. */}
@@ -130,7 +126,6 @@ export function TeachersScreen() {
 /** Hộp thoại mời. Gửi xong thì cha bỏ hộp khỏi cây (mở lần sau là form trống); lỗi hiện trong hộp. */
 function InviteDialog({ onCancel, onSent }: { onCancel: () => void; onSent: (email: string) => void }) {
   const t = useTranslations('centerAdmin.teachers');
-  const errorText = useErrorMessage();
   const invite = useMutation({
     mutationFn: (body: { email: string; fullName: string }) => api.post<Member>('/api/admin/members', body),
     onSuccess: (_member, body) => onSent(body.email),
@@ -146,7 +141,7 @@ function InviteDialog({ onCancel, onSent }: { onCancel: () => void; onSent: (ema
       submitLabel={t('send')}
       cancelLabel={t('cancel')}
       pending={invite.isPending}
-      error={invite.isError ? errorText(invite.error) : null}
+      error={invite.error}
       onSubmit={(form) => invite.mutate({ email: String(form.get('email')).trim(), fullName: String(form.get('fullName')).trim() })}
       onCancel={onCancel}
     >
@@ -156,7 +151,7 @@ function InviteDialog({ onCancel, onSent }: { onCancel: () => void; onSent: (ema
   );
 }
 
-function MembersTable({ rows, onChanged, onFailed }: { rows: Member[]; onChanged: (message: string) => void; onFailed: (message: string) => void }) {
+function MembersTable({ rows, onChanged, onFailed }: { rows: Member[]; onChanged: (message: string) => void; onFailed: (error: unknown) => void }) {
   const t = useTranslations('centerAdmin.teachers');
   return (
     <div className="overflow-hidden rounded-[var(--radius-card)] border border-border bg-surface">
@@ -179,9 +174,8 @@ function MembersTable({ rows, onChanged, onFailed }: { rows: Member[]; onChanged
   );
 }
 
-function MemberRow({ member, onChanged, onFailed }: { member: Member; onChanged: (message: string) => void; onFailed: (message: string) => void }) {
+function MemberRow({ member, onChanged, onFailed }: { member: Member; onChanged: (message: string) => void; onFailed: (error: unknown) => void }) {
   const t = useTranslations('centerAdmin.teachers');
-  const errorText = useErrorMessage();
   const [confirming, setConfirming] = useState(false);
   const email = member.email ?? '';
   const who = member.fullName ?? email;
@@ -198,7 +192,7 @@ function MemberRow({ member, onChanged, onFailed }: { member: Member; onChanged:
   const resend = useMutation({
     mutationFn: () => api.post<Member>('/api/admin/members', { email, fullName: member.fullName ?? t('resendName') }),
     onSuccess: () => onChanged(t('resent', { email })),
-    onError: (error) => onFailed(errorText(error)),
+    onError: onFailed,
   });
 
   const isOwner = member.role === 'OWNER';
@@ -245,7 +239,7 @@ function MemberRow({ member, onChanged, onFailed }: { member: Member; onChanged:
               confirmLabel={t('removeYes')}
               cancelLabel={t('cancel')}
               pending={remove.isPending}
-              error={remove.isError ? errorText(remove.error) : null}
+              error={remove.error}
               onConfirm={() => remove.mutate()}
               onCancel={() => setConfirming(false)}
             >

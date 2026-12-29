@@ -13,12 +13,13 @@ import { useAiStatus } from './studio/ai/aiGenerate';
 import { SubjectPicker } from './SubjectPicker';
 import type { CourseSubject } from '@/shared/courseSubjects';
 import { fold } from '@/shared/fold';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
+import { LoadError } from '@/shared/ui/LoadError';
 import { PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { PlanetArt } from '@/shared/ui/PlanetArt';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { worldOfCourse } from '@/shared/worlds';
 
 type CoursePage = components['schemas']['PageResponseCourseView'];
@@ -63,7 +64,6 @@ function matches(filter: Filter, course: Course): boolean {
 export function CoursesScreen() {
   const t = useTranslations('centerAdmin.courses');
   const tCommon = useTranslations('common');
-  const errorText = useErrorMessage();
   const queryClient = useQueryClient();
   const [notice, setNotice] = useState<string | null>(null);
   const [created, setCreated] = useState(0);
@@ -175,7 +175,7 @@ export function CoursesScreen() {
           <p className="mt-1 text-sm text-muted">{t('formHint')}</p>
           {create.isError ? (
             <div className="mt-4">
-              <Notice tone="error">{errorText(create.error)}</Notice>
+              <ErrorNotice error={create.error} />
             </div>
           ) : null}
           <TextField className="mt-4" label={t('titleLabel')} name="title" maxLength={200} required autoComplete="off" />
@@ -253,16 +253,13 @@ export function CoursesScreen() {
             <p className="mb-4 text-sm text-muted">{t('archivedHint')}</p>
             {restore.isError ? (
               <div className="mb-4">
-                <Notice tone="error">{errorText(restore.error)}</Notice>
+                <ErrorNotice error={restore.error} />
               </div>
             ) : null}
             {archivedList.isPending ? (
               <p className="text-sm text-muted">{tCommon('loading')}</p>
             ) : archivedList.isError ? (
-              <div className="flex flex-col items-start gap-3">
-                <Notice tone="error">{errorText(archivedList.error)}</Notice>
-                <Button onClick={() => archivedList.refetch()}>{tCommon('retry')}</Button>
-              </div>
+              <LoadError error={archivedList.error} onRetry={() => archivedList.refetch()} />
             ) : archivedRows.length === 0 ? (
               <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('archivedEmpty')}</p>
             ) : shown.length === 0 ? (
@@ -284,10 +281,7 @@ export function CoursesScreen() {
         ) : courses.isPending ? (
           <p className="text-sm text-muted">{tCommon('loading')}</p>
         ) : courses.isError ? (
-          <div className="flex flex-col items-start gap-3">
-            <Notice tone="error">{errorText(courses.error)}</Notice>
-            <Button onClick={() => courses.refetch()}>{tCommon('retry')}</Button>
-          </div>
+          <LoadError error={courses.error} onRetry={() => courses.refetch()} />
         ) : rows.length === 0 ? (
           <p className="rounded-[var(--radius-card)] border border-dashed border-control px-4 py-3 text-sm text-muted">{t('empty')}</p>
         ) : shown.length === 0 ? (

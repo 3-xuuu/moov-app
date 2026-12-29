@@ -135,7 +135,7 @@ test('gỡ giáo viên phải xác nhận, gỡ xong giáo viên mất quyền n
   await expect(page.getByRole('row').filter({ hasText: teacherEmail }).getByText('Đã gỡ', { exact: true }).filter({ visible: true })).toBeVisible();
 
   await teacher.reload();
-  await expect(teacher.getByRole('heading', { name: 'Không vào được trung tâm này' })).toBeVisible();
+  await expect(teacher.getByRole('heading', { name: 'Tài khoản này không mở được trang này' })).toBeVisible();
   await teacher.context().close();
 });
 

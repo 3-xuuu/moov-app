@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.learning;
 
+import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.content.WritingGuide;
 
@@ -15,4 +16,10 @@ public interface ExamWritings {
 
     /** Rỗng nếu lần thi của trung tâm khác, chưa nộp, hay bài không phải bài viết đã trả lời. */
     Optional<Writing> find(UUID centerId, UUID attemptId, UUID activityId);
+
+    /**
+     * Số bài viết chờ chấm chưa báo cho giáo viên, theo trung tâm; gọi là đánh dấu đã báo (mọi lần thi đã nộp, kể cả lần không có bài viết).
+     * Gọi trong transaction của job gộp thư.
+     */
+    Map<UUID, Integer> claimUnannounced();
 }

@@ -186,6 +186,62 @@
 			header_up X-Forwarded-Port {http.request.port}
 		}
 	}
+
+	# Lỗi do CHÍNH Caddy sinh ra khi không nối được web hay api (đang deploy, container tắt) sau 30 giây thử lại (Nhóm 17, E1). Phản hồi 5xx của api hay web vẫn đi qua nguyên vẹn.
+	handle_errors 502 503 504 {
+		header Cache-Control no-store
+		header Retry-After 5
+
+		@api path /api/*
+		handle @api {
+			header Content-Type application/json
+			respond `{"code":"HTTP_{err.status_code}"}` {err.status_code}
+		}
+
+		# Trang tĩnh viết ngay ở đây vì deploy chỉ chép Caddyfile, docker-compose.yml và backup-db.sh. Không script, tự tải lại sau 5 giây. Chữ chép từ `errorScreen.*` của
+		# web/messages/<lang>.json (web/e2e/error-pages.spec.ts đỏ khi lệch); ngôn ngữ theo Accept-Language.
+		handle {
+			map {header.Accept-Language} {err_lang} {err_title} {err_body} {err_reload} {err_code} {
+				~^vi "vi" "Hệ thống đang cập nhật" "Việc này thường chỉ mất ít phút. Bấm Tải lại để mở lại trang." "Tải lại" "Mã lỗi: "
+				~^zh "zh-CN" "系统正在更新" "通常只需几分钟。请点“重新加载”再次打开页面。" "重新加载" "错误代码："
+				~^fr "fr" "Mise à jour en cours" "Cela ne prend généralement que quelques minutes. Appuyez sur « Recharger » pour rouvrir la page." "Recharger" "Code d’erreur : "
+				~^es "es" "El sistema se está actualizando" "Normalmente tarda solo unos minutos. Pulse «Recargar» para abrir la página otra vez." "Recargar" "Código de error: "
+				~^id "id" "Sistem sedang diperbarui" "Biasanya hanya beberapa menit. Tekan “Muat ulang” untuk membuka halaman lagi." "Muat ulang" "Kode galat: "
+				default "en" "The system is being updated" "This usually takes only a few minutes. Press Reload to open the page again." "Reload" "Error code: "
+			}
+			header Content-Type "text/html; charset=utf-8"
+			header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'"
+			respond <<HTML
+				<!doctype html>
+				<html lang="{err_lang}">
+				<head>
+				<meta charset="utf-8">
+				<meta name="viewport" content="width=device-width, initial-scale=1">
+				<meta name="robots" content="noindex">
+				<meta http-equiv="refresh" content="5">
+				<title>{err_title}</title>
+				<style>
+				body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff;color:#0b2551;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center}
+				main{max-width:28rem;padding:2rem 1rem}
+				h1{font-size:1.5rem;line-height:1.3;margin:0 0 .75rem}
+				p{margin:0 0 1.5rem}
+				a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 1.5rem;border-radius:10px;background:#f58440;color:#0b1f44;font-weight:700;text-decoration:none}
+				a:focus-visible{outline:3px solid #074694;outline-offset:3px}
+				small{display:block;margin-top:1.5rem;color:#5b6478}
+				</style>
+				</head>
+				<body>
+				<main>
+				<h1>{err_title}</h1>
+				<p>{err_body}</p>
+				<a href="">{err_reload}</a>
+				<small>{err_code}{err.status_code}</small>
+				</main>
+				</body>
+				</html>
+				HTML {err.status_code}
+		}
+	}
 }
 
 # app.moovpark.com: trang Moov. <slug>.app.moovpark.com: app của từng trung tâm.
