@@ -9,7 +9,7 @@ import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ISSUE_OPTIONS_KEY } from '../issueOptions';
-import { useTopupOrder, WALLET_KEY } from './queries';
+import { TOPUP_LIST_KEY, useTopupOrder, WALLET_KEY } from './queries';
 
 /**
  * Kết quả của đơn vừa nạp (`?order=` khi VNPAY trả về). Nguồn sự thật là IPN, không phải tham số VNPAY gắn vào link quay
@@ -22,17 +22,25 @@ export function TopupStatus({ orderId, onDismiss }: { orderId: string; onDismiss
   const queryClient = useQueryClient();
   const { order, gaveUp } = useTopupOrder(orderId);
   const status = order.data?.status;
+  // Hết chờ: đã trả, hỏng, hết hạn, hay cổng từ chối thu vì mã giảm giá.
+  const settled = status !== undefined && (status !== 'PENDING' || !!order.data?.promoRefused);
 
   // Đồng bộ cache khác khi đơn chuyển từ PENDING sang PAID ngay trên màn này (không phải state suy ra: là việc với hệ ngoài
   // React). Đơn đã PAID từ lần đọc đầu thì ví, sổ và số dư mở cùng lúc đã là số mới, không đọc lại lần nữa.
   const sawPending = useRef(false);
   useEffect(() => {
-    if (status === 'PENDING') sawPending.current = true;
-    if (status !== 'PAID' || !sawPending.current) return;
+    if (!settled) {
+      if (status === 'PENDING') sawPending.current = true;
+      return;
+    }
+    if (!sawPending.current) return;
     sawPending.current = false;
+    // Lịch sử nạp đang cạnh đó còn ghi "chờ": đọc lại dù kết quả là gì.
+    void queryClient.invalidateQueries({ queryKey: TOPUP_LIST_KEY });
+    if (status !== 'PAID') return;
     void queryClient.invalidateQueries({ queryKey: WALLET_KEY });
     void queryClient.invalidateQueries({ queryKey: ISSUE_OPTIONS_KEY });
-  }, [status, queryClient]);
+  }, [status, settled, queryClient]);
 
   const credits = format.number(order.data?.credits ?? 0);
   // Tiền theo tiền tệ của đơn (số nhỏ nhất: VND x 100, hoặc cent USD): đơn PayPal có `amountVnd` = 0.
@@ -52,7 +60,8 @@ export function TopupStatus({ orderId, onDismiss }: { orderId: string; onDismiss
   );
 
   if (order.isPending) return <Notice>{t('checking')}</Notice>;
-  if (order.isError) {
+  // Lượt hỏi lại nền bị lỗi mà đã có trạng thái thì giữ trạng thái đang hiện.
+  if (!order.data) {
     return (
       <ErrorNotice
         error={order.error}
@@ -66,6 +75,20 @@ export function TopupStatus({ orderId, onDismiss }: { orderId: string; onDismiss
           </span>
         }
       />
+    );
+  }
+
+  // Cổng từ chối thu tiền vì mã giảm giá hết lượt: không "đang chờ xác nhận".
+  if (order.data.promoRefused && status !== 'PAID') {
+    return (
+      <Notice tone="error">
+        <span className="flex flex-wrap items-center justify-between gap-2">
+          <span>
+            {t('refused')} {again}
+          </span>
+          {close}
+        </span>
+      </Notice>
     );
   }
 

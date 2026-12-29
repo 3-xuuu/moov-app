@@ -89,6 +89,9 @@ class EmailTemplates {
             case "storage-pack-expiring" -> layout(t, key, t.get("email.hello"),
                     t.get(key + "intro", Map.of("centerName", e(p, "centerName"), "packs", e(p, "packs"), "limitNow", e(p, "limitNow"), "limitAfter", e(p, "limitAfter"))),
                     p, "walletUrl", t.get(key + "footer"));
+            // Yêu cầu xuất hoá đơn (Nhóm 16): báo người bán chỉ có mã đơn và link tới màn quản trị.
+            case "invoice-requested" -> layout(t, key, t.get("email.hello"), t.get(key + "intro", "orderRef", e(p, "orderRef")), p, "adminUrl", t.get(key + "footer"));
+            case "invoice-issued", "invoice-rejected" -> invoiceResult(t, key, p);
             // Có phụ huynh để lại thông tin ở trang giới thiệu khoá. Thư KHÔNG chứa dữ liệu của phụ huynh hay của con, chỉ link tới trang quản trị.
             case "course-inquiry" -> new Rendered(t.get(key + "subject"),
                     paragraph(t.get(key + (Boolean.TRUE.equals(p.get("register")) ? "intro.register" : "intro.advice"), "centerName", e(p, "centerName")))
@@ -108,6 +111,25 @@ class EmailTemplates {
             }
             default -> throw new IllegalArgumentException("Không có mẫu email: " + email.template());
         };
+    }
+
+    /**
+     * Kết quả yêu cầu hoá đơn gửi người mua. Có {@code centerName} là đơn do trung tâm bán: số hoá đơn hay lý do do trung tâm gõ, và thư KHÔNG BAO GIỜ
+     * có link (ai cũng đăng ký được trung tâm, link trong thư từ địa chỉ của Moov là đường lừa đảo). Tiêu đề không chèn gì do người dùng gõ.
+     */
+    private static Rendered invoiceResult(UiTexts t, String key, Map<String, Object> p) {
+        boolean center = p.get("centerName") != null;
+        boolean issued = p.get("invoiceNo") != null;
+        Map<String, Object> values = new java.util.HashMap<>();
+        values.put("orderRef", e(p, "orderRef"));
+        values.put(issued ? "invoiceNo" : "reason", e(p, issued ? "invoiceNo" : "reason"));
+        if (center) {
+            values.put("centerName", e(p, "centerName"));
+        }
+        String body = paragraph(t.get("email.hello")) + paragraph(t.get(key + (center ? "intro.center" : "intro"), values))
+                + (issued && !center && p.get("invoiceUrl") != null ? button(e(p, "invoiceUrl"), t.get(key + "button")) : "")
+                + "<p style=\"" + NOTE + "\">" + t.get(key + (center ? "footer.center" : "footer")) + "</p>";
+        return new Rendered(t.get(key + "subject"), body);
     }
 
     private static int number(Map<String, Object> params, String key) {

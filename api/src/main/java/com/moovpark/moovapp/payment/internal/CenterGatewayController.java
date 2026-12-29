@@ -143,10 +143,21 @@ class CenterGatewayController {
                 Optional<GatewayAccountService.Credentials> credentials = accounts.credentials(centerId, GatewayAccountService.PAYPAL);
                 if (credentials.isPresent()) {
                     PaypalGateway gateway = paypal.create(credentials.get().publicId(), credentials.get().secret());
-                    PaymentGateway.Result result = gateway.capture(paypalOrderId);
-                    if (result.kind() == PaymentGateway.Kind.INCONCLUSIVE) {
-                        // Capture không trả kết quả rõ (đã capture ở lần trước mà chốt lỗi nên PayPal báo "đã capture", hay lỗi mạng): hỏi lại trạng thái đơn PayPal.
+                    PaymentGateway.Result result;
+                    // Đơn có mã giảm giá phải giữ lại được lượt mã trước khi capture. Không được thì chỉ hỏi: PayPal đã thu rồi thì chốt, chưa thu thì đóng đơn.
+                    TopupService.CaptureHold hold = settlement.holdForCapture(centerId, paymentId);
+                    if (hold.step() == TopupService.CaptureStep.CAPTURE) {
+                        result = gateway.capture(paypalOrderId);
+                        hold.captured(result);
+                        if (result.kind() == PaymentGateway.Kind.INCONCLUSIVE) {
+                            // Capture không trả kết quả rõ (đã capture ở lần trước mà chốt lỗi nên PayPal báo "đã capture", hay lỗi mạng): hỏi lại trạng thái đơn PayPal.
+                            result = gateway.query(paypalOrderId);
+                        }
+                    } else {
                         result = gateway.query(paypalOrderId);
+                        if (hold.step() == TopupService.CaptureStep.NO_ROOM && PaypalGateway.uncharged(result)) {
+                            settlement.closeRefused(centerId, paymentId);
+                        }
                     }
                     // custom_id của đơn PayPal là mã đơn cổng của ta: phải khớp, nếu không thì đây không phải đơn PayPal của đơn này.
                     if (result.kind() != PaymentGateway.Kind.INVALID && CenterGatewayPayments.ref(paymentId).equals(result.orderRef())) {

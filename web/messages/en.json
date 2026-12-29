@@ -74,6 +74,24 @@
     "READ_ALOUD_PAYMENT_REQUIRED": "The missing part costs codes; the center owner has to confirm.",
     "INSUFFICIENT_CREDIT": "The balance is too low to take off this many codes.",
     "IDEMPOTENCY_KEY_REUSED": "This request was already sent with different content. Reopen the form and try again.",
+    "PROMO_NOT_FOUND": "We could not find that discount code.",
+    "PROMO_NOT_STARTED": "This discount code is not active yet.",
+    "PROMO_EXPIRED": "This discount code has expired.",
+    "PROMO_USED_UP": "This discount code has been fully used.",
+    "PROMO_ALREADY_USED": "You have already used this discount code, or an unpaid order is still holding it.",
+    "PROMO_HELD": "This discount code is being held by one of your unpaid orders. Pay that order, or wait until the hold ends and try again.",
+    "PROMO_MIN_ORDER": "Your order is below the minimum for this discount code.",
+    "PROMO_NOT_APPLICABLE": "This discount code does not apply to this order.",
+    "PROMO_INVALID": "Some discount code details are not valid. Check them and try again.",
+    "PROMO_CODE_TAKEN": "That discount code already exists. Choose another one.",
+    "PROMO_LIMIT": "You have reached the maximum number of discount codes. Delete an unused one and try again.",
+    "PROMO_IN_USE": "This code has been used, so it cannot be deleted. You can turn it off instead.",
+    "INVOICE_WINDOW_CLOSED": "The time to request an invoice for this order has passed.",
+    "INVOICE_ALREADY_ISSUED": "The invoice has already been issued.",
+    "INVOICE_TAX_CODE_INVALID": "The tax code is not valid.",
+    "INVOICE_DETAILS_INVALID": "The invoice details are not valid.",
+    "INVOICE_NOT_AVAILABLE": "This order does not accept invoice requests.",
+    "INVOICE_NOT_FOUND": "Invoice request not found.",
     "PAYOUT_TOO_SMALL": "The amount is below the minimum withdrawal.",
     "DELTA_ZERO": "The number of codes must not be 0.",
     "SETTING_INVALID": "This value is not valid.",
@@ -514,6 +532,8 @@
     "INQUIRY_KIND_INVALID": "The request could not be read. Please reload the page.",
     "INQUIRY_CONTACT_REQUIRED": "Please give us an email address or a phone number.",
     "INQUIRY_EMAIL_INVALID": "That email address does not look right.",
+    "ORDER_NOT_CANCELLABLE": "This order cannot be cancelled here. Please contact the center.",
+    "INVOICE_CHANGED": "The buyer just changed the invoice details. Check them again, then continue.",
     "HTTP_403": "This account is not allowed to do that.",
     "HTTP_404": "We could not find this. It may have been removed or moved.",
     "HTTP_405": "This page is out of date. Reload it and try again.",
@@ -3290,8 +3310,7 @@
         "creditText": "Diamonds pay for hints and speaking practice with Moov AI. Diamonds never expire.",
         "packCredits": "{count} Diamonds",
         "noPacks": "No Diamond packs are on sale in this center's country yet. Please contact the center.",
-        "buy": "Buy this pack",
-        "payFailed": "Could not open the payment gateway. Press Buy this pack again.",
+        "payFailed": "Could not open the payment gateway. Press the pay button again.",
         "currency": "Currency",
         "currencyVnd": "Pay in VND (VNPAY)",
         "currencyUsd": "Pay in USD (PayPal)",
@@ -3327,7 +3346,21 @@
         },
         "at": "At {center}",
         "balanceAfter": "{count} left",
-        "paid": "Paid {amount}"
+        "paid": "Paid {amount}",
+        "choosePack": "Choose a Diamond pack",
+        "pay": "Pay {amount}",
+        "total": "To pay",
+        "repriced": "The price has changed. This order costs {amount}.",
+        "orders": "Diamond orders",
+        "ordersLoading": "Loading orders…",
+        "orderPromo": "Discount code {code}: {amount} off",
+        "orderStatus": {
+          "PENDING": "Awaiting payment",
+          "PAID": "Paid",
+          "FAILED": "Failed",
+          "CANCELLED": "Cancelled",
+          "EXPIRED": "Expired"
+        }
       },
       "upgrade": {
         "title": "Upgrade to the bundle",
@@ -3337,7 +3370,11 @@
         "pay": "Pay {amount} more",
         "upgrade": "Upgrade to the bundle",
         "emailHint": "Email for the order confirmation.",
-        "submit": "Pay {amount} and upgrade"
+        "submit": "Pay {amount} and upgrade",
+        "unpaid": "This device still has an unpaid upgrade order {ref}, so a new one cannot be placed.",
+        "openUnpaid": "Open that order",
+        "invoiceNotSaved": "Your order was created, but the invoice details were not saved. Fix them and send again, or pay first and ask for the invoice later on the order page.",
+        "invoiceNotRemoved": "The invoice request could not be removed, so you have not been sent to pay. Please try again."
       },
       "certificates": {
         "confirm": "I confirm this is my child's real full name",
@@ -4173,6 +4210,8 @@
       "arena": "Arena",
       "templates": "Course templates",
       "limits": "Limits and quotas",
+      "promoCodes": "Discount codes",
+      "invoices": "Invoice requests",
       "announcements": "Announcements"
     },
     "worlds": {
@@ -4934,7 +4973,7 @@
         },
         "shop": {
           "title": "Shop and payments",
-          "hint": "Order and trial limits, payment gateway webhooks and top-ups."
+          "hint": "Order and trial limits, payment gateway webhooks, top-ups, discount codes and invoices."
         },
         "ops": {
           "title": "Reports, notifications and directory",
@@ -4958,7 +4997,9 @@
         "percent": "%",
         "hourOfDay": "hour (0 to 23)",
         "mb": "MB",
-        "kb": "KB"
+        "kb": "KB",
+        "vnd": "VND",
+        "usd": "USD"
       },
       "items": {
         "image": {
@@ -5321,6 +5362,22 @@
         },
         "enrollment": {
           "expiry_reminder_days": "Course expiry reminders: days left when sent, descending, up to 4 (for example 7, 1)"
+        },
+        "invoice": {
+          "enabled": "Accept invoice requests (whole platform)",
+          "request_window_days": "Time to request an invoice after paying",
+          "saves_per_hour": "Invoice detail saves",
+          "mails_per_recipient_per_hour": "Center invoice result emails per recipient",
+          "moov_notify_email": "Moov email notified of invoice requests (empty sends none)",
+          "unpaid_keep_days": "Keep invoice requests of unpaid orders for"
+        },
+        "promo": {
+          "min_payable_vnd": "Discount codes: minimum amount to pay (VND)",
+          "min_payable_usd_cents": "Discount codes: minimum amount to pay (USD)",
+          "max_percent": "Discount codes: largest percentage",
+          "checks_per_minute": "Discount codes: code attempts",
+          "max_codes_per_center": "Discount codes: maximum per center",
+          "transfer_hold_minutes": "Discount codes: how long a bank transfer order holds a use"
         },
         "announcement": {
           "center_per_day": "Announcements each center can send per day (0 turns it off)",
@@ -7505,7 +7562,8 @@
         "expired": "The {credits}-code order expired before payment.",
         "again": "Top up again",
         "retry": "Try again",
-        "dismiss": "Close"
+        "dismiss": "Close",
+        "refused": "The discount code ran out, so nothing was charged and no codes were added."
       },
       "topup": {
         "back": "Wallet & billing",
@@ -7532,7 +7590,8 @@
         "paypalHint": "PayPal account or international card",
         "redirectHintPaypal": "You will be sent to PayPal to pay and brought back here when done.",
         "once": "Each order is credited only once, even if the gateway confirms it several times.",
-        "noLink": "This order has expired. Press pay again to create a new one."
+        "noLink": "This order has expired. Press pay again to create a new one.",
+        "repriced": "The price has changed. This order costs {amount}."
       },
       "blocked": {
         "bannerTitle": "New code creation is paused.",
@@ -7556,7 +7615,9 @@
         "redirecting": "Taking you back to your center's wallet…",
         "openWallet": "Open Wallet & billing",
         "notFound": "We could not find this top-up order.",
-        "retry": "Try again"
+        "retry": "Try again",
+        "refused": "The discount code ran out, so nothing was charged. Please place a new top-up.",
+        "newOrder": "New top-up"
       },
       "quota": {
         "title": "Raise your limits",
@@ -7601,6 +7662,23 @@
         "writingDialog": "Buy grading uses",
         "writingHint": "There are no free uses. Packs are not refundable and uses never expire. Grading again counts as a new grade. If the AI fails, the uses are given back.",
         "getWritingRuns": "Grading uses"
+      },
+      "history": {
+        "title": "Top-up orders",
+        "empty": "No top-up orders yet.",
+        "credits": "Top-up of {credits} codes",
+        "refused": "The discount code ran out; nothing was charged.",
+        "status": {
+          "PENDING": "Awaiting payment",
+          "PAID": "Paid",
+          "FAILED": "Failed",
+          "CANCELLED": "Cancelled",
+          "EXPIRED": "Expired"
+        },
+        "pages": "Top-up order pages",
+        "previous": "Previous",
+        "next": "Next",
+        "pageOf": "Page {page}/{pages}"
       }
     },
     "exam": {
@@ -8565,7 +8643,9 @@
         "products": "Products",
         "payments": "Get paid",
         "landings": "Course pages",
-        "inquiries": "Inquiries"
+        "inquiries": "Inquiries",
+        "promoCodes": "Discount codes",
+        "invoices": "Invoice requests"
       },
       "revenue": {
         "title": "Revenue",
@@ -8671,7 +8751,8 @@
         "loadMore": "Show more",
         "shown": "{shown} of {total} orders",
         "upgrade": "Upgrade",
-        "trial": "Trial"
+        "trial": "Trial",
+        "cancelledByBuyer": "Cancelled by the buyer"
       },
       "products": {
         "subtitle": "Single courses or bundles sold to parents. You set the price and the duration.",
@@ -8925,7 +9006,8 @@
           "outcome": {
             "AMOUNT_MISMATCH": "Wrong amount",
             "WRONG_ACCOUNT": "Wrong account",
-            "NO_ORDER": "No order code found"
+            "NO_ORDER": "No order code found",
+            "PROMO_LIMIT": "Discount code used up"
           }
         }
       }
@@ -10422,7 +10504,9 @@
           "amount": "Amount",
           "method": "Payment method",
           "paidAt": "Paid at"
-        }
+        },
+        "refused": "The discount code ran out, so nothing was charged. Open the parent area in the app to order again.",
+        "newOrder": "Place a new order"
       }
     }
   },
@@ -10643,7 +10727,9 @@
       "pay": "Pay {amount}",
       "payTransfer": "Transfer {amount}",
       "fine": "The code works for {months} months from the day your child activates it.",
-      "needTerms": "Please accept the terms to continue."
+      "needTerms": "Please accept the terms to continue.",
+      "repriced": "The price has changed. This order costs {amount}.",
+      "continuePay": "Continue and pay {amount}"
     },
     "order": {
       "metaTitle": "Course order",
@@ -10678,10 +10764,21 @@
       "expiredTitle": "Order expired",
       "expired": "This order expired without payment. If you already paid, contact the center with the order code.",
       "cancelledTitle": "Order cancelled",
-      "cancelled": "The center cancelled this order. If you already paid, contact the center with the order code.",
+      "cancelled": "This order was cancelled. If you already paid, contact the center with the order code.",
       "upgradedTitle": "Upgraded",
       "upgradedBody": "The bundle courses are open for your child for {months} months from today. Your child opens the app as usual.",
-      "openApp": "Open your child's app"
+      "openApp": "Open your child's app",
+      "toPay": "To pay",
+      "refusedTitle": "You were not charged",
+      "refused": "The discount code ran out while you were paying, so nothing was charged. Please place a new order.",
+      "newOrder": "Place a new order",
+      "lapsedTitle": "The discount is no longer held",
+      "lapsed": "Please do not transfer yet. Press the button below to hold the discount again; the QR code will then appear.",
+      "keepDiscount": "Keep the discount and pay",
+      "usedUp": "The discount code has run out. You can place a new order without it.",
+      "newWithoutCode": "New order without the code",
+      "discountUntil": "The discount is held until {time}. Please transfer before then.",
+      "codeReturnsLater": "The discount code comes back when this order’s payment link expires."
     },
     "return": {
       "title": "Payment result",
@@ -10712,6 +10809,20 @@
       "placeholder": "Choose a country",
       "none": "The center does not sell any plan in the country you chose.",
       "choose": "Choose your country to see the plans."
+    },
+    "cancel": {
+      "cta": "Cancel order",
+      "title": "Cancel this order?",
+      "body": "Do not cancel if you have already transferred the money or paid at the payment page: wait for the order to be confirmed.",
+      "confirm": "Cancel order",
+      "keep": "Keep order"
+    },
+    "earlier": {
+      "pending": "On this device, order {ref} ({amount}) is still unpaid and uses this code.",
+      "open": "Open that order",
+      "cancelled": "Order cancelled. Press pay to place a new one.",
+      "cancelledLater": "Order cancelled. The code comes back when that order’s payment link expires (within an hour or so).",
+      "paid": "Order {ref} ({product}) has already been paid and has used this code. There is nothing more to pay for that order."
     }
   },
   "sharePlay": {
@@ -10807,6 +10918,244 @@
       "stages": "{n, plural, one {adventure stage} other {adventure stages}}",
       "lessons": "{n, plural, one {lesson} other {lessons}}",
       "projects": "{n, plural, one {project {kid} builds} other {projects {kid} builds}}"
+    }
+  },
+  "promo": {
+    "title": "Discount codes",
+    "subtitle": {
+      "moov": "Moov discount codes for center code top-ups and Diamond purchases.",
+      "center": "Discount codes for parents’ course orders. The discount cannot be changed after you create the code."
+    },
+    "new": "New discount code",
+    "edit": "Edit",
+    "delete": "Delete",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "editCode": "Edit discount code {code}",
+    "deleteCode": "Delete discount code {code}",
+    "turnOnCode": "Turn on discount code {code}",
+    "turnOffCode": "Turn off discount code {code}",
+    "empty": "No discount codes yet.",
+    "applied": "Discount code {code}: {amount} off",
+    "range": "{from}–{to} of {total} discount codes",
+    "prev": "Previous",
+    "next": "Next",
+    "deleteTitle": "Delete this discount code?",
+    "deleteBody": "Only a code nobody has used can be deleted. If it has been used, turn it off instead.",
+    "scope": {
+      "CENTER_CREDIT": "Code top-ups",
+      "STUDENT_AI": "Diamonds",
+      "COURSE": "Course orders"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "OFF": "Off",
+      "SCHEDULED": "Scheduled",
+      "EXPIRED": "Expired",
+      "USED_UP": "Used up"
+    },
+    "summary": {
+      "percent": "{percent}% off",
+      "amount": "{amount} off",
+      "max": ", up to {amount}",
+      "min": ", on orders of {amount} or more",
+      "noMax": " ({currency} orders: no limit)",
+      "noMin": " ({currency} orders: no minimum)"
+    },
+    "targets": {
+      "allCenters": "All centers",
+      "allProducts": "All products",
+      "allBuyers": "All parents",
+      "only": "Only: {names}",
+      "centers": "{count, plural, one {# center} other {# centers}}",
+      "products": "{count, plural, one {# product} other {# products}}",
+      "product": "{name} · {months, plural, one {# month} other {# months}}",
+      "hidden": "{label} (hidden)"
+    },
+    "window": {
+      "both": "{from} to {to}",
+      "from": "From {from}",
+      "until": "Until {to}",
+      "always": "No time limit"
+    },
+    "uses": {
+      "of": "{used} of {max} uses",
+      "count": "Uses: {used}",
+      "perBuyer": "{count, plural, one {# use per buyer} other {# uses per buyer}}",
+      "perBuyerAny": "no limit per buyer"
+    },
+    "notice": {
+      "created": "Discount code {code} created.",
+      "saved": "Discount code {code} saved.",
+      "deleted": "Discount code {code} deleted.",
+      "on": "Discount code {code} is on.",
+      "off": "Discount code {code} is off."
+    },
+    "form": {
+      "createTitle": "New discount code",
+      "editTitle": "Edit discount code",
+      "create": "Create code",
+      "save": "Save",
+      "cancel": "Cancel",
+      "scope": "Used for",
+      "code": "Discount code",
+      "codeHint": "4 to 24 characters: letters A–Z, digits, hyphens.",
+      "name": "Note (optional)",
+      "nameHint": "Only administrators see it.",
+      "discountType": "Discount type",
+      "types": {
+        "PERCENT": "Percentage",
+        "AMOUNT": "Fixed amount"
+      },
+      "percent": "Percent off",
+      "maxVnd": "Maximum discount (VND)",
+      "maxUsd": "Maximum discount (USD)",
+      "amountVnd": "Amount off (VND)",
+      "amountUsd": "Amount off (USD)",
+      "amountHint": "Fill at least one currency. A code with no amount in a currency cannot be used on orders paid in it.",
+      "minVnd": "Minimum order (VND)",
+      "minUsd": "Minimum order (USD)",
+      "targetsCenters": "Limit to centers",
+      "targetsProducts": "Limit to products",
+      "targetsHint": "Select nothing to apply to all.",
+      "searchCenters": "Search centers by name or address",
+      "noTargets": "Nothing to choose from.",
+      "removeTarget": "Remove {name}",
+      "startsAt": "Starts (optional)",
+      "endsAt": "Ends (optional)",
+      "maxUses": "Total uses",
+      "perBuyer": "Uses per buyer",
+      "blankUnlimited": "Leave empty for no limit.",
+      "preview": "What the buyer gets",
+      "previewEmpty": "Enter a discount to see the preview.",
+      "locked": "The discount, scope and targets cannot be changed: orders were placed on these terms. To change them, turn this code off and create a new one.",
+      "fieldError": "Check this field.",
+      "maxHint": "Leave a currency empty and orders paid in it get the discount with no maximum.",
+      "minHint": "Leave a currency empty and orders paid in it need no minimum value.",
+      "dateError": "Invalid date. The year can be at most 9999."
+    },
+    "buyer": {
+      "label": "Discount code",
+      "apply": "Apply",
+      "remove": "Remove code",
+      "applied": "Code {code} applied",
+      "checking": "Checking the code…",
+      "unapplied": "Press “Apply” to use the code, or clear the box before paying.",
+      "tooMany": "Too many tries. Wait a minute and try again.",
+      "minOrder": "This code needs an order of at least {amount}.",
+      "listPrice": "Price",
+      "discount": "Discount code {code}",
+      "heldUntil": "The code is held until {time}.",
+      "earlierGone": "The earlier order has no payment link any more. Try again after {time}.",
+      "continueEarlier": "Continue the earlier order, pay {amount}"
+    }
+  },
+  "invoice": {
+    "title": "Invoice requests",
+    "subtitle": {
+      "moov": "Invoice requests for code top-ups and Diamond purchases. Issue the invoice in your invoicing software, then record its number here.",
+      "center": "Parents’ invoice requests for course orders. Issue the invoice in your invoicing software, then record its number here."
+    },
+    "filterLabel": "Filter by status",
+    "all": "All",
+    "status": {
+      "REQUESTED": "To issue",
+      "ISSUED": "Issued",
+      "REJECTED": "Rejected"
+    },
+    "accept": "Accept invoice requests",
+    "acceptHint": "When off, parents cannot send new requests. Requests already sent stay here.",
+    "emptyRequested": "No requests are waiting.",
+    "empty": "No requests.",
+    "pastEnd": "This page has no requests.",
+    "firstPage": "First page",
+    "range": "{from}–{to} of {total} requests",
+    "prev": "Previous",
+    "next": "Next",
+    "back": "Back to the list",
+    "buyerType": {
+      "COMPANY": "Company",
+      "PERSONAL": "Individual"
+    },
+    "order": "Order {ref}",
+    "paidAt": "Paid {date}",
+    "paid": "Amount paid",
+    "discount": "Discount",
+    "buyer": "Buyer details ({type})",
+    "field": {
+      "companyName": "Company name",
+      "personName": "Full name",
+      "taxCode": "Tax ID",
+      "personId": "Personal ID number",
+      "address": "Address",
+      "email": "Invoice email",
+      "country": "Country",
+      "note": "Note"
+    },
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyField": "Copy {field}",
+    "issuedTitle": "Issued invoice",
+    "invoiceNo": "Invoice number",
+    "invoiceNoHint": "Letters, digits, / or -, up to 32 characters.",
+    "invoiceUrl": "Invoice link (optional)",
+    "urlHint": {
+      "moov": "Must start with https://. The link is sent to the buyer by email.",
+      "center": "Must start with https://. Parents see the link on their order page; the email does not include it."
+    },
+    "openInvoice": "Open the invoice",
+    "handledAt": "Recorded {date}",
+    "rejectedNote": "Rejected. Reason sent to the buyer: {reason}",
+    "issueTitle": "Record the issued invoice",
+    "correctTitle": "Correct the invoice number",
+    "issueNote": "Moov App does not issue invoices. Issue it in your invoicing software first, then record the number here. The buyer gets an email.",
+    "issue": "Mark as issued",
+    "saveCorrection": "Save the correction",
+    "fieldError": "Check this field.",
+    "reject": "Reject request",
+    "rejectTitle": "Reject this invoice request?",
+    "rejectBody": "The buyer gets an email with your reason.",
+    "rejectConfirm": "Reject",
+    "cancel": "Cancel",
+    "reason": "Reason",
+    "reasonHint": "Up to 200 characters, without links or phone numbers.",
+    "changed": {
+      "notice": "The buyer just changed the invoice details. The new ones are shown above: check them, then confirm before you issue or reject.",
+      "confirm": "I have checked the new details"
+    },
+    "notice": {
+      "issued": "Invoice recorded. The buyer is notified by email.",
+      "corrected": "Correction saved. The buyer is notified again.",
+      "rejected": "Request rejected.",
+      "notMailed": "Saved, but no email was sent because this address already received too many in the last hour. The buyer can see the result on the order page."
+    },
+    "ask": {
+      "want": "I need an invoice",
+      "window": "You can also ask within {days} days after paying.",
+      "buyerType": "Invoice to",
+      "personal": "A person",
+      "company": "A company or organisation",
+      "country": "Country",
+      "companyName": "Company name",
+      "personName": "Full name",
+      "taxCode": "Tax ID",
+      "personalId": "Personal ID number (optional)",
+      "taxCodeOptional": "Tax ID (optional)",
+      "address": "Address",
+      "addressOptional": "Address (optional)",
+      "email": "E-mail for the invoice",
+      "note": "Note (optional)",
+      "fieldError": "Check this field.",
+      "title": "Invoice",
+      "requested": "Invoice requested. The seller will issue it and tell you by e-mail.",
+      "rejected": "The request was declined: {reason}",
+      "issued": "Invoice number: {number}",
+      "open": "Open the invoice on {host}",
+      "request": "Request an invoice",
+      "sendAgain": "Send the invoice details again",
+      "send": "Send request",
+      "sent": "Invoice details sent.",
+      "personalIdWrong": "The personal ID number is not valid. It has 12 digits; leave it empty if you prefer."
     }
   }
 }

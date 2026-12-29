@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.payment;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,6 +19,9 @@ public interface CoursePayments {
     /** Cổng đã đủ cấu hình để nhận đơn chưa (VNPAY hay PAYPAL). */
     boolean available(String provider);
 
+    /** Link vừa phát còn trả được bao lâu: cửa hàng giữ lượt mã giảm giá đúng chừng đó. */
+    Duration linkLifetime(String provider);
+
     /**
      * Bảo đảm đơn mua có MỘT đơn cổng còn dùng được: gọi lặp không tạo thêm khi đơn cổng đang chờ còn sống. VNPAY hết hạn (link sống 15 phút, chết đúng
      * giờ đó) thì đóng đơn cũ (EXPIRED) và cấp đơn mới. PayPal thì KHÔNG cấp đơn thứ hai (đơn cũ còn duyệt được hàng giờ: hai link cùng trả được là
@@ -33,6 +37,9 @@ public interface CoursePayments {
      * @throws com.moovpark.moovapp.shared.error.ApiException 502 {@code PAYMENT_UNAVAILABLE} nếu PayPal không tạo được đơn
      */
     Optional<String> checkoutUrl(UUID courseOrderId, String description, String locale, String clientIp);
+
+    /** Đơn PayPal của đơn mua này đã bị từ chối capture vì mã giảm giá hết lượt: đóng hẳn, không trả được nữa. */
+    boolean promoRefused(UUID courseOrderId);
 
     /** Hạn của link VNPAY đang chờ trả, để hiện cho khách; rỗng nếu không có hay là PayPal (không có hạn cứng do ta đặt). */
     Optional<Instant> expiresAt(UUID courseOrderId);

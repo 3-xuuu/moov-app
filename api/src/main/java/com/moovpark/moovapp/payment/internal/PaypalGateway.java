@@ -10,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
@@ -81,10 +82,36 @@ class PaypalGateway {
             JsonNode response = client.post().uri(props.baseUrl() + "/v2/checkout/orders/{id}/capture", paypalOrderId).header(HttpHeaders.AUTHORIZATION, bearer())
                     .contentType(MediaType.APPLICATION_JSON).body(Map.of()).retrieve().body(JsonNode.class);
             return result(response, paypalOrderId);
+        } catch (HttpClientErrorException.UnprocessableEntity e) {
+            // Chỉ INSTRUMENT_DECLINED là chắc chắn chưa thu và còn trả lại được; 422 khác (ORDER_ALREADY_CAPTURED...) thì phải hỏi lại mới biết.
+            if (instrumentDeclined(e)) {
+                return new PaymentGateway.Result(PaymentGateway.Kind.DECLINED, null, null, null, INSTRUMENT_DECLINED);
+            }
+            log.warn("PayPal capture lỗi: {}", e.getClass().getSimpleName());
+            return PaymentGateway.Result.of(PaymentGateway.Kind.INCONCLUSIVE);
         } catch (RuntimeException e) {
             log.warn("PayPal capture lỗi: {}", e.getClass().getSimpleName());
             return PaymentGateway.Result.of(PaymentGateway.Kind.INCONCLUSIVE);
         }
+    }
+
+    private static final String INSTRUMENT_DECLINED = "INSTRUMENT_DECLINED";
+
+    /** Thân lỗi Orders v2: {@code {"name":"UNPROCESSABLE_ENTITY","details":[{"issue":"INSTRUMENT_DECLINED"}]}}. Không đọc được thì coi là chưa rõ. */
+    private static boolean instrumentDeclined(HttpClientErrorException error) {
+        try {
+            JsonNode body = error.getResponseBodyAs(JsonNode.class);
+            if (body != null) {
+                for (JsonNode detail : body.path("details")) {
+                    if (INSTRUMENT_DECLINED.equals(detail.path("issue").asText())) {
+                        return true;
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            log.warn("PayPal capture: không đọc được thân lỗi ({})", e.getClass().getSimpleName());
+        }
+        return false;
     }
 
     PaymentGateway.Result query(String paypalOrderId) {
@@ -100,6 +127,14 @@ class PaypalGateway {
             return PaymentGateway.Result.of(PaymentGateway.Kind.INCONCLUSIVE);
         }
     }
+
+    /** PayPal trả lời rõ là chưa thu đồng nào của đơn (chưa capture, hay capture hỏng). Hỏi không ra hay tiền đang xử lý thì KHÔNG tính. */
+    static boolean uncharged(PaymentGateway.Result state) {
+        return state.kind() == PaymentGateway.Kind.CANCELLED || state.kind() == PaymentGateway.Kind.FAILED || state.kind() == PaymentGateway.Kind.DECLINED
+                || (state.code() != null && UNCHARGED_STATES.contains(state.code()));
+    }
+
+    private static final java.util.Set<String> UNCHARGED_STATES = java.util.Set.of("CREATED", "SAVED", "APPROVED", "PAYER_ACTION_REQUIRED");
 
     boolean verifyWebhook(Map<String, String> headers, JsonNode event) {
         if (!configured() || event == null) {

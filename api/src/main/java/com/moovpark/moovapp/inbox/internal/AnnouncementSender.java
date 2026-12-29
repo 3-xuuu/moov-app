@@ -1,7 +1,6 @@
 package com.moovpark.moovapp.inbox.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
-import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.notification.InAppNotifications;
 import com.moovpark.moovapp.staff.StaffNotices;
 import org.slf4j.Logger;
@@ -11,7 +10,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -34,19 +32,19 @@ class AnnouncementSender {
     private final AnnouncementStore store;
     private final AnnouncementService announcements;
     private final CenterLookup centers;
-    private final StudentEnrollments enrollments;
+    private final StudentAudience audience;
     private final InAppNotifications studentInbox;
     private final StaffNotices notices;
     private final TransactionTemplate tx;
     private final boolean enabled;
 
-    AnnouncementSender(AnnouncementStore store, AnnouncementService announcements, CenterLookup centers, StudentEnrollments enrollments,
+    AnnouncementSender(AnnouncementStore store, AnnouncementService announcements, CenterLookup centers, StudentAudience audience,
                        InAppNotifications studentInbox, StaffNotices notices, TransactionTemplate tx,
                        @Value("${moovapp.announcement.sender-enabled:true}") boolean enabled) {
         this.store = store;
         this.announcements = announcements;
         this.centers = centers;
-        this.enrollments = enrollments;
+        this.audience = audience;
         this.studentInbox = studentInbox;
         this.notices = notices;
         this.tx = tx;
@@ -116,12 +114,12 @@ class AnnouncementSender {
         }
         // Theo đối tượng, không theo danh sách rỗng: gửi theo khoá mà thiếu khoá phải là lỗi, không phải gửi cả trung tâm.
         UUID courseId = AnnouncementService.COURSE_STUDENTS.equals(row.audience()) ? row.targets().get(0) : null;
-        List<UUID> students = enrollments.activeStudents(row.centerId(), courseId, row.cursorId(), BATCH);
-        int inserted = studentInbox.pushAll(students.stream().map(id -> new InAppNotifications.Target(id, row.centerId())).toList(),
+        StudentAudience.Page page = audience.page(row.centerId(), courseId, row.cursorId(), BATCH);
+        int inserted = studentInbox.pushAll(page.recipients().stream().map(id -> new InAppNotifications.Target(id, row.centerId())).toList(),
                 InAppNotifications.Kind.ANNOUNCEMENT,
                 Map.of("announcementId", row.id().toString(), "title", row.title(), "body", row.body()),
                 AnnouncementService.dedupeKey(row.id()));
-        store.advance(row.id(), students.size() < BATCH, null, students.isEmpty() ? row.cursorId() : students.get(students.size() - 1), inserted);
+        store.advance(row.id(), page.done(), null, page.last(), inserted);
     }
 
     private void deliverToStaff(AnnouncementStore.Row row) {

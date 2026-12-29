@@ -10,10 +10,10 @@ Chủ dự án yêu cầu 28/12/2026. Opus lên plan và duyệt từng lát, So
 | E2 | web, api: khối lỗi trong màn, nút xử lý theo mã, mã hỗ trợ | xong 29/12 |
 | N1 | api: hộp thư nhân sự, các nguồn sự kiện | xong 29/12 |
 | N2 | web: chuông và trang thông báo ở khu trung tâm, khu Moov admin | xong 29/12 |
-| N3 | api: thông báo tự soạn (trung tâm gửi học sinh, Moov gửi trung tâm) | code xong, chờ duyệt |
-| N4 | web: màn soạn, hiện ở app học sinh; e2e cả nhóm | code xong, chờ duyệt |
+| N3 | api: thông báo tự soạn (trung tâm gửi học sinh, Moov gửi trung tâm) | xong 29/12 |
+| N4 | web: màn soạn, hiện ở app học sinh; e2e cả nhóm | xong 29/12 |
 
-Migration: N1 là **V184**, N3 lấy số trống kế tiếp trên `origin/main` lúc push (dự kiến **V185**); nhánh `feat/promo-invoice` lên sau và tự đổi số hai file của mình (thống nhất 29/12). Nhóm 16 cùng sửa `OrderService`, `TopupService`, `limits.ts`, `web/messages/*.json`: nhánh nào lên main sau thì merge main vào trước rồi mới chạy lại test.
+Migration: N1 là **V184**, nhánh `feat/promo-invoice` lên giữa với **V185**, **V186**, N3 lên sau với **V187** (thống nhất 29/12). Nhóm 16 cùng sửa `OrderService`, `TopupService`, `limits.ts`, `web/messages/*.json`: nhánh nào lên main sau thì merge main vào trước rồi mới chạy lại test.
 
 ## Hiện trạng (đã kiểm trong code ngày 28/12)
 
@@ -168,7 +168,7 @@ INSERT nhiều người nhận luôn sắp theo `staff_user_id` để hai giao d
 
 ## N3. Thông báo tự soạn (api)
 
-### Bảng `announcements` (V185, module `inbox`)
+### Bảng `announcements` (V187, module `inbox`)
 
 `id` uuid, `sender` (`CENTER`, `MOOV`), `center_id` (NULL khi `MOOV`), `audience` (`CENTER_STUDENTS`, `COURSE_STUDENTS`, `ALL_CENTERS`, `CENTERS`), `target_ids` jsonb, `owners_only` boolean, `title`, `body`, `title_en`, `body_en` (chỉ `MOOV`), `status` (`PENDING`, `SENDING`, `SENT`, `WITHDRAWN`), `cursor_id`, `recipients` int, `request_id`, `created_by`, `created_at`, `sent_at`, `withdrawn_at`.
 

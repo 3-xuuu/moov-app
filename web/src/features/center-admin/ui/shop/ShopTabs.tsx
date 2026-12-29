@@ -10,6 +10,8 @@ const TABS = [
   { href: '/admin/shop/revenue', key: 'revenue' },
   { href: '/admin/shop/products', key: 'products' },
   { href: '/admin/shop/payments', key: 'payments' },
+  { href: '/admin/shop/promo-codes', key: 'promoCodes' },
+  { href: '/admin/shop/invoices', key: 'invoices' },
   { href: '/admin/shop/landings', key: 'landings' },
   { href: '/admin/shop/inquiries', key: 'inquiries' },
 ] as const;

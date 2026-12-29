@@ -22,6 +22,7 @@ const TONE = { PENDING: 'warning', PAID: 'positive', EXPIRED: 'neutral', CANCELL
  */
 export function OrdersScreen() {
   const t = useTranslations('centerAdmin.shop.orders');
+  const tPromo = useTranslations('promo');
   const format = useFormatter();
   const [filter, setFilter] = useState<OrderFilter>('ALL');
   const [search, setSearch] = useState('');
@@ -33,10 +34,11 @@ export function OrdersScreen() {
 
   const rows = orders.data?.pages.flatMap((p) => p.items ?? []) ?? [];
   const total = orders.data?.pages[0]?.total ?? 0;
-  const money = (o: ShopOrder) =>
-    o.currency === 'VND'
-      ? format.number((o.amountMinor ?? 0) / 100, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 })
-      : format.number((o.amountMinor ?? 0) / 100, { style: 'currency', currency: o.currency ?? 'USD' });
+  const amount = (minor: number | undefined, currency: string | undefined) =>
+    currency === 'VND'
+      ? format.number((minor ?? 0) / 100, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 })
+      : format.number((minor ?? 0) / 100, { style: 'currency', currency: currency ?? 'USD' });
+  const money = (o: ShopOrder) => amount(o.amountMinor, o.currency);
 
   return (
     <ShopFrame>
@@ -81,6 +83,8 @@ export function OrdersScreen() {
                 {rows.map((o) => {
                   const gateway = o.provider !== 'BANK_QR';
                   const status = (o.status ?? 'PENDING') as keyof typeof TONE;
+                  // Người mua huỷ sau khi đã chuyển tiền thì vẫn phải xác nhận được.
+                  const buyerCancelled = status === 'CANCELLED' && o.cancelledByBuyer;
                   return (
                     <tr key={o.id} className="border-t border-control align-top">
                       <td className="px-4 py-3">
@@ -99,14 +103,18 @@ export function OrdersScreen() {
                         <div className="break-all">{o.buyerEmail}</div>
                         {o.childName ? <div className="text-xs text-muted">{t('child', { name: o.childName })}</div> : null}
                       </td>
-                      <td className="num px-4 py-3 font-semibold">{money(o)}</td>
+                      <td className="num px-4 py-3 font-semibold">
+                        {money(o)}
+                        {o.promoCode ? <div className="max-w-[220px] text-xs font-normal text-muted">{tPromo('applied', { code: o.promoCode, amount: amount(o.discountMinor, o.currency) })}</div> : null}
+                      </td>
                       <td className="px-4 py-3">
                         <StatusPill tone={TONE[status] ?? 'neutral'}>{t(`status.${status}`)}</StatusPill>
                         {o.codeActivated ? <div className="mt-1 text-xs text-muted">{t('codeActivated')}</div> : null}
+                        {buyerCancelled ? <div className="mt-1 text-xs text-muted">{t('cancelledByBuyer')}</div> : null}
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">
-                          {!gateway && (status === 'PENDING' || status === 'EXPIRED') ? (
+                          {!gateway && (status === 'PENDING' || status === 'EXPIRED' || buyerCancelled) ? (
                             <Button variant="primary" onClick={() => { action.reset(); setAsking({ order: o, kind: 'mark-paid' }); }}>
                               <CheckIcon />
                               {t('markPaid')}

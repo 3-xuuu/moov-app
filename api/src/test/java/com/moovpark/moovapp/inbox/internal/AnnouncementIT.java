@@ -130,6 +130,11 @@ class AnnouncementIT {
         UUID moved = student("moved");
         enroll(moved, centerA, library, "now() - interval '1 minute'");
         enroll(moved, centerB, library);
+        // Phụ huynh đã khoá hồ sơ: quyền học và đăng ký đẩy vẫn còn trong DB nhưng máy của em không được hiện gì.
+        UUID locked = student("locked");
+        enroll(locked, centerA, courseA);
+        enroll(locked, centerA, library);
+        jdbc.update("UPDATE students SET disabled_at = now() WHERE id = ?", locked);
 
         audience(ownerA, "a", "CENTER_STUDENTS", null).andExpect(jsonPath("$.recipients").value(2));
         audience(ownerA, "a", "COURSE_STUDENTS", courseA).andExpect(jsonPath("$.recipients").value(1));
@@ -200,7 +205,8 @@ class AnnouncementIT {
         }
         for (String body : new String[]{null, "ab", "x".repeat(501), "x".repeat(3_000), "Dòng một\nxem http://abc", "Dòng một\n0901.234.567",
                 "Gọi số 09012\n34567 nhé", "Nhắn zalo\n090-123\n4567", "Link bit.ly/abc", "Thư: a@b.com", "Có\u0000 rỗng", "Đảo \u202Echữ",
-                "Ngắt\u2028dòng"}) {
+                "Ngắt\u2028dòng", "Gọi 09/01/2345 678", "Gọi 09:01:23:45:67", "Lịch 28/12/2026, zalo 0901 234 567", "18:00 - 19:30 gọi 0901.234.000",
+                "Xem 28/12.com", "Gọi 0901\u200d234567"}) {
             send(ownerA, "a", request("CENTER_STUDENTS", null, "Tiêu đề", body)).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("ANNOUNCEMENT_BODY_INVALID"));
         }
@@ -211,6 +217,11 @@ class AnnouncementIT {
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.title").value("x".repeat(80)))
                 .andExpect(jsonPath("$.body").value("Lịch:\n- 28/12\n- 29/12\n👨‍👩‍👧"));
         send(ownerA, "a", request("CENTER_STUDENTS", null, "abc", "x".repeat(500))).andExpect(status().isCreated());
+        // Lịch, khung giờ, năm học, học phí không phải số điện thoại.
+        for (String body : new String[]{"Nghỉ Tết 28/12/2026 - 03/01/2027", "Nghỉ 28/12/2026-03/01/2027 nhé", "Học bù 18:00 - 19:30, 28/12", "18:00 - 19:30\n20:00 - 21:30\n8:00 - 9:30",
+                "Năm học 2026-2027, 150 em", "Học phí tháng 12: 1.200.000 - 1.500.000", "Break 2026-12-28 to 2027-01-03, 12/28/2026", "Thứ 2/4/6 18:00-19:30, phòng 301"}) {
+            send(ownerA, "a", request("CENTER_STUDENTS", null, "Tháng 12: 18:00 - 19:30, 28/12", body)).andExpect(status().isCreated());
+        }
         send(ownerA, "a", request("CENTER_STUDENTS", null, "Lịch nghỉ", "Nghỉ các ngày:\n28/12/2026\n29/12/2026\n30/12")).andExpect(status().isCreated());
     }
 

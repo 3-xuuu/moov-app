@@ -24,8 +24,14 @@ final class AnnouncementText {
     // Số điện thoại bẻ làm hai dòng ("0901234\n567"): nối hai dòng khi dòng trên kết thúc và dòng dưới bắt đầu bằng chữ số.
     private static final Pattern SPLIT_NUMBER = Pattern.compile("(?<=\\p{Nd})[\\p{Z}\\s]*\\n[\\p{Z}\\s]*(?=\\p{Nd})");
 
-    // Ngày viết "28/12" hay "28/12/2026" không được nối thành "số điện thoại" khi mỗi dòng một ngày.
-    private static final Pattern DATE = Pattern.compile("\\p{Nd}{1,2}/\\p{Nd}{1,2}(/\\p{Nd}{2,4})?");
+    // Thứ có chữ số mà trung tâm viết hằng ngày: ngày, giờ, năm học, số tiền. FreeTextPolicy nối mọi chữ số cách nhau bằng dấu nên "Nghỉ 28/12/2026 - 03/01/2027"
+    // hay "18:00 - 19:30, 28/12" bị coi là số điện thoại. Chỉ nhận dạng chặt (ngày, tháng, giờ có thật; không dính thêm số), phần còn lại vẫn bị kiểm.
+    private static final Pattern EVERYDAY_NUMBER = Pattern.compile(
+            "(?<!\\d)(?<!\\d/)(0?[1-9]|[12]\\d|3[01])/(0?[1-9]|[12]\\d|3[01])(/(19|20)?\\d{2})?(?!\\d)(?!/\\d)" // 28/12, 28/12/2026 (hay 12/28)
+                    + "|(?<!\\d)(?<!\\d-)(19|20)\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])(?!\\d)(?!-\\d)" // 2026-12-28
+                    + "|(?<!\\d)(?<!\\d:)([01]?\\d|2[0-3]):[0-5]\\d(?!\\d)(?!:\\d)" // 18:00
+                    + "|(?<!\\d)(?<!\\d-)(19|20)\\d{2}\\s?[-–]\\s?(19|20)\\d{2}(?!\\d)(?!-\\d)" // 2026-2027
+                    + "|(?<!\\d)(?<!\\d[.,])[1-9]\\d{0,2}([.,]\\d{3}){0,2}[.,]000(?!\\d)(?![.,]\\d)"); // 1.200.000
 
     private AnnouncementText() {
     }
@@ -46,9 +52,12 @@ final class AnnouncementText {
                 || (!multiline && text.indexOf('\n') >= 0)) {
             return null;
         }
-        if (!contactsAllowed && (anyLineHasContact(text)
-                || anyLineHasContact(SPLIT_NUMBER.matcher(DATE.matcher(text).replaceAll("-")).replaceAll("")))) {
-            return null;
+        if (!contactsAllowed) {
+            // Thay bằng một chữ cái (không phải khoảng trắng) để hai số hai bên không nối vào nhau, và "28/12.com" vẫn ra tên miền.
+            String checked = EVERYDAY_NUMBER.matcher(text).replaceAll("x");
+            if (anyLineHasContact(checked) || anyLineHasContact(SPLIT_NUMBER.matcher(checked).replaceAll(""))) {
+                return null;
+            }
         }
         return text;
     }

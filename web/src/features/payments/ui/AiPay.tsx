@@ -50,7 +50,7 @@ export function AiPayLink({ token }: { token: string }) {
   }, []);
 
   if (info.isPending) return <p role="status" className="text-[15px] text-muted">{t('loading')}</p>;
-  if (info.isError) return <LoadError error={info.error} onRetry={() => void info.refetch()} />;
+  if (info.isError && !info.data) return <LoadError error={info.error} onRetry={() => void info.refetch()} />;
   return (
     <div className="flex flex-col gap-4">
       <p className="text-[15px]">{t('intro', { center: info.data.centerName ?? '' })}</p>
@@ -92,21 +92,27 @@ export function AiPayResult({ orderId }: { orderId: string }) {
     queryFn: () => api.get<ReturnInfo>(`/api/public/payments/ai/${encodeURIComponent(orderId)}`),
     // Hỏi lại mỗi 3 giây khi còn chờ cổng báo (IPN có thể tới sau vài giây), dừng ở trạng thái cuối hoặc sau ~2 phút (phụ huynh huỷ ở cổng
     // thì đơn nằm PENDING tới khi hết hạn: không hỏi mãi một endpoint công khai).
-    refetchInterval: (query) => (query.state.data?.status === 'PENDING' && query.state.dataUpdateCount < POLL_LIMIT ? 3000 : false),
+    refetchInterval: (query) => (query.state.data?.status === 'PENDING' && !query.state.data.promoRefused && query.state.dataUpdateCount < POLL_LIMIT ? 3000 : false),
     retry: (count, error) => !(error instanceof ApiError && error.status >= 400 && error.status < 500) && count < 2,
   });
 
   if (info.isPending) return <p role="status" className="text-[15px] text-muted">{t('checking')}</p>;
-  if (info.isError) {
+  // Hỏi lại mỗi 3 giây: một lượt hỏng không được thay trạng thái đang hiện bằng lỗi.
+  if (info.isError && !info.data) {
     const missing = info.error instanceof ApiError && info.error.status === 404;
     return missing ? <Notice tone="error">{t('notFound')}</Notice> : <LoadError error={info.error} onRetry={() => void info.refetch()} />;
   }
-  const home = info.data.centerSlug && origin ? centerUrl(origin, info.data.centerSlug, '/') : null;
   const status = info.data.status;
+  // Bị từ chối vì mã: chưa thu tiền, đưa thẳng tới khu phụ huynh để đặt đơn mới.
+  const refused = info.data.promoRefused === true && status !== 'PAID';
+  const home = info.data.centerSlug && origin ? centerUrl(origin, info.data.centerSlug, refused ? '/parent' : '/') : null;
   return (
     <div className="flex flex-col gap-3">
       {status === 'PAID' ? (
         <Notice tone="success">{t('paid', { count: info.data.credits ?? 0 })}</Notice>
+      ) : refused ? (
+        // Mã giảm giá hết lượt lúc thanh toán: chưa thu tiền, không "đang chờ xác nhận".
+        <Notice tone="warning">{t('refused')}</Notice>
       ) : status === 'PENDING' ? (
         <Notice>{(queryClient.getQueryState(key)?.dataUpdateCount ?? 0) >= POLL_LIMIT ? t('stale') : t('pending')}</Notice>
       ) : (
@@ -115,7 +121,7 @@ export function AiPayResult({ orderId }: { orderId: string }) {
       {status === 'PAID' ? <Receipt orderId={orderId} info={info.data} /> : null}
       {home ? (
         <a href={home} className="font-semibold text-primary underline underline-offset-2">
-          {t('back')}
+          {t(refused ? 'newOrder' : 'back')}
         </a>
       ) : null}
     </div>

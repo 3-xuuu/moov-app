@@ -3,7 +3,6 @@ package com.moovpark.moovapp.inbox.internal;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.center.CenterStatusGuard;
-import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.notification.InAppNotifications;
 import com.moovpark.moovapp.notification.StaffInbox;
@@ -53,7 +52,7 @@ class AnnouncementService {
     private final CenterStatusGuard centerGuard;
     private final CenterLookup centers;
     private final CourseCatalog courses;
-    private final StudentEnrollments enrollments;
+    private final StudentAudience students;
     private final StaffNotices notices;
     private final InAppNotifications studentInbox;
     private final StaffInbox staffInbox;
@@ -61,13 +60,13 @@ class AnnouncementService {
     private final AuditLog audit;
 
     AnnouncementService(AnnouncementStore store, CenterStatusGuard centerGuard, CenterLookup centers, CourseCatalog courses,
-                        StudentEnrollments enrollments, StaffNotices notices, InAppNotifications studentInbox, StaffInbox staffInbox,
+                        StudentAudience students, StaffNotices notices, InAppNotifications studentInbox, StaffInbox staffInbox,
                         PlatformSettings settings, AuditLog audit) {
         this.store = store;
         this.centerGuard = centerGuard;
         this.centers = centers;
         this.courses = courses;
-        this.enrollments = enrollments;
+        this.students = students;
         this.notices = notices;
         this.studentInbox = studentInbox;
         this.staffInbox = staffInbox;
@@ -94,7 +93,7 @@ class AnnouncementService {
         String title = title(request.title(), false);
         String body = body(request.body(), false);
         requireUnderLimit(center.centerId(), "announcement.center_per_day", center.timezone());
-        requireRecipients(enrollments.countActiveStudents(center.centerId(), courseId));
+        requireRecipients(students.count(center.centerId(), courseId));
         UUID id = store.insert(new AnnouncementStore.Draft(center.centerId(), request.audience(), courseId == null ? List.of() : List.of(courseId),
                 false, title, body, null, null, request.requestId(), center.staffId()));
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -110,7 +109,7 @@ class AnnouncementService {
     AnnouncementViews.StudentAudienceCount audience(CenterAccess.Context center, AnnouncementViews.CenterAudienceRequest request) {
         requireAudienceRole(center, request.audience());
         UUID courseId = course(center, request.audience(), request.courseId());
-        return new AnnouncementViews.StudentAudienceCount(enrollments.countActiveStudents(center.centerId(), courseId));
+        return new AnnouncementViews.StudentAudienceCount(students.count(center.centerId(), courseId));
     }
 
     @Transactional(readOnly = true)
