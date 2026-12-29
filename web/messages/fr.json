@@ -548,7 +548,9 @@
     "ANNOUNCEMENT_NO_RECIPIENTS": "Personne ne recevrait cette annonce. Choisissez d’autres destinataires.",
     "ANNOUNCEMENT_LIMIT": "Vous avez atteint le nombre d’annonces autorisé aujourd’hui. Vous pourrez en envoyer de nouveau demain.",
     "ANNOUNCEMENT_NOT_FOUND": "Cette annonce est introuvable.",
-    "WRITING_DRAFT_BUSY": "L’IA corrige déjà cette rédaction. Rouvrez-la dans un instant."
+    "WRITING_DRAFT_BUSY": "L’IA corrige déjà cette rédaction. Rouvrez-la dans un instant.",
+    "SPEAKING_NOT_FOUND": "Exercice oral introuvable.",
+    "EXAM_WRITING_SCALE_MIXED": "Un examen utilise un seul barème d’écrit : ne mélangez pas IELTS, TOEIC et Cambridge. Dans un examen TOEIC, chaque partie écrite doit avoir un sujet TOEIC."
   },
   "errorScreen": {
     "code": "Code d’erreur : {code}",
@@ -7945,7 +7947,8 @@
         "partName": "Chaque partie doit avoir un nom distinct.",
         "partTypes": "Choisissez au moins un type de question par partie.",
         "partQuestions": "Chaque partie doit avoir au moins 1 question.",
-        "partMinutes": "Si vous fixez une durée, indiquez les minutes de chaque partie."
+        "partMinutes": "Si vous fixez une durée, indiquez les minutes de chaque partie.",
+        "writingScale": "Un examen utilise un seul barème d’écrit : ne mélangez pas IELTS, TOEIC et Cambridge. Dans un examen TOEIC, chaque partie écrite doit avoir un sujet TOEIC."
       },
       "start": "Rédiger avec l’IA",
       "starting": "Envoi…",
@@ -7971,7 +7974,8 @@
           "language": "Grammaire et vocabulaire",
           "writing": "Écrit",
           "speaking": "Oral"
-        }
+        },
+        "scaleNote": "Ce sujet change le barème de tout l’examen (bande IELTS ou points bruts TOEIC). La note globale ne compte que les parties convertibles : pour inclure l’écoute et la lecture, ajoutez des tables de conversion dans les réglages de l’examen."
       }
     },
     "writingDesk": {
@@ -8323,6 +8327,26 @@
         "course": "{n, plural, one {Cours {course} : # élève avec un accès actif la recevra.} other {Cours {course} : # élèves avec un accès actif la recevront.}}",
         "emptyCenter": "Aucun élève du centre n’a de cours actif : impossible d’envoyer pour l’instant.",
         "emptyCourse": "Aucun élève n’a d’accès actif au cours {course} : impossible d’envoyer pour l’instant."
+      }
+    },
+    "speakingReview": {
+      "title": "Valider les notes d’oral",
+      "intro": "La machine note la prononciation pendant l’examen. Gardez ou modifiez la note ; le total de l’examen est recalculé. Les enregistrements des élèves ne sont pas conservés et ne peuvent pas être réécoutés.",
+      "kinds": "Type de copie",
+      "kindWriting": "Écrit",
+      "kindSpeaking": "Oral",
+      "emptyPending": "Aucun exercice oral à valider.",
+      "emptyGraded": "Rien de validé pour le moment.",
+      "aiScore": "Note de la machine {score}/100",
+      "sentenceScore": "{score}/100",
+      "score": "Votre note (0–100)",
+      "comment": "Commentaire (facultatif)",
+      "approve": "Valider la note",
+      "save": "Enregistrer la nouvelle note",
+      "saved": "Enregistré. Le total de l’examen a été recalculé.",
+      "status": {
+        "PENDING": "À valider",
+        "GRADED": "Validées"
       }
     }
   },

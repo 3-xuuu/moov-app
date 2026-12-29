@@ -548,7 +548,9 @@
     "ANNOUNCEMENT_NO_RECIPIENTS": "Nobody would receive this announcement. Choose a different audience.",
     "ANNOUNCEMENT_LIMIT": "You have sent as many announcements as allowed today. You can send again tomorrow.",
     "ANNOUNCEMENT_NOT_FOUND": "This announcement was not found.",
-    "WRITING_DRAFT_BUSY": "AI is already marking this essay. Open it again in a moment."
+    "WRITING_DRAFT_BUSY": "AI is already marking this essay. Open it again in a moment.",
+    "SPEAKING_NOT_FOUND": "Speaking task not found.",
+    "EXAM_WRITING_SCALE_MIXED": "An exam uses one writing scale only: do not mix IELTS, TOEIC and Cambridge. In a TOEIC exam every writing part needs a TOEIC task."
   },
   "errorScreen": {
     "code": "Error code: {code}",
@@ -9263,7 +9265,8 @@
         "partName": "Each part needs its own name.",
         "partTypes": "Pick at least one question type in each part.",
         "partQuestions": "Each part needs at least 1 question.",
-        "partMinutes": "If you set time, fill minutes for every part."
+        "partMinutes": "If you set time, fill minutes for every part.",
+        "writingScale": "An exam uses one writing scale only: do not mix IELTS, TOEIC and Cambridge. In a TOEIC exam every writing part needs a TOEIC task."
       },
       "start": "Write the exam with AI",
       "starting": "Sending…",
@@ -9289,7 +9292,8 @@
           "language": "Grammar and vocabulary",
           "writing": "Writing",
           "speaking": "Speaking"
-        }
+        },
+        "scaleNote": "This task changes the score scale of the whole exam (IELTS band or TOEIC raw points). The overall score only counts sections that can be converted: to include Listening and Reading, add conversion tables in the exam settings."
       }
     },
     "writingDesk": {
@@ -9641,6 +9645,26 @@
         "course": "{n, plural, one {Course {course}: # student with active access will receive it.} other {Course {course}: # students with active access will receive it.}}",
         "emptyCenter": "No student in the center has an active course yet, so there is nothing to send to.",
         "emptyCourse": "No student has active access to {course}, so there is nothing to send to."
+      }
+    },
+    "speakingReview": {
+      "title": "Review speaking scores",
+      "intro": "The machine scores pronunciation while the student takes the exam. Keep or change the score; the exam total is recalculated. Student recordings are not stored, so they cannot be replayed.",
+      "kinds": "What to mark",
+      "kindWriting": "Writing",
+      "kindSpeaking": "Speaking",
+      "emptyPending": "No speaking tasks waiting for review.",
+      "emptyGraded": "Nothing reviewed yet.",
+      "aiScore": "Machine score {score}/100",
+      "sentenceScore": "{score}/100",
+      "score": "Your score (0–100)",
+      "comment": "Comment (optional)",
+      "approve": "Approve score",
+      "save": "Save new score",
+      "saved": "Saved. The exam total has been recalculated.",
+      "status": {
+        "PENDING": "To review",
+        "GRADED": "Reviewed"
       }
     }
   },

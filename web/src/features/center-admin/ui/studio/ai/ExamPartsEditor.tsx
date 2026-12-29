@@ -9,8 +9,17 @@ import type { AiType } from './aiGenerate';
 /** Trần số phần của một đề (khớp `StudioCourseService.MAX_EXAM_PARTS`). */
 export const MAX_EXAM_PARTS = 6;
 
-/** Đề thi AI soạn không có thang điểm và không có ảnh: chỉ dạng Cambridge không hình (cùng luật với `StudioCourseService.aiCanWrite`). */
-const WRITING_TASKS = AI_WRITABLE_TASKS.filter((item) => aiConvertsToPercent(item.rubric));
+/** Đề thi AI soạn không có ảnh: chỉ dạng đề không hình (cùng luật với `StudioCourseService.aiCanWrite`). */
+const WRITING_TASKS = AI_WRITABLE_TASKS;
+/** Dạng điền sẵn: Cambridge, vì IELTS và TOEIC đổi thang điểm của cả đề. */
+const PRESET_TASK = WRITING_TASKS.find((item) => aiConvertsToPercent(item.rubric)) ?? WRITING_TASKS[0];
+
+/** Một đề chỉ một thang điểm: không trộn IELTS, TOEIC, Cambridge; đề TOEIC thì mọi phần viết chọn dạng TOEIC (cùng luật với `StudioCourseService.checkOneScale`). */
+export function mixedScales(parts: PartDraft[]): boolean {
+  const writing = parts.filter((part) => part.types.includes('WRITING'));
+  const families = new Set(writing.filter((part) => part.writingTask).map((part) => part.writingTask.split('_')[0]));
+  return families.size > 1 || (families.has('TOEIC') && writing.some((part) => !part.writingTask));
+}
 
 const PRESETS = [
   { id: 'listening', types: ['LISTENING'], questions: '2' },
@@ -30,7 +39,7 @@ export function defaultParts(available: readonly AiType[], nameOf: (id: string) 
     types: preset.types.filter((type) => available.includes(type)),
     questions: preset.questions,
     minutes: '',
-    writingTask: preset.id === 'writing' ? `${WRITING_TASKS[0].rubric}/${WRITING_TASKS[0].taskType}` : '',
+    writingTask: preset.id === 'writing' ? `${PRESET_TASK.rubric}/${PRESET_TASK.taskType}` : '',
   })).filter((part) => part.types.length > 0);
 }
 
@@ -79,6 +88,7 @@ export function ExamPartsEditor({ parts, available, disabled, onChange }: { part
                 ))}
               </select>
               <p className="mt-1.5 text-xs text-muted">{part.writingTask ? t('writingAi') : t('writingManual')}</p>
+              {part.writingTask && !aiConvertsToPercent(part.writingTask.split('/')[0]) ? <p className="mt-1 text-xs text-muted">{t('scaleNote')}</p> : null}
             </div>
           ) : null}
           {part.types.includes('SPEAKING') ? <p className="mt-2 text-xs text-muted">{t('speakingHint')}</p> : null}

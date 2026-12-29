@@ -548,7 +548,9 @@
     "ANNOUNCEMENT_NO_RECIPIENTS": "Chưa có ai nhận được thông báo này. Hãy chọn đối tượng khác.",
     "ANNOUNCEMENT_LIMIT": "Hôm nay đã gửi đủ số thông báo cho phép. Ngày mai gửi tiếp được.",
     "ANNOUNCEMENT_NOT_FOUND": "Không tìm thấy thông báo này.",
-    "WRITING_DRAFT_BUSY": "AI đang chấm bài này. Đợi một chút rồi mở lại."
+    "WRITING_DRAFT_BUSY": "AI đang chấm bài này. Đợi một chút rồi mở lại.",
+    "SPEAKING_NOT_FOUND": "Không tìm thấy bài nói cần chấm.",
+    "EXAM_WRITING_SCALE_MIXED": "Một đề chỉ dùng một hệ chấm viết: không trộn IELTS, TOEIC, Cambridge. Đề TOEIC thì mọi phần viết chọn dạng TOEIC."
   },
   "errorScreen": {
     "code": "Mã lỗi: {code}",
@@ -9263,7 +9265,8 @@
         "partName": "Mỗi phần cần một tên riêng.",
         "partTypes": "Mỗi phần chọn ít nhất một loại câu.",
         "partQuestions": "Mỗi phần ít nhất 1 câu.",
-        "partMinutes": "Đã đặt giờ thì điền phút cho mọi phần."
+        "partMinutes": "Đã đặt giờ thì điền phút cho mọi phần.",
+        "writingScale": "Một đề chỉ dùng một hệ chấm viết: không trộn IELTS, TOEIC, Cambridge. Đề TOEIC thì mọi phần viết chọn dạng TOEIC."
       },
       "start": "AI soạn đề",
       "starting": "Đang gửi…",
@@ -9289,7 +9292,8 @@
           "language": "Ngữ pháp và từ vựng",
           "writing": "Viết",
           "speaking": "Nói"
-        }
+        },
+        "scaleNote": "Dạng này đổi thang điểm của cả đề (band IELTS hoặc điểm thô TOEIC). Điểm chung chỉ tính các phần có quy đổi: muốn gồm cả Nghe, Đọc thì thêm bảng quy đổi ở cấu hình đề."
       }
     },
     "writingDesk": {
@@ -9641,6 +9645,26 @@
         "course": "{n, plural, other {Khoá {course}: # em còn hạn học sẽ nhận.}}",
         "emptyCenter": "Chưa có em nào còn hạn học ở trung tâm, nên chưa gửi được.",
         "emptyCourse": "Khoá {course} chưa có em nào còn hạn học, nên chưa gửi được."
+      }
+    },
+    "speakingReview": {
+      "title": "Duyệt điểm bài nói",
+      "intro": "Máy chấm phát âm ngay lúc em thi. Thầy cô giữ nguyên hoặc sửa điểm; điểm đề của em được tính lại. Giọng nói của học sinh không được lưu nên không nghe lại được.",
+      "kinds": "Loại bài cần chấm",
+      "kindWriting": "Bài viết",
+      "kindSpeaking": "Bài nói",
+      "emptyPending": "Không có bài nói nào chờ duyệt.",
+      "emptyGraded": "Chưa duyệt bài nào.",
+      "aiScore": "Máy chấm {score}/100",
+      "sentenceScore": "{score}/100",
+      "score": "Điểm của thầy cô (0–100)",
+      "comment": "Nhận xét (không bắt buộc)",
+      "approve": "Duyệt điểm",
+      "save": "Lưu điểm mới",
+      "saved": "Đã lưu. Điểm đề của em được tính lại.",
+      "status": {
+        "PENDING": "Chờ duyệt",
+        "GRADED": "Đã duyệt"
       }
     }
   },

@@ -151,6 +151,25 @@ class StudioExamIT {
     }
 
     @Test
+    void anIeltsWritingPartSetsTheBandScaleAndOneExamCannotMixScales() throws Exception {
+        jdbc.update("UPDATE courses SET subject = 'LANGUAGE' WHERE id = ?", course);
+        Map<String, Object> ielts = Map.of("name", "Writing", "types", List.of("WRITING"), "questions", 1, "minutes", 20, "writingTask", "IELTS_ACADEMIC/IELTS_TASK_2");
+        Map<String, Object> request = examRequest();
+        request.put("parts", List.of(ielts, Map.of("name", "Email", "types", List.of("WRITING"), "questions", 1, "minutes", 20, "writingTask", "CAMBRIDGE_A2_KEY/EMAIL")));
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EXAM_WRITING_SCALE_MIXED"));
+        request.put("parts", List.of(Map.of("name", "Writing", "types", List.of("WRITING"), "questions", 1, "minutes", 20, "writingTask", "TOEIC_SW/TOEIC_W_OPINION_ESSAY"),
+                Map.of("name", "Free", "types", List.of("WRITING"), "questions", 1, "minutes", 10)));
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EXAM_WRITING_SCALE_MIXED"));
+
+        request.put("parts", List.of(ielts));
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isAccepted())).get("id").asText());
+        assertThat(processor.runOnce()).isTrue();
+        UUID lesson = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated())).get("lessonId").asText());
+        getAs(ownerA, "a", "/api/admin/courses/" + course + "/lessons/" + lesson + "/exam-config").andExpect(jsonPath("$.scoreScale").value("IELTS_BAND"));
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/publish", Map.of()).andExpect(status().isOk());
+    }
+
+    @Test
     void partsMustHaveUniqueNamesSupportedTypesAndEitherAllOrNoneATime() throws Exception {
         Map<String, Object> request = examRequest();
         Map<String, Object> reading = Map.of("name", "Reading", "types", List.of("MCQ"), "questions", 2);

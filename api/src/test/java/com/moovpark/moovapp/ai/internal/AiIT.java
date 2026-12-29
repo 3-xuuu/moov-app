@@ -774,6 +774,28 @@ class AiIT {
         assertThat(org.mockito.Mockito.mockingDetails(gateway).getInvocations().size()).isEqualTo(callsBeforeSubmit);
         // Đề đã nộp thì không chấm thêm.
         pronounce(anna, "a", UUID.randomUUID(), examSpeaking, "s1", audio, null, attempt).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_SUBMITTED"));
+
+        // Giáo viên duyệt: thấy câu và điểm máy, sửa điểm thì điểm đề tính lại, điểm máy giữ nguyên.
+        String queue = "/api/admin/reports/exam-speakings";
+        JsonNode waiting = body(mvc.perform(get(queue).header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(status().isOk()));
+        assertThat(waiting.get("total").asLong()).isEqualTo(1);
+        assertThat(waiting.at("/items/0/aiScore").asInt()).isEqualTo((int) Math.round(fakeScore(audio) / 2.0));
+        assertThat(waiting.at("/items/0/prompt/sentences").size()).isEqualTo(2);
+        mvc.perform(put(queue + "/" + attempt + "/" + examSpeaking).header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(ownerA)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"score\":100,\"comment\":\"Đọc tốt\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.score").value(100)).andExpect(jsonPath("$.aiScore").value((int) Math.round(fakeScore(audio) / 2.0)));
+        assertThat(jdbc.queryForObject("SELECT points_earned = points_possible FROM exam_attempts WHERE id = ?", Boolean.class, attempt)).isTrue();
+        mvc.perform(get(queue).header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get(queue + "?status=GRADED").header("X-Forwarded-Host", host("a")).cookie(ownerA)).andExpect(jsonPath("$.total").value(1));
+
+        // Trung tâm B không đọc, không sửa được bài của trung tâm A.
+        StaffFixtures fixtures = new StaffFixtures(mvc, jdbc, encoder);
+        fixtures.addMember(centerB, fixtures.createStaff("owner-b@example.com", "NONE"), "OWNER", "ACTIVE");
+        Cookie ownerB = fixtures.login("owner-b@example.com");
+        mvc.perform(get(queue + "?status=GRADED").header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(put(queue + "/" + attempt + "/" + examSpeaking).header("X-Forwarded-Host", host("b")).header("Origin", ORIGIN).cookie(ownerB)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"score\":0}"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("SPEAKING_NOT_FOUND"));
     }
 
     @Test

@@ -548,7 +548,9 @@
     "ANNOUNCEMENT_NO_RECIPIENTS": "Tidak ada yang akan menerima pengumuman ini. Pilih penerima lain.",
     "ANNOUNCEMENT_LIMIT": "Jumlah pengumuman untuk hari ini sudah habis. Anda bisa mengirim lagi besok.",
     "ANNOUNCEMENT_NOT_FOUND": "Pengumuman ini tidak ditemukan.",
-    "WRITING_DRAFT_BUSY": "AI sedang menilai karangan ini. Buka lagi sebentar lagi."
+    "WRITING_DRAFT_BUSY": "AI sedang menilai karangan ini. Buka lagi sebentar lagi.",
+    "SPEAKING_NOT_FOUND": "Tugas berbicara tidak ditemukan.",
+    "EXAM_WRITING_SCALE_MIXED": "Satu ujian hanya memakai satu skala menulis: jangan campur IELTS, TOEIC, dan Cambridge. Pada ujian TOEIC setiap bagian menulis harus memilih tugas TOEIC."
   },
   "errorScreen": {
     "code": "Kode galat: {code}",
@@ -7945,7 +7947,8 @@
         "partName": "Setiap bagian perlu nama sendiri.",
         "partTypes": "Pilih minimal satu jenis soal di tiap bagian.",
         "partQuestions": "Tiap bagian minimal 1 soal.",
-        "partMinutes": "Jika memakai waktu, isi menit untuk semua bagian."
+        "partMinutes": "Jika memakai waktu, isi menit untuk semua bagian.",
+        "writingScale": "Satu ujian hanya memakai satu skala menulis: jangan campur IELTS, TOEIC, dan Cambridge. Pada ujian TOEIC setiap bagian menulis harus memilih tugas TOEIC."
       },
       "start": "Susun ujian dengan AI",
       "starting": "Mengirim…",
@@ -7971,7 +7974,8 @@
           "language": "Tata bahasa dan kosakata",
           "writing": "Menulis",
           "speaking": "Berbicara"
-        }
+        },
+        "scaleNote": "Tugas ini mengubah skala nilai seluruh ujian (band IELTS atau poin mentah TOEIC). Nilai keseluruhan hanya menghitung bagian yang bisa dikonversi: agar Menyimak dan Membaca ikut dihitung, tambahkan tabel konversi di pengaturan ujian."
       }
     },
     "writingDesk": {
@@ -8323,6 +8327,26 @@
         "course": "{n, plural, other {Kursus {course}: # siswa dengan akses aktif akan menerimanya.}}",
         "emptyCenter": "Belum ada siswa dengan kursus aktif di lembaga, jadi belum bisa dikirim.",
         "emptyCourse": "Belum ada siswa dengan akses aktif ke {course}, jadi belum bisa dikirim."
+      }
+    },
+    "speakingReview": {
+      "title": "Tinjau nilai berbicara",
+      "intro": "Mesin menilai pelafalan saat siswa ujian. Pertahankan atau ubah nilainya; total ujian dihitung ulang. Rekaman siswa tidak disimpan sehingga tidak bisa diputar ulang.",
+      "kinds": "Jenis tugas",
+      "kindWriting": "Menulis",
+      "kindSpeaking": "Berbicara",
+      "emptyPending": "Tidak ada tugas berbicara yang menunggu.",
+      "emptyGraded": "Belum ada yang ditinjau.",
+      "aiScore": "Nilai mesin {score}/100",
+      "sentenceScore": "{score}/100",
+      "score": "Nilai Anda (0–100)",
+      "comment": "Komentar (opsional)",
+      "approve": "Setujui nilai",
+      "save": "Simpan nilai baru",
+      "saved": "Tersimpan. Total ujian sudah dihitung ulang.",
+      "status": {
+        "PENDING": "Perlu ditinjau",
+        "GRADED": "Sudah ditinjau"
       }
     }
   },

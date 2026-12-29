@@ -53,7 +53,11 @@ public final class CourseImports {
      *
      * @param drawAll bốc n câu từ cả đề, loại trừ với {@code drawRules}; null nếu không dùng
      */
-    public record ExamSpec(List<ExamSection> sections, StudioDrafts.ExamRulesDraft rules, List<DrawRule> drawRules, Integer drawAll) {
+    /** @param scoreScale thang điểm của đề ({@code IELTS_BAND}, {@code TOEIC_RAW}); null là không có thang (giáo viên đặt sau ở cấu hình đề). */
+    public record ExamSpec(List<ExamSection> sections, StudioDrafts.ExamRulesDraft rules, List<DrawRule> drawRules, Integer drawAll, String scoreScale) {
+        public ExamSpec(List<ExamSection> sections, StudioDrafts.ExamRulesDraft rules, List<DrawRule> drawRules, Integer drawAll) {
+            this(sections, rules, drawRules, drawAll, null);
+        }
     }
 
     /** @param tag thẻ bốc, chỉ trong bài học EXAM; @param meta ghi chú máy đọc cho giáo viên ({@code activities.meta}), KHÔNG phát cho học sinh */

@@ -11,6 +11,7 @@ import com.moovpark.moovapp.content.CourseSubjects;
 import com.moovpark.moovapp.content.CourseTemplates;
 import com.moovpark.moovapp.content.StudioDrafts;
 import com.moovpark.moovapp.content.WritingGuide;
+import com.moovpark.moovapp.content.WritingRubrics;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.quota.AiRunKind;
@@ -782,13 +783,26 @@ class StudioCourseService {
             }
             parts.add(new ExamPart(name, types, part.questions(), part.minutes(), task));
         }
+        checkOneScale(parts);
         return parts;
     }
 
-    /** Đề thi AI soạn không có thang điểm và không có ảnh: chỉ dạng Cambridge không hình (IELTS, TOEIC đòi thang riêng, xem {@code checkWritingScales}). */
+    /** Đề thi AI soạn không có ảnh: chỉ dạng đề không hình. */
     private static boolean aiCanWrite(String task) {
         String[] pair = task.split("/", 2);
-        return pair.length == 2 && Boolean.FALSE.equals(WritingGuide.picture(pair[0], pair[1])) && WritingGuide.convertsToPercent(pair[0]);
+        return pair.length == 2 && Boolean.FALSE.equals(WritingGuide.picture(pair[0], pair[1]));
+    }
+
+    /**
+     * Một đề chỉ có MỘT thang điểm: không trộn dạng đề IELTS, TOEIC, Cambridge. Thang TOEIC điểm thô còn đòi mọi phần có câu viết chọn dạng TOEIC (bài không dạng thì không biết
+     * điểm tối đa). Cùng luật với {@code CoursePublishService.checkWritingScales}, chặn ở đây trước khi tốn tiền AI.
+     */
+    private static void checkOneScale(List<ExamPart> parts) {
+        Set<String> scales = parts.stream().filter(p -> p.writingTask() != null).map(p -> WritingRubrics.examScale(p.writingTask().split("/", 2)[0])).collect(java.util.stream.Collectors.toSet());
+        boolean unmarked = parts.stream().anyMatch(p -> p.types().contains("WRITING") && p.writingTask() == null);
+        if (scales.size() > 1 || (scales.contains("TOEIC_RAW") && unmarked)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "EXAM_WRITING_SCALE_MIXED", "Một đề chỉ dùng một hệ chấm viết: đừng trộn IELTS, TOEIC, Cambridge; đề TOEIC thì mọi phần viết chọn dạng TOEIC.");
+        }
     }
 
     private static final Set<String> PART_ONLY_TYPES = Set.of("WRITING", "SPEAKING");

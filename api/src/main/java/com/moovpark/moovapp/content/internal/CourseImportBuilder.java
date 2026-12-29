@@ -183,7 +183,7 @@ class CourseImportBuilder {
         }
         CourseImports.ExamSpec spec = l.exam();
         if (exam && spec != null) {
-            examConfigs.put(centerId, courseId, lessonId, new ExamConfigService.Config(sections(spec), "NONE", Map.of(), l.examRole(), ruleSet(spec.rules()), draw(spec, l.activities(), ids)));
+            examConfigs.put(centerId, courseId, lessonId, new ExamConfigService.Config(sections(spec), spec.scoreScale() == null ? "NONE" : spec.scoreScale(), Map.of(), l.examRole(), ruleSet(spec.rules()), draw(spec, l.activities(), ids)));
         }
         if (l.capstone()) {
             capstones.set(centerId, courseId, lessonId, true);

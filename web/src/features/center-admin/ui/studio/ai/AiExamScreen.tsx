@@ -16,7 +16,7 @@ import { type CourseTree, useCourseTree } from '../courseTree';
 import { bankSize, cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, useCourseJob, useStartExam, type ExamRulesInput } from './aiCourse';
 import { aiTypesFor, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
 import { CourseJobPanel } from './CourseJobPanel';
-import { defaultParts, ExamPartsEditor, type PartDraft } from './ExamPartsEditor';
+import { defaultParts, ExamPartsEditor, type PartDraft, mixedScales } from './ExamPartsEditor';
 import { TextFullHint } from './SourceCutNotice';
 import { SourceFilesField } from './SourceFilesField';
 
@@ -158,6 +158,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   else if (parts?.some((part) => part.types.length === 0)) problem = 'partTypes';
   else if (parts?.some((part) => num(part.questions, 0) < 1)) problem = 'partQuestions';
   else if (timed && parts.some((part) => num(part.minutes, 0) < 1)) problem = 'partMinutes';
+  else if (parts && mixedScales(parts)) problem = 'writingScale';
   else if (per < 1 || per > 100) problem = 'perAttempt';
   else if (total > maxTotal) problem = 'tooLarge';
   else if (mixSum !== 100) problem = 'mix';
