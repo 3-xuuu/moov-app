@@ -417,9 +417,15 @@ class CourseJobRunner {
             String material = chapter == null ? part : part == null ? chapter : chapter + "\n\n" + StudioJobService.cut(part, SOURCE_CEILING - chapter.length() - 2);
             String teacher = difficultyNote(item.path("difficulty").asText()) + (chapter == null ? "" : CHAPTER_NOTE) + (text(p, "instructions") == null ? "" : " " + text(p, "instructions"));
             String instructions = StudioJobProcessor.instructions(teacher, part != null && !part.equals(job.source()) ? index + 1 : 0, total, used);
-            AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), "EXAM", text(p, "subject"), text(p, "level"),
-                    p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), p.path("contentLanguage").asText("en"),
-                    text(p, "topic"), text(p, "objective"), material, instructions, null, null, item.path("difficulty").asText("medium").toUpperCase(java.util.Locale.ROOT), avoid(items, -1));
+            // ai-service không nhận SPEAKING cho đề thi nên xin như câu của bài học (bài SPEAKING vào đề vẫn hợp lệ ở moov-app); máy chấm nói chỉ chấm tiếng Anh.
+            boolean speaking = "SPEAKING".equals(item.path("type").asText());
+            // Phần Viết có dạng đề: ai-service soạn đúng dạng và trả aiGuide, nhờ đó bài nộp được AI chấm nháp.
+            String writingTask = "WRITING".equals(item.path("type").asText()) && item.path("part").isInt()
+                    ? p.path("exam").path("parts").path(item.path("part").asInt()).path("writingTask").asText(null) : null;
+            AiGateway.ExamTask examTask = writingTask == null ? null : new AiGateway.ExamTask(writingTask.split("/", 2)[0], writingTask.split("/", 2)[1]);
+            AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), speaking ? "STANDARD" : "EXAM", text(p, "subject"), text(p, "level"),
+                    p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), speaking || examTask != null ? "en" : p.path("contentLanguage").asText("en"),
+                    text(p, "topic"), text(p, "objective"), material, instructions, null, null, item.path("difficulty").asText("medium").toUpperCase(java.util.Locale.ROOT), avoid(items, -1), examTask);
             String error = null;
             AiGateway.GeneratedActivity activity = null;
             String detail = null;

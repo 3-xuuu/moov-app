@@ -212,3 +212,33 @@ test('AI tạo đề chứng chỉ: lấy mọi chương, đặt cuối khoá, m
     setSetting('ai.enabled', enabled);
   }
 });
+
+test('AI tạo đề chia phần: Nghe, Đọc, Viết, Nói thành một đề có phần', async ({ page }) => {
+  const enabled = settingValue('ai.enabled');
+  setSetting('ai.enabled', 'true');
+  try {
+    const center = await ownerOfNewCenter(page);
+    const origin = new URL(page.url()).origin;
+    const headers = { Origin: origin };
+    const created = await page.request.post(`${origin}/api/admin/courses`, { headers, data: { title: 'Khoá tiếng Anh', subject: 'LANGUAGE' } });
+    expect(created.ok()).toBeTruthy();
+    const course = (await created.json()).id as string;
+    expect((await page.request.post(`${origin}/api/admin/courses/${course}/modules`, { headers, data: { title: 'Unit 1' } })).ok()).toBeTruthy();
+
+    await page.goto(adminUrl(center.slug, `/courses/${course}/ai-exam`));
+    await page.getByRole('textbox', { name: 'Tên đề' }).fill('Đề bốn kỹ năng');
+    await page.getByRole('textbox', { name: 'Chủ đề' }).fill('Animals');
+    await page.getByRole('checkbox', { name: /Chia đề theo phần/ }).check();
+    for (let n = 1; n <= 5; n++) await expect(page.getByRole('textbox', { name: `Tên phần ${n}` })).toBeVisible();
+    await expect(page.getByRole('spinbutton', { name: 'Số câu mỗi lần thi' })).toHaveCount(0);
+    await page.screenshot({ path: 'test-results/ai-exam-parts.png', fullPage: true });
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.screenshot({ path: 'test-results/ai-exam-parts-phone.png', fullPage: true });
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole('button', { name: 'AI soạn đề' }).click();
+    await expect(page).toHaveURL(/\?job=/);
+    await expect(page.getByRole('button', { name: 'Tạo đề', exact: true })).toBeVisible({ timeout: 60_000 });
+  } finally {
+    setSetting('ai.enabled', enabled);
+  }
+});

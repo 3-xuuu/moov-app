@@ -547,7 +547,8 @@
     "ANNOUNCEMENT_AUDIENCE_INVALID": "Choisissez à nouveau les destinataires : le cours ou le centre sélectionné n’est pas valide.",
     "ANNOUNCEMENT_NO_RECIPIENTS": "Personne ne recevrait cette annonce. Choisissez d’autres destinataires.",
     "ANNOUNCEMENT_LIMIT": "Vous avez atteint le nombre d’annonces autorisé aujourd’hui. Vous pourrez en envoyer de nouveau demain.",
-    "ANNOUNCEMENT_NOT_FOUND": "Cette annonce est introuvable."
+    "ANNOUNCEMENT_NOT_FOUND": "Cette annonce est introuvable.",
+    "WRITING_DRAFT_BUSY": "L’IA corrige déjà cette rédaction. Rouvrez-la dans un instant."
   },
   "errorScreen": {
     "code": "Code d’erreur : {code}",
@@ -7930,11 +7931,38 @@
         "passScore": "Le seuil de réussite va de 1 à 100.",
         "passCount": "Les réponses justes minimum vont de 1 à {per}.",
         "attempts": "Les tentatives vont de 1 à 20, ou vide.",
-        "lastAttempt": "Pour afficher les réponses après la dernière tentative, fixez un nombre maximum de tentatives."
+        "lastAttempt": "Pour afficher les réponses après la dernière tentative, fixez un nombre maximum de tentatives.",
+        "partName": "Chaque partie doit avoir un nom distinct.",
+        "partTypes": "Choisissez au moins un type de question par partie.",
+        "partQuestions": "Chaque partie doit avoir au moins 1 question.",
+        "partMinutes": "Si vous fixez une durée, indiquez les minutes de chaque partie."
       },
       "start": "Rédiger avec l’IA",
       "starting": "Envoi…",
-      "startHint": "Cela prend en général quelques minutes. Chaque essai compte dans le quota quotidien de cours par IA."
+      "startHint": "Cela prend en général quelques minutes. Chaque essai compte dans le quota quotidien de cours par IA.",
+      "parts": {
+        "toggle": "Diviser l’examen en parties (écoute, lecture, écrit, oral…)",
+        "legend": "Partie {n}",
+        "name": "Nom de la partie {n}",
+        "questions": "Questions",
+        "minutes": "Minutes",
+        "minutesHint": "Minutes par partie : remplissez chaque partie pour la verrouiller à la fin de son temps ; laissez tout vide pour un seul chronomètre.",
+        "task": "Type d’exercice écrit",
+        "taskManual": "Sujet libre (corrigé par l’enseignant)",
+        "writingAi": "Dès la remise, l’IA propose une note provisoire ; l’enseignant la valide avant qu’elle compte. Chaque rédaction consomme des corrections écrites du centre.",
+        "writingManual": "L’IA ne peut pas corriger un sujet libre : l’enseignant le corrige.",
+        "speakingHint": "L’élève lit des phrases à voix haute et l’IA note la prononciation aussitôt (utilise les Diamants de l’élève). L’oral libre n’est pas encore possible dans un examen.",
+        "listeningHint": "Créez l’audio des questions d’écoute dans l’éditeur d’examen avant de publier.",
+        "add": "Ajouter une partie",
+        "remove": "Supprimer la partie {n}",
+        "preset": {
+          "listening": "Écoute",
+          "reading": "Lecture",
+          "language": "Grammaire et vocabulaire",
+          "writing": "Écrit",
+          "speaking": "Oral"
+        }
+      }
     },
     "writingDesk": {
       "startOldest": "Corriger un par un, du plus ancien",

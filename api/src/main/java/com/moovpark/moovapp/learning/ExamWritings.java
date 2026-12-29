@@ -4,6 +4,7 @@ import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.content.WritingGuide;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,4 +23,7 @@ public interface ExamWritings {
      * Gọi trong transaction của job gộp thư.
      */
     Map<UUID, Integer> claimUnannounced();
+
+    /** Các bài viết đã trả lời của lần thi đã nộp mà giáo viên chưa chấm. */
+    List<UUID> ungradedWritings(UUID centerId, UUID attemptId);
 }

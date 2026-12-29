@@ -547,7 +547,8 @@
     "ANNOUNCEMENT_AUDIENCE_INVALID": "请重新选择接收人：所选课程或中心无效。",
     "ANNOUNCEMENT_NO_RECIPIENTS": "没有人会收到这条通知，请选择其他接收对象。",
     "ANNOUNCEMENT_LIMIT": "今天发送的通知已达上限，明天可以继续发送。",
-    "ANNOUNCEMENT_NOT_FOUND": "找不到这条通知。"
+    "ANNOUNCEMENT_NOT_FOUND": "找不到这条通知。",
+    "WRITING_DRAFT_BUSY": "AI 正在批改这篇作文，请稍后重新打开。"
   },
   "errorScreen": {
     "code": "错误代码：{code}",
@@ -7930,11 +7931,38 @@
         "passScore": "通过分数须为 1 到 100。",
         "passCount": "最少答对题数须为 1 到 {per}。",
         "attempts": "考试次数须为 1 到 20，或留空。",
-        "lastAttempt": "若在最后一次考试后公开答案，须设置最多考试次数。"
+        "lastAttempt": "若在最后一次考试后公开答案，须设置最多考试次数。",
+        "partName": "每个部分需要不同的名称。",
+        "partTypes": "每个部分至少选择一种题型。",
+        "partQuestions": "每个部分至少 1 题。",
+        "partMinutes": "设置了时间就要为每个部分填写分钟数。"
       },
       "start": "用 AI 出题",
       "starting": "发送中…",
-      "startHint": "通常需要几分钟。每次生成都计入每日 AI 课程额度。"
+      "startHint": "通常需要几分钟。每次生成都计入每日 AI 课程额度。",
+      "parts": {
+        "toggle": "考试分部分（听力、阅读、写作、口语…）",
+        "legend": "第 {n} 部分",
+        "name": "第 {n} 部分名称",
+        "questions": "题数",
+        "minutes": "分钟",
+        "minutesHint": "部分用时：每个部分都填写，时间到即锁定该部分；全部留空则整场考试共用一个计时器。",
+        "task": "写作题型",
+        "taskManual": "自由写作（教师批改）",
+        "writingAi": "学生提交后 AI 立即打草稿分，教师确认后才计分。每篇作文消耗中心的写作批改次数。",
+        "writingManual": "AI 无法批改自由写作：由教师批改。",
+        "speakingHint": "学生朗读句子，AI 立即评发音（消耗学生的钻石）。自由口语暂时不能放入考试。",
+        "listeningHint": "发布前请在试卷编辑页为听力题生成音频。",
+        "add": "添加部分",
+        "remove": "删除第 {n} 部分",
+        "preset": {
+          "listening": "听力",
+          "reading": "阅读",
+          "language": "语法与词汇",
+          "writing": "写作",
+          "speaking": "口语"
+        }
+      }
     },
     "writingDesk": {
       "startOldest": "从最早提交的开始逐篇批改",

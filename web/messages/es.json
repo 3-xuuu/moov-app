@@ -547,7 +547,8 @@
     "ANNOUNCEMENT_AUDIENCE_INVALID": "Vuelve a elegir los destinatarios: el curso o el centro seleccionado no es válido.",
     "ANNOUNCEMENT_NO_RECIPIENTS": "Nadie recibiría este aviso. Elige otros destinatarios.",
     "ANNOUNCEMENT_LIMIT": "Ya has enviado todos los avisos permitidos hoy. Mañana podrás enviar más.",
-    "ANNOUNCEMENT_NOT_FOUND": "No se encontró este aviso."
+    "ANNOUNCEMENT_NOT_FOUND": "No se encontró este aviso.",
+    "WRITING_DRAFT_BUSY": "La IA ya está corrigiendo esta redacción. Vuelve a abrirla en un momento."
   },
   "errorScreen": {
     "code": "Código de error: {code}",
@@ -7930,11 +7931,38 @@
         "passScore": "La nota para aprobar va de 1 a 100.",
         "passCount": "El mínimo de respuestas correctas va de 1 a {per}.",
         "attempts": "Los intentos van de 1 a 20, o vacío.",
-        "lastAttempt": "Para mostrar las respuestas tras el último intento hay que fijar un máximo de intentos."
+        "lastAttempt": "Para mostrar las respuestas tras el último intento hay que fijar un máximo de intentos.",
+        "partName": "Cada parte necesita un nombre propio.",
+        "partTypes": "Elige al menos un tipo de pregunta en cada parte.",
+        "partQuestions": "Cada parte necesita al menos 1 pregunta.",
+        "partMinutes": "Si pones tiempo, rellena los minutos de todas las partes."
       },
       "start": "Escribir el examen con IA",
       "starting": "Enviando…",
-      "startHint": "Suele tardar unos minutos. Cada ejecución cuenta para el límite diario de cursos con IA."
+      "startHint": "Suele tardar unos minutos. Cada ejecución cuenta para el límite diario de cursos con IA.",
+      "parts": {
+        "toggle": "Dividir el examen en partes (escucha, lectura, escritura, habla…)",
+        "legend": "Parte {n}",
+        "name": "Nombre de la parte {n}",
+        "questions": "Preguntas",
+        "minutes": "Minutos",
+        "minutesHint": "Minutos por parte: rellena todas para bloquear cada parte al acabar su tiempo; déjalas vacías para usar un solo reloj.",
+        "task": "Tipo de tarea escrita",
+        "taskManual": "Tarea libre (la corrige el docente)",
+        "writingAi": "En cuanto el alumno entrega, la IA propone una nota provisional; el docente la aprueba antes de que cuente. Cada redacción consume correcciones escritas del centro.",
+        "writingManual": "La IA no puede corregir una tarea libre: la corrige el docente.",
+        "speakingHint": "El alumno lee frases en voz alta y la IA puntúa la pronunciación al momento (usa los Diamantes del alumno). El habla libre aún no puede formar parte de un examen.",
+        "listeningHint": "Crea el audio de las preguntas de escucha en el editor del examen antes de publicar.",
+        "add": "Añadir parte",
+        "remove": "Quitar la parte {n}",
+        "preset": {
+          "listening": "Escucha",
+          "reading": "Lectura",
+          "language": "Gramática y vocabulario",
+          "writing": "Escritura",
+          "speaking": "Habla"
+        }
+      }
     },
     "writingDesk": {
       "startOldest": "Corregir una a una, de la más antigua",

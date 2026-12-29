@@ -63,6 +63,7 @@ class WritingDraftRunsIT {
     Cookie owner;
     Cookie teacher;
     String url;
+    StudentFixtures.Browser anna;
     String aiEnabledBefore;
 
     @BeforeEach
@@ -79,25 +80,8 @@ class WritingDraftRunsIT {
         fixtures.addMember(centerA, fixtures.createStaff("teacher-a@example.com", "NONE"), "TEACHER", "ACTIVE");
         owner = fixtures.login("owner-a@example.com");
         teacher = fixtures.login("teacher-a@example.com");
-        StudentFixtures.Browser anna = new StudentFixtures(mvc, jdbc, outbox).login("student1@example.com", null);
-
-        String course = body(staff(post("/api/admin/courses"), owner, Map.of("title", "English A2")).andExpect(status().isCreated())).get("id").asText();
-        String module = body(staff(post("/api/admin/courses/" + course + "/modules"), owner, Map.of("title", "Unit 1")).andExpect(status().isCreated())).at("/modules/0/id").asText();
-        String lesson = body(staff(post("/api/admin/courses/" + course + "/modules/" + module + "/lessons"), owner, Map.of("title", "Test", "kind", "EXAM")).andExpect(status().isCreated()))
-                .at("/modules/0/lessons/0/id").asText();
-        staff(post("/api/admin/courses/" + course + "/lessons/" + lesson + "/activities"), owner, Map.of("type", "WRITING", "title", "Viết",
-                "content", json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Write about your city.\"}]}"))).andExpect(status().isCreated());
-        UUID activity = jdbc.queryForObject("SELECT id FROM activities", UUID.class);
-        staff(post("/api/admin/courses/" + course + "/publish"), owner, Map.of()).andExpect(status().isOk());
-        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')",
-                anna.studentId(), centerA, UUID.fromString(course));
-        String attempt = body(mvc.perform(post("/api/student/courses/" + course + "/lessons/" + lesson + "/exam/start").header("X-Forwarded-Host", host("a"))
-                .header("Origin", StaffFixtures.ORIGIN).cookie(anna.cookies())).andExpect(status().isOk())).get("attemptId").asText();
-        mvc.perform(put("/api/student/exams/" + attempt + "/answers/" + activity).header("X-Forwarded-Host", host("a")).header("Origin", StaffFixtures.ORIGIN).cookie(anna.cookies())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":{\"text\":\"My city is lovely and big.\"}}")).andExpect(status().isNoContent());
-        mvc.perform(post("/api/student/exams/" + attempt + "/submit").header("X-Forwarded-Host", host("a")).header("Origin", StaffFixtures.ORIGIN).cookie(anna.cookies()))
-                .andExpect(status().isOk());
-        url = "/api/admin/ai/exam-writings/" + attempt + "/" + activity + "/draft";
+        anna = new StudentFixtures(mvc, jdbc, outbox).login("student1@example.com", null);
+        url = submitExam("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Write about your city.\"}]}");
     }
 
     @AfterEach
@@ -186,10 +170,48 @@ class WritingDraftRunsIT {
             for (var result : pool.invokeAll(List.of(call, call))) {
                 statuses.add(result.get());
             }
-            assertThat(statuses).containsExactlyInAnyOrder(200, 402);
+            // Lần sau bị chặn: 409 khi đến lúc lần đầu đang chấm, 402 khi đến sau (đã hết lượt).
+            assertThat(statuses).contains(200).containsAnyOf(402, 409);
         }
         verify(gateway, times(1)).gradeWriting(any(), any());
         assertThat(runs(centerA)).isZero();
+    }
+
+    /** Soạn, xuất bản đề một câu viết, cho em làm và nộp; trả đường dẫn bản nháp của bài đó. */
+    private String submitExam(String content) throws Exception {
+        String course = body(staff(post("/api/admin/courses"), owner, Map.of("title", "English A2")).andExpect(status().isCreated())).get("id").asText();
+        String module = body(staff(post("/api/admin/courses/" + course + "/modules"), owner, Map.of("title", "Unit 1")).andExpect(status().isCreated())).at("/modules/0/id").asText();
+        String lesson = body(staff(post("/api/admin/courses/" + course + "/modules/" + module + "/lessons"), owner, Map.of("title", "Test", "kind", "EXAM")).andExpect(status().isCreated()))
+                .at("/modules/0/lessons/0/id").asText();
+        staff(post("/api/admin/courses/" + course + "/lessons/" + lesson + "/activities"), owner, Map.of("type", "WRITING", "title", "Viết",
+                "content", json.readTree(content))).andExpect(status().isCreated());
+        UUID activity = jdbc.queryForObject("SELECT id FROM activities WHERE lesson_id = ?", UUID.class, UUID.fromString(lesson));
+        staff(post("/api/admin/courses/" + course + "/publish"), owner, Map.of()).andExpect(status().isOk());
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '30 days')",
+                anna.studentId(), centerA, UUID.fromString(course));
+        String attempt = body(mvc.perform(post("/api/student/courses/" + course + "/lessons/" + lesson + "/exam/start").header("X-Forwarded-Host", host("a"))
+                .header("Origin", StaffFixtures.ORIGIN).cookie(anna.cookies())).andExpect(status().isOk())).get("attemptId").asText();
+        mvc.perform(put("/api/student/exams/" + attempt + "/answers/" + activity).header("X-Forwarded-Host", host("a")).header("Origin", StaffFixtures.ORIGIN).cookie(anna.cookies())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"answer\":{\"text\":\"My city is lovely and big.\"}}")).andExpect(status().isNoContent());
+        mvc.perform(post("/api/student/exams/" + attempt + "/submit").header("X-Forwarded-Host", host("a")).header("Origin", StaffFixtures.ORIGIN).cookie(anna.cookies()))
+                .andExpect(status().isOk());
+        return "/api/admin/ai/exam-writings/" + attempt + "/" + activity + "/draft";
+    }
+
+    @Test
+    void submittingAnExamGradesTheWritingThatHasATaskAndTheTeacherOnlyApproves() throws Exception {
+        give(centerA, 10);
+        String draft = submitExam("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Email your friend.\"}],\"aiGuide\":{\"rubric\":\"CAMBRIDGE_A2_KEY\",\"taskType\":\"EMAIL\"}}");
+        for (int i = 0; i < 100 && drafts() == 0; i++) {
+            Thread.sleep(100);
+        }
+        staff(get(draft), teacher, null).andExpect(jsonPath("$.draft.rubric").value("CAMBRIDGE_A2_KEY"));
+        assertThat(runs(centerA)).isEqualTo(8);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM exam_writing_grades", Integer.class)).as("điểm chính thức vẫn chờ giáo viên").isZero();
+    }
+
+    private int drafts() {
+        return jdbc.queryForObject("SELECT count(*) FROM ai_writing_drafts", Integer.class);
     }
 
     private ResultActions grade(Map<String, Object> task) throws Exception {

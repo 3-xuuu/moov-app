@@ -547,7 +547,8 @@
     "ANNOUNCEMENT_AUDIENCE_INVALID": "Chọn lại người nhận: khoá học hay trung tâm đã chọn không hợp lệ.",
     "ANNOUNCEMENT_NO_RECIPIENTS": "Chưa có ai nhận được thông báo này. Hãy chọn đối tượng khác.",
     "ANNOUNCEMENT_LIMIT": "Hôm nay đã gửi đủ số thông báo cho phép. Ngày mai gửi tiếp được.",
-    "ANNOUNCEMENT_NOT_FOUND": "Không tìm thấy thông báo này."
+    "ANNOUNCEMENT_NOT_FOUND": "Không tìm thấy thông báo này.",
+    "WRITING_DRAFT_BUSY": "AI đang chấm bài này. Đợi một chút rồi mở lại."
   },
   "errorScreen": {
     "code": "Mã lỗi: {code}",
@@ -9247,11 +9248,38 @@
         "passScore": "Điểm đạt từ 1 đến 100.",
         "passCount": "Số câu đúng tối thiểu từ 1 đến {per}.",
         "attempts": "Số lần thi từ 1 đến 20, hoặc để trống.",
-        "lastAttempt": "Chỉ cho xem đáp án sau lần cuối thì phải đặt số lần thi tối đa."
+        "lastAttempt": "Chỉ cho xem đáp án sau lần cuối thì phải đặt số lần thi tối đa.",
+        "partName": "Mỗi phần cần một tên riêng.",
+        "partTypes": "Mỗi phần chọn ít nhất một loại câu.",
+        "partQuestions": "Mỗi phần ít nhất 1 câu.",
+        "partMinutes": "Đã đặt giờ thì điền phút cho mọi phần."
       },
       "start": "AI soạn đề",
       "starting": "Đang gửi…",
-      "startHint": "Thường mất vài phút. Mỗi lượt tính vào hạn mức AI tạo khoá trong ngày."
+      "startHint": "Thường mất vài phút. Mỗi lượt tính vào hạn mức AI tạo khoá trong ngày.",
+      "parts": {
+        "toggle": "Chia đề theo phần (Nghe, Đọc, Viết, Nói…)",
+        "legend": "Phần {n}",
+        "name": "Tên phần {n}",
+        "questions": "Số câu",
+        "minutes": "Phút",
+        "minutesHint": "Phút của phần: điền cho mọi phần thì hết giờ phần nào khoá phần đó; bỏ trống hết thì cả đề chung một đồng hồ.",
+        "task": "Dạng đề viết",
+        "taskManual": "Đề tự do (thầy cô chấm tay)",
+        "writingAi": "Em nộp là AI chấm nháp ngay, thầy cô duyệt rồi mới thành điểm. Mỗi bài trừ lượt chấm viết của trung tâm.",
+        "writingManual": "AI không chấm được đề tự do: thầy cô chấm tay.",
+        "speakingHint": "Em đọc to câu mẫu, AI chấm phát âm ngay (trừ Kim cương của em). Đề nói tự do chưa đưa vào đề thi được.",
+        "listeningHint": "Tạo giọng đọc cho bài nghe ở màn soạn đề trước khi xuất bản.",
+        "add": "Thêm phần",
+        "remove": "Xoá phần {n}",
+        "preset": {
+          "listening": "Nghe",
+          "reading": "Đọc",
+          "language": "Ngữ pháp và từ vựng",
+          "writing": "Viết",
+          "speaking": "Nói"
+        }
+      }
     },
     "writingDesk": {
       "startOldest": "Chấm lần lượt từ bài cũ nhất",

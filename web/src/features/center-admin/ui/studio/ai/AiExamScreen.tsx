@@ -16,6 +16,7 @@ import { type CourseTree, useCourseTree } from '../courseTree';
 import { bankSize, cancelAiJob, DEFAULT_COURSE_MAX_ACTIVITIES, useCourseJob, useStartExam, type ExamRulesInput } from './aiCourse';
 import { aiTypesFor, useAiStatus, type AiType, type ContentLanguage } from './aiGenerate';
 import { CourseJobPanel } from './CourseJobPanel';
+import { defaultParts, ExamPartsEditor, type PartDraft } from './ExamPartsEditor';
 import { TextFullHint } from './SourceCutNotice';
 import { SourceFilesField } from './SourceFilesField';
 
@@ -83,6 +84,8 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   const [hard, setHard] = useState('20');
   const [minutes, setMinutes] = useState('30');
   const [types, setTypes] = useState<Set<AiType>>(new Set(DEFAULT_TYPES));
+  // null là đề không chia phần.
+  const [parts, setParts] = useState<PartDraft[] | null>(null);
   const [rulesOn, setRulesOn] = useState(true);
   const [passMode, setPassMode] = useState<ExamRulesInput['passMode']>('PERCENT');
   const [passScore, setPassScore] = useState('70');
@@ -133,7 +136,12 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   // Chưa chọn nơi đặt đề thì đặt ở chương cuối trong các chương lấy nội dung (đề tổng hợp nằm sau bài đã học).
   const chosenModule = certificate ? (modules.at(-1)?.id ?? '') : moduleId || chosenChapters.at(-1) || modules[0]?.id || '';
   const examTypes = aiTypesFor('EXAM', subjectOf(course.subject)).filter((type) => !NOT_FOR_EXAMS.includes(type));
-  const per = num(perAttempt, 0);
+  const speaking = aiTypesFor('STANDARD', subjectOf(course.subject)).includes('SPEAKING');
+  // Đề chia phần nhận thêm bài viết và đọc to, không chỉ loại chấm tự động.
+  const partTypes: AiType[] = [...aiTypesFor('EXAM', subjectOf(course.subject)), ...(speaking ? (['SPEAKING'] as const) : [])];
+  const timed = parts != null && parts.some((part) => part.minutes.trim() !== '');
+  const totalMinutes = timed ? parts.reduce((sum, part) => sum + num(part.minutes, 0), 0) : num(minutes, 0);
+  const per = parts ? parts.reduce((sum, part) => sum + num(part.questions, 0), 0) : num(perAttempt, 0);
   const factor = num(bankFactor, 2);
   const mixSum = num(easy, 0) + num(medium, 0) + num(hard, 0);
   const total = bankSize({ perAttempt: per, bankFactor: factor });
@@ -146,11 +154,15 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
   if (title.trim() === '') problem = 'title';
   else if (chosenModule === '') problem = 'module';
   else if (!hasInput) problem = 'source';
+  else if (parts?.some((part) => part.name.trim() === '') || new Set(parts?.map((part) => part.name.trim())).size !== (parts?.length ?? 0)) problem = 'partName';
+  else if (parts?.some((part) => part.types.length === 0)) problem = 'partTypes';
+  else if (parts?.some((part) => num(part.questions, 0) < 1)) problem = 'partQuestions';
+  else if (timed && parts.some((part) => num(part.minutes, 0) < 1)) problem = 'partMinutes';
   else if (per < 1 || per > 100) problem = 'perAttempt';
   else if (total > maxTotal) problem = 'tooLarge';
   else if (mixSum !== 100) problem = 'mix';
-  else if (types.size === 0) problem = 'types';
-  else if (num(minutes, 0) < 1 || num(minutes, 0) > 300) problem = 'minutes';
+  else if (!parts && types.size === 0) problem = 'types';
+  else if (totalMinutes < 1 || totalMinutes > 300) problem = 'minutes';
   else if (ownRules && passMode === 'PERCENT' && (num(passScore, 0) < 1 || num(passScore, 0) > 100)) problem = 'passScore';
   else if (ownRules && passMode === 'CORRECT_COUNT' && (num(passCount, 0) < 1 || num(passCount, 0) > per)) problem = 'passCount';
   else if (ownRules && attempts != null && (attempts < 1 || attempts > 20)) problem = 'attempts';
@@ -186,7 +198,14 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
         mediumPercent: num(medium, 0),
         hardPercent: num(hard, 0),
         types: examTypes.filter((type) => types.has(type)),
-        minutes: num(minutes, 30),
+        minutes: timed ? totalMinutes : num(minutes, 30),
+        parts: (parts ?? []).map((part) => ({
+          name: part.name.trim(),
+          types: partTypes.filter((type) => part.types.includes(type)),
+          questions: num(part.questions, 0),
+          minutes: timed ? num(part.minutes, 0) : null,
+          writingTask: part.types.includes('WRITING') && part.writingTask ? part.writingTask : null,
+        })),
         rules: ownRules
           ? { passScore: passMode === 'PERCENT' ? num(passScore, 70) : 70, maxAttempts: attempts, waitHours: num(waitHours, 0), passMode, passCount: passMode === 'CORRECT_COUNT' ? num(passCount, 1) : null, shuffleQuestions, shuffleOptions, showAnswers, scoreCounts: 'BEST' }
           : null,
@@ -252,7 +271,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
                 </option>
               ))}
             </select>
-            <TextField className="mt-3" label={t('about.minutes')} type="number" inputMode="numeric" min={1} max={300} value={minutes} onChange={(e) => setMinutes(e.target.value)} disabled={running} />
+            <TextField className="mt-3" label={t('about.minutes')} type="number" inputMode="numeric" min={1} max={300} value={timed ? String(totalMinutes) : minutes} onChange={(e) => setMinutes(e.target.value)} disabled={running || timed} />
           </section>
 
           <section className="rounded-[var(--radius-card)] border border-control bg-surface p-4">
@@ -315,8 +334,21 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
           <section className="rounded-[var(--radius-card)] border border-control bg-surface p-4">
             <h2 className="text-base font-semibold">{t('bank.title')}</h2>
             <p className="mt-1 text-sm text-muted">{t('bank.hint')}</p>
+            <label className="mt-3 flex min-h-11 items-center gap-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                className="size-5 shrink-0 accent-[var(--color-accent)]"
+                checked={parts != null}
+                disabled={running}
+                onChange={(e) => setParts(e.target.checked ? defaultParts(partTypes, (id) => t(`parts.preset.${id}`)) : null)}
+              />
+              {t('parts.toggle')}
+            </label>
+            {parts ? <ExamPartsEditor parts={parts} available={partTypes} disabled={running} onChange={setParts} /> : null}
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <TextField label={t('bank.perAttempt')} type="number" inputMode="numeric" min={1} max={100} value={perAttempt} onChange={(e) => setPerAttempt(e.target.value)} disabled={running} />
+              {parts ? null : (
+                <TextField label={t('bank.perAttempt')} type="number" inputMode="numeric" min={1} max={100} value={perAttempt} onChange={(e) => setPerAttempt(e.target.value)} disabled={running} />
+              )}
               <div>
                 <label htmlFor="exam-factor" className="block text-sm font-medium">
                   {t('bank.factor')}
@@ -336,7 +368,7 @@ export function AiExamScreen({ courseId }: { courseId: string }) {
               <TextField label={t('bank.hard')} type="number" inputMode="numeric" min={0} max={100} value={hard} onChange={(e) => setHard(e.target.value)} disabled={running} />
             </div>
             <p className={`mt-1 text-xs ${mixSum === 100 ? 'text-muted' : 'text-negative'}`}>{t('bank.mixSum', { sum: mixSum })}</p>
-            <fieldset className="mt-4" disabled={running}>
+            <fieldset className="mt-4" disabled={running} hidden={parts != null}>
               <legend className="text-sm font-medium">{t('bank.types')}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {examTypes.map((type) => (

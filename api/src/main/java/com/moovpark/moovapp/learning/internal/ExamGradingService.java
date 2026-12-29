@@ -280,6 +280,13 @@ class ExamGradingService implements ExamWritings {
         return counts;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> ungradedWritings(UUID centerId, UUID attemptId) {
+        return jdbc.sql(SELECT + TABLES + WHERE + " AND a.id = :attempt ORDER BY t.pos")
+                .param("center", centerId).param("status", "PENDING").param("attempt", attemptId).query(this::row).list().stream().map(Row::activityId).toList();
+    }
+
     private Optional<Row> one(UUID centerId, UUID attemptId, UUID activityId) {
         return jdbc.sql(ONE).param("center", centerId).param("status", "ALL").param("attempt", attemptId).param("activity", activityId).query(this::row).optional();
     }

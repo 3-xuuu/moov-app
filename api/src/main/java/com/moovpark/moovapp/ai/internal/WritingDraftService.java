@@ -26,7 +26,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * AI chấm NHÁP bài viết của đề thi cho giáo viên (hợp đồng 23/12: "bài trong đề thi: AI chấm nháp, giáo viên xác nhận thì mới thành điểm chính thức").
@@ -57,6 +59,8 @@ class WritingDraftService {
     record Command(String rubric, String taskType, List<String> contentPoints, String visualFacts, String feedbackLanguage) {
     }
 
+    /** Bài đang được chấm: hệ thống tự chấm và giáo viên bấm cùng lúc thì chỉ một lượt được tốn. api chạy một instance. */
+    private final Set<String> grading = ConcurrentHashMap.newKeySet();
     private final ExamWritings writings;
     private final AiGateway gateway;
     private final AiPipeline pipeline;
@@ -131,12 +135,24 @@ class WritingDraftService {
     }
 
     /**
-     * Chấm (hoặc chấm lại, vẫn tốn lượt) bản nháp. Lượt trừ ngay trước khi gọi AI, AI lỗi hay không lưu được nháp thì trả đủ. Gọi AI ngoài transaction.
+     * Chấm (hoặc chấm lại, vẫn tốn lượt) bản nháp. {@code staffId} null là hệ thống tự chấm lúc em nộp bài ({@link ExamAutoGrader}). Lượt trừ ngay trước khi gọi AI, AI lỗi hay không lưu được nháp thì trả đủ. Gọi AI ngoài transaction.
      * Server tắt giữa lúc trừ và lúc lưu thì mất lượt của đúng lần chấm đó: chấp nhận.
      *
      * @throws ApiException 402 {@code WRITING_DRAFT_NO_RUNS}: không gọi AI
      */
     WritingDraft create(UUID centerId, UUID staffId, UUID attemptId, UUID activityId, Command command) {
+        String claim = centerId + ":" + attemptId + ":" + activityId;
+        if (!grading.add(claim)) {
+            throw new ApiException(HttpStatus.CONFLICT, "WRITING_DRAFT_BUSY", "AI đang chấm bài này. Thầy cô đợi một chút rồi mở lại.");
+        }
+        try {
+            return grade(centerId, staffId, attemptId, activityId, command);
+        } finally {
+            grading.remove(claim);
+        }
+    }
+
+    private WritingDraft grade(UUID centerId, UUID staffId, UUID attemptId, UUID activityId, Command command) {
         if (!enabled()) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "WRITING_DRAFT_OFF", "AI chấm viết đang tắt.");
         }
@@ -222,9 +238,9 @@ class WritingDraftService {
                                     blind_score = CASE WHEN d.first_task IS NULL THEN EXCLUDED.blind_score ELSE d.blind_score END,
                                     first_ai_percent = CASE WHEN d.first_task IS NULL THEN EXCLUDED.first_ai_percent ELSE d.first_ai_percent END""")
                         .param("attempt", attemptId).param("activity", activityId).param("center", centerId).param("rubric", command.rubric()).param("task", command.taskType())
-                        .param("points", write(points)).param("facts", picture ? facts : null).param("result", write(grade)).param("staff", staffId)
+                        .param("points", write(points)).param("facts", picture ? facts : null).param("result", write(grade)).param("staff", staffId, java.sql.Types.OTHER)
                         .param("firstTask", firstTask, java.sql.Types.VARCHAR).param("aiPercent", aiPercent, java.sql.Types.SMALLINT).param("blind", blindScore, java.sql.Types.NUMERIC).update();
-                audit.record(AuditLog.ACTOR_STAFF, staffId, centerId, "exam.writing_ai_draft", "exam_attempt", attemptId.toString(), Map.of("activityId", activityId.toString()));
+                audit.record(staffId == null ? AuditLog.ACTOR_SYSTEM : AuditLog.ACTOR_STAFF, staffId, centerId, "exam.writing_ai_draft", "exam_attempt", attemptId.toString(), Map.of("activityId", activityId.toString()));
             });
             saved = true;
         } finally {

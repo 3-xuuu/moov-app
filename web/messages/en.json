@@ -547,7 +547,8 @@
     "ANNOUNCEMENT_AUDIENCE_INVALID": "Choose the recipients again: the selected course or center is not valid.",
     "ANNOUNCEMENT_NO_RECIPIENTS": "Nobody would receive this announcement. Choose a different audience.",
     "ANNOUNCEMENT_LIMIT": "You have sent as many announcements as allowed today. You can send again tomorrow.",
-    "ANNOUNCEMENT_NOT_FOUND": "This announcement was not found."
+    "ANNOUNCEMENT_NOT_FOUND": "This announcement was not found.",
+    "WRITING_DRAFT_BUSY": "AI is already marking this essay. Open it again in a moment."
   },
   "errorScreen": {
     "code": "Error code: {code}",
@@ -9247,11 +9248,38 @@
         "passScore": "Pass score must be 1 to 100.",
         "passCount": "Minimum correct answers must be 1 to {per}.",
         "attempts": "Attempts must be 1 to 20, or empty.",
-        "lastAttempt": "Showing answers after the last attempt needs a maximum number of attempts."
+        "lastAttempt": "Showing answers after the last attempt needs a maximum number of attempts.",
+        "partName": "Each part needs its own name.",
+        "partTypes": "Pick at least one question type in each part.",
+        "partQuestions": "Each part needs at least 1 question.",
+        "partMinutes": "If you set time, fill minutes for every part."
       },
       "start": "Write the exam with AI",
       "starting": "Sending…",
-      "startHint": "Usually takes a few minutes. Each run counts toward the daily AI course limit."
+      "startHint": "Usually takes a few minutes. Each run counts toward the daily AI course limit.",
+      "parts": {
+        "toggle": "Split the exam into parts (Listening, Reading, Writing, Speaking…)",
+        "legend": "Part {n}",
+        "name": "Part {n} name",
+        "questions": "Questions",
+        "minutes": "Minutes",
+        "minutesHint": "Part minutes: fill every part to lock each part when its time is up; leave all empty to use one clock for the whole exam.",
+        "task": "Writing task type",
+        "taskManual": "Free task (teacher marks it)",
+        "writingAi": "AI drafts a mark as soon as the student submits; the teacher approves it before it counts. Each essay uses the center's writing grading runs.",
+        "writingManual": "AI cannot mark a free task: the teacher marks it.",
+        "speakingHint": "Students read sentences aloud and AI scores pronunciation at once (uses the student's Diamonds). Free speaking cannot be part of an exam yet.",
+        "listeningHint": "Create the audio for listening items in the exam editor before publishing.",
+        "add": "Add part",
+        "remove": "Remove part {n}",
+        "preset": {
+          "listening": "Listening",
+          "reading": "Reading",
+          "language": "Grammar and vocabulary",
+          "writing": "Writing",
+          "speaking": "Speaking"
+        }
+      }
     },
     "writingDesk": {
       "startOldest": "Grade one by one, oldest first",

@@ -85,7 +85,11 @@ public class StudioDrafts {
      * Một bài học đề thi cần dựng ({@link #addExamLesson}): {@code drawPerTag} là luật bốc "lấy n câu từ nhóm", theo thứ tự thẻ; {@code drawAll} (loại trừ với {@code drawPerTag}) bốc n câu từ cả đề.
      * Cả hai rỗng: mỗi lần thi dùng mọi câu. {@code examRole} null là đề thường, {@code CERT} là đề chứng chỉ.
      */
-    public record ExamDraft(String title, int minutes, ExamRulesDraft rules, List<ExamQuestion> questions, Map<String, Integer> drawPerTag, Integer drawAll, String examRole) {
+    public record ExamDraft(String title, int minutes, ExamRulesDraft rules, List<ExamQuestion> questions, Map<String, Integer> drawPerTag, Integer drawAll, String examRole, List<ExamSectionDraft> sections) {
+    }
+
+    /** Giờ của một phần trong đề, theo thứ tự làm bài; danh sách rỗng là đề chung một đồng hồ. Tên phải khớp {@code section} của các câu. */
+    public record ExamSectionDraft(String name, int minutes) {
     }
 
     /** @param lessonId bài học đề vừa tạo; @param activities số câu đã lưu */
