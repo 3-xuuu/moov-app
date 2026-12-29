@@ -3162,6 +3162,9 @@
         "CERTIFICATE_REVOKED": {
           "title": "证书已撤销：{course}",
           "body": "爸爸妈妈可以联系机构了解详情。"
+        },
+        "ANNOUNCEMENT": {
+          "from": "来自{center}"
         }
       },
       "weekChestReady": "每周宝箱可以开了",
@@ -4178,7 +4181,8 @@
       "revenue": "收入",
       "capstones": "结业项目",
       "certificates": "证书",
-      "waiting": "{n} 项待处理"
+      "waiting": "{n} 项待处理",
+      "announcements": "发送通知"
     },
     "role": {
       "OWNER": "机构负责人",
@@ -8147,6 +8151,78 @@
           "expected": "应收 {amount}",
           "got": "支付网关报告 {amount}"
         }
+      }
+    },
+    "announcements": {
+      "title": "发送通知",
+      "composeTitle": "撰写通知",
+      "audienceLabel": "发送给",
+      "audience": {
+        "CENTER_STUDENTS": "机构全部学生",
+        "COURSE_STUDENTS": "某一门课程"
+      },
+      "course": "课程",
+      "chooseCourse": "选择课程",
+      "coursesLoading": "正在加载课程…",
+      "noCourses": "还没有课程。",
+      "unknownCourse": "已移除的课程",
+      "titleLabel": "标题",
+      "titleHint": "{min} 到 {max} 个字符。请勿填写链接、邮箱或电话号码。",
+      "bodyLabel": "内容",
+      "bodyHint": "{min} 到 {max} 个字符。请勿填写链接、邮箱或电话号码。",
+      "counter": "{n}/{max} 个字符",
+      "fieldError": {
+        "audience": "请选择发送对象。",
+        "course": "请选择课程。",
+        "short": "至少需要 {min} 个字符。",
+        "long": "超出 {over} 个字符，上限为 {max} 个。",
+        "chars": "包含无法使用的隐藏字符，请重新输入那一段。",
+        "letters": "需要包含文字或数字。"
+      },
+      "send": "发送通知",
+      "sent": "正在发送。可在下方列表查看进度。",
+      "dead": "这条通知之前已发送过，随后被撤回或发送失败，因此本次没有重新发送。如仍要发送，请再次点击“发送通知”。",
+      "leaveWarning": "通知尚未发送。离开页面后已输入的内容会丢失。",
+      "previewTitle": "学生看到的效果",
+      "previewNoTitle": "标题",
+      "previewNoBody": "通知内容",
+      "listTitle": "已发送",
+      "empty": "还没有发送过通知。",
+      "status": {
+        "PENDING": "等待发送",
+        "SENDING": "发送中",
+        "SENT": "已发送",
+        "WITHDRAWN": "已撤回",
+        "FAILED": "发送失败"
+      },
+      "reached": "{n, plural, other {已送达 # 名学生}}",
+      "toCourse": "课程：{course}",
+      "withdraw": {
+        "button": "撤回",
+        "label": "撤回：{title}",
+        "title": "撤回这条通知？",
+        "removes": "它将从接收人的消息列表中消失。",
+        "push": "已经推送到设备上的通知无法收回。",
+        "quota": "今天的发送次数不会退还。",
+        "confirm": "撤回",
+        "cancel": "保留"
+      },
+      "pages": "已发送通知分页",
+      "previous": "上一页",
+      "next": "下一页",
+      "pageOf": "第 {page} / {pages} 页",
+      "dialog": {
+        "title": "发送这条通知？",
+        "cancel": "返回修改",
+        "confirm": "发送",
+        "confirmCount": "{n, plural, other {发送给 # 名学生}}",
+        "counting": "正在统计接收人数…",
+        "message": "将发送的内容",
+        "unsure": "不确定是否已进入发送队列。可以再次点击发送，接收人不会收到两次。",
+        "center": "{n, plural, other {全机构：# 名在读学生将收到。}}",
+        "course": "{n, plural, other {课程 {course}：# 名在读学生将收到。}}",
+        "emptyCenter": "机构里还没有在读学生，暂时无法发送。",
+        "emptyCourse": "课程 {course} 还没有在读学生，暂时无法发送。"
       }
     }
   },

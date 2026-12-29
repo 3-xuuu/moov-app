@@ -1,5 +1,6 @@
 import type { useFormatter, useTranslations } from 'next-intl';
 import { orderMoney } from '@/features/payments/money';
+import { viOrEn } from '@/i18n/config';
 import { formatBytes } from '@/shared/formatBytes';
 import type { CenterRole } from '@/features/center-admin/ui/AdminContext';
 import { AlertIcon, BellIcon, BookIcon, HomeIcon, ImageIcon, ListIcon, MailIcon, ReceiptIcon, StageIcon, WalletIcon } from '@/shared/ui/icons';
@@ -20,6 +21,8 @@ export type KindView = {
   title: string;
   body: string | null;
   href: string | null;
+  /** Người gửi của thông báo tự soạn; có nó thì nội dung là chữ người viết (giữ xuống dòng). */
+  from?: string;
 };
 
 export type KindContext = {
@@ -34,15 +37,16 @@ export type KindContext = {
 
 type Describe = (context: KindContext) => KindView;
 
-const param = (context: KindContext, key: string): unknown => {
-  const params: unknown = context.item.params;
-  return params !== null && typeof params === 'object' && key in params ? (params as Record<string, unknown>)[key] : undefined;
-};
+const rawParam = (params: unknown, key: string): unknown => (params !== null && typeof params === 'object' && key in params ? (params as Record<string, unknown>)[key] : undefined);
 
-function text(context: KindContext, key: string): string | null {
-  const value = param(context, key);
+const param = (context: KindContext, key: string): unknown => rawParam(context.item.params, key);
+
+function stringParam(params: unknown, key: string): string | null {
+  const value = rawParam(params, key);
   return typeof value === 'string' && value !== '' ? value : null;
 }
+
+const text = (context: KindContext, key: string): string | null => stringParam(context.item.params, key);
 
 function num(context: KindContext, key: string): number | null {
   const value = param(context, key);
@@ -124,6 +128,18 @@ function aiJob(context: KindContext, failed: boolean): KindView {
   return view(BookIcon, t('kind.AI.done', { job }), course, jobHref(context));
 }
 
+/**
+ * Thông báo Moov soạn gửi nhân sự trung tâm: hai bản chữ trong `params`, người dùng tiếng Việt thấy bản vi, mọi ngôn ngữ khác thấy bản en.
+ * Hàm này dựng cả dòng trong hộp thư lẫn khung xem trước ở màn soạn. Chữ thuần, không có đường mở.
+ */
+export function announcementView(params: unknown, locale: string, fallbackTitle: string): KindView {
+  const pick = (vi: string, en: string) => {
+    const keys = viOrEn(locale) === 'vi' ? [vi, en] : [en, vi];
+    return keys.map((key) => stringParam(params, key)).find((value) => value !== null) ?? null;
+  };
+  return { icon: MailIcon, tone: 'normal', title: pick('title', 'titleEn') ?? fallbackTitle, body: pick('body', 'bodyEn'), href: null, from: 'Moov' };
+}
+
 // ── Khu trung tâm ───────────────────────────────────────────────────────────
 
 const CENTER_KINDS: Record<string, Describe> = {
@@ -183,6 +199,7 @@ const CENTER_KINDS: Record<string, Describe> = {
     );
   },
   PAYMENT_MISMATCH: (context) => mismatch(context, '/admin/shop'),
+  ANNOUNCEMENT: (context) => announcementView(context.item.params, context.locale, context.t('kind.OTHER')),
 };
 
 function mismatch(context: KindContext, href: string): KindView {

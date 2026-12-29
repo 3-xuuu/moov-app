@@ -3162,6 +3162,9 @@
         "CERTIFICATE_REVOKED": {
           "title": "Sertifikat dicabut: {course}",
           "body": "Ayah atau Ibu bisa menghubungi lembaga untuk detailnya."
+        },
+        "ANNOUNCEMENT": {
+          "from": "Dari {center}"
         }
       },
       "weekChestReady": "Peti mingguanmu sudah siap",
@@ -4178,7 +4181,8 @@
       "revenue": "Pendapatan",
       "capstones": "Proyek akhir",
       "certificates": "Sertifikat",
-      "waiting": "{n} menunggu"
+      "waiting": "{n} menunggu",
+      "announcements": "Pengumuman"
     },
     "role": {
       "OWNER": "Pemilik",
@@ -8147,6 +8151,78 @@
           "expected": "Seharusnya {amount}",
           "got": "Gateway melaporkan {amount}"
         }
+      }
+    },
+    "announcements": {
+      "title": "Pengumuman",
+      "composeTitle": "Pengumuman baru",
+      "audienceLabel": "Kirim ke",
+      "audience": {
+        "CENTER_STUDENTS": "Semua siswa lembaga",
+        "COURSE_STUDENTS": "Satu kursus"
+      },
+      "course": "Kursus",
+      "chooseCourse": "Pilih kursus",
+      "coursesLoading": "Memuat kursus…",
+      "noCourses": "Belum ada kursus.",
+      "unknownCourse": "kursus yang sudah dihapus",
+      "titleLabel": "Judul",
+      "titleHint": "{min} sampai {max} karakter. Tanpa tautan, alamat email, atau nomor telepon.",
+      "bodyLabel": "Isi",
+      "bodyHint": "{min} sampai {max} karakter. Tanpa tautan, alamat email, atau nomor telepon.",
+      "counter": "{n}/{max} karakter",
+      "fieldError": {
+        "audience": "Pilih penerimanya.",
+        "course": "Pilih kursus.",
+        "short": "Tulis minimal {min} karakter.",
+        "long": "Kelebihan {over} karakter. Maksimal {max}.",
+        "chars": "Ada karakter tersembunyi yang tidak bisa dipakai. Ketik ulang bagian itu.",
+        "letters": "Sertakan huruf atau angka."
+      },
+      "send": "Kirim pengumuman",
+      "sent": "Sedang dikirim. Pantau di daftar di bawah.",
+      "dead": "Pengumuman ini sudah pernah dikirim lalu ditarik atau gagal, jadi tidak dikirim ulang. Jika tetap ingin mengirim, tekan Kirim pengumuman lagi.",
+      "leaveWarning": "Pengumuman belum dikirim. Jika Anda keluar, teksnya hilang.",
+      "previewTitle": "Tampilan di siswa",
+      "previewNoTitle": "Judul",
+      "previewNoBody": "Isi pengumuman",
+      "listTitle": "Terkirim",
+      "empty": "Belum ada pengumuman.",
+      "status": {
+        "PENDING": "Menunggu",
+        "SENDING": "Mengirim",
+        "SENT": "Terkirim",
+        "WITHDRAWN": "Ditarik",
+        "FAILED": "Gagal"
+      },
+      "reached": "{n, plural, other {Sampai ke # siswa}}",
+      "toCourse": "Kursus: {course}",
+      "withdraw": {
+        "button": "Tarik",
+        "label": "Tarik: {title}",
+        "title": "Tarik pengumuman ini?",
+        "removes": "Pengumuman akan hilang dari kotak masuk penerima.",
+        "push": "Notifikasi yang sudah muncul di perangkat tidak bisa ditarik kembali.",
+        "quota": "Jatah kirim hari ini tidak dikembalikan.",
+        "confirm": "Tarik",
+        "cancel": "Biarkan"
+      },
+      "pages": "Halaman pengumuman terkirim",
+      "previous": "Sebelumnya",
+      "next": "Berikutnya",
+      "pageOf": "Halaman {page} / {pages}",
+      "dialog": {
+        "title": "Kirim pengumuman ini?",
+        "cancel": "Kembali",
+        "confirm": "Kirim",
+        "confirmCount": "{n, plural, other {Kirim ke # siswa}}",
+        "counting": "Menghitung penerima…",
+        "message": "Teks yang akan dikirim",
+        "unsure": "Belum jelas apakah sudah masuk antrean. Anda bisa menekan kirim lagi: tidak ada yang menerima dua kali.",
+        "center": "{n, plural, other {Seluruh lembaga: # siswa dengan kursus aktif akan menerimanya.}}",
+        "course": "{n, plural, other {Kursus {course}: # siswa dengan akses aktif akan menerimanya.}}",
+        "emptyCenter": "Belum ada siswa dengan kursus aktif di lembaga, jadi belum bisa dikirim.",
+        "emptyCourse": "Belum ada siswa dengan akses aktif ke {course}, jadi belum bisa dikirim."
       }
     }
   },

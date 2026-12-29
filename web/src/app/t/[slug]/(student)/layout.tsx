@@ -78,7 +78,7 @@ export default async function StudentLayout({ children, params }: Props) {
       style={style}
       className={`${BRAND_FONTS} ${font?.className ?? ''} kid-scope min-h-dvh overscroll-y-contain bg-[var(--tenant-bg,var(--site-paper))] pb-[env(safe-area-inset-bottom)] font-body text-site-text`}
     >
-      <StudentBrandProvider value={{ coverUrl: center.coverUrl ?? null, greeting: center.greeting ?? null, mascot: center.mascot ?? null, hideMoovBadge: center.hideMoovBadge === true, nodeShape: parseNodeShape(center.mapNodeShape), nodeColor: safeColor(center.mapNodeColor) ?? null, layout: layoutOf(center.appLayout) }}>
+      <StudentBrandProvider value={{ centerName: center.appName ?? center.name ?? slug, coverUrl: center.coverUrl ?? null, greeting: center.greeting ?? null, mascot: center.mascot ?? null, hideMoovBadge: center.hideMoovBadge === true, nodeShape: parseNodeShape(center.mapNodeShape), nodeColor: safeColor(center.mapNodeColor) ?? null, layout: layoutOf(center.appLayout) }}>
         <PwaRuntime />
         <SfxRuntime />
         <ReferralClaimer />

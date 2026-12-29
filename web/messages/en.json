@@ -3162,6 +3162,9 @@
         "CERTIFICATE_REVOKED": {
           "title": "Certificate revoked: {course}",
           "body": "A parent can contact the center for details."
+        },
+        "ANNOUNCEMENT": {
+          "from": "From {center}"
         }
       },
       "weekChestReady": "Your weekly chest is ready",
@@ -4169,7 +4172,8 @@
       "close": "Close menu",
       "arena": "Arena",
       "templates": "Course templates",
-      "limits": "Limits and quotas"
+      "limits": "Limits and quotas",
+      "announcements": "Announcements"
     },
     "worlds": {
       "title": "World library",
@@ -5359,6 +5363,96 @@
           "body": "{n, plural, one {# failed run in an hour} other {# failed runs in an hour}} (threshold {threshold})"
         }
       }
+    },
+    "announcements": {
+      "title": "Announcements",
+      "audienceLabel": "Send to which centers",
+      "audience": {
+        "CENTERS": "Selected centers",
+        "ALL_CENTERS": "All centers"
+      },
+      "ownersOnly": "Center owners only",
+      "ownersOnlyHint": "When off, teachers receive it too.",
+      "langVi": "Vietnamese",
+      "langEn": "English (for every other language)",
+      "titleEnLabel": "Title (English)",
+      "bodyEnLabel": "Message (English)",
+      "titleHint": "{min} to {max} characters, one line.",
+      "bodyHint": "{min} to {max} characters. Links are allowed and shown as plain text.",
+      "fieldError": {
+        "audience": "Choose which centers to send to.",
+        "centers": "Choose at least one center.",
+        "short": "Write at least {min} characters.",
+        "long": "Too long by {over}. The limit is {max} characters.",
+        "chars": "There is a hidden character that cannot be used. Type that part again.",
+        "letters": "Include some letters or numbers."
+      },
+      "send": "Send announcement",
+      "sent": "Sending. Follow its progress in the list below.",
+      "dead": "This announcement was sent earlier and then withdrawn or failed, so nothing new was sent. To send it anyway, press Send announcement again.",
+      "previewTitle": "What centers will see",
+      "unreadPrefix": "Unread:",
+      "reached": "{n, plural, one {Reached # person} other {Reached # people}}",
+      "toCenters": "{n, plural, one {# center} other {# centers}}",
+      "moreNames": "{n, plural, one {Show # more center} other {Show # more centers}}",
+      "unknownCenter": "(removed center)",
+      "withdraw": {
+        "button": "Withdraw",
+        "label": "Withdraw: {title}",
+        "title": "Withdraw this announcement?",
+        "removes": "It will disappear from recipients’ inboxes.",
+        "push": "A push notification already delivered to a device cannot be taken back.",
+        "quota": "It still counts toward today’s sending limit.",
+        "confirm": "Withdraw",
+        "cancel": "Keep it"
+      },
+      "picker": {
+        "search": "Find a center by name or address",
+        "results": "Center search results",
+        "chosen": "Chosen centers",
+        "selected": "{n} of {max} centers chosen",
+        "remove": "Remove {name}",
+        "none": "No center found.",
+        "full": "You reached {max} centers. Remove one to add another.",
+        "more": "{n, plural, one {# more center. Type to search.} other {# more centers. Type to search.}}"
+      },
+      "dialog": {
+        "title": "Send this announcement?",
+        "cancel": "Go back",
+        "confirm": "Send",
+        "counting": "Counting recipients…",
+        "message": "Message to send",
+        "unsure": "It is not clear whether this was queued. You can press Send again: nobody receives it twice.",
+        "confirmCount": "{n, plural, one {Send to # person} other {Send to # people}}",
+        "confirmAll": "{n, plural, one {Send to everyone: # person} other {Send to everyone: # people}}",
+        "allCenters": "Sending to ALL centers",
+        "summary": "{centers, plural, one {# center} other {# centers}} · {n, plural, one {# person} other {# people}}",
+        "owners": "Center owners only",
+        "team": "Owners and teachers",
+        "chosen": "Centers to send to",
+        "without": "{n, plural, one {# chosen center has nobody to receive it.} other {# chosen centers have nobody to receive it.}}",
+        "empty": "Nobody in the chosen centers can receive this yet."
+      },
+      "composeTitle": "New announcement",
+      "titleLabel": "Title",
+      "bodyLabel": "Message",
+      "counter": "{n}/{max} characters",
+      "previewNoTitle": "Title",
+      "previewNoBody": "Your message",
+      "listTitle": "Sent",
+      "empty": "No announcements yet.",
+      "status": {
+        "PENDING": "Waiting",
+        "SENDING": "Sending",
+        "SENT": "Sent",
+        "WITHDRAWN": "Withdrawn",
+        "FAILED": "Failed"
+      },
+      "pages": "Sent announcements pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "leaveWarning": "Your announcement has not been sent. If you leave, the text is lost."
     }
   },
   "centerAdmin": {
@@ -5384,7 +5478,8 @@
       "revenue": "Revenue",
       "capstones": "Graduation projects",
       "certificates": "Certificates",
-      "waiting": "{n} waiting"
+      "waiting": "{n} waiting",
+      "announcements": "Announcements"
     },
     "role": {
       "OWNER": "Owner",
@@ -9353,6 +9448,78 @@
           "expected": "Expected {amount}",
           "got": "Gateway reported {amount}"
         }
+      }
+    },
+    "announcements": {
+      "title": "Announcements",
+      "composeTitle": "New announcement",
+      "audienceLabel": "Send to",
+      "audience": {
+        "CENTER_STUDENTS": "Every student in the center",
+        "COURSE_STUDENTS": "One course"
+      },
+      "course": "Course",
+      "chooseCourse": "Choose a course",
+      "coursesLoading": "Loading courses…",
+      "noCourses": "There are no courses yet.",
+      "unknownCourse": "a removed course",
+      "titleLabel": "Title",
+      "titleHint": "{min} to {max} characters. No links, email addresses or phone numbers.",
+      "bodyLabel": "Message",
+      "bodyHint": "{min} to {max} characters. No links, email addresses or phone numbers.",
+      "counter": "{n}/{max} characters",
+      "fieldError": {
+        "audience": "Choose who to send to.",
+        "course": "Choose a course.",
+        "short": "Write at least {min} characters.",
+        "long": "Too long by {over}. The limit is {max} characters.",
+        "chars": "There is a hidden character that cannot be used. Type that part again.",
+        "letters": "Include some letters or numbers."
+      },
+      "send": "Send announcement",
+      "sent": "Sending. Follow its progress in the list below.",
+      "dead": "This announcement was sent earlier and then withdrawn or failed, so nothing new was sent. To send it anyway, press Send announcement again.",
+      "leaveWarning": "Your announcement has not been sent. If you leave, the text is lost.",
+      "previewTitle": "What students will see",
+      "previewNoTitle": "Title",
+      "previewNoBody": "Your message",
+      "listTitle": "Sent",
+      "empty": "No announcements yet.",
+      "status": {
+        "PENDING": "Waiting",
+        "SENDING": "Sending",
+        "SENT": "Sent",
+        "WITHDRAWN": "Withdrawn",
+        "FAILED": "Failed"
+      },
+      "reached": "{n, plural, one {Reached # student} other {Reached # students}}",
+      "toCourse": "Course: {course}",
+      "withdraw": {
+        "button": "Withdraw",
+        "label": "Withdraw: {title}",
+        "title": "Withdraw this announcement?",
+        "removes": "It will disappear from recipients’ inboxes.",
+        "push": "A push notification already delivered to a device cannot be taken back.",
+        "quota": "It still counts toward today’s sending limit.",
+        "confirm": "Withdraw",
+        "cancel": "Keep it"
+      },
+      "pages": "Sent announcements pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "dialog": {
+        "title": "Send this announcement?",
+        "cancel": "Go back",
+        "confirm": "Send",
+        "confirmCount": "{n, plural, one {Send to # student} other {Send to # students}}",
+        "counting": "Counting recipients…",
+        "message": "Message to send",
+        "unsure": "It is not clear whether this was queued. You can press Send again: nobody receives it twice.",
+        "center": "{n, plural, one {Whole center: # student with an active course will receive it.} other {Whole center: # students with an active course will receive it.}}",
+        "course": "{n, plural, one {Course {course}: # student with active access will receive it.} other {Course {course}: # students with active access will receive it.}}",
+        "emptyCenter": "No student in the center has an active course yet, so there is nothing to send to.",
+        "emptyCourse": "No student has active access to {course}, so there is nothing to send to."
       }
     }
   },

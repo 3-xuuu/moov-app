@@ -3162,6 +3162,9 @@
         "CERTIFICATE_REVOKED": {
           "title": "Certificat révoqué : {course}",
           "body": "Un parent peut contacter le centre pour en savoir plus."
+        },
+        "ANNOUNCEMENT": {
+          "from": "De {center}"
         }
       },
       "weekChestReady": "Ton coffre de la semaine est prêt",
@@ -4178,7 +4181,8 @@
       "revenue": "Revenus",
       "capstones": "Projets finaux",
       "certificates": "Certificats",
-      "waiting": "En attente : {n}"
+      "waiting": "En attente : {n}",
+      "announcements": "Annonces"
     },
     "role": {
       "OWNER": "Responsable",
@@ -8147,6 +8151,78 @@
           "expected": "Attendu : {amount}",
           "got": "Indiqué par la passerelle : {amount}"
         }
+      }
+    },
+    "announcements": {
+      "title": "Annonces",
+      "composeTitle": "Nouvelle annonce",
+      "audienceLabel": "Destinataires",
+      "audience": {
+        "CENTER_STUDENTS": "Tous les élèves du centre",
+        "COURSE_STUDENTS": "Un seul cours"
+      },
+      "course": "Cours",
+      "chooseCourse": "Choisissez un cours",
+      "coursesLoading": "Chargement des cours…",
+      "noCourses": "Il n’y a pas encore de cours.",
+      "unknownCourse": "un cours retiré",
+      "titleLabel": "Titre",
+      "titleHint": "De {min} à {max} caractères. Sans lien, adresse e-mail ni numéro de téléphone.",
+      "bodyLabel": "Message",
+      "bodyHint": "De {min} à {max} caractères. Sans lien, adresse e-mail ni numéro de téléphone.",
+      "counter": "{n}/{max} caractères",
+      "fieldError": {
+        "audience": "Choisissez les destinataires.",
+        "course": "Choisissez un cours.",
+        "short": "Écrivez au moins {min} caractères.",
+        "long": "Trop long de {over}. La limite est de {max} caractères.",
+        "chars": "Un caractère invisible n’est pas accepté. Retapez ce passage.",
+        "letters": "Ajoutez des lettres ou des chiffres."
+      },
+      "send": "Envoyer l’annonce",
+      "sent": "Envoi en cours. Suivez l’avancement dans la liste ci-dessous.",
+      "dead": "Cette annonce avait déjà été envoyée, puis retirée ou interrompue : rien de nouveau n’est parti. Pour l’envoyer quand même, appuyez de nouveau sur Envoyer l’annonce.",
+      "leaveWarning": "Votre annonce n’est pas envoyée. Si vous quittez la page, le texte sera perdu.",
+      "previewTitle": "Ce que verront les élèves",
+      "previewNoTitle": "Titre",
+      "previewNoBody": "Votre message",
+      "listTitle": "Envoyées",
+      "empty": "Aucune annonce pour l’instant.",
+      "status": {
+        "PENDING": "En attente",
+        "SENDING": "Envoi en cours",
+        "SENT": "Envoyée",
+        "WITHDRAWN": "Retirée",
+        "FAILED": "Échec"
+      },
+      "reached": "{n, plural, one {# élève destinataire} other {# élèves destinataires}}",
+      "toCourse": "Cours : {course}",
+      "withdraw": {
+        "button": "Retirer",
+        "label": "Retirer : {title}",
+        "title": "Retirer cette annonce ?",
+        "removes": "Elle disparaîtra de la boîte de réception des destinataires.",
+        "push": "Une notification déjà affichée sur un appareil ne peut pas être reprise.",
+        "quota": "Elle compte toujours dans la limite d’envoi du jour.",
+        "confirm": "Retirer",
+        "cancel": "Conserver"
+      },
+      "pages": "Pages des annonces envoyées",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "pageOf": "Page {page} sur {pages}",
+      "dialog": {
+        "title": "Envoyer cette annonce ?",
+        "cancel": "Revenir",
+        "confirm": "Envoyer",
+        "confirmCount": "{n, plural, one {Envoyer à # élève} other {Envoyer à # élèves}}",
+        "counting": "Comptage des destinataires…",
+        "message": "Message à envoyer",
+        "unsure": "On ne sait pas si l’envoi a été pris en compte. Vous pouvez réessayer : personne ne le recevra deux fois.",
+        "center": "{n, plural, one {Tout le centre : # élève avec un cours actif la recevra.} other {Tout le centre : # élèves avec un cours actif la recevront.}}",
+        "course": "{n, plural, one {Cours {course} : # élève avec un accès actif la recevra.} other {Cours {course} : # élèves avec un accès actif la recevront.}}",
+        "emptyCenter": "Aucun élève du centre n’a de cours actif : impossible d’envoyer pour l’instant.",
+        "emptyCourse": "Aucun élève n’a d’accès actif au cours {course} : impossible d’envoyer pour l’instant."
       }
     }
   },

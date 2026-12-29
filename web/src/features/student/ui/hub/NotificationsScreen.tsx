@@ -9,7 +9,9 @@ import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { useNow } from '@/shared/useNow';
+import { useStudentBrand } from '../brandContext';
 import { useStudentMe } from '../useStudentMe';
+import { ANNOUNCEMENT_ICON, NotificationContent, notificationBox } from './NotificationBox';
 import { BTN_ORANGE, CARD, FOCUS, H2 } from './styles';
 import {
   NOTIFICATION_PAGE_SIZE,
@@ -62,6 +64,7 @@ const ICONS: Record<string, string> = {
   CAPSTONE_APPROVED: '/site/icon-gift.webp',
   CAPSTONE_RETURNED: '/site/icon-school.webp',
   WRITING_GRADED: '/site/icon-writing.webp',
+  ANNOUNCEMENT: ANNOUNCEMENT_ICON,
 };
 
 /** Loại về dự án tốt nghiệp và chứng chỉ: cùng một dạng chữ (tên khoá trong tiêu đề, một câu giải thích). */
@@ -157,37 +160,53 @@ function NotificationList() {
 function NotificationRow({ item, now, onOpen }: { item: NotificationItem; now: number | null; onOpen: () => void }) {
   const t = useTranslations('student.notifications');
   const format = useFormatter();
+  const { centerName } = useStudentBrand();
   const kind = item.kind ?? '';
   const params = item.params;
   const course = textParam(params, 'courseTitle') ?? t('someCourse');
-  const text = kindText(kind, course, params, t);
+  // Thông báo tự soạn: chữ của người viết nằm ngay trong `params`, người gửi là trung tâm (không bao giờ là tên giáo viên).
+  const announced = kind === 'ANNOUNCEMENT' ? textParam(params, 'title') : null;
+  const text = announced ? { title: announced, body: textParam(params, 'body') } : kindText(kind, course, params, t);
   const href = kindHref(kind, params);
   const created = item.createdAt ? new Date(item.createdAt) : null;
   const inner = (
-    <>
-      <img src={ICONS[kind] ?? '/site/icon-gift.webp'} alt="" width={44} height={44} className="size-11 shrink-0" />
-      <span className="min-w-0 flex-1">
-        <span className="block font-display font-bold text-site-ink">{text.title}</span>
-        {text.body ? <span className="block text-sm text-site-text-2">{text.body}</span> : null}
-        {created && now !== null ? (
-          <time dateTime={created.toISOString()} className="mt-0.5 block text-xs text-site-muted">
-            {/* `now` làm tròn xuống phút nên thông báo vừa tạo có giờ "ở tương lai" tới một phút: coi là vừa xong, không viết "sau N giây nữa". */}
-            {now - created.getTime() < 60_000 ? t('justNow') : format.relativeTime(created, now)}
-          </time>
-        ) : null}
-      </span>
-      {!item.read ? (
-        <span className="mt-1 size-2.5 shrink-0 rounded-full bg-site-orange">
-          <span className="sr-only">{t('unread')}</span>
-        </span>
+    <NotificationContent
+      icon={ICONS[kind] ?? '/site/icon-gift.webp'}
+      from={announced ? t('kind.ANNOUNCEMENT.from', { center: centerName }) : undefined}
+      title={text.title}
+      body={text.body}
+      unreadLabel={item.read ? undefined : t('unread')}
+    >
+      {created && now !== null ? (
+        <time dateTime={created.toISOString()} className="mt-0.5 block text-xs text-site-muted">
+          {/* `now` làm tròn xuống phút nên thông báo vừa tạo có giờ "ở tương lai" tới một phút: coi là vừa xong, không viết "sau N giây nữa". */}
+          {now - created.getTime() < 60_000 ? t('justNow') : format.relativeTime(created, now)}
+        </time>
       ) : null}
-    </>
+    </NotificationContent>
   );
-  const box = `flex items-start gap-3 rounded-2xl p-3 ${item.read ? 'bg-white' : 'bg-site-cyan-soft'} ${FOCUS}`;
+  const box = `${notificationBox(!!item.read)} ${FOCUS}`;
   if (href) return <li><Link href={href} onClick={onOpen} className={box}>{inner}</Link></li>;
   // Loại chưa có đích: chưa đọc thì bấm để đánh dấu đã đọc (không có thì chuông chỉ xoá được bằng "Đánh dấu đã đọc" cả hộp).
-  if (!item.read) return <li><button type="button" onClick={onOpen} className={`${box} w-full touch-manipulation text-left`}>{inner}</button></li>;
-  return <li><div className={box}>{inner}</div></li>;
+  // Đọc xong nút thành chữ: focus đậu lại ở dòng thay vì rơi mất.
+  return (
+    <li tabIndex={-1} className="outline-none">
+      {!item.read ? (
+        <button
+          type="button"
+          onClick={(event) => {
+            event.currentTarget.closest('li')?.focus();
+            onOpen();
+          }}
+          className={`${box} w-full touch-manipulation text-left`}
+        >
+          {inner}
+        </button>
+      ) : (
+        <div className={box}>{inner}</div>
+      )}
+    </li>
+  );
 }
 
 /** Tiêu đề và nội dung theo loại; loại lạ (api thêm loại mới mà web chưa có) vẫn hiện được một dòng chung. */

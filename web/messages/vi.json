@@ -3162,6 +3162,9 @@
         "CERTIFICATE_REVOKED": {
           "title": "Chứng chỉ bị thu hồi: {course}",
           "body": "Ba mẹ liên hệ trung tâm để biết thêm."
+        },
+        "ANNOUNCEMENT": {
+          "from": "Từ {center}"
         }
       },
       "weekChestReady": "Rương tuần đã sẵn sàng",
@@ -4169,7 +4172,8 @@
       "close": "Đóng menu",
       "arena": "Đấu trường",
       "templates": "Mẫu khoá học",
-      "limits": "Giới hạn và hạn mức"
+      "limits": "Giới hạn và hạn mức",
+      "announcements": "Gửi thông báo"
     },
     "worlds": {
       "title": "Thư viện thế giới",
@@ -5359,6 +5363,96 @@
           "body": "{n, plural, other {# lượt lỗi trong một giờ}} (ngưỡng {threshold})"
         }
       }
+    },
+    "announcements": {
+      "title": "Gửi thông báo",
+      "audienceLabel": "Gửi cho trung tâm nào",
+      "audience": {
+        "CENTERS": "Chọn trung tâm",
+        "ALL_CENTERS": "Tất cả trung tâm"
+      },
+      "ownersOnly": "Chỉ chủ trung tâm",
+      "ownersOnlyHint": "Tắt thì giáo viên cũng nhận.",
+      "langVi": "Tiếng Việt",
+      "langEn": "Tiếng Anh (cho mọi ngôn ngữ khác)",
+      "titleEnLabel": "Tiêu đề (tiếng Anh)",
+      "bodyEnLabel": "Nội dung (tiếng Anh)",
+      "titleHint": "{min} tới {max} ký tự, một dòng.",
+      "bodyHint": "{min} tới {max} ký tự. Được ghi đường dẫn, người nhận thấy dạng chữ.",
+      "fieldError": {
+        "audience": "Chọn gửi cho trung tâm nào.",
+        "centers": "Chọn ít nhất một trung tâm.",
+        "short": "Cần ít nhất {min} ký tự.",
+        "long": "Dài quá {over} ký tự. Tối đa {max}.",
+        "chars": "Có ký tự ẩn không dùng được. Hãy gõ lại đoạn đó.",
+        "letters": "Cần có chữ hoặc số."
+      },
+      "send": "Gửi thông báo",
+      "sent": "Đang gửi. Xem tiến độ ở danh sách bên dưới.",
+      "dead": "Bản này đã gửi trước đó rồi bị thu hồi hoặc gửi không xong, nên chưa gửi lại. Vẫn muốn gửi thì bấm Gửi thông báo lần nữa.",
+      "previewTitle": "Trung tâm sẽ thấy thế này",
+      "unreadPrefix": "Chưa đọc:",
+      "reached": "{n, plural, other {Đã tới # người}}",
+      "toCenters": "{n, plural, other {# trung tâm}}",
+      "moreNames": "{n, plural, other {Xem thêm # trung tâm}}",
+      "unknownCenter": "(trung tâm đã gỡ)",
+      "withdraw": {
+        "button": "Thu hồi",
+        "label": "Thu hồi: {title}",
+        "title": "Thu hồi thông báo này?",
+        "removes": "Thông báo sẽ mất khỏi hộp thư của người nhận.",
+        "push": "Thông báo đẩy đã hiện trên máy thì không lấy lại được.",
+        "quota": "Lượt gửi hôm nay không được trả lại.",
+        "confirm": "Thu hồi",
+        "cancel": "Giữ lại"
+      },
+      "picker": {
+        "search": "Tìm trung tâm theo tên hoặc địa chỉ",
+        "results": "Kết quả tìm trung tâm",
+        "chosen": "Trung tâm đã chọn",
+        "selected": "Đã chọn {n}/{max} trung tâm",
+        "remove": "Bỏ {name}",
+        "none": "Không tìm thấy trung tâm nào.",
+        "full": "Đã đủ {max} trung tâm. Bỏ bớt mới chọn thêm được.",
+        "more": "{n, plural, other {Còn # trung tâm nữa. Gõ tên để tìm.}}"
+      },
+      "dialog": {
+        "title": "Gửi thông báo này?",
+        "cancel": "Xem lại",
+        "confirm": "Gửi",
+        "counting": "Đang đếm người nhận…",
+        "message": "Chữ sẽ gửi",
+        "unsure": "Chưa rõ bản này đã vào hàng gửi chưa. Bấm gửi lại được, người nhận không bị nhận hai lần.",
+        "confirmCount": "{n, plural, other {Gửi cho # người}}",
+        "confirmAll": "{n, plural, other {Gửi cho tất cả: # người}}",
+        "allCenters": "Gửi cho TẤT CẢ trung tâm",
+        "summary": "{centers, plural, other {# trung tâm}} · {n, plural, other {# người}}",
+        "owners": "Chỉ chủ trung tâm nhận",
+        "team": "Chủ trung tâm và giáo viên nhận",
+        "chosen": "Trung tâm sẽ gửi tới",
+        "without": "{n, plural, other {# trung tâm đã chọn không có ai để nhận.}}",
+        "empty": "Các trung tâm đã chọn chưa có ai để nhận, nên chưa gửi được."
+      },
+      "composeTitle": "Soạn thông báo",
+      "titleLabel": "Tiêu đề",
+      "bodyLabel": "Nội dung",
+      "counter": "{n}/{max} ký tự",
+      "previewNoTitle": "Tiêu đề",
+      "previewNoBody": "Nội dung thông báo",
+      "listTitle": "Đã gửi",
+      "empty": "Chưa gửi thông báo nào.",
+      "status": {
+        "PENDING": "Chờ gửi",
+        "SENDING": "Đang gửi",
+        "SENT": "Đã gửi",
+        "WITHDRAWN": "Đã thu hồi",
+        "FAILED": "Gửi không xong"
+      },
+      "pages": "Phân trang thông báo đã gửi",
+      "previous": "Trước",
+      "next": "Sau",
+      "pageOf": "Trang {page} / {pages}",
+      "leaveWarning": "Thông báo đang soạn chưa gửi. Rời trang thì mất chữ đã gõ."
     }
   },
   "centerAdmin": {
@@ -5384,7 +5478,8 @@
       "revenue": "Doanh thu",
       "capstones": "Dự án tốt nghiệp",
       "certificates": "Chứng chỉ",
-      "waiting": "{n} việc đang chờ"
+      "waiting": "{n} việc đang chờ",
+      "announcements": "Gửi thông báo"
     },
     "role": {
       "OWNER": "Chủ trung tâm",
@@ -9353,6 +9448,78 @@
           "expected": "Cần {amount}",
           "got": "Cổng báo {amount}"
         }
+      }
+    },
+    "announcements": {
+      "title": "Gửi thông báo",
+      "composeTitle": "Soạn thông báo",
+      "audienceLabel": "Gửi cho ai",
+      "audience": {
+        "CENTER_STUDENTS": "Cả trung tâm",
+        "COURSE_STUDENTS": "Một khoá học"
+      },
+      "course": "Khoá học",
+      "chooseCourse": "Chọn khoá học",
+      "coursesLoading": "Đang tải khoá học…",
+      "noCourses": "Chưa có khoá học nào.",
+      "unknownCourse": "khoá đã gỡ",
+      "titleLabel": "Tiêu đề",
+      "titleHint": "{min} tới {max} ký tự. Không ghi đường dẫn, email, số điện thoại.",
+      "bodyLabel": "Nội dung",
+      "bodyHint": "{min} tới {max} ký tự. Không ghi đường dẫn, email, số điện thoại.",
+      "counter": "{n}/{max} ký tự",
+      "fieldError": {
+        "audience": "Chọn gửi cho ai.",
+        "course": "Chọn khoá học.",
+        "short": "Cần ít nhất {min} ký tự.",
+        "long": "Dài quá {over} ký tự. Tối đa {max}.",
+        "chars": "Có ký tự ẩn không dùng được. Hãy gõ lại đoạn đó.",
+        "letters": "Cần có chữ hoặc số."
+      },
+      "send": "Gửi thông báo",
+      "sent": "Đang gửi. Xem tiến độ ở danh sách bên dưới.",
+      "dead": "Bản này đã gửi trước đó rồi bị thu hồi hoặc gửi không xong, nên chưa gửi lại. Vẫn muốn gửi thì bấm Gửi thông báo lần nữa.",
+      "leaveWarning": "Thông báo đang soạn chưa gửi. Rời trang thì mất chữ đã gõ.",
+      "previewTitle": "Em sẽ thấy thế này",
+      "previewNoTitle": "Tiêu đề",
+      "previewNoBody": "Nội dung thông báo",
+      "listTitle": "Đã gửi",
+      "empty": "Chưa gửi thông báo nào.",
+      "status": {
+        "PENDING": "Chờ gửi",
+        "SENDING": "Đang gửi",
+        "SENT": "Đã gửi",
+        "WITHDRAWN": "Đã thu hồi",
+        "FAILED": "Gửi không xong"
+      },
+      "reached": "{n, plural, other {Đã tới # em}}",
+      "toCourse": "Khoá {course}",
+      "withdraw": {
+        "button": "Thu hồi",
+        "label": "Thu hồi: {title}",
+        "title": "Thu hồi thông báo này?",
+        "removes": "Thông báo sẽ mất khỏi hộp thư của người nhận.",
+        "push": "Thông báo đẩy đã hiện trên máy thì không lấy lại được.",
+        "quota": "Lượt gửi hôm nay không được trả lại.",
+        "confirm": "Thu hồi",
+        "cancel": "Giữ lại"
+      },
+      "pages": "Phân trang thông báo đã gửi",
+      "previous": "Trước",
+      "next": "Sau",
+      "pageOf": "Trang {page} / {pages}",
+      "dialog": {
+        "title": "Gửi thông báo này?",
+        "cancel": "Xem lại",
+        "confirm": "Gửi",
+        "confirmCount": "{n, plural, other {Gửi cho # em}}",
+        "counting": "Đang đếm người nhận…",
+        "message": "Chữ sẽ gửi",
+        "unsure": "Chưa rõ bản này đã vào hàng gửi chưa. Bấm gửi lại được, người nhận không bị nhận hai lần.",
+        "center": "{n, plural, other {Cả trung tâm: # em còn hạn học sẽ nhận.}}",
+        "course": "{n, plural, other {Khoá {course}: # em còn hạn học sẽ nhận.}}",
+        "emptyCenter": "Chưa có em nào còn hạn học ở trung tâm, nên chưa gửi được.",
+        "emptyCourse": "Khoá {course} chưa có em nào còn hạn học, nên chưa gửi được."
       }
     }
   },
