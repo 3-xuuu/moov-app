@@ -23,14 +23,12 @@ export function SentList<T extends Row>({
   page,
   onPage,
   canWithdraw,
-  onWithdrawn,
   children,
 }: {
   area: ComposeArea;
   page: number;
   onPage: (page: number) => void;
   canWithdraw: (item: T) => boolean;
-  onWithdrawn: () => void;
   children: (item: T) => ReactNode;
 }) {
   const t = useTranslations(COMPOSE_MESSAGES[area]);
@@ -48,7 +46,6 @@ export function SentList<T extends Row>({
     withdraw.mutate(target.id, {
       onSuccess: () => {
         setTarget(null);
-        onWithdrawn();
         // Nút Thu hồi của dòng biến mất: đậu focus lại ở dòng.
         requestAnimationFrame(() => row?.focus());
       },

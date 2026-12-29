@@ -41,8 +41,10 @@ function useCourses() {
 /**
  * Trung tâm soạn thông báo cho học sinh (Nhóm 17, N4). Chủ trung tâm gửi cả trung tâm hay một khoá, giáo viên chỉ một khoá. Người gửi thấy
  * đúng khung em sẽ thấy, và trước khi gửi thấy đúng số em sẽ nhận.
+ *
+ * @param appName tên app của trung tâm, là người gửi em nhìn thấy
  */
-export function CenterAnnouncements() {
+export function CenterAnnouncements({ appName }: { appName: string | null }) {
   const t = useTranslations('centerAdmin.announcements');
   const tStudent = useTranslations('student.notifications');
   const tError = useTranslations('errors');
@@ -60,7 +62,7 @@ export function CenterAnnouncements() {
   const [result, setResult] = useState<'sent' | 'dead' | null>(null);
   const [page, setPage] = useState(0);
   const courses = useCourses();
-  const { send, forget } = useSend<CenterDraft, CenterAnnouncement>('center');
+  const send = useSend<CenterDraft, CenterAnnouncement>('center');
   const courseSelectId = useId();
   const audienceRef = useRef<HTMLInputElement>(null);
   const courseRef = useRef<HTMLSelectElement>(null);
@@ -227,7 +229,7 @@ export function CenterAnnouncements() {
           <div className={`${notificationBox(false)} font-body`}>
             <NotificationContent
               icon={ANNOUNCEMENT_ICON}
-              from={tStudent('kind.ANNOUNCEMENT.from', { center: session.name })}
+              from={tStudent('kind.ANNOUNCEMENT.from', { center: appName ?? session.name })}
               title={cleanText(title) || t('previewNoTitle')}
               body={cleanText(body) || t('previewNoBody')}
               unreadLabel={tStudent('unread')}
@@ -238,7 +240,7 @@ export function CenterAnnouncements() {
         </section>
       </div>
 
-      <SentList<CenterAnnouncement> area="center" page={page} onPage={setPage} canWithdraw={(item) => item.canWithdraw === true} onWithdrawn={forget}>
+      <SentList<CenterAnnouncement> area="center" page={page} onPage={setPage} canWithdraw={(item) => item.canWithdraw === true}>
         {(item) => (
           <>
             <p className="text-sm font-medium text-accent-ink">

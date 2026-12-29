@@ -135,6 +135,9 @@ test('giáo viên gửi một khoá: em trong khoá thấy tên trung tâm, em k
   const otherCourse = await publishedCourse(page, center, 'Khoá khác');
   const outsider = await activatedStudent(page, browser, center, otherCourse);
   const teacher = await inviteTeacher(browser, page, center);
+  // Em thấy tên APP, không phải tên trung tâm: khung xem trước phải nói đúng tên đó.
+  const branding = await page.request.put(`${home(center)}/api/admin/branding`, { headers: { Origin: home(center) }, data: { appName: 'Nhà Học Vui', hideMoovBadge: false } });
+  expect(branding.ok(), await branding.text()).toBeTruthy();
 
   await teacher.goto(adminUrl(center.slug, '/announcements'));
   // Giáo viên không có lựa chọn "cả trung tâm": chỉ chọn khoá.
@@ -145,7 +148,7 @@ test('giáo viên gửi một khoá: em trong khoá thấy tên trung tâm, em k
   const body = 'Thứ Sáu lớp nghỉ.\nTuần sau học bù nhé 🎈';
   await titleBox(teacher).fill(title);
   await bodyBox(teacher).fill(body);
-  await expect(teacher.getByRole('region', { name: 'Em sẽ thấy thế này' })).toContainText(`Từ ${center.name}`);
+  await expect(teacher.getByRole('region', { name: 'Em sẽ thấy thế này' })).toContainText('Từ Nhà Học Vui');
   await expect(teacher.getByRole('region', { name: 'Em sẽ thấy thế này' })).toContainText('Tuần sau học bù nhé');
   await noSideScroll(teacher);
   await shot(teacher, 'center-compose');
@@ -165,7 +168,7 @@ test('giáo viên gửi một khoá: em trong khoá thấy tên trung tâm, em k
 
   await student.goto(`${home(center)}/notifications`);
   const received = student.getByRole('main').getByRole('listitem').filter({ hasText: title });
-  await expect(received).toContainText(`Từ ${center.name}`);
+  await expect(received).toContainText('Từ Nhà Học Vui');
   await expect(received).toContainText('Thứ Sáu lớp nghỉ.');
   await expect(received).not.toContainText('Cô Lan');
   await noSideScroll(student);
@@ -239,6 +242,16 @@ test('không có ai nhận, chữ bị cấm, hết lượt trong ngày, gửi l
   await expect(composeForm(page).getByRole('alert')).toContainText('số điện thoại');
   await expect(bodyBox(page)).toHaveValue('Gọi cô 0912 345 678 nhé');
 
+  // Một bản khác đã gửi từ trước, để lát nữa thu hồi.
+  await titleBox(page).fill('Bản gửi trước');
+  await bodyBox(page).fill('Bản này sẽ bị thu hồi.');
+  await openConfirm(page);
+  await confirmDialog(page).getByRole('button', { name: 'Gửi cho 1 em' }).click();
+  await expect(titleBox(page)).toHaveValue('');
+  await composeForm(page).getByRole('radio', { name: 'Một khoá học' }).check();
+  await courseSelect(page).selectOption(courseId);
+  await titleBox(page).fill('Chào cả nhà');
+
   // Mất phản hồi sau khi api đã nhận: chữ còn, bấm gửi lại cùng requestId, chỉ có MỘT thông báo.
   const requests: string[] = [];
   let lose = true;
@@ -257,8 +270,9 @@ test('không có ai nhận, chữ bị cấm, hết lượt trong ngày, gửi l
   await openConfirm(page);
   await confirmDialog(page).getByRole('button', { name: 'Gửi cho 1 em' }).click();
   await expect(confirmDialog(page)).toContainText('người nhận không bị nhận hai lần');
-  // Đóng hộp rồi mở lại: vẫn là bản đó, cùng requestId.
+  // Đóng hộp, thu hồi một bản KHÁC rồi mở lại: vẫn là bản đó, cùng requestId.
   await confirmDialog(page).getByRole('button', { name: 'Xem lại' }).click();
+  await withdraw(page, 'Bản gửi trước');
   await expect(titleBox(page)).toHaveValue('Chào cả nhà');
   await openConfirm(page);
   await confirmDialog(page).getByRole('button', { name: 'Gửi cho 1 em' }).click();

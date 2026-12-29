@@ -198,6 +198,12 @@ test('loại web chưa biết, params thiếu hay lạ: vẫn hiện, không đo
 test('đọc một, đọc hết, lọc Chưa đọc và phân trang', async ({ page }) => {
   const center = await ownerOfNewCenter(page);
   for (let index = 1; index <= 21; index++) addStaffNotice(center.slug, center.email, 'CAPSTONE_WAITING', {}, { count: index, minutesAgo: index });
+  // Trang đích chưa được tải trước và về chậm: danh sách Chưa đọc rỗng TRƯỚC khi trang mới tới, không được kéo người dùng lại trang thông báo.
+  await page.route(/\/admin\/capstones\?.*_rsc=/, async (route) => {
+    if (route.request().headers()['next-router-prefetch']) return route.abort();
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    return route.continue();
+  });
   await page.goto(adminUrl(center.slug, '/notifications'));
   await expect(rows(page)).toHaveCount(20);
   await expect(page.getByText('Trang 1 / 2')).toBeVisible();

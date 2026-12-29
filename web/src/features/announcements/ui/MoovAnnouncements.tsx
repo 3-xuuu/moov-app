@@ -41,7 +41,7 @@ export function MoovAnnouncements() {
   const [confirming, setConfirming] = useState<{ draft: MoovDraft; centers: PickedCenter[] } | null>(null);
   const [result, setResult] = useState<'sent' | 'dead' | null>(null);
   const [page, setPage] = useState(0);
-  const { send, forget } = useSend<MoovDraft, MoovAnnouncement>('moov');
+  const send = useSend<MoovDraft, MoovAnnouncement>('moov');
   const audienceRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const refs = {
@@ -245,7 +245,7 @@ export function MoovAnnouncements() {
         </section>
       </div>
 
-      <SentList<MoovAnnouncement> area="moov" page={page} onPage={setPage} canWithdraw={(item) => item.status !== 'WITHDRAWN'} onWithdrawn={forget}>
+      <SentList<MoovAnnouncement> area="moov" page={page} onPage={setPage} canWithdraw={(item) => item.status !== 'WITHDRAWN'}>
         {(item) => (
           <>
             <SentTo item={item} />

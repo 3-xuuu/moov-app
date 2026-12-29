@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { LoadError } from '@/shared/ui/LoadError';
@@ -30,11 +30,16 @@ export function InboxScreen({ area }: { area: InboxArea }) {
   // Các dòng rời danh sách (đã đọc ở bộ lọc Chưa đọc) có thể để trang đang xem nằm quá cuối.
   const pastEnd = feed.data !== undefined && !feed.isPlaceholderData && !feed.isFetching && items.length === 0 && page > 0 && page >= pages;
 
+  // Đang sang trang của dòng vừa bấm: dòng cuối cùng của trang cuối đọc xong là danh sách rỗng, đổi URL lúc này sẽ huỷ lần chuyển trang đó.
+  const leaving = useRef(false);
+
   useEffect(() => {
-    if (pastEnd) replaceQuery((query) => goTo(query, pages - 1));
+    if (pastEnd && !leaving.current) replaceQuery((query) => goTo(query, pages - 1));
   });
 
-  function open(item: InboxItem) {
+  function open(item: InboxItem, event: MouseEvent) {
+    const newTab = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+    if (!newTab && event.currentTarget instanceof HTMLAnchorElement) leaving.current = true;
     // Bắn rồi quên: đánh dấu hỏng không được cản việc mở trang, dòng vẫn chưa đọc nên lần sau thấy lại.
     if (!item.read && item.id !== undefined) markOne.mutate([item.id]);
   }

@@ -55,23 +55,23 @@ export function useAudienceCount(area: ComposeArea, audience: CenterAudience | M
 
 /**
  * Gửi một thông báo. `requestId` đi theo NỘI DUNG: gửi lại đúng nội dung đó (mất mạng, hết giờ chờ) dùng lại mã cũ nên api không gửi hai lần;
- * nội dung khác là mã khác nên không bao giờ bị coi là gửi lặp. Gửi được hay thu hồi một bản thì quên hết mã.
+ * nội dung khác là mã khác nên không bao giờ bị coi là gửi lặp. Chỉ quên mã của đúng nội dung vừa có câu trả lời: mã của bản khác còn dở phải
+ * giữ, nếu không gửi lại bản đó là người nhận thấy hai lần.
  */
 export function useSend<Draft extends CenterDraft | MoovDraft, View extends { status?: string }>(area: ComposeArea) {
   const client = useQueryClient();
   const ids = useRef(new Map<string, string>());
-  const send = useMutation({
+  return useMutation({
     mutationFn: (draft: Draft) => {
       const content = JSON.stringify(draft);
       const requestId = ids.current.get(content) ?? crypto.randomUUID();
       ids.current.set(content, requestId);
       return api.post<View>(COMPOSE_API[area], { ...draft, requestId });
     },
-    onSuccess: () => ids.current.clear(),
+    onSuccess: (_view, draft) => void ids.current.delete(JSON.stringify(draft)),
     // Cả khi lỗi: mất mạng giữa chừng thì bản đó có thể đã vào api, danh sách cho thấy.
     onSettled: () => client.invalidateQueries({ queryKey: listKey(area) }),
   });
-  return { send, forget: () => ids.current.clear() };
 }
 
 export function useWithdraw(area: ComposeArea) {
