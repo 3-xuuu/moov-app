@@ -171,10 +171,10 @@ test('mọi loại ở khu trung tâm hiện đúng chữ và đường mở', a
 
 test('loại web chưa biết, params thiếu hay lạ: vẫn hiện, không đoán số tiền, không hỏng trang', async ({ page }) => {
   const center = await ownerOfNewCenter(page);
-  const kinds = ['ORDER_PAID', 'INQUIRY_NEW', 'CAPSTONE_WAITING', 'CERTIFICATE_WAITING', 'WRITING_WAITING', 'AI_JOB_DONE', 'AI_JOB_FAILED', 'TOPUP_PAID', 'CREDIT_LOW', 'MIN_TOPUP_DUE', 'STORAGE_EXPIRING', 'PAYMENT_MISMATCH'];
+  const kinds = ['ORDER_PAID', 'INQUIRY_NEW', 'CAPSTONE_WAITING', 'CERTIFICATE_WAITING', 'WRITING_WAITING', 'AI_JOB_DONE', 'AI_JOB_FAILED', 'TOPUP_PAID', 'CREDIT_LOW', 'MIN_TOPUP_DUE', 'STORAGE_EXPIRING', 'PAYMENT_MISMATCH', 'ANNOUNCEMENT'];
   const odd = { courseId: '../x', jobKind: 7, amountMinor: 'nhiều', currency: 'EUR', deadline: 'mai', expiresAt: 12, errorCode: 'KHONG_CO', credits: null };
   const items = [
-    item(1, 'ANNOUNCEMENT', { title: 'x' }),
+    item(1, 'MOT_LOAI_MOI', { title: 'x' }),
     item(2, 'toString'),
     ...kinds.map((kind, index) => item(10 + index, kind, {})),
     ...kinds.map((kind, index) => item(40 + index, kind, odd)),
