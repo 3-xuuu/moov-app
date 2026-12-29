@@ -415,7 +415,9 @@ class MediaIT {
                 .andExpect(jsonPath("$.items[0].url").value(org.hamcrest.Matchers.startsWith("/api/public/media/centers/" + centerA + "/media/")));
         mvc.perform(get("/api/admin/media").param("kind", "IMAGE").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(3)).andExpect(jsonPath("$.items[0].originalName").value("img2.png"));
-        mvc.perform(get("/api/admin/media").param("kind", "VIDEO").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/admin/media").param("kind", "VIDEO").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/admin/media").param("kind", "DOCUMENT").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isBadRequest());
     }
 
     @Test
