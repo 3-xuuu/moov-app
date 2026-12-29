@@ -28,6 +28,7 @@ Bạn khắt khe với code sạch, bảo mật (thanh toán, dữ liệu của 
 - `docs/MOOV_APP_NHOM_14_GIAO_DIEN_HOC_SINH.md` là plan làm lại giao diện học sinh (map, làm bài, tuỳ chỉnh cho trung tâm; duyệt 25/12): lát U1 đến U7, tiến độ ở bảng của chính file đó.
 - `docs/MOOV_APP_NHAP_KHOA_AI_PLAN.md` là plan nhập khoá do AI sinh vào Studio (T1 phía moov-app, lập 21/12): lát I0 đến I7, các điều đã chốt với dev ai-service (chỉ vi/en, luôn tạo khoá nháp mới, BE kéo media theo `sha256`, cột `teacher_note`/`meta`, `dryRun`). Tiến độ ở bảng cuối file đó.
 - `docs/MOOV_APP_NHOM_15_LUYEN_NOI_VIET.md` là plan làm lại Luyện nói, Luyện viết cho Cambridge, IELTS, TOEIC (Nhóm 15, chủ dự án duyệt mockup 25/12): lát P1 đến P8, điều đã chốt, phần chờ máy chấm nói tự do.
+- `docs/MOOV_APP_NHOM_18_CONG_LUYEN_TAP.md` là plan cổng Luyện tập của học sinh (Nhóm 18, duyệt 29/12): gộp Nghe, Nói, Đọc, Viết vào `/practice`, thêm Ôn câu sai và Thử thách hôm nay; lát L0 đến L5, tiến độ ở bảng đầu file đó.
 - Bản `../docs/MOOV_APP_GIAI_DOAN_1_PLAN.md` nằm ngoài git, chỉ là bản sao cũ. Không sửa bản đó.
 - Câu hỏi gốc và spec gốc nằm ngoài repo: `../docs/MOOV_APP_GIAI_DOAN_1_CAU_HOI.md`, `../docs/MoovApp_Technical_Business_Spec.docx`.
 - Code lệch với plan: dừng lại hỏi, không tự chọn một bên. Đổi thiết kế thì sửa plan trong cùng commit.
