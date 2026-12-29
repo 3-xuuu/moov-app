@@ -179,17 +179,20 @@ function MinutesChart({ minutes, days }: { minutes: { day?: string; minutes?: nu
           </span>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>{t('chart')}</caption>
-        <tbody>
-          {minutes.map((entry) => (
-            <tr key={entry.day}>
-              <th scope="row">{entry.day}</th>
-              <td>{t('minutes', { count: entry.minutes ?? 0 })}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* Bọc div: `sr-only` trên chính <table> không thu nhỏ được bảng, làm giãn ngang trang trên điện thoại. */}
+      <div className="sr-only">
+        <table>
+          <caption>{t('chart')}</caption>
+          <tbody>
+            {minutes.map((entry) => (
+              <tr key={entry.day}>
+                <th scope="row">{entry.day}</th>
+                <td>{t('minutes', { count: entry.minutes ?? 0 })}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

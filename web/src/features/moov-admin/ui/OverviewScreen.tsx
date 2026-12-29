@@ -172,32 +172,35 @@ function TopupChart({ months }: { months: TopupMonth[] }) {
           </span>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>{t('chart.title')}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t('chart.month')}</th>
-            <th scope="col">{t('chart.amount')}</th>
-            <th scope="col">{t('chart.amountUsd')}</th>
-            <th scope="col">{t('chart.credits')}</th>
-            <th scope="col">{t('chart.orders')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {months.map((m) => {
-            const parsed = parseMonth(m.month);
-            return (
-              <tr key={m.month}>
-                <th scope="row">{parsed ? t('monthLong', { month: parsed.month, year: parsed.year }) : m.month}</th>
-                <td>{format.number(m.amountVnd ?? 0, { style: 'currency', currency: 'VND' })}</td>
-                <td>{format.number((m.amountUsdCents ?? 0) / 100, { style: 'currency', currency: 'USD' })}</td>
-                <td>{format.number(m.credits ?? 0)}</td>
-                <td>{format.number(m.orders ?? 0)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      {/* Bọc div: `sr-only` trên chính <table> không thu nhỏ được bảng, làm giãn ngang trang trên điện thoại. */}
+      <div className="sr-only">
+        <table>
+          <caption>{t('chart.title')}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t('chart.month')}</th>
+              <th scope="col">{t('chart.amount')}</th>
+              <th scope="col">{t('chart.amountUsd')}</th>
+              <th scope="col">{t('chart.credits')}</th>
+              <th scope="col">{t('chart.orders')}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {months.map((m) => {
+              const parsed = parseMonth(m.month);
+              return (
+                <tr key={m.month}>
+                  <th scope="row">{parsed ? t('monthLong', { month: parsed.month, year: parsed.year }) : m.month}</th>
+                  <td>{format.number(m.amountVnd ?? 0, { style: 'currency', currency: 'VND' })}</td>
+                  <td>{format.number((m.amountUsdCents ?? 0) / 100, { style: 'currency', currency: 'USD' })}</td>
+                  <td>{format.number(m.credits ?? 0)}</td>
+                  <td>{format.number(m.orders ?? 0)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
