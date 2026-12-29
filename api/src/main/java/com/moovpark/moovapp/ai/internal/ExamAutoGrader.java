@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -42,10 +43,12 @@ class ExamAutoGrader {
 
     private void grade(UUID centerId, UUID attemptId) {
         try {
-            if (!drafts.enabled()) {
+            List<UUID> pending = writings.ungradedWritings(centerId, attemptId);
+            // Đề không có bài viết chờ chấm thì không đụng tới cổng AI.
+            if (pending.isEmpty() || !drafts.enabled()) {
                 return;
             }
-            for (UUID activityId : writings.ungradedWritings(centerId, attemptId)) {
+            for (UUID activityId : pending) {
                 // Hàng chờ có thể trễ vài phút: đọc lại để không tốn lượt cho bài giáo viên vừa chấm tay hay vừa bấm AI chấm.
                 if (drafts.find(centerId, attemptId, activityId).isPresent() || !writings.ungradedWritings(centerId, attemptId).contains(activityId)) {
                     continue;
