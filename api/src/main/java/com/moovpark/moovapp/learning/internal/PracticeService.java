@@ -87,10 +87,21 @@ class PracticeService {
         this.published = published;
     }
 
-    record ReviewEntry(UUID courseId, UUID lessonId, String language, LearningService.ActivityView activity) {}
+    /** @param picture khối CONTENT chỉ có một ảnh đứng ngay trước câu (đó là hình của câu, cùng luật với {@code ?only=} ở web); null nếu không có */
+    record ReviewEntry(UUID courseId, UUID lessonId, String language, LearningService.ActivityView activity, JsonNode picture) {}
 
+    /** Hỏi ở mỗi lần mở bảng nhiệm vụ nên rẻ trước: nhiệm vụ tắt hay hôm nay đã chọn bộ thì không phải quét lại khoá. */
     boolean prepareDaily(UUID studentId, UUID centerId) {
-        return !candidates(studentId, centerId, true).isEmpty();
+        if (dailyTarget() == 0) {
+            return false;
+        }
+        boolean chosen = jdbc.sql("SELECT EXISTS (SELECT 1 FROM daily_challenges WHERE student_id = :student AND center_id = :center AND day = :day)")
+                .param("student", studentId).param("center", centerId).param("day", quests.today(centerId)).query(Boolean.class).single();
+        return chosen || !candidates(studentId, centerId, true).isEmpty();
+    }
+
+    private int dailyTarget() {
+        return jdbc.sql("SELECT target FROM daily_quests WHERE kind = 'DAILY_CHALLENGE' AND enabled").query(Integer.class).optional().orElse(0);
     }
 
     private List<Candidate> candidates(UUID studentId, UUID centerId, boolean daily) {
@@ -122,8 +133,10 @@ class PracticeService {
         }
         if (daily) {
             Map<String, Integer> usage = new HashMap<>();
-            var attempted = new HashSet<>(jdbc.sql("SELECT activity_id FROM activity_progress WHERE student_id = :student AND center_id = :center")
-                    .param("student", studentId).param("center", centerId).query(UUID.class).list());
+            Map<UUID, Instant> attempted = new HashMap<>();
+            jdbc.sql("SELECT activity_id, updated_at FROM activity_progress WHERE student_id = :student AND center_id = :center")
+                    .param("student", studentId).param("center", centerId)
+                    .query((rs, i) -> attempted.put(rs.getObject(1, UUID.class), rs.getTimestamp(2).toInstant())).list();
             var mistakes = new java.util.LinkedHashMap<>(pool);
             pool.clear();
             for (var mistake : mistakes.values()) {
@@ -131,24 +144,30 @@ class PracticeService {
                 pool.put(mistake.activity(), mistake);
             }
             Map<String, List<Candidate>> groups = new HashMap<>();
+            List<Candidate> others = new ArrayList<>();
             for (var outline : outlines.values()) {
                 for (var module : outline.modules()) {
                     for (var lesson : module.lessons()) {
-                        if (!lessons.containsKey(lesson.id()) || lesson.activities().stream().noneMatch(a -> attempted.contains(a.id()))) continue;
+                        if (!lessons.containsKey(lesson.id()) || lesson.activities().stream().noneMatch(a -> attempted.containsKey(a.id()))) continue;
                         for (var a : lesson.activities()) {
-                            if (a.skill() != null && attempted.contains(a.id())) usage.merge(a.skill(), 1, Integer::sum);
+                            if (a.skill() != null && attempted.containsKey(a.id())) usage.merge(a.skill(), 1, Integer::sum);
                             if (!reviewable(a.type())) continue;
                             var candidate = new Candidate(outline.courseId(), lesson.id(), a.id());
-                            if (a.skill() != null && !mistakes.containsKey(a.id())) groups.computeIfAbsent(a.skill(), key -> new ArrayList<>()).add(candidate);
+                            if (mistakes.containsKey(a.id())) continue;
+                            (a.skill() == null ? others : groups.computeIfAbsent(a.skill(), key -> new ArrayList<>())).add(candidate);
                         }
                     }
                 }
             }
+            // Chưa làm bao giờ đứng trước, rồi tới bài lâu chưa làm: không thì ngày nào cũng ra đúng mấy bài đầu khoá.
+            var freshest = java.util.Comparator.<Candidate, Instant>comparing(c -> attempted.getOrDefault(c.activity(), Instant.EPOCH));
             var candidates = pool;
             groups.keySet().stream().sorted(java.util.Comparator.<String>comparingInt(skill -> usage.getOrDefault(skill, 0))
-                    .thenComparing(java.util.Comparator.naturalOrder())).flatMap(skill -> groups.get(skill).stream()).forEach(a -> candidates.putIfAbsent(a.activity(), a));
-            int target = jdbc.sql("SELECT target FROM daily_quests WHERE kind = 'DAILY_CHALLENGE' AND enabled")
-                    .query(Integer.class).optional().orElse(0);
+                    .thenComparing(java.util.Comparator.naturalOrder())).flatMap(skill -> groups.get(skill).stream().sorted(freshest))
+                    .forEach(a -> candidates.putIfAbsent(a.activity(), a));
+            // Bài không thuộc kỹ năng nào (trắc nghiệm, điền chỗ trống...) bù sau cùng, để trung tâm dạy lập trình hay toán vẫn có thử thách.
+            others.stream().sorted(freshest).forEach(a -> candidates.putIfAbsent(a.activity(), a));
+            int target = dailyTarget();
             boolean available = target > 0 && pool.size() >= target;
             var ids = pool.keySet().stream().limit(target).map(UUID::toString).collect(java.util.stream.Collectors.joining(","));
             var day = quests.today(centerId);
@@ -202,6 +221,10 @@ class PracticeService {
         var base = published.outlines(centerId, active.stream().map(StudentEnrollments.Entitlement::courseId).toList());
         var langs = languages.forCourses(studentId, LearningService.chosenLanguages(active), base);
         courses.values().retainAll(base.keySet());
+        Map<UUID, UUID> before = contentBefore(base, lessons.keySet());
+        before.values().forEach(picture -> base.values().forEach(outline -> outline.modules().forEach(module -> module.lessons().forEach(lesson -> {
+            if (lesson.activities().stream().anyMatch(a -> a.id().equals(picture))) lessons.put(picture, lesson.id());
+        }))));
         var delivered = published.deliverPractice(centerId, courses, lessons, langs);
         List<ReviewEntry> entries = new ArrayList<>();
         for (var row : selected) {
@@ -212,12 +235,36 @@ class PracticeService {
             if (lang == null && !available.isEmpty()) lang = available.get(0);
             var view = new LearningService.ActivityView(activity.id(), activity.type(), activity.title(), activity.points(),
                     activity.content(), false, activity.hintAvailable(), com.moovpark.moovapp.content.PracticeSkills.of(activity.type(), activity.content()));
-            entries.add(new ReviewEntry(row.course(), row.lesson(), lang, view));
+            entries.add(new ReviewEntry(row.course(), row.lesson(), lang, view, picture(delivered.get(before.get(row.activity())))));
         }
         return entries;
     }
 
     private record Candidate(UUID course, UUID lesson, UUID activity) {}
+
+    /** Câu được chọn → bài CONTENT đứng ngay trước nó trong bài học. */
+    private static Map<UUID, UUID> contentBefore(Map<UUID, PublishedCourses.Outline> outlines, Set<UUID> selected) {
+        Map<UUID, UUID> before = new HashMap<>();
+        for (var outline : outlines.values()) {
+            for (var module : outline.modules()) {
+                for (var lesson : module.lessons()) {
+                    var activities = lesson.activities();
+                    for (int i = 1; i < activities.size(); i++) {
+                        if (selected.contains(activities.get(i).id()) && "CONTENT".equals(activities.get(i - 1).type())) {
+                            before.put(activities.get(i).id(), activities.get(i - 1).id());
+                        }
+                    }
+                }
+            }
+        }
+        return before;
+    }
+
+    private static JsonNode picture(PublishedCourses.DeliveredActivity content) {
+        if (content == null) return null;
+        JsonNode blocks = content.content().path("blocks");
+        return blocks.size() == 1 && "IMAGE".equals(blocks.get(0).path("type").asText()) ? blocks.get(0) : null;
+    }
 
     private static boolean reviewable(String type) {
         return Set.of("MCQ", "FILL_BLANK", "MATCH", "ORDER", "NUMERIC", "DIALOGUE", "PASSAGE", "LISTENING").contains(type);

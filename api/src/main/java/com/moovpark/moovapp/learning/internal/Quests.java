@@ -164,13 +164,14 @@ class Quests {
     @Transactional
     Chests.RewardClaim claim(UUID studentId, UUID centerId, String key) {
         LocalDate today = LocalDate.now(zone(centerId));
+        boolean daily = dailyAvailable(studentId, centerId);
         Integer reward = jdbc.sql("""
                         UPDATE quest_progress SET claimed_at = now()
                          WHERE student_id = :student AND center_id = :center AND day = :day AND quest_key = :key
                            AND claimed_at IS NULL AND progress >= target
                            AND EXISTS (SELECT 1 FROM daily_quests q WHERE q.key = quest_progress.quest_key AND q.enabled AND (q.kind <> 'DAILY_CHALLENGE' OR :daily) AND (q.kind <> 'SPEAKING' OR :speaking) AND (q.kind <> 'REVIEW_WRONG_WORDS' OR :vocab))
                         RETURNING reward_energy""")
-                .param("student", studentId).param("center", centerId).param("day", today).param("key", key).param("daily", dailyAvailable(studentId, centerId)).param("speaking", speakingAvailable(studentId)).param("vocab", vocabAvailable(studentId, centerId))
+                .param("student", studentId).param("center", centerId).param("day", today).param("key", key).param("daily", daily).param("speaking", speakingAvailable(studentId)).param("vocab", vocabAvailable(studentId, centerId))
                 .query(Integer.class).optional().orElse(null);
         if (reward == null) {
             // Không chiếm được: đã nhận (bấm lại, trả "đã nhận" không cộng gì), chưa đủ tiến độ, hoặc không có nhiệm vụ này (kể cả đang tắt:
@@ -181,7 +182,7 @@ class Quests {
                 return new Chests.RewardClaim(0, energy.balance(studentId, centerId), true);
             }
             boolean known = jdbc.sql("SELECT EXISTS (SELECT 1 FROM daily_quests WHERE key = :key AND enabled AND (kind <> 'DAILY_CHALLENGE' OR :daily) AND (kind <> 'SPEAKING' OR :speaking) AND (kind <> 'REVIEW_WRONG_WORDS' OR :vocab))")
-                    .param("key", key).param("daily", dailyAvailable(studentId, centerId)).param("speaking", speakingAvailable(studentId)).param("vocab", vocabAvailable(studentId, centerId)).query(Boolean.class).single();
+                    .param("key", key).param("daily", daily).param("speaking", speakingAvailable(studentId)).param("vocab", vocabAvailable(studentId, centerId)).query(Boolean.class).single();
             if (!known) {
                 throw new ApiException(HttpStatus.NOT_FOUND, "QUEST_NOT_FOUND", "Không tìm thấy nhiệm vụ.");
             }

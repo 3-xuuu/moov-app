@@ -159,7 +159,8 @@ export function LessonReviewScreen({ courseId, lessonId }: { courseId: string; l
         <StudentError error={review.error} onResolved={() => void review.refetch()} onRetry={() => void review.refetch()} />
       </div>
     );
-  } else if (review.isPending) body = <p className="text-site-muted">…</p>;
+  } else if (only && lesson.isError && !lesson.data) body = <div className={`p-5 ${CARD}`}><StudentError error={lesson.error} onResolved={() => void lesson.refetch()} onRetry={() => void lesson.refetch()} /></div>;
+  else if (review.isPending || (only && !lesson.data)) body = <p className="text-site-muted">…</p>;
   else if (items.length === 0) body = <p className={`p-5 ${CARD}`}>{t('empty')}</p>;
   else {
     body = (

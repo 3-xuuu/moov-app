@@ -6,12 +6,12 @@ Chủ dự án duyệt plan 29/12/2026. Nhánh `feat/practice-hub`, worktree `.w
 
 | Lát | Nội dung | Trạng thái |
 |---|---|---|
-| L0 | Mockup `docs/design/v12/`, icon, đếm bài Nghe và Đọc đang có | Đã duyệt mockup, còn thiếu số liệu production |
-| L1 | api: phân loại 4 kỹ năng, danh sách bài, số liệu trang tổng | Đã thêm API, còn thiếu tiếp tục và điểm đề Nghe/Đọc |
-| L2 | web: trang `/practice`, trang từng kỹ năng, `?only=`, lối vào | Đã có cổng và lọc kỹ năng, còn thiếu cấu hình bố cục và lọc khóa |
-| L3 | api, web: Ôn câu sai | Đã có lượt ôn, còn thiếu kiểm thử tích hợp và tải gộp |
-| L4 | api, web: Thử thách hôm nay (migration dự kiến V188) | Đã có V188 và nhiệm vụ, còn thiếu kiểm thử đồng thời và thay bài |
-| L5 | e2e cả nhóm, 6 ngôn ngữ, `gen:api`, `AGENTS.md` | Đang kiểm tra, còn gen:api và E2E |
+| L0 | Mockup `docs/design/v12/`, icon, đếm bài Nghe và Đọc đang có | Xong mockup và icon; CHƯA đếm số liệu production |
+| L1 | api: phân loại 4 kỹ năng, danh sách bài, số liệu trang tổng | Xong (30/12) |
+| L2 | web: trang `/practice`, trang từng kỹ năng, `?only=`, lối vào | Xong code (30/12), chưa xem trên trình duyệt |
+| L3 | api, web: Ôn câu sai | Xong, có `PracticeSessionIT` (30/12) |
+| L4 | api, web: Thử thách hôm nay (migration V190) | Xong, có `PracticeSessionIT` (30/12) |
+| L5 | e2e cả nhóm, 6 ngôn ngữ, `gen:api`, `AGENTS.md` | Xong chữ, `gen:api`, `AGENTS.md`; e2e đã viết nhưng CHƯA chạy; CHƯA chụp so mockup |
 
 ## Bối cảnh
 

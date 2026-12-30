@@ -34,8 +34,8 @@ export function QuestRow({ quest }: { quest: QuestView }) {
   const claim = useClaim();
   const target = quest.target ?? 0;
   const progress = Math.min(quest.progress ?? 0, target);
-  const vocabHidden = useStudentBrand().layout.menu.hidden.includes('vocab');
-  const href = questHref(quest.kind, vocabHidden);
+  const { hidden } = useStudentBrand().layout.menu;
+  const href = questHref(quest.kind, hidden.includes('vocab'), hidden.includes('practice'));
   const key = quest.key;
 
   let action;

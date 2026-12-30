@@ -95,9 +95,12 @@ class PracticeSetIT {
         putSet(lesson, "{\"skill\":\"WRITING\",\"system\":\"PET\"}").andExpect(status().isOk());
         publish().andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("NOTHING_TO_PUBLISH"));
 
-        for (String bad : new String[] {"{\"skill\":\"WRITING\"}", "{\"skill\":\"READING\",\"system\":\"KET\"}", "{\"skill\":\"WRITING\",\"system\":\"SAT\"}",
+        for (String bad : new String[] {"{\"skill\":\"WRITING\"}", "{\"skill\":\"GRAMMAR\",\"system\":\"KET\"}", "{\"skill\":\"WRITING\",\"system\":\"SAT\"}",
                 "{\"skill\":\"WRITING\",\"system\":\"IELTS\"}", "{\"skill\":\"SPEAKING\",\"system\":\"IELTS\",\"variant\":\"ACADEMIC\"}", "{\"skill\":\"WRITING\",\"system\":\"KET\",\"variant\":\"GENERAL\"}"}) {
             putSet(lesson, bad).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+        for (String skill : new String[] {"LISTENING", "READING"}) {
+            putSet(lesson, "{\"skill\":\"" + skill + "\",\"system\":\"KET\"}").andExpect(status().isOk()).andExpect(jsonPath("$.skill").value(skill));
         }
         putSet(lesson, "{\"skill\":\"SPEAKING\",\"system\":\"IELTS\"}").andExpect(status().isOk());
         putSet(lesson, "{\"skill\":\"SPEAKING\",\"system\":\"STARTERS\"}").andExpect(status().isOk());

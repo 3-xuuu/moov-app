@@ -9,9 +9,11 @@ import { useTranslations } from 'next-intl';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { ActivityRunner } from '@/features/activities/ActivityRunner';
+import { BlockView } from '@/features/activities/BlockView';
+import type { Block } from '@/features/activities/types';
 import { LoadError } from '@/shared/ui/LoadError';
 
-type Entry = { courseId: string; lessonId: string; language: string; activity: components['schemas']['ActivityView'] };
+type Entry = { courseId: string; lessonId: string; language: string; activity: components['schemas']['ActivityView']; picture?: Block | null };
 
 export default function PracticeSession() {
   const t = useTranslations('student.practice');
@@ -21,7 +23,8 @@ export default function PracticeSession() {
   const mode = daily ? 'daily' : 'mistakes';
   const [index, setIndex] = useState(0);
   const session = useQuery({
-    queryKey: ['student', 'practice', mode, me.data?.student?.id],
+    // Khoá KHÔNG bắt đầu bằng 'student': danh sách đã phát không được tải lại giữa lượt (câu vừa làm đúng rời danh sách nên chỉ số sẽ nhảy cóc).
+    queryKey: ['practice-session', mode, me.data?.student?.id],
     queryFn: () => api.get<Entry[]>(`/api/student/practice/${mode}/session`),
     enabled: !!me.data,
     refetchOnWindowFocus: false,
@@ -40,6 +43,7 @@ export default function PracticeSession() {
       {entry ? (
         <>
           <progress className="w-full" aria-label={t(daily ? 'daily' : 'review')} value={index + 1} max={session.data.length} />
+          {entry.picture ? <BlockView blocks={[entry.picture]} noAutoplay /> : null}
           <ActivityRunner
             key={entry.activity.id}
             courseId={entry.courseId}

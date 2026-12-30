@@ -98,7 +98,7 @@ function SignedInHome({ slug, centerName, logoUrl }: { slug: string; centerName:
           <WorldCards home={home.data} enrollments={enrollments.data} centerName={centerName} />
         </div>
         <div className="flex min-w-0 flex-col gap-6 lg:gap-5">
-          {shown(layout.home).map((block) => {
+          {shown(layout.home).filter((block) => block !== 'practice' || !layout.menu.hidden.includes('practice')).map((block) => {
             const Block = SIDE_BLOCKS[block];
             return <Block key={block} />;
           })}

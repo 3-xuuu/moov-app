@@ -36,10 +36,12 @@ export function PracticeSetSetting({ courseId, lessonId }: { courseId: string; l
     },
   });
   const types = subjectTypes(tree.data?.subject);
-  if (current.isPending || current.isError || !types.some((type) => ['WRITING', 'TALK', 'SPEAKING', 'LISTENING', 'PASSAGE', 'MCQ'].includes(type))) return null;
-  const { system, skill, variant } = current.data;
   const activities = findLesson(tree.data, lessonId)?.lesson.activities ?? [];
-  const defaultSkill: Skill = activities.some((activity) => activity.type === 'TALK' || activity.type === 'SPEAKING') ? 'SPEAKING' : types.includes('WRITING') ? 'WRITING' : types.includes('PASSAGE') ? 'READING' : 'LISTENING';
+  const has = (...wanted: string[]) => activities.some((activity) => wanted.includes(activity.type ?? ''));
+  // Môn có viết hay nói (như trước), hoặc bài này có bài nghe hay bài đọc. Trắc nghiệm thường thì không: bài toán chữ không phải bài luyện Đọc.
+  if (current.isPending || current.isError || !(types.includes('WRITING') || types.includes('TALK') || has('LISTENING', 'PASSAGE') || current.data.system)) return null;
+  const { system, skill, variant } = current.data;
+  const defaultSkill: Skill = has('TALK', 'SPEAKING') ? 'SPEAKING' : has('WRITING') ? 'WRITING' : has('LISTENING') ? 'LISTENING' : has('PASSAGE') ? 'READING' : 'WRITING';
 
   function choose(nextSystem: string, nextSkill: string, nextVariant: string | undefined) {
     const needsVariant = nextSystem === 'IELTS' && nextSkill === 'WRITING';

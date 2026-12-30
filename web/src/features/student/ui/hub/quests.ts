@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { sfx } from '../fx/sfx';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { useStudentBrand } from '../brandContext';
 import { useStudentMe } from '../useStudentMe';
 import { QUESTS_KEY, SHOP_KEY } from './keys';
 
@@ -22,6 +23,8 @@ export { QUESTS_KEY } from './keys';
  */
 export function useStudentQuests(enabled = true) {
   const me = useStudentMe();
+  // Thử thách chỉ làm được ở mục Luyện tập: trung tâm ẩn mục đó thì không bày một nhiệm vụ không có đường làm.
+  const practiceHidden = useStudentBrand().layout.menu.hidden.includes('practice');
   return useQuery({
     queryKey: QUESTS_KEY,
     queryFn: async (): Promise<QuestBoard | null> => {
@@ -34,6 +37,7 @@ export function useStudentQuests(enabled = true) {
     },
     enabled: enabled && !!me.data,
     staleTime: 30_000,
+    select: (board) => (board && practiceHidden ? { ...board, quests: (board.quests ?? []).filter((quest) => quest.kind !== 'DAILY_CHALLENGE') } : board),
   });
 }
 
@@ -68,10 +72,10 @@ export function useClaim() {
   });
 }
 
-/** Loại nhiệm vụ có chỗ để đi làm ngay. Luyện nói: bài Nói nằm trong các bài học trên bản đồ (chưa có danh sách riêng), nên cũng về bản đồ. Trung tâm ẩn Sổ từ (U6) thì không dẫn vào đó. */
-export function questHref(kind: string | undefined, vocabHidden: boolean): string | null {
+/** Loại nhiệm vụ có chỗ để đi làm ngay. Trung tâm ẩn Sổ từ hay mục Luyện tập (U6) thì không dẫn vào đó. */
+export function questHref(kind: string | undefined, vocabHidden: boolean, practiceHidden: boolean): string | null {
   if (kind === 'REVIEW_WRONG_WORDS') return vocabHidden ? null : '/vocab?filter=WRONG';
-  if (kind === 'DAILY_CHALLENGE') return '/practice/daily';
-  if (kind === 'SPEAKING') return '/practice/speaking';
+  if (kind === 'DAILY_CHALLENGE') return practiceHidden ? null : '/practice/daily';
+  if (kind === 'SPEAKING') return practiceHidden ? '/map' : '/practice/speaking';
   return kind === 'LESSONS_DONE' || kind === 'CORRECT_STREAK' ? '/map' : null;
 }

@@ -48,6 +48,7 @@ export function PracticeScreen({ type }: { type: PracticeType }) {
   const system = chosenSystem(systems, all, params.get('system'));
   const courses = new Map(all.filter((item) => !item.system).map((item) => [item.courseId, item.courseTitle]));
   const course = system === COURSE && courses.has(params.get('course') ?? '') ? params.get('course') : null;
+  const numbers = new Map(all.filter((item) => (item.system ?? COURSE) === system).map((item, index) => [item.lessonId, index + 1]));
   const items = all.filter((item) => (item.system ?? COURSE) === system && (!course || item.courseId === course))
     .sort((a, b) => Number(b.learned ?? false)
       - Number(a.learned ?? false));
@@ -107,8 +108,8 @@ export function PracticeScreen({ type }: { type: PracticeType }) {
           )}
           <Summary type={type} label={system === COURSE ? name(system) : `${name(system)} ${tHub(`skill.${type}`)}`} items={items} />
           <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 lg:gap-4" aria-label={tType('title')}>
-            {items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item, index) => (
-              <PracticeCard key={item.lessonId} item={item} type={type} number={(page - 1) * PAGE_SIZE + index + 1} primary={item === resume} />
+            {items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => (
+              <PracticeCard key={item.lessonId} item={item} type={type} number={numbers.get(item.lessonId) ?? 0} primary={item === resume} />
             ))}
           </ul>
           {pages > 1 ? (
