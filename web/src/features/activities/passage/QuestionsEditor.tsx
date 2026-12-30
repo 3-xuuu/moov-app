@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/shared/ui/Button';
-import { Checkbox, ItemCard, RowControls, TextArea, TextInput, moved } from '../editor/fields';
+import { ChoiceMedia, Checkbox, ItemCard, RowControls, TextArea, TextInput, moved } from '../editor/fields';
 import { newId, newKey, newPassageQuestion, PASSAGE_MAX_OPTIONS, type EPassageQuestion, type PassageKind, type PassageTfng } from '../editor/model';
 
 const KINDS: PassageKind[] = ['MCQ', 'TFNG', 'FILL'];
@@ -49,6 +49,7 @@ export function QuestionsEditor({ questions, onChange, max, labels, fillHint }: 
               ))}
             </div>
             <TextInput label={t('prompt')} value={q.prompt} maxLength={500} onChange={(prompt) => patch(q._k, { prompt })} />
+            <ChoiceMedia image={q.imageMediaId} audio={q.audioMediaId} onImage={(imageMediaId) => patch(q._k, { imageMediaId })} onAudio={(audioMediaId) => patch(q._k, { audioMediaId })} />
             {q.kind === 'MCQ' ? <McqFields q={q} patch={(change) => patch(q._k, change)} /> : null}
             {q.kind === 'TFNG' ? (
               <div role="radiogroup" aria-label={t('tfngAnswer')} className="flex flex-wrap gap-2">
@@ -97,7 +98,8 @@ function McqFields({ q, patch }: { q: EPassageQuestion; patch: (change: Partial<
         onChange={(multiple) => patch({ multiple, options: multiple ? q.options : q.options.map((o, i) => ({ ...o, correct: o.correct && q.options.findIndex((x) => x.correct) === i })) })}
       />
       {q.options.map((option, index) => (
-        <div key={option._k} className="flex items-end gap-3">
+        <div key={option._k} className="flex flex-col gap-2">
+        <div className="flex items-end gap-3">
           <div className="min-w-0 flex-1">
             <TextInput label={t('option', { letter: String.fromCharCode(65 + index) })} value={option.text} maxLength={300} onChange={(text) => setOption(option._k, { text })} />
           </div>
@@ -111,6 +113,8 @@ function McqFields({ q, patch }: { q: EPassageQuestion; patch: (change: Partial<
           >
             ×
           </button>
+        </div>
+          <ChoiceMedia image={option.imageMediaId} audio={option.audioMediaId} onImage={(imageMediaId) => setOption(option._k, { imageMediaId })} onAudio={(audioMediaId) => setOption(option._k, { audioMediaId })} />
         </div>
       ))}
       <div>

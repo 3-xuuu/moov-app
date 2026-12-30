@@ -547,7 +547,10 @@
     "ANNOUNCEMENT_AUDIENCE_INVALID": "Choisissez à nouveau les destinataires : le cours ou le centre sélectionné n’est pas valide.",
     "ANNOUNCEMENT_NO_RECIPIENTS": "Personne ne recevrait cette annonce. Choisissez d’autres destinataires.",
     "ANNOUNCEMENT_LIMIT": "Vous avez atteint le nombre d’annonces autorisé aujourd’hui. Vous pourrez en envoyer de nouveau demain.",
-    "ANNOUNCEMENT_NOT_FOUND": "Cette annonce est introuvable."
+    "ANNOUNCEMENT_NOT_FOUND": "Cette annonce est introuvable.",
+    "WRITING_DRAFT_BUSY": "L’IA corrige déjà cette rédaction. Rouvrez-la dans un instant.",
+    "SPEAKING_NOT_FOUND": "Exercice oral introuvable.",
+    "EXAM_WRITING_SCALE_MIXED": "Un examen utilise un seul barème d’écrit : ne mélangez pas IELTS, TOEIC et Cambridge. Dans un examen TOEIC, chaque partie écrite doit avoir un sujet TOEIC."
   },
   "errorScreen": {
     "code": "Code d’erreur : {code}",
@@ -853,7 +856,8 @@
         "previous": "Carte précédente",
         "next": "Carte suivante",
         "again": "Revoir",
-        "known": "Je sais"
+        "known": "Je sais",
+        "video": "Vidéo"
       },
       "mcq": {
         "options": "Réponses",
@@ -5374,9 +5378,9 @@
     },
     "media": {
       "title": "Médiathèque",
-      "subtitle": "Images PNG, JPEG, WebP jusqu’à {image}. Audio MP3, M4A, WAV jusqu’à {audio}. Pour la vidéo, collez simplement un lien YouTube ou Vimeo dans la leçon.",
+      "subtitle": "Images PNG, JPEG, WebP jusqu’à {image}. Audio MP3, M4A, WAV jusqu’à {audio}. Vidéo MP4, WebM jusqu’à {video}.",
       "upload": "Importer",
-      "subtitleShort": "Images et audios utilisés dans les leçons. Pour la vidéo, collez un lien YouTube ou Vimeo dans la leçon.",
+      "subtitleShort": "Images, audio et vidéos utilisés dans les leçons.",
       "searchLabel": "Rechercher par nom de fichier",
       "searchPlaceholder": "Nom du fichier",
       "emptySearch": "Aucun nom de fichier ne contient « {q} ».",
@@ -5392,7 +5396,7 @@
       "filterImage": "Images",
       "filterAudio": "Audio",
       "filterLabel": "Type de fichier",
-      "empty": "Aucun fichier pour l’instant. Importez des images ou des audios à utiliser dans les leçons.",
+      "empty": "Aucun fichier. Importez des images, de l’audio ou des vidéos pour les leçons.",
       "delete": "Supprimer",
       "confirm": "Confirmer la suppression",
       "cancel": "Annuler",
@@ -5402,7 +5406,7 @@
       "tooLargeImage": "« {name} » dépasse {max}.",
       "tooLargeAudio": "« {name} » dépasse {max}.",
       "failedFile": "Impossible d’importer « {name} » : {reason}",
-      "unsupportedType": "« {name} » n’est pas une image ou un audio pris en charge.",
+      "unsupportedType": "« {name} » n’est pas une image, un audio ou une vidéo pris en charge.",
       "imageAlt": "Image {name}",
       "deleteNamed": "Supprimer {name}",
       "confirmNamed": "Confirmer la suppression de {name}",
@@ -5428,7 +5432,10 @@
         "save": "Enregistrer le partage",
         "cancel": "Annuler",
         "unshare": "Arrêter le partage"
-      }
+      },
+      "tooLargeFile": "« {name} » dépasse {max} Mo.",
+      "tooLargeVideo": "« {name} » dépasse {max}.",
+      "filterVideo": "Vidéo"
     },
     "activityType": {
       "CONTENT": "Page de contenu",
@@ -5548,7 +5555,7 @@
       "mediaNone": "— Aucun —",
       "mediaUnknown": "Fichier choisi (hors des 100 plus récents)",
       "mediaLoadFailed": "Impossible de charger la médiathèque.",
-      "mediaEmpty": "Aucun fichier de ce type. Importez-en dans la Médiathèque.",
+      "mediaEmpty": "Aucun fichier de ce type dans la médiathèque.",
       "block": {
         "TEXT": "Texte",
         "IMAGE": "Image",
@@ -6066,7 +6073,13 @@
           "newFileHint": "Si vous modifiez le script, pensez à importer un nouveau fichier.",
           "recordHint": "Lisez tout le passage, puis appuyez sur « Arrêter ». 3 minutes au maximum."
         }
-      }
+      },
+      "choiceImage": "Image jointe",
+      "choiceAudio": "Audio joint",
+      "attachImage": "+ Image",
+      "attachAudio": "+ Audio",
+      "blockVideoFile": "Ou choisir un fichier vidéo",
+      "cardVideo": "Vidéo (facultatif)"
     },
     "directory": {
       "title": "Annuaire des centres",
@@ -7957,11 +7970,40 @@
         "passScore": "Le seuil de réussite va de 1 à 100.",
         "passCount": "Les réponses justes minimum vont de 1 à {per}.",
         "attempts": "Les tentatives vont de 1 à 20, ou vide.",
-        "lastAttempt": "Pour afficher les réponses après la dernière tentative, fixez un nombre maximum de tentatives."
+        "lastAttempt": "Pour afficher les réponses après la dernière tentative, fixez un nombre maximum de tentatives.",
+        "partName": "Chaque partie doit avoir un nom distinct.",
+        "partTypes": "Choisissez au moins un type de question par partie.",
+        "partQuestions": "Chaque partie doit avoir au moins 1 question.",
+        "partMinutes": "Si vous fixez une durée, indiquez les minutes de chaque partie.",
+        "writingScale": "Un examen utilise un seul barème d’écrit : ne mélangez pas IELTS, TOEIC et Cambridge. Dans un examen TOEIC, chaque partie écrite doit avoir un sujet TOEIC."
       },
       "start": "Rédiger avec l’IA",
       "starting": "Envoi…",
-      "startHint": "Cela prend en général quelques minutes. Chaque essai compte dans le quota quotidien de cours par IA."
+      "startHint": "Cela prend en général quelques minutes. Chaque essai compte dans le quota quotidien de cours par IA.",
+      "parts": {
+        "toggle": "Diviser l’examen en parties (écoute, lecture, écrit, oral…)",
+        "legend": "Partie {n}",
+        "name": "Nom de la partie {n}",
+        "questions": "Questions",
+        "minutes": "Minutes",
+        "minutesHint": "Minutes par partie : remplissez chaque partie pour la verrouiller à la fin de son temps ; laissez tout vide pour un seul chronomètre.",
+        "task": "Type d’exercice écrit",
+        "taskManual": "Sujet libre (corrigé par l’enseignant)",
+        "writingAi": "Dès la remise, l’IA propose une note provisoire ; l’enseignant la valide avant qu’elle compte. Chaque rédaction consomme des corrections écrites du centre.",
+        "writingManual": "L’IA ne peut pas corriger un sujet libre : l’enseignant le corrige.",
+        "speakingHint": "L’élève lit des phrases à voix haute et l’IA note la prononciation aussitôt (utilise les Diamants de l’élève). L’oral libre n’est pas encore possible dans un examen.",
+        "listeningHint": "Créez l’audio des questions d’écoute dans l’éditeur d’examen avant de publier.",
+        "add": "Ajouter une partie",
+        "remove": "Supprimer la partie {n}",
+        "preset": {
+          "listening": "Écoute",
+          "reading": "Lecture",
+          "language": "Grammaire et vocabulaire",
+          "writing": "Écrit",
+          "speaking": "Oral"
+        },
+        "scaleNote": "Ce sujet change le barème de tout l’examen (bande IELTS ou points bruts TOEIC). La note globale ne compte que les parties convertibles : pour inclure l’écoute et la lecture, ajoutez des tables de conversion dans les réglages de l’examen."
+      }
     },
     "writingDesk": {
       "startOldest": "Corriger un par un, du plus ancien",
@@ -8314,6 +8356,26 @@
         "course": "{n, plural, one {Cours {course} : # élève avec un accès actif la recevra.} other {Cours {course} : # élèves avec un accès actif la recevront.}}",
         "emptyCenter": "Aucun élève du centre n’a de cours actif : impossible d’envoyer pour l’instant.",
         "emptyCourse": "Aucun élève n’a d’accès actif au cours {course} : impossible d’envoyer pour l’instant."
+      }
+    },
+    "speakingReview": {
+      "title": "Valider les notes d’oral",
+      "intro": "La machine note la prononciation pendant l’examen. Gardez ou modifiez la note ; le total de l’examen est recalculé. Les enregistrements des élèves ne sont pas conservés et ne peuvent pas être réécoutés.",
+      "kinds": "Type de copie",
+      "kindWriting": "Écrit",
+      "kindSpeaking": "Oral",
+      "emptyPending": "Aucun exercice oral à valider.",
+      "emptyGraded": "Rien de validé pour le moment.",
+      "aiScore": "Note de la machine {score}/100",
+      "sentenceScore": "{score}/100",
+      "score": "Votre note (0–100)",
+      "comment": "Commentaire (facultatif)",
+      "approve": "Valider la note",
+      "save": "Enregistrer la nouvelle note",
+      "saved": "Enregistré. Le total de l’examen a été recalculé.",
+      "status": {
+        "PENDING": "À valider",
+        "GRADED": "Validées"
       }
     }
   },

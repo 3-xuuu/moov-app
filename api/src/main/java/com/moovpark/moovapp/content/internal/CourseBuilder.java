@@ -2,6 +2,7 @@ package com.moovpark.moovapp.content.internal;
 
 import com.moovpark.moovapp.content.CourseImports;
 import com.moovpark.moovapp.content.StudioDrafts;
+import com.moovpark.moovapp.content.WritingRubrics;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,9 +43,16 @@ public class CourseBuilder {
             draft.drawPerTag().forEach((tag, count) -> rules.add(new CourseImports.DrawRule(tag, count)));
         }
         CourseImports.LessonImport lesson = new CourseImports.LessonImport(draft.title(), "EXAM", draft.minutes(), null, draft.examRole(), false, null,
-                new CourseImports.ExamSpec(List.of(), draft.rules(), rules, draft.drawAll()), questions);
+                new CourseImports.ExamSpec(draft.sections().stream().map(s -> new CourseImports.ExamSection(s.name(), s.minutes())).toList(), draft.rules(), rules, draft.drawAll(), scaleOf(draft)), questions);
         CourseImportBuilder.Added added = importer.addLesson(centerId, courseId, moduleId, lesson);
         return new StudioDrafts.ExamCreated(added.lessonId(), added.activityIds().size());
+    }
+
+    /** Đề có bài viết IELTS hay TOEIC thì phải mang đúng thang của bộ đó, không thì xuất bản bị chặn ({@code CoursePublishService.checkWritingScales}). */
+    private static String scaleOf(StudioDrafts.ExamDraft draft) {
+        return draft.questions().stream().map(StudioDrafts.ExamQuestion::activity).filter(a -> "WRITING".equals(a.type()))
+                .map(a -> a.content().path("aiGuide").path("rubric").asText(""))
+                .map(WritingRubrics::examScale).filter(scale -> scale != null && !"NONE".equals(scale)).findFirst().orElse(null);
     }
 
     /**

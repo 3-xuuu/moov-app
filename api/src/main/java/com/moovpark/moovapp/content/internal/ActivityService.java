@@ -319,7 +319,7 @@ class ActivityService {
             // Media của trung tâm khác và media không tồn tại cho cùng một câu: không để dò id của trung tâm khác.
             if (!ref.kind().equals(kinds.get(ref.id()))) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "ACTIVITY_INVALID",
-                        "Nội dung bài không hợp lệ: " + ("IMAGE".equals(ref.kind()) ? "ảnh" : ("PROJECT".equals(ref.kind()) || "JR_PROJECT".equals(ref.kind())) ? "dự án mẫu" : "audio") + " không có trong thư viện media của trung tâm.");
+                        "Nội dung bài không hợp lệ: " + ("IMAGE".equals(ref.kind()) ? "ảnh" : "VIDEO".equals(ref.kind()) ? "video" : ("PROJECT".equals(ref.kind()) || "JR_PROJECT".equals(ref.kind())) ? "dự án mẫu" : "audio") + " không có trong thư viện media của trung tâm.");
             }
         }
     }

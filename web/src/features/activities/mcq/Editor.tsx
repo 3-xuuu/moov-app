@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { Button } from '@/shared/ui/Button';
-import { BlocksEditor, Checkbox, ExplanationField, ItemCard, RowControls, TextInput, moved } from '../editor/fields';
+import { ChoiceMedia, BlocksEditor, Checkbox, ExplanationField, ItemCard, RowControls, TextInput, moved } from '../editor/fields';
 import { newId, newKey, type EditorProps } from '../editor/model';
 
 const MAX_OPTIONS = 8;
@@ -37,6 +37,7 @@ export function McqEditor({ content, onChange }: EditorProps<'MCQ'>) {
               controls={<RowControls index={index} length={options.length} minLength={2} label={t('option', { n: index + 1 })} onMove={(from, to) => onChange({ ...content, options: moved(options, from, to) })} onRemove={() => onChange({ ...content, options: options.filter((entry) => entry._k !== option._k) })} />}
             >
               <TextInput label={t('optionText')} value={option.text} maxLength={300} onChange={(text) => patch(option._k, { text })} />
+              <ChoiceMedia image={option.imageMediaId} audio={option.audioMediaId} onImage={(imageMediaId) => patch(option._k, { imageMediaId })} onAudio={(audioMediaId) => patch(option._k, { audioMediaId })} />
               <Checkbox label={t('optionCorrect')} checked={option.correct} onChange={(correct) => setCorrect(option._k, correct)} />
             </ItemCard>
           ))}

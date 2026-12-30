@@ -19,6 +19,8 @@ export type ItemResult = {
   script: ScriptLine[] | null;
   /** Link nghe lại bài nghe, ký mới mỗi lần mở kết quả. */
   audioUrl: string | null;
+  /** Điểm thầy cô duyệt cho bài nói (thang 100), có khi đề cho xem đáp án. */
+  teacher: { score: number; comment: string | null } | null;
 };
 export type SectionResult = { name: string; pointsEarned: number; pointsPossible: number; ungradedAnswers: number };
 export type ExamResult = {
@@ -51,6 +53,7 @@ export function parseResult(value: unknown): ExamResult | null {
     explanation: isRecord(item.feedback) ? text(item.feedback.explanation) : null,
     script: isRecord(item.feedback) ? parseScript(item.feedback.script) : null,
     audioUrl: isRecord(item.feedback) ? text(item.feedback.audioUrl) : null,
+    teacher: isRecord(item.teacher) ? { score: num(item.teacher.score), comment: text(item.teacher.comment) } : null,
   }));
   const sections: SectionResult[] = (Array.isArray(value.sections) ? value.sections : []).filter(isRecord).map((section) => ({
     name: text(section.name) ?? '',

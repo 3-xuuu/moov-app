@@ -990,6 +990,17 @@ function ExamResultView({
                     </div>
                     {item.explanation && item.answered ? <p className="mt-2 text-[15px] whitespace-pre-line text-site-text"><MathText text={item.explanation} /></p> : null}
                     {item.type === 'LISTENING' && !(verdict && verdict.answersShown === false) ? <ListeningReview audioUrl={item.audioUrl} script={item.script} /> : null}
+                    {item.teacher ? (
+                      <div className="mt-2 rounded-xl bg-site-paper-2 px-3 py-2 text-[15px] text-site-text">
+                        <p className="num font-display font-bold text-site-ink">{t('teacherScore', { score: item.teacher.score })}</p>
+                        {item.teacher.comment ? (
+                          <>
+                            <p className="mt-1 text-sm font-semibold text-site-muted">{t('teacherComment')}</p>
+                            <p className="whitespace-pre-line">{item.teacher.comment}</p>
+                          </>
+                        ) : null}
+                      </div>
+                    ) : null}
                     {grades.filter((grade) => grade.activityId === item.id).map((grade) => (
                       <div key={grade.activityId} className="mt-2 rounded-xl bg-site-paper-2 px-3 py-2 text-[15px] text-site-text">
                         <p className="num font-display font-bold text-site-ink">{t('teacherScore', { score: grade.score })}</p>

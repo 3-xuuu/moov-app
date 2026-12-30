@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.content.internal;
 
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Nhận diện ảnh và audio từ vài byte đầu của file. KHÔNG tin MIME hay đuôi tên file do client gửi: file là thứ giáo viên
@@ -18,6 +19,8 @@ final class MediaSniffer {
     static final String IMAGE = "IMAGE";
     static final String AUDIO = "AUDIO";
     /** Dự án Sân khấu Khối (.sb3): KHÔNG nhận diện từ byte đầu ({@link #detect}), chỉ vào qua {@code MediaService.uploadProject} sau {@code Sb3Inspector}. */
+    /** Video tải lên (chủ dự án yêu cầu 29/12, thay Câu 23 "video không upload"): MP4 hoặc WebM, phát thẳng từ storage. Link YouTube, Vimeo vẫn dùng được. */
+    static final String VIDEO = "VIDEO";
     static final String PROJECT = "PROJECT";
     /** Dự án Sân khấu Bé (file "moov-jr v1", {@code .json}): như {@link #PROJECT}, chỉ vào qua {@code MediaService.uploadJrProject} sau {@code JrInspector}. */
     static final String JR_PROJECT = "JR_PROJECT";
@@ -33,7 +36,31 @@ final class MediaSniffer {
     private static final Detected M4A = new Detected(AUDIO, "audio/mp4", "m4a");
     private static final Detected WAV = new Detected(AUDIO, "audio/wav", "wav");
 
+    private static final Detected MP4 = new Detected(VIDEO, "video/mp4", "mp4");
+    private static final Detected WEBM = new Detected(VIDEO, "video/webm", "webm");
+
     private MediaSniffer() {
+    }
+
+    /**
+     * Như {@link #detect(byte[], int)}, thêm video. Hộp MP4 của video và của audio dùng chung nhãn ({@code isom}, {@code mp42}...), byte đầu không phân biệt được: đuôi file quyết định.
+     * Đuôi chỉ chọn giữa hai loại CÙNG một định dạng, khai sai thì chỉ hiện sai trình phát.
+     */
+    static Optional<Detected> detect(byte[] head, int length, String fileName) {
+        String name = fileName == null ? "" : fileName.toLowerCase(java.util.Locale.ROOT);
+        // Đầu file EBML chung cho WebM và MKV: chỉ nhận khi tên khai là .webm.
+        if (startsWith(head, length, 0x1A, 0x45, 0xDF, 0xA3) && name.endsWith(".webm")) {
+            return Optional.of(WEBM);
+        }
+        if (length >= 12 && at(head, 4, 'f', 't', 'y', 'p') && isVideoBrand(head) && (name.endsWith(".mp4") || name.endsWith(".m4v"))) {
+            return Optional.of(MP4);
+        }
+        return detect(head, length);
+    }
+
+    private static boolean isVideoBrand(byte[] head) {
+        String brand = new String(head, 8, 4, java.nio.charset.StandardCharsets.US_ASCII);
+        return Set.of("isom", "iso2", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "M4V ", "dash").contains(brand);
     }
 
     static Optional<Detected> detect(byte[] head, int length) {

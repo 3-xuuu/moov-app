@@ -547,7 +547,10 @@
     "ANNOUNCEMENT_AUDIENCE_INVALID": "Pilih ulang penerima: kursus atau pusat yang dipilih tidak valid.",
     "ANNOUNCEMENT_NO_RECIPIENTS": "Tidak ada yang akan menerima pengumuman ini. Pilih penerima lain.",
     "ANNOUNCEMENT_LIMIT": "Jumlah pengumuman untuk hari ini sudah habis. Anda bisa mengirim lagi besok.",
-    "ANNOUNCEMENT_NOT_FOUND": "Pengumuman ini tidak ditemukan."
+    "ANNOUNCEMENT_NOT_FOUND": "Pengumuman ini tidak ditemukan.",
+    "WRITING_DRAFT_BUSY": "AI sedang menilai karangan ini. Buka lagi sebentar lagi.",
+    "SPEAKING_NOT_FOUND": "Tugas berbicara tidak ditemukan.",
+    "EXAM_WRITING_SCALE_MIXED": "Satu ujian hanya memakai satu skala menulis: jangan campur IELTS, TOEIC, dan Cambridge. Pada ujian TOEIC setiap bagian menulis harus memilih tugas TOEIC."
   },
   "errorScreen": {
     "code": "Kode galat: {code}",
@@ -853,7 +856,8 @@
         "previous": "Kartu sebelumnya",
         "next": "Kartu berikutnya",
         "again": "Pelajari lagi",
-        "known": "Sudah hafal"
+        "known": "Sudah hafal",
+        "video": "Video"
       },
       "mcq": {
         "options": "Pilihan jawaban",
@@ -5374,9 +5378,9 @@
     },
     "media": {
       "title": "Pustaka media",
-      "subtitle": "Gambar PNG, JPEG, WebP maksimal {image}. Audio MP3, M4A, WAV maksimal {audio}. Untuk video, cukup tempel tautan YouTube atau Vimeo di pelajaran.",
+      "subtitle": "Gambar PNG, JPEG, WebP maksimal {image}. Audio MP3, M4A, WAV maksimal {audio}. Video MP4, WebM maksimal {video}.",
       "upload": "Unggah",
-      "subtitleShort": "Gambar dan audio yang dipakai di pelajaran. Untuk video, cukup tempel tautan YouTube atau Vimeo di pelajaran.",
+      "subtitleShort": "Gambar, audio, dan video untuk pelajaran.",
       "searchLabel": "Cari berdasarkan nama file",
       "searchPlaceholder": "Cari nama file",
       "emptySearch": "Tidak ada nama file yang mengandung “{q}”.",
@@ -5392,7 +5396,7 @@
       "filterImage": "Gambar",
       "filterAudio": "Audio",
       "filterLabel": "Jenis file",
-      "empty": "Belum ada file. Unggah gambar atau audio untuk dipakai di pelajaran.",
+      "empty": "Belum ada berkas. Unggah gambar, audio, atau video untuk pelajaran.",
       "delete": "Hapus",
       "confirm": "Konfirmasi hapus",
       "cancel": "Batal",
@@ -5402,7 +5406,7 @@
       "tooLargeImage": "“{name}” lebih besar dari {max}.",
       "tooLargeAudio": "“{name}” lebih besar dari {max}.",
       "failedFile": "“{name}” gagal diunggah: {reason}",
-      "unsupportedType": "“{name}” bukan file gambar atau audio yang didukung.",
+      "unsupportedType": "\"{name}\" bukan gambar, audio, atau video yang didukung.",
       "imageAlt": "Gambar {name}",
       "deleteNamed": "Hapus {name}",
       "confirmNamed": "Konfirmasi hapus {name}",
@@ -5428,7 +5432,10 @@
         "save": "Simpan",
         "cancel": "Batal",
         "unshare": "Berhenti berbagi"
-      }
+      },
+      "tooLargeFile": "\"{name}\" lebih besar dari {max} MB.",
+      "tooLargeVideo": "\"{name}\" lebih besar dari {max}.",
+      "filterVideo": "Video"
     },
     "activityType": {
       "CONTENT": "Halaman materi",
@@ -5548,7 +5555,7 @@
       "mediaNone": "— Tidak ada —",
       "mediaUnknown": "File terpilih (tidak termasuk 100 file terbaru)",
       "mediaLoadFailed": "Pustaka media gagal dimuat.",
-      "mediaEmpty": "Belum ada file jenis ini. Unggah di Pustaka media.",
+      "mediaEmpty": "Belum ada berkas jenis ini di pustaka.",
       "block": {
         "TEXT": "Teks",
         "IMAGE": "Gambar",
@@ -6066,7 +6073,13 @@
           "newFileHint": "Jika Anda mengubah naskah, ingat untuk mengunggah file baru.",
           "recordHint": "Baca seluruh teks, lalu tekan Stop. Maksimal 3 menit."
         }
-      }
+      },
+      "choiceImage": "Gambar lampiran",
+      "choiceAudio": "Audio lampiran",
+      "attachImage": "+ Gambar",
+      "attachAudio": "+ Audio",
+      "blockVideoFile": "Atau pilih berkas video",
+      "cardVideo": "Video (opsional)"
     },
     "directory": {
       "title": "Direktori lembaga",
@@ -7957,11 +7970,40 @@
         "passScore": "Nilai lulus harus 1 sampai 100.",
         "passCount": "Jawaban benar minimum harus 1 sampai {per}.",
         "attempts": "Percobaan harus 1 sampai 20, atau kosong.",
-        "lastAttempt": "Menampilkan jawaban setelah percobaan terakhir memerlukan jumlah percobaan maksimum."
+        "lastAttempt": "Menampilkan jawaban setelah percobaan terakhir memerlukan jumlah percobaan maksimum.",
+        "partName": "Setiap bagian perlu nama sendiri.",
+        "partTypes": "Pilih minimal satu jenis soal di tiap bagian.",
+        "partQuestions": "Tiap bagian minimal 1 soal.",
+        "partMinutes": "Jika memakai waktu, isi menit untuk semua bagian.",
+        "writingScale": "Satu ujian hanya memakai satu skala menulis: jangan campur IELTS, TOEIC, dan Cambridge. Pada ujian TOEIC setiap bagian menulis harus memilih tugas TOEIC."
       },
       "start": "Susun ujian dengan AI",
       "starting": "Mengirim…",
-      "startHint": "Biasanya perlu beberapa menit. Tiap proses dihitung ke batas harian pembuatan kursus dengan AI."
+      "startHint": "Biasanya perlu beberapa menit. Tiap proses dihitung ke batas harian pembuatan kursus dengan AI.",
+      "parts": {
+        "toggle": "Bagi ujian menjadi beberapa bagian (Menyimak, Membaca, Menulis, Berbicara…)",
+        "legend": "Bagian {n}",
+        "name": "Nama bagian {n}",
+        "questions": "Jumlah soal",
+        "minutes": "Menit",
+        "minutesHint": "Menit per bagian: isi semua agar tiap bagian terkunci saat waktunya habis; kosongkan semua untuk satu penghitung waktu.",
+        "task": "Jenis tugas menulis",
+        "taskManual": "Tugas bebas (dinilai guru)",
+        "writingAi": "Begitu siswa mengumpulkan, AI membuat nilai draf; guru menyetujuinya sebelum dihitung. Tiap karangan memakai kuota penilaian menulis pusat.",
+        "writingManual": "AI tidak dapat menilai tugas bebas: guru yang menilai.",
+        "speakingHint": "Siswa membaca kalimat dengan suara keras dan AI langsung menilai pengucapan (memakai Berlian siswa). Berbicara bebas belum bisa masuk ujian.",
+        "listeningHint": "Buat audio soal menyimak di editor ujian sebelum menerbitkan.",
+        "add": "Tambah bagian",
+        "remove": "Hapus bagian {n}",
+        "preset": {
+          "listening": "Menyimak",
+          "reading": "Membaca",
+          "language": "Tata bahasa dan kosakata",
+          "writing": "Menulis",
+          "speaking": "Berbicara"
+        },
+        "scaleNote": "Tugas ini mengubah skala nilai seluruh ujian (band IELTS atau poin mentah TOEIC). Nilai keseluruhan hanya menghitung bagian yang bisa dikonversi: agar Menyimak dan Membaca ikut dihitung, tambahkan tabel konversi di pengaturan ujian."
+      }
     },
     "writingDesk": {
       "startOldest": "Nilai satu per satu dari yang terlama",
@@ -8314,6 +8356,26 @@
         "course": "{n, plural, other {Kursus {course}: # siswa dengan akses aktif akan menerimanya.}}",
         "emptyCenter": "Belum ada siswa dengan kursus aktif di lembaga, jadi belum bisa dikirim.",
         "emptyCourse": "Belum ada siswa dengan akses aktif ke {course}, jadi belum bisa dikirim."
+      }
+    },
+    "speakingReview": {
+      "title": "Tinjau nilai berbicara",
+      "intro": "Mesin menilai pelafalan saat siswa ujian. Pertahankan atau ubah nilainya; total ujian dihitung ulang. Rekaman siswa tidak disimpan sehingga tidak bisa diputar ulang.",
+      "kinds": "Jenis tugas",
+      "kindWriting": "Menulis",
+      "kindSpeaking": "Berbicara",
+      "emptyPending": "Tidak ada tugas berbicara yang menunggu.",
+      "emptyGraded": "Belum ada yang ditinjau.",
+      "aiScore": "Nilai mesin {score}/100",
+      "sentenceScore": "{score}/100",
+      "score": "Nilai Anda (0–100)",
+      "comment": "Komentar (opsional)",
+      "approve": "Setujui nilai",
+      "save": "Simpan nilai baru",
+      "saved": "Tersimpan. Total ujian sudah dihitung ulang.",
+      "status": {
+        "PENDING": "Perlu ditinjau",
+        "GRADED": "Sudah ditinjau"
       }
     }
   },

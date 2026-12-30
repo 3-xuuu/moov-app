@@ -135,7 +135,7 @@ class MediaStore {
         if (MediaSniffer.JR_PROJECT.equals(kind)) {
             return maxJrProjectBytes();
         }
-        return settings.get(MediaSniffer.IMAGE.equals(kind) ? "media.max_image_bytes" : "media.max_audio_bytes").asLong();
+        return settings.get(MediaSniffer.IMAGE.equals(kind) ? "media.max_image_bytes" : MediaSniffer.VIDEO.equals(kind) ? "media.max_video_bytes" : "media.max_audio_bytes").asLong();
     }
 
     /** Trần số điểm ảnh của một ảnh ({@code media.max_image_pixels}). */

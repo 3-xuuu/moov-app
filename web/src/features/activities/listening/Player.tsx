@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { CheckIcon, LockIcon } from '@/shared/ui/icons';
 import { BTN_ORANGE } from '@/features/student/ui/hub/styles';
+import { BlockView } from '../BlockView';
 import { QuestionList } from '../passage/questions';
 import type { PlayerProps } from '../player';
 import { AudioClip, clock, pauseOthers, PlayGlyph } from './AudioClip';
@@ -34,6 +35,7 @@ export function ListeningPlayer({ activity, feedback, onChange, initial, plays, 
     <div className="@container">
       <div className="flex flex-col gap-4 @[760px]:grid @[760px]:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] @[760px]:gap-x-7">
         <div className={`contents @[760px]:flex @[760px]:min-w-0 @[760px]:flex-col @[760px]:gap-3 ${done ? '' : LEFT_STICKY}`}>
+          {activity.prompt ? <BlockView blocks={activity.prompt} /> : null}
           <p className="text-muted">{t('intro', { n: questions.length })}</p>
           {!done && plays?.exam && maxPlays > 0 ? <p className="text-muted">{t('examClock', { n: maxPlays })}</p> : null}
           {done ? (

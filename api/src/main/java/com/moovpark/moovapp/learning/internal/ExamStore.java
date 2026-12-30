@@ -426,6 +426,7 @@ class ExamStore {
                 .param("auto", auto).param("result", text(result)).param("earned", earnedTotal).param("possible", possibleTotal).param("id", attemptId).update();
         // Module chứng chỉ nghe sau khi commit: đạt đề chứng chỉ có thể làm em đủ điều kiện.
         events.publishEvent(new com.moovpark.moovapp.learning.CourseResultChanged(studentId, centerId, locked.courseId()));
+        events.publishEvent(new com.moovpark.moovapp.learning.ExamSubmitted(centerId, attemptId));
         return find(attemptId, studentId, centerId).orElseThrow(ExamStore::notFound);
     }
 

@@ -547,7 +547,10 @@
     "ANNOUNCEMENT_AUDIENCE_INVALID": "Choose the recipients again: the selected course or center is not valid.",
     "ANNOUNCEMENT_NO_RECIPIENTS": "Nobody would receive this announcement. Choose a different audience.",
     "ANNOUNCEMENT_LIMIT": "You have sent as many announcements as allowed today. You can send again tomorrow.",
-    "ANNOUNCEMENT_NOT_FOUND": "This announcement was not found."
+    "ANNOUNCEMENT_NOT_FOUND": "This announcement was not found.",
+    "WRITING_DRAFT_BUSY": "AI is already marking this essay. Open it again in a moment.",
+    "SPEAKING_NOT_FOUND": "Speaking task not found.",
+    "EXAM_WRITING_SCALE_MIXED": "An exam uses one writing scale only: do not mix IELTS, TOEIC and Cambridge. In a TOEIC exam every writing part needs a TOEIC task."
   },
   "errorScreen": {
     "code": "Error code: {code}",
@@ -853,7 +856,8 @@
         "previous": "Previous card",
         "next": "Next card",
         "again": "Review again",
-        "known": "Got it"
+        "known": "Got it",
+        "video": "Video"
       },
       "mcq": {
         "options": "Answers",
@@ -5213,7 +5217,8 @@
           "max_image_bytes": "Max image file size",
           "max_image_pixels": "Max pixels per image",
           "stock_searches_per_hour": "Stock photo searches per center per hour",
-          "uploads_per_hour": "Image or audio uploads per center per hour"
+          "uploads_per_hour": "Image or audio uploads per center per hour",
+          "max_video_bytes": "Largest video file"
         },
         "notice": {
           "ai_job_min_seconds": "Notify when an AI job that ran longer than this finishes",
@@ -6691,9 +6696,9 @@
     },
     "media": {
       "title": "Media library",
-      "subtitle": "Images PNG, JPEG, WebP up to {image}. Audio MP3, M4A, WAV up to {audio}. For video, just paste a YouTube or Vimeo link in the lesson.",
+      "subtitle": "PNG, JPEG, WebP images up to {image}. MP3, M4A, WAV audio up to {audio}. MP4, WebM video up to {video}.",
       "upload": "Upload",
-      "subtitleShort": "Images and audio used in lessons. For video, just paste a YouTube or Vimeo link in the lesson.",
+      "subtitleShort": "Images, audio and video used in lessons.",
       "searchLabel": "Search by file name",
       "searchPlaceholder": "Search file name",
       "emptySearch": "No file name contains \"{q}\".",
@@ -6709,7 +6714,7 @@
       "filterImage": "Images",
       "filterAudio": "Audio",
       "filterLabel": "File type",
-      "empty": "No files yet. Upload images or audio to use in lessons.",
+      "empty": "No files yet. Upload images, audio or video to use in lessons.",
       "delete": "Delete",
       "confirm": "Confirm delete",
       "cancel": "Cancel",
@@ -6719,7 +6724,7 @@
       "tooLargeImage": "\"{name}\" is larger than {max}.",
       "tooLargeAudio": "\"{name}\" is larger than {max}.",
       "failedFile": "Could not upload \"{name}\": {reason}",
-      "unsupportedType": "\"{name}\" is not a supported image or audio file.",
+      "unsupportedType": "\"{name}\" is not a supported image, audio or video file.",
       "imageAlt": "Image {name}",
       "deleteNamed": "Delete {name}",
       "confirmNamed": "Confirm delete {name}",
@@ -6745,7 +6750,10 @@
         "save": "Save sharing",
         "cancel": "Cancel",
         "unshare": "Stop sharing"
-      }
+      },
+      "tooLargeFile": "\"{name}\" is larger than {max} MB.",
+      "tooLargeVideo": "\"{name}\" is larger than {max}.",
+      "filterVideo": "Video"
     },
     "activityType": {
       "CONTENT": "Content page",
@@ -6865,7 +6873,7 @@
       "mediaNone": "— None —",
       "mediaUnknown": "Selected file (not among the latest 100)",
       "mediaLoadFailed": "Couldn't load the media library.",
-      "mediaEmpty": "No files of this kind yet. Upload them in the Media library.",
+      "mediaEmpty": "No files of this type in the library yet.",
       "block": {
         "TEXT": "Text",
         "IMAGE": "Image",
@@ -7383,7 +7391,13 @@
           "newFileHint": "If you edit the script, remember to upload a new file.",
           "recordHint": "Read the whole passage, then press Stop. 3 minutes at most."
         }
-      }
+      },
+      "choiceImage": "Attached image",
+      "choiceAudio": "Attached audio",
+      "attachImage": "+ Image",
+      "attachAudio": "+ Audio",
+      "blockVideoFile": "Or choose a video file",
+      "cardVideo": "Video (optional)"
     },
     "directory": {
       "title": "Center directory",
@@ -9274,11 +9288,40 @@
         "passScore": "Pass score must be 1 to 100.",
         "passCount": "Minimum correct answers must be 1 to {per}.",
         "attempts": "Attempts must be 1 to 20, or empty.",
-        "lastAttempt": "Showing answers after the last attempt needs a maximum number of attempts."
+        "lastAttempt": "Showing answers after the last attempt needs a maximum number of attempts.",
+        "partName": "Each part needs its own name.",
+        "partTypes": "Pick at least one question type in each part.",
+        "partQuestions": "Each part needs at least 1 question.",
+        "partMinutes": "If you set time, fill minutes for every part.",
+        "writingScale": "An exam uses one writing scale only: do not mix IELTS, TOEIC and Cambridge. In a TOEIC exam every writing part needs a TOEIC task."
       },
       "start": "Write the exam with AI",
       "starting": "Sending…",
-      "startHint": "Usually takes a few minutes. Each run counts toward the daily AI course limit."
+      "startHint": "Usually takes a few minutes. Each run counts toward the daily AI course limit.",
+      "parts": {
+        "toggle": "Split the exam into parts (Listening, Reading, Writing, Speaking…)",
+        "legend": "Part {n}",
+        "name": "Part {n} name",
+        "questions": "Questions",
+        "minutes": "Minutes",
+        "minutesHint": "Part minutes: fill every part to lock each part when its time is up; leave all empty to use one clock for the whole exam.",
+        "task": "Writing task type",
+        "taskManual": "Free task (teacher marks it)",
+        "writingAi": "AI drafts a mark as soon as the student submits; the teacher approves it before it counts. Each essay uses the center's writing grading runs.",
+        "writingManual": "AI cannot mark a free task: the teacher marks it.",
+        "speakingHint": "Students read sentences aloud and AI scores pronunciation at once (uses the student's Diamonds). Free speaking cannot be part of an exam yet.",
+        "listeningHint": "Create the audio for listening items in the exam editor before publishing.",
+        "add": "Add part",
+        "remove": "Remove part {n}",
+        "preset": {
+          "listening": "Listening",
+          "reading": "Reading",
+          "language": "Grammar and vocabulary",
+          "writing": "Writing",
+          "speaking": "Speaking"
+        },
+        "scaleNote": "This task changes the score scale of the whole exam (IELTS band or TOEIC raw points). The overall score only counts sections that can be converted: to include Listening and Reading, add conversion tables in the exam settings."
+      }
     },
     "writingDesk": {
       "startOldest": "Grade one by one, oldest first",
@@ -9631,6 +9674,26 @@
         "course": "{n, plural, one {Course {course}: # student with active access will receive it.} other {Course {course}: # students with active access will receive it.}}",
         "emptyCenter": "No student in the center has an active course yet, so there is nothing to send to.",
         "emptyCourse": "No student has active access to {course}, so there is nothing to send to."
+      }
+    },
+    "speakingReview": {
+      "title": "Review speaking scores",
+      "intro": "The machine scores pronunciation while the student takes the exam. Keep or change the score; the exam total is recalculated. Student recordings are not stored, so they cannot be replayed.",
+      "kinds": "What to mark",
+      "kindWriting": "Writing",
+      "kindSpeaking": "Speaking",
+      "emptyPending": "No speaking tasks waiting for review.",
+      "emptyGraded": "Nothing reviewed yet.",
+      "aiScore": "Machine score {score}/100",
+      "sentenceScore": "{score}/100",
+      "score": "Your score (0–100)",
+      "comment": "Comment (optional)",
+      "approve": "Approve score",
+      "save": "Save new score",
+      "saved": "Saved. The exam total has been recalculated.",
+      "status": {
+        "PENDING": "To review",
+        "GRADED": "Reviewed"
       }
     }
   },

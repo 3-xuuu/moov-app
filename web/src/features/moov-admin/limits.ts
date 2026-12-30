@@ -79,6 +79,7 @@ export const LIMITS: LimitItem[] = [
   { key: 'content.max_modules_per_course', group: 'media', kind: 'int' },
   { key: 'media.max_audio_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
   { key: 'media.max_image_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
+  { key: 'media.max_video_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
   { key: 'image.logo_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
   { key: 'image.cover_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },
   { key: 'image.landing_max_bytes', group: 'media', kind: 'int', unit: 'mb', factor: 1048576 },

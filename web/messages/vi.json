@@ -547,7 +547,10 @@
     "ANNOUNCEMENT_AUDIENCE_INVALID": "Chọn lại người nhận: khoá học hay trung tâm đã chọn không hợp lệ.",
     "ANNOUNCEMENT_NO_RECIPIENTS": "Chưa có ai nhận được thông báo này. Hãy chọn đối tượng khác.",
     "ANNOUNCEMENT_LIMIT": "Hôm nay đã gửi đủ số thông báo cho phép. Ngày mai gửi tiếp được.",
-    "ANNOUNCEMENT_NOT_FOUND": "Không tìm thấy thông báo này."
+    "ANNOUNCEMENT_NOT_FOUND": "Không tìm thấy thông báo này.",
+    "WRITING_DRAFT_BUSY": "AI đang chấm bài này. Đợi một chút rồi mở lại.",
+    "SPEAKING_NOT_FOUND": "Không tìm thấy bài nói cần chấm.",
+    "EXAM_WRITING_SCALE_MIXED": "Một đề chỉ dùng một hệ chấm viết: không trộn IELTS, TOEIC, Cambridge. Đề TOEIC thì mọi phần viết chọn dạng TOEIC."
   },
   "errorScreen": {
     "code": "Mã lỗi: {code}",
@@ -853,7 +856,8 @@
         "previous": "Thẻ trước",
         "next": "Thẻ sau",
         "again": "Ôn lại",
-        "known": "Đã thuộc"
+        "known": "Đã thuộc",
+        "video": "Video"
       },
       "mcq": {
         "options": "Các đáp án",
@@ -5213,7 +5217,8 @@
           "max_image_bytes": "Dung lượng tối đa một ảnh",
           "max_image_pixels": "Số điểm ảnh tối đa một ảnh",
           "stock_searches_per_hour": "Số lần tìm ảnh kho mỗi trung tâm mỗi giờ",
-          "uploads_per_hour": "Số lần tải ảnh hay audio mỗi trung tâm mỗi giờ"
+          "uploads_per_hour": "Số lần tải ảnh hay audio mỗi trung tâm mỗi giờ",
+          "max_video_bytes": "Dung lượng tối đa một video"
         },
         "notice": {
           "ai_job_min_seconds": "Job AI chạy lâu hơn số giây này mới báo khi xong",
@@ -6691,9 +6696,9 @@
     },
     "media": {
       "title": "Thư viện media",
-      "subtitle": "Ảnh PNG, JPEG, WebP tối đa {image}. Audio MP3, M4A, WAV tối đa {audio}. Video chỉ dán link YouTube hoặc Vimeo trong bài.",
+      "subtitle": "Ảnh PNG, JPEG, WebP tối đa {image}. Audio MP3, M4A, WAV tối đa {audio}. Video MP4, WebM tối đa {video}.",
       "upload": "Tải lên",
-      "subtitleShort": "Ảnh và audio dùng trong bài học. Video chỉ dán link YouTube hoặc Vimeo trong bài.",
+      "subtitleShort": "Ảnh, audio và video dùng trong bài học.",
       "searchLabel": "Tìm theo tên file",
       "searchPlaceholder": "Tìm tên file",
       "emptySearch": "Không có file nào có tên chứa \"{q}\".",
@@ -6709,7 +6714,7 @@
       "filterImage": "Ảnh",
       "filterAudio": "Audio",
       "filterLabel": "Loại file",
-      "empty": "Chưa có file nào. Tải ảnh hoặc audio lên để dùng trong bài học.",
+      "empty": "Chưa có file nào. Tải ảnh, audio hoặc video lên để dùng trong bài học.",
       "delete": "Xoá",
       "confirm": "Xác nhận xoá",
       "cancel": "Huỷ",
@@ -6719,7 +6724,7 @@
       "tooLargeImage": "\"{name}\" lớn hơn {max}.",
       "tooLargeAudio": "\"{name}\" lớn hơn {max}.",
       "failedFile": "Không tải được \"{name}\": {reason}",
-      "unsupportedType": "\"{name}\" không phải ảnh hay audio được hỗ trợ.",
+      "unsupportedType": "\"{name}\" không phải ảnh, audio hay video được hỗ trợ.",
       "imageAlt": "Ảnh {name}",
       "deleteNamed": "Xoá {name}",
       "confirmNamed": "Xác nhận xoá {name}",
@@ -6745,7 +6750,10 @@
         "save": "Lưu chia sẻ",
         "cancel": "Huỷ",
         "unshare": "Thôi chia sẻ"
-      }
+      },
+      "tooLargeFile": "\"{name}\" lớn hơn {max} MB.",
+      "tooLargeVideo": "\"{name}\" lớn hơn {max}.",
+      "filterVideo": "Video"
     },
     "activityType": {
       "CONTENT": "Trang nội dung",
@@ -6865,7 +6873,7 @@
       "mediaNone": "— Chưa chọn —",
       "mediaUnknown": "File đã chọn (không còn trong 100 file gần nhất)",
       "mediaLoadFailed": "Không tải được thư viện media.",
-      "mediaEmpty": "Thư viện chưa có file loại này. Tải lên ở mục Thư viện media.",
+      "mediaEmpty": "Thư viện chưa có file loại này.",
       "block": {
         "TEXT": "Chữ",
         "IMAGE": "Ảnh",
@@ -7383,7 +7391,13 @@
           "newFileHint": "Sửa lời băng thì thầy cô nhớ tải file mới.",
           "recordHint": "Đọc cả đoạn hội thoại rồi bấm Dừng. Tối đa 3 phút."
         }
-      }
+      },
+      "choiceImage": "Ảnh kèm theo",
+      "choiceAudio": "Âm thanh kèm theo",
+      "attachImage": "+ Ảnh",
+      "attachAudio": "+ Âm thanh",
+      "blockVideoFile": "Hoặc chọn file video",
+      "cardVideo": "Video (tuỳ chọn)"
     },
     "directory": {
       "title": "Danh bạ trung tâm",
@@ -9274,11 +9288,40 @@
         "passScore": "Điểm đạt từ 1 đến 100.",
         "passCount": "Số câu đúng tối thiểu từ 1 đến {per}.",
         "attempts": "Số lần thi từ 1 đến 20, hoặc để trống.",
-        "lastAttempt": "Chỉ cho xem đáp án sau lần cuối thì phải đặt số lần thi tối đa."
+        "lastAttempt": "Chỉ cho xem đáp án sau lần cuối thì phải đặt số lần thi tối đa.",
+        "partName": "Mỗi phần cần một tên riêng.",
+        "partTypes": "Mỗi phần chọn ít nhất một loại câu.",
+        "partQuestions": "Mỗi phần ít nhất 1 câu.",
+        "partMinutes": "Đã đặt giờ thì điền phút cho mọi phần.",
+        "writingScale": "Một đề chỉ dùng một hệ chấm viết: không trộn IELTS, TOEIC, Cambridge. Đề TOEIC thì mọi phần viết chọn dạng TOEIC."
       },
       "start": "AI soạn đề",
       "starting": "Đang gửi…",
-      "startHint": "Thường mất vài phút. Mỗi lượt tính vào hạn mức AI tạo khoá trong ngày."
+      "startHint": "Thường mất vài phút. Mỗi lượt tính vào hạn mức AI tạo khoá trong ngày.",
+      "parts": {
+        "toggle": "Chia đề theo phần (Nghe, Đọc, Viết, Nói…)",
+        "legend": "Phần {n}",
+        "name": "Tên phần {n}",
+        "questions": "Số câu",
+        "minutes": "Phút",
+        "minutesHint": "Phút của phần: điền cho mọi phần thì hết giờ phần nào khoá phần đó; bỏ trống hết thì cả đề chung một đồng hồ.",
+        "task": "Dạng đề viết",
+        "taskManual": "Đề tự do (thầy cô chấm tay)",
+        "writingAi": "Em nộp là AI chấm nháp ngay, thầy cô duyệt rồi mới thành điểm. Mỗi bài trừ lượt chấm viết của trung tâm.",
+        "writingManual": "AI không chấm được đề tự do: thầy cô chấm tay.",
+        "speakingHint": "Em đọc to câu mẫu, AI chấm phát âm ngay (trừ Kim cương của em). Đề nói tự do chưa đưa vào đề thi được.",
+        "listeningHint": "Tạo giọng đọc cho bài nghe ở màn soạn đề trước khi xuất bản.",
+        "add": "Thêm phần",
+        "remove": "Xoá phần {n}",
+        "preset": {
+          "listening": "Nghe",
+          "reading": "Đọc",
+          "language": "Ngữ pháp và từ vựng",
+          "writing": "Viết",
+          "speaking": "Nói"
+        },
+        "scaleNote": "Dạng này đổi thang điểm của cả đề (band IELTS hoặc điểm thô TOEIC). Điểm chung chỉ tính các phần có quy đổi: muốn gồm cả Nghe, Đọc thì thêm bảng quy đổi ở cấu hình đề."
+      }
     },
     "writingDesk": {
       "startOldest": "Chấm lần lượt từ bài cũ nhất",
@@ -9631,6 +9674,26 @@
         "course": "{n, plural, other {Khoá {course}: # em còn hạn học sẽ nhận.}}",
         "emptyCenter": "Chưa có em nào còn hạn học ở trung tâm, nên chưa gửi được.",
         "emptyCourse": "Khoá {course} chưa có em nào còn hạn học, nên chưa gửi được."
+      }
+    },
+    "speakingReview": {
+      "title": "Duyệt điểm bài nói",
+      "intro": "Máy chấm phát âm ngay lúc em thi. Thầy cô giữ nguyên hoặc sửa điểm; điểm đề của em được tính lại. Giọng nói của học sinh không được lưu nên không nghe lại được.",
+      "kinds": "Loại bài cần chấm",
+      "kindWriting": "Bài viết",
+      "kindSpeaking": "Bài nói",
+      "emptyPending": "Không có bài nói nào chờ duyệt.",
+      "emptyGraded": "Chưa duyệt bài nào.",
+      "aiScore": "Máy chấm {score}/100",
+      "sentenceScore": "{score}/100",
+      "score": "Điểm của thầy cô (0–100)",
+      "comment": "Nhận xét (không bắt buộc)",
+      "approve": "Duyệt điểm",
+      "save": "Lưu điểm mới",
+      "saved": "Đã lưu. Điểm đề của em được tính lại.",
+      "status": {
+        "PENDING": "Chờ duyệt",
+        "GRADED": "Đã duyệt"
       }
     }
   },

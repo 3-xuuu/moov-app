@@ -547,7 +547,10 @@
     "ANNOUNCEMENT_AUDIENCE_INVALID": "Vuelve a elegir los destinatarios: el curso o el centro seleccionado no es válido.",
     "ANNOUNCEMENT_NO_RECIPIENTS": "Nadie recibiría este aviso. Elige otros destinatarios.",
     "ANNOUNCEMENT_LIMIT": "Ya has enviado todos los avisos permitidos hoy. Mañana podrás enviar más.",
-    "ANNOUNCEMENT_NOT_FOUND": "No se encontró este aviso."
+    "ANNOUNCEMENT_NOT_FOUND": "No se encontró este aviso.",
+    "WRITING_DRAFT_BUSY": "La IA ya está corrigiendo esta redacción. Vuelve a abrirla en un momento.",
+    "SPEAKING_NOT_FOUND": "No se encontró la tarea oral.",
+    "EXAM_WRITING_SCALE_MIXED": "Un examen usa una sola escala de escritura: no mezcle IELTS, TOEIC y Cambridge. En un examen TOEIC cada parte escrita necesita una tarea TOEIC."
   },
   "errorScreen": {
     "code": "Código de error: {code}",
@@ -853,7 +856,8 @@
         "previous": "Tarjeta anterior",
         "next": "Tarjeta siguiente",
         "again": "Repasar",
-        "known": "Ya la sé"
+        "known": "Ya la sé",
+        "video": "Vídeo"
       },
       "mcq": {
         "options": "Respuestas",
@@ -5374,9 +5378,9 @@
     },
     "media": {
       "title": "Biblioteca multimedia",
-      "subtitle": "Imágenes PNG, JPEG y WebP hasta {image}. Audio MP3, M4A y WAV hasta {audio}. Para video, pegue un enlace de YouTube o Vimeo en la lección.",
+      "subtitle": "Imágenes PNG, JPEG, WebP de hasta {image}. Audio MP3, M4A, WAV de hasta {audio}. Vídeo MP4, WebM de hasta {video}.",
       "upload": "Subir",
-      "subtitleShort": "Imágenes y audios usados en las lecciones. Para video, pegue un enlace de YouTube o Vimeo en la lección.",
+      "subtitleShort": "Imágenes, audio y vídeo que se usan en las lecciones.",
       "searchLabel": "Buscar por nombre de archivo",
       "searchPlaceholder": "Buscar archivo",
       "emptySearch": "Ningún nombre de archivo contiene “{q}”.",
@@ -5392,7 +5396,7 @@
       "filterImage": "Imágenes",
       "filterAudio": "Audio",
       "filterLabel": "Tipo de archivo",
-      "empty": "Todavía no hay archivos. Suba imágenes o audios para usarlos en las lecciones.",
+      "empty": "Aún no hay archivos. Sube imágenes, audio o vídeo para las lecciones.",
       "delete": "Eliminar",
       "confirm": "Confirmar",
       "cancel": "Cancelar",
@@ -5402,7 +5406,7 @@
       "tooLargeImage": "“{name}” supera los {max}.",
       "tooLargeAudio": "“{name}” supera los {max}.",
       "failedFile": "No se pudo subir “{name}”: {reason}",
-      "unsupportedType": "“{name}” no es una imagen ni un audio compatible.",
+      "unsupportedType": "\"{name}\" no es una imagen, audio o vídeo compatible.",
       "imageAlt": "Imagen {name}",
       "deleteNamed": "Eliminar {name}",
       "confirmNamed": "Confirmar eliminación de {name}",
@@ -5428,7 +5432,10 @@
         "save": "Guardar",
         "cancel": "Cancelar",
         "unshare": "Dejar de compartir"
-      }
+      },
+      "tooLargeFile": "\"{name}\" supera {max} MB.",
+      "tooLargeVideo": "\"{name}\" supera {max}.",
+      "filterVideo": "Vídeo"
     },
     "activityType": {
       "CONTENT": "Página de contenido",
@@ -5548,7 +5555,7 @@
       "mediaNone": "— Ninguno —",
       "mediaUnknown": "Archivo elegido (fuera de los últimos 100)",
       "mediaLoadFailed": "No se pudo cargar la biblioteca multimedia.",
-      "mediaEmpty": "Todavía no hay archivos de este tipo. Súbalos en la Biblioteca multimedia.",
+      "mediaEmpty": "Aún no hay archivos de este tipo en la biblioteca.",
       "block": {
         "TEXT": "Texto",
         "IMAGE": "Imagen",
@@ -6066,7 +6073,13 @@
           "newFileHint": "Si edita el guion, recuerde subir un archivo nuevo.",
           "recordHint": "Lea todo el texto y pulse Detener. Máximo 3 minutos."
         }
-      }
+      },
+      "choiceImage": "Imagen adjunta",
+      "choiceAudio": "Audio adjunto",
+      "attachImage": "+ Imagen",
+      "attachAudio": "+ Audio",
+      "blockVideoFile": "O elige un archivo de vídeo",
+      "cardVideo": "Vídeo (opcional)"
     },
     "directory": {
       "title": "Directorio de centros",
@@ -7957,11 +7970,40 @@
         "passScore": "La nota para aprobar va de 1 a 100.",
         "passCount": "El mínimo de respuestas correctas va de 1 a {per}.",
         "attempts": "Los intentos van de 1 a 20, o vacío.",
-        "lastAttempt": "Para mostrar las respuestas tras el último intento hay que fijar un máximo de intentos."
+        "lastAttempt": "Para mostrar las respuestas tras el último intento hay que fijar un máximo de intentos.",
+        "partName": "Cada parte necesita un nombre propio.",
+        "partTypes": "Elige al menos un tipo de pregunta en cada parte.",
+        "partQuestions": "Cada parte necesita al menos 1 pregunta.",
+        "partMinutes": "Si pones tiempo, rellena los minutos de todas las partes.",
+        "writingScale": "Un examen usa una sola escala de escritura: no mezcle IELTS, TOEIC y Cambridge. En un examen TOEIC cada parte escrita necesita una tarea TOEIC."
       },
       "start": "Escribir el examen con IA",
       "starting": "Enviando…",
-      "startHint": "Suele tardar unos minutos. Cada ejecución cuenta para el límite diario de cursos con IA."
+      "startHint": "Suele tardar unos minutos. Cada ejecución cuenta para el límite diario de cursos con IA.",
+      "parts": {
+        "toggle": "Dividir el examen en partes (escucha, lectura, escritura, habla…)",
+        "legend": "Parte {n}",
+        "name": "Nombre de la parte {n}",
+        "questions": "Preguntas",
+        "minutes": "Minutos",
+        "minutesHint": "Minutos por parte: rellena todas para bloquear cada parte al acabar su tiempo; déjalas vacías para usar un solo reloj.",
+        "task": "Tipo de tarea escrita",
+        "taskManual": "Tarea libre (la corrige el docente)",
+        "writingAi": "En cuanto el alumno entrega, la IA propone una nota provisional; el docente la aprueba antes de que cuente. Cada redacción consume correcciones escritas del centro.",
+        "writingManual": "La IA no puede corregir una tarea libre: la corrige el docente.",
+        "speakingHint": "El alumno lee frases en voz alta y la IA puntúa la pronunciación al momento (usa los Diamantes del alumno). El habla libre aún no puede formar parte de un examen.",
+        "listeningHint": "Crea el audio de las preguntas de escucha en el editor del examen antes de publicar.",
+        "add": "Añadir parte",
+        "remove": "Quitar la parte {n}",
+        "preset": {
+          "listening": "Escucha",
+          "reading": "Lectura",
+          "language": "Gramática y vocabulario",
+          "writing": "Escritura",
+          "speaking": "Habla"
+        },
+        "scaleNote": "Esta tarea cambia la escala de todo el examen (banda IELTS o puntos brutos TOEIC). La nota global solo cuenta las partes que se pueden convertir: para incluir la escucha y la lectura, añada tablas de conversión en los ajustes del examen."
+      }
     },
     "writingDesk": {
       "startOldest": "Corregir una a una, de la más antigua",
@@ -8314,6 +8356,26 @@
         "course": "{n, plural, one {Curso {course}: lo recibirá # estudiante con acceso activo.} other {Curso {course}: lo recibirán # estudiantes con acceso activo.}}",
         "emptyCenter": "Ningún estudiante del centro tiene un curso activo, así que todavía no se puede enviar.",
         "emptyCourse": "Ningún estudiante tiene acceso activo a {course}, así que todavía no se puede enviar."
+      }
+    },
+    "speakingReview": {
+      "title": "Revisar notas de expresión oral",
+      "intro": "La máquina evalúa la pronunciación durante el examen. Mantenga o cambie la nota; el total del examen se vuelve a calcular. Las grabaciones de los alumnos no se guardan y no se pueden volver a escuchar.",
+      "kinds": "Tipo de tarea",
+      "kindWriting": "Escritura",
+      "kindSpeaking": "Oral",
+      "emptyPending": "No hay tareas orales pendientes.",
+      "emptyGraded": "Aún no se ha revisado nada.",
+      "aiScore": "Nota de la máquina {score}/100",
+      "sentenceScore": "{score}/100",
+      "score": "Su nota (0–100)",
+      "comment": "Comentario (opcional)",
+      "approve": "Aprobar la nota",
+      "save": "Guardar la nueva nota",
+      "saved": "Guardado. El total del examen se ha vuelto a calcular.",
+      "status": {
+        "PENDING": "Por revisar",
+        "GRADED": "Revisadas"
       }
     }
   },

@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { Button } from '@/shared/ui/Button';
-import { ExplanationField, RowControls, TextInput, moved } from '../editor/fields';
+import { BlocksEditor, ExplanationField, RowControls, TextInput, moved } from '../editor/fields';
 import { LISTENING_MAX_CHARS, LISTENING_MAX_LINES, LISTENING_MAX_QUESTIONS, newListeningLine, otherVoice, spokenLines, type EditorProps, type EListeningLine, type ListeningVoice } from '../editor/model';
 import { QuestionsEditor } from '../passage/QuestionsEditor';
 import { AudioPanel } from './AudioPanel';
@@ -19,6 +19,7 @@ const VOICES: ListeningVoice[] = ['female', 'male'];
 export function ListeningEditor({ content, onChange }: EditorProps<'LISTENING'>) {
   const t = useTranslations('centerAdmin.activityEditor.listening');
   const tPassage = useTranslations('centerAdmin.activityEditor.passage');
+  const tEditor = useTranslations('centerAdmin.activityEditor');
   const { dialogue, speakers, lines } = content;
   // Âm thanh về sau vài giây: ghi lên nội dung MỚI NHẤT.
   const latest = useRef({ content, onChange });
@@ -47,6 +48,7 @@ export function ListeningEditor({ content, onChange }: EditorProps<'LISTENING'>)
 
   return (
     <div className="flex flex-col gap-5">
+      <BlocksEditor optional label={tEditor('promptOptional')} blocks={content.prompt ?? []} onChange={(prompt) => onChange({ ...content, prompt })} />
       <fieldset className="flex min-w-0 flex-col gap-3">
         <legend className="mb-1 text-sm font-medium">{t('script')}</legend>
         <Segmented

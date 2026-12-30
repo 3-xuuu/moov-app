@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Choice, type Verdict } from '../Choice';
+import { ChoiceAudio, ChoiceImage, WithAudio } from '../ChoiceMedia';
 import { MathText } from '../MathText';
 import { boolMap, isRecord, stringList, type Answer, type Feedback, type PassagePick, type PassageQuestion } from '../types';
 
@@ -41,6 +42,8 @@ export function QuestionList({ questions, feedback, onChange, initial, tfngLabel
               <span className="num mr-2 font-semibold text-muted">{index + 1}.</span>
               {question.prompt}
             </p>
+            <ChoiceImage url={question.imageUrl} />
+            <ChoiceAudio url={question.audioUrl} />
             <QuestionInput question={question} pick={picks[question.id]} disabled={done} onPick={(pick) => set(question.id, pick)} expected={expectedOf(correct, question.id)} verdict={done ? results[question.id] === true : null} tfngLabel={tfngLabel} />
           </li>
         ))}
@@ -68,11 +71,14 @@ function QuestionInput({ question, pick, disabled, onPick, expected, verdict, tf
         {question.options.map((option, index) => {
           const verdictOf: Verdict = !disabled ? null : chosen.includes(option.id) ? (right.includes(option.id) ? 'right' : 'wrong') : right.includes(option.id) ? 'missed' : null;
           return (
-            <Choice key={option.id} kind={question.multiple ? 'checkbox' : 'radio'} name={name} selected={chosen.includes(option.id)} verdict={verdictOf} verdictLabel={verdictOf === 'right' ? t('right') : verdictOf === 'wrong' ? t('wrong') : verdictOf === 'missed' ? t('missed') : undefined}
+            <WithAudio key={option.id} url={option.audioUrl}>
+            <Choice kind={question.multiple ? 'checkbox' : 'radio'} name={name} selected={chosen.includes(option.id)} verdict={verdictOf} verdictLabel={verdictOf === 'right' ? t('right') : verdictOf === 'wrong' ? t('wrong') : verdictOf === 'missed' ? t('missed') : undefined}
               badge={String.fromCharCode(65 + index)} disabled={disabled}
               onClick={() => onPick({ optionIds: question.multiple ? (chosen.includes(option.id) ? chosen.filter((id) => id !== option.id) : [...chosen, option.id]) : [option.id] })}>
+              <ChoiceImage url={option.imageUrl} />
               <MathText text={option.text} />
             </Choice>
+            </WithAudio>
           );
         })}
       </div>

@@ -1,19 +1,29 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
 import { ImageSourceDialog } from '@/features/media/ImageSourceDialog';
 import { Button } from '@/shared/ui/Button';
 import { TextField } from '@/shared/ui/TextField';
+import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from '@/shared/ui/icons';
 import { MOODS, type Mood } from '../types';
 import { newKey, newTextBlock, type EBlock } from './model';
 import { SAY_MAX, STEP_MAX } from './storyRules';
 
 type MediaPage = components['schemas']['PageResponseMediaView'];
+type MediaKind = 'IMAGE' | 'AUDIO' | 'VIDEO';
+type MediaUsage = { stockAvailable?: boolean; maxImageBytes?: number; maxAudioBytes?: number; maxVideoBytes?: number };
+
+// Chỉ để hộp chọn file lọc sẵn; server đọc nội dung file rồi mới quyết định loại.
+const ACCEPT: Record<MediaKind, string> = {
+  IMAGE: 'image/png,image/jpeg,image/webp',
+  AUDIO: 'audio/mpeg,audio/mp4,audio/wav,audio/x-wav,.mp3,.m4a,.wav',
+  VIDEO: 'video/mp4,video/webm,.mp4,.m4v,.webm',
+};
 
 const CONTROL = 'block w-full rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent-track';
 
@@ -92,15 +102,47 @@ export function ItemCard({ title, controls, children }: { title: string; control
 // ── Chọn media từ thư viện ─────────────────────────────────────────────────────
 
 /**
- * Chọn ảnh hoặc audio đã tải lên thư viện (`/admin/media`). Bài tập chỉ lưu id media, URL ký dựng lúc phát (api). Danh sách tối đa
+ * Chọn ảnh, audio, video của thư viện (`/admin/media`) hoặc tải file mới lên ngay tại đây. Bài tập chỉ lưu id media, URL ký dựng lúc phát (api). Danh sách tối đa
  * 100 file gần nhất (trần của một trang); thư viện lớn hơn thì cần ô tìm, làm khi có nhu cầu.
  */
-export function MediaPicker({ kind, value, onChange, label }: { kind: 'IMAGE' | 'AUDIO'; value: string; onChange: (id: string) => void; label: string }) {
+export function MediaPicker({ kind, value, onChange, label }: { kind: MediaKind; value: string; onChange: (id: string) => void; label: string }) {
   const t = useTranslations('centerAdmin.activityEditor');
   const id = useId();
   const [sourcing, setSourcing] = useState(false);
   // Có tìm và nhập được ảnh kho ảnh không (api có khoá); cùng khoá với màn Thư viện media.
-  const usage = useQuery({ queryKey: ['admin', 'media', 'usage'], queryFn: () => api.get<{ stockAvailable?: boolean }>('/api/admin/media/usage'), staleTime: 5 * 60_000, enabled: kind === 'IMAGE' });
+  const usage = useQuery({ queryKey: ['admin', 'media', 'usage'], queryFn: () => api.get<MediaUsage>('/api/admin/media/usage'), staleTime: 5 * 60_000 });
+  const tMedia = useTranslations('centerAdmin.media');
+  const errorText = useErrorMessage();
+  const queryClient = useQueryClient();
+  const input = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function upload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setProblem(null);
+    const max = kind === 'IMAGE' ? usage.data?.maxImageBytes : kind === 'AUDIO' ? usage.data?.maxAudioBytes : usage.data?.maxVideoBytes;
+    if (max !== undefined && file.size > max) {
+      setProblem(tMedia('tooLargeFile', { name: file.name, max: Math.floor(max / 1024 / 1024) }));
+      return;
+    }
+    setUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const uploaded = await api.postForm<{ id?: string; kind?: string }>('/api/admin/media', form);
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'media'] });
+      // Loại do server đọc từ nội dung: file khác loại vẫn nằm trong thư viện nhưng không gắn vào ô này.
+      if (uploaded.kind === kind && uploaded.id) onChange(uploaded.id);
+      else setProblem(tMedia('unsupportedType', { name: file.name }));
+    } catch (error) {
+      setProblem(errorText(error));
+    } finally {
+      setUploading(false);
+    }
+  }
   const media = useQuery({
     queryKey: ['admin', 'media', 'picker', kind],
     queryFn: () => api.get<MediaPage>('/api/admin/media', { kind, size: 100 }),
@@ -129,6 +171,10 @@ export function MediaPicker({ kind, value, onChange, label }: { kind: 'IMAGE' | 
       ) : null}
       {/* Điều khoản Pixabay: ảnh dùng lại phải ghi nguồn. */}
       {selected?.attribution?.provider === 'Pixabay' ? <p className="mt-1 text-xs text-muted">{t('fromPixabay')}</p> : null}
+      {selected?.url && kind === 'VIDEO' ? <video controls preload="metadata" src={selected.url} className="mt-2 max-h-48 w-full rounded-[var(--radius-control)] bg-raised" aria-label={selected.originalName} /> : null}
+      <input ref={input} type="file" accept={ACCEPT[kind]} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={upload} />
+      <Button className="mt-2 mr-2" pending={uploading} onClick={() => input.current?.click()}>{tMedia('upload')}</Button>
+      {problem ? <p role="alert" className="mt-1 text-xs text-negative">{problem}</p> : null}
       {/* Nút chỉ hiện khi api có kho ảnh (Pixabay) để nhập. */}
       {kind === 'IMAGE' && usage.data?.stockAvailable === true ? (
         <>
@@ -150,20 +196,43 @@ export function MediaPicker({ kind, value, onChange, label }: { kind: 'IMAGE' | 
   );
 }
 
+/**
+ * Ảnh và âm thanh tuỳ chọn của một đáp án, mục, vế hay câu hỏi. Chưa chọn thì chỉ là nút nhỏ, để danh sách đáp án không dài thêm. `of` phân biệt khi một thẻ có hai nơi
+ * gắn (vế trái, vế phải). Không truyền `onImage` thì chỉ có âm thanh (vế trái đã có ô ảnh riêng).
+ */
+export function ChoiceMedia({ image = '', audio = '', onImage, onAudio, of }: { image?: string; audio?: string; onImage?: (id: string) => void; onAudio: (id: string) => void; of?: string }) {
+  const t = useTranslations('centerAdmin.activityEditor');
+  const [open, setOpen] = useState({ image: false, audio: false });
+  const showImage = onImage !== undefined && (image !== '' || open.image);
+  const showAudio = audio !== '' || open.audio;
+  const named = (label: string) => (of ? `${label} (${of})` : label);
+  return (
+    <div className="flex flex-col gap-2">
+      {showImage ? <MediaPicker kind="IMAGE" label={named(t('choiceImage'))} value={image} onChange={onImage} /> : null}
+      {showAudio ? <MediaPicker kind="AUDIO" label={named(t('choiceAudio'))} value={audio} onChange={onAudio} /> : null}
+      <div className="flex flex-wrap gap-2 empty:hidden">
+        {onImage && !showImage ? <Button onClick={() => setOpen((was) => ({ ...was, image: true }))}>{named(t('attachImage'))}</Button> : null}
+        {!showAudio ? <Button onClick={() => setOpen((was) => ({ ...was, audio: true }))}>{named(t('attachAudio'))}</Button> : null}
+      </div>
+    </div>
+  );
+}
+
 // ── Danh sách khối nội dung ────────────────────────────────────────────────────
 
 /**
  * Soạn danh sách khối (đề bài, trang lý thuyết): chữ (Markdown và công thức KaTeX), ảnh, audio, link video, đồ thị. Api kiểm tra
  * lại tất cả (biểu thức chỉ nhận ký tự và hàm toán học, khoảng hữu hạn).
  */
-export function BlocksEditor({ label, blocks, onChange, story = false }: { label: string; blocks: EBlock[]; onChange: (blocks: EBlock[]) => void; /** Trang CONTENT: thêm được khối dẫn chuyện SAY (lời robot) và STEP (bước thử tay). */ story?: boolean }) {
+export function BlocksEditor({ label, blocks, onChange, story = false, optional = false }: { label: string; blocks: EBlock[]; onChange: (blocks: EBlock[]) => void; /** Đề phụ không bắt buộc (hội thoại, bài nghe): xoá được tới khối cuối. */ optional?: boolean; /** Trang CONTENT: thêm được khối dẫn chuyện SAY (lời robot) và STEP (bước thử tay). */ story?: boolean }) {
   const t = useTranslations('centerAdmin.activityEditor');
   const tg = useTranslations('centerAdmin.studio.guide');
   const titleOf = (block: EBlock) => (block.type === 'SAY' ? tg('say.title') : block.type === 'STEP' ? tg('step.title') : t(`block.${block.type}`));
   // Mỗi trường một hàm có kiểm tra loại khối: spread một union với Partial của nó thì TypeScript không giữ được liên hệ type-trường.
   const map = (key: string, change: (block: EBlock) => EBlock) => onChange(blocks.map((block) => (block._k === key ? change(block) : block)));
   const setMarkdown = (key: string, markdown: string) => map(key, (block) => (block.type === 'TEXT' ? { ...block, markdown } : block));
-  const setUrl = (key: string, url: string) => map(key, (block) => (block.type === 'VIDEO' ? { ...block, url } : block));
+  const setUrl = (key: string, url: string) => map(key, (block) => (block.type === 'VIDEO' ? { ...block, url, mediaId: '' } : block));
+  const setVideo = (key: string, mediaId: string) => map(key, (block) => (block.type === 'VIDEO' ? { ...block, url: '', mediaId } : block));
   const setAlt = (key: string, alt: string) => map(key, (block) => (block.type === 'IMAGE' ? { ...block, alt } : block));
   const setGraph = (key: string, patch: Partial<Record<'expressions' | 'xMin' | 'xMax' | 'yMin' | 'yMax', string>>) =>
     map(key, (block) => (block.type === 'GRAPH' ? { ...block, ...patch } : block));
@@ -180,7 +249,7 @@ export function BlocksEditor({ label, blocks, onChange, story = false }: { label
           <ItemCard
             key={block._k}
             title={titleOf(block)}
-            controls={<RowControls index={index} length={blocks.length} label={titleOf(block)} onMove={(from, to) => onChange(moved(blocks, from, to))} onRemove={() => onChange(blocks.filter((entry) => entry._k !== block._k))} />}
+            controls={<RowControls index={index} length={blocks.length} minLength={optional ? 0 : 1} label={titleOf(block)} onMove={(from, to) => onChange(moved(blocks, from, to))} onRemove={() => onChange(blocks.filter((entry) => entry._k !== block._k))} />}
           >
             {block.type === 'TEXT' ? <TextArea label={t('blockText')} hint={t('blockTextHint')} value={block.markdown} maxLength={4000} rows={4} onChange={(markdown) => setMarkdown(block._k, markdown)} /> : null}
             {block.type === 'SAY' ? (
@@ -195,7 +264,13 @@ export function BlocksEditor({ label, blocks, onChange, story = false }: { label
                 <MediaPicker kind="IMAGE" label={tg('step.image')} value={block.mediaId} onChange={(mediaId) => setMedia(block._k, mediaId)} />
               </>
             ) : null}
-            {block.type === 'VIDEO' ? <TextInput label={t('blockVideo')} hint={t('blockVideoHint')} value={block.url} maxLength={300} onChange={(url) => setUrl(block._k, url)} /> : null}
+            {block.type === 'VIDEO' ? (
+              <>
+                {/* Một trong hai: đã chọn file thì ẩn ô link, đã dán link thì ẩn ô file. */}
+                {!block.mediaId ? <TextInput label={t('blockVideo')} hint={t('blockVideoHint')} value={block.url} maxLength={300} onChange={(url) => setUrl(block._k, url)} /> : null}
+                {block.url.trim() === '' ? <MediaPicker kind="VIDEO" label={t('blockVideoFile')} value={block.mediaId ?? ''} onChange={(mediaId) => setVideo(block._k, mediaId)} /> : null}
+              </>
+            ) : null}
             {block.type === 'IMAGE' ? (
               <>
                 <MediaPicker kind="IMAGE" label={t('blockImage')} value={block.mediaId} onChange={(mediaId) => setMedia(block._k, mediaId)} />

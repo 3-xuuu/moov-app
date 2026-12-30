@@ -4,6 +4,8 @@
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { Choice } from '../Choice';
+import { BlockView } from '../BlockView';
+import { ChoiceImage, WithAudio } from '../ChoiceMedia';
 import { CorrectAnswer } from '../CorrectAnswer';
 import { PauseGlyph, pauseOthers } from '../listening/AudioClip';
 import type { PlayerProps } from '../player';
@@ -37,6 +39,7 @@ export function DialoguePlayer({ activity, feedback, onChange, initial }: Player
 
   return (
     <div className="flex flex-col gap-4">
+      {activity.prompt ? <BlockView blocks={activity.prompt} /> : null}
       <ol aria-label={t('script', { name: activity.partnerName })} className="flex flex-col gap-4">
         {visible.map((turn) => (
           <li key={turn.id}>
@@ -61,9 +64,12 @@ export function DialoguePlayer({ activity, feedback, onChange, initial }: Player
           className={`grid gap-2 ${optionColumns(pending.options.length)}`}
         >
           {pending.options.map((option, index) => (
-            <Choice key={option.id} badge={String.fromCharCode(65 + index)} onClick={() => choose(pending.id, option.id)}>
-              {option.text}
-            </Choice>
+            <WithAudio key={option.id} url={option.audioUrl}>
+              <Choice badge={String.fromCharCode(65 + index)} onClick={() => choose(pending.id, option.id)}>
+                <ChoiceImage url={option.imageUrl} />
+                {option.text}
+              </Choice>
+            </WithAudio>
           ))}
         </div>
       ) : null}

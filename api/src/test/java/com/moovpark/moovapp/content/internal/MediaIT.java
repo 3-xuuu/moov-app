@@ -197,6 +197,17 @@ class MediaIT {
     }
 
     @Test
+    void aVideoIsStoredAsItsOwnKindWithItsOwnLimit() throws Exception {
+        byte[] head = "\0\0\0 ftypisom\0\0\0\0".getBytes(StandardCharsets.ISO_8859_1);
+        upload("a", ownerA, "bai.mp4", "video/mp4", file(head, 300)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.kind").value("VIDEO")).andExpect(jsonPath("$.contentType").value("video/mp4"));
+
+        jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'media.max_video_bytes'");
+        upload("a", ownerA, "to.mp4", "video/mp4", file(head, 101)).andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("MEDIA_TOO_LARGE"));
+        jdbc.update("UPDATE platform_settings SET value = '104857600' WHERE key = 'media.max_video_bytes'");
+    }
+
+    @Test
     void eachKindHasItsOwnSizeLimitFromSettings() throws Exception {
         jdbc.update("UPDATE platform_settings SET value = '100' WHERE key = 'media.max_image_bytes'");
         jdbc.update("UPDATE platform_settings SET value = '500' WHERE key = 'media.max_audio_bytes'");
@@ -404,7 +415,9 @@ class MediaIT {
                 .andExpect(jsonPath("$.items[0].url").value(org.hamcrest.Matchers.startsWith("/api/public/media/centers/" + centerA + "/media/")));
         mvc.perform(get("/api/admin/media").param("kind", "IMAGE").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(3)).andExpect(jsonPath("$.items[0].originalName").value("img2.png"));
-        mvc.perform(get("/api/admin/media").param("kind", "VIDEO").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/admin/media").param("kind", "VIDEO").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/admin/media").param("kind", "DOCUMENT").header("X-Forwarded-Host", host("a")).cookie(teacherA)).andExpect(status().isBadRequest());
     }
 
     @Test

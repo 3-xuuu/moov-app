@@ -121,6 +121,72 @@ class StudioExamIT {
     }
 
     @Test
+    void anExamInPartsDrawsEachPartOnItsOwnTimesItAndAllowsWritingAndReadAloud() throws Exception {
+        jdbc.update("UPDATE courses SET subject = 'LANGUAGE' WHERE id = ?", course);
+        Map<String, Object> request = examRequest();
+        request.put("parts", List.of(
+                Map.of("name", "Reading", "types", List.of("MCQ"), "questions", 2, "minutes", 15),
+                Map.of("name", "Writing", "types", List.of("WRITING"), "questions", 1, "minutes", 20, "writingTask", "CAMBRIDGE_A2_KEY/EMAIL"),
+                Map.of("name", "Speaking", "types", List.of("SPEAKING"), "questions", 1, "minutes", 5)));
+        request.put("bankFactor", 2);
+        JsonNode queued = body(postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isAccepted()).andExpect(jsonPath("$.total").value(8)));
+        UUID job = UUID.fromString(queued.get("id").asText());
+        assertThat(processor.runOnce()).isTrue();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(7)).andExpect(jsonPath("$.failed").value(1));
+        verify(gateway, atLeastOnce()).generateActivity(any(), argThat(input -> "WRITING".equals(input.requestedType()) && input.examTask() != null && "EMAIL".equals(input.examTask().taskType())));
+        // ai-service không nhận SPEAKING cho đề thi: câu đọc to được xin như câu của bài học.
+        verify(gateway, atLeastOnce()).generateActivity(any(), argThat(input -> "SPEAKING".equals(input.requestedType()) && "STANDARD".equals(input.lessonKind()) && "en".equals(input.contentLanguage())));
+
+        JsonNode applied = body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(7)));
+        UUID lesson = UUID.fromString(applied.get("lessonId").asText());
+        getAs(ownerA, "a", "/api/admin/courses/" + course).andExpect(jsonPath("$.modules[0].lessons[0].timeLimitMinutes").value(40));
+        assertThat(jdbc.queryForList("SELECT section FROM activities WHERE lesson_id = ? ORDER BY position", String.class, lesson))
+                .containsExactly("Reading", "Reading", "Reading", "Reading", "Writing", "Writing", "Speaking");
+        JsonNode config = body(getAs(ownerA, "a", "/api/admin/courses/" + course + "/lessons/" + lesson + "/exam-config").andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections[0].name").value("Reading")).andExpect(jsonPath("$.sections[1].minutes").value(20)).andExpect(jsonPath("$.sections.length()").value(3)));
+        Map<String, Integer> drawn = new LinkedHashMap<>();
+        config.at("/draw/rules").forEach(rule -> drawn.merge(rule.get("tag").asText().substring(0, 2), rule.get("count").asInt(), Integer::sum));
+        assertThat(drawn).containsExactlyInAnyOrderEntriesOf(Map.of("p0", 2, "p1", 1, "p2", 1));
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/publish", Map.of()).andExpect(status().isOk());
+    }
+
+    @Test
+    void anIeltsWritingPartSetsTheBandScaleAndOneExamCannotMixScales() throws Exception {
+        jdbc.update("UPDATE courses SET subject = 'LANGUAGE' WHERE id = ?", course);
+        Map<String, Object> ielts = Map.of("name", "Writing", "types", List.of("WRITING"), "questions", 1, "minutes", 20, "writingTask", "IELTS_ACADEMIC/IELTS_TASK_2");
+        Map<String, Object> request = examRequest();
+        request.put("parts", List.of(ielts, Map.of("name", "Email", "types", List.of("WRITING"), "questions", 1, "minutes", 20, "writingTask", "CAMBRIDGE_A2_KEY/EMAIL")));
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EXAM_WRITING_SCALE_MIXED"));
+        request.put("parts", List.of(Map.of("name", "Writing", "types", List.of("WRITING"), "questions", 1, "minutes", 20, "writingTask", "TOEIC_SW/TOEIC_W_OPINION_ESSAY"),
+                Map.of("name", "Free", "types", List.of("WRITING"), "questions", 1, "minutes", 10)));
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("EXAM_WRITING_SCALE_MIXED"));
+
+        request.put("parts", List.of(ielts));
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isAccepted())).get("id").asText());
+        assertThat(processor.runOnce()).isTrue();
+        UUID lesson = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated())).get("lessonId").asText());
+        getAs(ownerA, "a", "/api/admin/courses/" + course + "/lessons/" + lesson + "/exam-config").andExpect(jsonPath("$.scoreScale").value("IELTS_BAND"));
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/publish", Map.of()).andExpect(status().isOk());
+    }
+
+    @Test
+    void partsMustHaveUniqueNamesSupportedTypesAndEitherAllOrNoneATime() throws Exception {
+        Map<String, Object> request = examRequest();
+        Map<String, Object> reading = Map.of("name", "Reading", "types", List.of("MCQ"), "questions", 2);
+        request.put("parts", List.of(reading, reading));
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        request.put("parts", List.of(reading, Map.of("name", "Writing", "types", List.of("WRITING"), "questions", 1, "minutes", 10)));
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+        // Môn toán không có đọc to.
+        jdbc.update("UPDATE courses SET subject = 'MATH' WHERE id = ?", course);
+        request.put("parts", List.of(Map.of("name", "Speaking", "types", List.of("SPEAKING"), "questions", 1)));
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        request.put("parts", List.of(Map.of("name", "Talk", "types", List.of("TALK"), "questions", 1)));
+        postAs(ownerA, "a", "/api/admin/ai/exam", request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM ai_studio_jobs", Long.class)).isZero();
+    }
+
+    @Test
     void theRequestIsRefusedBeforeAnyJobExistsWhenItCannotWork() throws Exception {
         Map<String, Object> badMix = examRequest();
         badMix.put("easyPercent", 50);

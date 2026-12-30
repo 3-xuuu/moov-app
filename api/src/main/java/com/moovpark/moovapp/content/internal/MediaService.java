@@ -74,7 +74,7 @@ class MediaService {
     }
 
     /** @param quotaBytes trần của trung tâm (miễn phí {@code storage.quota_bytes} cộng gói đã mua); các trần còn lại là theo từng file */
-    record Usage(long usedBytes, long quotaBytes, long maxImageBytes, long maxAudioBytes, boolean stockAvailable) {
+    record Usage(long usedBytes, long quotaBytes, long maxImageBytes, long maxAudioBytes, long maxVideoBytes, boolean stockAvailable) {
     }
 
     private final MediaStore store;
@@ -91,7 +91,7 @@ class MediaService {
     }
 
     Usage usage(UUID centerId) {
-        return new Usage(store.usedBytes(centerId), store.quotaBytes(centerId), store.maxBytes(MediaSniffer.IMAGE), store.maxBytes(MediaSniffer.AUDIO), stock.available());
+        return new Usage(store.usedBytes(centerId), store.quotaBytes(centerId), store.maxBytes(MediaSniffer.IMAGE), store.maxBytes(MediaSniffer.AUDIO), store.maxBytes(MediaSniffer.VIDEO), stock.available());
     }
 
     PageResponse<MediaView> list(UUID centerId, String kind, String query, Paging paging) {
@@ -198,15 +198,15 @@ class MediaService {
         // Đọc phần đầu MỘT lần: 16 byte để nhận diện, ảnh thì đọc thêm tới 256KB để thấy kích thước. Rồi nối lại với phần còn lại của
         // luồng khi ghi file (không đọc hai lần, không giữ buffer 256KB cho audio).
         byte[] head = readHead(stream, MediaSniffer.HEAD_BYTES);
-        MediaSniffer.Detected type = MediaSniffer.detect(head, head.length).orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                "MEDIA_UNSUPPORTED", "Chỉ nhận ảnh PNG, JPEG, WebP và audio MP3, M4A, WAV."));
+        MediaSniffer.Detected type = MediaSniffer.detect(head, head.length, originalName).orElseThrow(() -> new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "MEDIA_UNSUPPORTED", "Chỉ nhận ảnh PNG, JPEG, WebP, audio MP3, M4A, WAV và video MP4, WebM."));
         if (imageOnly && !MediaSniffer.IMAGE.equals(type.kind())) {
             throw new ApiException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "MEDIA_UNSUPPORTED", "Chỉ nhận ảnh PNG, JPEG và WebP.");
         }
         long max = store.maxBytes(type.kind());
         if (size > max) {
             throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "MEDIA_TOO_LARGE",
-                    (MediaSniffer.IMAGE.equals(type.kind()) ? "Ảnh" : "Audio") + " tối đa " + max / (1024 * 1024) + " MB.");
+                    (MediaSniffer.IMAGE.equals(type.kind()) ? "Ảnh" : MediaSniffer.VIDEO.equals(type.kind()) ? "Video" : "Audio") + " tối đa " + max / (1024 * 1024) + " MB.");
         }
         if (MediaSniffer.IMAGE.equals(type.kind())) {
             head = readMore(stream, head, ImageDimensions.HEAD_BYTES);

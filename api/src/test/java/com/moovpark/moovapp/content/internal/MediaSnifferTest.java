@@ -38,6 +38,19 @@ class MediaSnifferTest {
     }
 
     @Test
+    void anMp4IsAVideoOnlyWhenTheFileNameSaysSoAndAudioBrandsStayAudio() {
+        byte[] mp4 = ascii("\0\0\0 ftypisom\0\0\0\0");
+        assertThat(MediaSniffer.detect(mp4, mp4.length, "bai.mp4").orElseThrow().contentType()).isEqualTo("video/mp4");
+        assertThat(MediaSniffer.detect(mp4, mp4.length, "ghi-am.m4a").orElseThrow().kind()).isEqualTo(MediaSniffer.AUDIO);
+        byte[] audioBrand = ascii("\0\0\0 ftypM4A \0\0\0\0");
+        assertThat(MediaSniffer.detect(audioBrand, audioBrand.length, "doi-duoi.mp4").orElseThrow().kind()).isEqualTo(MediaSniffer.AUDIO);
+        byte[] webm = head(0x1A, 0x45, 0xDF, 0xA3);
+        assertThat(MediaSniffer.detect(webm, webm.length, "bai.webm").orElseThrow().kind()).isEqualTo(MediaSniffer.VIDEO);
+        byte[] text = ascii("<!DOCTYPE html><ht");
+        assertThat(MediaSniffer.detect(text, text.length, "gia.mp4")).isEmpty();
+    }
+
+    @Test
     void reportsTheKindAndTheContentTypeUsedToServeTheFile() {
         MediaSniffer.Detected png = MediaSniffer.detect(head(0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A), 16).orElseThrow();
         MediaSniffer.Detected mp3 = MediaSniffer.detect(head(0xFF, 0xFB, 0x90, 0x64), 16).orElseThrow();

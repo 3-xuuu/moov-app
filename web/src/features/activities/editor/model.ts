@@ -60,11 +60,11 @@ type Keyed = { _k: string };
 
 export type PassageKind = 'MCQ' | 'TFNG' | 'FILL';
 export type PassageTfng = 'TRUE' | 'FALSE' | 'NOT_GIVEN';
-export type EPassageQuestion = Keyed & {
+export type EPassageQuestion = Keyed & EMedia & {
   id: string;
   kind: PassageKind;
   prompt: string;
-  options: (Keyed & { id: string; text: string; correct: boolean })[];
+  options: (Keyed & EMedia & { id: string; text: string; correct: boolean })[];
   multiple: boolean;
   tfng: PassageTfng;
   fillAnswers: string;
@@ -87,7 +87,8 @@ export type EBlock = Keyed &
     | { type: 'TEXT'; markdown: string }
     | { type: 'IMAGE'; mediaId: string; alt: string }
     | { type: 'AUDIO'; mediaId: string }
-    | { type: 'VIDEO'; url: string }
+    // Đúng một trong hai: link YouTube, Vimeo (`url`) hay file tải lên (`mediaId`).
+    | { type: 'VIDEO'; url: string; mediaId?: string }
     // Biểu thức mỗi dòng một cái; khoảng giữ dạng chuỗi lúc gõ, đổi thành số khi gửi.
     | { type: 'GRAPH'; expressions: string; xMin: string; xMax: string; yMin: string; yMax: string }
     // Khối dẫn chuyện (Nhóm 13, chỉ ở trang CONTENT): lời robot kèm cảm xúc, và một bước "thử tay" kèm ảnh tuỳ chọn (id media, trống là không có). Luật ở `storyRules.ts`.
@@ -102,15 +103,18 @@ export type EBlock = Keyed &
 export type EGuide = { say: string; blocks: string[]; demoMediaId: string; hints: string[] };
 export const blankGuide = (): EGuide => ({ say: '', blocks: [], demoMediaId: '', hints: [] });
 
+/** Ảnh và âm thanh tuỳ chọn của một đáp án, mục hay câu hỏi (id media). Vắng là không có. */
+export type EMedia = { imageMediaId?: string; audioMediaId?: string };
+
 export type EContent =
   | { type: 'CONTENT'; blocks: EBlock[]; phase?: Phase | '' }
-  | { type: 'FLASHCARD'; cards: (Keyed & { id: string; front: string; back: string; phonetic: string; example: string; imageMediaId: string; audioMediaId: string })[] }
-  | { type: 'MCQ'; prompt: EBlock[]; options: (Keyed & { id: string; text: string; correct: boolean })[]; multiple: boolean; explanation: string }
+  | { type: 'FLASHCARD'; cards: (Keyed & { id: string; front: string; back: string; phonetic: string; example: string; imageMediaId: string; audioMediaId: string; videoMediaId?: string })[] }
+  | { type: 'MCQ'; prompt: EBlock[]; options: (Keyed & EMedia & { id: string; text: string; correct: boolean })[]; multiple: boolean; explanation: string }
   | { type: 'FILL_BLANK'; prompt: EBlock[]; text: string; blanks: (Keyed & { answers: string[]; caseSensitive: boolean })[]; explanation: string }
-  | { type: 'MATCH'; prompt: EBlock[]; pairs: (Keyed & { id: string; left: string; right: string; leftImageMediaId: string })[]; explanation: string }
-  | { type: 'ORDER'; prompt: EBlock[]; items: (Keyed & { id: string; text: string })[]; explanation: string }
+  | { type: 'MATCH'; prompt: EBlock[]; pairs: (Keyed & { id: string; left: string; right: string; leftImageMediaId: string; leftAudioMediaId?: string; rightImageMediaId?: string; rightAudioMediaId?: string })[]; explanation: string }
+  | { type: 'ORDER'; prompt: EBlock[]; items: (Keyed & EMedia & { id: string; text: string })[]; explanation: string }
   | { type: 'NUMERIC'; prompt: EBlock[]; answer: string; tolerance: string; unit: string; explanation: string }
-  | { type: 'DIALOGUE'; partnerName: string; turns: ETurn[]; explanation: string }
+  | { type: 'DIALOGUE'; prompt?: EBlock[]; partnerName: string; turns: ETurn[]; explanation: string }
   // Số từ tối đa chỉ là gợi ý cho học sinh (api không chặn theo số từ); giữ chuỗi lúc gõ, trống là không giới hạn.
   // `aiTask` là 'RUBRIC/TASK_TYPE' hay '' (không cài AI chấm nháp); `aiPoints` mỗi dòng một ý.
   | { type: 'WRITING'; prompt: EBlock[]; minWords: string; maxWords: string; aiTask: string; aiPoints: string; aiFacts: string }
@@ -122,7 +126,7 @@ export type EContent =
   | { type: 'PASSAGE'; blocks: EBlock[]; questions: EPassageQuestion[]; explanation: string }
   // Bài nghe: lời băng (độc thoại hay hội thoại hai người, mỗi người một giọng), một file âm thanh cho cả bài (id media, trống là chưa có), số lần nghe (0 là không giới hạn),
   // câu con như PASSAGE. `audioScriptHash` là băm lời băng lúc tạo bằng AI; null khi file là của giáo viên. Khác băm của lời băng đang sửa thì âm thanh đã cũ.
-  | { type: 'LISTENING'; dialogue: boolean; speakers: [{ name: string; voice: ListeningVoice }, { name: string; voice: ListeningVoice }]; lines: EListeningLine[]; audioMediaId: string; audioScriptHash: string | null; maxPlays: number; questions: EPassageQuestion[]; explanation: string }
+  | { type: 'LISTENING'; prompt?: EBlock[]; dialogue: boolean; speakers: [{ name: string; voice: ListeningVoice }, { name: string; voice: ListeningVoice }]; lines: EListeningLine[]; audioMediaId: string; audioScriptHash: string | null; maxPlays: number; questions: EPassageQuestion[]; explanation: string }
   // Lập trình bằng chữ (B27): đề, ngôn ngữ, mã khởi đầu, giờ mỗi test (chuỗi lúc gõ), bộ test (đầu vào, đầu ra mong đợi, ẩn), lời giải mẫu (ĐÁP ÁN, chỉ Studio thấy).
   // `verified`: lời giải mẫu đã chạy ĐÚNG hết bộ test ở trình duyệt này (server không chạy mã nên không kiểm được); chỉ ở editor, không gửi lên api; sửa bất cứ gì liên quan thì về false.
   // Xưởng App (B28, A14): dự án mẫu (điểm xuất phát của học sinh), rubric (thành phần, sự kiện bắt buộc, số khối tối thiểu giữ dạng chuỗi lúc gõ) và media của bài (id; học sinh chỉ chọn được những media này).
@@ -137,7 +141,7 @@ export type EContent =
  * Một lượt của hội thoại (api `ActivityContent.Dialogue.Turn`). Lời nhân vật có `text` và audio tuỳ chọn; lượt học sinh chỉ có các
  * câu để chọn (2 tới 4, đúng một câu đúng). Editor giữ cả hai nhóm trường cho mọi lượt, `serialize` chỉ gửi nhóm của người nói.
  */
-export type ETurnOption = Keyed & { id: string; text: string; correct: boolean };
+export type ETurnOption = Keyed & EMedia & { id: string; text: string; correct: boolean };
 export type ETurn = Keyed & { id: string; speaker: 'PARTNER' | 'STUDENT'; text: string; audioMediaId: string; options: ETurnOption[] };
 
 export const DIALOGUE_MAX_TURNS = 20;
@@ -332,7 +336,7 @@ function parseBlock(entry: Record<string, unknown>): EBlock | null {
     case 'AUDIO':
       return { _k, type: 'AUDIO', mediaId: str(entry.mediaId) };
     case 'VIDEO':
-      return { _k, type: 'VIDEO', url: str(entry.url) };
+      return { _k, type: 'VIDEO', url: str(entry.url), ...optionalIds(entry, ['mediaId']) };
     case 'SAY':
       return { _k, type: 'SAY', text: str(entry.text), mood: MOODS.find((mood) => mood === entry.mood) ?? 'HAPPY' };
     case 'STEP':
@@ -360,12 +364,12 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
       return blocks ? (phase ? { type, blocks, phase } : { type, blocks }) : null;
     }
     case 'FLASHCARD': {
-      const cards = items(raw.cards, (c) => ({ _k: newKey(), id: str(c.id), front: str(c.front), back: str(c.back), phonetic: str(c.phonetic), example: str(c.example), imageMediaId: str(c.imageMediaId), audioMediaId: str(c.audioMediaId) }));
+      const cards = items(raw.cards, (c) => ({ _k: newKey(), id: str(c.id), front: str(c.front), back: str(c.back), phonetic: str(c.phonetic), example: str(c.example), imageMediaId: str(c.imageMediaId), audioMediaId: str(c.audioMediaId), ...optionalIds(c, ['videoMediaId']) }));
       return cards ? { type, cards } : null;
     }
     case 'MCQ': {
       const prompt = items(raw.prompt, parseBlock);
-      const options = items(raw.options, (o) => ({ _k: newKey(), id: str(o.id), text: str(o.text), correct: o.correct === true }));
+      const options = items(raw.options, (o) => ({ _k: newKey(), id: str(o.id), text: str(o.text), correct: o.correct === true, ...optionalIds(o, CHOICE_MEDIA) }));
       return prompt && options ? { type, prompt, options, multiple: raw.multiple === true, explanation } : null;
     }
     case 'FILL_BLANK': {
@@ -378,12 +382,12 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
       return blanks && prompt ? { type, prompt, text: str(raw.text), blanks, explanation } : null;
     }
     case 'MATCH': {
-      const pairs = items(raw.pairs, (p) => ({ _k: newKey(), id: str(p.id), left: str(p.left), right: str(p.right), leftImageMediaId: str(p.leftImageMediaId) }));
+      const pairs = items(raw.pairs, (p) => ({ _k: newKey(), id: str(p.id), left: str(p.left), right: str(p.right), leftImageMediaId: str(p.leftImageMediaId), ...optionalIds(p, ['leftAudioMediaId', 'rightImageMediaId', 'rightAudioMediaId']) }));
       const prompt = raw.prompt === undefined ? [] : items(raw.prompt, parseBlock);
       return pairs && prompt ? { type, prompt, pairs, explanation } : null;
     }
     case 'ORDER': {
-      const list = items(raw.items, (i) => ({ _k: newKey(), id: str(i.id), text: str(i.text) }));
+      const list = items(raw.items, (i) => ({ _k: newKey(), id: str(i.id), text: str(i.text), ...optionalIds(i, CHOICE_MEDIA) }));
       const prompt = raw.prompt === undefined ? [] : items(raw.prompt, parseBlock);
       return list && prompt ? { type, prompt, items: list, explanation } : null;
     }
@@ -393,7 +397,8 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
     }
     case 'DIALOGUE': {
       const turns = items(raw.turns, parseTurn);
-      return turns ? { type, partnerName: str(raw.partnerName), turns, explanation } : null;
+      const prompt = raw.prompt === undefined || raw.prompt === null ? [] : items(raw.prompt, parseBlock);
+      return turns && prompt ? { type, ...(prompt.length > 0 ? { prompt } : {}), partnerName: str(raw.partnerName), turns, explanation } : null;
     }
     case 'WRITING': {
       const prompt = items(raw.prompt, parseBlock);
@@ -421,13 +426,15 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
     case 'LISTENING': {
       const script = items(raw.script ?? [], (line) => ({ id: str(line.id), speaker: str(line.speaker), voice: line.voice === 'male' ? ('male' as const) : ('female' as const), text: str(line.text) }));
       const questions = items(raw.questions, parseQuestion);
-      if (!script || !questions) return null;
+      const prompt = raw.prompt === undefined || raw.prompt === null ? [] : items(raw.prompt, parseBlock);
+      if (!script || !questions || !prompt) return null;
       const names = [...new Set(script.map((line) => line.speaker).filter((name) => name !== ''))];
       const dialogue = names.length > 0;
       const first = script.find((line) => line.speaker === (names[0] ?? ''))?.voice ?? 'female';
       const second = script.find((line) => dialogue && line.speaker === names[1])?.voice ?? otherVoice(first);
       return {
         type,
+        ...(prompt.length > 0 ? { prompt } : {}),
         dialogue,
         speakers: [{ name: names[0] ?? '', voice: first }, { name: names[1] ?? '', voice: second }],
         lines: script.map((line): EListeningLine => ({ _k: newKey(), id: line.id || newId(), who: dialogue && line.speaker === names[1] ? 1 : 0, text: line.text })),
@@ -511,11 +518,11 @@ export function parseContent(type: ActivityType, raw: unknown): EContent | null 
 /** Một câu con của PASSAGE hay LISTENING đã lưu. */
 function parseQuestion(q: Record<string, unknown>): EPassageQuestion | null {
   if (q.kind !== 'MCQ' && q.kind !== 'TFNG' && q.kind !== 'FILL') return null;
-  const options = q.options === undefined || q.options === null ? [] : items(q.options, (o) => ({ _k: newKey(), id: str(o.id), text: str(o.text), correct: o.correct === true }));
+  const options = q.options === undefined || q.options === null ? [] : items(q.options, (o) => ({ _k: newKey(), id: str(o.id), text: str(o.text), correct: o.correct === true, ...optionalIds(o, CHOICE_MEDIA) }));
   if (!options) return null;
   const tfng: PassageTfng = q.answer === 'FALSE' || q.answer === 'NOT_GIVEN' ? q.answer : 'TRUE';
   const fill = Array.isArray(q.answers) ? q.answers.filter((a): a is string => typeof a === 'string').join('\n') : '';
-  return { _k: newKey(), id: str(q.id), kind: q.kind, prompt: str(q.prompt), options, multiple: q.multiple === true, tfng, fillAnswers: fill, caseSensitive: q.caseSensitive === true };
+  return { _k: newKey(), id: str(q.id), kind: q.kind, prompt: str(q.prompt), options, multiple: q.multiple === true, tfng, fillAnswers: fill, caseSensitive: q.caseSensitive === true, ...optionalIds(q, CHOICE_MEDIA) };
 }
 
 /** Cây khối của api (`GridRunner.Node`): chỉ giữ trường biết, sai hình dạng thì null (màn hình báo lỗi, không sửa nhầm). */
@@ -550,11 +557,23 @@ function readGuide(value: unknown): EGuide {
 function parseTurn(entry: Record<string, unknown>): ETurn | null {
   const speaker = entry.speaker;
   if (speaker !== 'PARTNER' && speaker !== 'STUDENT') return null;
-  const options = entry.options === undefined || entry.options === null ? [] : items(entry.options, (o) => ({ _k: newKey(), id: str(o.id), text: str(o.text), correct: o.correct === true }));
+  const options = entry.options === undefined || entry.options === null ? [] : items(entry.options, (o) => ({ _k: newKey(), id: str(o.id), text: str(o.text), correct: o.correct === true, ...optionalIds(o, CHOICE_MEDIA) }));
   return options ? { _k: newKey(), id: str(entry.id), speaker, text: str(entry.text), audioMediaId: str(entry.audioMediaId), options } : null;
 }
 
 // ── Gửi lên api ───────────────────────────────────────────────────────────────
+
+const CHOICE_MEDIA = ['imageMediaId', 'audioMediaId'] as const;
+
+/** Chỉ giữ các id media CÓ giá trị của `source` (đọc từ api hay từ state): trường trống thì vắng hẳn. */
+function optionalIds<K extends string>(source: object, keys: readonly K[]): Partial<Record<K, string>> {
+  const out: Partial<Record<K, string>> = {};
+  for (const key of keys) {
+    const value = (source as Record<string, unknown>)[key];
+    if (typeof value === 'string' && value !== '') out[key] = value;
+  }
+  return out;
+}
 
 /** Chuỗi trống thành `undefined` (JSON bỏ trường): id media và lời giải trống là "không có", không phải chuỗi rỗng. */
 const orUndefined = (value: string): string | undefined => (value.trim() === '' ? undefined : value);
@@ -584,7 +603,7 @@ function wireBlocks(blocks: EBlock[]) {
       case 'AUDIO':
         return { type: block.type, mediaId: block.mediaId };
       case 'VIDEO':
-        return { type: block.type, url: block.url.trim() };
+        return block.mediaId ? { type: block.type, mediaId: block.mediaId } : { type: block.type, url: block.url.trim() };
       case 'SAY':
         return { type: block.type, text: block.text, mood: block.mood };
       case 'STEP':
@@ -609,11 +628,11 @@ export function serialize(content: EContent): Record<string, unknown> {
       return { blocks: wireBlocks(content.blocks), phase: content.phase ? content.phase : undefined };
     case 'FLASHCARD':
       // id giữ nguyên khi sửa thẻ (api suy id từ mặt trước nếu để trống): học sinh gửi id này khi bấm "Ôn lại".
-      return { cards: content.cards.map((c) => ({ id: orUndefined(c.id), front: c.front, back: c.back, phonetic: orUndefined(c.phonetic), example: orUndefined(c.example), imageMediaId: orUndefined(c.imageMediaId), audioMediaId: orUndefined(c.audioMediaId) })) };
+      return { cards: content.cards.map((c) => ({ id: orUndefined(c.id), front: c.front, back: c.back, phonetic: orUndefined(c.phonetic), example: orUndefined(c.example), imageMediaId: orUndefined(c.imageMediaId), audioMediaId: orUndefined(c.audioMediaId), ...optionalIds(c, ['videoMediaId']) })) };
     case 'MCQ':
       return {
         prompt: wireBlocks(content.prompt),
-        options: content.options.map((o) => ({ id: o.id, text: o.text, correct: o.correct })),
+        options: content.options.map((o) => ({ id: o.id, text: o.text, correct: o.correct, ...optionalIds(o, CHOICE_MEDIA) })),
         multiple: content.multiple,
         explanation: orUndefined(content.explanation),
       };
@@ -625,9 +644,9 @@ export function serialize(content: EContent): Record<string, unknown> {
         explanation: orUndefined(content.explanation),
       };
     case 'MATCH':
-      return { prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined, pairs: content.pairs.map((p) => ({ id: p.id, left: p.left, right: p.right, leftImageMediaId: orUndefined(p.leftImageMediaId) })), explanation: orUndefined(content.explanation) };
+      return { prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined, pairs: content.pairs.map((p) => ({ id: p.id, left: p.left, right: p.right, leftImageMediaId: orUndefined(p.leftImageMediaId), ...optionalIds(p, ['leftAudioMediaId', 'rightImageMediaId', 'rightAudioMediaId']) })), explanation: orUndefined(content.explanation) };
     case 'ORDER':
-      return { prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined, items: content.items.map((i) => ({ id: i.id, text: i.text })), explanation: orUndefined(content.explanation) };
+      return { prompt: content.prompt.length > 0 ? wireBlocks(content.prompt) : undefined, items: content.items.map((i) => ({ id: i.id, text: i.text, ...optionalIds(i, CHOICE_MEDIA) })), explanation: orUndefined(content.explanation) };
     case 'NUMERIC':
       return {
         prompt: wireBlocks(content.prompt),
@@ -638,11 +657,12 @@ export function serialize(content: EContent): Record<string, unknown> {
       };
     case 'DIALOGUE':
       return {
+        prompt: content.prompt?.length ? wireBlocks(content.prompt) : undefined,
         partnerName: content.partnerName,
         turns: content.turns.map((turn) =>
           turn.speaker === 'PARTNER'
             ? { id: turn.id, speaker: turn.speaker, text: turn.text, audioMediaId: orUndefined(turn.audioMediaId) }
-            : { id: turn.id, speaker: turn.speaker, options: turn.options.map((o) => ({ id: o.id, text: o.text, correct: o.correct })) },
+            : { id: turn.id, speaker: turn.speaker, options: turn.options.map((o) => ({ id: o.id, text: o.text, correct: o.correct, ...optionalIds(o, CHOICE_MEDIA) })) },
         ),
         explanation: orUndefined(content.explanation),
       };
@@ -675,6 +695,7 @@ export function serialize(content: EContent): Record<string, unknown> {
       };
     case 'LISTENING':
       return {
+        prompt: content.prompt?.length ? wireBlocks(content.prompt) : undefined,
         script: spokenLines(content).map((line) => ({ id: line.id, speaker: line.speaker, voice: line.voice, text: line.text })),
         audioMediaId: orUndefined(content.audioMediaId),
         // Bỏ file thì bỏ luôn băm: băm chỉ có nghĩa với file AI đã tạo.
@@ -735,11 +756,12 @@ export function serialize(content: EContent): Record<string, unknown> {
 }
 
 function wireQuestion(q: EPassageQuestion): Record<string, unknown> {
+  const base = { id: q.id, kind: q.kind, prompt: q.prompt.trim(), ...optionalIds(q, CHOICE_MEDIA) };
   return q.kind === 'MCQ'
-    ? { id: q.id, kind: q.kind, prompt: q.prompt.trim(), options: q.options.map((o) => ({ id: o.id, text: o.text, correct: o.correct })), multiple: q.multiple }
+    ? { ...base, options: q.options.map((o) => ({ id: o.id, text: o.text, correct: o.correct, ...optionalIds(o, CHOICE_MEDIA) })), multiple: q.multiple }
     : q.kind === 'TFNG'
-      ? { id: q.id, kind: q.kind, prompt: q.prompt.trim(), answer: q.tfng }
-      : { id: q.id, kind: q.kind, prompt: q.prompt.trim(), answers: fillList(q.fillAnswers), caseSensitive: q.caseSensitive };
+      ? { ...base, answer: q.tfng }
+      : { ...base, answers: fillList(q.fillAnswers), caseSensitive: q.caseSensitive };
 }
 
 /** Dòng lời băng như sẽ lưu và đọc thành tiếng: người nói, giọng, chữ. Mọi dòng đều trống (giáo viên dùng file riêng, không chép lời) thì lời băng rỗng. */

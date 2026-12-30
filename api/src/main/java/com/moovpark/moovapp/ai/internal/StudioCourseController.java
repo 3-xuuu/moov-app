@@ -84,7 +84,13 @@ class StudioCourseController {
                        @Size(max = 1000) String instructions, @Size(max = 500_000) String sourceText, @Size(max = 2000) String sourceUrl, @Min(1) @Max(100) int perAttempt, @Min(1) @Max(3) Integer bankFactor,
                        @Min(0) @Max(100) Integer easyPercent, @Min(0) @Max(100) Integer mediumPercent, @Min(0) @Max(100) Integer hardPercent, @Size(max = 20) List<@NotNull @Size(max = 16) String> activityTypes,
                        @Min(1) @Max(300) int minutes, @Valid ExamRulesRequest rules,
-                       @Size(max = 500) List<@NotNull UUID> moduleIds, Boolean certificate) {
+                       @Size(max = 500) List<@NotNull UUID> moduleIds, Boolean certificate,
+                       @Size(max = StudioCourseService.MAX_EXAM_PARTS) List<@Valid @NotNull ExamPartRequest> parts) {
+    }
+
+    /** Một phần của đề; luật chi tiết (tên không trùng, loại câu, giờ) kiểm ở service. */
+    record ExamPartRequest(@NotNull @Size(min = 1, max = 40) String name, @NotNull @Size(min = 1, max = 16) List<@NotNull @Size(max = 16) String> types,
+                           @Min(1) @Max(100) int questions, @Min(1) @Max(300) Integer minutes, @Size(max = 81) String writingTask) {
     }
 
     private final CenterAccess access;
@@ -189,7 +195,8 @@ class StudioCourseController {
                 q.passMode(), q.passCount(), q.shuffleQuestions(), q.shuffleOptions(), q.showAnswers(), q.scoreCounts());
         return courses.requestExam(center.centerId(), center.staffId(), new StudioCourseService.ExamCommand(r.courseId(), r.moduleId(), r.title(), r.learnerAge(), r.instructionLanguage(), r.contentLanguage(),
                 r.level(), r.topic(), r.objective(), r.instructions(), r.sourceText(), r.sourceUrl(), files, r.perAttempt(), r.bankFactor(), r.easyPercent(), r.mediumPercent(), r.hardPercent(),
-                r.activityTypes(), r.minutes(), rules, r.moduleIds(), Boolean.TRUE.equals(r.certificate())));
+                r.activityTypes(), r.minutes(), rules, r.moduleIds(), Boolean.TRUE.equals(r.certificate()),
+                r.parts() == null ? List.of() : r.parts().stream().map(p -> new StudioCourseService.ExamPart(p.name(), p.types(), p.questions(), p.minutes(), p.writingTask())).toList()));
     }
 
     private StudioCourseService.CourseJob startOutline(CenterAccess.Context center, OutlineRequest r, List<StudioJobService.SourceFile> files) {

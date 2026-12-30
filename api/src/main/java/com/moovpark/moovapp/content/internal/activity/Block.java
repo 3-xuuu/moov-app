@@ -48,10 +48,13 @@ public sealed interface Block {
     }
 
     /**
-     * Link YouTube hoặc Vimeo (Câu 23: video không upload). {@code url} được chuẩn hoá về dạng chính tắc lúc lưu
-     * ({@link VideoLinks}); host khác bị từ chối, vì web nhúng iframe theo mã video, không theo URL người dùng gõ.
+     * Video: ĐÚNG MỘT trong hai. {@code url} là link YouTube hoặc Vimeo, chuẩn hoá lúc lưu ({@link VideoLinks}); host khác bị từ chối, vì web nhúng iframe theo mã video, không theo
+     * URL người dùng gõ. {@code mediaId} là file MP4, WebM của thư viện media (từ 29/12).
      */
-    record Video(@NotBlank @Size(max = 300) String url) implements Block {
+    record Video(@JsonInclude(JsonInclude.Include.NON_NULL) @Size(max = 300) String url, @JsonInclude(JsonInclude.Include.NON_NULL) UUID mediaId) implements Block {
+        public Video(String url) {
+            this(url, null);
+        }
     }
 
     /**

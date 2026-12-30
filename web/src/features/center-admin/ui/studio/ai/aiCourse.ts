@@ -215,6 +215,8 @@ export type ExamInput = {
   types: AiType[];
   minutes: number;
   rules: ExamRulesInput | null;
+  /** Chia đề theo phần; rỗng là đề không chia (lúc đó `perAttempt`, `types` mới được dùng). */
+  parts: { name: string; types: AiType[]; questions: number; minutes: number | null; writingTask: string | null }[];
 };
 
 /** Ngân hàng câu = số câu mỗi lần thi nhân hệ số; trần là `examMaxQuestions` của api (cả đề nằm trong một bài học: `content.max_activities_per_lesson`), khoá gần đầy thì api còn trả trần thấp hơn. */
@@ -244,6 +246,7 @@ export function useStartExam() {
         activityTypes: input.types,
         minutes: input.minutes,
         rules: input.rules ?? undefined,
+        parts: input.parts.length ? input.parts : undefined,
       };
       if (!input.files.length) return api.post<CourseJob>('/api/admin/ai/exam', body);
       const form = new FormData();

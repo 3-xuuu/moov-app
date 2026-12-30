@@ -1,6 +1,6 @@
-import { ExamWritingsScreen } from '@/features/center-admin/ui/exams/ExamWritingsScreen';
+import { ExamGradingScreen } from '@/features/center-admin/ui/exams/ExamGradingScreen';
 
-/** Chấm bài viết của đề thi (B25, A12). */
+/** Chấm bài viết và duyệt điểm bài nói của đề thi (B25, A12). */
 export default function ExamWritingsPage() {
-  return <ExamWritingsScreen />;
+  return <ExamGradingScreen />;
 }
