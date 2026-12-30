@@ -41,7 +41,7 @@ class HttpAiGatewayTest {
         server.createContext("/", exchange -> {
             calls.incrementAndGet();
             seenHeaders.set(exchange.getRequestHeaders());
-            seenPath.set(exchange.getRequestURI().getPath());
+            seenPath.set(exchange.getRequestURI().toString());
             seenBody.set(exchange.getRequestBody().readAllBytes());
             byte[] out = replyBytes.get() != null ? replyBytes.get() : reply.get().getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", replyType.get());
@@ -148,6 +148,18 @@ class HttpAiGatewayTest {
 
     private static org.springframework.core.io.Resource resource(byte[] bytes) {
         return new org.springframework.core.io.ByteArrayResource(bytes);
+    }
+
+    @Test
+    void picturesAreAskedForWithImagesEqualsOne() {
+        reply.set("{\"text\":\"Cats [ẢNH img-1]\",\"images\":[{\"id\":\"img-1\",\"data\":\"AQID\",\"description\":\"mèo\"},{\"id\":\"x\",\"data\":\"AQID\",\"description\":\"bỏ\"}]}");
+        AiGateway.ImageText read = gateway().extractImages(UUID.randomUUID(), resource(new byte[]{1}), "a.pdf", "application/pdf").orElseThrow();
+        assertThat(seenPath.get()).isEqualTo("/api/moov-app/sources/extract?images=1");
+        assertThat(read.text()).isEqualTo("Cats [ẢNH img-1]");
+        assertThat(read.images()).singleElement().satisfies(image -> {
+            assertThat(image.id()).isEqualTo("img-1");
+            assertThat(image.bytes()).containsExactly(1, 2, 3);
+        });
     }
 
     @Test

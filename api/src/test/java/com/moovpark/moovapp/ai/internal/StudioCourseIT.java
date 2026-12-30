@@ -1147,6 +1147,98 @@ class StudioCourseIT {
         return course;
     }
 
+    // ── Ảnh trong file nguồn (T6, T7) ────────────────────────────────────────
+
+    @Test
+    void thePicturesOfUploadedFilesReachTheLibraryAndOnlyTheLessonsThatShowThem() throws Exception {
+        org.mockito.Mockito.doReturn(AiGateway.ExtractedText.all("Cats like milk.")).when(gateway).extractText(any(), any(), any(), any());
+        // Cả hai file đều đánh số ảnh từ img-1: nguồn ghép phải đánh lại, không thì ảnh của file sau đè ảnh file trước.
+        org.mockito.Mockito.doReturn(java.util.Optional.of(new AiGateway.ImageText("Cats like milk. [ẢNH img-1]",
+                        List.of(new AiGateway.SourceImage("img-1", com.moovpark.moovapp.testsupport.TestImages.png(8, 8), "Con mèo")))))
+                .doReturn(java.util.Optional.of(new AiGateway.ImageText("Dogs like bones. [ẢNH img-1]",
+                        List.of(new AiGateway.SourceImage("img-1", com.moovpark.moovapp.testsupport.TestImages.png(9, 9), "Con chó")))))
+                .when(gateway).extractImages(any(), any(), any(), any());
+
+        UUID outlineJob = outlineWithFiles("meo.pdf", "cho.docx");
+        assertThat(processor.runOnce()).isTrue();
+
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob).andExpect(jsonPath("$.status").value("DONE"));
+        assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs WHERE id = ?", String.class, outlineJob)).contains("[ẢNH img-1]", "[ẢNH img-2]");
+        assertThat(jdbc.queryForObject("SELECT jsonb_exists(params, 'imageSources') FROM ai_studio_jobs WHERE id = ?", Boolean.class, outlineJob)).isFalse();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM media_assets WHERE center_id = ? AND source = 'AI' AND kind = 'IMAGE'", Long.class, centerA)).isEqualTo(2);
+
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob)).get("outline");
+        postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline)).andExpect(status().isAccepted());
+        assertThat(processor.runOnce()).isTrue();
+        org.mockito.ArgumentCaptor<AiGateway.ActivityDraftInput> inputs = org.mockito.ArgumentCaptor.forClass(AiGateway.ActivityDraftInput.class);
+        verify(gateway, org.mockito.Mockito.atLeastOnce()).generateActivity(any(), inputs.capture());
+        assertThat(inputs.getAllValues()).allSatisfy(input -> assertThat(input.availableMedia())
+                .allSatisfy(media -> assertThat(input.sourceText()).contains("[ẢNH " + media.sourceRef() + "]")));
+        assertThat(inputs.getAllValues()).flatExtracting(input -> input.availableMedia()).extracting(AiGateway.Media::description).contains("Con mèo", "Con chó");
+    }
+
+    @Test
+    void whenThePicturesCannotBeReadTheCourseIsStillWrittenFromTheText() throws Exception {
+        org.mockito.Mockito.doReturn(AiGateway.ExtractedText.all("Cats like milk.")).when(gateway).extractText(any(), any(), any(), any());
+        org.mockito.Mockito.doThrow(new AiGatewayException("FILE_TOO_LARGE", "x")).when(gateway).extractImages(any(), any(), any(), any());
+
+        UUID outlineJob = outlineWithFiles("meo.pdf");
+        assertThat(processor.runOnce()).isTrue();
+
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob).andExpect(jsonPath("$.status").value("DONE"));
+        assertThat(jdbc.queryForObject("SELECT source_text FROM ai_studio_jobs WHERE id = ?", String.class, outlineJob)).isEqualTo("Cats like milk.");
+    }
+
+    @Test
+    void anExamAndASingleLessonAlsoGetThePicturesOfTheUploadedFile() throws Exception {
+        org.mockito.Mockito.doReturn(AiGateway.ExtractedText.all("Cats like milk.")).when(gateway).extractText(any(), any(), any(), any());
+        org.mockito.Mockito.doReturn(java.util.Optional.of(new AiGateway.ImageText("Cats like milk. [ẢNH img-1]",
+                        List.of(new AiGateway.SourceImage("img-1", com.moovpark.moovapp.testsupport.TestImages.png(8, 8), "Con mèo")))))
+                .when(gateway).extractImages(any(), any(), any(), any());
+        UUID outlineJob = outlineWithFiles("meo.pdf");
+        processor.runOnce();
+        JsonNode outline = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + outlineJob)).get("outline");
+        UUID courseJob = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course/" + outlineJob + "/generate", Map.of("outline", outline))).get("id").asText());
+        processor.runOnce();
+        UUID course = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + courseJob + "/apply", null).andExpect(status().isCreated())).get("courseId").asText());
+        UUID module = jdbc.queryForObject("SELECT id FROM course_modules WHERE course_id = ? LIMIT 1", UUID.class, course);
+        UUID lesson = jdbc.queryForObject("SELECT id FROM lessons WHERE course_id = ? LIMIT 1", UUID.class, course);
+
+        Map<String, Object> exam = new LinkedHashMap<>();
+        exam.put("courseId", course);
+        exam.put("moduleId", module);
+        exam.put("title", "Đề 1");
+        exam.put("minutes", 15);
+        exam.put("perAttempt", 2);
+        exam.put("activityTypes", List.of("MCQ"));
+        assertPicturesReachTheAi("/api/admin/ai/exam", exam);
+        assertPicturesReachTheAi("/api/admin/ai/generate", new LinkedHashMap<>(Map.of("courseId", course, "lessonId", lesson, "types", List.of("MCQ"))));
+    }
+
+    private void assertPicturesReachTheAi(String path, Map<String, Object> request) throws Exception {
+        org.mockito.Mockito.clearInvocations(gateway);
+        send(withFiles(path, request, "meo.pdf"), ownerA, "a", null).andExpect(status().isAccepted());
+        assertThat(processor.runOnce()).isTrue();
+        org.mockito.ArgumentCaptor<AiGateway.ActivityDraftInput> inputs = org.mockito.ArgumentCaptor.forClass(AiGateway.ActivityDraftInput.class);
+        verify(gateway, org.mockito.Mockito.atLeastOnce()).generateActivity(any(), inputs.capture());
+        assertThat(inputs.getAllValues()).flatExtracting(input -> input.availableMedia()).extracting(AiGateway.Media::description).contains("Con mèo");
+    }
+
+    private MockHttpServletRequestBuilder withFiles(String path, Map<String, Object> request, String... names) throws Exception {
+        var upload = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(path);
+        upload.file(new org.springframework.mock.web.MockMultipartFile("request", "", "application/json", json.writeValueAsBytes(request)));
+        for (String name : names) {
+            upload.file(new org.springframework.mock.web.MockMultipartFile("file", name, "application/octet-stream", "%PDF-1".getBytes()));
+        }
+        return upload;
+    }
+
+    private UUID outlineWithFiles(String... names) throws Exception {
+        Map<String, Object> request = outlineRequest("Animals", 1, 2, 1);
+        request.put("activityTypes", List.of("MCQ"));
+        return UUID.fromString(body(send(withFiles("/api/admin/ai/course/outline", request, names), ownerA, "a", null).andExpect(status().isAccepted())).get("id").asText());
+    }
+
     private ResultActions postAs(Cookie by, String suffix, String path, Object body) throws Exception {
         return send(post(path), by, suffix, body);
     }

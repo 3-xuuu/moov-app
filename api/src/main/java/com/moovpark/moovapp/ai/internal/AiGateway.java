@@ -6,6 +6,7 @@ import com.moovpark.moovapp.ai.ParentPulseAi;
 
 import com.moovpark.moovapp.content.ListeningScripts;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -61,7 +62,21 @@ interface AiGateway {
      */
     record ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
                               String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section,
-                              String difficulty, List<String> avoid, ExamTask examTask) {
+                              String difficulty, List<String> avoid, ExamTask examTask, List<Media> availableMedia) {
+
+        /** Cùng đầu vào, kèm ảnh AI được phép gắn vào bài (T7). */
+        ActivityDraftInput withMedia(List<Media> media) {
+            return new ActivityDraftInput(requestedType, lessonKind, subject, level, learnerAge, instructionLanguage, contentLanguage, topic, objective, sourceText, instructions, points,
+                    section, difficulty, avoid, examTask, media);
+        }
+
+        /** Bản không kèm ảnh. */
+        ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
+                           String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section,
+                           String difficulty, List<String> avoid, ExamTask examTask) {
+            this(requestedType, lessonKind, subject, level, learnerAge, instructionLanguage, contentLanguage, topic, objective, sourceText, instructions, points, section,
+                    difficulty, avoid, examTask, null);
+        }
 
         /** Bản không có dạng đề thi. */
         ActivityDraftInput(String requestedType, String lessonKind, String subject, String level, Integer learnerAge, String instructionLanguage,
@@ -76,6 +91,21 @@ interface AiGateway {
                            String contentLanguage, String topic, String objective, String sourceText, String instructions, Integer points, String section) {
             this(requestedType, lessonKind, subject, level, learnerAge, instructionLanguage, contentLanguage, topic, objective, sourceText, instructions, points, section, null, null, null);
         }
+    }
+
+    /** Một ảnh trong thư viện của trung tâm lấy từ tài liệu; {@code sourceRef} là {@code img-k} của dấu {@code [ẢNH img-k]} trong chữ nguồn. */
+    record Media(UUID mediaId, String description, String sourceRef) {
+    }
+
+    /** Hạn {@code available_media} của ai-service. */
+    int MAX_MEDIA = 200;
+
+    /** Một ảnh ai-service lấy ra từ file; {@code id} là {@code img-k} trong phạm vi file đó. */
+    record SourceImage(String id, byte[] bytes, String description) {
+    }
+
+    /** Chữ của file đọc kèm ảnh: mỗi ảnh để lại dấu {@code [ẢNH img-k]} đúng chỗ. */
+    record ImageText(String text, List<SourceImage> images) {
     }
 
     /** Hạn của {@code avoid} bên ai-service (PR #43). */
@@ -278,6 +308,11 @@ interface AiGateway {
      * @throws AiGatewayException mã {@code FILE_TYPE_NOT_SUPPORTED}, {@code FILE_UNREADABLE}, {@code FILE_NO_TEXT}, {@code FILE_TOO_LARGE} (lỗi của file), còn lại là lỗi dịch vụ
      */
     ExtractedText extractText(UUID requestId, org.springframework.core.io.Resource file, String fileName, String contentType);
+
+    /** {@code sources/extract?images=1}: chậm (tới 300 giây), chỉ gọi từ job nền. Rỗng khi cổng này không lấy được ảnh. */
+    default Optional<ImageText> extractImages(UUID requestId, org.springframework.core.io.Resource file, String fileName, String contentType) {
+        return Optional.empty();
+    }
 
     /**
      * @param totalChars độ dài chữ của cả file trước khi cắt; bằng độ dài {@code text} khi không cắt

@@ -139,9 +139,11 @@ class StudioCourseService {
     private final StudioJobService jobs;
     private final CourseTemplates templates;
     private final TransactionTemplate tx;
+    private final SourceImages sourceImages;
 
     StudioCourseService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, CenterQuotas quotas, AuditLog audit, AiGateway gateway, StudioDrafts drafts, StudioJobService jobs,
-                        CourseTemplates templates, TransactionTemplate tx) {
+                        CourseTemplates templates, TransactionTemplate tx, SourceImages sourceImages) {
+        this.sourceImages = sourceImages;
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
@@ -243,6 +245,10 @@ class StudioCourseService {
         }
         params.put("moduleSizes", sizes);
         params.put("activityTypes", types);
+        Object images = sourceImages.stash(centerId, c.files(), read.parts(), settings.getInt("ai.studio_source_max_chars"));
+        if (images != null) {
+            params.put("imageSources", images);
+        }
         if (frame != null) {
             params.put("existing", existing(frame, module, english, Math.min(EXISTING_CHARS, MAX_NOTES - (notes == null ? 0 : notes.length() + 1))));
             Map<String, Object> target = new LinkedHashMap<>();
@@ -416,6 +422,9 @@ class StudioCourseService {
         params.set("outline", outline);
         params.set("lessons", lessons);
         params.put("sourced", row.source() != null);
+        if (p.has("media")) {
+            params.set("media", p.path("media"));
+        }
         // Lời báo nguồn bị cắt đi theo sang job sinh bài: giáo viên mở lại job này vẫn thấy.
         if (p.has("sourceCut")) {
             params.set("sourceCut", p.path("sourceCut"));
@@ -679,6 +688,10 @@ class StudioCourseService {
         params.put("topic", StudioJobService.trimToNull(c.topic(), 300));
         params.put("objective", StudioJobService.trimToNull(c.objective(), 1000));
         params.put("instructions", StudioJobService.trimToNull(c.instructions(), 1000));
+        Object images = sourceImages.stash(centerId, c.files(), read.parts(), settings.getInt("ai.studio_source_max_chars"));
+        if (images != null) {
+            params.set("imageSources", json.valueToTree(images));
+        }
         cuts.addAll(read.cuts());
         if (!cuts.isEmpty()) {
             params.set("sourceCut", json.valueToTree(cuts));

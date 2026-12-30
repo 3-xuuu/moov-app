@@ -197,7 +197,8 @@ class CourseJobRunner {
             String instructions = StudioJobProcessor.instructions(teacher, !examLesson && part != null && !part.equals(job.source()) ? regularIndex + 1 : 0, regularTotal, used);
             AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), examLesson ? "EXAM" : "STANDARD", text(p, "subject"), text(p, "level"),
                     p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), StudioJobService.contentLanguage(item.path("type").asText(), p),
-                    item.path("topic").asText(), text(lesson, "objective"), part, instructions, null, null, examLesson ? "MEDIUM" : null, examLesson ? avoid(items, lessonIndex) : null);
+                    item.path("topic").asText(), text(lesson, "objective"), part, instructions, null, null, examLesson ? "MEDIUM" : null, examLesson ? avoid(items, lessonIndex) : null)
+                    .withMedia(SourceImages.forPart(p.path("media"), part, job.source()));
             if (retrying) {
                 store.countRetry(job, result, item);
             }
@@ -425,7 +426,8 @@ class CourseJobRunner {
             AiGateway.ExamTask examTask = writingTask == null ? null : new AiGateway.ExamTask(writingTask.split("/", 2)[0], writingTask.split("/", 2)[1]);
             AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), speaking ? "STANDARD" : "EXAM", text(p, "subject"), text(p, "level"),
                     p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), speaking || examTask != null ? "en" : p.path("contentLanguage").asText("en"),
-                    text(p, "topic"), text(p, "objective"), material, instructions, null, null, item.path("difficulty").asText("medium").toUpperCase(java.util.Locale.ROOT), avoid(items, -1), examTask);
+                    text(p, "topic"), text(p, "objective"), material, instructions, null, null, item.path("difficulty").asText("medium").toUpperCase(java.util.Locale.ROOT), avoid(items, -1), examTask)
+                    .withMedia(SourceImages.forPart(p.path("media"), part, job.source()));
             String error = null;
             AiGateway.GeneratedActivity activity = null;
             String detail = null;
