@@ -31,7 +31,7 @@ test('khung app học sinh (C6): màn học sáng không menu trung tâm; màn g
   } else {
     // Máy tính: HUD với tám ô icon, ô của màn đang mở sáng lên.
     const hud = student.getByRole('navigation', { name: 'Điều hướng game' });
-    for (const name of ['Thách đấu', 'Luyện tập', 'Luyện viết', 'Từ vựng', 'Xếp hạng', 'Nhiệm vụ', 'Sổ tay', 'Thông báo']) {
+    for (const name of ['Thách đấu', 'Luyện tập', 'Từ vựng', 'Xếp hạng', 'Nhiệm vụ', 'Sổ tay', 'Thông báo']) {
       await expect(hud.getByRole('link', { name: new RegExp(name) })).toBeVisible();
     }
     await expect(hud.getByRole('link', { name: /Nhiệm vụ/ })).toHaveAttribute('aria-current', 'page');

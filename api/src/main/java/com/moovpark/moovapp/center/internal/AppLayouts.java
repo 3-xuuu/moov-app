@@ -17,11 +17,11 @@ import java.util.Set;
 final class AppLayouts {
 
     /** Khối phụ của trang chủ. Thẻ Học tiếp và danh sách khoá luôn ở đầu nên không nằm trong danh sách. */
-    static final List<String> HOME = List.of("streak", "quests", "code");
+    static final List<String> HOME = List.of("streak", "quests", "code", "practice");
     /** Em phải luôn nhập được mã. */
     static final Set<String> HOME_REQUIRED = Set.of("code");
-    static final List<String> MENU = List.of("exams", "arena", "shop", "refer", "vocab", "showcase");
-    static final List<String> TABS = List.of("quests", "arena", "shop", "exams", "map");
+    static final List<String> MENU = List.of("exams", "arena", "shop", "refer", "vocab", "showcase", "practice");
+    static final List<String> TABS = List.of("quests", "arena", "shop", "exams", "map", "practice");
     static final List<String> DEFAULT_TABS = List.of("quests", "arena", "shop");
     /** Thanh dưới có 5 ô, hai ô đầu và cuối (Thế giới, Em) cố định. */
     static final int MAX_TABS = 3;

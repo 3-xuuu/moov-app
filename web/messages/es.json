@@ -1929,7 +1929,8 @@
       "shop": "Tienda",
       "arena": "Arena",
       "exams": "Exámenes",
-      "level": "Nv. {level}"
+      "level": "Nv. {level}",
+      "practice": "Práctica"
     },
     "me": {
       "title": "Yo",
@@ -3751,7 +3752,8 @@
         "previous": "Página anterior",
         "next": "Página siguiente",
         "of": "Página {page} / {pages}"
-      }
+      },
+      "lessonNumber": "Lección"
     },
     "writingRoom": {
       "keep": {
@@ -3971,7 +3973,10 @@
       "title": "Práctica",
       "review": "Repasar errores",
       "finished": "No quedan preguntas en esta sesión.",
-      "daily": "Reto de hoy"
+      "daily": "Reto de hoy",
+      "allCourses": "Todos los cursos",
+      "resume": "Continuar",
+      "vocab": "Cuaderno de vocabulario"
     },
     "game": {
       "hud": "Navegación del juego",
@@ -4562,7 +4567,8 @@
           "hint": "La tarjeta Continuar y la lista de cursos van siempre primero.",
           "streak": "Racha de estudio",
           "quests": "Misiones de hoy",
-          "code": "Entrada de código"
+          "code": "Entrada de código",
+          "practice": "Práctica"
         },
         "bar": {
           "title": "Barra inferior en teléfonos",
@@ -4582,7 +4588,8 @@
           "map": "Mapa",
           "refer": "Invitar amigos",
           "vocab": "Vocabulario",
-          "showcase": "Galería"
+          "showcase": "Galería",
+          "practice": "Práctica"
         },
         "showcaseHint": "Solo aparece si la galería está activada.",
         "map": {

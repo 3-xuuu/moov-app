@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import type { ComponentType } from 'react';
+import Link from 'next/link';
 import { shown, type HomeBlock } from '@/shared/appLayout';
 import { LoadError } from '@/shared/ui/LoadError';
 import { safeNext } from '@/shared/urls';
@@ -49,7 +50,17 @@ export function StudentHome({ slug, centerName, logoUrl }: { slug: string; cente
   return <SignedInHome slug={slug} centerName={centerName} logoUrl={logoUrl} />;
 }
 
-const SIDE_BLOCKS: Record<HomeBlock, ComponentType> = { streak: StreakCard, quests: QuestCard, code: CodeCard };
+function PracticeBlock() {
+  const t = useTranslations('student.practice');
+  return (
+    <Link href="/practice" className="flex items-center gap-3 rounded-3xl border-b-4 border-site-lift bg-white p-4 font-display text-xl font-bold text-site-navy">
+      <img src="/site/icon-practice.svg" width={56} height={56} alt="" />
+      {t('title')}
+    </Link>
+  );
+}
+
+const SIDE_BLOCKS: Record<HomeBlock, ComponentType> = { streak: StreakCard, quests: QuestCard, code: CodeCard, practice: PracticeBlock };
 
 function SignedInHome({ slug, centerName, logoUrl }: { slug: string; centerName: string; logoUrl: string | null }) {
   const t = useTranslations('student.hub');

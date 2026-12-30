@@ -118,10 +118,10 @@ export function LessonScreen({ courseId, lessonId }: { courseId: string; lessonI
   const all = lesson.data.activities ?? [];
   const filtered = only && ['LISTENING', 'SPEAKING', 'READING', 'WRITING'].includes(only) && lesson.data.kind !== 'EXAM'
     ? all.filter((activity, index) => {
-        if ((activity as { skill?: string }).skill === only) return true;
+        if (activity.skill === only) return true;
         const blocks = (activity.content as { blocks?: { type: string }[] })?.blocks;
         return activity.type === 'CONTENT' && blocks?.length === 1 && blocks[0]?.type === 'IMAGE'
-          && (all[index + 1] as { skill?: string } | undefined)?.skill === only;
+          && all[index + 1]?.skill === only;
       })
     : all;
   if (needsOverview && course.isPending && course.fetchStatus === 'fetching') return <p className="p-4 text-site-muted">…</p>;

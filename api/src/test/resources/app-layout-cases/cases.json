@@ -1,17 +1,17 @@
 {
   "note": "Ca mẫu chung của AppLayouts (api) và shared/appLayout.ts (web). output null là bị từ chối. 'default' là bố cục mặc định; output của ca hợp lệ chỉ ghi phần khác mặc định.",
   "default": {
-    "home": { "order": ["streak", "quests", "code"], "hidden": [] },
+    "home": { "order": ["streak", "quests", "code", "practice"], "hidden": [] },
     "tabs": ["quests", "arena", "shop"],
-    "menu": { "order": ["exams", "arena", "shop", "refer", "vocab", "showcase"], "hidden": [] },
+    "menu": { "order": ["exams", "arena", "shop", "refer", "vocab", "showcase", "practice"], "hidden": [] },
     "map": "NAMED",
     "lesson": "NARROW"
   },
   "cases": [
     { "name": "rỗng là mặc định", "input": {}, "output": {} },
-    { "name": "đổi thứ tự, mã vắng thêm vào cuối", "input": { "home": { "order": ["code"] }, "menu": { "order": ["vocab", "arena"] } }, "output": { "home": { "order": ["code", "streak", "quests"], "hidden": [] }, "menu": { "order": ["vocab", "arena", "exams", "shop", "refer", "showcase"], "hidden": [] } } },
-    { "name": "danh sách ẩn xếp lại theo danh sách gốc", "input": { "home": { "hidden": ["quests", "streak"] } }, "output": { "home": { "order": ["streak", "quests", "code"], "hidden": ["streak", "quests"] } } },
-    { "name": "ẩn Đấu trường, thanh dưới vắng thì tự bỏ", "input": { "menu": { "hidden": ["arena"] } }, "output": { "menu": { "order": ["exams", "arena", "shop", "refer", "vocab", "showcase"], "hidden": ["arena"] }, "tabs": ["quests", "shop"] } },
+    { "name": "đổi thứ tự, mã vắng thêm vào cuối", "input": { "home": { "order": ["code"] }, "menu": { "order": ["vocab", "arena"] } }, "output": { "home": { "order": ["code", "streak", "quests", "practice"], "hidden": [] }, "menu": { "order": ["vocab", "arena", "exams", "shop", "refer", "showcase", "practice"], "hidden": [] } } },
+    { "name": "danh sách ẩn xếp lại theo danh sách gốc", "input": { "home": { "hidden": ["quests", "streak"] } }, "output": { "home": { "order": ["streak", "quests", "code", "practice"], "hidden": ["streak", "quests"] } } },
+    { "name": "ẩn Đấu trường, thanh dưới vắng thì tự bỏ", "input": { "menu": { "hidden": ["arena"] } }, "output": { "menu": { "order": ["exams", "arena", "shop", "refer", "vocab", "showcase", "practice"], "hidden": ["arena"] }, "tabs": ["quests", "shop"] } },
     { "name": "chọn và xếp thanh dưới", "input": { "tabs": ["map", "exams"] }, "output": { "tabs": ["map", "exams"] } },
     { "name": "kiểu map và thẻ làm bài", "input": { "map": "NUMBERS", "lesson": "WIDE" }, "output": { "map": "NUMBERS", "lesson": "WIDE" } },
     { "name": "không ẩn được ô nhập mã", "input": { "home": { "hidden": ["code"] } }, "output": null },

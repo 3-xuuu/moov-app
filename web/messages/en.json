@@ -1929,7 +1929,8 @@
       "shop": "Shop",
       "arena": "Arena",
       "exams": "Exams",
-      "level": "Lv {level}"
+      "level": "Lv {level}",
+      "practice": "Practice"
     },
     "me": {
       "title": "Me",
@@ -3751,7 +3752,8 @@
         "previous": "Previous page",
         "next": "Next page",
         "of": "Page {page} / {pages}"
-      }
+      },
+      "lessonNumber": "Lesson"
     },
     "writingRoom": {
       "keep": {
@@ -3971,7 +3973,10 @@
       "title": "Practice",
       "review": "Review mistakes",
       "finished": "No more questions in this session.",
-      "daily": "Today’s challenge"
+      "daily": "Today’s challenge",
+      "allCourses": "All courses",
+      "resume": "Resume",
+      "vocab": "Vocabulary notebook"
     },
     "game": {
       "hud": "Game navigation",
@@ -5879,7 +5884,8 @@
           "hint": "The Continue card and the course list always come first.",
           "streak": "Study streak",
           "quests": "Today's quests",
-          "code": "Code entry"
+          "code": "Code entry",
+          "practice": "Practice"
         },
         "bar": {
           "title": "Bottom bar on phones",
@@ -5899,7 +5905,8 @@
           "map": "Map",
           "refer": "Invite friends",
           "vocab": "Word book",
-          "showcase": "Showcase"
+          "showcase": "Showcase",
+          "practice": "Practice"
         },
         "showcaseHint": "Appears only while the showcase is turned on.",
         "map": {

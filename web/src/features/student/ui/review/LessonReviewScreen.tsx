@@ -110,7 +110,7 @@ export function LessonReviewScreen({ courseId, lessonId }: { courseId: string; l
   const items = useMemo(() => {
     const rows = review.data?.activities ?? [];
     if (!only || !['LISTENING', 'SPEAKING', 'READING', 'WRITING'].includes(only)) return rows;
-    const ids = new Set(lesson.data?.activities?.filter((a) => (a as { skill?: string }).skill === only).map((a) => a.id));
+    const ids = new Set(lesson.data?.activities?.filter((a) => a.skill === only).map((a) => a.id));
     return rows.filter((row) => ids.has(row.activityId));
   }, [review.data, lesson.data, only]);
   const counts = countStatuses(items);

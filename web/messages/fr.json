@@ -1929,7 +1929,8 @@
       "shop": "Boutique",
       "arena": "Arène",
       "exams": "Examens",
-      "level": "Niv. {level}"
+      "level": "Niv. {level}",
+      "practice": "Entraînement"
     },
     "me": {
       "title": "Moi",
@@ -3751,7 +3752,8 @@
         "previous": "Page précédente",
         "next": "Page suivante",
         "of": "Page {page} / {pages}"
-      }
+      },
+      "lessonNumber": "Leçon"
     },
     "writingRoom": {
       "keep": {
@@ -3971,7 +3973,10 @@
       "title": "Entraînement",
       "review": "Revoir les erreurs",
       "finished": "Cette session est terminée.",
-      "daily": "Défi du jour"
+      "daily": "Défi du jour",
+      "allCourses": "Tous les cours",
+      "resume": "Reprendre",
+      "vocab": "Carnet de vocabulaire"
     },
     "game": {
       "hud": "Navigation du jeu",
@@ -4562,7 +4567,8 @@
           "hint": "La carte « Continuer » et la liste des cours viennent toujours en premier.",
           "streak": "Série quotidienne",
           "quests": "Quêtes du jour",
-          "code": "Saisie de code"
+          "code": "Saisie de code",
+          "practice": "Entraînement"
         },
         "bar": {
           "title": "Barre du bas sur téléphone",
@@ -4582,7 +4588,8 @@
           "map": "Carte",
           "refer": "Inviter des amis",
           "vocab": "Vocabulaire",
-          "showcase": "Galerie"
+          "showcase": "Galerie",
+          "practice": "Entraînement"
         },
         "showcaseHint": "N’apparaît que si la galerie est activée.",
         "map": {

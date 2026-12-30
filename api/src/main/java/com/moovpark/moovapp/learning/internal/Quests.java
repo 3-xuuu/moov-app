@@ -89,7 +89,7 @@ class Quests {
                 .param("student", studentId).param("center", centerId).param("day", day).param("start", correct ? 1 : 0).param("correct", correct).update();
     }
 
-    /** Em vừa học xong một bài học (mọi bài tập đã làm, và bài tập vừa nộp là bài cuối). */
+    /** Nộp một bài nằm trong Thử thách hôm nay thì tính một bước, đúng hay sai; nộp lại không đếm thêm. */
     @Transactional(propagation = Propagation.MANDATORY)
     void onChallengeAttempt(UUID studentId, UUID centerId, UUID activityId) {
         LocalDate day = today(centerId);
@@ -105,6 +105,8 @@ class Quests {
         }
     }
 
+    /** Em vừa học xong một bài học (mọi bài tập đã làm, và bài tập vừa nộp là bài cuối). */
+    @Transactional(propagation = Propagation.MANDATORY)
     void onLessonDone(UUID studentId, UUID centerId, LocalDate day) {
         add(studentId, centerId, day, Kind.LESSONS_DONE, 1);
     }

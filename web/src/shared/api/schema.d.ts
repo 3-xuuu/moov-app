@@ -1044,6 +1044,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/test/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["validate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/test/boom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["boomGet"];
+        put?: never;
+        post: operations["boomPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/vocab/review": {
         parameters: {
             query?: never;
@@ -3924,6 +3956,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/test/tenant": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tenant"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/test/conflict": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["conflict"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/worlds/{id}": {
         parameters: {
             query?: never;
@@ -4148,6 +4212,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/probe/learn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/practice": {
         parameters: {
             query?: never;
@@ -4156,6 +4236,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_15"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/practice/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/practice/mistakes/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mistakes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/practice/daily/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["daily"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10534,11 +10662,55 @@ export interface components {
             state?: string;
             best?: components["schemas"]["Best"];
             writingTasks?: string[];
+            learned?: boolean;
         };
         SystemCount: {
             system?: string;
             /** Format: int32 */
             count?: number;
+        };
+        DailyStatus: {
+            /** Format: int32 */
+            done?: number;
+            /** Format: int32 */
+            target?: number;
+        };
+        PracticeResume: {
+            /** Format: uuid */
+            courseId?: string;
+            /** Format: uuid */
+            lessonId?: string;
+            lessonTitle?: string;
+            skill?: string;
+        };
+        PracticeSummary: {
+            counts?: {
+                [key: string]: number;
+            };
+            resume?: components["schemas"]["PracticeResume"];
+            /** Format: int32 */
+            mistakes?: number;
+            daily?: components["schemas"]["DailyStatus"];
+        };
+        ActivityView: {
+            /** Format: uuid */
+            id?: string;
+            type?: string;
+            title?: string;
+            /** Format: int32 */
+            points?: number;
+            content?: components["schemas"]["JsonNode"];
+            done?: boolean;
+            hintAvailable?: boolean;
+            skill?: string;
+        };
+        ReviewEntry: {
+            /** Format: uuid */
+            courseId?: string;
+            /** Format: uuid */
+            lessonId?: string;
+            language?: string;
+            activity?: components["schemas"]["ActivityView"];
         };
         ParentPinStatus: {
             hasPin?: boolean;
@@ -11040,17 +11212,6 @@ export interface components {
             id?: string;
             title?: string;
             lessons?: components["schemas"]["LessonState"][];
-        };
-        ActivityView: {
-            /** Format: uuid */
-            id?: string;
-            type?: string;
-            title?: string;
-            /** Format: int32 */
-            points?: number;
-            content?: components["schemas"]["JsonNode"];
-            done?: boolean;
-            hintAvailable?: boolean;
         };
         LessonView: {
             /** Format: uuid */
@@ -12586,6 +12747,7 @@ export interface components {
             title?: string;
             /** Format: int32 */
             points?: number;
+            skill?: string;
         };
         DrawRule: {
             tag?: string;
@@ -15558,6 +15720,64 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["VoiceStatus"];
                 };
+            };
+        };
+    };
+    validate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Body"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    boomGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    boomPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -20685,6 +20905,44 @@ export interface operations {
             };
         };
     };
+    tenant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    conflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_20: {
         parameters: {
             query?: never;
@@ -21002,6 +21260,28 @@ export interface operations {
             };
         };
     };
+    learn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     list_15: {
         parameters: {
             query: {
@@ -21020,6 +21300,66 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Practice"];
+                };
+            };
+        };
+    };
+    summary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PracticeSummary"];
+                };
+            };
+        };
+    };
+    mistakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewEntry"][];
+                };
+            };
+        };
+    };
+    daily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewEntry"][];
                 };
             };
         };

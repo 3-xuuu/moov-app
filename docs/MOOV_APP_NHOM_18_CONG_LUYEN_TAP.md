@@ -100,7 +100,7 @@ Vấn đề tìm thấy thêm:
 - Web: `/practice/review` với `PracticeSession`, dùng lại `ActivityRunner`; nộp qua endpoint cũ `/courses/{c}/activities/{a}/attempts`.
 
 ### L4. Thử thách hôm nay (api và web)
-- Migration dự kiến **V188** (xem lại số trên `origin/main` ngay trước khi push): bảng `daily_challenges (student_id, center_id, day, activity_ids, done_ids)`, thêm `DAILY_CHALLENGE` vào `ck_daily_quests_kind`, seed nhiệm vụ `challenge-5`. `QuestProgressPurger` dọn luôn bảng mới.
+- Migration **V190** (V188, V189 đã có trên `main`) (xem lại số trên `origin/main` ngay trước khi push): bảng `daily_challenges (student_id, center_id, day, activity_ids, done_ids)`, thêm `DAILY_CHALLENGE` vào `ck_daily_quests_kind`, seed nhiệm vụ `challenge-5`. `QuestProgressPurger` dọn luôn bảng mới.
 - `Quests.Kind.DAILY_CHALLENGE`; ghi tiến độ trong transaction nộp bài bằng một câu `UPDATE ... RETURNING` rồi gọi `Quests.add`, nên gửi lại không bị đếm hai lần.
 - Sửa điều kiện ẩn nhiệm vụ ở cả ba câu trong `Quests` (`board`, `claim`, kiểm tồn tại).
 - Web: `/practice/daily` dùng lại `PracticeSession`; `questHref` dẫn vào đây; tên nhiệm vụ ở app học sinh và Moov admin. Đổi luôn nhiệm vụ Luyện nói sang `/practice/speaking` (đang dẫn về bản đồ).

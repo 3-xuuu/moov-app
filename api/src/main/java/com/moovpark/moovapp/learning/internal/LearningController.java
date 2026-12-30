@@ -122,12 +122,12 @@ class LearningController {
     @GetMapping("/practice/mistakes/session")
     java.util.List<PracticeService.ReviewEntry> mistakes(HttpServletRequest request) {
         gate.require(currentStudent.requireId(), centerId());
-        return practice.session(devices.requireActive(request), centerId(), learning, false);
+        return practice.session(devices.requireActive(request), centerId(), false);
     }
 
     @GetMapping("/practice/daily/session")
     java.util.List<PracticeService.ReviewEntry> daily(HttpServletRequest request) {
         gate.require(currentStudent.requireId(), centerId());
-        return practice.session(devices.requireActive(request), centerId(), learning, true);
+        return practice.session(devices.requireActive(request), centerId(), true);
     }
 }

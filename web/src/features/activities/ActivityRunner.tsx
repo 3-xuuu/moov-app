@@ -217,6 +217,8 @@ function Attempt({
       // mỗi câu là một lượt qua cổng máy đang học vô ích; bản đồ tự tải khi mở lại.
       void queryClient.invalidateQueries({ queryKey: ['student', 'course', courseId], refetchType: 'none' });
       // Trang chủ (học tiếp, tiến độ) và chuỗi ngày, XP ở thanh trên đổi sau mỗi lần nộp.
+      void queryClient.invalidateQueries({ queryKey: ['student', 'practice', 'summary'] });
+      void queryClient.invalidateQueries({ queryKey: ['student', 'practice'], exact: false, refetchType: 'none' });
       void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });
       void queryClient.invalidateQueries({ queryKey: ['student', 'progress'] });
       // Nhiệm vụ, rương tuần và rương chặng đổi theo lần nộp.

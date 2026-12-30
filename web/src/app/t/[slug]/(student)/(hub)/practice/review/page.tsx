@@ -25,10 +25,12 @@ export default function PracticeSession() {
     queryFn: () => api.get<Entry[]>(`/api/student/practice/${mode}/session`),
     enabled: !!me.data,
     refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     gcTime: 0,
     retry: false,
   });
   if (session.isError) return <LoadError error={session.error} onRetry={() => session.refetch()} />;
+  if (!me.isPending && !me.data) return <Link href="/">{t('signIn')}</Link>;
   if (!session.data) return <div aria-busy="true" className="h-40 animate-pulse rounded-3xl bg-white" />;
   const entry = session.data[index];
   return (

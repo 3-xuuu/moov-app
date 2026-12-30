@@ -11,7 +11,7 @@ import { useStudentMe } from '../useStudentMe';
 import { QuestBadge } from './HubTopBar';
 import { StudentAvatar } from './StudentAvatar';
 
-const TAB_ICON: Record<TabItem, string> = { quests: 'icon-quests', arena: 'badge-trophy', shop: 'icon-gift', exams: 'icon-writing', map: 'planet-jungle' };
+const TAB_ICON: Record<TabItem, string> = { quests: 'icon-quests', arena: 'badge-trophy', shop: 'icon-gift', exams: 'icon-writing', map: 'planet-jungle', practice: 'icon-practice' };
 
 /**
  * Thanh dưới trên điện thoại và tablet (Figma V3-17): Thế giới (trang chủ), ba ô giữa do trung tâm chọn (U6; mặc định Nhiệm vụ, Đấu trường, Cửa hàng), Em, icon màu. Tối đa 5 mục: Xếp hạng
@@ -40,7 +40,7 @@ export function HubTabBar() {
 }
 
 function TabImage({ name }: { name: string }) {
-  return <img src={`/site/${name}.webp`} alt="" width={28} height={28} className="size-7 object-contain" />;
+  return <img src={`/site/${name}.${name === 'icon-practice' ? 'svg' : 'webp'}`} alt="" width={28} height={28} className="size-7 object-contain" />;
 }
 
 function Tab({ href, active, label, icon, badge }: { href: string; active: boolean; label: string; icon: ReactNode; badge?: ReactNode }) {

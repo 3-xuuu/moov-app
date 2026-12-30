@@ -82,7 +82,7 @@ export function PracticeCard({ item, type, number, primary }: { item: PracticeIt
     <li className={`relative flex flex-wrap items-center gap-3 p-3.5 md:flex-col md:items-stretch md:p-5 ${CARD} ${primary ? 'border-site-orange' : ''}`}>
       <div className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] content-start gap-x-3 md:flex-none">
         <p className="row-span-2 grid size-13 shrink-0 place-content-center self-center rounded-2xl bg-site-paper-2 text-center font-display font-bold text-site-navy md:row-span-1">
-          <span className="text-xs">{t('number')}</span>
+          <span className="text-xs">{t(exam || item.system ? 'number' : 'lessonNumber')}</span>
           <span className="num text-lg leading-none">{number}</span>
         </p>
         <div className="min-w-0 self-center">

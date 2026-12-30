@@ -46,7 +46,7 @@ class PracticeController {
     }
 
     @GetMapping("/summary")
-    PracticeService.Summary summary() {
+    PracticeService.PracticeSummary summary() {
         var studentId = student.requireId();
         var center = centers.findBySlug(tenant.requireCenterSlug())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không xác định được trung tâm."));

@@ -6,17 +6,17 @@
  */
 
 /** Khối phụ của trang chủ. Thẻ Học tiếp và danh sách khoá luôn ở đầu. */
-export const HOME_BLOCKS = ['streak', 'quests', 'code'] as const;
+export const HOME_BLOCKS = ['streak', 'quests', 'code', 'practice'] as const;
 export type HomeBlock = (typeof HOME_BLOCKS)[number];
 /** Em phải luôn nhập được mã. */
 export const HOME_REQUIRED: readonly HomeBlock[] = ['code'];
 
 /** Mục của menu trên (máy tính) và mục Em. Trang chủ, Bản đồ, Nhiệm vụ, Phụ huynh luôn có nên không nằm ở đây; Xếp hạng có công tắc riêng. */
-export const MENU_ITEMS = ['exams', 'arena', 'shop', 'refer', 'vocab', 'showcase'] as const;
+export const MENU_ITEMS = ['exams', 'arena', 'shop', 'refer', 'vocab', 'showcase', 'practice'] as const;
 export type MenuItem = (typeof MENU_ITEMS)[number];
 
 /** Ô chọn được cho ba ô giữa của thanh dưới trên điện thoại (hai đầu là Thế giới và Em). */
-export const TAB_ITEMS = ['quests', 'arena', 'shop', 'exams', 'map'] as const;
+export const TAB_ITEMS = ['quests', 'arena', 'shop', 'exams', 'map', 'practice'] as const;
 export type TabItem = (typeof TAB_ITEMS)[number];
 export const MAX_TABS = 3;
 

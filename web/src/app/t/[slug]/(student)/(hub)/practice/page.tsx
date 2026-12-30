@@ -3,16 +3,19 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useQuery } from '@tanstack/react-query';
+import type { components } from '@/shared/api/schema';
 import { api } from '@/shared/api/http';
 import { useStudentMe } from '@/features/student/ui/useStudentMe';
-import { PRACTICE_TYPES, type PracticeType } from '@/features/student/ui/hub/practiceTypes';
+import { PRACTICE_TYPES } from '@/features/student/ui/hub/practiceTypes';
+import { useStudentBrand } from '@/features/student/ui/brandContext';
 import { LoadError } from '@/shared/ui/LoadError';
 
-type PracticeSummary = { counts: Partial<Record<PracticeType, number>>; mistakes: number; daily?: { done: number; target: number } };
+type PracticeSummary = components['schemas']['PracticeSummary'];
 
 export default function PracticeHubScreen() {
   const t = useTranslations('student.practice');
   const me = useStudentMe();
+  const { layout } = useStudentBrand();
   const summary = useQuery({
     queryKey: ['student', 'practice', 'summary', me.data?.student?.id],
     queryFn: () => api.get<PracticeSummary>('/api/student/practice/summary'),
@@ -30,9 +33,14 @@ export default function PracticeHubScreen() {
           {t('daily')} <span>{summary.data.daily.done}/{summary.data.daily.target}</span>
         </Link>
       )}
+      {summary.data?.resume?.skill && (
+        <Link className="mb-5 block rounded-2xl bg-amber-300 p-4 font-bold text-site-navy" href={`/courses/${summary.data.resume.courseId}/lessons/${summary.data.resume.lessonId}?only=${summary.data.resume.skill}`}>
+          {t('resume')} · {summary.data.resume.lessonTitle}
+        </Link>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {PRACTICE_TYPES.map((type) => {
-          const count = summary.data?.counts[type];
+          const count = summary.data?.counts?.[type];
           if (!count) return null;
           return (
             <Link
@@ -46,7 +54,13 @@ export default function PracticeHubScreen() {
             </Link>
           );
         })}
-        {summary.data && summary.data.mistakes > 0 && (
+        {summary.data && !layout.menu.hidden.includes('vocab') && (
+          <Link href="/vocab" className="flex items-center gap-4 rounded-3xl border-b-4 border-site-lift bg-white p-5 font-display text-xl font-bold text-site-navy">
+            <img src="/site/icon-vocab.webp" width={72} height={72} alt="" />
+            {t('vocab')}
+          </Link>
+        )}
+        {summary.data && (summary.data.mistakes ?? 0) > 0 && (
           <Link href="/practice/review" className="flex items-center justify-between rounded-3xl bg-white p-5 font-display text-xl font-bold text-site-navy">
             {t('review')} <span>{summary.data.mistakes}</span>
           </Link>

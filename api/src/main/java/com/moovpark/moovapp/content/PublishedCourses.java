@@ -271,6 +271,38 @@ public class PublishedCourses {
         return new ActivityDelivery.ReadAloud(snapshot.outline().language(), snapshot.readAloud() && settings.getBoolean("read_aloud.autoplay_enabled"), languages.isEmpty() ? snapshot.outline().language() : languages.get(0), Set.copyOf(fallback));
     }
 
+    /** Chỉ phát bài thường thuộc đúng bản xuất bản và đúng bài học đang được phép học. */
+    public Map<UUID, DeliveredActivity> deliverPractice(UUID centerId, Map<UUID, UUID> coursesByLesson,
+                                                         Map<UUID, UUID> lessonsByActivity, Map<UUID, String> languages) {
+        Map<UUID, DeliveredActivity> result = new HashMap<>();
+        if (coursesByLesson.isEmpty()) return result;
+        jdbc.sql("""
+                SELECT DISTINCT ON (v.course_id) v.course_id, v.id
+                  FROM course_versions v JOIN courses c ON c.id = v.course_id AND c.removed_at IS NULL
+                 WHERE v.course_id IN (:courses) AND (v.center_id = :center OR EXISTS (
+                    SELECT 1 FROM center_courses cc WHERE cc.center_id = :center AND cc.course_id = v.course_id))
+                 ORDER BY v.course_id, v.version DESC
+                """).param("center", centerId).param("courses", new HashSet<>(coursesByLesson.values()))
+                .query((rs, i) -> {
+                    UUID courseId = rs.getObject("course_id", UUID.class);
+                    Snapshot current = snapshot(rs.getObject("id", UUID.class), courseId, languages.get(courseId));
+                    List<ActivityDelivery.Source> sources = new ArrayList<>();
+                    lessonsByActivity.forEach((id, lessonId) -> {
+                        PublishedActivity a = current.activities().get(id);
+                        if (courseId.equals(coursesByLesson.get(lessonId)) && a != null && lessonId.equals(a.lessonId()) && !"EXAM".equals(a.lessonKind())) {
+                            sources.add(new ActivityDelivery.Source(current.versionId(), id, a.type().name(), a.title(), a.points(), a.content()));
+                        }
+                    });
+                    if (!sources.isEmpty()) {
+                        for (var d : delivery.deliver(current.ownerCenterId(), sources, readAloud(current, false))) {
+                            result.put(d.id(), new DeliveredActivity(d.id(), d.type(), d.title(), d.points(), d.content(), hintAvailable(current.activities().get(d.id()))));
+                        }
+                    }
+                    return null;
+                }).list();
+        return result;
+    }
+
     /** @return rỗng nếu bài học không có trong bản xuất bản mới nhất */
     public Optional<DeliveredLesson> deliver(UUID centerId, UUID courseId, UUID lessonId) {
         return deliver(centerId, courseId, lessonId, null);
@@ -1228,6 +1260,34 @@ public class PublishedCourses {
 
     /** Một đề trong một bản xuất bản. */
     public record ExamRef(UUID versionId, UUID lessonId) {
+    }
+
+    /** Kỹ năng của từng bài tập trong các đề đã thi, một câu cho mọi bản. */
+    public Map<UUID, Map<UUID, String>> examSkills(Collection<ExamRef> refs) {
+        Map<UUID, Map<UUID, String>> skills = new HashMap<>();
+        if (refs.isEmpty()) return skills;
+        jdbc.sql("""
+                SELECT v.id, a.activity::text AS activity
+                FROM course_versions v
+                CROSS JOIN LATERAL jsonb_path_query(v.snapshot, '$.modules[*].lessons[*]') l(lesson)
+                CROSS JOIN LATERAL jsonb_array_elements(l.lesson -> 'activities') a(activity)
+                WHERE v.id IN (:versions) AND l.lesson ->> 'id' IN (:lessons)
+                """).param("versions", refs.stream().map(ExamRef::versionId).distinct().toList())
+                .param("lessons", refs.stream().map(ref -> ref.lessonId().toString()).distinct().toList())
+                .query((rs, i) -> {
+                    try {
+                        JsonNode node = json.readTree(rs.getString("activity"));
+                        String skill = PracticeSkills.of(node.path("type").asText(), node.path("content"));
+                        if (skill != null) {
+                            skills.computeIfAbsent(rs.getObject("id", UUID.class), key -> new HashMap<>())
+                                    .put(UUID.fromString(node.path("id").asText()), skill);
+                        }
+                    } catch (JsonProcessingException e) {
+                        throw new IllegalStateException("Dữ liệu đề thi không hợp lệ", e);
+                    }
+                    return null;
+                }).list();
+        return skills;
     }
 
     /**

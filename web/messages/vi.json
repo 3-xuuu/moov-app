@@ -1929,7 +1929,8 @@
       "shop": "Cửa hàng",
       "arena": "Đấu trường",
       "exams": "Phòng thi",
-      "level": "Lv {level}"
+      "level": "Lv {level}",
+      "practice": "Luyện tập"
     },
     "me": {
       "title": "Em",
@@ -3751,7 +3752,8 @@
         "previous": "Trang trước",
         "next": "Trang sau",
         "of": "Trang {page} / {pages}"
-      }
+      },
+      "lessonNumber": "Bài"
     },
     "writingRoom": {
       "keep": {
@@ -3971,7 +3973,10 @@
       "title": "Luyện tập",
       "review": "Ôn câu sai",
       "finished": "Đã hết câu trong lượt ôn này.",
-      "daily": "Thử thách hôm nay"
+      "daily": "Thử thách hôm nay",
+      "allCourses": "Tất cả khoá học",
+      "resume": "Làm tiếp",
+      "vocab": "Sổ tay từ vựng"
     },
     "game": {
       "hud": "Điều hướng game",
@@ -5879,7 +5884,8 @@
           "hint": "Thẻ Học tiếp và danh sách khoá luôn ở đầu trang.",
           "streak": "Chuỗi ngày học",
           "quests": "Nhiệm vụ hôm nay",
-          "code": "Ô nhập mã"
+          "code": "Ô nhập mã",
+          "practice": "Luyện tập"
         },
         "bar": {
           "title": "Thanh dưới trên điện thoại",
@@ -5899,7 +5905,8 @@
           "map": "Bản đồ",
           "refer": "Mời bạn",
           "vocab": "Sổ từ",
-          "showcase": "Phòng trưng bày"
+          "showcase": "Phòng trưng bày",
+          "practice": "Luyện tập"
         },
         "showcaseHint": "Chỉ hiện khi phòng trưng bày đang bật.",
         "map": {

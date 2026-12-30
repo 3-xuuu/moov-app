@@ -46,13 +46,15 @@ export function PracticeScreen({ type }: { type: PracticeType }) {
   const all = practice.data?.items ?? [];
   const systems = systemsOf(practice.data);
   const system = chosenSystem(systems, all, params.get('system'));
-  const items = all.filter((item) => (item.system ?? COURSE) === system)
-    .sort((a, b) => Number((b as PracticeItem & { learned?: boolean }).learned ?? false)
-      - Number((a as PracticeItem & { learned?: boolean }).learned ?? false));
+  const courses = new Map(all.filter((item) => !item.system).map((item) => [item.courseId, item.courseTitle]));
+  const course = system === COURSE && courses.has(params.get('course') ?? '') ? params.get('course') : null;
+  const items = all.filter((item) => (item.system ?? COURSE) === system && (!course || item.courseId === course))
+    .sort((a, b) => Number(b.learned ?? false)
+      - Number(a.learned ?? false));
   const pages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const page = Math.min(pages, Math.max(1, Number(params.get('page')) || 1));
   const resume = items.find((item) => item.state === 'DOING');
-  const show = (next: SystemKey, nextPage = 1) => router.replace(`${pathname}?system=${next}${nextPage > 1 ? `&page=${nextPage}` : ''}`, { scroll: false });
+  const show = (next: SystemKey, nextPage = 1) => router.replace(`${pathname}?system=${next}${course && next === COURSE ? `&course=${course}` : ''}${nextPage > 1 ? `&page=${nextPage}` : ''}`, { scroll: false });
   const name = (key: SystemKey) => (key === COURSE ? tHub('systems.course') : (systems.find((entry) => entry.key === key)?.name ?? key));
 
   return (
@@ -70,6 +72,13 @@ export function PracticeScreen({ type }: { type: PracticeType }) {
           </Link>
         ))}
       </nav>
+      {system === COURSE && courses.size > 1 && (
+        <select className="min-h-12 rounded-xl bg-white px-4 font-bold" aria-label={tHub('systems.course')} value={course ?? ''}
+          onChange={(event) => router.replace(`${pathname}?system=${COURSE}&course=${event.target.value}`, { scroll: false })}>
+          <option value="">{t('allCourses')}</option>
+          {[...courses].map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+        </select>
+      )}
       {practice.isError ? <LoadError error={practice.error} onRetry={() => practice.refetch()} /> : null}
       {practice.isPending ? (
         <div className={`h-40 animate-pulse motion-reduce:animate-none ${CARD}`} aria-hidden="true" />

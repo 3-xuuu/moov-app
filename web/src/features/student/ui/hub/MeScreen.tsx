@@ -56,7 +56,6 @@ export function MeScreen({ center }: { center: { name: string; logoUrl: string |
         const MenuLink = MENU_LINKS[code];
         return where === null ? null : <MenuLink key={code} where={where} />;
       })}
-      <PracticeLink />
       <ParentLink />
       <CentersSection />
       <SettingsSection />
@@ -191,10 +190,10 @@ function ReferLink({ where }: { where: string }) {
 }
 
 /** Luyện nói và Luyện viết (C6). Trên máy tính cũng có ở HUD của màn game (khung app mới); ở Em là đường vào trên mọi màn hình. */
-function PracticeLink() {
+function PracticeLink({ where }: { where: string }) {
   const t = useTranslations('student.practice');
   return (
-    <Link href="/practice" className={`flex items-center gap-3 p-4 ${CARD} ${FOCUS}`}>
+    <Link href="/practice" className={`flex items-center gap-3 p-4 ${where} ${CARD} ${FOCUS}`}>
       <img src="/site/icon-practice.svg" alt="" width={44} height={44} className="size-11 shrink-0" />
       <span className="min-w-0 flex-1 font-display text-base font-bold text-site-ink">{t('title')}</span>
       <ChevronRightIcon size={20} />
@@ -233,7 +232,7 @@ function ShowcaseLink({ where }: { where: string }) {
   );
 }
 
-const MENU_LINKS: Record<MenuItem, ComponentType<{ where: string }>> = { exams: ExamsLink, arena: ArenaLink, shop: ShopLink, refer: ReferLink, vocab: VocabLink, showcase: ShowcaseLink };
+const MENU_LINKS: Record<MenuItem, ComponentType<{ where: string }>> = { exams: ExamsLink, arena: ArenaLink, shop: ShopLink, refer: ReferLink, vocab: VocabLink, showcase: ShowcaseLink, practice: PracticeLink };
 
 function ParentLink() {
   const t = useTranslations('student.me');

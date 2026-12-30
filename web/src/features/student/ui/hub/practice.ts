@@ -17,7 +17,7 @@ export { PRACTICE_TYPES, practiceTypeOf, type PracticeType } from './practiceTyp
  */
 export function usePractice(type: PracticeType) {
   const me = useStudentMe();
-  return useQuery({ queryKey: ['student', 'practice', type], queryFn: () => api.get<PracticeList>('/api/student/practice', { type }), enabled: !!me.data });
+  return useQuery({ queryKey: ['student', 'practice', type, me.data?.student?.id], queryFn: () => api.get<PracticeList>('/api/student/practice', { type }), enabled: !!me.data });
 }
 
 /** Nơi mở một bài luyện: bài học thường vào trình phát bài học, đề thi vào phòng thi (có đồng hồ và phần Viết). */

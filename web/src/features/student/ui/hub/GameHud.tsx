@@ -29,8 +29,7 @@ export function GameHud() {
   const has = (code: MenuItem) => !hidden.includes(code);
   const left: Tile[] = [
     ...(has('arena') ? [{ href: '/arena', label: t('arena'), icon: 'icon-challenge' }] : []),
-    { href: '/practice', label: t('practice'), icon: 'icon-practice' },
-    { href: '/practice/writing', label: t('writing'), icon: 'icon-writing' },
+    ...(has('practice') ? [{ href: '/practice', label: t('practice'), icon: 'icon-practice' }] : []),
     ...(has('vocab') ? [{ href: '/vocab?filter=WRONG', label: t('vocab'), icon: 'icon-vocab' }] : []),
   ];
   const right: Tile[] = [

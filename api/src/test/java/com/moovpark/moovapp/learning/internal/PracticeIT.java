@@ -83,6 +83,16 @@ class PracticeIT {
     }
 
     @Test
+    void summaryOnlyIncludesAccessiblePracticeAndHidesAnUndersizedChallenge() throws Exception {
+        mvc.perform(get("/api/student/practice/summary").header("X-Forwarded-Host", host("a")).cookie(anna.cookies()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.counts.SPEAKING").value(1))
+                .andExpect(jsonPath("$.counts.WRITING").value(1))
+                .andExpect(jsonPath("$.mistakes").value(0))
+                .andExpect(jsonPath("$.daily").isEmpty());
+    }
+
+    @Test
     void speakingListsLessonsWithSpeakingActivitiesAndProgressCountsTheOnesDone() throws Exception {
         practice("SPEAKING", "a").andExpect(status().isOk()).andExpect(jsonPath("$.type").value("SPEAKING")).andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].courseId").value(courseA.toString())).andExpect(jsonPath("$.items[0].courseTitle").value("Starters"))

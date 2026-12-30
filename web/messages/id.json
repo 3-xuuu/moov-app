@@ -1929,7 +1929,8 @@
       "shop": "Toko",
       "arena": "Arena",
       "exams": "Ujian",
-      "level": "Lv {level}"
+      "level": "Lv {level}",
+      "practice": "Latihan"
     },
     "me": {
       "title": "Aku",
@@ -3751,7 +3752,8 @@
         "previous": "Halaman sebelumnya",
         "next": "Halaman berikutnya",
         "of": "Halaman {page} / {pages}"
-      }
+      },
+      "lessonNumber": "Pelajaran"
     },
     "writingRoom": {
       "keep": {
@@ -3971,7 +3973,10 @@
       "title": "Latihan",
       "review": "Tinjau kesalahan",
       "finished": "Sesi ini selesai.",
-      "daily": "Tantangan hari ini"
+      "daily": "Tantangan hari ini",
+      "allCourses": "Semua kursus",
+      "resume": "Lanjutkan",
+      "vocab": "Buku kosakata"
     },
     "game": {
       "hud": "Navigasi permainan",
@@ -4562,7 +4567,8 @@
           "hint": "Kartu Lanjut belajar dan daftar kursus selalu di paling atas.",
           "streak": "Streak belajar",
           "quests": "Misi hari ini",
-          "code": "Kolom kode"
+          "code": "Kolom kode",
+          "practice": "Latihan"
         },
         "bar": {
           "title": "Bilah bawah di ponsel",
@@ -4582,7 +4588,8 @@
           "map": "Peta",
           "refer": "Ajak teman",
           "vocab": "Buku kosakata",
-          "showcase": "Galeri karya"
+          "showcase": "Galeri karya",
+          "practice": "Latihan"
         },
         "showcaseHint": "Hanya tampil saat galeri karya diaktifkan.",
         "map": {
