@@ -163,7 +163,7 @@ class StudentLanguageIT {
         // Ngôn ngữ khoá không có bị bỏ qua, không lỗi.
         submitIn(anna, mcq, "{\"optionIds\":[\"a\"]}", "vi").andExpect(status().isOk());
         mvc.perform(post("/api/student/courses/" + course + "/activities/" + fill + "/attempts").header("X-Forwarded-Host", host()).header("Origin", ORIGIN).cookie(anna.cookies())
-                .contentType(MediaType.APPLICATION_JSON).content("{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":{\"answers\":[\"mèo\"]},\"language\":\"fr\"}")).andExpect(status().isBadRequest());
+                .contentType(MediaType.APPLICATION_JSON).content("{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":{\"answers\":[\"mèo\"]},\"language\":\"de\"}")).andExpect(status().isBadRequest());
     }
 
     @Test

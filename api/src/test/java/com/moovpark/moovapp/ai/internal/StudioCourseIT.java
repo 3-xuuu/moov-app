@@ -1038,7 +1038,7 @@ class StudioCourseIT {
     void translationRefusesTheSameLanguageAnEmptyCourseAndOtherCentersCourses() throws Exception {
         UUID course = courseWithActivities(ownerA, "a", "English A1", List.of(activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false)));
         postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "en")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("SAME_LANGUAGE"));
-        postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "fr")).andExpect(status().isBadRequest());
+        postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "de")).andExpect(status().isBadRequest());
         UUID empty = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/courses", Map.of("title", "Empty")).andExpect(status().isCreated())).get("id").asText());
         postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", empty, "targetLanguage", "vi")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("COURSE_EMPTY"));
         postAs(ownerB, "b", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("COURSE_NOT_FOUND"));

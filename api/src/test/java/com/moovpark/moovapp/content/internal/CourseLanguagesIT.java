@@ -132,7 +132,7 @@ class CourseLanguagesIT {
     @Test
     void aTeacherAddsALanguageTranslatesAnActivityAndBadStructureIsRefused() throws Exception {
         call(post(base() + "/languages"), ownerA, "a", Map.of("language", "en")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("LANGUAGE_IS_BASE"));
-        call(post(base() + "/languages"), ownerA, "a", Map.of("language", "fr")).andExpect(status().isBadRequest());
+        call(post(base() + "/languages"), ownerA, "a", Map.of("language", "de")).andExpect(status().isBadRequest());
         call(post(base() + "/languages"), ownerA, "a", Map.of("language", "vi")).andExpect(status().isCreated()).andExpect(jsonPath("$.languages.length()").value(2)).andExpect(jsonPath("$.languages[1]").value("vi"));
         call(post(base() + "/languages"), ownerA, "a", Map.of("language", "vi")).andExpect(status().isCreated()).andExpect(jsonPath("$.languages.length()").value(2));
 
