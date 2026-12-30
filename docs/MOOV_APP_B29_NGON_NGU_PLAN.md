@@ -82,7 +82,7 @@
 | L6 | Trang bán khoá cho khách toàn cầu; làm sau L2, trước L4 để dịch chung một lượt | Web xong 28/12 (`533da5db`); api xong 28/12 (`5b57d111`, V182: form nhận email, số điện thoại quốc tế, nước, ngôn ngữ). Deploy api trước web |
 | L5 | Duyệt code và bản dịch, e2e, `AGENTS.md`, `gen:api`, mở PR | Xong 28/12, chưa mở PR (chờ chủ dự án). Test api 2.451 ca, e2e 1.040 ca, quét 53 trang mỗi tiếng ở điện thoại và máy tính. Chưa có người bản ngữ đọc lại; chưa thử máy tính bảng thật |
 | L8 | Sân khấu Bé (`tools/jr-build`): gói hiện chỉ có tiếng Việt, cả giao diện tiếng Anh cũng ra tiếng Việt. Dựng lại gói có tiếng Anh và 4 tiếng mới; chủ dự án tải gói lên | Dựng xong 28/12, gói `jr-ff15b0f-c0f989b2.tar.gz`; đã tải lên và khớp sha256, `web/jr.lock.json` đã đổi. Chưa thử iPad, máy tính bảng thật |
-| L7 | App gửi 4 tiếng mới cho AI; lưu và chọn khoá học ở 4 tiếng mới | Chờ bên AI, làm ở nhánh sau |
+| L7 | App gửi 4 tiếng mới cho AI; lưu và chọn khoá học ở 4 tiếng mới | Một phần 30/12: dịch khoá sang 4 tiếng, lưu và chọn bản dịch (V191). Chưa làm: gửi 4 tiếng mới ở phần AI trả lời em |
 
 ## Kiểm
 

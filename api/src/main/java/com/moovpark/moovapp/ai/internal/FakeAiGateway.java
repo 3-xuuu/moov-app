@@ -219,7 +219,7 @@ class FakeAiGateway implements AiGateway {
 
     /** Dịch giả: thêm tiền tố ngôn ngữ vào tên bài, nội dung giữ nguyên (nên luôn qua được {@code ActivityCodec}); tên bài chứa {@code "fail"} giả lỗi AI. */
     @Override
-    public GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content) {
+    public GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String sourceLanguage, String type, String title, JsonNode content) {
         if (title.toLowerCase().contains("fail")) {
             throw new AiGatewayException("UPSTREAM_ERROR", "Giả lập AI lỗi");
         }

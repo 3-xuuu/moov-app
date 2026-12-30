@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.ai.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.content.ListeningScripts;
 import com.moovpark.moovapp.ai.ParentPulseAi;
@@ -517,7 +518,7 @@ class HttpAiGateway implements AiGateway {
 
     /** Ai-service nhận thêm trường lạ của bài (id, điểm...) và trả nguyên, nhưng bên này chỉ gửi {@code type}, {@code title}, {@code content}: phần còn lại người gọi giữ của bài gốc. */
     @Override
-    public GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content) {
+    public GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String sourceLanguage, String type, String title, JsonNode content) {
         Map<String, Object> activity = new LinkedHashMap<>();
         activity.put("type", type);
         activity.put("title", title);
@@ -525,6 +526,10 @@ class HttpAiGateway implements AiGateway {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("activity", activity);
         body.put("target_language", targetLanguage);
+        // ai-service bắt buộc ngôn ngữ nguồn với bốn tiếng mới (nhìn chữ không phân biệt được bài tiếng Anh đang dạy với bài viết bằng tiếng Anh); vi, en gọi như cũ.
+        if (sourceLanguage != null && !UiLanguages.VI.equals(targetLanguage) && !UiLanguages.EN.equals(targetLanguage)) {
+            body.put("source_language", sourceLanguage);
+        }
         JsonNode translated = post(slowClient, TRANSLATE_PATH, requestId, body).path("activity");
         if (!translated.isObject() || !translated.path("title").isTextual() || !translated.path("content").isObject()) {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi dịch bài thiếu activity");

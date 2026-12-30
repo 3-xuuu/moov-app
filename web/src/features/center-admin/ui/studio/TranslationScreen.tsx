@@ -19,7 +19,7 @@ import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useAiStatus } from './ai/aiGenerate';
 import { useCourseTree } from './courseTree';
 import { INTRO_SAY_MAX, introTranslationPayload, introTranslationProblem } from './journey';
-import { useActivityText, usePutActivityText, usePutTitles, useRemoveLanguage, useTexts, type ActivityStatus, type TextsView } from './languages';
+import { useActivityText, usePutActivityText, usePutTitles, useRemoveLanguage, useTexts, type ActivityStatus, type TextsView, type CourseLanguage } from './languages';
 
 const TONE = { MISSING: 'neutral', STALE: 'warning', TRANSLATED: 'positive' } as const;
 
@@ -85,10 +85,10 @@ export function TranslationScreen({ courseId, lang }: { courseId: string; lang: 
           {tree.data.title}
         </Link>
         <span aria-hidden="true">›</span>
-        <b className="font-semibold text-ink">{t('crumb', { language: tLang(lang as 'vi' | 'en') })}</b>
+        <b className="font-semibold text-ink">{t('crumb', { language: tLang(lang as CourseLanguage) })}</b>
       </nav>
       <div className="mt-3 flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 flex-1 text-2xl font-semibold">{t('title', { language: tLang(lang as 'vi' | 'en') })}</h1>
+        <h1 className="min-w-0 flex-1 text-2xl font-semibold">{t('title', { language: tLang(lang as CourseLanguage) })}</h1>
         {ai.data?.available ? (
           <Link href={`/admin/courses/${courseId}/translate?to=${lang}`} className="text-sm font-medium text-accent-ink underline-offset-2 hover:underline">
             {t('retranslate')}
@@ -107,7 +107,7 @@ export function TranslationScreen({ courseId, lang }: { courseId: string; lang: 
           </Button>
         )}
       </div>
-      <p className="mt-1 max-w-[70ch] text-sm text-muted">{t('subtitle', { base: tLang(view.baseLanguage as 'vi' | 'en') })}</p>
+      <p className="mt-1 max-w-[70ch] text-sm text-muted">{t('subtitle', { base: tLang(view.baseLanguage as CourseLanguage) })}</p>
       {remove.isError ? <div className="mt-3"><ErrorNotice error={remove.error} /></div> : null}
       <p className="mt-2 text-sm">{t('progress', { done, total: view.activities.length })}</p>
       <p className="mt-1 text-xs text-muted">{t('publishHint')}</p>

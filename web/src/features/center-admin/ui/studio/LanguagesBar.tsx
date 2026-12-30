@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/shared/ui/Button';
 import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import type { CourseTree } from './courseTree';
-import { COURSE_LANGUAGES, useAddLanguage } from './languages';
+import { COURSE_LANGUAGES, useAddLanguage, type CourseLanguage } from './languages';
 
 /**
  * Các ngôn ngữ của khoá (V83): ngôn ngữ gốc (soạn ở Studio như thường) và các ngôn ngữ thêm (mỗi cái có màn bản dịch riêng). Một khoá, nhiều ngôn ngữ: cùng
@@ -23,10 +23,10 @@ export function LanguagesBar({ courseId, tree, aiAvailable }: { courseId: string
   return (
     <section aria-label={t('title')} className="mt-4 flex flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-control bg-surface px-4 py-3 text-sm">
       <span className="font-medium">{t('title')}</span>
-      <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs">{t('base', { language: tLang(base as 'vi' | 'en') })}</span>
+      <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs">{t('base', { language: tLang(base as CourseLanguage) })}</span>
       {extras.map((language) => (
         <Link key={language} href={`/admin/courses/${courseId}/languages/${language}`} className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent-ink underline-offset-2 hover:underline">
-          {t('extra', { language: tLang(language as 'vi' | 'en') })}
+          {t('extra', { language: tLang(language as CourseLanguage) })}
         </Link>
       ))}
       {missing.map((language) => (

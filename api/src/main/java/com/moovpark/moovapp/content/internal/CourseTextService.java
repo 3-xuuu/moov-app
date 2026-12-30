@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -35,7 +36,7 @@ import java.util.UUID;
 public class CourseTextService {
 
     /** Ngôn ngữ app và khoá hỗ trợ (V35, V83). */
-    public static final Set<String> LANGUAGES = Set.of("en", "vi");
+    public static final Set<String> LANGUAGES = Set.copyOf(UiLanguages.SUPPORTED);
 
     /** Tình trạng bản dịch của một bài tập: chưa có, lệch khung (cần sửa), hay đã có. */
     public static final String MISSING = "MISSING";

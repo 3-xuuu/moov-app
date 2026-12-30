@@ -6508,7 +6508,11 @@
       "language": "Teaching language",
       "languages": {
         "en": "English",
-        "vi": "Vietnamese"
+        "vi": "Vietnamese",
+        "zh": "Chinese",
+        "fr": "French",
+        "es": "Spanish",
+        "id": "Indonesian"
       },
       "levels": "Display levels",
       "levelInput": "New level (for example A1)",
@@ -8255,7 +8259,8 @@
       "starting": "Sending…",
       "retry": "Try translating again",
       "restart": "Translate again",
-      "allLanguages": "The course already has every language (Vietnamese, English)."
+      "allLanguages": "The course already has every language (Vietnamese, English).",
+      "target": "Translate into"
     },
     "writings": {
       "title": "Grade writing",

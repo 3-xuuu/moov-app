@@ -9,7 +9,7 @@ import { CheckIcon, GlobeIcon } from './hub/icons';
 import { FOCUS } from './hub/styles';
 
 /** Tên mỗi ngôn ngữ viết bằng chính ngôn ngữ đó: em không đọc được ngôn ngữ hiện tại vẫn nhận ra (như `LocaleSelect`). */
-const NAMES: Record<string, string> = { vi: 'Tiếng Việt', en: 'English' };
+const NAMES: Record<string, string> = { vi: 'Tiếng Việt', en: 'English', zh: '简体中文', fr: 'Français', es: 'Español', id: 'Bahasa Indonesia' };
 
 /**
  * Đổi ngôn ngữ học của một khoá nhiều ngôn ngữ (V84). Chỉ đổi chữ: mã, tiến độ và XP giữ nguyên. Mọi dữ liệu học của em (khoá, bài, đề, ôn tập, sổ từ) có chữ theo ngôn ngữ nên cả
@@ -41,7 +41,7 @@ export function CourseLanguageSwitch({ courseId, languages, language, compact = 
       <p id={labelId} className={compact ? 'font-display text-[13px] font-semibold text-site-muted' : 'font-display text-[15px] font-semibold text-site-text-2'}>
         {t('label')}
       </p>
-      <div role="radiogroup" aria-labelledby={labelId} className="flex gap-1.5 rounded-2xl bg-site-paper-2 p-1">
+      <div role="radiogroup" aria-labelledby={labelId} className="flex flex-wrap gap-1.5 rounded-2xl bg-site-paper-2 p-1">
         {languages.map((code, index) => {
           const on = code === shown;
           return (

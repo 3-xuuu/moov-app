@@ -2,9 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/shared/api/http';
 import { courseKey, type CourseTree } from './courseTree';
 
-/** Ngôn ngữ một khoá có thể có (api: `en|vi`). Ngôn ngữ đầu của `CourseTree.languages` là ngôn ngữ gốc. */
-export type CourseLanguage = 'vi' | 'en';
-export const COURSE_LANGUAGES: CourseLanguage[] = ['vi', 'en'];
+/** Ngôn ngữ một khoá có thể có (api: `UiLanguages.SUPPORTED`). Ngôn ngữ đầu của `CourseTree.languages` là ngôn ngữ gốc. */
+export const COURSE_LANGUAGES = ['vi', 'en', 'zh', 'fr', 'es', 'id'] as const;
+export type CourseLanguage = (typeof COURSE_LANGUAGES)[number];
+export const isCourseLanguage = (value: unknown): value is CourseLanguage => COURSE_LANGUAGES.some((language) => language === value);
 
 export type NodeText = { id: string; baseTitle: string; title: string | null };
 export type ActivityStatus = { id: string; lessonId: string; type: string; baseTitle: string; title: string | null; status: 'MISSING' | 'STALE' | 'TRANSLATED' };

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { CourseLanguage } from '../languages';
 import { ApiError, api } from '@/shared/api/http';
 import { COURSES_KEY } from '../../CoursesScreen';
 import type { CourseSubject } from '@/shared/courseSubjects';
@@ -258,7 +259,7 @@ export function useStartExam() {
 }
 
 export function useStartTranslate(courseId: string) {
-  return useMutation({ mutationFn: (targetLanguage: 'vi' | 'en') => api.post<CourseJob>('/api/admin/ai/translate', { courseId, targetLanguage }) });
+  return useMutation({ mutationFn: (targetLanguage: CourseLanguage) => api.post<CourseJob>('/api/admin/ai/translate', { courseId, targetLanguage }) });
 }
 
 /**

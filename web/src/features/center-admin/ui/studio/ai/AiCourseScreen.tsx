@@ -88,7 +88,9 @@ export function AiCourseScreen({ courseId }: { courseId?: string }) {
   const targetModule = modules.find((module) => module.id === moduleId);
   const subject = courseId ? subjectOf(tree.data?.subject) : pickedSubject;
   const types = pickedTypes ?? new Set(defaultCourseTypesFor(subject));
-  const subjectTypes = courseTypesFor(subject);
+  // Bài nói tự do chỉ chấm tiếng Anh: khoá ra tiếng Việt thì ai-service bỏ nó khỏi dàn bài, nên không cho chọn. "Tự động" ở khoá mới thì chưa biết tiếng, vẫn hiện.
+  const vietnamese = language === 'vi' || (language === 'auto' && tree.data?.teachingLanguage === 'vi');
+  const subjectTypes = courseTypesFor(subject).filter((type) => type !== 'TALK' || !vietnamese);
 
   // Đổi môn thì chọn lại các dạng theo môn (dạng của môn cũ không còn hợp lệ ở api).
   function pickSubject(next: CourseSubject) {
@@ -119,7 +121,7 @@ export function AiCourseScreen({ courseId }: { courseId?: string }) {
   const minutesValue = minutes.trim() === '' ? null : /^\d{1,3}$/.test(minutes.trim()) && Number(minutes) >= MIN_LESSON_MINUTES && Number(minutes) <= MAX_LESSON_MINUTES ? Number(minutes) : NaN;
   const tooLarge = totals.lessons > MAX_LESSONS || totals.activities > maxActivities;
   const hasInput = files.length > 0 || url.trim() !== '' || text.trim() !== '' || topic.trim() !== '' || instructions.trim() !== '';
-  const ready = sizes != null && !tooLarge && types.size > 0 && hasInput && !Number.isNaN(ageValue) && !Number.isNaN(minutesValue) && (courseId == null || tree.data != null);
+  const ready = sizes != null && !tooLarge && subjectTypes.some((type) => types.has(type)) && hasInput && !Number.isNaN(ageValue) && !Number.isNaN(minutesValue) && (courseId == null || tree.data != null);
 
   // AI đang lập dàn bài thì không được rời trang (bước sinh bài do CourseJobPanel canh): hỏi lại, và rời thì dừng job.
   const leftEarly = useRef(false);

@@ -5190,7 +5190,11 @@
       "language": "Langue d’enseignement",
       "languages": {
         "en": "Anglais",
-        "vi": "Vietnamien"
+        "vi": "Vietnamien",
+        "zh": "Chinois",
+        "fr": "Français",
+        "es": "Espagnol",
+        "id": "Indonésien"
       },
       "levels": "Niveaux affichés",
       "levelInput": "Nouveau niveau (par exemple A1)",
@@ -6937,7 +6941,8 @@
       "starting": "Envoi…",
       "retry": "Réessayer la traduction",
       "restart": "Traduire à nouveau",
-      "allLanguages": "Le cours a déjà toutes les langues (Tiếng Việt, English)."
+      "allLanguages": "Le cours a déjà toutes les langues (Tiếng Việt, English).",
+      "target": "Traduire en"
     },
     "writings": {
       "title": "Correction des écrits",

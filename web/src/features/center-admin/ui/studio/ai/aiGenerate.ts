@@ -46,8 +46,8 @@ export const TRANSLATE_TYPES: readonly string[] = ['MCQ', 'FILL_BLANK', 'MATCH',
 
 /** Bài học EXAM chỉ nhận 8 loại này (ai-service PR #43, #131), bài học thường nhận mọi loại: khớp `StudioJobService.allowedFor`. */
 const EXAM_TYPES: readonly AiType[] = ['MCQ', 'FILL_BLANK', 'NUMERIC', 'MATCH', 'ORDER', 'PASSAGE', 'LISTENING', 'WRITING'];
-/** Dàn bài cả khoá của ai-service chưa nhận các loại này: chỉ soạn ở từng bài học (api `StudioJobService.NOT_IN_OUTLINE`). */
-const NOT_IN_COURSE_OUTLINE: readonly AiType[] = ['LISTENING', 'TALK', 'WRITING'];
+/** Không tự chọn sẵn khi tạo cả khoá (api `StudioJobService.OPT_IN_OUTLINE`). */
+const OPT_IN_COURSE_TYPES: readonly AiType[] = ['SPEAKING', 'TALK', 'LISTENING', 'WRITING'];
 /** Luôn soạn bằng tiếng Anh dù chọn ngôn ngữ nào: máy chấm nói chỉ chấm tiếng Anh (api `StudioJobService.ENGLISH_ONLY`). */
 export const ENGLISH_ONLY_TYPES: readonly AiType[] = ['SPEAKING', 'TALK'];
 
@@ -62,12 +62,12 @@ export function aiTypesFor(kind: string | undefined, subject?: string): AiType[]
 
 /** Dạng cho AI tạo cả khoá môn `subject` (mọi bài học của khoá đều STANDARD). */
 export function courseTypesFor(subject: string): AiType[] {
-  return aiTypesFor('STANDARD', subject).filter((type) => !NOT_IN_COURSE_OUTLINE.includes(type));
+  return aiTypesFor('STANDARD', subject);
 }
 
-/** Dạng chọn sẵn khi AI tạo cả khoá: môn GENERAL dùng bộ mặc định, môn khác chọn hết dạng của môn trừ SPEAKING (em chỉ có điểm khi Moov bật chấm phát âm: giáo viên tự chọn). */
+/** Dạng chọn sẵn khi AI tạo cả khoá: môn GENERAL dùng bộ mặc định, môn khác chọn hết dạng của môn trừ các dạng chỉ soạn khi giáo viên tự chọn. */
 export function defaultCourseTypesFor(subject: string): AiType[] {
-  return subject === 'GENERAL' ? DEFAULT_COURSE_TYPES.slice() : courseTypesFor(subject).filter((type) => type !== 'SPEAKING');
+  return subject === 'GENERAL' ? DEFAULT_COURSE_TYPES.slice() : courseTypesFor(subject).filter((type) => !OPT_IN_COURSE_TYPES.includes(type));
 }
 
 /** Dạng chọn sẵn của môn GENERAL: năm dạng cũ cùng CONTENT, NUMERIC, PASSAGE, DIALOGUE. */

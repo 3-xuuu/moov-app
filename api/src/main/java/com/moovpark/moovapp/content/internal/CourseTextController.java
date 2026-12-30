@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.content.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.center.CenterAccess;
 import com.moovpark.moovapp.staff.CenterRole;
@@ -30,7 +31,7 @@ import java.util.UUID;
 @RequestMapping("/api/admin/courses/{courseId}")
 class CourseTextController {
 
-    record LanguageRequest(@NotNull @Pattern(regexp = "en|vi", message = "Ngôn ngữ phải là en hoặc vi.") String language) {
+    record LanguageRequest(@NotNull @Pattern(regexp = UiLanguages.PATTERN, message = "Ngôn ngữ không được hỗ trợ.") String language) {
     }
 
     record TitlesRequest(@Size(max = 200) String title, @Size(max = 2000) String description, @Size(max = 1000) List<@Valid TitleItem> modules, @Size(max = 1000) List<@Valid TitleItem> lessons,

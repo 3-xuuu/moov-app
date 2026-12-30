@@ -209,7 +209,7 @@ public class PublishedCourses {
     }
 
     /**
-     * Thứ tự ngôn ngữ chữ khoá cho một ngôn ngữ giao diện. Chữ khoá chỉ có vi và en (B29): người dùng tiếng khác đọc bản en nếu khoá có, không thì gốc.
+     * Thứ tự ngôn ngữ chữ khoá cho một ngôn ngữ giao diện. Người dùng tiếng ngoài vi, en đọc bản tiếng mình nếu khoá có, rồi tới bản en, không thì gốc.
      * Null hay mã lạ giữ nguyên, để không thành tiếng Việt ngoài ý muốn.
      */
     public static List<String> preferredFor(String uiLocale) {
