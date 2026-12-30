@@ -136,7 +136,8 @@ class StudioJobService {
      * tự động được nên không có WRITING. Job GENERATE tạo trước khi có tính năng này không ghi {@code params.courseSubject}: không lọc theo môn (như môn GENERAL).
      */
     static List<String> retryTypes(JsonNode params, JsonNode item) {
-        boolean chapterExam = params.path("lessons").path(item.path("lesson").asInt(-1)).path("exam").asBoolean(false);
+        // Đề thi (job EXAM) và bài kiểm tra cuối chương: chỉ dạng của đề, không WRITING (dạng này cần chọn dạng đề theo phần).
+        boolean chapterExam = params.has("exam") || params.path("lessons").path(item.path("lesson").asInt(-1)).path("exam").asBoolean(false);
         String lessonKind = chapterExam ? "EXAM" : params.path("lessonKind").asText("STANDARD");
         String courseSubject = params.path("courseSubject").asText(null);
         Set<String> subject = CourseSubjects.typesFor(courseSubject);
@@ -377,7 +378,7 @@ class StudioJobService {
             tx.executeWithoutResult(tr -> {
                 Row row = jdbc.sql("""
                                 SELECT status, params::text AS params, result::text AS result, source_text IS NOT NULL AS has_source FROM ai_studio_jobs
-                                 WHERE id = :id AND center_id = :center AND kind IN ('GENERATE', 'COURSE') FOR UPDATE""")
+                                 WHERE id = :id AND center_id = :center AND kind IN ('GENERATE', 'COURSE', 'EXAM') FOR UPDATE""")
                         .param("id", jobId).param("center", centerId)
                         .query((rs, i) -> new Row(rs.getString("status"), rs.getString("params"), rs.getString("result"), rs.getBoolean("has_source"))).optional()
                         .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "JOB_NOT_FOUND", "Không tìm thấy công việc AI."));

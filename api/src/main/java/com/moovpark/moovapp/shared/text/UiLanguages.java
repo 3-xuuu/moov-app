@@ -6,7 +6,7 @@ import java.util.List;
  * Ngôn ngữ GIAO DIỆN (app, thư, thông báo đẩy, thẻ mã in, chứng chỉ), MỘT chỗ duy nhất (B29). Thêm tiếng thì sửa ở đây, ở CHECK của DB (V181), thêm file
  * {@code i18n/ui_<tiếng>.properties} và danh sách của web.
  *
- * <p>Ngôn ngữ DẠY của khoá và phần AI trả lời em chỉ có vi và en: lấy bằng {@link #viOrEn}, đừng so {@code "en".equals(locale)} (tiếng mới sẽ rơi về tiếng Việt).</p>
+ * <p>Phần AI trả lời em và phụ huynh có đủ các tiếng trên. Ngôn ngữ DẠY của khoá chỉ có vi và en: lấy bằng {@link #viOrEn}, đừng so {@code "en".equals(locale)} (tiếng mới sẽ rơi về tiếng Việt).</p>
  */
 public final class UiLanguages {
 

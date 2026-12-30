@@ -126,7 +126,8 @@ class CodeDebugService {
             @Override
             public JsonNode call(PublishedCourses.CodeDebugContext context) {
                 String clipped = error.length() > MAX_ERROR ? error.substring(0, MAX_ERROR) : error;
-                AiGateway.CodeDebugResult result = gateway.codeDebug(requestId, new AiGateway.CodeDebugInput(context.language(), context.task(), code, clipped, failedTests(context, failedRuns)));
+                AiGateway.CodeDebugResult result = gateway.codeDebug(requestId, new AiGateway.CodeDebugInput(context.language(), context.task(), code, clipped, failedTests(context, failedRuns),
+                        languages.served(centerId, studentId, courseId).code()));
                 String explanation = result.explanation() == null ? "" : result.explanation().strip();
                 if (explanation.isEmpty()) {
                     throw new AiGatewayException("EMPTY_EXPLANATION", "AI trả giải thích rỗng");

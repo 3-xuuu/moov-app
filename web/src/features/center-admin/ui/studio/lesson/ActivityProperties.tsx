@@ -19,6 +19,7 @@ import { Switch } from '@/shared/ui/Switch';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { SECTION_MAX, courseKey, type CourseTree } from '../courseTree';
 import { previewKey } from './LessonCanvas';
+import { ReplaceWithAi } from '../ai/ReplaceWithAi';
 import { WritingCompose } from '../ai/WritingCompose';
 
 /** Trạng thái tự lưu, hiện ở thanh trên của trình soạn. */
@@ -239,6 +240,7 @@ function PropertiesForm({ courseId, lessonId, exam, sections, initialSection, in
       ) : null}
 
       {content.type === 'WRITING' ? <WritingCompose courseId={courseId} lessonId={lessonId} content={content} onInsert={changeContent} /> : null}
+      <ReplaceWithAi courseId={courseId} lessonId={lessonId} exam={exam} type={type} title={title} content={content} onReplace={(next, nextTitle) => { setTitle(nextTitle); changeContent(next); }} />
       <HoldContext value={hold}>
         <ActivityContentForm content={content} onChange={changeContent} />
       </HoldContext>

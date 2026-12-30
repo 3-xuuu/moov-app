@@ -4226,6 +4226,17 @@
     }
   },
   "centerAdmin": {
+    "aiReplace": {
+      "open": "AI: ganti soal",
+      "title": "Ganti soal ini dengan AI",
+      "hint": "Soal baru dengan tipe yang sama. Baca dan periksa jawabannya sebelum dipakai; gambar dan audio soal lama tidak disimpan.",
+      "topic": "Topik baru (kosongkan untuk memakai topik lama)",
+      "run": "Buat soal baru",
+      "again": "Buat yang lain",
+      "running": "AI sedang menulis, biasanya kurang dari satu menit.",
+      "use": "Ganti soal",
+      "cancel": "Batal"
+    },
     "nav": {
       "overview": "Ringkasan",
       "teachers": "Guru",

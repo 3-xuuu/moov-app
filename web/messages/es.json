@@ -4226,6 +4226,17 @@
     }
   },
   "centerAdmin": {
+    "aiReplace": {
+      "open": "IA: cambiar pregunta",
+      "title": "Cambiar esta pregunta con IA",
+      "hint": "Una pregunta nueva del mismo tipo. Revísala y comprueba la respuesta antes de usarla; no se conservan las imágenes ni el audio de la anterior.",
+      "topic": "Tema nuevo (vacío: mantener el actual)",
+      "run": "Crear pregunta nueva",
+      "again": "Crear otra",
+      "running": "La IA está escribiendo; suele tardar menos de un minuto.",
+      "use": "Reemplazar pregunta",
+      "cancel": "Cancelar"
+    },
     "nav": {
       "overview": "Resumen",
       "teachers": "Docentes",

@@ -192,7 +192,7 @@ interface AiGateway {
      * @param language PYTHON hoặc JAVASCRIPT; @param task đề bài (chữ); @param error thông báo lỗi lúc chạy, hoặc rỗng khi mã chạy được mà đầu ra sai;
      *                 @param failedTests các test KHÔNG ẨN em đang trượt (không bao giờ có test ẩn), tối đa {@link CodeDebugService#MAX_FAILED_TESTS}; rỗng nếu chưa có
      */
-    record CodeDebugInput(String language, String task, String code, String error, List<FailedTest> failedTests) {
+    record CodeDebugInput(String language, String task, String code, String error, List<FailedTest> failedTests, String answerLanguage) {
     }
 
     /** Một test không ẩn em đang trượt: đầu vào, đầu ra mong đợi (cả hai học sinh đã thấy) và đầu ra thật của mã em. */
@@ -377,7 +377,7 @@ interface AiGateway {
     /**
      * Một bài viết cần chấm ({@code POST /api/moov-app/writing/grade}). KHÔNG có tên, email hay mã học sinh.
      *
-     * @param contentPoints ý đề bắt buộc (tối đa 6); @param visualFacts giáo viên tả tranh, null nếu đề không có hình; @param feedbackLanguage {@code vi} hoặc {@code en}
+     * @param contentPoints ý đề bắt buộc (tối đa 6); @param visualFacts giáo viên tả tranh, null nếu đề không có hình; @param feedbackLanguage một mã trong {@code UiLanguages.SUPPORTED}
      */
     record WritingInput(String rubric, String taskType, String promptText, List<String> contentPoints, String visualFacts, String answerText, String feedbackLanguage, String siblingAnswer) {
     }
@@ -402,7 +402,7 @@ interface AiGateway {
     /**
      * Một câu nói tự do cần chấm ({@code POST /api/moov-app/speaking/grade}, hợp đồng 23/12 mục 4.3). KHÔNG có tên, email hay mã học sinh.
      *
-     * @param visualFacts giáo viên tả tranh, null nếu đề không có hình; @param audio giọng em, chỉ nằm trong bộ nhớ tới khi gửi; @param feedbackLanguage {@code vi} hoặc {@code en}
+     * @param visualFacts giáo viên tả tranh, null nếu đề không có hình; @param audio giọng em, chỉ nằm trong bộ nhớ tới khi gửi; @param feedbackLanguage một mã trong {@code UiLanguages.SUPPORTED}
      */
     record SpeakingInput(String rubric, String taskType, String promptText, String visualFacts, String feedbackLanguage, byte[] audio, String contentType) {
     }

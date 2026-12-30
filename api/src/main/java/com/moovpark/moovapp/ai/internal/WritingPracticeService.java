@@ -84,7 +84,7 @@ class WritingPracticeService {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "WRITING_TEXT_INVALID", "Bài viết đang trống hoặc dài quá " + WritingDraftService.MAX_ANSWER + " ký tự.");
             }
             AiPipeline.Ask ask = new AiPipeline.Ask(studentId, centerId, requestId, FEATURE, activityId, "Chấm bài viết: " + context.title(), cost(context.guide().rubric()), clientIp).withAcceptedCost(acceptedCost);
-            stored = pipeline.run(ask, job(requestId, context, text, UiLanguages.viOrEn(language)));
+            stored = pipeline.run(ask, job(requestId, context, text, UiLanguages.normalize(language)));
         }
         // Kết quả lưu không ghi dạng đề là Cambridge.
         return view(studentId, true, cost(stored.path(RUBRIC).asText(null)), stored);

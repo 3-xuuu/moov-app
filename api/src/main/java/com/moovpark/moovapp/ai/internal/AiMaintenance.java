@@ -91,7 +91,7 @@ class AiMaintenance {
             deleted += jdbc.sql("DELETE FROM ai_studio_jobs WHERE status IN ('DONE', 'FAILED') AND finished_at < now() - make_interval(days => :days)")
                     .param("days", settings.getInt("ai.studio_job_keep_days")).update();
             // Chữ nguồn của dàn bài chỉ giữ cho bước sinh bài (B19b), của job còn bài lỗi cho lần sinh lại: giáo viên không làm tiếp trong một ngày thì xoá, không để tài liệu của trung tâm nằm lại tới khi job hết hạn.
-            jdbc.sql("UPDATE ai_studio_jobs SET source_text = NULL WHERE kind IN ('OUTLINE', 'GENERATE', 'COURSE') AND source_text IS NOT NULL AND finished_at < now() - interval '1 day'").update();
+            jdbc.sql("UPDATE ai_studio_jobs SET source_text = NULL WHERE kind IN ('OUTLINE', 'GENERATE', 'COURSE', 'EXAM') AND source_text IS NOT NULL AND finished_at < now() - interval '1 day'").update();
             // Chữ từng file chờ đọc ảnh (job hỏng trước bước đó): cùng hạn với chữ nguồn.
             jdbc.sql("UPDATE ai_studio_jobs SET params = params - 'imageSources' WHERE jsonb_exists(params, 'imageSources') AND finished_at < now() - interval '1 day'").update();
             // Chủ đề AI gợi ý khi không soạn được bài cũng là chữ rút từ tài liệu: không giữ lâu hơn chữ nguồn. Ở job GENERATE, `topic` của bài chỉ có khi giáo viên chọn một gợi ý nên xoá cùng;

@@ -390,6 +390,7 @@ class CourseJobRunner {
         ObjectNode result = (ObjectNode) store.parse(job.result());
         ArrayNode items = (ArrayNode) result.path("items");
         int total = items.size();
+        boolean retrying = result.has(StudioJobStore.RETRYING);
         int done = 0;
         boolean permanent = true;
         String lastCode = "FAILED";
@@ -401,12 +402,16 @@ class CourseJobRunner {
                 done++;
                 continue;
             }
+            // Lượt soạn lại chỉ làm các câu giáo viên chọn (đang PENDING).
+            if (retrying && "FAILED".equals(item.path("status").asText())) {
+                continue;
+            }
             // Ba lần liền cùng một lỗi của nhà cung cấp: dừng lượt này, các câu còn lại thử lại ở lượt sau (không gọi nốt hàng trăm lần vô ích).
             if (streak >= 3) {
                 break;
             }
             int index = item.path("index").asInt();
-            String part = StudioJobProcessor.segment(job.source(), index, total);
+            String part = item.path("dropSource").asBoolean(false) ? null : StudioJobProcessor.segment(job.source(), index, total);
             List<String> used = new ArrayList<>();
             for (JsonNode other : items) {
                 if ("DONE".equals(other.path("status").asText())) {
@@ -426,15 +431,20 @@ class CourseJobRunner {
             AiGateway.ExamTask examTask = writingTask == null ? null : new AiGateway.ExamTask(writingTask.split("/", 2)[0], writingTask.split("/", 2)[1]);
             AiGateway.ActivityDraftInput input = new AiGateway.ActivityDraftInput(item.path("type").asText(), speaking ? "STANDARD" : "EXAM", text(p, "subject"), text(p, "level"),
                     p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), speaking || examTask != null ? "en" : p.path("contentLanguage").asText("en"),
-                    text(p, "topic"), text(p, "objective"), material, instructions, null, null, item.path("difficulty").asText("medium").toUpperCase(java.util.Locale.ROOT), avoid(items, -1), examTask)
+                    item.path("topic").isTextual() ? item.path("topic").asText() : text(p, "topic"), text(p, "objective"), material, instructions, null, null, item.path("difficulty").asText("medium").toUpperCase(java.util.Locale.ROOT), avoid(items, -1), examTask)
                     .withMedia(SourceImages.forPart(p.path("media"), part, job.source()));
+            if (retrying) {
+                store.countRetry(job, result, item);
+            }
             String error = null;
             AiGateway.GeneratedActivity activity = null;
             String detail = null;
             FailureHelp help = FailureHelp.NONE;
+            boolean unavailable = false;
             try {
                 activity = calls.call(() -> gateway.generateActivity(UUID.randomUUID(), input));
             } catch (AiGatewayException e) {
+                unavailable = e.unavailable();
                 error = e.code();
                 detail = e.detail();
                 help = e.help();
@@ -462,6 +472,10 @@ class CourseJobRunner {
                 StudioJobStore.recordFailure(item, error, help);
                 StudioJobProcessor.setDetail(item, detail);
                 StudioJobProcessor.logRejected(log, job.id(), item, detail);
+                // Chưa gọi được AI thì không tính là một lượt soạn lại của giáo viên.
+                if (retrying && unavailable) {
+                    StudioJobStore.refundRetry(item);
+                }
                 // Chỉ lỗi của nhà cung cấp mới nối thành chuỗi: câu bị loại vì không hợp lệ, trùng hay AI soạn không nổi dạng đó là chuyện của từng câu.
                 boolean ownFault = Set.of("DUPLICATE", "INVALID_OUTPUT").contains(error) || FailureHelp.TYPE_FAILED.equals(help.reason());
                 streak = ownFault ? 0 : error.equals(lastCode) ? streak + 1 : 1;
@@ -477,13 +491,15 @@ class CourseJobRunner {
         for (JsonNode node : items) {
             String status = node.path("status").asText();
             String code = node.path("errorCode").asText("");
-            if ("PENDING".equals(status) || "FAILED".equals(status) && !Set.of("DUPLICATE", "INVALID_OUTPUT").contains(code)
+            if ("PENDING".equals(status) || !retrying && "FAILED".equals(status) && !Set.of("DUPLICATE", "INVALID_OUTPUT").contains(code)
                     && !StudioJobStore.permanent(code, node.path("errorReason").asText(null))) {
                 retryable = true;
             }
         }
         if (done > 0 && !(retryable && !store.lastTry(job))) {
-            store.finish(job, result, "DONE", null, false);
+            result.remove(StudioJobStore.RETRYING);
+            // Còn câu lỗi thì giữ chữ nguồn cho lần soạn lại; AiMaintenance hay lúc áp dụng sẽ xoá.
+            store.finish(job, result, "DONE", null, done < total);
         } else {
             store.retryOrFail(job, lastCode, lastCode, done == 0 && permanent);
         }

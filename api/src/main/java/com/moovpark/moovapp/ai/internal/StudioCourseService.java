@@ -688,6 +688,7 @@ class StudioCourseService {
         params.put("topic", StudioJobService.trimToNull(c.topic(), 300));
         params.put("objective", StudioJobService.trimToNull(c.objective(), 1000));
         params.put("instructions", StudioJobService.trimToNull(c.instructions(), 1000));
+        params.put("sourced", source != null);
         Object images = sourceImages.stash(centerId, c.files(), read.parts(), settings.getInt("ai.studio_source_max_chars"));
         if (images != null) {
             params.set("imageSources", json.valueToTree(images));
@@ -1016,7 +1017,7 @@ class StudioCourseService {
         java.sql.Timestamp finished = rs.getTimestamp("finished_at");
         boolean over = finished != null;
         String jobStatus = rs.getString("status");
-        boolean course = "COURSE".equals(kind);
+        boolean course = "COURSE".equals(kind) || "EXAM".equals(kind);
         List<Item> items = new ArrayList<>();
         int done = 0;
         int failed = 0;

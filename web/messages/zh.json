@@ -4226,6 +4226,17 @@
     }
   },
   "centerAdmin": {
+    "aiReplace": {
+      "open": "AI 换题",
+      "title": "用 AI 换一道题",
+      "hint": "生成一道同题型的新题。使用前请检查题目和答案；旧题的图片和音频不会保留。",
+      "topic": "新主题（留空则沿用原主题）",
+      "run": "生成新题",
+      "again": "再换一道",
+      "running": "AI 正在出题，通常不到一分钟。",
+      "use": "替换本题",
+      "cancel": "取消"
+    },
     "nav": {
       "overview": "概览",
       "teachers": "老师",

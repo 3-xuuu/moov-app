@@ -4226,6 +4226,17 @@
     }
   },
   "centerAdmin": {
+    "aiReplace": {
+      "open": "IA : changer la question",
+      "title": "Changer cette question avec l’IA",
+      "hint": "Une nouvelle question du même type. Relisez-la et vérifiez la réponse ; les images et l’audio de l’ancienne question ne sont pas conservés.",
+      "topic": "Nouveau thème (vide : garder l’actuel)",
+      "run": "Rédiger une question",
+      "again": "En rédiger une autre",
+      "running": "L’IA rédige, généralement en moins d’une minute.",
+      "use": "Remplacer la question",
+      "cancel": "Annuler"
+    },
     "nav": {
       "overview": "Aperçu",
       "teachers": "Enseignants",

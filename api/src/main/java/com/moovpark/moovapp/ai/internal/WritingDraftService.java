@@ -215,7 +215,7 @@ class WritingDraftService {
             AiGateway.AiWritingGrade grade;
             try {
                 grade = gateway.gradeWriting(UUID.randomUUID(), new AiGateway.WritingInput(command.rubric(), command.taskType(), prompt, points, facts, answer,
-                        UiLanguages.viOrEn(command.feedbackLanguage()), sibling));
+                        UiLanguages.normalize(command.feedbackLanguage()), sibling));
             } catch (RuntimeException e) {
                 limiter.release(key);
                 // Chỉ log mã lỗi: thông điệp của lỗi khác có thể chứa bài của em.

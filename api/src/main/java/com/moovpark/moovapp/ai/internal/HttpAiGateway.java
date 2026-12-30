@@ -315,6 +315,9 @@ class HttpAiGateway implements AiGateway {
             failed.add(entry);
         }
         body.put("failedTests", failed);
+        if (input.answerLanguage() != null) {
+            body.put("answer_language", input.answerLanguage());
+        }
         JsonNode response = post(hintClient, CODE_DEBUG_PATH, requestId, body);
         JsonNode explanation = response.path("explanation");
         if (!explanation.isTextual() || explanation.asText().isBlank()) {

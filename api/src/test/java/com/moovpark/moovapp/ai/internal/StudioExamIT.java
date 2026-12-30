@@ -686,6 +686,25 @@ class StudioExamIT {
         }
     }
 
+    @Test
+    void aFailedExamQuestionCanBeRetriedAloneWithoutRedoingTheOthers() throws Exception {
+        AtomicInteger calls = new AtomicInteger();
+        doAnswer(invocation -> {
+            if (calls.incrementAndGet() == 1) {
+                throw new AiGatewayException("INVALID_OUTPUT", "hỏng");
+            }
+            return invocation.callRealMethod();
+        }).when(gateway).generateActivity(any(), any());
+        UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/exam", examRequest()).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.done").value(9)).andExpect(jsonPath("$.failed").value(1)).andExpect(jsonPath("$.items[0].retryable").value(true));
+
+        postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/retry", Map.of()).andExpect(status().isAccepted());
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(10)).andExpect(jsonPath("$.failed").value(0));
+        assertThat(calls.get()).as("chỉ soạn lại câu lỗi").isEqualTo(11);
+    }
+
     private Map<String, Object> examRequest() {
         Map<String, Object> request = new LinkedHashMap<>();
         request.put("courseId", course.toString());

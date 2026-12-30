@@ -5544,6 +5544,17 @@
     }
   },
   "centerAdmin": {
+    "aiReplace": {
+      "open": "AI đổi câu",
+      "title": "AI đổi câu khác",
+      "hint": "Câu mới cùng dạng. Đọc lại và kiểm đáp án trước khi dùng; hình và âm thanh của câu cũ không được giữ lại.",
+      "topic": "Chủ đề mới (để trống thì giữ chủ đề cũ)",
+      "run": "Soạn câu mới",
+      "again": "Soạn câu khác",
+      "running": "AI đang soạn, thường mất chưa tới một phút.",
+      "use": "Thay câu này",
+      "cancel": "Huỷ"
+    },
     "nav": {
       "overview": "Tổng quan",
       "teachers": "Giáo viên",

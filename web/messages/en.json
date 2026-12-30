@@ -5544,6 +5544,17 @@
     }
   },
   "centerAdmin": {
+    "aiReplace": {
+      "open": "AI: change question",
+      "title": "Change this question with AI",
+      "hint": "A new question of the same type. Read it and check the answer before using it; pictures and audio of the old question are not kept.",
+      "topic": "New topic (leave empty to keep the current one)",
+      "run": "Write a new question",
+      "again": "Write another one",
+      "running": "AI is writing. This usually takes under a minute.",
+      "use": "Replace question",
+      "cancel": "Cancel"
+    },
     "nav": {
       "overview": "Overview",
       "teachers": "Teachers",
