@@ -37,9 +37,10 @@ class StudioJobProcessor {
     private final AiGateway gateway;
     private final StudioDrafts drafts;
     private final RestartWait restarts;
+    private final SourceImages images;
 
     StudioJobProcessor(StudioJobStore store, CourseJobRunner courseJobs, ReadAloudRunner readAloudJobs, ReadAloudJobs readAloudOrders, ObjectMapper json, AiGateway gateway, StudioDrafts drafts,
-                       RestartWait restarts) {
+                       RestartWait restarts, SourceImages images) {
         this.store = store;
         this.courseJobs = courseJobs;
         this.readAloudJobs = readAloudJobs;
@@ -48,6 +49,7 @@ class StudioJobProcessor {
         this.gateway = gateway;
         this.drafts = drafts;
         this.restarts = restarts;
+        this.images = images;
     }
 
     /** @return true nếu đã nhận và xử lý một job (thành công hay không) */
@@ -62,12 +64,16 @@ class StudioJobProcessor {
         }
         StudioJobStore.Claimed job = claimed.get();
         try {
-            if ("GENERATE".equals(job.kind())) {
-                run(job);
-            } else if ("TTS".equals(job.kind())) {
+            if ("TTS".equals(job.kind())) {
                 readAloudJobs.run(job);
             } else {
-                courseJobs.run(job);
+                // File của giáo viên được đọc lại kèm ảnh trước khi job gọi AI (bài lẻ, dàn bài, đề thi).
+                Optional<StudioJobStore.Claimed> ready = images.attach(job);
+                if (ready.isPresent() && "GENERATE".equals(job.kind())) {
+                    run(ready.get());
+                } else {
+                    ready.ifPresent(courseJobs::run);
+                }
             }
         } catch (StudioJobStore.LostClaim e) {
             log.warn("Job AI {} đã bị nhận lại ở lần khác, bỏ lần {}", job.id(), job.attempts());
@@ -233,7 +239,8 @@ class StudioJobProcessor {
         String contentLanguage = examTask != null ? "en" : StudioJobService.contentLanguage(item.path("type").asText(), p);
         return new AiGateway.ActivityDraftInput(item.path("type").asText(), p.path("lessonKind").asText("STANDARD"), text(p, "subject"), text(p, "level"),
                 p.path("learnerAge").isInt() ? p.path("learnerAge").asInt() : null, p.path("instructionLanguage").asText("en"), contentLanguage,
-                topic, text(p, "objective"), part, instructions, p.path("points").isInt() ? p.path("points").asInt() : null, text(p, "section"), null, null, examTask);
+                topic, text(p, "objective"), part, instructions, p.path("points").isInt() ? p.path("points").asInt() : null, text(p, "section"), null, null, examTask)
+                .withMedia(SourceImages.forPart(p.path("media"), part, source));
     }
 
     /** {@code RUBRIC/TASK_TYPE} thành dạng đề; null khi giáo viên không chọn. */

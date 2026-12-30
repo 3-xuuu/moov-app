@@ -164,7 +164,11 @@ class StudioJobService {
     }
 
     /** Chữ nguồn đã ghép trong trần (null khi không có nguồn) và những nguồn bị cắt, để báo giáo viên. */
-    record Source(String text, List<SourceCut> cuts) {
+    record Source(String text, List<SourceCut> cuts, List<SourcePart> parts) {
+    }
+
+    /** Một nguồn trước khi ghép, các file đứng đầu theo đúng thứ tự tải lên: job đọc lại file kèm ảnh rồi ghép lại ({@link SourceImages}). */
+    record SourcePart(String header, String text) {
     }
 
     /** {@code params.sourceCut} của một job. */
@@ -192,9 +196,10 @@ class StudioJobService {
     private final StudioDrafts drafts;
     private final StudioSources sources;
     private final TransactionTemplate tx;
+    private final SourceImages sourceImages;
 
     StudioJobService(JdbcClient jdbc, ObjectMapper json, PlatformSettings settings, RateLimiter limiter, CenterQuotas quotas, AuditLog audit, AiGateway gateway, StudioDrafts drafts,
-                     StudioSources sources, TransactionTemplate tx) {
+                     StudioSources sources, TransactionTemplate tx, SourceImages sourceImages) {
         this.jdbc = jdbc;
         this.json = json;
         this.settings = settings;
@@ -205,6 +210,7 @@ class StudioJobService {
         this.drafts = drafts;
         this.sources = sources;
         this.tx = tx;
+        this.sourceImages = sourceImages;
     }
 
     /**
@@ -260,6 +266,10 @@ class StudioJobService {
         params.put("points", command.points());
         params.put("section", trimToNull(command.section(), 60));
         params.put("sourced", source != null);
+        Object images = sourceImages.stash(centerId, command.file() == null ? List.of() : List.of(command.file()), read.parts(), maxChars);
+        if (images != null) {
+            params.put("imageSources", images);
+        }
         if (!isBlank(command.writingTask())) {
             params.put("writingTask", command.writingTask());
         }
@@ -576,7 +586,7 @@ class StudioJobService {
             parts.add(new Part(null, "", AiGateway.ExtractedText.all(text.strip()), false));
         }
         if (parts.isEmpty()) {
-            return new Source(null, List.of());
+            return new Source(null, List.of(), List.of());
         }
         List<String> texts = parts.stream().map(part -> part.header() + part.body().text()).toList();
         int[] take = shares(texts, maxChars);
@@ -589,7 +599,7 @@ class StudioJobService {
                 cuts.add(new SourceCut(part.name(), used, total, part.body().skippedPages(), part.partial()));
             }
         }
-        return new Source(fitAll(texts, maxChars), cuts);
+        return new Source(fitAll(texts, maxChars), cuts, parts.stream().map(part -> new SourcePart(part.header(), cut(part.body().text(), maxChars))).toList());
     }
 
     /** Một nguồn trước khi cắt. {@code name} null là chữ giáo viên dán. */

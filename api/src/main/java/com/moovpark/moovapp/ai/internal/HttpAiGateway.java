@@ -22,6 +22,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Optional;
+import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
 
@@ -80,6 +82,7 @@ class HttpAiGateway implements AiGateway {
     private static final int MAX_EXTRACT_CHARS = 500_000;
     private static final int MAX_OUTLINE_TEXT = 1_000;
     /** TTS một đoạn chữ ngắn nhưng engine có thể đọc chậm: 30 giây (hợp đồng đề xuất, plan Nhóm 11 mục 6), chỉ gọi từ job nền. */
+    private static final java.time.Duration IMAGES_READ_TIMEOUT = java.time.Duration.ofSeconds(320); // ai-service tự dừng ở 300 giây (SOURCE_JOB_DEADLINE_MS)
     private static final java.time.Duration TTS_READ_TIMEOUT = java.time.Duration.ofSeconds(30);
     private static final String TTS_PATH = "/api/moov-app/tts";
     /** Bài nghe ({@code lines}): ai-service tự dừng ở 55 giây. */
@@ -105,6 +108,7 @@ class HttpAiGateway implements AiGateway {
     private final RestClient hintClient;
     private final RestClient outlineClient;
     private final RestClient extractClient;
+    private final RestClient imagesClient;
     private final RestClient slowClient;
     private final RestClient speechClient;
     private final RestClient linesClient;
@@ -138,6 +142,8 @@ class HttpAiGateway implements AiGateway {
         this.outlineClient = outlines.requestFactory(OutboundHttp.requestFactory(OUTLINE_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.extractClient = builder.clone().requestFactory(OutboundHttp.requestFactory(EXTRACT_READ_TIMEOUT)).baseUrl(properties.baseUrl())
+                .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
+        this.imagesClient = builder.clone().requestFactory(OutboundHttp.requestFactory(IMAGES_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
         this.hintClient = hints.requestFactory(OutboundHttp.requestFactory(HINT_READ_TIMEOUT)).baseUrl(properties.baseUrl())
                 .defaultHeader("X-Api-Key", properties.apiKey()).defaultHeader("x-ai-service-key", properties.apiKey()).build();
@@ -439,6 +445,10 @@ class HttpAiGateway implements AiGateway {
         if (input.avoid() != null && !input.avoid().isEmpty()) {
             body.put("avoid", input.avoid().stream().filter(a -> a != null && !a.isBlank()).limit(MAX_AVOID).map(a -> clipCodePoints(a.strip(), MAX_AVOID_CHARS)).toList());
         }
+        if (input.availableMedia() != null && !input.availableMedia().isEmpty()) {
+            body.put("available_media", input.availableMedia().stream().limit(MAX_MEDIA)
+                    .map(m -> Map.of("mediaId", m.mediaId().toString(), "kind", "IMAGE", "description", m.description(), "source_ref", m.sourceRef())).toList());
+        }
         if (input.examTask() != null) {
             body.put("TALK".equals(input.requestedType()) ? "talk_guide" : "writing_guide", Map.of("rubric", input.examTask().rubric(), "task_type", input.examTask().taskType()));
         }
@@ -559,12 +569,7 @@ class HttpAiGateway implements AiGateway {
     /** Đọc file là việc nhanh (không gọi AI) nhưng PDF nhiều trang cần vài giây: dùng cùng client với gợi ý (đọc 20 giây). */
     @Override
     public ExtractedText extractText(UUID requestId, Resource file, String fileName, String contentType) {
-        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
-        HttpHeaders part = new HttpHeaders();
-        part.setContentType(parseMediaType(contentType));
-        String name = fileName == null || fileName.isBlank() ? "source" : fileName;
-        body.add("file", new HttpEntity<>(new NamedResource(file, name), part));
-        JsonNode response = send(extractClient, EXTRACT_PATH, requestId, MediaType.MULTIPART_FORM_DATA, body);
+        JsonNode response = send(extractClient, EXTRACT_PATH, requestId, MediaType.MULTIPART_FORM_DATA, fileBody(file, fileName, contentType));
         JsonNode text = response.path("text");
         if (!text.isTextual() || text.asText().isBlank()) {
             throw new AiGatewayException("BAD_RESPONSE", "Phản hồi đọc file thiếu text");
@@ -575,6 +580,39 @@ class HttpAiGateway implements AiGateway {
         // PDF vừa chữ vừa scan: skipped_pages là trang scan quá trần mỗi lần, failed_pages là trang nhận chữ lỗi.
         int skipped = response.path("ocr").path("skipped_pages").asInt(0) + response.path("ocr").path("failed_pages").asInt(0);
         return new ExtractedText(value.length() > MAX_EXTRACT_CHARS ? value.substring(0, MAX_EXTRACT_CHARS) : value, total, skipped);
+    }
+
+    @Override
+    public Optional<ImageText> extractImages(UUID requestId, Resource file, String fileName, String contentType) {
+        JsonNode response = send(imagesClient, EXTRACT_PATH + "?images=1", requestId, MediaType.MULTIPART_FORM_DATA, fileBody(file, fileName, contentType));
+        JsonNode text = response.path("text");
+        if (!text.isTextual() || text.asText().isBlank()) {
+            throw new AiGatewayException("BAD_RESPONSE", "Phản hồi đọc file thiếu text");
+        }
+        List<SourceImage> images = new ArrayList<>();
+        for (JsonNode image : response.path("images")) {
+            String id = image.path("id").asText("");
+            String description = clip(image.path("description"), MAX_OUTLINE_TEXT);
+            if (!id.matches("img-\\d{1,4}") || description.isBlank() || !image.path("data").isTextual()) {
+                continue;
+            }
+            try {
+                images.add(new SourceImage(id, Base64.getDecoder().decode(image.path("data").asText()), description));
+            } catch (IllegalArgumentException e) {
+                // Một ảnh hỏng không làm mất cả file.
+            }
+        }
+        String value = text.asText();
+        return Optional.of(new ImageText(value.length() > MAX_EXTRACT_CHARS ? value.substring(0, MAX_EXTRACT_CHARS) : value, images));
+    }
+
+    private static MultiValueMap<String, Object> fileBody(Resource file, String fileName, String contentType) {
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        HttpHeaders part = new HttpHeaders();
+        part.setContentType(parseMediaType(contentType));
+        String name = fileName == null || fileName.isBlank() ? "source" : fileName;
+        body.add("file", new HttpEntity<>(new NamedResource(file, name), part));
+        return body;
     }
 
     /**
