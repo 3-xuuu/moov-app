@@ -130,3 +130,65 @@ test('trung tâm tạo sản phẩm học thử; phụ huynh chỉ nhập email,
   await expect(parent.getByText('Bạn đã đăng ký học thử khoá này cho bé này rồi.')).toBeVisible();
   await parentContext.close();
 });
+
+test('học thử đứng đầu trang mua; link quảng cáo mở sẵn form học thử; link mua gói trả tiền thì gói đó đứng trước', async ({ page, browser }) => {
+  const center = await ownerOfNewCenter(page);
+  // Hết credit thì cửa hàng tắt mọi cách trả tiền.
+  grantCredits(center.slug, 5);
+  draftCourse(center.slug, 'Khoa tra tien');
+  draftCourse(center.slug, 'Khoa hoc thu quang cao');
+
+  await page.goto(adminUrl(center.slug, '/shop/payments'));
+  await page.getByLabel('Ngân hàng').selectOption({ label: 'Vietcombank' });
+  await page.getByLabel('Số tài khoản').fill('0123456789');
+  await page.getByLabel('Tên chủ tài khoản').fill('TRUNG TAM E2E');
+  await page.getByRole('button', { name: 'Lưu tài khoản' }).click();
+  await expect(page.getByText('Đã lưu tài khoản nhận tiền.')).toBeVisible();
+
+  await page.goto(adminUrl(center.slug, '/shop/products'));
+  const dialog = page.getByRole('dialog');
+  await page.getByRole('button', { name: 'Thêm sản phẩm' }).click();
+  await dialog.getByLabel('Mã nội bộ').fill('PAID-1');
+  await dialog.getByLabel('Tên hiện cho phụ huynh').fill('Gói trả tiền');
+  await dialog.getByText('Khoa tra tien').click();
+  await dialog.getByLabel('Giá (đồng)').fill('599000');
+  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await page.getByRole('button', { name: 'Thêm sản phẩm' }).click();
+  await dialog.getByLabel('Mã nội bộ').fill('TRIAL-AD');
+  await dialog.getByLabel('Tên hiện cho phụ huynh').fill('Gói học thử');
+  await dialog.getByLabel('Loại').selectOption('TRIAL');
+  await dialog.getByText('Khoa hoc thu quang cao').click();
+  await dialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const context = await browser.newContext({ locale: 'vi-VN' });
+  const parent = await context.newPage();
+  const buy = `http://${center.slug}.app.localhost:3000/buy`;
+  const trial = parent.getByRole('region', { name: 'Học thử miễn phí' });
+  const paid = parent.getByRole('radio', { name: /Gói trả tiền/ });
+  const trialOnTop = async () => (await trial.boundingBox())!.y < (await paid.boundingBox())!.y;
+
+  await parent.goto(buy);
+  await expect(paid).toBeVisible();
+  expect(await trialOnTop()).toBe(true);
+  await expect(trial.getByLabel('Email phụ huynh')).toHaveCount(0);
+
+  const products = (await (await parent.request.get(`http://${center.slug}.app.localhost:3000/api/public/shop/products`)).json()) as { id: string; kind: string; courseDetails: { id: string }[] }[];
+  const idOf = (kind: string) => products.find((p) => p.kind === kind)!;
+
+  // Link quảng cáo: theo gói và theo khoá.
+  for (const query of [`product=${idOf('TRIAL').id}`, `course=${idOf('TRIAL').courseDetails[0].id}`]) {
+    await parent.goto(`${buy}?${query}&utm_source=facebook`);
+    await expect(trial.getByLabel('Email phụ huynh')).toBeInViewport();
+    expect(await trialOnTop()).toBe(true);
+    await expect(parent.getByRole('heading', { level: 1 })).toHaveCount(1);
+  }
+
+  // Vừa bấm mua một gói trả tiền: gói đó đứng trước, học thử ở cuối.
+  await parent.goto(`${buy}?product=${idOf('SINGLE').id}`);
+  await expect(paid).toBeChecked();
+  expect(await trialOnTop()).toBe(false);
+  expect(await parent.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await context.close();
+});

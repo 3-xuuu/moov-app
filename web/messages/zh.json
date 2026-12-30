@@ -9400,7 +9400,7 @@
     "product": {
       "chooseTitle": "选择套餐",
       "courseGone": "您选的课程目前不在这里销售。请在下面选择其他套餐。",
-      "trialBelow": "您选的课程可以免费试学，请在本页底部报名。",
+      "trialAbove": "您选的课程可以免费试学，请在本页顶部报名。",
       "pickFirst": "选择一个套餐即可看到总价。",
       "months": "{months} 个月",
       "learnFor": "可学 {months} 个月",

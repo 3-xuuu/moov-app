@@ -9400,7 +9400,7 @@
     "product": {
       "chooseTitle": "Elija un paquete",
       "courseGone": "El curso que eligió no está a la venta aquí en este momento. Elija otro paquete abajo.",
-      "trialBelow": "El curso que eligió tiene prueba gratuita. Solicítela al final de esta página.",
+      "trialAbove": "El curso que eligió tiene prueba gratuita. Solicítela al principio de esta página.",
       "pickFirst": "Elija un paquete para ver el total.",
       "months": "{months} meses",
       "learnFor": "{months} meses de acceso",

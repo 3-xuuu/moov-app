@@ -9400,7 +9400,7 @@
     "product": {
       "chooseTitle": "Choisissez une formule",
       "courseGone": "Le cours choisi n’est pas en vente ici pour le moment. Choisissez une autre formule ci-dessous.",
-      "trialBelow": "Le cours choisi propose un essai gratuit. Inscrivez-vous en bas de cette page.",
+      "trialAbove": "Le cours choisi propose un essai gratuit. Inscrivez-vous en haut de cette page.",
       "pickFirst": "Choisissez une formule pour voir le total.",
       "months": "{months} mois",
       "learnFor": "{months} mois d’accès",

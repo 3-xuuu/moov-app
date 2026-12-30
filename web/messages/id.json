@@ -9400,7 +9400,7 @@
     "product": {
       "chooseTitle": "Pilih paket",
       "courseGone": "Kursus yang Anda pilih sedang tidak dijual di sini. Silakan pilih paket lain di bawah.",
-      "trialBelow": "Kursus yang Anda pilih punya uji coba gratis. Daftar di bagian bawah halaman ini.",
+      "trialAbove": "Kursus yang Anda pilih punya uji coba gratis. Daftar di bagian atas halaman ini.",
       "pickFirst": "Pilih satu paket untuk melihat totalnya.",
       "months": "{months} bulan",
       "learnFor": "akses {months} bulan",

@@ -108,8 +108,13 @@ export function BuyScreen() {
   const picked = list.find((p) => p.id === selected) ?? list.find((p) => p.id === wantedProduct) ?? cheapestWith(wantedCourse, list, defaultUsd) ?? null;
   // Khoá vừa bấm không còn bán (hay không bán ở nước đang chọn): phụ huynh phải tự chọn gói. Chọn sẵn gói đầu là để họ trả tiền nhầm khoá, mà không hoàn tiền.
   const mustPick = picked === null && wantedCourse !== '';
-  // Khoá chỉ mở học thử: có bán, nhưng ở phần học thử cuối trang, nên không được báo là không bán rồi mời mua khoá khác.
+  // Khoá chỉ mở học thử: có bán, nhưng ở phần học thử đầu trang, nên không được báo là không bán rồi mời mua khoá khác.
   const onlyTrial = mustPick && trials.some((p) => p.courseDetails?.some((c) => c.id === wantedCourse));
+  // Link quảng cáo (`?product=` hay `?course=` của gói học thử): mở sẵn form của gói đó.
+  const wantedTrial = trials.find((p) => p.id === wantedProduct) ?? trials.find((p) => p.courseDetails?.some((c) => c.id === wantedCourse)) ?? null;
+  // Học thử đứng đầu trang, trừ khi phụ huynh vừa bấm mua một gói trả tiền. Chỉ xét URL, không xét gói đang chọn: bấm đổi gói mà trang nhảy là bấm nhầm.
+  const wantsPaid = list.some((p) => p.id === wantedProduct || p.courseDetails?.some((c) => c.id === wantedCourse));
+  const trialsFirst = trials.length > 0 && (wantedTrial !== null || !wantsPaid);
   // Gói chọn sẵn đã hiện ra thì giữ nguyên: `held` tải lại (vừa có khoá ở máy khác) mà tự nhảy sang gói kế thì lần bấm sau trả tiền cho khoá khác.
   const [offeredId, setOfferedId] = useState<string | null>(null);
   const offered = list.find((p) => p.id === offeredId) ?? list.find((p) => !heldOf(p)) ?? list[0] ?? null;
@@ -224,12 +229,13 @@ export function BuyScreen() {
       </div>
     );
   }
+  const trialSection = trials.length > 0 ? <TrialSection trials={trials} country={restricted ? country : ''} initialOpen={wantedTrial?.id ?? null} /> : null;
   if ((list.length === 0 || !product || (methods.data ?? []).length === 0) && trials.length > 0) {
     return (
       <div className="flex flex-col gap-8">
         <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">{t('title')}</h1>
         {countryField}
-        <TrialSection trials={trials} country={restricted ? country : ''} />
+        {trialSection}
       </div>
     );
   }
@@ -264,20 +270,30 @@ export function BuyScreen() {
       ? { code: quote.code ?? '', list: quote.listMinor ?? 0, discount: quote.discountMinor ?? 0 }
       : null;
 
+  const heading = <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">{t('title')}</h1>;
+
   return (
     <div className="flex flex-col gap-12">
+    {trialsFirst ? (
+      <div className="flex flex-col gap-6">
+        {heading}
+        {/* Có gói giới hạn nước thì nước quyết định học thử có hiện không: ô chọn nước phải đứng trước. */}
+        {restricted ? countryField : null}
+        {trialSection}
+      </div>
+    ) : null}
     <form onSubmit={onSubmit} noValidate className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
       <div className="flex min-w-0 flex-col gap-8">
         <div>
-          <h1 className="font-display text-3xl leading-tight font-bold sm:text-4xl">{t('title')}</h1>
-          <p className="mt-3 max-w-[560px] text-lg text-site-text-2">{t('lead')}</p>
+          {trialsFirst ? null : heading}
+          <p className={`${trialsFirst ? '' : 'mt-3 '}max-w-[560px] text-lg text-site-text-2`}>{t('lead')}</p>
         </div>
 
-        {countryField}
+        {trialsFirst && restricted ? null : countryField}
 
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-1 font-display text-xl font-bold">{t('product.chooseTitle')}</legend>
-          {mustPick ? <Notice tone={onlyTrial ? 'info' : 'error'}>{t(onlyTrial ? 'product.trialBelow' : 'product.courseGone')}</Notice> : null}
+          {mustPick ? <Notice tone={onlyTrial ? 'info' : 'error'}>{t(onlyTrial ? 'product.trialAbove' : 'product.courseGone')}</Notice> : null}
           {list.map((p) => {
             const on = !mustPick && p.id === product.id;
             const has = heldOf(p);
@@ -415,7 +431,7 @@ export function BuyScreen() {
         )}
       </aside>
     </form>
-    {trials.length > 0 ? <TrialSection trials={trials} country={restricted ? country : ''} /> : null}
+    {trialsFirst ? null : trialSection}
     </div>
   );
 }
@@ -424,12 +440,12 @@ export function BuyScreen() {
  * Học thử miễn phí (K4b): phụ huynh chỉ nhập email, không thanh toán; mã học thử gửi ngay vào email và hiện ở trang đơn. Mỗi email một lần cho mỗi sản phẩm học thử.
  * Gửi lặp cùng `requestId` (bấm đúp, mạng lỗi) trả đúng đơn đó.
  */
-function TrialSection({ trials, country }: { trials: PublicProduct[]; country: string }) {
+function TrialSection({ trials, country, initialOpen }: { trials: PublicProduct[]; country: string; initialOpen: string | null }) {
   const t = useTranslations('buy.trial');
   const consent = useConsentLinks();
   const router = useRouter();
   const locale = useLocale();
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(initialOpen);
   // Như ở BuyScreen: đổi sản phẩm, email hay tên bé là đơn khác nên cấp requestId mới.
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const renewRequest = () => setRequestId(crypto.randomUUID());
@@ -451,19 +467,19 @@ function TrialSection({ trials, country }: { trials: PublicProduct[]; country: s
   });
 
   return (
-    <section aria-labelledby="trial-title" className="flex flex-col gap-4 rounded-3xl bg-site-paper-2 p-6">
-      <div>
-        <h2 id="trial-title" className="font-display text-2xl font-bold">{t('title')}</h2>
-        <p className="mt-1 max-w-[560px] text-site-text-2">{t('lead')}</p>
+    <section aria-labelledby="trial-title" className="flex flex-col gap-5 rounded-3xl bg-site-navy p-5 sm:p-8">
+      <div className="text-white">
+        <h2 id="trial-title" className="font-display text-3xl leading-tight font-bold sm:text-4xl">{t('title')}</h2>
+        <p className="mt-2 max-w-[640px] text-lg">{t('lead')}</p>
       </div>
       {trials.map((p) => (
-        <div key={p.id} className="flex flex-col gap-3 rounded-2xl bg-white p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div key={p.id} className="flex flex-col gap-5 rounded-2xl bg-white p-5 text-site-text">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
             <div className="min-w-0">
-              <p className="text-lg font-bold">{p.name}</p>
+              <p className="text-xl font-bold">{p.name}</p>
               {p.description ? <p className="text-site-text-2">{p.description}</p> : null}
             </div>
-            <button type="button" aria-expanded={open === p.id} onClick={() => { setOpen(open === p.id ? null : p.id!); renewRequest(); }} className={`inline-flex h-12 items-center rounded-2xl border-2 border-site-lift px-5 font-semibold text-site-navy ${FOCUS}`}>
+            <button type="button" aria-expanded={open === p.id} onClick={() => { setOpen(open === p.id ? null : p.id!); renewRequest(); }} className={open === p.id ? `inline-flex min-h-12 flex-none items-center justify-center rounded-2xl bg-site-lift px-5 font-semibold text-site-night ${FOCUS}` : `${BTN} sm:w-auto sm:flex-none`}>
               {t('cta')}
             </button>
           </div>
