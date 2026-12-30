@@ -29,7 +29,8 @@ import { useAiStatus } from './ai/ai';
 import { SelectionLookup } from './lookup/SelectionLookup';
 import { PracticeRaceBar } from './arena/PracticeRaceBar';
 import { useStudentBrand } from './brandContext';
-import { SceneBackdrop, ScenePicker } from './scene/SceneBackdrop';
+import { SceneBackdrop, ScenePicker, useSceneSlug } from './scene/SceneBackdrop';
+import { SCENE_CARD, sceneVars } from './scene/theme';
 import { SpeakingRoom } from './speaking-room/SpeakingRoom';
 import { useStudentMe } from './useStudentMe';
 
@@ -225,6 +226,7 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
   const lessons = course.data ? flattenLessons(course.data) : [];
   const position = lessons.findIndex((item) => item.lesson.id === lessonId);
   const world = course.data ? worldOfCourse(course.data.courseId ?? courseId, course.data.world) : null;
+  const slug = useSceneSlug(world?.slug ?? null);
   const tw = useTranslations('student.worlds');
   const kicker = [world ? tw(world.slug) : null, course.data?.title, position >= 0 ? t('lessonKicker', { n: position + 1, title: lesson.title ?? '' }) : lesson.title]
     .filter(Boolean)
@@ -368,8 +370,9 @@ function LessonPlayer({ courseId, lessonId, lesson, startId }: { courseId: strin
             className={
               project
                 ? 'flex min-h-0 min-w-0 flex-1 flex-col'
-                : `min-w-0 px-5 pt-5 pb-6 lg:px-10 lg:pt-8 lg:pb-10 ${CARD}`
+                : `min-w-0 px-5 pt-5 pb-6 lg:px-10 lg:pt-8 lg:pb-10 ${SCENE_CARD}`
             }
+            style={sceneVars(slug)}
           >
             {project ? (
               <h2 id="activity-title" className="sr-only">

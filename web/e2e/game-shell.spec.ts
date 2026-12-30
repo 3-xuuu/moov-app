@@ -29,12 +29,14 @@ test('khung app học sinh (C6): màn học sáng không menu trung tâm; màn g
     await expect(student.getByRole('link', { name: 'Về bản đồ' })).toBeVisible();
     await expect(student.getByRole('navigation', { name: 'Điều hướng game' })).toBeHidden();
   } else {
-    // Máy tính: HUD với tám ô icon, ô của màn đang mở sáng lên.
+    // Máy tính: HUD sáu ô icon, ô của màn đang mở sáng lên.
     const hud = student.getByRole('navigation', { name: 'Điều hướng game' });
-    for (const name of ['Thách đấu', 'Luyện tập', 'Từ vựng', 'Xếp hạng', 'Nhiệm vụ', 'Sổ tay', 'Thông báo']) {
+    for (const name of ['Thách đấu', 'Luyện tập', 'Từ vựng', 'Xếp hạng', 'Nhiệm vụ', 'Thông báo']) {
       await expect(hud.getByRole('link', { name: new RegExp(name) })).toBeVisible();
     }
     await expect(hud.getByRole('link', { name: /Nhiệm vụ/ })).toHaveAttribute('aria-current', 'page');
+    // Từ vựng và Sổ tay là một màn: chỉ có một ô dẫn tới đó.
+    await expect(hud.locator('a[href^="/vocab"]')).toHaveCount(1);
     await hud.getByRole('link', { name: 'Luyện tập' }).click();
     await student.waitForURL(/\/practice$/);
     await expect(hud.getByRole('link', { name: 'Luyện tập' })).toHaveAttribute('aria-current', 'page');

@@ -1,4 +1,4 @@
-import { isRecord, parseScript, type ScriptLine } from '@/features/activities/types';
+import { isRecord, parseActivity, parseScript, type ScriptLine } from '@/features/activities/types';
 import type { components } from '@/shared/api/schema';
 
 export type ExamState = components['schemas']['ExamState'];
@@ -104,4 +104,15 @@ export function parseWriting(value: unknown): WritingGrade[] {
     comment: text(grade.comment),
     criteria: (Array.isArray(grade.criteria) ? grade.criteria : []).filter(isRecord).map((criterion) => ({ code: text(criterion.code) ?? '', max: num(criterion.max), score: num(criterion.score) })),
   }));
+}
+
+/** Id các câu nhỏ của bài đọc và bài nghe (theo thứ tự hiện). Loại bài khác: rỗng, cả bài là một câu. */
+export function partIds(activity: ExamActivity): string[] {
+  const parsed = parseActivity(activity.type, activity.content);
+  return parsed?.type === 'PASSAGE' || parsed?.type === 'LISTENING' ? parsed.questions.map((question) => question.id) : [];
+}
+
+/** Id các câu nhỏ đã trả lời trong một câu trả lời (`Answer` lúc đang làm, hay nháp đọc từ api). */
+export function answeredParts(answer: unknown): string[] {
+  return isRecord(answer) && isRecord(answer.answers) ? Object.keys(answer.answers) : [];
 }

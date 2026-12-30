@@ -6,11 +6,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { ActivityPlayer } from '@/features/activities/ActivityPlayer';
 import { parseActivity, parseAnswer, type Answer } from '@/features/activities/types';
 import { examPlays, type ListeningPlays } from '@/features/activities/listening/plays';
+import { leaveQuestion } from '@/features/activities/pageAudio';
 import { ListeningReview } from '@/features/activities/listening/Review';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
@@ -20,7 +21,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useLeaveGuard } from '@/shared/useLeaveGuard';
-import { planetImage, worldOfCourse, type WorldSlug } from '@/shared/worlds';
+import { findWorld, planetImage, worldOfCourse, type WorldSlug } from '@/shared/worlds';
 import { ArrowLeftIcon, CheckIcon, HomeIcon, Slashes } from '../hub/icons';
 import { EXAMS_KEY } from '../hub/ExamsScreen';
 import { BTN_ORANGE, CARD, FOCUS } from '../hub/styles';
@@ -29,10 +30,11 @@ import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { sfx } from '../fx/sfx';
 import { useOnline } from '../pwa/pwa';
 import { StudentError } from '../StudentError';
-import { SceneBackdrop, ScenePicker } from '../scene/SceneBackdrop';
+import { SceneBackdrop, ScenePicker, useSceneSlug } from '../scene/SceneBackdrop';
+import { SCENE_CARD, sceneVars } from '../scene/theme';
 import { useStudentMe } from '../useStudentMe';
 import { isMaterial } from '@/features/activities/types';
-import { parseResult, parseScale, parseWriting, type ExamActivity, type ExamResult, type ExamScale, type ExamState } from './model';
+import { answeredParts, partIds, parseResult, parseScale, parseWriting, type ExamActivity, type ExamResult, type ExamScale, type ExamState } from './model';
 import { useHeaderHeight } from '../useHeaderHeight';
 import { CriteriaList } from './CriteriaList';
 import { useEssays } from './essays';
@@ -163,14 +165,15 @@ export function ExamScreen({ courseId, lessonId, initialResult = null }: { cours
 /** Khung sảnh và các trạng thái chờ, lỗi: nút về bản đồ, thẻ trắng giữa màn hình. */
 function Frame({ courseId, scene = null, children }: { courseId: string; scene?: WorldSlug | null; children: React.ReactNode }) {
   const t = useTranslations('student.exam');
+  const slug = useSceneSlug(scene);
   return (
-    <div className="relative isolate mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-10">
+    <div style={sceneVars(slug)} className="relative isolate mx-auto flex min-h-dvh max-w-xl flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-10">
       <SceneBackdrop world={scene} />
       <Link href={`/courses/${courseId}`} className={`inline-flex min-h-12 items-center gap-2 self-start rounded-2xl bg-white px-4 font-display font-bold text-site-ink ${FOCUS}`}>
         <ArrowLeftIcon size={20} />
         {t('toMap')}
       </Link>
-      <div className={`p-6 ${CARD}`}>{children}</div>
+      <div className={`p-6 ${SCENE_CARD}`}>{children}</div>
     </div>
   );
 }
@@ -198,6 +201,10 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
   const currentSlot = plan ? plan[currentIndex] : null;
   const isLastSection = !plan || currentIndex >= plan.length - 1;
   const [sectionIndex, setSectionIndex] = useState(0);
+  // Mỗi màn một câu (chủ dự án 30/12): câu đang mở của từng phần, chưa mở câu nào thì là câu đầu phần.
+  const [opened, setOpened] = useState<Record<number, string>>({});
+  const slug = useSceneSlug(scene);
+  const chips = useRef<HTMLOListElement>(null);
   // Lượt nghe đã tính từ lúc mở màn này; máy chủ cũng gửi số của nó trong `plays`, lấy số lớn hơn.
   const [heard, setHeard] = useState<Record<string, number>>({});
   const listeningOf = (activityId: string) =>
@@ -213,6 +220,8 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
       return next;
     });
   const [answered, setAnswered] = useState<Set<string>>(() => new Set(Object.keys(initial.answers ?? {})));
+  // Bài đọc, bài nghe có nhiều câu nhỏ: api coi là đã lưu ngay từ câu nhỏ đầu tiên, nên phải tự nhớ câu nhỏ nào đã trả lời để không báo "xong" khi còn trống.
+  const [partsDone, setPartsDone] = useState<Record<string, string[]>>(() => partsOf(initial));
   const [confirming, setConfirming] = useState<'submit' | 'next' | null>(null);
   const essays = useEssays(initial);
   const { note: noteEssay, merge: mergeEssays, saved: essaySaved } = essays;
@@ -264,6 +273,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
       Object.keys(state.answers ?? {}).forEach((id) => stored.current.add(id));
       mergeEssays(state);
       setAnswered((old) => new Set([...old, ...Object.keys(state.answers ?? {})]));
+      setPartsDone((old) => ({ ...partsOf(state), ...old }));
       setSectionIndex(0);
       onView(state);
       setView(state);
@@ -335,6 +345,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
   const change = (activityId: string, answer: Answer | null) => {
     if (finished.current) return;
     noteEssay(activityId, answer);
+    setPartsDone((old) => ({ ...old, [activityId]: answeredParts(answer) }));
     const old = timers.current.get(activityId);
     if (old) clearTimeout(old);
     timers.current.delete(activityId);
@@ -473,7 +484,50 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
   }, [left, isLastSection, currentSlot, currentIndex, attemptId]);
 
   const questions = sections.flatMap((section, index) => (section.activities ?? []).filter((activity) => !isMaterial(activity.type)).map((activity) => ({ activity, section: index })));
-  const unanswered = questions.filter((question) => !answered.has(question.activity.id ?? '')).length;
+  // Đồng hồ vẽ lại màn mỗi giây: chỉ đọc nội dung bài khi đề hay phần đổi.
+  const partsById = useMemo(() => new Map((view.sections ?? []).flatMap((section) => section.activities ?? []).map((activity) => [activity.id ?? '', partIds(activity)])), [view]);
+  /** Tiến độ một bài: số câu nhỏ đã làm trên tổng. Bài không có câu nhỏ tính là một câu. */
+  const progressOf = (activity: ExamActivity): Progress => {
+    const id = activity.id ?? '';
+    const parts = partsById.get(id) ?? [];
+    if (parts.length === 0) return { done: answered.has(id) ? 1 : 0, total: 1, firstBlank: null };
+    const blank = parts.filter((part) => !partsDone[id]?.includes(part));
+    return { done: parts.length - blank.length, total: parts.length, firstBlank: blank[0] ?? null };
+  };
+  const progress = questions.map((question) => progressOf(question.activity));
+  const inSection = questions.flatMap((question, index) => (question.section === sectionIndex ? [index] : []));
+  /** Câu đang hiện, -1 khi phần chỉ có tài liệu. */
+  const current = inSection.find((index) => questions[index]?.activity.id === opened[sectionIndex]) ?? inSection[0] ?? -1;
+  const nextQuestion = current >= 0 ? current + 1 : questions.findIndex((question) => question.section > sectionIndex);
+  const previousQuestion = current >= 0 ? current - 1 : questions.filter((question) => question.section < sectionIndex).length - 1;
+  const openSection = (index: number) => {
+    if (index !== sectionIndex) leaveQuestion();
+    setSectionIndex(index);
+  };
+  // Đề nhiều câu: ô số của câu đang mở luôn nằm trong tầm nhìn của hàng ô số.
+  useEffect(() => {
+    chips.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [current]);
+  const unanswered = progress.reduce((sum, item) => sum + item.total - item.done, 0);
+  /** Tới một bài; có `part` thì tới đúng câu nhỏ đó (câu nằm ở tab đang ẩn trên điện thoại thì dừng ở đầu bài). */
+  const goTo = (index: number, part: string | null = null) => {
+    const question = questions[index];
+    if (!question) return;
+    if (index !== current) leaveQuestion();
+    flushSync(() => {
+      setSectionIndex(question.section);
+      setOpened((old) => ({ ...old, [question.section]: question.activity.id ?? '' }));
+    });
+    const article = document.getElementById(`q-${question.activity.id ?? ''}`);
+    const small = part ? article?.querySelector<HTMLElement>(`[data-question="${CSS.escape(part)}"]`) : null;
+    const target = small && small.getClientRects().length > 0 ? small : article;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: target === small ? 'center' : 'start' });
+  };
+  const goToFirstBlank = () => {
+    const index = progress.findIndex((item) => item.done < item.total);
+    if (index >= 0) goTo(index, progress[index]?.firstBlank ?? null);
+  };
   const sectionName = (index: number) => sections[index]?.name || t('sectionDefault', { n: index + 1 });
   const writing = writingOf(questions, essays.text);
   // Đề (hay phần đang làm) chỉ có bài viết: phòng viết hai cột thay cho danh sách câu.
@@ -505,7 +559,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
   }
 
   return (
-    <div className="relative isolate flex min-h-dvh flex-col" style={headerStyle}>
+    <div className="relative isolate flex min-h-dvh flex-col" style={{ ...headerStyle, ...sceneVars(slug) }}>
       <SceneBackdrop world={scene} />
       <header ref={headerRef} className="sticky top-0 z-20 bg-site-navy pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-3 px-4 py-3 sm:px-7">
@@ -537,7 +591,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
                   key={entry.name ?? index}
                   type="button"
                   aria-current={index === sectionIndex ? 'step' : undefined}
-                  onClick={() => setSectionIndex(index)}
+                  onClick={() => openSection(index)}
                   className={`h-11 shrink-0 touch-manipulation rounded-xl border-2 px-4 font-display text-[15px] font-bold ${FOCUS} ${
                     index === sectionIndex ? 'border-white bg-white text-site-navy' : 'border-white/30 text-white'
                   }`}
@@ -551,7 +605,7 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
       </header>
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-5 pb-[calc(var(--action-bar,0px)+2rem)] sm:px-7">
-        {/* Mọi phần đều mount, phần không chọn chỉ bị ẩn: player giữ state nhập của nó, nên tháo ra rồi mount lại sẽ hiện câu
+        {/* Mọi phần, mọi câu đều mount, chỗ không chọn chỉ bị ẩn: player giữ state nhập của nó, nên tháo ra rồi mount lại sẽ hiện câu
             trả lời cũ của lúc mở đề (và tài liệu gửi lại "đã xem") thay vì câu em vừa làm. */}
         {sections.map((entry, index) => {
           const materials = (entry.activities ?? []).filter((activity) => isMaterial(activity.type));
@@ -561,18 +615,18 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
             // Hai cột trên màn rộng (plan mục 4.10): tài liệu của phần (đoạn đọc, thẻ từ) bên trái, câu hỏi bên phải.
             <div key={`section-${index}`} hidden={!active} className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               {materials.length > 0 ? (
-                <section aria-label={t('material')} className={`flex flex-col gap-5 self-start p-5 lg:sticky lg:top-28 lg:min-h-[calc(100dvh-9rem)] lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto lg:p-7 ${CARD}`}>
+                <section aria-label={t('material')} className={`flex flex-col gap-5 self-start p-5 lg:sticky lg:top-28 lg:min-h-[calc(100dvh-9rem)] lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto lg:p-7 ${SCENE_CARD}`}>
                   {materials.map((activity) => (
                     <MaterialItem key={activity.id} activity={activity} active={active} seen={answered.has(activity.id ?? '')} onSeen={(id) => change(id, {})} />
                   ))}
                 </section>
               ) : null}
-              <section aria-label={t('questionsLabel')} className={`flex flex-col gap-4 ${materials.length > 0 ? '' : 'lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-[880px]'}`}>
+              <section aria-label={t('questionsLabel')} className={`flex flex-col gap-4 ${materials.length > 0 ? '' : 'lg:col-span-2 lg:mx-auto lg:w-full ' + (items.some((activity) => (partsById.get(activity.id ?? '') ?? []).length > 0) ? 'lg:max-w-[1180px]' : 'lg:max-w-[880px]')}`}>
                 {items.map((activity) => {
                   const number = questions.findIndex((question) => question.activity.id === activity.id) + 1;
-                  return <Question key={activity.id} number={number} courseId={courseId} activity={activity} initial={view} answered={answered.has(activity.id ?? '')} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} projectFlushes={projectFlushes} onProjectWorked={markProjectWorked} listening={activity.type === 'LISTENING' ? listeningOf(activity.id ?? '') : undefined} />;
+                  return <Question key={activity.id} number={number} shown={number - 1 === current} world={slug} courseId={courseId} activity={activity} initial={view} saved={answered.has(activity.id ?? '')} progress={progressOf(activity)} flagged={flagged.has(activity.id ?? '')} onFlag={toggleFlag} onChange={change} projectFlushes={projectFlushes} onProjectWorked={markProjectWorked} listening={activity.type === 'LISTENING' ? listeningOf(activity.id ?? '') : undefined} />;
                 })}
-                {items.length === 0 ? <p className={`p-5 text-site-muted ${CARD}`}>{t('noQuestions')}</p> : null}
+                {items.length === 0 ? <p className={`p-5 text-site-muted ${SCENE_CARD}`}>{t('noQuestions')}</p> : null}
               </section>
             </div>
           );
@@ -580,61 +634,70 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
       </main>
 
       <ExamBar>
-        <div className="flex w-full items-center justify-between gap-3 text-white">
-          <p role="status" className="text-sm">
-            {t(!online ? 'answerSave.offline' : `answerSave.${saveStatus}`)}
+        <div className="order-1 flex min-w-[200px] flex-1 items-center justify-between gap-3 text-white lg:contents">
+          <p role="status" className="text-sm lg:order-2">
+            {t(!online ? 'answerSave.offline' : saveStatus === 'saved' && answered.size === 0 ? 'answerSave.auto' : `answerSave.${saveStatus}`)}
           </p>
           <button
             type="button"
             disabled={submit.isPending || nextSection.isPending || advancing}
             onClick={() => setConfirmExit(true)}
-            className={`min-h-11 shrink-0 rounded-xl border border-white/40 px-3 font-display text-sm font-bold disabled:opacity-60 ${FOCUS}`}
+            className={`min-h-11 shrink-0 rounded-xl border border-white/40 lg:order-3 px-3 font-display text-sm font-bold disabled:opacity-60 ${FOCUS}`}
           >
             {t('leave')}
           </button>
         </div>
-        <div className="flex min-w-0 flex-1 items-center gap-3">
-          <span className="hidden font-display text-sm font-semibold text-site-sky-text sm:inline">{t('questionsShort')}</span>
-          <ol className="flex min-w-0 gap-1.5 overflow-x-auto py-1">
+        <nav aria-label={t('questionsLabel')} className="order-3 flex min-w-0 basis-full items-center gap-2 lg:order-1 lg:flex-1 lg:basis-0">
+          <button type="button" disabled={previousQuestion < 0} aria-label={t('previous')} title={t('previous')} onClick={() => goTo(previousQuestion)} className={`${STEP} size-12 px-0`}>
+            <ArrowLeftIcon size={22} />
+          </button>
+          <ol ref={chips} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto px-1 py-1.5 lg:flex-initial">
             {questions.map((question, index) => {
               const id = question.activity.id ?? '';
-              const done = answered.has(id);
+              const { done: count, total } = progress[index]!;
+              const done = count === total;
+              const state = done ? t('saved') : count > 0 ? t('partsDone', { done: count, total }) : t('notAnswered');
               return (
                 <li key={id}>
                   <a
                     href={`#q-${id}`}
+                    aria-current={index === current ? 'true' : undefined}
                     // Nhảy tới câu nhưng không thêm mục lịch sử, để nút Back vẫn hỏi trước khi thoát đề.
                     onClick={(event) => {
                       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                       event.preventDefault();
-                      flushSync(() => setSectionIndex(question.section));
-                      const target = document.getElementById(`q-${id}`);
-                      target?.focus({ preventScroll: true });
-                      target?.scrollIntoView();
+                      goTo(index);
                     }}
-                    aria-label={t('jump', { n: index + 1, state: `${done ? t('saved') : t('notAnswered')}${flagged.has(id) ? `, ${t('flagged')}` : ''}` })}
-                    className={`num relative grid size-10 shrink-0 place-items-center rounded-lg border-2 font-display text-sm font-bold ${FOCUS} ${
-                      done ? 'border-site-cyan bg-site-cyan text-site-night' : 'border-white/30 text-white'
-                    }`}
+                    aria-label={t('jump', { n: index + 1, state: `${state}${flagged.has(id) ? `, ${t('flagged')}` : ''}` })}
+                    className={`num relative flex h-11 min-w-11 shrink-0 flex-col items-center justify-center rounded-lg border-2 px-1 font-display text-sm leading-none font-bold ${FOCUS} ${
+                      done ? 'border-site-cyan bg-site-cyan text-site-night' : count > 0 ? 'border-site-cyan text-white' : 'border-white/30 text-white'
+                    } ${index === current ? 'ring-3 ring-white' : ''}`}
                   >
                     {index + 1}
+                    {total > 1 ? <span className="mt-1 text-xs leading-none font-semibold">{`${count}/${total}`}</span> : null}
                     {flagged.has(id) ? <span aria-hidden="true" className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-site-navy bg-site-orange" /> : null}
                   </a>
                 </li>
               );
             })}
           </ol>
-        </div>
+          {nextQuestion > 0 && nextQuestion < questions.length ? (
+            <button type="button" onClick={() => goTo(nextQuestion)} className={`${STEP} h-12 px-4`}>
+              {t('next')}
+              <ArrowLeftIcon size={20} className="rotate-180" />
+            </button>
+          ) : null}
+        </nav>
         <button
           type="button"
           disabled={submit.isPending || nextSection.isPending || advancing || !online}
           onClick={() => (isLastSection ? (unanswered > 0 || writing.short.length > 0 ? setConfirming('submit') : submit.mutate()) : setConfirming('next'))}
-          className={`${writing.short.length > 0 ? 'h-12 rounded-2xl border-2 border-white/40 px-6 font-display font-bold text-white' : `${BTN_ORANGE} h-12 px-6 text-base`} disabled:opacity-60`}
+          className={`${writing.short.length > 0 ? 'h-12 rounded-2xl border-2 border-white/40 px-6 font-display font-bold text-white' : `${BTN_ORANGE} h-12 px-6 text-base`} order-2 lg:order-4 disabled:opacity-60`}
         >
           {online ? t(isLastSection ? 'submit' : 'nextSection') : t('waitingNetwork')}
         </button>
         {saveError || submit.isError || nextSection.isError ? (
-          <div className="w-full">
+          <div className="order-last w-full">
             <ErrorNotice error={submit.error ?? nextSection.error ?? saveError} />
           </div>
         ) : null}
@@ -644,17 +707,21 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
             otherBlank={unanswered - writing.short.filter((task) => !answered.has(task.id)).length}
             last={confirming === 'submit'}
             seconds={left}
-            onKeep={(section) => { setConfirming(null); setSectionIndex(section); }}
+            onKeep={(section) => {
+              setConfirming(null);
+              setSectionIndex(section);
+              setOpened((old) => ({ ...old, [section]: writing.short[0]?.id ?? '' }));
+            }}
             onConfirm={() => { setConfirming(null); if (confirming === 'next') nextSection.mutate(); else submit.mutate(); }}
           />
         ) : confirming ? (
-          <div role="alertdialog" aria-labelledby="confirm-title" className="w-full rounded-2xl bg-white p-4 text-site-ink">
+          <div role="alertdialog" aria-labelledby="confirm-title" className="w-full order-last rounded-2xl bg-white p-4 text-site-ink">
             <p id="confirm-title" className="font-display text-lg font-bold">
               {confirming === 'next' ? t('nextSectionTitle') : t('confirmTitle', { n: unanswered })}
             </p>
             <p className="mt-1 text-[15px] text-site-text-2">{confirming === 'next' ? (unanswered > 0 ? t('nextSectionText', { n: unanswered }) : t('nextSectionNoBlank')) : t('confirmText')}</p>
             <div className="mt-3 flex gap-3">
-              <button type="button" autoFocus onClick={() => setConfirming(null)} className={`h-12 flex-1 touch-manipulation rounded-2xl border-2 border-site-lift font-display font-bold ${FOCUS}`}>
+              <button type="button" autoFocus onClick={() => { setConfirming(null); goToFirstBlank(); }} className={`h-12 flex-1 touch-manipulation rounded-2xl border-2 border-site-lift font-display font-bold ${FOCUS}`}>
                 {confirming === 'next' ? t('stay') : t('keepGoing')}
               </button>
               <button
@@ -689,12 +756,23 @@ function ExamTake({ courseId, scene, initial, onDone, onView }: { courseId: stri
   );
 }
 
+/** Nút sang câu trước, câu sau ở thanh dưới. */
+const STEP = `inline-flex shrink-0 touch-manipulation items-center justify-center gap-2 rounded-2xl bg-white font-display text-base font-bold whitespace-nowrap text-site-navy disabled:opacity-40 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white`;
+
+type Progress = { done: number; total: number; firstBlank: string | null };
+
+/** Câu nhỏ đã trả lời của mọi bài trong nháp api gửi về. */
+const partsOf = (state: ExamState): Record<string, string[]> => Object.fromEntries(Object.entries(state.answers ?? {}).map(([id, answer]) => [id, answeredParts(answer)]));
+
 function Question({
   number,
+  shown,
+  world,
   courseId,
   activity,
   initial,
-  answered,
+  saved,
+  progress,
   flagged,
   onFlag,
   onChange,
@@ -703,10 +781,15 @@ function Question({
   listening,
 }: {
   number: number;
+  /** Câu đang mở. Câu khác vẫn mount nhưng ẩn, để giữ câu trả lời đang nhập. */
+  shown: boolean;
+  /** Cảnh đang hiện: hành tinh ở đầu thẻ, null thì không có. */
+  world: WorldSlug | null;
   courseId: string;
   activity: ExamActivity;
   initial: ExamState;
-  answered: boolean;
+  saved: boolean;
+  progress: Progress;
   flagged: boolean;
   onFlag: (id: string) => void;
   onChange: (id: string, answer: Answer | null) => void;
@@ -727,17 +810,20 @@ function Question({
       map.delete(id);
     };
   }, [id, isProject, projectFlushes]);
+  const planet = world ? findWorld(world) : undefined;
   return (
-    <article id={`q-${id}`} tabIndex={-1} aria-labelledby={`q-${id}-title`} className={`scroll-mt-28 p-5 lg:p-6 ${CARD}`}>
-      <div className="mb-4 flex items-start gap-3">
-        <span className={`num grid size-9 shrink-0 place-items-center rounded-lg font-display text-sm font-bold ${answered ? 'bg-site-cyan text-site-night' : 'bg-site-paper-2 text-site-text-2'}`}>{number}</span>
+    // Không `overflow-hidden`: thanh nghe và đoạn văn dính bên trong cần cuộn theo trang.
+    <article id={`q-${id}`} hidden={!shown} tabIndex={-1} aria-labelledby={`q-${id}-title`} className={`scroll-mt-[calc(var(--lesson-header,0px)+1rem)] outline-none ${SCENE_CARD}`}>
+      <div className="flex items-center gap-3 rounded-t-[calc(17px*var(--tenant-radius-scale,1))] bg-[var(--scene-soft,transparent)] px-4 py-3 lg:px-6">
+        {planet ? <img src={planetImage(planet)} alt="" width={56} height={56} decoding="async" className="-my-1 size-12 shrink-0 object-contain lg:size-14" /> : null}
+        <span className={`num grid size-9 shrink-0 place-items-center rounded-lg font-display text-sm font-bold ${progress.done === progress.total ? 'bg-site-cyan text-site-night' : world ? 'bg-[var(--scene-edge)] text-white' : 'bg-site-paper-2 text-site-text-2'}`}>{number}</span>
         <div className="min-w-0 flex-1">
           <h2 id={`q-${id}-title`} className="font-display text-lg leading-snug font-bold text-site-ink">
             {activity.title}
           </h2>
-          <p className="text-sm text-site-muted">
+          <p className="text-sm text-site-text-2">
             {t('points', { n: activity.points ?? 0 })}
-            {answered ? ` · ${t('saved')}` : ''}
+            {progress.done < progress.total && progress.total > 1 ? ` · ${t('partsDone', { done: progress.done, total: progress.total })}` : saved ? ` · ${t('saved')}` : ''}
           </p>
         </div>
         <button
@@ -751,10 +837,12 @@ function Question({
           <FlagIcon filled={flagged} />
         </button>
       </div>
+      <div className="p-5 lg:p-6">
       {parsed && isProject ? (
         // Bài dự án (K5c phần B): trình soạn thật, tự lưu ở endpoint dự án của bài; không có câu trả lời nháp để gửi (server chấm từ dự án đã lưu).
         <ActivityPlayer activity={parsed} initial={null} onChange={() => onProjectWorked(id)} project={{ courseId, activityId: id, flushRef }} />
       ) : parsed ? <ActivityPlayer activity={parsed} initial={parseAnswer(initial.answers?.[id])} onChange={(answer) => onChange(id, answer)} speaking={{ courseId, activityId: id, examAttemptId: initial.attemptId }} listening={listening} /> : <Notice tone="error">{t('unsupported')}</Notice>}
+      </div>
     </article>
   );
 }
@@ -866,6 +954,7 @@ function ExamResultView({
   const scale: ExamScale | null = parseScale(state.scale);
   const grades = parseWriting(state.writing);
   const verdict = state.verdict ?? null;
+  const slug = useSceneSlug(scene);
   if (!result) return <Frame courseId={courseId}><p>{t('noResult')}</p></Frame>;
   if (isWritingResult(result, verdict)) {
     return <WritingResult courseId={courseId} state={state} result={result} scale={scale} grades={grades} title={title} titles={titles} retaking={retaking} onRetake={onRetake} retakeError={retakeError} />;
@@ -877,7 +966,7 @@ function ExamResultView({
   const writingPending = (name: string) => result.items.filter((item) => item.type === 'WRITING' && item.answered && (item.section ?? '') === name).length;
 
   return (
-    <div className="relative isolate mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-10 sm:px-7">
+    <div style={sceneVars(slug)} className="relative isolate mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col gap-5 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-10 sm:px-7">
       <SceneBackdrop world={scene} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link href={`/courses/${courseId}`} className={`flex h-12 items-center gap-2 rounded-2xl border-2 border-site-lift bg-white px-4 font-display font-bold text-site-ink shadow-[0_3px_0_var(--site-lift)] ${FOCUS}`}>
@@ -894,7 +983,7 @@ function ExamResultView({
           </button>
         )}
       </div>
-      {retakeError ? <div className={`p-5 ${CARD}`}>{retakeError}</div> : null}
+      {retakeError ? <div className={`p-5 ${SCENE_CARD}`}>{retakeError}</div> : null}
       <div className="flex items-center gap-3 rounded-[calc(20px*var(--tenant-radius-scale,1))] bg-site-navy px-6 py-4 text-white shadow-[0_5px_0_var(--site-navy-deep)]">
         <Slashes className="shrink-0 text-site-cyan" />
         <div className="min-w-0">
@@ -918,7 +1007,7 @@ function ExamResultView({
       ) : null}
       {scale ? <ScaleCard scale={scale} /> : null}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-        <section aria-labelledby="score-title" className={`p-6 ${CARD}`}>
+        <section aria-labelledby="score-title" className={`p-6 ${SCENE_CARD}`}>
           <h2 id="score-title" className="sr-only">
             {t('score')}
           </h2>
@@ -961,7 +1050,7 @@ function ExamResultView({
             </p>
           ) : null}
         </section>
-        <section aria-labelledby="review-title" className={`p-6 ${CARD}`}>
+        <section aria-labelledby="review-title" className={`p-6 ${SCENE_CARD}`}>
           <h2 id="review-title" className="font-display text-xl font-bold text-site-ink">
             {t('review')}
           </h2>
@@ -1032,7 +1121,7 @@ function ScaleCard({ scale }: { scale: ExamScale }) {
   const max = scale.max ?? (scale.kind === 'IELTS_BAND' ? 9 : 495);
   const scored = scale.sections.filter((section) => section.score !== null || section.pending);
   return (
-    <section aria-labelledby="scale-title" className={`grid gap-5 p-6 sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)] ${CARD}`}>
+    <section aria-labelledby="scale-title" className={`grid gap-5 p-6 sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)] ${SCENE_CARD}`}>
       <div className="flex flex-col items-center justify-center rounded-[calc(24px*var(--tenant-radius-scale,1))] bg-site-navy px-6 py-5 text-center text-white">
         <h2 id="scale-title" className="font-display text-sm font-semibold text-site-sky-text">
           {t(scale.kind === 'IELTS_BAND' ? 'bandTitle' : scale.kind === 'TOEIC_RAW' ? 'rawTitle' : 'scaledTitle')}

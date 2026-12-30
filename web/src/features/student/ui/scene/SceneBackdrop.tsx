@@ -19,14 +19,19 @@ function useScene(): SceneChoice | null {
 const saveDataNow = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 const never = () => () => undefined;
 
+/** Cảnh đang hiện trên máy này (theo khoá hoặc theo em chọn), null là nền trơn. Thẻ theo màu cảnh dùng cùng giá trị này (`sceneVars`). */
+export function useSceneSlug(world: WorldSlug | null): WorldSlug | null {
+  const choice = useScene();
+  const saveData = useSyncExternalStore(never, saveDataNow, () => false);
+  return sceneToShow(choice, world, saveData);
+}
+
 /**
  * Tranh thế giới mờ phía sau thẻ câu hỏi (Nhóm 14, U4; ảnh dựng bằng `scripts/build-scene.py`). Chỉ để trang trí: chữ của bài luôn nằm trên thẻ trắng đục, đừng đặt chữ thẳng lên nền này.
  * Khung cha phải có `isolate`: lớp này nằm ở z âm, không có `isolate` thì nó chui xuống dưới nền trang. Cao `lvh` để không giật khi thanh địa chỉ của điện thoại co lại.
  */
 export function SceneBackdrop({ world }: { world: WorldSlug | null }) {
-  const choice = useScene();
-  const saveData = useSyncExternalStore(never, saveDataNow, () => false);
-  const slug = sceneToShow(choice, world, saveData);
+  const slug = useSceneSlug(world);
   if (!slug) return null;
   return (
     <img

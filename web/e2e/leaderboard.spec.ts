@@ -77,6 +77,33 @@ test('xếp hạng tuần và hồ sơ: đặt biệt danh, lên bục, huy hi�
   await expect(podium.getByText('Sóc Nhanh (em)')).toBeVisible();
   expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
+  // Nhiều khoá: một ô chọn thay cho nhiều hàng nút; có hai bạn thì hạng 1 vẫn đứng giữa bục.
+  await student.route('**/api/student/home', async (route) => {
+    const home = await (await route.fetch()).json();
+    const course = home.courses[0];
+    for (let i = 2; i <= 9; i++) home.courses.push({ ...course, course: { ...course.course, courseId: crypto.randomUUID(), title: `Moov Global Primary Math ${i}` } });
+    await route.fulfill({ json: home });
+  });
+  await student.route('**/api/student/leaderboard*', async (route) => {
+    const board = await (await route.fetch()).json();
+    board.entries = [{ rank: 1, nickname: 'Nhóc Char', xp: 920, me: false }, { rank: 2, nickname: 'Con ong chăm chỉ', xp: 35, me: true }];
+    board.me = board.entries[1];
+    await route.fulfill({ json: board });
+  });
+  await student.reload();
+  const picker = student.getByRole('combobox', { name: 'Xếp hạng theo' });
+  await expect(picker.getByRole('option')).toHaveCount(10);
+  await expect(student.getByRole('button', { name: 'Cả trung tâm' })).toHaveCount(0);
+  await expect(podium.getByText('Con ong chăm chỉ (em)')).toBeVisible();
+  const [stage, first] = [(await podium.boundingBox())!, (await podium.getByText('Nhóc Char').boundingBox())!];
+  expect(Math.abs(first.x + first.width / 2 - (stage.x + stage.width / 2))).toBeLessThan(4);
+  if (process.env.SHOTS) await student.screenshot({ path: `${process.env.SHOTS}/xep-hang-${page.viewportSize()!.width}.png` });
+  await picker.selectOption({ label: 'Cả trung tâm' });
+  await expect(student.getByRole('heading', { name: 'Top 20 · Cả trung tâm' })).toBeVisible();
+  expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await student.unroute('**/api/student/home');
+  await student.unroute('**/api/student/leaderboard*');
+
   // ── Hồ sơ: mở từ menu Em, số liệu, huy hiệu đã mở và chưa mở ──
   await student.goto(`${home}/me`);
   await student.getByRole('link', { name: /Sóc Nhanh/ }).click();

@@ -27,7 +27,7 @@ test('đề IELTS: danh sách đề, làm từng phần có đồng hồ riêng,
 
   // Trả lời đúng cả hai câu con của bài đọc, rồi sang phần kế (có hộp xác nhận vì phần khoá không quay lại được).
   await student.getByRole('radio', { name: 'Giraffe' }).check();
-  await student.getByRole('radio', { name: 'Sai (False)' }).check();
+  await student.getByRole('radio', { name: 'False' }).check();
   await expect(student.getByText('đã lưu').first()).toBeVisible();
   await student.getByRole('button', { name: 'Nộp phần này, sang phần kế' }).click();
   await expect(student.getByRole('alertdialog')).toContainText('Sang phần kế?');

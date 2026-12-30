@@ -1079,20 +1079,12 @@
         "intro": "{n, plural, one {Listen, then answer # question.} other {Listen, then answer # questions.}}",
         "examClock": "{n, plural, one {You can listen to this # time.} other {You can listen to this # times.}} The clock keeps running while you listen.",
         "play": "Play the recording",
-        "press": "Press to listen",
         "again": "Listen again",
-        "resume": "Continue listening",
-        "playing": "Playing",
         "exhausted": "No listens left",
         "loadFailed": "Could not load the audio. Check your connection and press again. This listen was not counted.",
         "allowed": "{n, plural, one {You can listen # time} other {You can listen # times}}",
         "left": "{n, plural, one {# listen left} other {# listens left}}",
         "unlimited": "Listen as many times as you like",
-        "pipLeft": "Listen {n}: left",
-        "pipNow": "Listen {n}: playing",
-        "pipDone": "Listen {n}: used",
-        "noSeek": "Once you press play, listen to the end. You cannot skip.",
-        "listenToEnd": "You cannot skip. Listen to the end.",
         "stillSubmit": "You can still answer and submit.",
         "noAudio": "No audio yet",
         "noAudioText": "This activity is not ready. Tell your teacher and do another one first.",
@@ -2141,7 +2133,9 @@
       "leaveTitle": "Leave the exam?",
       "leaveConfirm": "Return to map",
       "leaveWarning": "The clock keeps running when you leave. Unsaved answers may be lost. You can resume if you return before time runs out.",
+      "partsDone": "{done}/{total} parts done",
       "answerSave": {
+        "auto": "Answers save automatically",
         "saved": "Answers saved",
         "saving": "Saving answers…",
         "unsaved": "Some answers are unsaved. Stay here and check your connection.",
@@ -2152,7 +2146,6 @@
       "material": "Part material",
       "questionsLabel": "Questions",
       "noQuestions": "This part has no questions.",
-      "questionsShort": "Questions",
       "jump": "Question {n}, {state}",
       "saved": "saved",
       "notAnswered": "not answered",
@@ -2240,7 +2233,9 @@
         "noAttemptsLeft": "You have used all your attempts.",
         "retakeAt": "You can retake it from {date}",
         "answersHidden": "This exam does not show answers and per-question results yet."
-      }
+      },
+      "previous": "Previous question",
+      "next": "Next question"
     },
     "nickname": {
       "label": "Nickname",
@@ -3989,7 +3984,6 @@
       "speaking": "Speaking",
       "writing": "Writing",
       "vocab": "Vocabulary",
-      "notebook": "Notebook",
       "leaderboard": "Leaderboard",
       "quests": "Quests",
       "notifications": "Notifications",
@@ -4222,7 +4216,8 @@
       "play": "Listen",
       "pause": "Pause",
       "seek": "Seek in the audio",
-      "failed": "Could not load the audio. Check your connection and press again."
+      "failed": "Could not load the audio. Check your connection and press again.",
+      "speed": "Playback speed"
     }
   },
   "moovAdmin": {

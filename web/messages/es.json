@@ -1061,9 +1061,9 @@
         "wrong": "Elegiste",
         "missed": "Respuesta correcta",
         "tfng": {
-          "TRUE": "Verdadero (True)",
-          "FALSE": "Falso (False)",
-          "NOT_GIVEN": "No se menciona (Not Given)"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillLabel": "Completa el espacio: {prompt}",
         "acceptedAnswers": "Respuestas aceptadas: {answers}",
@@ -1079,20 +1079,12 @@
         "intro": "{n, plural, one {Escucha y responde # pregunta.} many {Escucha y responde # de preguntas.} other {Escucha y responde # preguntas.}}",
         "examClock": "{n, plural, one {Puedes escucharlo # vez.} many {Puedes escucharlo # de veces.} other {Puedes escucharlo # veces.}} El reloj sigue corriendo mientras escuchas.",
         "play": "Reproducir la grabación",
-        "press": "Toca para escuchar",
         "again": "Escuchar otra vez",
-        "resume": "Seguir escuchando",
-        "playing": "Reproduciendo",
         "exhausted": "Ya no quedan escuchas",
         "loadFailed": "No se pudo cargar el audio. Revisa la conexión y toca otra vez. Esta escucha no se contó.",
         "allowed": "{n, plural, one {Puedes escuchar # vez} many {Puedes escuchar # de veces} other {Puedes escuchar # veces}}",
         "left": "{n, plural, one {Queda # escucha} many {Quedan # de escuchas} other {Quedan # escuchas}}",
         "unlimited": "Escucha todas las veces que quieras",
-        "pipLeft": "Escucha {n}: disponible",
-        "pipNow": "Escucha {n}: sonando",
-        "pipDone": "Escucha {n}: usada",
-        "noSeek": "Cuando le des a reproducir, escucha hasta el final. No se puede saltar.",
-        "listenToEnd": "No se puede saltar. Escucha hasta el final.",
         "stillSubmit": "Aun así puedes responder y entregar.",
         "noAudio": "Todavía no hay audio",
         "noAudioText": "Esta actividad no está lista. Avisa a tu profe y haz otra primero.",
@@ -2141,7 +2133,9 @@
       "leaveTitle": "¿Salir del examen?",
       "leaveConfirm": "Volver al mapa",
       "leaveWarning": "El reloj sigue corriendo si sales. Las respuestas sin guardar pueden perderse. Puedes continuar si vuelves antes de que se acabe el tiempo.",
+      "partsDone": "{done}/{total} respondidas",
       "answerSave": {
+        "auto": "Las respuestas se guardan solas",
         "saved": "Respuestas guardadas",
         "saving": "Guardando respuestas…",
         "unsaved": "Hay respuestas sin guardar. Quédate aquí y revisa la conexión.",
@@ -2152,7 +2146,6 @@
       "material": "Material de la parte",
       "questionsLabel": "Preguntas",
       "noQuestions": "Esta parte no tiene preguntas.",
-      "questionsShort": "Preguntas",
       "jump": "Pregunta {n}, {state}",
       "saved": "guardada",
       "notAnswered": "sin responder",
@@ -2240,7 +2233,9 @@
         "noAttemptsLeft": "Ya usaste todos tus intentos.",
         "retakeAt": "Puedes repetirlo a partir del {date}",
         "answersHidden": "Este examen aún no muestra las respuestas ni el resultado de cada pregunta."
-      }
+      },
+      "previous": "Pregunta anterior",
+      "next": "Siguiente pregunta"
     },
     "nickname": {
       "label": "Apodo",
@@ -3989,7 +3984,6 @@
       "speaking": "Hablar",
       "writing": "Escribir",
       "vocab": "Vocabulario",
-      "notebook": "Cuaderno",
       "leaderboard": "Clasificación",
       "quests": "Misiones",
       "notifications": "Notificaciones",
@@ -4222,7 +4216,8 @@
       "play": "Escuchar",
       "pause": "Pausar",
       "seek": "Moverse por el audio",
-      "failed": "No se pudo cargar el audio. Revisa la conexión y vuelve a tocar."
+      "failed": "No se pudo cargar el audio. Revisa la conexión y vuelve a tocar.",
+      "speed": "Velocidad de reproducción"
     }
   },
   "centerAdmin": {

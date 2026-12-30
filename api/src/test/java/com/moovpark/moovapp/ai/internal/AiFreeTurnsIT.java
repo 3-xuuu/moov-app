@@ -421,6 +421,13 @@ class AiFreeTurnsIT {
         pronounce(UUID.randomUUID(), examSpeaking, "s2", attempt, null).andExpect(status().isOk());
         reads(anna, examSpeaking, attempt).andExpect(jsonPath("$.itemIds.length()").value(1)).andExpect(jsonPath("$.itemIds[0]").value("s2"));
         freeLeft(10);
+        // Đọc lại trong đề thi cũng không tốn gì: không ăn lượt ngày, hết lượt hay tắt công tắc cũng không đụng tới Kim cương.
+        pronounce(UUID.randomUUID(), examSpeaking, "s2", attempt, null).andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(50));
+        freeLeft(10);
+        set("ai.free_daily", "0");
+        pronounce(UUID.randomUUID(), examSpeaking, "s2", attempt, null).andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(50));
+        set("ai.free_turns_enabled", "false");
+        pronounce(UUID.randomUUID(), examSpeaking, "s2", attempt, null).andExpect(status().isOk()).andExpect(jsonPath("$.balance").value(50));
 
         reads(anna, examSpeaking, null).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("EXAM_ONLY"));
         reads(anna, mcq, null).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("ACTIVITY_NOT_FOUND"));

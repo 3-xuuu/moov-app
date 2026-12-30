@@ -1061,9 +1061,9 @@
         "wrong": "你选的",
         "missed": "正确答案",
         "tfng": {
-          "TRUE": "正确（True）",
-          "FALSE": "错误（False）",
-          "NOT_GIVEN": "未提及（Not Given）"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillLabel": "填空：{prompt}",
         "acceptedAnswers": "可接受的答案：{answers}",
@@ -1079,20 +1079,12 @@
         "intro": "{n, plural, other {听完录音，回答 # 道题。}}",
         "examClock": "{n, plural, other {这段录音可以听 # 次。}}听的时候计时不会停。",
         "play": "播放录音",
-        "press": "点一下开始听",
         "again": "再听一次",
-        "resume": "接着听",
-        "playing": "正在播放",
         "exhausted": "听的次数用完了",
         "loadFailed": "音频没加载出来。检查一下网络，再点一次。这次不算次数。",
         "allowed": "{n, plural, other {可以听 # 次}}",
         "left": "{n, plural, other {还能听 # 次}}",
         "unlimited": "想听几次都可以",
-        "pipLeft": "第 {n} 次：还没听",
-        "pipNow": "第 {n} 次：正在听",
-        "pipDone": "第 {n} 次：已听过",
-        "noSeek": "点了播放就要听完，不能快进。",
-        "listenToEnd": "不能快进，请把这段听完。",
         "stillSubmit": "你仍然可以答题并提交。",
         "noAudio": "还没有音频",
         "noAudioText": "这道练习还没准备好。告诉老师一声，先去做别的练习吧。",
@@ -2141,7 +2133,9 @@
       "leaveTitle": "要退出考试吗？",
       "leaveConfirm": "回到地图",
       "leaveWarning": "退出后时间还在走，没保存的答案可能会丢。在时间结束前回来，可以接着做。",
+      "partsDone": "已做 {done}/{total} 小题",
       "answerSave": {
+        "auto": "答案会自动保存",
         "saved": "答案已保存",
         "saving": "正在保存答案…",
         "unsaved": "有些答案还没保存。先别离开，检查一下网络。",
@@ -2152,7 +2146,6 @@
       "material": "本部分材料",
       "questionsLabel": "题目",
       "noQuestions": "这一部分没有题目。",
-      "questionsShort": "题目",
       "jump": "第 {n} 题，{state}",
       "saved": "已保存",
       "notAnswered": "未作答",
@@ -2240,7 +2233,9 @@
         "noAttemptsLeft": "你的考试机会用完了。",
         "retakeAt": "{date} 起可以重考",
         "answersHidden": "这份试卷暂时不显示答案和每题结果。"
-      }
+      },
+      "previous": "上一题",
+      "next": "下一题"
     },
     "nickname": {
       "label": "昵称",
@@ -3989,7 +3984,6 @@
       "speaking": "口语",
       "writing": "写作",
       "vocab": "词汇",
-      "notebook": "生词本",
       "leaderboard": "排行榜",
       "quests": "任务",
       "notifications": "通知",
@@ -4222,7 +4216,8 @@
       "play": "播放",
       "pause": "暂停",
       "seek": "拖动音频进度",
-      "failed": "音频加载失败。检查网络后再点一次。"
+      "failed": "音频加载失败。检查网络后再点一次。",
+      "speed": "播放速度"
     }
   },
   "centerAdmin": {

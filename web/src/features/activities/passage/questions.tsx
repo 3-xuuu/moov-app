@@ -3,7 +3,7 @@
 import { useId, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Choice, type Verdict } from '../Choice';
-import { ChoiceAudio, ChoiceImage, WithAudio } from '../ChoiceMedia';
+import { ChoiceAudio, ChoiceImage, PICTURE_GRID, pictureGrid, WithAudio } from '../ChoiceMedia';
 import { MathText } from '../MathText';
 import { boolMap, isRecord, stringList, type Answer, type Feedback, type PassagePick, type PassageQuestion } from '../types';
 
@@ -35,14 +35,14 @@ export function QuestionList({ questions, feedback, onChange, initial, tfngLabel
 
   return (
     <>
-      <ol className="flex flex-col gap-5">
+      <ol className="flex flex-col gap-8">
         {questions.map((question, index) => (
-          <li key={question.id} className="flex flex-col gap-2">
-            <p className="font-medium">
+          <li key={question.id} data-question={question.id} tabIndex={-1} className="flex scroll-mt-40 flex-col gap-3 outline-none">
+            <p className="font-display text-lg leading-snug font-bold">
               <span className="num mr-2 font-semibold text-muted">{index + 1}.</span>
               {question.prompt}
             </p>
-            <ChoiceImage url={question.imageUrl} />
+            <ChoiceImage url={question.imageUrl} large />
             <ChoiceAudio url={question.audioUrl} />
             <QuestionInput question={question} pick={picks[question.id]} disabled={done} onPick={(pick) => set(question.id, pick)} expected={expectedOf(correct, question.id)} verdict={done ? results[question.id] === true : null} tfngLabel={tfngLabel} />
           </li>
@@ -66,16 +66,15 @@ function QuestionInput({ question, pick, disabled, onPick, expected, verdict, tf
     const chosen = pick && 'optionIds' in pick ? pick.optionIds : [];
     const right = stringList(expected?.optionIds);
     return (
-      <div role={question.multiple ? 'group' : 'radiogroup'} aria-label={question.prompt} className="flex flex-col gap-2">
-        {question.multiple ? <p className="text-sm text-muted">{t('multipleHint')}</p> : null}
+      <div role={question.multiple ? 'group' : 'radiogroup'} aria-label={question.prompt} className={pictureGrid(question.options) ? PICTURE_GRID : 'flex flex-col gap-2'}>
+        {question.multiple ? <p className="col-span-full text-sm text-muted">{t('multipleHint')}</p> : null}
         {question.options.map((option, index) => {
           const verdictOf: Verdict = !disabled ? null : chosen.includes(option.id) ? (right.includes(option.id) ? 'right' : 'wrong') : right.includes(option.id) ? 'missed' : null;
           return (
             <WithAudio key={option.id} url={option.audioUrl}>
             <Choice kind={question.multiple ? 'checkbox' : 'radio'} name={name} selected={chosen.includes(option.id)} verdict={verdictOf} verdictLabel={verdictOf === 'right' ? t('right') : verdictOf === 'wrong' ? t('wrong') : verdictOf === 'missed' ? t('missed') : undefined}
-              badge={String.fromCharCode(65 + index)} disabled={disabled}
+              badge={String.fromCharCode(65 + index)} image={option.imageUrl} disabled={disabled}
               onClick={() => onPick({ optionIds: question.multiple ? (chosen.includes(option.id) ? chosen.filter((id) => id !== option.id) : [...chosen, option.id]) : [option.id] })}>
-              <ChoiceImage url={option.imageUrl} />
               <MathText text={option.text} />
             </Choice>
             </WithAudio>
@@ -88,11 +87,11 @@ function QuestionInput({ question, pick, disabled, onPick, expected, verdict, tf
     const value = pick && 'value' in pick ? pick.value : '';
     const right = typeof expected?.value === 'string' ? expected.value : '';
     return (
-      <div role="radiogroup" aria-label={question.prompt} className={disabled ? 'flex flex-col gap-2' : 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] gap-2'}>
+      <div role="radiogroup" aria-label={question.prompt} className={disabled ? 'flex flex-col gap-2' : 'grid grid-cols-3 gap-2'}>
         {TFNG.map((option) => {
           const verdictOf: Verdict = !disabled ? null : value === option ? (right === option ? 'right' : 'wrong') : right === option ? 'missed' : null;
           return (
-            <Choice key={option} kind="radio" name={name} selected={value === option} verdict={verdictOf} verdictLabel={verdictOf === 'right' ? t('right') : verdictOf === 'wrong' ? t('wrong') : verdictOf === 'missed' ? t('missed') : undefined} disabled={disabled} onClick={() => onPick({ value: option })}>
+            <Choice key={option} center={!disabled} kind="radio" name={name} selected={value === option} verdict={verdictOf} verdictLabel={verdictOf === 'right' ? t('right') : verdictOf === 'wrong' ? t('wrong') : verdictOf === 'missed' ? t('missed') : undefined} disabled={disabled} onClick={() => onPick({ value: option })}>
               {tfngLabel(option)}
             </Choice>
           );
@@ -110,6 +109,9 @@ function QuestionInput({ question, pick, disabled, onPick, expected, verdict, tf
         disabled={disabled}
         maxLength={200}
         autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         aria-label={t('fillLabel', { prompt: question.prompt })}
         onChange={(event) => onPick({ text: event.target.value })}
         className={`h-12 w-full max-w-sm rounded-[var(--radius-control)] border-2 bg-surface px-3 text-lg outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent-track disabled:opacity-80 ${

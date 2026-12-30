@@ -1061,9 +1061,9 @@
         "wrong": "Em chọn",
         "missed": "Đáp án đúng",
         "tfng": {
-          "TRUE": "Đúng (True)",
-          "FALSE": "Sai (False)",
-          "NOT_GIVEN": "Không có thông tin (Not Given)"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillLabel": "Điền vào chỗ trống: {prompt}",
         "acceptedAnswers": "Đáp án chấp nhận: {answers}",
@@ -1079,20 +1079,12 @@
         "intro": "Nghe rồi trả lời {n} câu hỏi.",
         "examClock": "Đoạn này em được nghe {n} lần. Đồng hồ vẫn chạy khi đang nghe.",
         "play": "Bấm để nghe",
-        "press": "Bấm để nghe",
         "again": "Nghe lần nữa",
-        "resume": "Nghe tiếp",
-        "playing": "Đang phát",
         "exhausted": "Đã hết lượt nghe",
         "loadFailed": "Chưa tải được âm thanh. Kiểm tra mạng rồi bấm lại, lượt này chưa bị tính.",
         "allowed": "Được nghe {n} lần",
         "left": "Còn {n} lần nghe",
         "unlimited": "Nghe bao nhiêu lần cũng được",
-        "pipLeft": "Lần {n}: còn",
-        "pipNow": "Lần {n}: đang nghe",
-        "pipDone": "Lần {n}: đã nghe",
-        "noSeek": "Đã bấm thì nghe hết, không tua được.",
-        "listenToEnd": "Không tua được. Em nghe hết đoạn nhé.",
         "stillSubmit": "Em vẫn trả lời và nộp bài được.",
         "noAudio": "Chưa có âm thanh",
         "noAudioText": "Bài này chưa sẵn sàng. Em báo thầy cô, rồi làm bài khác trước nhé.",
@@ -2141,7 +2133,9 @@
       "leaveTitle": "Thoát bài kiểm tra?",
       "leaveConfirm": "Thoát về bản đồ",
       "leaveWarning": "Đồng hồ vẫn chạy khi em thoát. Đáp án chưa lưu có thể mất. Nếu quay lại trước khi hết giờ, em có thể làm tiếp.",
+      "partsDone": "đã làm {done}/{total} câu nhỏ",
       "answerSave": {
+        "auto": "Đáp án sẽ tự lưu",
         "saved": "Đáp án đã được lưu",
         "saving": "Đang lưu đáp án…",
         "unsaved": "Có đáp án chưa lưu. Hãy ở lại và kiểm tra kết nối.",
@@ -2152,7 +2146,6 @@
       "material": "Tài liệu của phần",
       "questionsLabel": "Câu hỏi",
       "noQuestions": "Phần này không có câu hỏi.",
-      "questionsShort": "Câu hỏi",
       "jump": "Câu {n}, {state}",
       "saved": "đã lưu",
       "notAnswered": "chưa làm",
@@ -2240,7 +2233,9 @@
         "noAttemptsLeft": "Em đã dùng hết lượt thi.",
         "retakeAt": "Thi lại được từ {date}",
         "answersHidden": "Đề này chưa cho xem đáp án và kết quả từng câu."
-      }
+      },
+      "previous": "Câu trước",
+      "next": "Câu sau"
     },
     "nickname": {
       "label": "Biệt danh",
@@ -3989,7 +3984,6 @@
       "speaking": "Luyện nói",
       "writing": "Luyện viết",
       "vocab": "Từ vựng",
-      "notebook": "Sổ tay",
       "leaderboard": "Xếp hạng",
       "quests": "Nhiệm vụ",
       "notifications": "Thông báo",
@@ -4222,7 +4216,8 @@
       "play": "Nghe",
       "pause": "Tạm dừng",
       "seek": "Tua âm thanh",
-      "failed": "Chưa tải được âm thanh. Kiểm tra mạng rồi bấm lại."
+      "failed": "Chưa tải được âm thanh. Kiểm tra mạng rồi bấm lại.",
+      "speed": "Tốc độ nghe"
     }
   },
   "moovAdmin": {

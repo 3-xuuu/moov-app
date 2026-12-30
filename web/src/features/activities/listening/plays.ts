@@ -2,13 +2,12 @@ import { ApiError, api } from '@/shared/api/http';
 import type { PlaysState } from './api';
 
 /**
- * Lượt nghe của một bài. Chỉ tính khi nghe HẾT (`finish`); `start` báo một lượt đang mở (đề thi: máy chủ tính lượt đó nếu em tải lại trang để nghe thêm).
- * `used` là số lượt đã tính lúc player dựng. Cả hai hàm trả số của máy chủ, null nếu không có máy chủ đếm hay chưa gửi được.
+ * Lượt nghe của một bài. Chỉ tính khi nghe HẾT (`finish`). `used` là số lượt đã tính lúc player dựng.
+ * `finish` trả số của máy chủ, null nếu không có máy chủ đếm hay chưa gửi được.
  */
 export type ListeningPlays = {
   used: number;
-  start: (playId: string) => Promise<PlaysState | null>;
-  finish: (playId: string) => Promise<PlaysState | null>;
+  finish: () => Promise<PlaysState | null>;
   /** Đang trong đề thi: nhắc đồng hồ vẫn chạy khi đang nghe. */
   exam?: true;
 };
@@ -19,7 +18,6 @@ const lessonUsed = new Map<string, number>();
 export function lessonPlays(activityId: string): ListeningPlays {
   return {
     used: lessonUsed.get(activityId) ?? 0,
-    start: async () => null,
     finish: async () => {
       lessonUsed.set(activityId, (lessonUsed.get(activityId) ?? 0) + 1);
       return null;
@@ -38,7 +36,7 @@ const RETRY_AFTER = [2000, 5000, 15_000, 30_000];
 /** Đề thi: máy chủ đếm. `onUsed` giữ số mới nhất ở màn đề, để player dựng lại không quay về số cũ. */
 export function examPlays(attemptId: string, activityId: string, used: number, onUsed: (used: number) => void): ListeningPlays {
   const path = `/api/student/exams/${attemptId}/plays/${activityId}`;
-  const send = async (body: { playId: string; started?: true }) => {
+  const send = async (body: { playId: string }) => {
     const state = await api.post<PlaysState>(path, body);
     onUsed(state.used);
     return state;
@@ -46,9 +44,8 @@ export function examPlays(attemptId: string, activityId: string, used: number, o
   return {
     used,
     exam: true,
-    // Không gửi được lúc bắt đầu thì vẫn cho nghe: lỗi mạng không làm mất lượt.
-    start: (playId) => send({ playId, started: true }).catch(() => null),
-    finish: async (playId) => {
+    finish: async () => {
+      const playId = crypto.randomUUID();
       onUsed(used + 1);
       for (let attempt = 0; ; attempt++) {
         try {

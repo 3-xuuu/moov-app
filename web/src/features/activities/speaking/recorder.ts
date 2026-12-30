@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { trackRecording } from '../pageAudio';
 
 export type RecorderStatus = 'idle' | 'recording' | 'unsupported' | 'denied';
 export type Recording = { blob: Blob; durationMs: number };
@@ -17,7 +18,7 @@ export const recordLimitMs = (maxSeconds: number) => Math.max(1000, maxSeconds *
  */
 const MIME_TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
 
-type Session = { recorder: MediaRecorder; stream: MediaStream; chunks: Blob[]; startedAt: number; timer: number; tick: number };
+type Session = { recorder: MediaRecorder; stream: MediaStream; chunks: Blob[]; startedAt: number; timer: number; tick: number; untrack: () => void };
 
 /**
  * Thu âm bằng micro của trình duyệt (MediaRecorder: webm trên Chrome và Firefox, mp4 trên Safari; api nhận cả hai theo nội dung file).
@@ -41,6 +42,7 @@ export function useRecorder() {
     session.current = null;
     window.clearTimeout(current.timer);
     window.clearInterval(current.tick);
+    current.untrack();
     current.stream.getTracks().forEach((track) => track.stop());
     setStream(null);
   }, []);
@@ -112,7 +114,10 @@ export function useRecorder() {
         if (recorder.state !== 'inactive') recorder.stop();
       }, limitMs);
       const tick = window.setInterval(() => setElapsed(Math.round(performance.now() - startedAt)), 200);
-      session.current = { recorder, stream, chunks, startedAt, timer, tick };
+      const untrack = trackRecording(() => {
+        if (recorder.state !== 'inactive') recorder.stop();
+      });
+      session.current = { recorder, stream, chunks, startedAt, timer, tick, untrack };
       try {
         recorder.start();
       } catch {

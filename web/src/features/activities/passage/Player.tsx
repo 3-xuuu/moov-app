@@ -65,7 +65,7 @@ export function PassagePlayer({ activity, feedback, onChange, initial }: PlayerP
       <div className="flex flex-col gap-5 @3xl:grid @3xl:grid-cols-2 @3xl:items-start @3xl:gap-7">
         <div
           id={`${id}-text`}
-          className={`min-w-0 @3xl:sticky @3xl:top-[calc(var(--lesson-header,0px)+1rem)] @3xl:max-h-[calc(100dvh-var(--lesson-header,0px)-var(--action-bar,6rem)-2rem)] @3xl:overflow-y-auto @3xl:pr-2 ${tabs && pane !== 'text' ? 'hidden @3xl:block' : ''}`}
+          className={`min-w-0 @3xl:sticky @3xl:top-[calc(var(--lesson-header,0px)+1rem)] @3xl:max-h-[calc(100dvh-var(--lesson-header,0px)-var(--action-bar,6rem)-2rem)] @3xl:overflow-y-auto @3xl:pr-2 @3xl:[&_img]:max-h-[45dvh] @3xl:[&_img]:w-auto ${tabs && pane !== 'text' ? 'hidden @3xl:block' : ''}`}
         >
           <BlockView blocks={activity.blocks} />
           {tabs ? (

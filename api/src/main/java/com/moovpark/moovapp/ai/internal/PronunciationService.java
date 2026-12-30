@@ -56,7 +56,9 @@ class PronunciationService {
      */
     AiStudentController.AiPronunciationView pronounce(HttpServletRequest request, UUID studentId, UUID centerId, UUID requestId, UUID courseId, UUID activityId, String itemId,
                                                       UUID examAttemptId, Integer durationMs, Integer acceptedCost, String clientIp) {
-        int cost = settings.getInt("ai.cost_pronunciation");
+        // Trong đề thi không tính tiền và không ăn lượt ngày, kể cả đọc lại (chủ dự án 30/12): Kim cương chỉ dùng cho luyện tập. Trần `ai.daily_cap` vẫn chặn lạm dụng;
+        // `resolve` kiểm lần thi còn mở và bài thuộc đề, nên không gửi bừa mã lần thi để luyện miễn phí được.
+        int cost = examAttemptId != null ? 0 : settings.getInt("ai.cost_pronunciation");
         AiPipeline.Ask probe = new AiPipeline.Ask(studentId, centerId, requestId, "PRONUNCIATION", activityId, null, cost, clientIp);
         JsonNode stored = pipeline.replay(probe).orElse(null);
         if (stored == null) {

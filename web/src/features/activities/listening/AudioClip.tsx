@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { pausePageAudio } from '../pageAudio';
 import { stop as stopReadAloud } from '../readAloud/readAloud';
@@ -20,6 +20,8 @@ export function pauseOthers(self: HTMLAudioElement) {
 /** Một lần bấm lùi, tới, hay một lần bấm mũi tên trên thanh tua (giây). */
 const SKIP = 5;
 const SLOW = 0.75;
+/** Các tốc độ ở trình phát lớn. Trình phát nhỏ (một câu, một từ) chỉ có nút nghe chậm. */
+const SPEEDS = [0.5, SLOW, 1, 1.25, 1.5];
 const ROUND = 'grid shrink-0 touch-manipulation place-items-center rounded-full focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy';
 
 type Props = {
@@ -37,11 +39,12 @@ type Props = {
 };
 
 /**
- * Nghe tự do: phát hay dừng, lùi và tới 5 giây, kéo thanh tua, nghe chậm. Thanh tua là `input range` thật nên bàn phím và trình đọc màn hình dùng được; đang kéo thì chỉ đổi số giờ,
- * thả tay mới nhảy tiếng (nhảy theo từng nhịp kéo làm tiếng giật). Đổi `src` thì dựng lại bằng `key` ở nơi gọi. Bài nghe trong đề thi KHÔNG dùng cái này (`ExamPlayer`).
+ * Nghe tự do: phát hay dừng, lùi và tới 5 giây, kéo thanh tua, đổi tốc độ. Thanh tua là `input range` thật nên bàn phím và trình đọc màn hình dùng được; đang kéo thì chỉ đổi số giờ,
+ * thả tay mới nhảy tiếng (nhảy theo từng nhịp kéo làm tiếng giật). Đổi `src` thì dựng lại bằng `key` ở nơi gọi.
  */
 export function AudioClip({ src, playLabel, pauseLabel, seekLabel, errorLabel, large = false, seconds = 0, onHeard }: Props) {
   const t = useTranslations('student.audio');
+  const format = useFormatter();
   const audio = useRef<HTMLAudioElement>(null);
   const range = useRef<HTMLInputElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -49,7 +52,8 @@ export function AudioClip({ src, playLabel, pauseLabel, seekLabel, errorLabel, l
   const [time, setTime] = useState(0);
   const [measured, setMeasured] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [slow, setSlow] = useState(false);
+  const [rate, setRate] = useState(1);
+  const slow = rate === SLOW;
   // Chỗ tay đang kéo tới, null khi không kéo.
   const [drag, setDrag] = useState<number | null>(null);
   const dragging = useRef<number | null>(null);
@@ -100,7 +104,7 @@ export function AudioClip({ src, playLabel, pauseLabel, seekLabel, errorLabel, l
     }
     pauseOthers(node);
     if (node.error) node.load();
-    node.playbackRate = slow ? SLOW : 1;
+    node.playbackRate = rate;
     setFailed(false);
     node.play().catch((error: unknown) => {
       if (!(error instanceof DOMException && error.name === 'AbortError')) fail();
@@ -135,16 +139,30 @@ export function AudioClip({ src, playLabel, pauseLabel, seekLabel, errorLabel, l
 
   // Đoạn ngắn (một câu, một từ) thì nhảy 5 giây không có nghĩa.
   const skippable = duration === 0 || duration > SKIP * 2;
-  const slowButton = (
+  const changeRate = (next: number) => {
+    if (audio.current) audio.current.playbackRate = next;
+    setRate(next);
+  };
+  const speed = large ? (
+    <select
+      value={rate}
+      aria-label={t('speed')}
+      onChange={(event) => changeRate(Number(event.target.value))}
+      className="ml-auto h-11 shrink-0 touch-manipulation rounded-xl border-2 border-control bg-surface px-2 font-display text-base font-bold text-site-navy focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy"
+    >
+      {SPEEDS.map((value) => (
+        <option key={value} value={value}>
+          {`${format.number(value)}x`}
+        </option>
+      ))}
+    </select>
+  ) : (
     <button
       type="button"
       aria-pressed={slow}
       aria-label={t('slow')}
-      onClick={() => {
-        if (audio.current) audio.current.playbackRate = slow ? 1 : SLOW;
-        setSlow(!slow);
-      }}
-      className={`h-11 shrink-0 touch-manipulation rounded-xl border-2 px-3 font-display text-[15px] font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy ${slow ? 'border-site-navy bg-site-navy text-white' : 'border-control bg-surface text-site-navy'} ${large ? 'ml-auto' : ''}`}
+      onClick={() => changeRate(slow ? 1 : SLOW)}
+      className={`h-11 shrink-0 touch-manipulation rounded-xl border-2 px-3 font-display text-[15px] font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-site-navy ${slow ? 'border-site-navy bg-site-navy text-white' : 'border-control bg-surface text-site-navy'}`}
     >
       {t('slowShort')}
     </button>
@@ -220,9 +238,9 @@ export function AudioClip({ src, playLabel, pauseLabel, seekLabel, errorLabel, l
         </button>
         {skippable ? <SkipButton large={large} disabled={duration === 0} onSkip={() => skip(SKIP)} /> : null}
       </div>
-      {large ? slowButton : null}
+      {large ? speed : null}
       {track}
-      {large ? null : slowButton}
+      {large ? null : speed}
       {failed ? (
         <p role="alert" className="w-full text-sm text-negative">
           {errorLabel}

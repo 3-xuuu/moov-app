@@ -1061,9 +1061,9 @@
         "wrong": "Ton choix",
         "missed": "Bonne réponse",
         "tfng": {
-          "TRUE": "Vrai (True)",
-          "FALSE": "Faux (False)",
-          "NOT_GIVEN": "Non précisé (Not Given)"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillLabel": "Compléter : {prompt}",
         "acceptedAnswers": "Réponses acceptées : {answers}",
@@ -1079,20 +1079,12 @@
         "intro": "{n, plural, one {Écoute, puis réponds à # question.} many {Écoute, puis réponds à # de questions.} other {Écoute, puis réponds à # questions.}}",
         "examClock": "{n, plural, one {Tu peux écouter cet enregistrement # fois.} many {Tu peux écouter cet enregistrement # de fois.} other {Tu peux écouter cet enregistrement # fois.}} Le chrono continue pendant l’écoute.",
         "play": "Écouter",
-        "press": "Toucher pour écouter",
         "again": "Écouter encore",
-        "resume": "Reprendre l’écoute",
-        "playing": "Lecture en cours",
         "exhausted": "Plus d’écoutes",
         "loadFailed": "Impossible de charger l’audio. Vérifie la connexion et touche à nouveau. Cette écoute n’a pas été comptée.",
         "allowed": "{n, plural, one {Tu peux écouter # fois} many {Tu peux écouter # de fois} other {Tu peux écouter # fois}}",
         "left": "{n, plural, one {# écoute restante} many {# d’écoutes restantes} other {# écoutes restantes}}",
         "unlimited": "Écoute autant de fois que tu veux",
-        "pipLeft": "Écoute {n} : disponible",
-        "pipNow": "Écoute {n} : en cours",
-        "pipDone": "Écoute {n} : utilisée",
-        "noSeek": "Une fois la lecture lancée, écoute jusqu’au bout. Impossible d’avancer.",
-        "listenToEnd": "Impossible d’avancer. Écoute jusqu’au bout.",
         "stillSubmit": "Tu peux quand même répondre et envoyer.",
         "noAudio": "Pas encore d’audio",
         "noAudioText": "Cette activité n’est pas prête. Préviens ton prof et fais-en d’abord une autre.",
@@ -2141,7 +2133,9 @@
       "leaveTitle": "Quitter l’examen ?",
       "leaveConfirm": "Retourner à la carte",
       "leaveWarning": "Le chrono continue quand tu pars. Des réponses non enregistrées peuvent être perdues. Tu peux reprendre si tu reviens avant la fin du temps.",
+      "partsDone": "{done}/{total} réponses données",
       "answerSave": {
+        "auto": "Les réponses s’enregistrent automatiquement",
         "saved": "Réponses enregistrées",
         "saving": "Enregistrement des réponses…",
         "unsaved": "Des réponses ne sont pas enregistrées. Reste ici et vérifie ta connexion.",
@@ -2152,7 +2146,6 @@
       "material": "Document de la partie",
       "questionsLabel": "Questions",
       "noQuestions": "Cette partie n’a pas de questions.",
-      "questionsShort": "Questions",
       "jump": "Question {n}, {state}",
       "saved": "enregistrée",
       "notAnswered": "sans réponse",
@@ -2240,7 +2233,9 @@
         "noAttemptsLeft": "Tu as utilisé toutes tes tentatives.",
         "retakeAt": "Nouvelle tentative possible à partir du {date}",
         "answersHidden": "Cet examen ne montre pas encore les réponses ni le résultat par question."
-      }
+      },
+      "previous": "Question précédente",
+      "next": "Question suivante"
     },
     "nickname": {
       "label": "Pseudo",
@@ -3989,7 +3984,6 @@
       "speaking": "Oral",
       "writing": "Écrit",
       "vocab": "Vocabulaire",
-      "notebook": "Carnet",
       "leaderboard": "Classement",
       "quests": "Quêtes",
       "notifications": "Notifications",
@@ -4222,7 +4216,8 @@
       "play": "Écouter",
       "pause": "Pause",
       "seek": "Se déplacer dans l’audio",
-      "failed": "Impossible de charger l’audio. Vérifie ta connexion et appuie de nouveau."
+      "failed": "Impossible de charger l’audio. Vérifie ta connexion et appuie de nouveau.",
+      "speed": "Vitesse de lecture"
     }
   },
   "centerAdmin": {

@@ -13,6 +13,8 @@ import { studentCourses, useStudentHome, useStudentProgress } from './queries';
 import { CARD, FOCUS, H2 } from './styles';
 
 const CENTER = 'center';
+/** Quá số này thì hàng nút tràn nhiều dòng và đẩy bảng xuống: đổi sang một ô chọn. */
+const MAX_TABS = 4;
 
 /**
  * Bảng xếp hạng tuần (V2-02): chọn khoá hoặc cả trung tâm, bục top 3, danh sách tới hạng `top` (Moov admin đặt), dòng của em nếu ở ngoài.
@@ -35,6 +37,7 @@ export function LeaderboardScreen() {
   const scope = picked ?? (home.data ? (home.data.resume?.courseId ?? courses[0]?.id ?? CENTER) : home.isError ? CENTER : null);
   const scopeName = scope === CENTER ? t('wholeCenter') : (courses.find((course) => course.id === scope)?.title ?? '');
   const nickname = progress.data?.nickname ?? null;
+  const scopes = [...courses, { id: CENTER, title: t('wholeCenter') }];
 
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-5">
@@ -43,8 +46,20 @@ export function LeaderboardScreen() {
         <Card><p className="text-base text-site-text-2">{t('disabled')}</p></Card>
       ) : (
         <>
+          {scopes.length > MAX_TABS ? (
+            <label className="flex flex-col gap-1.5 font-display text-[15px] font-bold text-site-ink sm:flex-row sm:items-center sm:gap-3">
+              {t('scope')}
+              <select value={scope ?? ''} onChange={(event) => setPicked(event.target.value)} className={`h-12 min-w-0 rounded-xl border-2 border-site-lift bg-white px-3 text-base sm:w-96 ${FOCUS}`}>
+                {scopes.map((option) => (
+                  <option key={option.id} value={option.id}>
+                    {option.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
           <div role="group" aria-label={t('scope')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-            {[...courses, { id: CENTER, title: t('wholeCenter') }].map((option) => (
+            {scopes.map((option) => (
               <button
                 key={option.id}
                 type="button"
@@ -58,6 +73,7 @@ export function LeaderboardScreen() {
               </button>
             ))}
           </div>
+          )}
           {home.isError ? <LoadError error={home.error} onRetry={() => void home.refetch()} /> : null}
           {scope ? <Board scope={scope} scopeName={scopeName} nickname={nickname} /> : <p className="text-site-muted">…</p>}
         </>
@@ -101,7 +117,7 @@ function Board({ scope, scopeName, nickname }: { scope: string; scopeName: strin
         ) : null}
         {podium.length > 0 ? (
           <ol className="flex items-end justify-center gap-2 pt-12 sm:gap-3.5 lg:pt-16">
-            {[podium[1], podium[0], podium[2]].map((entry) => (entry ? <Podium key={entry.rank} entry={entry} /> : null))}
+            {[1, 0, 2].map((index) => (podium[index] ? <Podium key={index} entry={podium[index]} /> : <EmptyStand key={index} rank={index + 1} />))}
           </ol>
         ) : (
           <p className="py-8 text-center text-base text-site-sky-text">{t('empty')}</p>
@@ -169,6 +185,16 @@ const MEDALS: Record<number, string> = {
   3: 'linear-gradient(135deg,#fdba74,#9a3412)',
 };
 
+/** Bục còn trống: giữ chỗ để hạng 1 luôn đứng giữa. */
+function EmptyStand({ rank }: { rank: number }) {
+  const height = rank === 2 ? 'h-[84px] lg:h-[112px]' : 'h-[64px] lg:h-[88px]';
+  return (
+    <li aria-hidden="true" className="flex w-[30%] max-w-[170px] flex-col">
+      <div className={`grid w-full place-items-center rounded-t-2xl rounded-b-md bg-white/10 font-display text-4xl font-bold text-white/50 lg:text-5xl ${height}`}>{rank}</div>
+    </li>
+  );
+}
+
 function Podium({ entry }: { entry: LeaderboardEntry }) {
   const t = useTranslations('student.leaderboard');
   const format = useFormatter();
@@ -180,7 +206,7 @@ function Podium({ entry }: { entry: LeaderboardEntry }) {
         {rank === 1 ? <img src="/site/icon-leaderboard.webp" alt="" width={56} height={58} className="absolute -top-11 left-1/2 w-12 -translate-x-1/2 lg:-top-14 lg:w-16" /> : null}
         <NickAvatar entry={entry} me={entry.me === true} size={rank === 1 ? 84 : 68} ring={MEDALS[rank]} />
       </div>
-      <p className="mt-2 w-full truncate font-display text-[15px] font-bold lg:text-[17px]">
+      <p className="mt-2 line-clamp-3 w-full font-display text-[15px] leading-tight font-bold break-words lg:text-[17px]">
         {entry.nickname}
         {entry.me ? ` ${t('you')}` : ''}
       </p>

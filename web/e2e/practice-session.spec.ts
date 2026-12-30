@@ -18,7 +18,7 @@ async function submit(student: Page, home: string, courseId: string, activityId:
 
 /** Chọn một đáp án cho câu đang hiện (trắc nghiệm hoặc bài đọc Đúng/Sai) rồi sang câu kế. */
 async function answerCurrent(student: Page) {
-  const choice = student.getByRole('radio', { name: 'Blue' }).or(student.getByRole('radio', { name: 'Đúng (True)' }));
+  const choice = student.getByRole('radio', { name: 'Blue' }).or(student.getByRole('radio', { name: 'True' }));
   await choice.check();
   await student.getByRole('button', { name: 'Kiểm tra đáp án' }).click();
   await student.getByRole('button', { name: /^(Tiếp tục|Hoàn thành bài học)$/ }).click();

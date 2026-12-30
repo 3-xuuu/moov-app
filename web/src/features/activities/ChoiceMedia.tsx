@@ -6,11 +6,15 @@ import { StopIcon, Volume2Icon } from '@/features/student/ui/hub/icons';
 import { FOCUS } from '@/features/student/ui/hub/styles';
 import { pauseOthers } from './listening/AudioClip';
 
-/** Ảnh đi kèm một đáp án, mục hay câu hỏi. Chữ của nó luôn có bên cạnh nên ảnh để `alt` rỗng. */
-export function ChoiceImage({ url }: { url: string | null | undefined }) {
+/** Đáp án nào cũng có hình (và không kèm nút loa): xếp cạnh nhau để em so hình với hình, không phải cuộn. Cần một khung cha `@container`. */
+export const pictureGrid = (options: { imageUrl?: string; audioUrl?: string }[]) => options.length > 1 && options.every((option) => option.imageUrl && !option.audioUrl);
+export const PICTURE_GRID = 'grid grid-cols-2 gap-3 @xl:grid-cols-3';
+
+/** Ảnh đi kèm một đáp án, mục hay câu hỏi (`large`: ảnh em phải nhìn kỹ mới trả lời được). Chữ của nó luôn có bên cạnh nên ảnh để `alt` rỗng. */
+export function ChoiceImage({ url, large = false }: { url: string | null | undefined; large?: boolean }) {
   if (!url) return null;
   // eslint-disable-next-line @next/next/no-img-element -- URL ký đổi mỗi giờ (AGENTS.md, mục Giao diện)
-  return <img src={url} alt="" className="mb-1 block h-auto max-h-28 w-auto max-w-full rounded-[var(--radius-control)]" />;
+  return <img src={url} alt="" className={`mb-1 block h-auto w-auto max-w-full self-start rounded-[var(--radius-control)] ${large ? 'max-h-64' : 'max-h-28'}`} />;
 }
 
 /**

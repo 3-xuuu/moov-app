@@ -85,7 +85,8 @@ export function SpeakingPlayer({ activity, feedback, onChange, speaking, onUnrea
   const [dock, setDock] = useState<HTMLDivElement | null>(null);
   const [panel, setPanel] = useState<HTMLDivElement | null>(null);
   const live = !!speaking && !!status.data?.pronunciationEnabled && !!status.data.parentAllowed;
-  const cost = status.data?.pronunciationCost ?? 0;
+  // Trong đề thi đọc lại cũng không tốn gì (api tính giá 0): không ghi giá, không đếm lượt, không hỏi Kim cương.
+  const cost = speaking?.examAttemptId ? 0 : (status.data?.pronunciationCost ?? 0);
   const maxSeconds = status.data?.audioMaxSeconds ?? 0;
   // Đoạn dài (trên 200 ký tự hay 60 từ) được ghi lâu hơn câu ngắn.
   const secondsFor = (text: string) => (isLongReading(text) ? (status.data?.audioLongMaxSeconds ?? maxSeconds) : maxSeconds);
@@ -379,7 +380,7 @@ function SentenceCard({
         {score.isPending ? t(long ? 'scoringLong' : 'scoring') : view.price === null ? recordLabel : <GemCost label={recordLabel} cost={view.price} />}
       </button>
     );
-  const firstChip = first ? <span className="shrink-0 rounded-lg bg-site-cyan-soft px-2.5 py-1 font-display text-[13px] font-bold text-site-navy">{t('firstFree')}</span> : null;
+  const firstChip = first && cost > 0 ? <span className="shrink-0 rounded-lg bg-site-cyan-soft px-2.5 py-1 font-display text-[13px] font-bold text-site-navy">{t('firstFree')}</span> : null;
   const announce = (
     <p role="status" className="sr-only">
       {recording ? t('recording') : score.isPending ? t(long ? 'scoringLong' : 'scoring') : ''}

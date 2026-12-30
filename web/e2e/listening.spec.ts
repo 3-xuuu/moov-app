@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { availableCodes, grantCredits, latestOtp, resetRateLimits, setSetting, settingValue } from './devDb';
 import { adminUrl, ownerOfNewCenter, unique, type Center } from './helpers';
@@ -64,7 +65,7 @@ const shot = async (page: Page, name: string) => {
 /** Bấm nghe và chờ hết đoạn (file giả dài khoảng 2 giây). */
 async function listenOnce(student: Page, button: 'Bấm để nghe' | 'Nghe lần nữa', after: string) {
   await student.getByRole('button', { name: button }).click();
-  await expect(student.getByText('Đang phát')).toBeVisible();
+  await expect(student.getByRole('button', { name: 'Tạm dừng' })).toBeVisible();
   await expect(student.getByText(after)).toBeVisible();
 }
 
@@ -198,7 +199,7 @@ test('bài học thường: dừng, lùi, tới, kéo thanh tua và nghe chậm 
   await expect.poll(at).toBeCloseTo(middle, 0);
 
   await student.getByRole('button', { name: 'Bấm để nghe' }).click();
-  await student.getByRole('button', { name: 'Nghe chậm' }).click();
+  await student.getByRole('combobox', { name: 'Tốc độ nghe' }).selectOption({ label: '0,75x' });
   expect(await student.locator('audio').evaluate((node: HTMLAudioElement) => node.playbackRate)).toBe(0.75);
   await expect.poll(at).toBeGreaterThan(middle + 0.5);
   await student.getByRole('button', { name: 'Tạm dừng' }).click();
@@ -264,7 +265,8 @@ test('đề thi: máy chủ đếm lượt nghe, tải lại trang không đư�
   await listenOnce(student, 'Nghe lần nữa', 'Em vẫn trả lời và nộp bài được.');
   expect((await second).ok()).toBeTruthy();
   await reload();
-  await expect(student.getByRole('button', { name: 'Đã hết lượt nghe' })).toBeDisabled();
+  await expect(student.getByText('Đã hết lượt nghe')).toBeVisible();
+  await expect(student.getByRole('slider', { name: 'Tua đoạn nghe' })).toHaveCount(0);
   await expect(student.getByText(SECOND)).toHaveCount(0);
   await shot(student, 'de-het-luot');
 
@@ -275,5 +277,126 @@ test('đề thi: máy chủ đếm lượt nghe, tải lại trang không đư�
   await student.getByText('Nghe lại và xem lời băng').click();
   await expect(student.getByText(SECOND)).toBeVisible();
   await shot(student, 'de-ket-qua');
+  await student.context().close();
+});
+
+test('đề thi: bài nhiều câu nhỏ báo đúng số câu còn trống và đưa em tới câu đó', async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  const { center, origin, post, courseId, lessonId } = await newCourse(page, 'EXAM');
+  const upload = await page.request.post(`${origin}/api/admin/media`, { headers: { Origin: origin }, multipart: { file: { name: 'dai.wav', mimeType: 'audio/wav', buffer: silentWav(30) } } });
+  expect(upload.ok(), `${upload.status()} ${await upload.text()}`).toBeTruthy();
+  const tail = [
+    { id: 'q2', kind: 'TFNG', prompt: 'The zebras are black and white.', answer: 'TRUE' },
+    { id: 'q3', kind: 'FILL', prompt: 'The monkey likes yellow ___.', answers: ['bananas'] },
+    { ...QUESTION, id: 'q4', prompt: 'Where is the lion?' },
+  ];
+  await post(`/courses/${courseId}/lessons/${lessonId}/activities`, { type: 'LISTENING', title: 'A phone call', points: 4, content: { script: [], audioMediaId: (await upload.json()).id, maxPlays: 2, questions: [QUESTION, ...tail] } });
+  const markdown = Array.from({ length: 4 }, () => 'They see many animals. A big **elephant** eats grass. It has got long ears and a long nose. Next to it, there is a tall giraffe.').join('\n\n');
+  await post(`/courses/${courseId}/lessons/${lessonId}/activities`, { type: 'PASSAGE', title: 'A Trip to the Zoo', points: 4, content: { blocks: [{ type: 'TEXT', markdown }], questions: [{ ...QUESTION, prompt: 'What does Mia see?' }, ...tail] } });
+  await post(`/courses/${courseId}/publish`, {});
+
+  const student = await newStudent(page, browser, center, courseId);
+  await student.goto(`${new URL(student.url()).origin}/exams`);
+  await student.getByRole('link', { name: 'Xem đề' }).click();
+  await student.getByRole('button', { name: 'Bắt đầu thi' }).click();
+  await expect(student.getByText('Đáp án sẽ tự lưu')).toBeVisible();
+  // Mỗi màn một câu: câu 2 (bài đọc) chưa hiện.
+  await expect(student.getByRole('article')).toHaveCount(1);
+  await expect(student.getByRole('heading', { name: 'A Trip to the Zoo' })).toBeHidden();
+  await expect(student.getByRole('button', { name: 'Câu trước' })).toBeDisabled();
+  await shot(student, 'thi-dau');
+  // Trong đề cũng tua, dừng và đổi tốc độ được; sang câu khác thì tiếng dừng.
+  const slider = student.getByRole('slider', { name: 'Tua đoạn nghe' });
+  const audio = student.locator('audio').first();
+  await expect(slider).toHaveAttribute('max', '30');
+  await slider.press('ArrowRight');
+  await slider.press('ArrowRight');
+  await student.getByRole('combobox', { name: 'Tốc độ nghe' }).selectOption({ label: '1,5x' });
+  await student.getByRole('button', { name: 'Bấm để nghe' }).click();
+  await expect.poll(async () => Number(await slider.inputValue())).toBeGreaterThan(10.5);
+  expect(await audio.evaluate((node: HTMLAudioElement) => node.playbackRate)).toBe(1.5);
+  await student.getByRole('button', { name: 'Câu sau' }).press('Enter');
+  await expect(student.getByRole('heading', { name: 'A Trip to the Zoo' })).toBeVisible();
+  await expect(student.getByRole('article')).toHaveCount(1);
+  await expect(student.getByRole('button', { name: 'Câu sau' })).toHaveCount(0);
+  await expect.poll(() => audio.evaluate((node: HTMLAudioElement) => node.paused)).toBe(true);
+  await student.getByRole('button', { name: 'Câu trước' }).press('Enter');
+  await expect(slider).toBeVisible();
+
+  // Một câu nhỏ đã lưu chưa phải là xong bài.
+  await student.getByRole('radio', { name: 'The zoo' }).first().check();
+  await expect(student.getByRole('link', { name: 'Câu 1, đã làm 1/4 câu nhỏ' })).toBeVisible();
+  await student.getByRole('radio', { name: 'Not Given' }).first().check();
+  await student.getByRole('textbox').first().fill('bananas');
+  // Cuộn tới câu cuối vẫn bấm nghe được.
+  await student.getByRole('radio', { name: 'The park' }).nth(1).scrollIntoViewIfNeeded();
+  await expect(student.getByRole('button', { name: 'Bấm để nghe' })).toBeInViewport();
+  await student.screenshot(process.env.SHOTS ? { path: `${process.env.SHOTS}/thi-cuon-${page.viewportSize()!.width}.png` } : {});
+
+  await student.getByRole('button', { name: 'Nộp bài' }).click();
+  await expect(student.getByRole('alertdialog')).toContainText('Còn 5 câu chưa làm');
+  await shot(student, 'thi-hoi');
+  // Phím Enter: ở điện thoại, nút nhỏ của `next dev` đè lên góc này.
+  await student.getByRole('button', { name: 'Làm tiếp' }).press('Enter');
+  await expect(student.locator('[data-question="q4"]').first()).toBeFocused();
+  await expect(student.getByText('Where is the lion?').first()).toBeInViewport();
+  await student.getByRole('radio', { name: 'The zoo' }).nth(1).check();
+  await expect(student.getByRole('link', { name: 'Câu 1, đã lưu' })).toBeVisible();
+  await student.getByRole('link', { name: 'Câu 2, chưa làm' }).press('Enter');
+  await shot(student, 'thi-doc');
+  expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  // Tải lại trang: số câu nhỏ đọc từ nháp trên máy chủ.
+  await expect(student.getByText('Đáp án đã được lưu')).toBeVisible();
+  const warning = student.waitForEvent('dialog').then((dialog) => dialog.accept());
+  await student.reload();
+  await warning;
+  await student.getByRole('button', { name: 'Làm tiếp' }).click();
+  await expect(student.getByRole('link', { name: 'Câu 1, đã lưu' })).toBeVisible();
+  await student.context().close();
+});
+
+test('đề thi có hình: nút nghe không bị hình đẩy khỏi màn hình, đáp án hình xếp cạnh nhau', async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const { center, origin, post, courseId, lessonId } = await newCourse(page, 'EXAM');
+  const upload = async (name: string, mimeType: string, buffer: Buffer): Promise<string> => {
+    const res = await page.request.post(`${origin}/api/admin/media`, { headers: { Origin: origin }, multipart: { file: { name, mimeType, buffer } } });
+    expect(res.ok(), `${res.status()} ${await res.text()}`).toBeTruthy();
+    return (await res.json()).id;
+  };
+  const image = (name: string) => upload(`${name}.webp`, 'image/webp', readFileSync(`public/site/${name}.webp`));
+  const [scene, one, two, three, audio] = await Promise.all([image('world-map-jungle-sm'), image('chest'), image('icon-star'), image('icon-notebook'), upload('dai.wav', 'audio/wav', silentWav(30))]);
+  const pictures = [{ id: 'a', text: 'A box', imageMediaId: one, correct: true }, { id: 'b', text: 'A star', imageMediaId: two }, { id: 'c', text: 'A book', imageMediaId: three }];
+  const questions = [
+    { id: 'q1', kind: 'MCQ', prompt: 'What does Tom find?', options: pictures },
+    { id: 'q2', kind: 'FILL', prompt: 'The bridge is ___.', imageMediaId: scene, answers: ['long'] },
+    { ...QUESTION, id: 'q3' },
+  ];
+  await post(`/courses/${courseId}/lessons/${lessonId}/activities`, { type: 'LISTENING', title: 'In the jungle', points: 3, content: { prompt: [{ type: 'IMAGE', mediaId: scene, alt: 'A jungle' }], script: [], audioMediaId: audio, maxPlays: 2, questions } });
+  await post(`/courses/${courseId}/lessons/${lessonId}/activities`, { type: 'MCQ', title: 'Pick a picture', content: { prompt: [{ type: 'TEXT', markdown: 'Which one is a star?' }], options: pictures } });
+  await post(`/courses/${courseId}/publish`, {});
+
+  const student = await newStudent(page, browser, center, courseId);
+  await student.goto(`${new URL(student.url()).origin}/exams`);
+  await student.getByRole('link', { name: 'Xem đề' }).click();
+  await student.getByRole('button', { name: 'Bắt đầu thi' }).click();
+  const play = student.getByRole('button', { name: 'Bấm để nghe' });
+  await expect(student.getByRole('img', { name: 'A jungle' })).toBeVisible();
+  await expect(play).toBeInViewport({ ratio: 1 });
+  const snap = async (name: string) => {
+    if (process.env.SHOTS) await student.screenshot({ path: `${process.env.SHOTS}/${name}-${page.viewportSize()!.width}.png` });
+  };
+  await snap('hinh-1-nghe');
+  const [box, star] = [(await student.getByRole('radio', { name: 'A box' }).first().boundingBox())!, (await student.getByRole('radio', { name: 'A star' }).first().boundingBox())!];
+  expect(star.y).toBe(box.y);
+  expect(star.x).toBeGreaterThan(box.x);
+  await student.getByRole('radio', { name: 'A star' }).first().check();
+  await student.getByRole('textbox').scrollIntoViewIfNeeded();
+  await expect(play).toBeInViewport({ ratio: 1 });
+  await snap('hinh-2-cau-hoi');
+  await student.getByRole('button', { name: 'Câu sau' }).press('Enter');
+  await student.getByRole('radio', { name: 'A star' }).check();
+  await snap('hinh-3-trac-nghiem');
+  expect(await student.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await student.context().close();
 });

@@ -1061,9 +1061,9 @@
         "wrong": "Pilihanmu",
         "missed": "Jawaban yang benar",
         "tfng": {
-          "TRUE": "Benar (True)",
-          "FALSE": "Salah (False)",
-          "NOT_GIVEN": "Tidak disebutkan (Not Given)"
+          "TRUE": "True",
+          "FALSE": "False",
+          "NOT_GIVEN": "Not Given"
         },
         "fillLabel": "Isi bagian kosong: {prompt}",
         "acceptedAnswers": "Jawaban yang diterima: {answers}",
@@ -1079,20 +1079,12 @@
         "intro": "{n, plural, other {Dengarkan, lalu jawab # soal.}}",
         "examClock": "{n, plural, other {Rekaman ini bisa didengarkan # kali.}} Waktu tetap berjalan saat kamu mendengarkan.",
         "play": "Putar rekaman",
-        "press": "Tekan untuk mendengar",
         "again": "Dengar lagi",
-        "resume": "Lanjut dengar",
-        "playing": "Sedang diputar",
         "exhausted": "Jatah mendengar habis",
         "loadFailed": "Audio belum bisa dimuat. Cek koneksi lalu tekan lagi. Yang ini tidak dihitung.",
         "allowed": "{n, plural, other {Boleh didengar # kali}}",
         "left": "{n, plural, other {Sisa # kali dengar}}",
         "unlimited": "Dengarkan sebanyak yang kamu mau",
-        "pipLeft": "Putaran {n}: belum dipakai",
-        "pipNow": "Putaran {n}: sedang diputar",
-        "pipDone": "Putaran {n}: sudah dipakai",
-        "noSeek": "Kalau sudah diputar, dengarkan sampai habis. Tidak bisa dipercepat.",
-        "listenToEnd": "Tidak bisa dipercepat. Dengarkan sampai habis, ya.",
         "stillSubmit": "Kamu tetap bisa menjawab dan mengumpulkan.",
         "noAudio": "Belum ada audio",
         "noAudioText": "Aktivitas ini belum siap. Beri tahu gurumu, lalu kerjakan yang lain dulu, ya.",
@@ -2141,7 +2133,9 @@
       "leaveTitle": "Keluar dari ujian?",
       "leaveConfirm": "Keluar ke peta",
       "leaveWarning": "Waktu tetap berjalan saat kamu keluar. Jawaban yang belum tersimpan bisa hilang. Kalau kembali sebelum waktu habis, kamu bisa melanjutkan.",
+      "partsDone": "{done}/{total} soal kecil dijawab",
       "answerSave": {
+        "auto": "Jawaban tersimpan otomatis",
         "saved": "Jawaban tersimpan",
         "saving": "Menyimpan jawaban…",
         "unsaved": "Ada jawaban yang belum tersimpan. Tetap di sini dan cek koneksimu.",
@@ -2152,7 +2146,6 @@
       "material": "Materi bagian ini",
       "questionsLabel": "Soal",
       "noQuestions": "Bagian ini tidak punya soal.",
-      "questionsShort": "Soal",
       "jump": "Soal {n}, {state}",
       "saved": "tersimpan",
       "notAnswered": "belum dijawab",
@@ -2240,7 +2233,9 @@
         "noAttemptsLeft": "Jatah percobaanmu sudah habis.",
         "retakeAt": "Bisa diulang mulai {date}",
         "answersHidden": "Ujian ini belum menampilkan kunci jawaban dan hasil per soal."
-      }
+      },
+      "previous": "Soal sebelumnya",
+      "next": "Soal berikutnya"
     },
     "nickname": {
       "label": "Nama panggilan",
@@ -3989,7 +3984,6 @@
       "speaking": "Berbicara",
       "writing": "Menulis",
       "vocab": "Kosakata",
-      "notebook": "Buku kosakata",
       "leaderboard": "Peringkat",
       "quests": "Misi",
       "notifications": "Notifikasi",
@@ -4222,7 +4216,8 @@
       "play": "Dengarkan",
       "pause": "Jeda",
       "seek": "Geser posisi audio",
-      "failed": "Audio belum bisa dimuat. Cek koneksimu lalu tekan lagi."
+      "failed": "Audio belum bisa dimuat. Cek koneksimu lalu tekan lagi.",
+      "speed": "Kecepatan putar"
     }
   },
   "centerAdmin": {

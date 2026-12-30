@@ -17,8 +17,8 @@ import { useStudentBrand } from '../brandContext';
 type Tile = { href: string; label: string; icon: string; badge?: ReactNode };
 
 /**
- * HUD của màn game ở máy tính (Figma V2-01): thanh trắng trên cùng với ô icon 3D. Trái: Thách đấu, Luyện nói, Luyện viết, Từ vựng. Giữa: năng lượng, avatar có Lv, Kim cương (có nút "+" xin bố mẹ).
- * Phải: Xếp hạng, Nhiệm vụ, Sổ tay, Thông báo. Mục đang mở nổi lên viền xanh. Điện thoại không dùng HUD này (có thanh tab dưới và ribbon trên đầu).
+ * HUD của màn game ở máy tính (Figma V2-01): thanh trắng trên cùng với ô icon 3D. Trái: Thách đấu, Luyện tập, Từ vựng (mở Sổ tay từ vựng; bỏ ô "Sổ tay" thứ hai ngày 30/12 vì cùng một màn). Giữa: năng lượng, avatar có Lv, Kim cương (có nút "+" xin bố mẹ).
+ * Phải: Xếp hạng, Nhiệm vụ, Thông báo. Mục đang mở nổi lên viền xanh. Điện thoại không dùng HUD này (có thanh tab dưới và ribbon trên đầu).
  */
 export function GameHud() {
   const t = useTranslations('student.game');
@@ -30,12 +30,11 @@ export function GameHud() {
   const left: Tile[] = [
     ...(has('arena') ? [{ href: '/arena', label: t('arena'), icon: 'icon-challenge' }] : []),
     ...(has('practice') ? [{ href: '/practice', label: t('practice'), icon: 'icon-practice' }] : []),
-    ...(has('vocab') ? [{ href: '/vocab?filter=WRONG', label: t('vocab'), icon: 'icon-vocab' }] : []),
+    ...(has('vocab') ? [{ href: '/vocab', label: t('vocab'), icon: 'icon-vocab' }] : []),
   ];
   const right: Tile[] = [
     { href: '/leaderboard', label: t('leaderboard'), icon: 'badge-trophy' },
     { href: '/quests', label: t('quests'), icon: 'icon-quests', badge: claimable > 0 ? <Count value={claimable} /> : null },
-    ...(has('vocab') ? [{ href: '/vocab', label: t('notebook'), icon: 'icon-notebook' }] : []),
     { href: '/notifications', label: t('notifications'), icon: 'icon-bell', badge: unread > 0 ? <Count value={unread} /> : null },
   ];
 
@@ -58,9 +57,8 @@ export function GameHud() {
   );
 }
 
-/** Ô đang mở khi đường dẫn khớp. Ô có ?query (Từ vựng: `/vocab?filter=WRONG`) không bao giờ "đang mở": nó cùng đường dẫn với Sổ tay, nên chỉ Sổ tay sáng và mang `aria-current`. */
+/** Ô đang mở khi đường dẫn khớp. */
 function isActive(pathname: string, href: string): boolean {
-  if (href.includes('?')) return false;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -119,7 +117,7 @@ function HudCenter() {
       </Link>
       {showAi ? (
         <div className="relative">
-          <Link href="/parent" aria-label={`${format.number(ai.data?.balance ?? 0)} ${t('aiCreditLabel')}`} className={`${chip} ${FOCUS}`} title={t('aiCreditTitle')}>
+          <Link href="/parent" aria-label={`${format.number(ai.data?.balance ?? 0)} ${t('aiCreditLabel')}`} className={`${chip} pr-6 ${FOCUS}`} title={t('aiCreditTitle')}>
             <img src="/site/icon-gem.webp" alt="" width={32} height={32} className="size-8" />
             <span className="flex flex-col leading-tight">
               <span className="text-[11px] font-semibold whitespace-nowrap text-site-muted first-letter:uppercase">{t('aiCreditLabel')}</span>
