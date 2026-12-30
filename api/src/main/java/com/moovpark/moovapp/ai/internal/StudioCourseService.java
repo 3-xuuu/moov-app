@@ -971,7 +971,7 @@ class StudioCourseService {
                 }
             }
         }
-        ObjectNode params = json.createObjectNode().put("targetLanguage", targetLanguage);
+        ObjectNode params = json.createObjectNode().put("targetLanguage", targetLanguage).put("sourceLanguage", course.teachingLanguage());
         // Khoá ngoại ngữ: chữ em học giữ nguyên, chỉ dịch phần hướng dẫn (tên và lời giải thích). Môn khác dịch toàn bộ.
         params.put("scope", CourseSubjects.LANGUAGE.equals(course.subject()) ? "INSTRUCTIONS" : "ALL");
         params.set("tree", tree);
@@ -1322,16 +1322,15 @@ class StudioCourseService {
     }
 
     /**
-     * Dạng bài cho dàn bài: phải AI sinh được cho khoá STANDARD VÀ thuộc môn. Bỏ trống: môn GENERAL dùng năm dạng cũ (như ai-service mặc định), môn khác dùng mọi dạng của môn TRỪ SPEAKING:
-     * em chỉ có điểm bài đọc to khi Moov bật chấm phát âm, nên chỉ soạn khi giáo viên chọn. Không có {@link StudioJobService#NOT_IN_OUTLINE}.
+     * Dạng bài cho dàn bài: phải AI sinh được cho khoá STANDARD VÀ thuộc môn. Bỏ trống: môn GENERAL dùng năm dạng cũ (như ai-service mặc định), môn khác dùng mọi dạng của môn TRỪ
+     * {@link StudioJobService#OPT_IN_OUTLINE}: chỉ soạn khi giáo viên chọn.
      */
     private List<String> types(List<String> requested, String subject) {
         java.util.Set<String> allowed = new TreeSet<>();
         StudioJobService.COURSE_TYPES.stream().filter(CourseSubjects.typesFor(subject)::contains).forEach(allowed::add);
-        allowed.removeAll(StudioJobService.NOT_IN_OUTLINE);
         List<String> types;
         if (requested == null || requested.isEmpty()) {
-            types = CourseSubjects.GENERAL.equals(subject) ? new ArrayList<>(new TreeSet<>(StudioJobService.DEFAULT_OUTLINE_TYPES)) : new ArrayList<>(allowed.stream().filter(t -> !"SPEAKING".equals(t)).toList());
+            types = CourseSubjects.GENERAL.equals(subject) ? new ArrayList<>(new TreeSet<>(StudioJobService.DEFAULT_OUTLINE_TYPES)) : new ArrayList<>(allowed.stream().filter(t -> !StudioJobService.OPT_IN_OUTLINE.contains(t)).toList());
         } else {
             types = new ArrayList<>(new TreeSet<>(requested));
         }

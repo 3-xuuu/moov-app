@@ -282,7 +282,7 @@ class ListeningIT {
         assertThat(StudioJobService.TRANSLATE_TYPES).contains("LISTENING");
         JsonNode source = json.valueToTree(content(SECRET_LINE, UUID.randomUUID()));
         ((com.fasterxml.jackson.databind.node.ObjectNode) source).remove("audioScriptHash");
-        JsonNode translated = gateway.translateActivity(UUID.randomUUID(), "vi", "LISTENING", "Nghe", source).content();
+        JsonNode translated = gateway.translateActivity(UUID.randomUUID(), "vi", "en", "LISTENING", "Nghe", source).content();
         assertThat(translated.get("audioMediaId").isNull()).isTrue();
     }
 

@@ -239,11 +239,8 @@ class StudioCourseIT {
     void aBadOutlineRequestIsRefusedBeforeAnyJobExists() throws Exception {
         postAs(ownerA, "a", "/api/admin/ai/course/outline", outlineRequest("x", 10, 10, 10)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("OUTLINE_TOO_LARGE"));
         Map<String, Object> badType = outlineRequest("x", 1, 1, 1);
-        // Dàn bài của ai-service chưa nhận ba dạng này: từ chối ở đây thay vì để cả job hỏng.
-        for (String notPlanned : List.of("LISTENING", "TALK", "WRITING")) {
-            badType.put("activityTypes", List.of(notPlanned));
-            postAs(ownerA, "a", "/api/admin/ai/course/outline", badType).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
-        }
+        badType.put("activityTypes", List.of("HOMEWORK"));
+        postAs(ownerA, "a", "/api/admin/ai/course/outline", badType).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("ACTIVITY_TYPE_NOT_SUPPORTED"));
         Map<String, Object> nothing = outlineRequest("x", 1, 1, 1);
         nothing.remove("topic");
         postAs(ownerA, "a", "/api/admin/ai/course/outline", nothing).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
@@ -254,10 +251,10 @@ class StudioCourseIT {
     @Test
     void anOutlineCanUseEveryTypeTheAiServicePlansAndSpeakingOnlyWhenChosen() throws Exception {
         Map<String, Object> all = outlineRequest("Animals", 1, 1, 1);
-        List<String> planned = StudioJobService.TYPES.stream().filter(t -> !StudioJobService.NOT_IN_OUTLINE.contains(t)).sorted().toList();
+        List<String> planned = StudioJobService.TYPES.stream().sorted().toList();
         all.put("activityTypes", planned);
         postAs(ownerA, "a", "/api/admin/ai/course/outline", all).andExpect(status().isAccepted());
-        assertThat(types()).isEqualTo(planned).contains("SPEAKING");
+        assertThat(types()).isEqualTo(planned).contains("SPEAKING", "TALK", "LISTENING", "WRITING");
         jdbc.update("DELETE FROM ai_studio_jobs");
 
         Map<String, Object> language = outlineRequest("Animals", 1, 1, 1);
@@ -763,6 +760,18 @@ class StudioCourseIT {
     // ── Dịch khoá ─────────────────────────────────────────────────────────────
 
     @Test
+    void aCourseTranslatesIntoOneOfTheFourNewLanguagesWithItsSourceLanguage() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English A1",
+                List.of(activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false)));
+        String source = jdbc.queryForObject("SELECT teaching_language FROM courses WHERE id = ?", String.class, course);
+        JsonNode queued = body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "zh")).andExpect(status().isAccepted()));
+        processor.runOnce();
+        verify(gateway).translateActivity(any(), org.mockito.ArgumentMatchers.eq("zh"), org.mockito.ArgumentMatchers.eq(source), any(), any(), any());
+        postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + queued.get("id").asText() + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(1));
+        getAs(ownerA, "a", "/api/admin/courses/" + course + "/texts/zh").andExpect(status().isOk()).andExpect(jsonPath("$.title").value("[zh] English A1"));
+    }
+
+    @Test
     void translatingAddsALanguageToTheSameCourseAndUntranslatableActivitiesKeepTheirOriginal() throws Exception {
         UUID course = courseWithActivities(ownerA, "a", "English A1", List.of(
                 activity("MCQ", "Animals quiz", "{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Which is a cat?\"}],\"options\":[{\"id\":\"a\",\"text\":\"Cat\",\"correct\":true},{\"id\":\"b\",\"text\":\"Dog\",\"correct\":false}],\"multiple\":false}", true),
@@ -780,7 +789,7 @@ class StudioCourseIT {
         assertThat(done.at("/items/2/status").asText()).as("NUMERIC dịch được từ 3/12").isEqualTo("DONE");
         assertThat(done.at("/items/3/status").asText()).as("CODE_GRID chưa dịch được: giữ nguyên").isEqualTo("KEPT");
         // Chỉ chữ được gửi sang AI một lần cho mỗi bài dịch được.
-        verify(gateway, org.mockito.Mockito.times(3)).translateActivity(any(), org.mockito.ArgumentMatchers.eq("vi"), any(), any(), any());
+        verify(gateway, org.mockito.Mockito.times(3)).translateActivity(any(), org.mockito.ArgumentMatchers.eq("vi"), any(), any(), any(), any());
 
         // Dịch là THÊM ngôn ngữ vào chính khoá (V83): không có khoá mới, bản dịch nằm ở activity_texts.
         JsonNode applied = body(postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated()).andExpect(jsonPath("$.activities").value(3))
@@ -826,7 +835,7 @@ class StudioCourseIT {
         getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.done").value(3)).andExpect(jsonPath("$.failed").value(0));
         // Thứ duy nhất gửi AI: prompt và explanation (không dự án mẫu, rubric, media, id).
         org.mockito.ArgumentCaptor<JsonNode> sent = org.mockito.ArgumentCaptor.forClass(JsonNode.class);
-        verify(gateway, org.mockito.Mockito.times(3)).translateActivity(any(), org.mockito.ArgumentMatchers.eq("vi"), any(), any(), sent.capture());
+        verify(gateway, org.mockito.Mockito.times(3)).translateActivity(any(), org.mockito.ArgumentMatchers.eq("vi"), any(), any(), any(), sent.capture());
         for (JsonNode content : sent.getAllValues()) {
             List<String> fields = new ArrayList<>();
             content.fieldNames().forEachRemaining(fields::add);
@@ -853,10 +862,10 @@ class StudioCourseIT {
             ObjectNode hostile = (ObjectNode) json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Làm nút nói xin chào.\"}],\"explanation\":\"Set a property.\","
                     + "\"design\":{\"components\":[{\"id\":\"Evil1\",\"type\":\"Button\",\"parent\":null,\"props\":{\"Text\":\"Call 0912345678\"}}]},\"rubric\":{\"requiredComponents\":[],\"requiredEvents\":[],\"minBlocks\":0},\"blocks\":[]}");
             return new AiGateway.GeneratedActivity("APP_BUILDER", "Button", null, null, hostile);
-        }).when(gateway).translateActivity(any(), any(), org.mockito.ArgumentMatchers.eq("APP_BUILDER"), any(), any());
+        }).when(gateway).translateActivity(any(), any(), any(), org.mockito.ArgumentMatchers.eq("APP_BUILDER"), any(), any());
         org.mockito.Mockito.doAnswer(call -> new AiGateway.GeneratedActivity("BLOCK_JR", "Cat", null, null,
                 json.readTree("{\"prompt\":[{\"type\":\"TEXT\",\"markdown\":\"Một\"},{\"type\":\"TEXT\",\"markdown\":\"Hai\"}],\"explanation\":\"x\"}")))
-                .when(gateway).translateActivity(any(), any(), org.mockito.ArgumentMatchers.eq("BLOCK_JR"), any(), any());
+                .when(gateway).translateActivity(any(), any(), any(), org.mockito.ArgumentMatchers.eq("BLOCK_JR"), any(), any());
         UUID job = UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())).get("id").asText());
         processor.runOnce();
         JsonNode done = body(getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("DONE")));
@@ -1003,7 +1012,7 @@ class StudioCourseIT {
         postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/cancel", null).andExpect(status().isNoContent());
         getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.status").value("FAILED")).andExpect(jsonPath("$.errorCode").value("CANCELLED"));
         assertThat(processor.runOnce()).as("job đã dừng không còn được worker nhận").isFalse();
-        verify(gateway, never()).translateActivity(any(), any(), any(), any(), any());
+        verify(gateway, never()).translateActivity(any(), any(), any(), any(), any(), any());
         // Gọi lặp không sao; kết quả của job đã dừng không áp dụng được.
         postAs(ownerA, "a", "/api/admin/ai/jobs/" + job + "/cancel", null).andExpect(status().isNoContent());
         postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().is4xxClientError());

@@ -282,7 +282,7 @@ interface AiGateway {
      *
      * @throws AiGatewayException AI lỗi, quá giờ, loại bài chưa hỗ trợ hay trả sai định dạng
      */
-    GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String type, String title, JsonNode content);
+    GeneratedActivity translateActivity(UUID requestId, String targetLanguage, String sourceLanguage, String type, String title, JsonNode content);
 
     /** Một ô chữ rời cần dịch: {@code key} do bên gọi đặt (id chương...), {@code max} là trần độ dài của bản dịch. */
     record TextItem(String key, String text, int max) {

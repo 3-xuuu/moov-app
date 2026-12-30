@@ -151,6 +151,15 @@ class HttpAiGatewayTest {
     }
 
     @Test
+    void theSourceLanguageGoesOnlyWithTheFourNewTargets() throws Exception {
+        reply.set("{\"activity\":{\"title\":\"t\",\"content\":{}}}");
+        gateway().translateActivity(UUID.randomUUID(), "zh", "vi", "MCQ", "t", json.createObjectNode());
+        assertThat(json.readTree(seenBody.get()).path("source_language").asText()).isEqualTo("vi");
+        gateway().translateActivity(UUID.randomUUID(), "en", "vi", "MCQ", "t", json.createObjectNode());
+        assertThat(json.readTree(seenBody.get()).has("source_language")).isFalse();
+    }
+
+    @Test
     void picturesAreAskedForWithImagesEqualsOne() {
         reply.set("{\"text\":\"Cats [ẢNH img-1]\",\"images\":[{\"id\":\"img-1\",\"data\":\"AQID\",\"description\":\"mèo\"},{\"id\":\"x\",\"data\":\"AQID\",\"description\":\"bỏ\"}]}");
         AiGateway.ImageText read = gateway().extractImages(UUID.randomUUID(), resource(new byte[]{1}), "a.pdf", "application/pdf").orElseThrow();

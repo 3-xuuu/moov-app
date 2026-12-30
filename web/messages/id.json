@@ -5189,7 +5189,11 @@
       "language": "Bahasa pengantar",
       "languages": {
         "en": "Inggris",
-        "vi": "Vietnam"
+        "vi": "Vietnam",
+        "zh": "Bahasa Mandarin",
+        "fr": "Bahasa Prancis",
+        "es": "Bahasa Spanyol",
+        "id": "Bahasa Indonesia"
       },
       "levels": "Level yang ditampilkan",
       "levelInput": "Level baru (misalnya A1)",
@@ -6936,7 +6940,8 @@
       "starting": "Mengirim…",
       "retry": "Coba terjemahkan lagi",
       "restart": "Terjemahkan lagi",
-      "allLanguages": "Kursus sudah punya semua bahasa (Tiếng Việt, English)."
+      "allLanguages": "Kursus sudah punya semua bahasa (Tiếng Việt, English).",
+      "target": "Terjemahkan ke"
     },
     "writings": {
       "title": "Nilai tulisan",

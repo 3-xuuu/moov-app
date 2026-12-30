@@ -6507,7 +6507,11 @@
       "language": "Ngôn ngữ dạy",
       "languages": {
         "en": "Tiếng Anh",
-        "vi": "Tiếng Việt"
+        "vi": "Tiếng Việt",
+        "zh": "Tiếng Trung",
+        "fr": "Tiếng Pháp",
+        "es": "Tiếng Tây Ban Nha",
+        "id": "Tiếng Indonesia"
       },
       "levels": "Cấp độ hiển thị",
       "levelInput": "Cấp độ mới (ví dụ A1)",
@@ -8254,7 +8258,8 @@
       "starting": "Đang gửi…",
       "retry": "Thử dịch lại",
       "restart": "Dịch lại",
-      "allLanguages": "Khoá đã có đủ các ngôn ngữ (Tiếng Việt, English)."
+      "allLanguages": "Khoá đã có đủ các ngôn ngữ (Tiếng Việt, English).",
+      "target": "Dịch sang"
     },
     "writings": {
       "title": "Chấm bài viết",

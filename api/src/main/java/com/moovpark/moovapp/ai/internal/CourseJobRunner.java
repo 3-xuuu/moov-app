@@ -567,7 +567,7 @@ class CourseJobRunner {
             boolean project = ProjectTexts.isProjectType(type);
             try {
                 // Bài dự án (K9b): CHỈ đề bài và lời giải thích rời khỏi server; dự án mẫu, rubric, id, media ở lại.
-                translated = calls.call(() -> gateway.translateActivity(UUID.randomUUID(), target, type, source.path("title").asText(),
+                translated = calls.call(() -> gateway.translateActivity(UUID.randomUUID(), target, p.path("sourceLanguage").asText(null), type, source.path("title").asText(),
                         project ? ProjectTexts.projection(source.path("content")) : forTranslation(source.path("content"))));
             } catch (AiGatewayException e) {
                 error = e.code();

@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.learning.internal;
 
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.moovpark.moovapp.center.CenterLookup;
 import com.moovpark.moovapp.shared.error.ApiException;
@@ -53,11 +54,11 @@ class LearningController {
      * @param language tuỳ chọn: ngôn ngữ chữ của bài em đang làm (`LessonView.language`), để chấm đúng bản đã phát
      * @param activeMs tuỳ chọn: mili giây app đo lúc em đang mở bài tập (dừng khi rời tab); server chặn trong khoảng cho phép
      */
-    record AttemptRequest(@NotNull UUID clientAttemptId, @NotNull JsonNode answer, Integer activeMs, @Pattern(regexp = "en|vi") String language) {
+    record AttemptRequest(@NotNull UUID clientAttemptId, @NotNull JsonNode answer, Integer activeMs, @Pattern(regexp = UiLanguages.PATTERN) String language) {
     }
 
     /** @param language ngôn ngữ chữ em chọn cho khoá; khoá phải có ngôn ngữ đó (400 {@code LANGUAGE_NOT_AVAILABLE}) */
-    record LanguageRequest(@NotNull @Pattern(regexp = "en|vi", message = "Ngôn ngữ phải là en hoặc vi.") String language) {
+    record LanguageRequest(@NotNull @Pattern(regexp = UiLanguages.PATTERN, message = "Ngôn ngữ không được hỗ trợ.") String language) {
     }
 
     @GetMapping("/courses")

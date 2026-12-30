@@ -5189,7 +5189,11 @@
       "language": "Idioma de enseñanza",
       "languages": {
         "en": "Inglés",
-        "vi": "Vietnamita"
+        "vi": "Vietnamita",
+        "zh": "Chino",
+        "fr": "Francés",
+        "es": "Español",
+        "id": "Indonesio"
       },
       "levels": "Niveles visibles",
       "levelInput": "Nivel nuevo (por ejemplo, A1)",
@@ -6936,7 +6940,8 @@
       "starting": "Enviando…",
       "retry": "Volver a intentar la traducción",
       "restart": "Traducir de nuevo",
-      "allLanguages": "El curso ya tiene todos los idiomas (vietnamita, inglés)."
+      "allLanguages": "El curso ya tiene todos los idiomas (vietnamita, inglés).",
+      "target": "Traducir al"
     },
     "writings": {
       "title": "Corregir textos",

@@ -67,7 +67,7 @@ class StudioCourseController {
     record GenerateRequest(@NotNull JsonNode outline, @Min(1) @Max(20) Integer chapterExamQuestions) {
     }
 
-    record TranslateRequest(@NotNull UUID courseId, @NotNull @Pattern(regexp = "en|vi") String targetLanguage) {
+    record TranslateRequest(@NotNull UUID courseId, @NotNull @Pattern(regexp = UiLanguages.PATTERN) String targetLanguage) {
     }
 
     /** Luật thi của đề AI tạo: cùng nghĩa với màn "luật thi" của Studio; giá trị kiểm lại ở {@link StudioCourseService#requestExam} bằng bộ kiểm của Studio. */

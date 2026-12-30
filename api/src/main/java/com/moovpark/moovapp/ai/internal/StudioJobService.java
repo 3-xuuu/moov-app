@@ -65,8 +65,8 @@ class StudioJobService {
     /** Dạng luôn soạn bằng tiếng Anh, dù khoá dạy tiếng gì: máy chấm phát âm và máy chấm nói chỉ chấm tiếng Anh (TALK gửi {@code content_language} khác là 400). */
     private static final Set<String> ENGLISH_ONLY = Set.of("SPEAKING", "TALK");
 
-    /** Dạng dàn bài của ai-service chưa nhận ({@code OUTLINE_TYPES} bên đó, gửi là 400): soạn ở từng bài học, hay khi khung của mẫu đã ghi sẵn. */
-    static final Set<String> NOT_IN_OUTLINE = Set.of("LISTENING", "TALK", "WRITING");
+    /** Dạng không tự chọn sẵn khi giáo viên không nói gì: em chỉ có điểm bài nói khi Moov bật chấm, bài nghe tốn thêm việc đọc âm thanh, bài viết không tự chấm. */
+    static final Set<String> OPT_IN_OUTLINE = Set.of("SPEAKING", "TALK", "LISTENING", "WRITING");
 
     /** Dạng bài AI sinh được khi tạo cả khoá: mọi bài học của khoá AI tạo đều là STANDARD. */
     static final Set<String> COURSE_TYPES = TYPES.stream().filter(t -> allowedFor(t, "STANDARD")).collect(java.util.stream.Collectors.toUnmodifiableSet());

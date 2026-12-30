@@ -10,7 +10,7 @@ import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { useShellCrumb } from '@/shared/ui/shellCrumb';
 import { useCourseTree } from '../courseTree';
-import { COURSE_LANGUAGES, type CourseLanguage } from '../languages';
+import { COURSE_LANGUAGES, isCourseLanguage, type CourseLanguage } from '../languages';
 import { DEFAULT_COURSE_MAX_ACTIVITIES, useCourseJob, useStartTranslate } from './aiCourse';
 import { PROJECT_TYPES, TRANSLATE_TYPES, useAiStatus } from './aiGenerate';
 import { CourseJobPanel } from './CourseJobPanel';
@@ -64,7 +64,7 @@ export function AiTranslateScreen({ courseId }: { courseId: string }) {
   const missing = COURSE_LANGUAGES.filter((language) => !have.includes(language));
   // Đích: ngôn ngữ trên URL (job đang xem, hay "dịch lại" một ngôn ngữ đã có), không thì ngôn ngữ đầu tiên khoá chưa có. Không bao giờ là ngôn ngữ gốc.
   const requested = params.get('to');
-  const asked: CourseLanguage | null = requested === 'vi' || requested === 'en' ? requested : null;
+  const asked: CourseLanguage | null = isCourseLanguage(requested) ? requested : null;
   const to: CourseLanguage | null = asked && asked !== from ? asked : (missing[0] ?? COURSE_LANGUAGES.find((language) => language !== from) ?? null);
   const retranslating = to != null && have.includes(to);
   const activities = (course.modules ?? []).flatMap((module) => (module.lessons ?? []).flatMap((lesson) => lesson.activities ?? []));
@@ -117,6 +117,21 @@ export function AiTranslateScreen({ courseId }: { courseId: string }) {
         {!mine && !waiting && to ? (
           <section aria-labelledby="translate-plan" className="flex flex-col gap-4">
             {wrong ? <Notice tone="warning">{job.isError ? errorText(job.error) : t('wrongJob')}</Notice> : null}
+            <label className="flex max-w-xs flex-col gap-1.5 text-sm font-medium">
+              {t('target')}
+              <select
+                className="h-11 rounded-[var(--radius-control)] border border-control bg-surface px-3 text-base font-normal focus-visible:outline-2 focus-visible:outline-accent"
+                value={to}
+                disabled={start.isPending}
+                onChange={(e) => router.replace(`${pathname}?to=${e.target.value}`, { scroll: false })}
+              >
+                {COURSE_LANGUAGES.filter((language) => language !== from).map((language) => (
+                  <option key={language} value={language}>
+                    {tLang(language)}
+                  </option>
+                ))}
+              </select>
+            </label>
             <h2 id="translate-plan" className="text-base font-semibold">
               {t('plan.title', { from: tLang(from), to: tLang(to) })}
             </h2>
