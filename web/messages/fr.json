@@ -3616,8 +3616,15 @@
     },
     "exams": {
       "title": "Examens",
-      "filterByCourse": "Filtrer par cours",
-      "allCourses": "Tous les cours",
+      "filterByType": "Filtrer par type d'examen",
+      "resumeTitle": "Reprends ton examen",
+      "examCount": "{n, plural, one {# examen} other {# examens}}",
+      "passedCount": "{passed}/{total} réussis",
+      "roleHint": {
+        "CHECKPOINT": "Un petit test après chaque étape du cours.",
+        "MOCK": "Entraîne-toi avant le vrai examen.",
+        "CERT": "Réussis pour obtenir le certificat du cours."
+      },
       "signedOut": "Tu n’as pas de session ouverte. Va à l’accueil pour te connecter.",
       "signIn": "Se connecter",
       "track": {

@@ -3616,8 +3616,15 @@
     },
     "exams": {
       "title": "Phòng thi",
-      "filterByCourse": "Lọc theo khoá",
-      "allCourses": "Tất cả khoá",
+      "filterByType": "Lọc theo loại đề",
+      "resumeTitle": "Đang làm dở",
+      "examCount": "{n} đề",
+      "passedCount": "Đã đạt {passed}/{total}",
+      "roleHint": {
+        "CHECKPOINT": "Bài kiểm tra ngắn sau mỗi chặng học.",
+        "MOCK": "Làm thử để quen đề trước khi thi thật.",
+        "CERT": "Thi đạt để nhận chứng chỉ của khoá."
+      },
       "signedOut": "Em chưa đăng nhập. Về trang chủ để đăng nhập.",
       "signIn": "Đăng nhập",
       "track": {

@@ -3616,8 +3616,15 @@
     },
     "exams": {
       "title": "Exams",
-      "filterByCourse": "Filter by course",
-      "allCourses": "All courses",
+      "filterByType": "Filter by exam type",
+      "resumeTitle": "Continue your exam",
+      "examCount": "{n, plural, one {# exam} other {# exams}}",
+      "passedCount": "{passed}/{total} passed",
+      "roleHint": {
+        "CHECKPOINT": "A short test after each stage of the course.",
+        "MOCK": "Practise before the real exam.",
+        "CERT": "Pass to earn the course certificate."
+      },
       "signedOut": "You are not signed in. Go to the home page to sign in.",
       "signIn": "Sign in",
       "track": {

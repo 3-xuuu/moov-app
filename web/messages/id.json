@@ -3616,8 +3616,15 @@
     },
     "exams": {
       "title": "Ruang ujian",
-      "filterByCourse": "Saring per kursus",
-      "allCourses": "Semua kursus",
+      "filterByType": "Saring menurut jenis ujian",
+      "resumeTitle": "Lanjutkan ujianmu",
+      "examCount": "{n} ujian",
+      "passedCount": "{passed}/{total} lulus",
+      "roleHint": {
+        "CHECKPOINT": "Tes singkat setelah setiap tahap kursus.",
+        "MOCK": "Berlatih sebelum ujian yang sebenarnya.",
+        "CERT": "Lulus untuk mendapatkan sertifikat kursus."
+      },
       "signedOut": "Kamu belum masuk. Buka beranda untuk masuk.",
       "signIn": "Masuk",
       "track": {

@@ -3616,8 +3616,15 @@
     },
     "exams": {
       "title": "考场",
-      "filterByCourse": "按课程筛选",
-      "allCourses": "全部课程",
+      "filterByType": "按考试类型筛选",
+      "resumeTitle": "继续未完成的考试",
+      "examCount": "{n} 份试卷",
+      "passedCount": "已通过 {passed}/{total}",
+      "roleHint": {
+        "CHECKPOINT": "每个学习阶段后的小测验。",
+        "MOCK": "正式考试前先练一练。",
+        "CERT": "通过后可获得课程证书。"
+      },
       "signedOut": "你还没有登录。回到首页登录吧。",
       "signIn": "登录",
       "track": {
