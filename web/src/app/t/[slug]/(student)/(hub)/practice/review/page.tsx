@@ -37,7 +37,7 @@ export default function PracticeSession() {
   if (!session.data) return <div aria-busy="true" className="h-40 animate-pulse rounded-3xl bg-white" />;
   const entry = session.data[index];
   return (
-    <main className="mx-auto w-full max-w-3xl p-5">
+    <main className="mx-auto w-full max-w-3xl p-5 pb-[calc(var(--action-bar,0px)+1.25rem)]">
       <Link href="/practice">{t('title')}</Link>
       <h1 className="my-4 font-display text-2xl font-bold">{t(daily ? 'daily' : 'review')}</h1>
       {entry ? (

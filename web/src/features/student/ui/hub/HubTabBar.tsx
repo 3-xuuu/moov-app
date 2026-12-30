@@ -25,6 +25,8 @@ export function HubTabBar() {
   const pathname = usePathname();
   // Chế độ phụ huynh không có thanh tab của em (C6).
   if (!me.data || pathname === '/parent' || pathname.startsWith('/parent/')) return null;
+  // Lượt ôn và thử thách có thanh nút của bài ở đáy (như màn bài học, vốn không có thanh tab): để cả hai thì thanh tab đè mất nút nộp.
+  if (pathname === '/practice/review' || pathname === '/practice/daily') return null;
 
   return (
     <nav aria-label={t('nav')} className="fixed inset-x-0 bottom-0 z-30 border-t-2 border-site-lift bg-white pb-[env(safe-area-inset-bottom)] lg:hidden">

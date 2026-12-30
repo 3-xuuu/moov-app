@@ -8,10 +8,10 @@ Chủ dự án duyệt plan 29/12/2026. Nhánh `feat/practice-hub`, worktree `.w
 |---|---|---|
 | L0 | Mockup `docs/design/v12/`, icon, đếm bài Nghe và Đọc đang có | Xong mockup và icon; CHƯA đếm số liệu production |
 | L1 | api: phân loại 4 kỹ năng, danh sách bài, số liệu trang tổng | Xong (30/12) |
-| L2 | web: trang `/practice`, trang từng kỹ năng, `?only=`, lối vào | Xong code (30/12), chưa xem trên trình duyệt |
+| L2 | web: trang `/practice`, trang từng kỹ năng, `?only=`, lối vào | Xong (30/12), đã xem trên máy tính và điện thoại; còn lệch mockup: thẻ Thử thách, thẻ Ôn câu sai, thanh tiến độ |
 | L3 | api, web: Ôn câu sai | Xong, có `PracticeSessionIT` (30/12) |
 | L4 | api, web: Thử thách hôm nay (migration V190) | Xong, có `PracticeSessionIT` (30/12) |
-| L5 | e2e cả nhóm, 6 ngôn ngữ, `gen:api`, `AGENTS.md` | Xong chữ, `gen:api`, `AGENTS.md`; e2e đã viết nhưng CHƯA chạy; CHƯA chụp so mockup |
+| L5 | e2e cả nhóm, 6 ngôn ngữ, `gen:api`, `AGENTS.md` | Xong (30/12): e2e luyện tập qua ở máy tính và điện thoại |
 
 ## Bối cảnh
 

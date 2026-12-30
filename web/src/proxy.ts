@@ -78,7 +78,7 @@ const NOWHERE = '/_missing';
  */
 function centerPath(path: string): string {
   const practice = /^\/practice\/([^/]+)\/?$/.exec(path);
-  if (practice && !practiceTypeOf(practice[1])) return NOWHERE;
+  if (practice && !['review', 'daily'].includes(practice[1]) && !practiceTypeOf(practice[1])) return NOWHERE;
   const work = /^\/showcase\/(?:free\/)?([^/]+)\/?$/.exec(path);
   if (work && !UUID.test(work[1])) return NOWHERE;
   const lang = /^\/admin\/courses\/[^/]+\/languages\/([^/]+)\/?$/.exec(path);
