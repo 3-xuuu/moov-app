@@ -41,6 +41,13 @@ export function useSaveProduct() {
   });
 }
 
+/** Dịch tên và mô tả gói sang các ngôn ngữ; không lưu gì, form tự điền vào ô trống. Một lần gọi tính một lượt AI soạn lẻ. */
+export function useTranslateProductTexts() {
+  return useMutation({
+    mutationFn: (body: components['schemas']['ProductTextsSource']) => api.post<components['schemas']['ProductTextsTranslation']>('/api/admin/ai/product-texts/translate', body),
+  });
+}
+
 /** Danh sách đơn, tải thêm từng trang; hỏi lại mỗi lần mở vì đơn mới và tiền về đến từ nơi màn này không biết. */
 export function useShopOrders(filter: OrderFilter, q: string) {
   return useInfiniteQuery({

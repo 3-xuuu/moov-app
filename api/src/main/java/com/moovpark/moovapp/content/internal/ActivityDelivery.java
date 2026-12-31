@@ -42,18 +42,17 @@ public class ActivityDelivery {
      * chữ), {@code audioUrl} (đường phát ổn định {@link #AUDIO_PATH}, khi đã dựng audio) và {@code autoplay} (tự đọc khi mở bài).
      *
      * @param language ngôn ngữ của chữ đang phát (khoá tra audio gồm ngôn ngữ); @param autoplay setting {@code read_aloud.autoplay_enabled}
-     * @param baseLanguage ngôn ngữ gốc của khoá; @param fallbackActivities bài CHƯA có bản dịch sang {@code language}: em thấy chữ gốc nên khối của bài đó mang {@code baseLanguage}
-     *                     (giọng và audio của chữ gốc), không phải {@code language}
+     * @param fallbackLanguages bài CHƯA có bản dịch sang {@code language}: ngôn ngữ thật của chữ em thấy (tiếng Anh hay ngôn ngữ gốc), để giọng và audio đúng với chữ đó
      */
-    public record ReadAloud(String language, boolean autoplay, String baseLanguage, java.util.Set<UUID> fallbackActivities) {
+    public record ReadAloud(String language, boolean autoplay, java.util.Map<UUID, String> fallbackLanguages) {
 
         public ReadAloud(String language, boolean autoplay) {
-            this(language, autoplay, language, java.util.Set.of());
+            this(language, autoplay, java.util.Map.of());
         }
 
         /** Ngôn ngữ thật của chữ trong bài {@code activityId}. */
         String languageOf(UUID activityId) {
-            return fallbackActivities.contains(activityId) ? baseLanguage : language;
+            return fallbackLanguages.getOrDefault(activityId, language);
         }
     }
 

@@ -31,6 +31,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -131,9 +132,9 @@ public class PublishedCourses {
     public record VocabTerm(String key, String term, String meaning, String phonetic, String example, UUID imageMediaId, UUID audioMediaId, boolean again) {
     }
 
-    /** @param fallback đang phát chữ gốc dù em chọn ngôn ngữ khác (bài chưa có bản dịch) */
+    /** @param fallbackLanguage ngôn ngữ thật của chữ khi bài chưa có bản dịch sang tiếng em chọn (tiếng Anh, không có thì ngôn ngữ gốc); null là đúng tiếng đang phát */
     private record PublishedActivity(UUID id, UUID lessonId, String lessonKind, ActivityType type, String title, int points, String section, ActivityContent content,
-                                     boolean hintEnabled, boolean fallback) {
+                                     boolean hintEnabled, String fallbackLanguage) {
     }
 
     /** @param ownerCenterId trung tâm soạn khoá (với khoá kho là trung tâm MOOV): media của bài thuộc trung tâm này */
@@ -260,15 +261,14 @@ public class PublishedCourses {
         if (!snapshot.readAloud() && (exam || !readAloudCourses.enabled(snapshot.outline().courseId()))) {
             return null;
         }
-        // Bài chưa dịch sang ngôn ngữ em chọn phát chữ gốc: khối của bài đó phải mang ngôn ngữ gốc (giọng và audio đúng với chữ em thấy).
-        Set<UUID> fallback = new HashSet<>();
+        // Bài chưa dịch sang ngôn ngữ em chọn phát bản tiếng Anh hay chữ gốc: khối của bài đó phải mang ngôn ngữ của chữ em thấy (giọng và audio đúng với chữ).
+        Map<UUID, String> fallback = new HashMap<>();
         snapshot.activities().forEach((id, activity) -> {
-            if (activity.fallback()) {
-                fallback.add(id);
+            if (activity.fallbackLanguage() != null) {
+                fallback.put(id, activity.fallbackLanguage());
             }
         });
-        List<String> languages = snapshot.outline().languages();
-        return new ActivityDelivery.ReadAloud(snapshot.outline().language(), snapshot.readAloud() && settings.getBoolean("read_aloud.autoplay_enabled"), languages.isEmpty() ? snapshot.outline().language() : languages.get(0), Set.copyOf(fallback));
+        return new ActivityDelivery.ReadAloud(snapshot.outline().language(), snapshot.readAloud() && settings.getBoolean("read_aloud.autoplay_enabled"), Map.copyOf(fallback));
     }
 
     /** Chỉ phát bài thường thuộc đúng bản xuất bản và đúng bài học đang được phép học. */
@@ -1183,14 +1183,15 @@ public class PublishedCourses {
                     ActivityType type = ActivityType.valueOf(node.path("type").asText());
                     UUID id = UUID.fromString(node.path("id").asText());
                     int points = node.path("points").asInt();
-                    JsonNode translated = texts(node, lang);
-                    // Bản dịch (nếu có) thay cả tên lẫn nội dung: cùng khung với bài gốc nên điểm, loại, đáp án đúng không đổi.
-                    boolean useText = translated.path("content").isObject();
+                    // Bản dịch (nếu có) thay cả tên lẫn nội dung: cùng khung với bài gốc nên điểm, loại, đáp án đúng không đổi. Bài chưa dịch lấy trọn bản tiếng Anh, rồi mới tới chữ gốc.
+                    String textLang = fallbacks(lang).stream().filter(l -> texts(node, l).path("content").isObject()).findFirst().orElse(null);
+                    JsonNode translated = texts(node, textLang);
+                    boolean useText = textLang != null;
                     String title = useText && translated.path("title").isTextual() ? translated.path("title").asText() : node.path("title").asText();
                     // Nội dung đã qua ActivityCodec lúc lưu; đọc lỗi ở đây là dữ liệu hỏng, không phải lỗi người dùng.
                     activities.put(id, new PublishedActivity(id, lessonId, lessonKind, type, title, points,
                             node.path("section").isTextual() ? node.path("section").asText() : null, codec.read(type, useText ? translated.path("content") : node.path("content")),
-                            node.path("hintEnabled").asBoolean(false), lang != null && !useText));
+                            node.path("hintEnabled").asBoolean(false), Objects.equals(lang, textLang) ? null : useText ? textLang : languages.get(0)));
                     outlines.add(new ActivityOutline(id, type.name(), title, points, PracticeSkills.of(type.name(), node.path("content"))));
                     sections.add(node.path("section").asText(""));
                     // Đọc từ nội dung GỐC: bản dịch không bắt buộc mang theo aiGuide.
@@ -1255,7 +1256,7 @@ public class PublishedCourses {
         return lang == null ? List.of() : UiLanguages.EN.equals(lang) ? List.of(lang) : List.of(lang, UiLanguages.EN);
     }
 
-    /** Một ô chữ, cùng luật với {@link CourseCatalog.Localized}: bản dịch dở thì ô thiếu hiện tiếng Anh trước, chữ gốc sau cùng. Không áp cho bài tập (tên và nội dung phải cùng một tiếng). */
+    /** Một ô chữ, cùng luật với {@link CourseCatalog.Localized}: bản dịch dở thì ô thiếu hiện tiếng Anh trước, chữ gốc sau cùng. Bài tập cũng theo thứ tự này nhưng lấy TRỌN một bản (tên và nội dung phải cùng một tiếng). */
     private static String textOr(JsonNode node, String lang, String field, String base) {
         for (String candidate : fallbacks(lang)) {
             JsonNode text = texts(node, candidate).path(field);

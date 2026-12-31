@@ -2,18 +2,21 @@
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { LANGUAGES, locales, type Locale } from '@/i18n/config';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { availabilityText } from '@/shared/ui/CountryAvailability';
+import { ApiError } from '@/shared/api/http';
+import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { FormDialog } from '@/shared/ui/FormDialog';
 import { LoadError } from '@/shared/ui/LoadError';
 import { PlusIcon } from '@/shared/ui/icons';
 import { Notice } from '@/shared/ui/Notice';
 import { StatusPill } from '@/shared/ui/StatusPill';
 import { TextField } from '@/shared/ui/TextField';
-import { useSaveProduct, useSellableCourses, useShopProducts, type ShopProduct, type ShopProductInput } from './queries';
+import { useSaveProduct, useSellableCourses, useShopProducts, useTranslateProductTexts, type ShopProduct, type ShopProductInput } from './queries';
 import { ShopFrame } from './ShopTabs';
+import { useAiStatus } from '../studio/ai/aiGenerate';
 import { CourseCountriesDialog } from '../studio/CourseCountries';
 
 const MONTHS = [1, 3, 6, 9, 12] as const;
@@ -139,7 +142,8 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
   const [kind, setKind] = useState<'SINGLE' | 'COMBO' | 'TRIAL'>(product?.kind === 'COMBO' ? 'COMBO' : product?.kind === 'TRIAL' ? 'TRIAL' : 'SINGLE');
   const [picked, setPicked] = useState<string[]>((product?.courses ?? []).map((c) => c.id!).filter(Boolean));
   const options = courses.data?.items ?? [];
-  const [texts, setTexts] = useState<ProductTexts>(product?.texts ?? {});
+  const [languages, setLanguages] = useState<Languages>({ texts: product?.texts ?? {}, result: null });
+  const translation = useTranslateProductTexts();
 
   const toggle = (courseId: string) =>
     setPicked((current) => (kind !== 'COMBO' ? [courseId] : current.includes(courseId) ? current.filter((c) => c !== courseId) : [...current, courseId]));
@@ -153,7 +157,8 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
       title={product ? t('editTitle') : t('createTitle')}
       submitLabel={t('save')}
       cancelLabel={t('cancel')}
-      pending={save.isPending}
+      // Đang dịch thì chưa cho lưu hay đóng: bản dịch về sau khi hộp đóng là mất, mà lượt AI vẫn bị tính.
+      pending={save.isPending || translation.isPending}
       submitDisabled={picked.length === 0}
       error={save.error}
       onCancel={onClose}
@@ -171,7 +176,7 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
           sortOrder: number(data, 'sort') ?? 0,
           courseIds: kind === 'COMBO' ? picked : picked.slice(0, 1),
           // Luôn gửi cả bộ: api thay toàn bộ và bỏ ô trống, nên gỡ một ngôn ngữ ở đây là xoá nó.
-          texts,
+          texts: languages.texts,
         };
         save.mutate({ id: product?.id, body }, { onSuccess: onSaved });
       }}
@@ -180,7 +185,7 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
         <TextField label={t('sku')} hint={t('skuHint')} name="sku" defaultValue={product?.sku ?? ''} readOnly={!!product} required maxLength={40} autoFocus={!product} />
         <TextField label={t('name')} name="name" defaultValue={product?.name ?? ''} required maxLength={80} autoFocus={!!product} />
         <TextField label={t('description')} name="description" defaultValue={product?.description ?? ''} maxLength={300} />
-        <OtherLanguages texts={texts} onChange={setTexts} />
+        <OtherLanguages value={languages} onChange={setLanguages} translation={translation} />
         <div>
           <label htmlFor={`${id}-kind`} className="mb-2 block text-sm font-medium">{t('kind')}</label>
           <select
@@ -253,12 +258,40 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
 
 type ProductTexts = NonNullable<ShopProductInput['texts']>;
 
+/** `result`: kết quả lần bấm dịch gần nhất. `failed`: các tiếng AI lỗi. `empty`: AI không đưa ra bản dịch nào (api đã trả lại lượt). */
+type Languages = { texts: ProductTexts; result: { filled: number; failed: Locale[]; empty: boolean } | null };
+
+/** Chỉ điền ô đang trống: chữ chủ trung tâm đã gõ (kể cả gõ trong lúc chờ) không bao giờ bị ghi đè. */
+function fillEmpty(texts: ProductTexts, incoming: ProductTexts, failed: Locale[]): Languages {
+  const next = { ...texts };
+  let filled = 0;
+  for (const [code, text] of Object.entries(incoming)) {
+    const current = next[code];
+    const name = !current?.name?.trim() && text.name ? text.name : current?.name;
+    const description = !current?.description?.trim() && text.description ? text.description : current?.description;
+    if (name !== current?.name || description !== current?.description) {
+      next[code] = { name, description };
+      filled += 1;
+    }
+  }
+  return { texts: next, result: { filled, failed, empty: Object.keys(incoming).length === 0 } };
+}
+
 /**
- * Tên và mô tả gói ở ngôn ngữ khác (V194), trung tâm tự nhập. Gấp sẵn vì phần lớn gói không cần. Ô trống thì phụ huynh thấy bản tiếng Anh hay chữ gốc,
+ * Tên và mô tả gói ở ngôn ngữ khác (V194), trung tâm tự nhập hay bấm dịch bằng AI rồi xem lại. Gấp sẵn vì phần lớn gói không cần. Ô trống thì phụ huynh thấy bản tiếng Anh hay chữ gốc,
  * nên không ô nào bắt buộc. Trần độ dài theo api, rộng hơn ô gốc: bản dịch thường dài hơn.
  */
-function OtherLanguages({ texts, onChange }: { texts: ProductTexts; onChange: (texts: ProductTexts) => void }) {
+function OtherLanguages({ value, onChange, translation }: {
+  value: Languages;
+  onChange: Dispatch<SetStateAction<Languages>>;
+  translation: ReturnType<typeof useTranslateProductTexts>;
+}) {
+  const format = useFormatter();
   const t = useTranslations('centerAdmin.shop.products.form');
+  const { texts, result } = value;
+  const setTexts = (next: ProductTexts) => onChange((current) => ({ ...current, texts: next }));
+  const ai = useAiStatus();
+  const [nameMissing, setNameMissing] = useState(false);
   const id = useId();
   const summary = useRef<HTMLElement>(null);
   const [choice, setChoice] = useState<Locale | ''>('');
@@ -267,16 +300,40 @@ function OtherLanguages({ texts, onChange }: { texts: ProductTexts; onChange: (t
   const shown = locales.filter((code) => texts[code]);
   const rest = locales.filter((code) => !texts[code]);
 
+  // Ô tên và mô tả gốc không điều khiển bằng state: đọc thẳng từ form lúc bấm.
+  const translate = (form: HTMLFormElement) => {
+    const nameInput = form.elements.namedItem('name') as HTMLInputElement;
+    const name = nameInput.value.trim();
+    const description = (form.elements.namedItem('description') as HTMLInputElement).value.trim();
+    setNameMissing(!name);
+    // Chỉ hỏi các tiếng còn ô trống; đủ chữ cả rồi thì không gọi, để không mất lượt.
+    const missing = locales.filter((code) => !texts[code]?.name?.trim() || (!!description && !texts[code]?.description?.trim()));
+    onChange((current) => ({ ...current, result: name && missing.length === 0 ? { filled: 0, failed: [], empty: false } : null }));
+    if (!name) {
+      translation.reset();
+      nameInput.focus();
+      return;
+    }
+    if (missing.length === 0) {
+      translation.reset();
+      return;
+    }
+    translation.mutate(
+      { name, description: description || undefined, languages: missing },
+      { onSuccess: (data) => onChange((current) => fillEmpty(current.texts, data.texts ?? {}, locales.filter((code) => data.failed?.includes(code)))) },
+    );
+  };
+
   const add = () => {
     if (!choice) return;
-    onChange({ ...texts, [choice]: {} });
+    setTexts({ ...texts, [choice]: {} });
     setAdded(choice);
     setChoice('');
   };
   const remove = (code: Locale) => {
     const next = { ...texts };
     delete next[code];
-    onChange(next);
+    setTexts(next);
     // Nút vừa bấm biến mất: đưa focus về đầu phần này thay vì rơi ra ngoài hộp thoại.
     summary.current?.focus();
   };
@@ -287,6 +344,29 @@ function OtherLanguages({ texts, onChange }: { texts: ProductTexts; onChange: (t
         {t('languages', { count: shown.length })}
       </summary>
       <p className="mt-2 text-xs text-muted">{t('languagesHint')}</p>
+      {ai.data?.available ? (
+        <div className="mt-3 flex flex-col items-start gap-2">
+          <Button pending={translation.isPending} onClick={(e) => e.currentTarget.form && translate(e.currentTarget.form)}>
+            {translation.isPending ? t('translating') : t('translate')}
+          </Button>
+          <p className="text-xs text-muted">{t('translateCost')}</p>
+          <p aria-live="polite" className="text-sm font-medium empty:hidden">
+            {translation.isPending ? (
+              <span className="sr-only">{t('translating')}</span>
+            ) : nameMissing ? (
+              t('translateNameFirst')
+            ) : result ? (
+              <>
+                {result.filled > 0 ? t('translateDone', { count: result.filled }) : result.failed.length > 0 ? null : result.empty ? t('translateEmpty') : t('translateNothing')}
+                {result.failed.length > 0 ? ` ${t('translateMissing', { languages: format.list(result.failed.map((code) => LANGUAGES[code].name)) })}` : null}
+              </>
+            ) : null}
+          </p>
+          {translation.error ? (
+            <ErrorNotice error={translation.error} message={translation.error instanceof ApiError && translation.error.code === 'AI_FAILED' ? t('translateFailed') : undefined} />
+          ) : null}
+        </div>
+      ) : null}
       {shown.map((code) => (
         <fieldset key={code} className="mt-3 flex min-w-0 flex-col gap-3 border-t border-control pt-3">
           <legend className="sr-only">{LANGUAGES[code].name}</legend>
@@ -295,9 +375,9 @@ function OtherLanguages({ texts, onChange }: { texts: ProductTexts; onChange: (t
             <Button variant="ghost" aria-label={t('removeLanguage', { language: LANGUAGES[code].name })} onClick={() => remove(code)}>{t('remove')}</Button>
           </div>
           <TextField label={t('name')} lang={code} value={texts[code]?.name ?? ''} maxLength={120} autoFocus={added === code}
-            onChange={(e) => onChange({ ...texts, [code]: { ...texts[code], name: e.target.value } })} />
+            onChange={(e) => setTexts({ ...texts, [code]: { ...texts[code], name: e.target.value } })} />
           <TextField label={t('description')} lang={code} value={texts[code]?.description ?? ''} maxLength={500}
-            onChange={(e) => onChange({ ...texts, [code]: { ...texts[code], description: e.target.value } })} />
+            onChange={(e) => setTexts({ ...texts, [code]: { ...texts[code], description: e.target.value } })} />
         </fieldset>
       ))}
       {rest.length > 0 ? (

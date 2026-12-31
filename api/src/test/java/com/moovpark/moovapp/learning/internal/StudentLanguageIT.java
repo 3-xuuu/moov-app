@@ -199,6 +199,34 @@ class StudentLanguageIT {
         assertThat(result.at("/result/activities/0/fraction").asDouble()).isEqualTo(1.0);
     }
 
+    /** Khoá mới có tên tiếng Pháp mà bài chưa dịch: em đọc bản tiếng Anh, như trước khi khoá có tiếng Pháp, không bị đẩy về chữ gốc tiếng Việt. Bài không có cả bản Anh mới là chữ gốc. */
+    @Test
+    void anUntranslatedActivityFallsBackToEnglishBeforeTheBaseLanguageAndIsScoredInEnglish() throws Exception {
+        UUID vietnamese = createCourse("Học thử");
+        jdbc.update("UPDATE courses SET teaching_language = 'vi' WHERE id = ?", vietnamese);
+        String base = "/api/admin/courses/" + vietnamese;
+        UUID module = UUID.fromString(body(staff(post(base + "/modules"), Map.of("title", "Chương")).andExpect(status().isCreated())).at("/modules/0/id").asText());
+        UUID lessonId = lesson(base, module, "Bài", "STANDARD");
+        UUID withEnglish = activity(base, lessonId, "FILL_BLANK", FILL_VI);
+        activity(base, lessonId, "MCQ", MCQ_VI);
+        for (String language : new String[]{"en", "fr"}) {
+            staff(post(base + "/languages"), Map.of("language", language)).andExpect(status().isCreated());
+        }
+        staff(put(base + "/activities/" + withEnglish + "/texts/en"), Map.of("title", "The cat in English", "content", json.readTree(FILL_EN))).andExpect(status().isOk());
+        staff(post(base + "/publish"), Map.of()).andExpect(status().isOk());
+        enroll(ben, vietnamese);
+        jdbc.update("UPDATE students SET locale = 'fr' WHERE id = ?", ben.studentId());
+
+        mvc.perform(studentGet("/api/student/courses/" + vietnamese + "/lessons/" + lessonId, ben)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.language").value("fr"))
+                .andExpect(jsonPath("$.activities[0].title").value("The cat in English"))
+                .andExpect(jsonPath("$.activities[1].content.prompt[0].markdown").value("Con nào là mèo?"));
+        // Chấm theo đúng bản em thấy.
+        mvc.perform(post("/api/student/courses/" + vietnamese + "/activities/" + withEnglish + "/attempts").header("X-Forwarded-Host", host()).header("Origin", ORIGIN).cookie(ben.cookies())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"clientAttemptId\":\"" + UUID.randomUUID() + "\",\"answer\":{\"answers\":[\"cat\"]},\"language\":\"fr\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.correct").value(true));
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private static JsonNode summaryOf(JsonNode list, UUID courseId) {

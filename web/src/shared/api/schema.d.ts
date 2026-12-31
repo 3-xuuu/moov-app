@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/admin/ai/product-texts/translate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["translateProductTexts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/showcase/items/{id}/reaction": {
         parameters: {
             query?: never;
@@ -10196,6 +10212,21 @@ export interface components {
         StudentAudienceCount: {
             /** Format: int64 */
             recipients?: number;
+        };
+        ProductTextsSource: {
+            name: string;
+            description?: string;
+            languages?: string[];
+        };
+        ProductTextsTranslation: {
+            texts?: {
+                [key: string]: components["schemas"]["TranslatedProductText"];
+            };
+            failed?: string[];
+        };
+        TranslatedProductText: {
+            name?: string;
+            description?: string;
         };
         TranslateRequest: {
             /** Format: uuid */
@@ -20439,6 +20470,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StudentAudienceCount"];
+                };
+            };
+        };
+    };
+    translateProductTexts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductTextsSource"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProductTextsTranslation"];
                 };
             };
         };
