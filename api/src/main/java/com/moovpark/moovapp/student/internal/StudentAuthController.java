@@ -4,6 +4,7 @@ import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.ClientIp;
 import com.moovpark.moovapp.student.CurrentStudent;
+import com.moovpark.moovapp.student.StudentSignIn;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -56,21 +57,6 @@ class StudentAuthController {
     record OtpSent(int resendAfterSeconds, int expiresInSeconds) {
     }
 
-    /** @param deviceRegistered false nếu tài khoản đã đủ máy: app hiện danh sách để xoá một máy rồi {@code POST /devices/current} */
-    record Session(StudentView student, boolean deviceRegistered, java.util.List<ProfileView> profiles) {
-
-        Session(StudentView student, boolean deviceRegistered) {
-            this(student, deviceRegistered, null);
-        }
-    }
-
-    /** Hồ sơ con để chọn sau OTP (gia đình nhiều con): {@code student} rỗng và chưa có phiên học. */
-    record ProfileView(UUID id, String name, String avatar) {
-    }
-
-    record StudentView(UUID id, String contact, String locale) {
-    }
-
     /** Luôn 202 nếu hợp lệ, dù SĐT hay email đã có tài khoản hay chưa. */
     @PostMapping("/otp")
     @ResponseStatus(HttpStatus.ACCEPTED)
@@ -81,7 +67,7 @@ class StudentAuthController {
     }
 
     @PostMapping("/otp/verify")
-    Session verify(@Valid @RequestBody VerifyRequest request, HttpServletRequest http, HttpServletResponse response) {
+    StudentSignIn.Session verify(@Valid @RequestBody VerifyRequest request, HttpServletRequest http, HttpServletResponse response) {
         StudentAuthService.Login login = auth.verifyOtp(parse(request.identifier()), request.code(),
                 request.locale() == null ? "vi" : request.locale(), cookies.readDevice(http), http.getHeader(HttpHeaders.USER_AGENT), clientIp.of(http));
         // Phiên gia đình cũ của trình duyệt này (nếu có) hết hiệu lực khi có phiên mới: bảng không phình và cookie cũ bị chép không dùng được.
@@ -91,10 +77,10 @@ class StudentAuthController {
         if (login.needsPick()) {
             // Nhiều con: chưa cấp phiên học, nhưng xoá phiên học cũ còn sót của trình duyệt này (không để hồ sơ trước tiếp tục đăng nhập).
             cookies.clearSession(response);
-            return new Session(null, false, login.profiles().stream().map(c -> new ProfileView(c.id(), c.name(), c.avatar())).toList());
+            return new StudentSignIn.Session(null, false, login.profiles().stream().map(c -> new StudentSignIn.ProfileView(c.id(), c.name(), c.avatar())).toList());
         }
         cookies.writeSession(response, login.accessToken(), login.refreshToken());
-        return new Session(view(login.account()), login.deviceId().isPresent());
+        return new StudentSignIn.Session(ChildSignIn.view(login.account()), login.deviceId().isPresent());
     }
 
     /** 204 và cookie mới; 401 {@code UNAUTHENTICATED} (cookie bị xoá) nếu phiên không còn hiệu lực. */
@@ -126,14 +112,10 @@ class StudentAuthController {
     }
 
     @GetMapping("/me")
-    Session me(HttpServletRequest http) {
+    StudentSignIn.Session me(HttpServletRequest http) {
         UUID id = currentStudent.requireId();
         boolean registered = cookies.readDevice(http).map(uid -> devices.list(id, Optional.of(uid)).currentRegistered()).orElse(false);
-        return new Session(view(auth.me(id)), registered);
-    }
-
-    private static StudentView view(StudentAccounts.Account account) {
-        return new StudentView(account.id(), account.contact(), account.locale());
+        return new StudentSignIn.Session(ChildSignIn.view(auth.me(id)), registered);
     }
 
     /** Chỉ nhận email (plan GĐ2, Lát 0). Không có "@" thì coi là em gõ SĐT: báo riêng để giao diện nhắc dùng email. */

@@ -155,10 +155,10 @@ export async function apiBytes(path: string, opts: Pick<Options, 'method' | 'byt
 
 export const api = {
   get: <T>(path: string, query?: Query, signal?: AbortSignal) => apiRequest<T>(path, { query, signal }),
-  post: <T>(path: string, json?: unknown) => apiRequest<T>(path, { method: 'POST', json }),
-  put: <T>(path: string, json?: unknown) => apiRequest<T>(path, { method: 'PUT', json }),
+  post: <T>(path: string, json?: unknown, signal?: AbortSignal) => apiRequest<T>(path, { method: 'POST', json, signal }),
+  put: <T>(path: string, json?: unknown, signal?: AbortSignal) => apiRequest<T>(path, { method: 'PUT', json, signal }),
   patch: <T>(path: string, json?: unknown) => apiRequest<T>(path, { method: 'PATCH', json }),
-  del: <T>(path: string, json?: unknown) => apiRequest<T>(path, { method: 'DELETE', json }),
+  del: <T>(path: string, json?: unknown, signal?: AbortSignal) => apiRequest<T>(path, { method: 'DELETE', json, signal }),
   postForm: <T>(path: string, form: FormData) => apiRequest<T>(path, { method: 'POST', form }),
   putForm: <T>(path: string, form: FormData) => apiRequest<T>(path, { method: 'PUT', form }),
 };

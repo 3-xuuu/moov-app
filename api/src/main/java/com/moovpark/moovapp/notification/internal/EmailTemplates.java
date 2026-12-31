@@ -55,6 +55,9 @@ class EmailTemplates {
             // không nhầm. Mã là số 6 chữ số do api sinh, nhưng vẫn qua e() như mọi giá trị khác.
             case "student-otp", "parent-pin-otp", "family-attach-otp" -> otp(t.get(key + "subject", "code", e(p, "code")), t.get(key + "intro"), p,
                     counted(t, key + "footer", number(p, "minutes"), Map.of("minutes", e(p, "minutes"))));
+            // OTP của đăng nhập bằng tên (Nhóm 19): đặt lại mật khẩu, thêm email bố mẹ. Thư nói rõ tài khoản nào: phụ huynh có nhiều con.
+            case "child-password-otp", "parent-email-otp" -> otp(t.get(key + "subject", "code", e(p, "code")), t.get(key + "intro", "username", e(p, "username")), p,
+                    counted(t, key + "footer", number(p, "minutes"), Map.of("minutes", e(p, "minutes"))));
             // Mã kích hoạt trung tâm gửi cho phụ huynh (B7). Tiêu đề không chèn tên trung tâm (người dùng nhập, và là header
             // thư): trung tâm có thể đặt tên để lừa phụ huynh. Mã dạng XXXX-XXXX-XXXX-XXXX, link ghép từ activateUrl + mã.
             case "activation-code" -> activationCode(t.get(key + "subject"), t.get("email.hello"), activationIntro(t, p), p, t.get(key + "button"), t.get(key + "footer"));

@@ -326,7 +326,7 @@ class CodeBatchService {
                     .query((rs, i) -> codeRow(rs, batchExpired))
                     .list();
         }
-        Map<UUID, String> masked = contacts.masked(rows.stream().map(CodeRow::activatedBy).filter(Objects::nonNull).distinct().toList());
+        Map<UUID, String> masked = contacts.masked(centerId, rows.stream().map(CodeRow::activatedBy).filter(Objects::nonNull).distinct().toList());
         List<CodeView> items = rows.stream().map(row -> row.view(row.activatedBy() == null ? null : masked.get(row.activatedBy()))).toList();
         return new PageResponse<>(items, paging.page(), paging.size(), total);
     }

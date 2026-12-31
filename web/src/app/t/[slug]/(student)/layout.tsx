@@ -8,6 +8,7 @@ import { PwaRuntime } from '@/features/student/ui/pwa/PwaRuntime';
 import { OfflineRuntime } from '@/features/student/offline/OfflineRuntime';
 import { ReferralClaimer } from '@/features/student/ui/ReferralClaimer';
 import { StudentBrandProvider } from '@/features/student/ui/brandContext';
+import { PasswordGate } from '@/features/student/ui/child/PasswordGate';
 import { layoutOf } from '@/shared/appLayout';
 import { brandVars, parseNodeShape, usableBackground } from '@/shared/brand';
 import { BRAND_FONTS } from '@/shared/fonts';
@@ -83,7 +84,10 @@ export default async function StudentLayout({ children, params }: Props) {
         <SfxRuntime />
         <ReferralClaimer />
         <OfflineRuntime />
-        <LegalLinksProvider value={legal}>{children}</LegalLinksProvider>
+        {/* Mật khẩu tạm của thầy cô: chặn mọi màn học sinh cho tới khi em đặt mật khẩu mới (Nhóm 19). */}
+        <LegalLinksProvider value={legal}>
+          <PasswordGate center={{ name: center.appName ?? center.name ?? slug, logoUrl: center.logoUrl ?? null }}>{children}</PasswordGate>
+        </LegalLinksProvider>
       </StudentBrandProvider>
     </div>
   );

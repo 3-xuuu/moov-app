@@ -3,8 +3,10 @@
 /* eslint-disable @next/next/no-img-element -- mã QR là data URL sinh ở máy, không qua image optimizer */
 import { useQuery } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
+import { useNeedsParentEmail } from '../child/ParentEmail';
 import { BTN_NAVY } from '../hub/styles';
 import { useAiCredit, useCreatePayLink } from './ai';
 
@@ -22,8 +24,10 @@ function useQr(url: string | undefined, enabled: boolean) {
  * "Xin bố mẹ" (Figma V2-09): em không tự nạp Kim cương được (tiền là của bố mẹ). Tạo link trả tiền cho gói nhỏ nhất rồi cho em chuyển cho bố mẹ ba cách: "Gửi cho bố mẹ" (`navigator.share`: trên điện thoại hiện
  * Zalo, Messenger...; máy không hỗ trợ thì chép link), "Hiện mã QR" (bố mẹ quét bằng máy khác), hoặc sao chép. Nếu phụ huynh có email thì api gửi luôn link đó.
  */
-export function AskParents({ label, buttonClassName = `${BTN_NAVY} mt-3 h-11 rounded-xl text-[15px] disabled:opacity-60` }: { label?: ReactNode; buttonClassName?: string } = {}) {
+export function AskParents({ label, buttonClassName = `${BTN_NAVY} mt-3 h-11 rounded-xl text-[15px] disabled:opacity-60`, onNavigate }: { label?: ReactNode; buttonClassName?: string; onNavigate?: () => void } = {}) {
   const t = useTranslations('student.ai');
+  const tEmail = useTranslations('student.child.parentEmail');
+  const needsEmail = useNeedsParentEmail();
   const errorText = useErrorMessage();
   const credit = useAiCredit();
   const create = useCreatePayLink();
@@ -68,6 +72,15 @@ export function AskParents({ label, buttonClassName = `${BTN_NAVY} mt-3 h-11 rou
   return (
     <div className="mt-3 grid grid-cols-1 gap-2">
       {create.data?.emailed ? <p className="text-sm text-site-green">{t('noCredit.emailed')}</p> : null}
+      {/* Chưa có email bố mẹ nên link không tự gửi được: mời thêm ở màn Em. */}
+      {create.data && !create.data.emailed && needsEmail ? (
+        <p className="text-sm text-site-text-2">
+          {tEmail('noCredit')}{' '}
+          <Link href="/me" onClick={onNavigate} className="inline-block py-3 font-semibold text-site-navy underline underline-offset-4">
+            {tEmail('open')}
+          </Link>
+        </p>
+      ) : null}
       <input readOnly value={url} aria-label={t('noCredit.link')} onFocus={(event) => event.currentTarget.select()} className="h-11 w-full rounded-xl border-2 border-site-lift bg-site-paper-2 px-3 text-sm text-site-ink" />
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <button type="button" onClick={() => void share()} className={`${BTN_NAVY} h-11 rounded-xl text-[15px]`}>

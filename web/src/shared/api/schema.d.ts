@@ -84,6 +84,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/parent/family/children/{id}/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setLogin"];
+        post?: never;
+        delete: operations["removeLogin"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/courses/{courseId}/activities/{activityId}/publication": {
         parameters: {
             query?: never;
@@ -516,7 +532,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/reports/capstones/{id}": {
+    "/api/admin/reports/exam-speakings/{attemptId}/{activityId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -525,6 +541,22 @@ export interface paths {
         };
         get?: never;
         put: operations["grade_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/capstones/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["grade_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1044,38 +1076,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/test/validate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["validate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/test/boom": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["boomGet"];
-        put?: never;
-        post: operations["boomPost"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/student/vocab/review": {
         parameters: {
             query?: never;
@@ -1252,6 +1252,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/parent/unlock": {
         parameters: {
             query?: never;
@@ -1422,6 +1438,38 @@ export interface paths {
         get: operations["listParentAiOrders"];
         put?: never;
         post: operations["buyAiCredit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["parentEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/parent-email/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["parentEmailOtp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1812,6 +1860,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/student/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/student/auth/refresh": {
         parameters: {
             query?: never;
@@ -1838,6 +1902,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["select"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/auth/password/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/auth/password/forgot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forgot"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1886,6 +1982,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/student/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["login"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2253,7 +2365,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["register"];
+        post: operations["register_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2653,7 +2765,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["login"];
+        post: operations["login_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2804,6 +2916,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/students/{studentId}/login/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/students/{studentId}/devices/reset": {
         parameters: {
             query?: never;
@@ -2813,7 +2941,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reset"];
+        post: operations["reset_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3956,38 +4084,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/test/tenant": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["tenant"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/test/conflict": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["conflict"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/student/worlds/{id}": {
         parameters: {
             query?: never;
@@ -4204,22 +4300,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["progress"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/student/probe/learn": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["learn"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6372,6 +6452,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/reports/exam-speakings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_31"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/reports/exam-attempts/{attemptId}": {
         parameters: {
             query?: never;
@@ -6411,7 +6507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_31"];
+        get: operations["list_32"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6651,7 +6747,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_32"];
+        get: operations["list_33"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6699,7 +6795,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_33"];
+        get: operations["list_34"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6907,7 +7003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_34"];
+        get: operations["list_35"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6939,7 +7035,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_35"];
+        get: operations["list_36"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6955,7 +7051,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_36"];
+        get: operations["list_37"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7051,7 +7147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_37"];
+        get: operations["list_38"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7281,6 +7377,11 @@ export interface components {
             avatar?: string;
             owner?: boolean;
             current?: boolean;
+            username?: string;
+        };
+        ChildLoginRequest: {
+            username: string;
+            password?: string;
         };
         AppPublishRequest: {
             visibility: string;
@@ -7704,6 +7805,30 @@ export interface components {
             /** Format: int32 */
             minWords?: number;
             hasDraft?: boolean;
+        };
+        SpeakingGradeRequest: {
+            /** Format: int32 */
+            score: number;
+            comment?: string;
+        };
+        SpeakingItem: {
+            /** Format: uuid */
+            attemptId?: string;
+            /** Format: uuid */
+            activityId?: string;
+            lessonTitle?: string;
+            courseTitle?: string;
+            section?: string;
+            student?: string;
+            /** Format: date-time */
+            submittedAt?: string;
+            prompt?: components["schemas"]["JsonNode"];
+            feedback?: components["schemas"]["JsonNode"];
+            /** Format: int32 */
+            aiScore?: number;
+            /** Format: int32 */
+            score?: number;
+            comment?: string;
         };
         CapstoneGradeRequest: {
             scores: {
@@ -8343,9 +8468,6 @@ export interface components {
             balance?: number;
             lastOrder?: components["schemas"]["VoiceOrder"];
         };
-        Body: {
-            name: string;
-        };
         ReviewRequest: {
             /** Format: uuid */
             courseId: string;
@@ -8458,6 +8580,10 @@ export interface components {
         };
         PushStatus: {
             subscribed?: boolean;
+        };
+        ChangePasswordRequest: {
+            currentPassword: string;
+            password: string;
         };
         UnlockRequest: {
             pin: string;
@@ -8602,6 +8728,41 @@ export interface components {
             order?: components["schemas"]["AiOrder"];
             paymentUrl?: string;
             created?: boolean;
+        };
+        ParentEmailRequest: {
+            email: string;
+            code: string;
+            password: string;
+        };
+        ProfileView: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            avatar?: string;
+        };
+        Session: {
+            student?: components["schemas"]["StudentView"];
+            deviceRegistered?: boolean;
+            profiles?: components["schemas"]["ProfileView"][];
+        };
+        StudentView: {
+            /** Format: uuid */
+            id?: string;
+            contact?: string;
+            locale?: string;
+            username?: string;
+            mustChangePassword?: boolean;
+            hasParentEmail?: boolean;
+        };
+        ParentEmailOtpRequest: {
+            email: string;
+            locale?: string;
+        };
+        OtpSent: {
+            /** Format: int32 */
+            resendAfterSeconds?: number;
+            /** Format: int32 */
+            expiresInSeconds?: number;
         };
         ReadRequest: {
             ids?: number[];
@@ -8988,40 +9149,52 @@ export interface components {
             /** Format: int32 */
             total?: number;
         };
+        ChildRegisterRequest: {
+            code: string;
+            username: string;
+            password: string;
+            acceptTerms?: boolean;
+            locale?: string;
+        };
+        Activated: {
+            /** Format: uuid */
+            courseId?: string;
+            courseTitle?: string;
+            centerName?: string;
+            /** Format: date-time */
+            accessStart?: string;
+            /** Format: date-time */
+            accessEnd?: string;
+            renewed?: boolean;
+        };
+        ChildRegistered: {
+            session?: components["schemas"]["Session"];
+            activated?: components["schemas"]["Activated"];
+        };
         SelectRequest: {
             pin?: string;
         };
-        ProfileView: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            avatar?: string;
+        UsernameResetRequest: {
+            username: string;
+            code: string;
+            password: string;
         };
-        Session: {
-            student?: components["schemas"]["StudentView"];
-            deviceRegistered?: boolean;
-            profiles?: components["schemas"]["ProfileView"][];
-        };
-        StudentView: {
-            /** Format: uuid */
-            id?: string;
-            contact?: string;
+        UsernameForgotRequest: {
+            username: string;
             locale?: string;
         };
         OtpRequest: {
             identifier: string;
             locale?: string;
         };
-        OtpSent: {
-            /** Format: int32 */
-            resendAfterSeconds?: number;
-            /** Format: int32 */
-            expiresInSeconds?: number;
-        };
         VerifyRequest: {
             identifier: string;
             code: string;
             locale?: string;
+        };
+        UsernameLoginRequest: {
+            username: string;
+            password: string;
         };
         QueueRequest: {
             topic: string;
@@ -9233,17 +9406,6 @@ export interface components {
             code: string;
             acceptTerms?: boolean;
             confirmRenew?: boolean;
-        };
-        Activated: {
-            /** Format: uuid */
-            courseId?: string;
-            courseTitle?: string;
-            centerName?: string;
-            /** Format: date-time */
-            accessStart?: string;
-            /** Format: date-time */
-            accessEnd?: string;
-            renewed?: boolean;
         };
         ShopTrialRequest: {
             /** Format: uuid */
@@ -9646,6 +9808,10 @@ export interface components {
         TemplateCreatedCourse: {
             /** Format: uuid */
             courseId?: string;
+        };
+        LoginReset: {
+            username?: string;
+            password?: string;
         };
         ResetResult: {
             /** Format: int32 */
@@ -10195,6 +10361,15 @@ export interface components {
             writingTask?: string;
             talkTask?: string;
         };
+        ExamPartRequest: {
+            name: string;
+            types: string[];
+            /** Format: int32 */
+            questions?: number;
+            /** Format: int32 */
+            minutes?: number;
+            writingTask?: string;
+        };
         ExamRequest: {
             /** Format: uuid */
             courseId: string;
@@ -10227,6 +10402,7 @@ export interface components {
             rules?: components["schemas"]["ExamRulesRequest"];
             moduleIds?: string[];
             certificate?: boolean;
+            parts?: components["schemas"]["ExamPartRequest"][];
         };
         ExamRulesRequest: {
             /** Format: int32 */
@@ -10721,6 +10897,7 @@ export interface components {
             lessonId?: string;
             language?: string;
             activity?: components["schemas"]["ActivityView"];
+            picture?: components["schemas"]["JsonNode"];
         };
         ParentPinStatus: {
             hasPin?: boolean;
@@ -12447,6 +12624,7 @@ export interface components {
             streak?: number;
             /** Format: int32 */
             streakBest?: number;
+            canResetLogin?: boolean;
         };
         ActivityRow: {
             /** Format: uuid */
@@ -12537,6 +12715,15 @@ export interface components {
             systemCounts?: {
                 [key: string]: number;
             };
+        };
+        SpeakingPage: {
+            items?: components["schemas"]["SpeakingItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
         ExamAttemptDetail: {
             attempt?: components["schemas"]["ExamAttempt"];
@@ -12691,6 +12878,7 @@ export interface components {
             maxImageBytes?: number;
             /** Format: int64 */
             maxAudioBytes?: number;
+            /** Format: int64 */
             maxVideoBytes?: number;
             stockAvailable?: boolean;
         };
@@ -13313,6 +13501,50 @@ export interface operations {
         };
     };
     remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeLogin: {
         parameters: {
             query?: never;
             header?: never;
@@ -14419,6 +14651,33 @@ export interface operations {
         };
     };
     grade_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attemptId: string;
+                activityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpeakingGradeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SpeakingItem"];
+                };
+            };
+        };
+    };
+    grade_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -15734,64 +15993,6 @@ export interface operations {
             };
         };
     };
-    validate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Body"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    boomGet: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    boomPost: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     review: {
         parameters: {
             query?: never;
@@ -16116,6 +16317,28 @@ export interface operations {
             };
         };
     };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     unlockParentMode: {
         parameters: {
             query?: never;
@@ -16391,6 +16614,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AiOrderCreated"];
+                };
+            };
+        };
+    };
+    parentEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParentEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    parentEmailOtp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParentEmailOtpRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OtpSent"];
                 };
             };
         };
@@ -17099,6 +17370,30 @@ export interface operations {
             };
         };
     };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChildRegistered"];
+                };
+            };
+        };
+    };
     refresh: {
         parameters: {
             query?: never;
@@ -17139,6 +17434,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    reset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsernameResetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Session"];
+                };
+            };
+        };
+    };
+    forgot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsernameForgotRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OtpSent"];
                 };
             };
         };
@@ -17206,6 +17549,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UsernameLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Session"];
+                };
             };
         };
     };
@@ -17820,7 +18187,7 @@ export interface operations {
             };
         };
     };
-    register: {
+    register_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -18563,7 +18930,7 @@ export interface operations {
             };
         };
     };
-    login: {
+    login_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -18834,7 +19201,29 @@ export interface operations {
             };
         };
     };
-    reset: {
+    resetLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                studentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LoginReset"];
+                };
+            };
+        };
+    };
+    reset_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -20916,44 +21305,6 @@ export interface operations {
             };
         };
     };
-    tenant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    conflict: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     get_20: {
         parameters: {
             query?: never;
@@ -21267,28 +21618,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Progress"];
-                };
-            };
-        };
-    };
-    learn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: unknown;
-                    };
                 };
             };
         };
@@ -24299,6 +24628,30 @@ export interface operations {
             };
         };
     };
+    list_31: {
+        parameters: {
+            query?: {
+                status?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SpeakingPage"];
+                };
+            };
+        };
+    };
     examAttempt: {
         parameters: {
             query?: never;
@@ -24341,7 +24694,7 @@ export interface operations {
             };
         };
     };
-    list_31: {
+    list_32: {
         parameters: {
             query?: {
                 status?: string;
@@ -24662,7 +25015,7 @@ export interface operations {
             };
         };
     };
-    list_32: {
+    list_33: {
         parameters: {
             query?: {
                 page?: number;
@@ -24750,7 +25103,7 @@ export interface operations {
             };
         };
     };
-    list_33: {
+    list_34: {
         parameters: {
             query?: never;
             header?: never;
@@ -25040,7 +25393,7 @@ export interface operations {
             };
         };
     };
-    list_34: {
+    list_35: {
         parameters: {
             query?: {
                 page?: number;
@@ -25086,7 +25439,7 @@ export interface operations {
             };
         };
     };
-    list_35: {
+    list_36: {
         parameters: {
             query?: never;
             header?: never;
@@ -25106,7 +25459,7 @@ export interface operations {
             };
         };
     };
-    list_36: {
+    list_37: {
         parameters: {
             query?: never;
             header?: never;
@@ -25240,7 +25593,7 @@ export interface operations {
             };
         };
     };
-    list_37: {
+    list_38: {
         parameters: {
             query?: never;
             header?: never;

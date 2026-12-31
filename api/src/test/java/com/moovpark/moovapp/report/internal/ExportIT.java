@@ -143,6 +143,26 @@ class ExportIT {
         staff(get("/api/admin/reports/exports"), teacherA, "a", null).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(job.toString()));
     }
 
+    /** Bé chỉ có tên đăng nhập (Nhóm 19): file xuất vẫn dựng được; tên hiện nguyên chỉ với trung tâm nơi bé tự tạo tài khoản. */
+    @Test
+    void anExportIncludesStudentsWhoOnlyHaveAUsername() throws Exception {
+        usernameOnlyStudent("cao4827", centerA);
+        usernameOnlyStudent("binh1234", centerB);
+
+        UUID job = UUID.fromString(body(staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of()).andExpect(status().isAccepted())).get("id").asText());
+        processor.runOnce();
+        JsonNode done = body(staff(get("/api/admin/reports/exports/" + job), ownerA, "a", null).andExpect(jsonPath("$.status").value("DONE")).andExpect(jsonPath("$.rowCount").value(4)));
+        String xlsx = unzipText(mvc.perform(get(done.get("downloadUrl").asText())).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        assertThat(xlsx).contains("cao4827").contains("bi***34").doesNotContain("binh1234");
+    }
+
+    private void usernameOnlyStudent(String username, UUID createdAt) {
+        UUID id = jdbc.queryForObject("INSERT INTO students (username_enc, username_idx) VALUES (?, ?) RETURNING id", UUID.class,
+                pii.encrypt("students.username", username), "idx-" + username);
+        jdbc.update("INSERT INTO student_logins (student_id, password_hash, created_center_id) VALUES (?, 'x', ?)", id, createdAt);
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '10 days')", id, centerA, course);
+    }
+
     @Test
     void theFilterAndCourseAreRespectedAndAForeignCourseIsRefused() throws Exception {
         staff(post("/api/admin/reports/exports"), ownerA, "a", Map.of("courseId", course, "filter", "EXPIRED")).andExpect(status().isAccepted())

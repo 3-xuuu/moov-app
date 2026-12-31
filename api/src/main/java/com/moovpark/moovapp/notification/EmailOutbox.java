@@ -29,7 +29,11 @@ public class EmailOutbox {
     public static final String PARENT_PIN_OTP_TEMPLATE = "parent-pin-otp";
     /** OTP gắn tài khoản có sẵn của anh chị em vào gia đình (Nhóm 12, F5): gửi tới CẢ HAI email nên cũng mã hoá và dọn nhanh như OTP khác. */
     public static final String FAMILY_ATTACH_OTP_TEMPLATE = "family-attach-otp";
-    public static final Set<String> OTP_TEMPLATES = Set.of(OTP_TEMPLATE, PARENT_PIN_OTP_TEMPLATE, FAMILY_ATTACH_OTP_TEMPLATE);
+    /** OTP đặt lại mật khẩu đăng nhập của bé (Nhóm 19), gửi email bố mẹ. Thư kèm tên đăng nhập: cũng lưu mã hoá như trong {@code students}. */
+    public static final String CHILD_PASSWORD_OTP_TEMPLATE = "child-password-otp";
+    /** OTP khi bé thêm email bố mẹ (Nhóm 19). */
+    public static final String PARENT_EMAIL_OTP_TEMPLATE = "parent-email-otp";
+    public static final Set<String> OTP_TEMPLATES = Set.of(OTP_TEMPLATE, PARENT_PIN_OTP_TEMPLATE, FAMILY_ATTACH_OTP_TEMPLATE, CHILD_PASSWORD_OTP_TEMPLATE, PARENT_EMAIL_OTP_TEMPLATE);
     /**
      * Mẫu gửi mã kích hoạt cho phụ huynh (B7). {@code code} là bí mật (ai có mã là dùng được), nên cũng lưu bản mã hoá.
      * Link kích hoạt KHÔNG nằm trong payload: mẫu ghép từ {@code activateUrl} (không có mã) và {@code code} lúc dựng thư.
@@ -65,18 +69,20 @@ public class EmailOutbox {
      * trong link dùng được tới 24 giờ (7 ngày với lời mời) mà {@code staff_tokens} chỉ lưu hash (AGENTS.md, quy tắc 7), nên
      * bản rõ ở đây sẽ làm hash vô nghĩa. Thêm mẫu thư có token thì thêm vào đây VÀ vào {@code EmailOutboxPurger}.
      */
-    private static final Map<String, Set<String>> SECRET_PARAMS = Map.of(
-            OTP_TEMPLATE, Set.of("code"),
-            PARENT_PIN_OTP_TEMPLATE, Set.of("code"),
-            FAMILY_ATTACH_OTP_TEMPLATE, Set.of("code"),
-            AI_PAY_LINK_TEMPLATE, Set.of("payUrl"),
-            CODE_TEMPLATE, Set.of("code"),
+    private static final Map<String, Set<String>> SECRET_PARAMS = Map.ofEntries(
+            Map.entry(OTP_TEMPLATE, Set.of("code")),
+            Map.entry(PARENT_PIN_OTP_TEMPLATE, Set.of("code")),
+            Map.entry(FAMILY_ATTACH_OTP_TEMPLATE, Set.of("code")),
+            Map.entry(CHILD_PASSWORD_OTP_TEMPLATE, Set.of("code", "username")),
+            Map.entry(PARENT_EMAIL_OTP_TEMPLATE, Set.of("code", "username")),
+            Map.entry(AI_PAY_LINK_TEMPLATE, Set.of("payUrl")),
+            Map.entry(CODE_TEMPLATE, Set.of("code")),
             // Link chạy thử dự án của con (K7b) mang token dùng được 30 ngày: mã hoá như mọi link có token.
-            PARENT_PULSE_TEMPLATE, Set.of("play1Url", "play2Url"),
-            "owner-welcome", Set.of("setPasswordUrl"),
-            "admin-welcome", Set.of("setPasswordUrl"),
-            "password-reset", Set.of("resetUrl"),
-            "teacher-invite", Set.of("acceptUrl"));
+            Map.entry(PARENT_PULSE_TEMPLATE, Set.of("play1Url", "play2Url")),
+            Map.entry("owner-welcome", Set.of("setPasswordUrl")),
+            Map.entry("admin-welcome", Set.of("setPasswordUrl")),
+            Map.entry("password-reset", Set.of("resetUrl")),
+            Map.entry("teacher-invite", Set.of("acceptUrl")));
 
     /**
      * Mẫu có token của nhân sự (mọi mẫu có bí mật trừ OTP và mã kích hoạt): {@code EmailOutboxPurger} xoá sau khi gửi xong.

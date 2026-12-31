@@ -8,6 +8,7 @@ import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.RateLimiter;
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.student.StudentProfiles;
+import com.moovpark.moovapp.student.StudentSignIn;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,10 @@ class ActivationService {
     record Activated(UUID courseId, String courseTitle, String centerName, Instant accessStart, Instant accessEnd, boolean renewed) {
     }
 
+    /** Tài khoản bé vừa tự tạo bằng mã thẻ (Nhóm 19) và quyền học vừa kích hoạt. */
+    record Registration(UUID studentId, Activated activated) {
+    }
+
     record Enrollment(UUID courseId, String courseTitle, Instant accessStart, Instant accessEnd, boolean expired) {
     }
 
@@ -57,9 +62,11 @@ class ActivationService {
     private final AuditLog audit;
     private final PlatformSettings settings;
     private final StudentEnrollments enrollments;
+    private final StudentSignIn accounts;
 
     ActivationService(JdbcClient jdbc, TransactionTemplate tx, RateLimiter limiter, CenterLookup centers, CourseCatalog catalog,
-                      StudentProfiles profiles, AuditLog audit, PlatformSettings settings, StudentEnrollments enrollments) {
+                      StudentProfiles profiles, AuditLog audit, PlatformSettings settings, StudentEnrollments enrollments, StudentSignIn accounts) {
+        this.accounts = accounts;
         this.enrollments = enrollments;
         this.settings = settings;
         this.jdbc = jdbc;
@@ -119,6 +126,62 @@ class ActivationService {
         }
     }
 
+    /**
+     * Bé chưa có tài khoản tự tạo bằng mã thẻ (Nhóm 19): tạo tài khoản và kích hoạt mã là MỘT transaction, lỗi ở đâu thì không còn tài khoản và mã vẫn AVAILABLE. Mã được kiểm và khoá TRƯỚC khi kiểm
+     * trùng tên: người không có mã không dò được tên nào đã có người dùng. Lượt đoán mã sai đếm theo IP, chung bộ đếm với {@link #activate}.
+     *
+     * @throws ApiException 400 {@code USERNAME_INVALID}, {@code PASSWORD_WEAK}, {@code TERMS_REQUIRED}; lỗi mã như {@link #activate}; 409 {@code USERNAME_TAKEN}; 429 {@code RATE_LIMITED}
+     */
+    Registration register(String slug, String rawCode, String username, String password, boolean acceptTerms, String locale, String clientIp) {
+        accounts.requireValidCredentials(username, password);
+        if (!acceptTerms) {
+            // Tài khoản mới luôn là lần đầu vào trung tâm, nên luôn phải tick.
+            throw termsRequired();
+        }
+        int maxFailures = settings.getInt("code.activation_max_failures");
+        Duration failureWindow = Duration.ofMinutes(settings.getInt("code.activation_failure_window_minutes"));
+        String ipKey = RateLimiter.key("code-activate-fail:ip", clientIp);
+        if (limiter.isExceeded(ipKey, maxFailures, failureWindow)) {
+            throw locked();
+        }
+        try {
+            return accounts.limitTakenUsernames(clientIp, () -> tx.execute(status -> {
+                CenterLookup.CenterRef center = requireActiveCenter(slug);
+                lockUsable(center.id(), normalize(rawCode).orElseThrow(this::invalid));
+                UUID studentId = accounts.createAccount(username, password, locale, center.id());
+                return new Registration(studentId, doActivate(studentId, slug, rawCode, true, false));
+            }));
+        } catch (ApiException e) {
+            if (GUESS_ERRORS.contains(e.code())) {
+                limiter.tryAcquire(ipKey, maxFailures, failureWindow);
+            }
+            throw e;
+        }
+    }
+
+    /** Kiểm mã còn dùng được và giữ khoá dòng mã tới hết transaction: người thứ hai nhập cùng mã đợi ở đây rồi thấy mã đã dùng. */
+    private void lockUsable(UUID centerId, String code) {
+        jdbc.sql("""
+                        SELECT c.id FROM activation_codes c JOIN code_batches b ON b.id = c.batch_id
+                         WHERE c.code = :code AND c.center_id = :center AND c.status = 'AVAILABLE' AND (b.expires_at IS NULL OR b.expires_at > now())
+                           FOR UPDATE OF c""")
+                .param("code", code).param("center", centerId).query(UUID.class).optional()
+                .orElseThrow(() -> whyNotUsable(centerId, code));
+    }
+
+    private CenterLookup.CenterRef requireActiveCenter(String slug) {
+        CenterLookup.CenterRef center = requireCenter(slug);
+        if (!center.active()) {
+            // Trung tâm đang tạm khoá hoặc đã đóng thì không phát thêm quyền học (plan mục 4.10: CLOSED không tạo mã).
+            throw new ApiException(HttpStatus.CONFLICT, "CENTER_NOT_ACTIVE", "Trung tâm hiện không kích hoạt thêm mã.");
+        }
+        return center;
+    }
+
+    private static ApiException termsRequired() {
+        return new ApiException(HttpStatus.BAD_REQUEST, "TERMS_REQUIRED", "Bạn cần đồng ý Điều khoản sử dụng và Chính sách bảo mật.");
+    }
+
     /** Hạn mới tính như câu gia hạn ở {@code doActivate}: lô "từ lúc kích hoạt" cộng số tháng vào hạn hiện tại; lô "từ ngày cấp" lấy hạn cố định của lô nếu xa hơn. */
     private ApiException alreadyActive(UUID studentId, UUID centerId, Consumed consumed, Instant currentEnd) {
         OffsetDateTime end = OffsetDateTime.ofInstant(currentEnd, java.time.ZoneOffset.UTC);
@@ -139,14 +202,10 @@ class ActivationService {
     }
 
     private Activated doActivate(UUID studentId, String slug, String rawCode, boolean acceptTerms, boolean confirmRenew) {
-        CenterLookup.CenterRef center = requireCenter(slug);
-        if (!center.active()) {
-            // Trung tâm đang tạm khoá hoặc đã đóng thì không phát thêm quyền học (plan mục 4.10: CLOSED không tạo mã).
-            throw new ApiException(HttpStatus.CONFLICT, "CENTER_NOT_ACTIVE", "Trung tâm hiện không kích hoạt thêm mã.");
-        }
+        CenterLookup.CenterRef center = requireActiveCenter(slug);
         boolean needsConsent = !profiles.hasAcceptedCurrentTerms(studentId, center.id());
         if (needsConsent && !acceptTerms) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "TERMS_REQUIRED", "Bạn cần đồng ý Điều khoản sử dụng và Chính sách bảo mật.");
+            throw termsRequired();
         }
         String code = normalize(rawCode).orElseThrow(this::invalid);
 

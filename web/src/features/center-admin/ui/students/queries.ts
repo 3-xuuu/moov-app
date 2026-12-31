@@ -70,3 +70,15 @@ export function useResetDevices(studentId: string) {
   });
 }
 
+
+/**
+ * Đặt lại mật khẩu cho bé chưa có email bố mẹ (TEACHER, Nhóm 19). Mỗi lần gọi sinh mật khẩu tạm MỚI, nên mất câu trả lời rồi bấm lại là thấy số mới nhất. `gcTime: 0`: mật khẩu
+ * tạm không nằm lại trong cache sau khi đóng hộp.
+ */
+export function useResetLogin(studentId: string) {
+  return useMutation({
+    mutationFn: () => api.post<components['schemas']['LoginReset']>(`/api/admin/students/${studentId}/login/reset`),
+    gcTime: 0,
+    networkMode: 'always',
+  });
+}

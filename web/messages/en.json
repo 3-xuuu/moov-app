@@ -551,7 +551,17 @@
     "ANNOUNCEMENT_NOT_FOUND": "This announcement was not found.",
     "WRITING_DRAFT_BUSY": "AI is already marking this essay. Open it again in a moment.",
     "SPEAKING_NOT_FOUND": "Speaking task not found.",
-    "EXAM_WRITING_SCALE_MIXED": "An exam uses one writing scale only: do not mix IELTS, TOEIC and Cambridge. In a TOEIC exam every writing part needs a TOEIC task."
+    "EXAM_WRITING_SCALE_MIXED": "An exam uses one writing scale only: do not mix IELTS, TOEIC and Cambridge. In a TOEIC exam every writing part needs a TOEIC task.",
+    "LOGIN_INVALID": "The username or password is not right.",
+    "LOGIN_LOCKED": "Too many wrong tries. Take a short break, then try again.",
+    "LOGIN_RESET_REQUIRED": "Too many wrong tries today. Set a new password to get back in.",
+    "LOGIN_OTHER_CENTER": "This student created the account at another center, so it cannot be reset here.",
+    "LOGIN_RESET_TOO_OFTEN": "This password has been reset too many times today. Try again tomorrow.",
+    "PARENT_EMAIL_EXISTS": "This account already has a parent email. Use \"Forgot password\" to get back in.",
+    "PASSWORD_UNCHANGED": "The new password must be different from the old one.",
+    "PASSWORD_WEAK": "That number is too easy to guess. Pick 6 other digits.",
+    "USERNAME_INVALID": "A username has 4 to 20 letters and numbers without accents, starts with a letter, and has no phone number.",
+    "USERNAME_TAKEN": "That name is taken. Pick another one."
   },
   "errorScreen": {
     "code": "Error code: {code}",
@@ -617,7 +627,7 @@
       "redirecting": "Signed in. Opening the admin area…",
       "registerFree": "Sign up for free",
       "studentNoteBold": "Students do not sign in here.",
-      "studentNote": "Open your center's app from the link or the QR on the card, then sign in with a one-time code."
+      "studentNote": "Open your center's app from the link or the QR on the card, then sign in with a one-time code sent by email or with your username."
     },
     "register": {
       "title": "Register a center",
@@ -785,7 +795,9 @@
         "CODE_CANCELLED": "Code canceled",
         "CODE_EXPIRED": "Code expired",
         "ACTIVATION_LOCKED": "Code entry paused"
-      }
+      },
+      "noAccount": "I don't have an account",
+      "noAccountLead": "First time with a card? Make an account here. Already have one? Sign in below."
     },
     "devices": {
       "title": "Devices",
@@ -4164,6 +4176,27 @@
         "codeOther": "Code sent to the email to link",
         "confirm": "Link to the family",
         "done": "Linked. This profile is now in the family."
+      },
+      "login": {
+        "create": "Create sign-in",
+        "createLead": "Your child signs in with this name and 6 digits, no email needed.",
+        "current": "Username: <b>{username}</b>",
+        "rename": "Change username",
+        "resetPassword": "Reset password",
+        "disable": "Turn off sign-in",
+        "disableConfirm": "Turn off username sign-in for {name}? They will be signed out on other devices.",
+        "saveName": "Save username",
+        "savePassword": "Save password",
+        "signedOut": "Your child will be signed out on other devices.",
+        "renamed": "Username changed.",
+        "disabled": "Username sign-in is off.",
+        "writeDown": "Copy this for your child. It is shown only once.",
+        "written": "I wrote it down",
+        "invite": {
+          "title": "Create a sign-in for your child",
+          "lead": "They sign in with a name and 6 digits, no email needed.",
+          "skip": "Later"
+        }
       }
     },
     "lookup": {
@@ -4226,6 +4259,66 @@
       "seek": "Seek in the audio",
       "failed": "Could not load the audio. Check your connection and press again.",
       "speed": "Playback speed"
+    },
+    "child": {
+      "who": "Who is signing in?",
+      "parent": "Parent",
+      "kid": "Kid",
+      "username": "Username",
+      "password": "Password (6 digits)",
+      "showDigits": "Show digits",
+      "signIn": "Sign in",
+      "forgot": {
+        "link": "I forgot my password",
+        "open": "Set a new password",
+        "title": "Forgot password",
+        "lead": "Type your username.",
+        "send": "Continue",
+        "sent": "If the account has a parent's email, we sent a 6-digit code to that inbox: ask your parent to read it. If there is no parent email, ask your teacher at the center to reset your password.",
+        "newPassword": "New password (6 digits)",
+        "passwordHint": "Don't pick easy numbers like 123456 or 111111.",
+        "submit": "Save password and start",
+        "change": "Change username",
+        "back": "Back to sign in"
+      },
+      "signup": {
+        "bubble": "Hi! Let's make your account.",
+        "title": "Create account",
+        "usernameHint": "Don't use your real name with your birth year.",
+        "anotherName": "Try another name",
+        "useName": "Use {name}",
+        "submit": "Create account",
+        "haveAccount": "I already have an account"
+      },
+      "created": {
+        "bubble": "Write it down!",
+        "title": "Your account",
+        "lead": "Copy it into your notebook, or ask a grown-up to take a photo. This is shown only once.",
+        "done": "I wrote it down"
+      },
+      "change": {
+        "bubble": "Make a password of your own.",
+        "title": "Set a new password",
+        "lead": "You are using a temporary password. Pick 6 new digits for {username}.",
+        "current": "Temporary password (6 digits)",
+        "new": "New password (6 digits)",
+        "hint": "Don't pick easy numbers like 123456 or 111111.",
+        "submit": "Save password",
+        "wrongCurrent": "The temporary password is not right."
+      },
+      "parentEmail": {
+        "title": "Parent's email",
+        "lead": "So you can get your password back, and your parents can open the parent area.",
+        "open": "Add a parent email",
+        "later": "Later",
+        "done": "Parent email added.",
+        "email": "Parent's email",
+        "password": "Your password (6 digits)",
+        "submit": "Add email",
+        "wrongPassword": "Your password is not right.",
+        "parentArea": "This account has no parent email yet. Add one to set the parent PIN, get certificates and recover the password.",
+        "noCredit": "There is no parent email yet, so the link wasn't sent automatically."
+      }
     }
   },
   "moovAdmin": {
@@ -4753,7 +4846,8 @@
         "payment_amount_mismatch": "Top-up amount mismatch",
         "content_course_removal": "Course removed",
         "content_media_removal": "Media file removed",
-        "center_directory_block": "Directory block or unblock"
+        "center_directory_block": "Directory block or unblock",
+        "student_login_reset": "Reset a student password"
       }
     },
     "area": "Platform admin",
@@ -5416,6 +5510,14 @@
         "announcement": {
           "center_per_day": "Announcements each center can send per day (0 turns it off)",
           "moov_per_day": "Announcements Moov can send to centers per day (0 turns it off)"
+        },
+        "child_login": {
+          "max_failures": "Child sign-in: wrong tries before a short lock",
+          "lock_minutes": "Child sign-in: length of the short lock",
+          "max_failures_per_day": "Child sign-in: wrong tries a day before a new password is required",
+          "ip_failures_per_quarter_hour": "Child sign-in: wrong tries from one IP",
+          "signup_taken_per_ip_per_hour": "Child sign-in: taken-username tries from one IP",
+          "center_resets_per_day": "Child sign-in: teacher password resets per child"
         }
       }
     },
@@ -6067,7 +6169,8 @@
         "quick": "Quick look at {shown}/{total} codes",
         "openBatch": "Open batch details",
         "secret": "Codes are secret. Every PDF or Excel download is written to the log.",
-        "crumb": "Batch {number}"
+        "crumb": "Batch {number}",
+        "consent": "Students can create their own account with the code on the card. For children under 16, the center needs a parent's consent."
       },
       "overview": "{batches} batches · {codes} codes · {activated} learning · {available} unused",
       "sendEmail": "Send codes by email",
@@ -7535,7 +7638,19 @@
       "resetDone": "{count, plural, one {# device} other {# devices}} reset.",
       "retakes": "{count, plural, one {# retake} other {# retakes}}",
       "retry": "Try again",
-      "exportExpired": "This file has expired. Export again for a new one."
+      "exportExpired": "This file has expired. Export again for a new one.",
+      "login": {
+        "open": "Reset password",
+        "title": "Reset the sign-in password?",
+        "text": "{name}: the current password stops working and the student is signed out on every device. The temporary password is shown only once.",
+        "confirm": "Reset",
+        "cancel": "Cancel",
+        "doneTitle": "Temporary password",
+        "username": "Username",
+        "password": "Temporary password (6 digits)",
+        "mustChange": "The student must set a new password at the next sign-in. Once you close this box, you cannot see it again.",
+        "close": "Noted, close"
+      }
     },
     "wallet": {
       "title": "Wallet & billing",
@@ -9830,8 +9945,8 @@
       "safety1Body": "Your child’s email is encrypted. Teachers only see a masked form like a•••@gmail.com.",
       "safety2Title": "Nicknames only",
       "safety2Body": "Leaderboards show a nickname, never a real name or phone number.",
-      "safety3Title": "No password",
-      "safety3Body": "Sign in with a one-time code sent by email. There is no password to leak.",
+      "safety3Title": "Simple sign-in",
+      "safety3Body": "With a one-time code sent by email, or a username and a 6-digit password for children without email. Passwords are never stored in readable form.",
       "safety4Title": "Safe on a shared device",
       "safety4Body": "The app keeps no work on the device, so siblings on the same phone cannot see each other’s answers.",
       "safetyMascotAlt": "Moov robot waving",
@@ -9846,7 +9961,7 @@
       "faq5Q": "Do we need the App Store or Google Play?",
       "faq5A": "No. The center’s app opens in the browser; add it to the home screen to use it like an app.",
       "faq6Q": "Can my child learn at two centers?",
-      "faq6A": "Yes. Each center has its own app. Sign in with the same email, then switch centers in the top menu.",
+      "faq6A": "Yes. Each center has its own app. Sign in with the same account, then switch centers in the top menu.",
       "faq7Q": "Where can parents see results?",
       "faq7A": "Teachers follow each student’s progress and scores in the center’s admin pages. A page for parents is coming soon.",
       "faq8Q": "How is my child’s data protected?",
@@ -9981,7 +10096,7 @@
       },
       "start": {
         "metaTitle": "Get started with Moov App: card code, sign-in, install",
-        "metaDescription": "Three steps to start: get a code from the center, sign in with a one-time code, enter the code. How to install the app on iPhone and Android."
+        "metaDescription": "Three steps to start: get a code from the center, sign in or create an account, enter the code. How to install the app on iPhone and Android."
       },
       "world": {
         "metaTitle": "{name}: a Moov App learning world",
@@ -10012,7 +10127,7 @@
       "step2Title": "Create codes, print QR cards",
       "step2Body": "Choose the course, number of codes and 1, 3, 6, 9 or 12 months. Download printable PDF cards, Excel, or email parents.",
       "step3Title": "Students scan and learn",
-      "step3Body": "Scan the QR, sign in with a one-time code, go straight into the course's world. Progress stays on renewal.",
+      "step3Body": "Scan the QR, sign in by email or create a username, go straight into the course's world. Progress stays on renewal.",
       "pricingTitle": "Pay per code, no monthly fee",
       "pricingLead": "Your center spends codes only when it creates activation codes. Unused activation codes can be canceled and their codes refunded in full.",
       "price1Tag": "Centers",
@@ -10087,12 +10202,12 @@
     },
     "start": {
       "title": "Start learning in 3 steps",
-      "lead": "No account to create first, no password. All you need is the card code from your center.",
+      "lead": "No account to create first. All you need is the card code from your center.",
       "stepsTitle": "Start learning in 3 steps",
       "step1Title": "Get a code from the center",
       "step1Body": "A 16-character code on a card with a QR code, or emailed to parents.",
-      "step2Title": "Sign in with a one-time code",
-      "step2Body": "Open the center’s app, enter a parent’s email, type the 6-digit code.",
+      "step2Title": "Sign in",
+      "step2Body": "Open the center’s app, enter a parent’s email and the 6-digit code. No email? Create a username and a 6-digit password with the card code.",
       "step3Title": "Enter the code, start",
       "step3Body": "Type the code or scan the QR. The course opens and you step into its world.",
       "installTitle": "Install to the home screen",
@@ -10309,7 +10424,7 @@
         "s1Title": "1. What Moov App is",
         "s1Body": "Moov App lets centers create their own learning app for students. L&A Tech (Moov) runs the platform; lessons in an app are written by each center, which is responsible for its own content. Moov writes the course templates.",
         "s2Title": "2. Accounts and card codes",
-        "s2Body": "Students sign in with a one-time code sent by email. There is no password.\n\nEach card code is issued by a center and opens one course for the period the center chose when creating the batch (1, 3, 6, 9 or 12 months). An activated code belongs to the student’s account. When it ends, enter a new code for the same course to keep learning; progress and scores stay.",
+        "s2Body": "Students sign in with a one-time code sent by email, or with a username and a 6-digit password. A student without email can create an account with a card code issued by a center.\n\nEach card code is issued by a center and opens one course for the period the center chose when creating the batch (1, 3, 6, 9 or 12 months). An activated code belongs to the student’s account. When it ends, enter a new code for the same course to keep learning; progress and scores stay.",
         "s3Title": "3. Devices",
         "s3Body": "Each account can use up to 2 devices, with one device learning at a time. Students can remove an old device in the app (a limited number of times a year) or ask the center to reset it. Do not share your account.",
         "s4Title": "4. Rules of use",
@@ -10322,20 +10437,21 @@
         "s7Title": "7. Suspension and removal of content",
         "s7Body": "When there is a complaint or a violation, Moov may suspend a center or remove the offending content. Removed content stops at once for every center; students who already activated a code from a suspended center can keep learning until the code ends.",
         "s8Title": "8. Changes and contact",
-        "s8Body": "Moov may update these terms. The new version shows its date at the top of the page, and important changes are announced in the app. Questions about the terms: contact@moovpark.com."
+        "s8Body": "Moov may update these terms. The new version shows its date at the top of the page, and important changes are announced in the app. Questions about the terms: contact@moovpark.com.",
+        "updated": "Last updated: 31 December 2026"
       },
       "privacy": {
-        "updated": "Last updated: 29 December 2026",
+        "updated": "Last updated: 31 December 2026",
         "metaTitle": "Privacy policy | Moov App",
         "metaDescription": "What data Moov App collects about students, how it is protected and what parents can ask for: encrypted emails, nicknames, no tracking.",
         "title": "Privacy policy",
         "lead": "Moov App is made for children, so we keep as little data as we can and protect it by design.",
         "s1Title": "1. Data we collect",
         "s1Body": "Students:",
-        "s1List": "An email used to sign in with a one-time code|A nickname (optional) shown on leaderboards|Progress, scores, badges and learning streak|A device ID stored in a cookie to apply the 2-device limit|The activated card code and its learning period|Your voice in speaking exercises: used only to score pronunciation, the recording is not kept|The text of your speech when you ask AI to mark a free speaking answer: kept with the result, deleted automatically after 180 days",
+        "s1List": "An email used to sign in with a one-time code, or a parent’s email|A username and a 6-digit password, if the student signs in with a username|A nickname (optional) shown on leaderboards|Progress, scores, badges and learning streak|A device ID stored in a cookie to apply the 2-device limit|The activated card code and its learning period|Your voice in speaking exercises: used only to score pronunciation, the recording is not kept|The text of your speech when you ask AI to mark a free speaking answer: kept with the result, deleted automatically after 180 days",
         "s1Body2": "Center staff: email, name and role. Parents who receive a code by email: the email address is only used to send the message and is removed from the sending queue once it has been sent. Buyers who request an invoice: personal or company name, tax code (for individuals in Vietnam, this is the personal identification number), address, email and any note, all entered by the buyer; there is nothing to fill in if you do not need an invoice.",
         "s2Title": "2. How we protect it",
-        "s2List": "Students’ emails are encrypted at rest; teachers only see a masked form (for example a•••@gmail.com)|Invoice details are encrypted at rest|One-time codes are stored only as hashes and expire after a few minutes|Answers are never sent to the student’s device; scoring happens on the server|Leaderboards show a nickname, never a real name or phone number|Images and audio in lessons play through links that expire after 1 hour|Each center can only read its own center’s data",
+        "s2List": "Students’ emails are encrypted at rest; teachers only see a masked form (for example a•••@gmail.com)|Usernames are encrypted at rest. When a student has no parent email, the center where the account was created sees the username so it can reset the password; other centers only see a masked form|The 6-digit password is stored only as a keyed hash, never in readable form. When a teacher resets it, they see the temporary password once and the student must change it at the next sign-in|Invoice details are encrypted at rest|One-time codes are stored only as hashes and expire after a few minutes|Answers are never sent to the student’s device; scoring happens on the server|Leaderboards show a nickname, never a real name or phone number|Images and audio in lessons play through links that expire after 1 hour|Each center can only read its own center’s data",
         "s3Title": "3. What we use it for",
         "s3Body": "Data is only used to provide the learning service: signing in, opening courses, scoring, streaks and rankings, progress reports for the student’s center, and preventing account sharing.\n\nWhen a student does a speaking exercise or the Speaking part of an exam, the app records their voice and sends it to Moov's pronunciation scorer. The recording is used only for scoring, is not kept after scoring and is not sent to any third party.\n\nWhen a student asks AI to mark a free speaking answer, Moov's own machine turns the speech into text for the AI to read and mark. The recording is not kept. The text is kept with the result so the student can look back at it; in the app only that student can see it, and it is deleted automatically after 180 days.\n\nInvoice details are used only for the seller to issue the invoice and to tell the buyer the result by email. If the order is not paid, they are deleted automatically after 30 days; if it is paid, they are kept with the order so the invoice can be checked.",
         "s4Title": "4. Cookies and tracking",
@@ -10343,7 +10459,7 @@
         "s5Title": "5. Who receives data",
         "s5Body": "The center where a student learns can see that student’s progress and scores. Moov uses a few service providers to operate (sending one-time codes and email, VNPAY payments, storage); they only process data on Moov’s instructions to deliver the service. Moov does not sell students’ data.\n\nInvoice details are passed to the seller of the order once it has been paid: the center’s owner for course purchases, Moov for code top-ups and Diamonds. The seller uses them to issue the invoice in its own invoicing software.",
         "s6Title": "6. Rights of parents and students",
-        "s6Body": "Parents can ask to see, correct or delete their child’s data, or withdraw consent, by emailing contact@moovpark.com or messaging Moov on Zalo. We verify who is asking before acting, so a child’s data is never handed to the wrong person.",
+        "s6Body": "Parents can ask to see, correct or delete their child’s data, or withdraw consent, by emailing contact@moovpark.com or messaging Moov on Zalo. We verify who is asking before acting, so a child’s data is never handed to the wrong person.\n\nA student can create an account with a card code issued by a center, without an email. The center that issues the code is responsible for having the consent of a parent or guardian for students under 16.",
         "s7Title": "7. Sensors, camera, microphone and location in App Workshop",
         "s7Body": "App Workshop lets students build apps that use tilt, compass, step counting, location, the camera to scan codes, and voice. These features are OFF by default. Only when a parent turns them on in parent mode (a PIN is needed) can the child's app use the device's real sensors; on top of that, the browser asks its own permission for location, camera and microphone, and the child can refuse. A parent can turn them off again at any time.\n\nSensor readings, camera images and location stay in the child's browser while the app runs. Moov does not receive, store or log them; camera images are not captured or saved. Text the child scans or speaks only lives in memory while the app runs.",
         "s7Body2": "Voice in particular: speech recognition uses the browser's built-in service (Chrome, Safari...), so the browser sends the audio to the browser maker's servers (Google, Apple...) to turn it into text, under that company's policy. Moov does not receive this audio. If a parent prefers not to, keep sensors off: the child can still type text instead of speaking.",
@@ -10523,7 +10639,7 @@
         "languageOne": "The lessons are in {languages}.",
         "languageMany": "The lessons are available in {languages}. You pick one when your child starts and can change it later; progress is kept.",
         "codeQ": "What is an activation code and how do I get it?",
-        "codeA": "It is the code that opens the course for your child. You enter your email when you order, and the code is sent there once payment arrives. Your child signs in to the app with an email, enters the code, and the plan starts counting from that day.",
+        "codeA": "It is the code that opens the course for your child. You enter your email when you order, and the code is sent there once payment arrives. Your child signs in to the app (by email, or with a username and a 6-digit password), enters the code, and the plan starts counting from that day.",
         "installQ": "Do we need to install anything?",
         "installA": "No. The course runs in a web browser with an internet connection.",
         "installProjects": "No. The course runs in a web browser with an internet connection. Use a computer or tablet for building projects: on a phone, block-coding projects can only be played, not edited.",
@@ -10880,7 +10996,7 @@
       "mailed": "The code was also emailed to the parent.",
       "activate": "Activate for my child",
       "step1": "Press “Activate for my child” below.",
-      "step2": "Your child signs in with email, the code is filled in.",
+      "step2": "Your child signs in or creates an account, the code is filled in.",
       "step3": "The {months} months start when it is activated.",
       "codeUsed": "The code of this order has been activated or can no longer be used.",
       "expiredTitle": "Order expired",

@@ -8,6 +8,7 @@ import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.PageResponse;
 import com.moovpark.moovapp.shared.web.Paging;
 import com.moovpark.moovapp.student.StudentContacts;
+import com.moovpark.moovapp.student.StudentLogins;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -25,7 +26,7 @@ import java.util.stream.Collectors;
  * học sinh; điểm đề thi theo phần và bài viết. Module {@code report} chỉ GHÉP dữ liệu từ API công khai của {@code code} (quyền học),
  * {@code learning} (tiến độ, điểm), {@code student} (liên hệ dạng che) và {@code content} (tên khoá, sườn khoá): không đọc bảng của module khác.
  *
- * <p>Số câu SELECT không tăng theo số dòng: mỗi trang là một câu quyền học, một câu liên hệ, một câu thống kê, một câu tiến độ cho mỗi
+ * <p>Số câu SELECT không tăng theo số dòng: mỗi trang là một câu quyền học, một câu liên hệ, một câu đăng nhập bằng tên, một câu thống kê, một câu tiến độ cho mỗi
  * khoá khác nhau, một câu tên khoá. Mọi hàm nhận {@code centerId} do người gọi lấy từ host ({@code CenterAccess}), không từ client.</p>
  */
 @Service
@@ -39,9 +40,10 @@ public class ReportService {
      * @param classLabel nhãn lô mã đã kích hoạt (thường là tên lớp), null nếu không có
      * @param lastActivityAt lần làm bài gần nhất trong khoá, null nếu chưa làm bài nào
      * @param xp XP của học sinh ở trung tâm (chung các khoá)
+     * @param canResetLogin giáo viên đặt lại được mật khẩu: bé chưa có email bố mẹ và đã tự tạo tài khoản ở trung tâm này (Nhóm 19)
      */
     public record StudentRow(UUID studentId, String contact, String nickname, String classLabel, UUID courseId, String courseTitle, Instant accessEnd,
-                             boolean expired, Instant lastActivityAt, int activitiesDone, int activitiesTotal, int xp, int streak, int streakBest) {
+                             boolean expired, Instant lastActivityAt, int activitiesDone, int activitiesTotal, int xp, int streak, int streakBest, boolean canResetLogin) {
     }
 
     public record ActivityRow(UUID id, String type, String title, int points, boolean done, Double firstFraction, Integer firstPoints, Double bestFraction,
@@ -65,8 +67,10 @@ public class ReportService {
     private final StudentContacts contacts;
     private final CourseCatalog catalog;
     private final PublishedCourses published;
+    private final StudentLogins logins;
 
-    ReportService(StudentEnrollments enrollments, StudentReports reports, StudentContacts contacts, CourseCatalog catalog, PublishedCourses published) {
+    ReportService(StudentEnrollments enrollments, StudentReports reports, StudentContacts contacts, CourseCatalog catalog, PublishedCourses published, StudentLogins logins) {
+        this.logins = logins;
         this.enrollments = enrollments;
         this.reports = reports;
         this.contacts = contacts;
@@ -91,7 +95,8 @@ public class ReportService {
             return List.of();
         }
         Set<UUID> studentIds = items.stream().map(StudentEnrollments.ReportRow::studentId).collect(Collectors.toSet());
-        Map<UUID, String> contactOf = contacts.masked(studentIds);
+        Map<UUID, String> contactOf = contacts.masked(centerId, studentIds);
+        Set<UUID> resettable = logins.resettableBy(centerId, studentIds);
         Map<UUID, StudentReports.StudentStat> stats = reports.stats(centerId, studentIds);
         Map<StudentReports.StudentCourse, StudentReports.CourseProgress> progress = reports.courseProgress(centerId,
                 items.stream().map(r -> new StudentReports.StudentCourse(r.studentId(), r.courseId())).toList());
@@ -104,7 +109,7 @@ public class ReportService {
             rows.add(new StudentRow(item.studentId(), contactOf.getOrDefault(item.studentId(), ""), stat == null ? null : stat.nickname(), item.classLabel(),
                     item.courseId(), titles.getOrDefault(item.courseId(), ""), item.accessEnd(), !item.accessEnd().isAfter(now),
                     done == null ? null : done.lastActivityAt(), done == null ? 0 : done.activitiesDone(), done == null ? 0 : done.activitiesTotal(),
-                    stat == null ? 0 : stat.xp(), stat == null ? 0 : stat.streak(), stat == null ? 0 : stat.streakBest()));
+                    stat == null ? 0 : stat.xp(), stat == null ? 0 : stat.streak(), stat == null ? 0 : stat.streakBest(), resettable.contains(item.studentId())));
         }
         return rows;
     }
@@ -144,7 +149,7 @@ public class ReportService {
             }
         }
         StudentReports.StudentStat stat = reports.stats(centerId, Set.of(studentId)).get(studentId);
-        String contact = contacts.masked(Set.of(studentId)).getOrDefault(studentId, "");
+        String contact = contacts.masked(centerId, Set.of(studentId)).getOrDefault(studentId, "");
         Instant now = Instant.now();
         return new StudentCourseDetail(studentId, contact, stat == null ? null : stat.nickname(), courseId,
                 catalog.titles(Set.of(courseId)).getOrDefault(courseId, ""), entitlement.accessEnd(), !entitlement.accessEnd().isAfter(now),

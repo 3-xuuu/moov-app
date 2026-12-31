@@ -26,6 +26,11 @@ class StudentSecurityConfig {
                 new AntPathRequestMatcher("/api/student/auth/otp"),
                 new AntPathRequestMatcher("/api/student/auth/otp/verify"),
                 new AntPathRequestMatcher("/api/student/auth/refresh"),
+                // Bé đăng nhập bằng tên, quên mật khẩu, tạo tài khoản bằng mã thẻ (Nhóm 19).
+                new AntPathRequestMatcher("/api/student/auth/login"),
+                new AntPathRequestMatcher("/api/student/auth/password/forgot"),
+                new AntPathRequestMatcher("/api/student/auth/password/reset"),
+                new AntPathRequestMatcher("/api/student/auth/register"),
                 // Chọn hồ sơ con và rời gia đình: xác thực bằng cookie phiên gia đình (moov_fs), chưa có phiên học (moov_st).
                 new AntPathRequestMatcher("/api/student/auth/profiles"),
                 new AntPathRequestMatcher("/api/student/auth/profiles/*/select"),

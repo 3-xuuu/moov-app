@@ -1,11 +1,15 @@
 package com.moovpark.moovapp.code.internal;
 
 import com.moovpark.moovapp.shared.tenant.CurrentTenant;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.shared.web.ClientIp;
 import com.moovpark.moovapp.student.CurrentStudent;
+import com.moovpark.moovapp.student.StudentSignIn;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +32,10 @@ class ActivationController {
     private final CurrentTenant tenant;
     private final ClientIp clientIp;
 
-    ActivationController(ActivationService activation, CurrentStudent currentStudent, CurrentTenant tenant, ClientIp clientIp) {
+    private final StudentSignIn signIn;
+
+    ActivationController(ActivationService activation, CurrentStudent currentStudent, CurrentTenant tenant, ClientIp clientIp, StudentSignIn signIn) {
+        this.signIn = signIn;
         this.activation = activation;
         this.currentStudent = currentStudent;
         this.tenant = tenant;
@@ -41,6 +48,21 @@ class ActivationController {
      *                     (mã chưa bị dùng). Khoá chưa tới lúc gia hạn thì luôn 409 {@code COURSE_ALREADY_OWNED}, xác nhận cũng không dùng được mã
      */
     record ActivateRequest(@NotBlank @Size(max = 40) String code, boolean acceptTerms, boolean confirmRenew) {
+    }
+
+    record ChildRegisterRequest(@NotBlank @Size(max = 40) String code, @NotBlank @Size(max = 64) String username, @NotBlank @Size(max = 32) String password,
+                           boolean acceptTerms, @Pattern(regexp = UiLanguages.PATTERN) String locale) {
+    }
+
+    record ChildRegistered(StudentSignIn.Session session, ActivationService.Activated activated) {
+    }
+
+    /** Bé không có email tự tạo tài khoản bằng mã thẻ (Nhóm 19), công khai, ở host trung tâm. Cookie phiên chỉ đặt sau khi transaction đã commit. */
+    @PostMapping("/auth/register")
+    ChildRegistered register(@Valid @RequestBody ChildRegisterRequest request, HttpServletRequest http, HttpServletResponse response) {
+        ActivationService.Registration created = activation.register(tenant.requireCenterSlug(), request.code(), request.username(), request.password(),
+                request.acceptTerms(), request.locale() == null ? "vi" : request.locale(), clientIp.of(http));
+        return new ChildRegistered(signIn.signIn(created.studentId(), http, response), created.activated());
     }
 
     /** Form kích hoạt cần biết có phải hiện ô tick đồng ý không. */

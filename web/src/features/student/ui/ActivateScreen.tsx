@@ -1,51 +1,98 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
-import { CODE_LENGTH, cleanCode, groupCode } from '@/shared/passCode';
+import { CODE_LENGTH, cleanCode } from '@/shared/passCode';
 import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { useConsentLinks } from '@/shared/ui/LegalLinks';
 import { LoadError } from '@/shared/ui/LoadError';
-import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { planetImage, worldOfCourse } from '@/shared/worlds';
 import { Confetti } from './fx/Confetti';
 import { sfx } from './fx/sfx';
 import { InstallGuide } from './auth/InstallGuide';
 import { NightShell } from './auth/NightShell';
 import { SegmentedCode } from './auth/SegmentedCode';
+import { codeErrorOf, CodeErrorBox, formatCode, ReadyCode } from './activationCode';
+import { ChildSignUp, WriteItDown, type Registered } from './child/ChildSignUp';
+import { enterSession } from './child/childAuth';
 import { useStudentHome } from './hub/queries';
 import { ArrowRightIcon } from './hub/icons';
-import { BTN_ORANGE, FOCUS } from './hub/styles';
+import { BTN_NAVY, BTN_ORANGE, FOCUS } from './hub/styles';
 import { CourseLanguageSwitch } from './CourseLanguage';
 import { StudentLogin } from './StudentLogin';
 import { claimPendingReferral } from './referral';
-import { clearOffline, confirmSignOut } from '../offline/sync';
-import { disablePush } from '../push/pushClient';
-import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
+import { useSignOut } from './useSignOut';
+import { useStudentMe } from './useStudentMe';
 
 type Activated = components['schemas']['Activated'];
 type ActivationContext = components['schemas']['Context'];
 type Center = { name: string; logoUrl: string | null };
 
-/** Chữ hoa, bỏ gạch và khoảng trắng, tối đa 16 ký tự; hiện lại dạng XXXX-XXXX-XXXX-XXXX cho dễ đối chiếu với thẻ. */
-const formatCode = (raw: string): string => groupCode(cleanCode(raw));
-
-/** Lỗi đoán mã của api: có tiêu đề riêng trong khung đỏ (V3-05). Lỗi khác chỉ hiện câu của api. */
-const CODE_ERRORS = ['CODE_INVALID', 'CODE_ALREADY_USED', 'CODE_CANCELLED', 'CODE_EXPIRED', 'ACTIVATION_LOCKED'] as const;
+/** Sau khi một mã được dùng (kích hoạt, hay tạo tài khoản bằng mã): dùng mã mời đang chờ và làm mới những gì đổi theo khoá mới. */
+function afterActivation(queryClient: QueryClient) {
+  sfx.complete();
+  // Link mời bạn (`/moi/<mã>`): dùng mã mời sau khi kích hoạt xong; kết quả không ảnh hưởng màn này.
+  void claimPendingReferral().then(() => queryClient.invalidateQueries({ queryKey: ['student', 'referrals'] }));
+  void queryClient.invalidateQueries({ queryKey: ['student', 'activation'] });
+  void queryClient.invalidateQueries({ queryKey: ['student', 'enrollments'] });
+  void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });
+  void queryClient.invalidateQueries({ queryKey: ['student', 'centers'] });
+  // Nhiệm vụ và cửa hàng của em chưa có khoá thì api trả 404 (đã cache `null`): có khoá rồi phải hỏi lại.
+  void queryClient.invalidateQueries({ queryKey: ['student', 'quests'] });
+  void queryClient.invalidateQueries({ queryKey: ['student', 'shop'] });
+}
 
 /**
  * Trang đích của link trong QR trên thẻ (`/activate?code=...`; Figma V3-01 tới V3-06): mã đã điền sẵn. Học sinh chưa đăng
- * nhập thì đăng nhập trước ngay tại đây rồi vào thẳng bước kích hoạt, không bị đưa đi trang khác.
+ * nhập thì đăng nhập trước ngay tại đây rồi vào thẳng bước kích hoạt, không bị đưa đi trang khác. Bé chưa có tài khoản tạo luôn bằng mã trên thẻ (Nhóm 19).
  */
 export function ActivateScreen({ initialCode, center }: { initialCode: string; center: Center }) {
   const t = useTranslations('student.activate');
   const me = useStudentMe();
   const queryClient = useQueryClient();
-  const code = cleanCode(initialCode);
+  const router = useRouter();
+  const [signingUp, setSigningUp] = useState(false);
+  // Tài khoản vừa tạo bằng mã: hiện tên và mật khẩu một lần (chỉ trong bộ nhớ), rồi màn mở khoá như kích hoạt thường.
+  const [created, setCreated] = useState<{ result: Registered; password: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [codeUsed, setCodeUsed] = useState(false);
+  // Mã trên link đã dùng rồi (tạo tài khoản hay kích hoạt) thì không điền lại ở đâu nữa: máy ở lớp, bé kế tiếp đăng xuất ra ngay trên trang này.
+  const linkCode = codeUsed ? '' : initialCode;
+  const code = cleanCode(linkCode);
+
+  // Đứng trước mọi nhánh theo phiên: tạo xong là đã đăng nhập, nhưng em phải thấy tên và mật khẩu trước đã.
+  if (created && !copied) {
+    // Vào lại sau khi mất câu trả lời thì không có `activated` để mở màn mở khoá: về trang chủ.
+    const done = () => (created.result.activated ? setCopied(true) : router.replace('/'));
+    return <WriteItDown center={center} username={created.result.session?.student?.username ?? ''} password={created.password} onDone={done} />;
+  }
+  if (created?.result.activated) {
+    return <Success result={created.result.activated} center={center} onAnother={() => setCreated(null)} />;
+  }
+
+  // Đang tạo tài khoản thì form đứng trước MỌI nhánh theo phiên, tới khi tạo xong hay em quay lại: `me` tự hỏi lại (lỗi, hay cookie đã tới mà câu trả lời mất) mà thay form thì
+  // mất những lần gửi đang nhớ, và em không bao giờ thấy tên với mật khẩu.
+  if (signingUp) {
+    return (
+      <ChildSignUp
+        center={center}
+        initialCode={linkCode}
+        onBack={() => setSigningUp(false)}
+        onCreated={(result, password) => {
+          setSigningUp(false);
+          setCreated({ result, password });
+          setCopied(false);
+          setCodeUsed(true);
+          void (result.session ? enterSession(queryClient, result.session) : Promise.resolve()).then(() => afterActivation(queryClient));
+        }}
+      />
+    );
+  }
 
   if (me.isPending) {
     return (
@@ -55,8 +102,8 @@ export function ActivateScreen({ initialCode, center }: { initialCode: string; c
     );
   }
   // Lỗi khác "chưa đăng nhập" (mất mạng, api lỗi): báo và cho thử lại, không hiện form đăng nhập cho em đã đăng nhập. Chỉ khi
-  // chưa có dữ liệu: lần tải lại nền lỗi vẫn giữ `data` cũ, thay cả màn lúc đó làm mất mã đang gõ hay màn mở khoá thành công.
-  if (me.isError && !me.data) {
+  // CHƯA BIẾT (`undefined`; `null` là biết chưa đăng nhập): hỏi lại nền lỗi thì giữ nguyên màn, không làm mất thứ em đang gõ hay màn mở khoá thành công.
+  if (me.data === undefined) {
     return (
       <NightShell center={center}>
         <LoadError error={me.error} onRetry={() => void me.refetch()} />
@@ -67,33 +114,29 @@ export function ActivateScreen({ initialCode, center }: { initialCode: string; c
     return (
       <NightShell center={center} bubble={code ? t('bubbleCode') : t('bubbleHello')}>
         {code.length === CODE_LENGTH ? (
-          <div className="mb-5">
-            <p className="font-display text-[15px] font-semibold text-site-text-2">{t('codeReady')}</p>
-            <p aria-hidden="true" className="num mt-2 flex gap-2">
-              {groupCode(code)
-                .split('-')
-                .map((part, index) => (
-                  <span key={`group-${index * 4}`} className="grid h-11 flex-1 place-items-center rounded-xl border-2 border-site-lift bg-site-paper-2 font-display text-lg font-bold tracking-[0.08em]">
-                    {part}
-                  </span>
-                ))}
-            </p>
+          <div className="mb-4">
+            <ReadyCode code={code} />
           </div>
         ) : null}
-        <StudentLogin onLoggedIn={(session) => queryClient.setQueryData(STUDENT_ME_KEY, session)} />
+        {/* Trên form đăng nhập: bé cầm thẻ lần đầu cần đúng nút này, không phải cuộn mới thấy. */}
+        <div className="mb-5 flex flex-col gap-2 border-b-2 border-site-lift pb-5">
+          <p className="text-center text-[15px] text-site-text-2">{t('noAccountLead')}</p>
+          <button type="button" onClick={() => setSigningUp(true)} className={`${BTN_NAVY} w-full`}>
+            {t('noAccount')}
+          </button>
+        </div>
+        <StudentLogin onLoggedIn={(session) => void enterSession(queryClient, session)} />
       </NightShell>
     );
   }
-  return <ActivateForm initialCode={initialCode} center={center} contact={me.data.student?.contact ?? ''} />;
+  return <ActivateForm initialCode={linkCode} center={center} contact={me.data.student?.contact ?? ''} onActivated={() => setCodeUsed(true)} />;
 }
 
-function ActivateForm({ initialCode, center, contact }: { initialCode: string; center: Center; contact: string }) {
+function ActivateForm({ initialCode, center, contact, onActivated }: { initialCode: string; center: Center; contact: string; onActivated: () => void }) {
   const t = useTranslations('student.activate');
   const format = useFormatter();
-  const errorText = useErrorMessage();
   const consent = useConsentLinks();
   const queryClient = useQueryClient();
-  const studentId = useStudentMe().data?.student?.id;
   const [code, setCode] = useState(() => formatCode(initialCode));
   const [agreed, setAgreed] = useState(false);
   const [done, setDone] = useState<Activated | null>(null);
@@ -122,35 +165,12 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
     onSuccess: (result) => {
       setRenew(null);
       setDone(result);
-      sfx.complete();
-      // Link mời bạn (`/moi/<mã>`): dùng mã mời sau khi kích hoạt xong; kết quả không ảnh hưởng màn này.
-      void claimPendingReferral().then(() => queryClient.invalidateQueries({ queryKey: ['student', 'referrals'] }));
-      void queryClient.invalidateQueries({ queryKey: ['student', 'activation'] });
-      void queryClient.invalidateQueries({ queryKey: ['student', 'enrollments'] });
-      void queryClient.invalidateQueries({ queryKey: ['student', 'home'] });
-      void queryClient.invalidateQueries({ queryKey: ['student', 'centers'] });
-      // Nhiệm vụ và cửa hàng của em chưa có khoá thì api trả 404 (đã cache `null`): có khoá rồi phải hỏi lại.
-      void queryClient.invalidateQueries({ queryKey: ['student', 'quests'] });
-      void queryClient.invalidateQueries({ queryKey: ['student', 'shop'] });
+      onActivated();
+      afterActivation(queryClient);
     },
   });
 
-  const signOut = useMutation({
-    mutationFn: async () => {
-      if (!(await confirmSignOut(studentId, (count) => t('signOutPending', { count })))) return false;
-      await disablePush().catch(() => undefined);
-      await api.post<void>('/api/student/auth/logout');
-      return true;
-    },
-    onSuccess: (done) => {
-      if (!done) return;
-      void clearOffline();
-      // Như MeScreen: xoá mọi cache của học sinh (trang chủ, tiến độ, trung tâm...), máy dùng chung trong nhà thì em sau
-      // đăng nhập không thấy dữ liệu của em trước. Key của các query này không chứa id học sinh.
-      queryClient.removeQueries({ queryKey: ['student'] });
-      queryClient.setQueryData(STUDENT_ME_KEY, null);
-    },
-  });
+  const signOut = useSignOut((count) => t('signOutPending', { count }));
 
   if (done) {
     return (
@@ -173,7 +193,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
   }
   const date = (iso: string) => (iso ? format.dateTime(new Date(iso), { day: '2-digit', month: '2-digit', year: 'numeric' }) : '');
 
-  const codeError = CODE_ERRORS.find((name) => isApiError(activate.error, name));
+  const codeError = codeErrorOf(activate.error);
   return (
     <NightShell
       center={center}
@@ -208,10 +228,7 @@ function ActivateForm({ initialCode, center, contact }: { initialCode: string; c
           minLength={CODE_LENGTH + 3}
         />
         {codeError ? (
-          <div role="alert" className="rounded-2xl border-2 border-negative bg-pill-negative-bg px-4 py-3 text-pill-negative-ink">
-            <p className="font-display text-lg font-bold">{t(`errorTitle.${codeError}`)}</p>
-            <p className="mt-0.5 text-[15px]">{errorText(activate.error)}</p>
-          </div>
+          <CodeErrorBox name={codeError} error={activate.error} />
         ) : activate.isError && !renew && !owned ? (
           <ErrorNotice error={activate.error} />
         ) : null}

@@ -10,6 +10,7 @@ import { useNow } from '@/shared/useNow';
 import { Notice } from '@/shared/ui/Notice';
 import { useErrorMessage } from '@/shared/ui/useErrorMessage';
 import { SegmentedCode } from '../auth/SegmentedCode';
+import { ParentEmailForm, useNeedsParentEmail } from '../child/ParentEmail';
 import { useStudentMe } from '../useStudentMe';
 import { ParentDashboard } from './ParentDashboard';
 import { useParentStatus, useSendPinOtp, useSetPin, useUnlock, type ParentPinStatus } from './parent';
@@ -26,6 +27,10 @@ export function ParentScreen() {
   const me = useStudentMe();
   const status = useParentStatus();
   const [resetting, setResetting] = useState(false);
+  const needsEmail = useNeedsParentEmail();
+  // Phụ huynh mới (vào đây lúc chưa có PIN): đặt PIN xong thì mời tạo đăng nhập cho con. Bỏ qua hay đã mở form thì không mời lại.
+  const [invite, setInvite] = useState<'none' | 'offer' | 'done'>('none');
+  if (status.data && !status.data.hasPin && invite === 'none') setInvite('offer');
 
   if (me.isPending) return null;
   if (!me.data) {
@@ -38,13 +43,24 @@ export function ParentScreen() {
       </div>
     );
   }
+  // Bé đăng nhập bằng tên mà chưa có email bố mẹ: chưa có nơi gửi mã đặt PIN, nên mời thêm email trước.
+  if (needsEmail) return <AddParentEmail />;
   if (status.isPending) return <p aria-hidden="true" className="mx-auto h-64 max-w-md animate-pulse rounded-[calc(24px*var(--tenant-radius-scale,1))] bg-site-lift motion-reduce:animate-none" />;
   if (status.isError) return <LoadError error={status.error} onRetry={() => status.refetch()} />;
 
   const data = status.data;
   if (!data.hasPin || resetting || data.resetRequired) return <PinSetup status={data} reset={data.hasPin ?? false} onDone={() => setResetting(false)} onCancel={data.hasPin && !data.resetRequired ? () => setResetting(false) : undefined} />;
   if (!data.unlocked) return <PinEntry status={data} onForgot={() => setResetting(true)} />;
-  return <ParentDashboard emailHint={data.emailHint} />;
+  return <ParentDashboard emailHint={data.emailHint} invite={invite === 'offer'} onInviteDone={() => setInvite('done')} />;
+}
+
+function AddParentEmail() {
+  const t = useTranslations('student.child.parentEmail');
+  return (
+    <Shell title={t('open')} text={t('parentArea')}>
+      <ParentEmailForm />
+    </Shell>
+  );
 }
 
 function Shell({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {

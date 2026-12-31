@@ -17,7 +17,7 @@ const FAMILY_STEPS = [
   { key: 'step3', img: 'planet-sky' },
 ] as const;
 
-/** Ba bước của gia đình (nhận mã, đăng nhập OTP, nhập mã): cùng kiểu số và đường nối như `.steps3` của Figma. */
+/** Ba bước của gia đình (nhận mã, đăng nhập, nhập mã): cùng kiểu số và đường nối như `.steps3` của Figma. */
 export async function FamilySteps() {
   const t = await getTranslations('site.start');
 
@@ -72,7 +72,7 @@ const SAFETY = ['safety1', 'safety2', 'safety3', 'safety4'] as const;
 
 /**
  * "Con học an toàn": nền navy, robot bên trái, bốn điều cụ thể bên phải. Mỗi điều là việc code đang làm thật (mã hoá liên
- * hệ, bảng xếp hạng chỉ biệt danh, đăng nhập OTP, service worker không cache dữ liệu học sinh), không phải lời hứa chung.
+ * hệ, bảng xếp hạng chỉ biệt danh, đăng nhập OTP hoặc tên đăng nhập, service worker không cache dữ liệu học sinh), không phải lời hứa chung.
  */
 export async function SafetyBlock() {
   const [t, tc] = await Promise.all([getTranslations('site.home'), getTranslations('site.contact')]);

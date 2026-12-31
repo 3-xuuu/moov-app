@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 import { ApiError, api } from '@/shared/api/http';
 import { PARENT_KEY } from '../hub/keys';
+import { dropLastingRequests, unlessAborted, useRequestAbort } from '../child/childAuth';
 import type { StudentSession } from '../useStudentMe';
 
 /** Hồ sơ con để chọn (api `FamilyAuthController`): `name` có thể rỗng với hồ sơ cũ chưa đặt tên. */
@@ -11,7 +12,8 @@ export type Profile = { id: string; name: string | null; avatar: string | null; 
 export type Profiles = { profiles: Profile[]; pinRequired: boolean };
 
 /** Hồ sơ con trong chế độ phụ huynh (api `FamilyParentController`). */
-export type FamilyChild = { id: string; name: string | null; avatar: string | null; owner: boolean; current: boolean };
+/** `username` trống là con chưa bật đăng nhập bằng tên (Nhóm 19). */
+export type FamilyChild = { id: string; name: string | null; avatar: string | null; owner: boolean; current: boolean; username: string | null };
 
 export const FAMILY_PROFILES_KEY = ['student', 'family', 'profiles'] as const;
 export const FAMILY_CHILDREN_KEY = [...PARENT_KEY, 'family'] as const;
@@ -36,10 +38,15 @@ export function useFamilyProfiles(enabled = true) {
   });
 }
 
-/** Chọn hồ sơ (kèm PIN nếu đã quá cửa sổ sau OTP). Thành công thì api đã đặt cookie phiên học của hồ sơ đó. */
+/** Chọn hồ sơ (kèm PIN nếu đã quá cửa sổ sau OTP). Thành công thì api đã đặt cookie phiên học của hồ sơ đó, nên rời màn chọn thì bỏ request (trả null). */
 export function useSelectProfile() {
+  const request = useRequestAbort();
   return useMutation({
-    mutationFn: ({ id, pin }: { id: string; pin?: string }) => api.post<StudentSession>(`/api/student/auth/profiles/${id}/select`, pin ? { pin } : {}),
+    mutationFn: ({ id, pin }: { id: string; pin?: string }) => {
+      dropLastingRequests();
+      const signal = request.start();
+      return unlessAborted(signal, () => api.post<StudentSession>(`/api/student/auth/profiles/${id}/select`, pin ? { pin } : {}, signal));
+    },
   });
 }
 

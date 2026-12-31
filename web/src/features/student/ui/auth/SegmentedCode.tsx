@@ -47,7 +47,8 @@ export function SegmentedCode({
           {cells.map((cell) => (
             <span
               key={cell.start}
-              className={`grid h-14 min-w-0 flex-1 place-items-center rounded-xl border-2 border-b-4 font-display text-2xl font-bold tracking-[0.08em] uppercase ${cell.size === 1 ? 'max-w-16' : ''} ${
+              // Ô 4 ký tự (mã kích hoạt) ở điện thoại 360px không đủ chỗ cho cỡ chữ của ô 1 số: thu nhỏ để chữ không tràn ra ngoài ô.
+              className={`grid h-14 min-w-0 flex-1 place-items-center rounded-xl border-2 border-b-4 font-display font-bold uppercase ${cell.size === 1 ? 'max-w-16 text-2xl tracking-[0.08em]' : 'text-lg min-[400px]:text-2xl min-[400px]:tracking-[0.08em]'} ${
                 cell.active ? 'border-site-cyan bg-white' : border
               }`}
             >

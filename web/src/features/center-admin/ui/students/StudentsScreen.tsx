@@ -15,6 +15,7 @@ import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { useReplaceQuery } from '@/shared/useReplaceQuery';
 import { COURSES_KEY } from '../CoursesScreen';
 import { StudentAvatarMark } from './StudentAvatarMark';
+import { ResetLoginDialog } from './ResetLoginDialog';
 import { PAGE_SIZE, useExportJob, useRequestExport, useStudentRows, type StatusFilter, type StudentRow } from './queries';
 
 type CoursePage = components['schemas']['PageResponseCourseView'];
@@ -52,6 +53,8 @@ export function StudentsScreen() {
     queryFn: () => api.get<CoursePage>('/api/admin/courses', { size: 100, includeLibrary: true }),
   });
   const total = rows.data?.total ?? 0;
+  // Giữ ở đây, không ở dòng: danh sách đọc lại (hay đổi trang) không được làm mất hộp đang hiện mật khẩu tạm.
+  const [resetting, setResetting] = useState<{ studentId: string; name: string } | null>(null);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
@@ -115,7 +118,7 @@ export function StudentsScreen() {
           </thead>
           <tbody>
             {(rows.data?.items ?? []).map((row) => (
-              <Row key={`${row.studentId}-${row.courseId}`} row={row} back={params.toString()} />
+              <Row key={`${row.studentId}-${row.courseId}`} row={row} back={params.toString()} onReset={(name) => setResetting({ studentId: row.studentId ?? '', name })} />
             ))}
           </tbody>
         </table>
@@ -137,12 +140,13 @@ export function StudentsScreen() {
           </nav>
         ) : null}
       </div>
+      {resetting ? <ResetLoginDialog studentId={resetting.studentId} name={resetting.name} onClose={() => setResetting(null)} /> : null}
     </div>
   );
 }
 
 /** @param back bộ lọc hiện tại của danh sách, gửi sang trang chi tiết để nút quay lại về đúng chỗ */
-function Row({ row, back }: { row: StudentRow; back: string }) {
+function Row({ row, back, onReset }: { row: StudentRow; back: string; onReset: (name: string) => void }) {
   const t = useTranslations('centerAdmin.students');
   const format = useFormatter();
   const name = row.nickname ?? row.contact ?? '';
@@ -164,6 +168,12 @@ function Row({ row, back }: { row: StudentRow; back: string }) {
             <span className="num block truncate text-xs text-muted">{row.nickname ? row.contact : (row.classLabel ?? '')}</span>
           </span>
         </Link>
+        {/* Bé chưa có email bố mẹ và tự tạo tài khoản ở trung tâm này (api quyết). Ngoài Link: bấm nút không mở trang chi tiết. */}
+        {row.canResetLogin ? (
+          <Button className="mt-2 min-h-11" onClick={() => onReset(name)}>
+            {t('login.open')}
+          </Button>
+        ) : null}
       </td>
       <td className="px-4 py-3">{row.courseTitle}</td>
       <td className="num px-4 py-3">

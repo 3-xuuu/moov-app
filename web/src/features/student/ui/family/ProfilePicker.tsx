@@ -23,6 +23,10 @@ export function ProfilePicker({ profiles, pinRequired = false, onPicked }: { pro
   const onError = (error: unknown) => {
     if (isApiError(error, 'PIN_REQUIRED')) setPinMode(true);
   };
+  // null: đã rời màn chọn, request bị bỏ.
+  const onSuccess = (session: StudentSession | null) => {
+    if (session) onPicked(session);
+  };
   const needPin = pinRequired || pinMode;
 
   function pick(profile: Profile) {
@@ -31,12 +35,12 @@ export function ProfilePicker({ profiles, pinRequired = false, onPicked }: { pro
     setPinMode(false);
     select.reset();
     // Còn trong cửa sổ sau OTP: chọn thẳng, không hỏi PIN.
-    if (!pinRequired) select.mutate({ id: profile.id }, { onSuccess: onPicked, onError });
+    if (!pinRequired) select.mutate({ id: profile.id }, { onSuccess, onError });
   }
 
   function submitPin(event: FormEvent) {
     event.preventDefault();
-    if (chosen) select.mutate({ id: chosen.id, pin }, { onSuccess: onPicked, onError });
+    if (chosen) select.mutate({ id: chosen.id, pin }, { onSuccess, onError });
   }
 
   const pinInvalid = select.isError && isApiError(select.error, 'PIN_INVALID');
