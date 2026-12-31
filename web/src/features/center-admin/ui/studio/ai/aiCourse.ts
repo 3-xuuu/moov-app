@@ -286,6 +286,8 @@ export function useApplyCourse(jobId: string) {
     mutationFn: () => api.post<AppliedCourse>(`/api/admin/ai/course-jobs/${jobId}/apply`),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: COURSES_KEY });
+      // Áp dụng bản dịch đổi chữ của khoá: bỏ hẳn bản cache của màn dịch để form ở đó không dựng từ chữ cũ.
+      queryClient.removeQueries({ queryKey: ['admin', 'course'], predicate: (query) => query.queryKey[3] === 'texts' });
       // Job EXAM thêm một đề vào khoá đã có: cây của khoá phải tải lại để thấy đề mới.
       void queryClient.invalidateQueries({ queryKey: ['admin', 'course'] });
       void queryClient.invalidateQueries({ queryKey: jobKey(jobId) });

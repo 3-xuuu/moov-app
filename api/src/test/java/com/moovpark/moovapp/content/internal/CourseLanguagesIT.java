@@ -304,12 +304,12 @@ class CourseLanguagesIT {
     void theAiFillsTheDescriptionEvenWhenTheCourseTitleIsStillMissing() throws Exception {
         call(post(base() + "/languages"), ownerA, "a", Map.of("language", "vi")).andExpect(status().isCreated());
 
-        assertThat(courseTexts.fillTitles(centerA, course, "vi", Map.of("description", "[vi] mô tả"))).isEqualTo(1);
+        assertThat(courseTexts.fillTitles(centerA, course, "vi", Map.of("description", "[vi] mô tả"), Map.of())).isEqualTo(1);
         CourseTextService.TextsView view = courseTexts.texts(centerA, course, "vi");
         assertThat(view.title()).isNull();
         assertThat(view.description()).isEqualTo("[vi] mô tả");
         // Ô đã có chữ thì không bị ghi đè.
-        assertThat(courseTexts.fillTitles(centerA, course, "vi", Map.of("course", "Tên", "description", "khác"))).isEqualTo(1);
+        assertThat(courseTexts.fillTitles(centerA, course, "vi", Map.of("course", "Tên", "description", "khác"), Map.of())).isEqualTo(1);
         assertThat(courseTexts.texts(centerA, course, "vi").description()).isEqualTo("[vi] mô tả");
     }
 

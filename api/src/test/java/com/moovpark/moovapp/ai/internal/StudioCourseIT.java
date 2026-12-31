@@ -1000,6 +1000,209 @@ class StudioCourseIT {
                 .andExpect(jsonPath("$.lessons[37].title").value("[vi] Lesson 38")).andExpect(jsonPath("$.lessons[38].title").doesNotExist());
     }
 
+    // ── Dịch lời mở đầu và giới thiệu khoá ────────────────────────────────────
+
+    private static final String CERT_BODY = "Học đủ {lessonsTotal} bài";
+
+    /** Khoá có lời mở đầu 2 khung, bốn danh sách giới thiệu và chủ đề chặng: 3 tên + 2 khung + 10 ô danh sách + 2 ô chặng = 17 ô. */
+    private UUID courseWithIntroduction() throws Exception {
+        UUID course = courseWithActivities(ownerA, "a", "English A1", List.of(activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false)));
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/admin/courses/" + course), ownerA, "a",
+                Map.of("title", "English A1", "intro", List.of(Map.of("say", "Hello there"), Map.of("say", "Let us begin")))).andExpect(status().isOk());
+        saveOverview(course, "en", List.of(item("Explorer", "Sees the world")), List.of(item("Speaking", "Says animal names"), item("Listening", "Hears animal names")),
+                List.of(item("Finish", CERT_BODY)), List.of(item("Reports", "Weekly report")), "Animals around us", "Names ten animals");
+        return course;
+    }
+
+    private static Map<String, String> item(String title, String body) {
+        return Map.of("title", title, "body", body);
+    }
+
+    private void saveOverview(UUID course, String language, List<?> badges, List<?> skills, List<?> certificate, List<?> parentTools, String theme, String outcome) throws Exception {
+        UUID module = moduleOf(course);
+        Map<String, Object> stage = new LinkedHashMap<>();
+        stage.put("id", module);
+        stage.put("theme", theme);
+        stage.put("outcome", outcome);
+        send(put("/api/admin/courses/" + course + "/overview?language=" + language), ownerA, "a",
+                Map.of("badges", badges, "skills", skills, "certificate", certificate, "parentTools", parentTools, "stages", List.of(stage))).andExpect(status().isOk());
+    }
+
+    private UUID moduleOf(UUID course) {
+        return jdbc.queryForObject("SELECT id FROM course_modules WHERE course_id = ?", UUID.class, course);
+    }
+
+    private UUID requestTranslate(UUID course, int titles) throws Exception {
+        return UUID.fromString(body(postAs(ownerA, "a", "/api/admin/ai/translate", Map.of("courseId", course, "targetLanguage", "vi")).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.titles").value(titles))).get("id").asText());
+    }
+
+    private ResultActions applyJob(UUID job) throws Exception {
+        return postAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job + "/apply", null).andExpect(status().isCreated());
+    }
+
+    private JsonNode viTexts(UUID course) throws Exception {
+        return body(getAs(ownerA, "a", "/api/admin/courses/" + course + "/texts/vi").andExpect(status().isOk()));
+    }
+
+    private JsonNode viOverview(UUID course) throws Exception {
+        return body(getAs(ownerA, "a", "/api/admin/courses/" + course + "/overview?language=vi").andExpect(status().isOk()));
+    }
+
+    /** Bản dịch giả như {@code FakeAiGateway}, trừ các ô trong {@code replaced} (null là AI không trả ô đó). */
+    private void answerTranslations(Map<String, String> replaced) {
+        org.mockito.Mockito.doAnswer(call -> {
+            List<AiGateway.TextItem> items = call.getArgument(2);
+            return items.stream()
+                    .filter(i -> !replaced.containsKey(i.key()) || replaced.get(i.key()) != null)
+                    .map(i -> new AiGateway.TranslatedText(i.key(), replaced.containsKey(i.key()) ? replaced.get(i.key()) : "[vi] " + i.text()))
+                    .toList();
+        }).when(gateway).translateTexts(any(), any(), any());
+    }
+
+    @Test
+    void aNewLanguageAlsoGetsTheOpeningLinesAndTheCourseIntroduction() throws Exception {
+        UUID course = courseWithIntroduction();
+        UUID job = requestTranslate(course, 17);
+        processor.runOnce();
+        getAs(ownerA, "a", "/api/admin/ai/course-jobs/" + job).andExpect(jsonPath("$.titlesDone").value(17));
+        applyJob(job).andExpect(jsonPath("$.titles").value(17));
+
+        assertThat(viTexts(course).path("intro")).extracting(JsonNode::asText).containsExactly("[vi] Hello there", "[vi] Let us begin");
+        JsonNode overview = viOverview(course);
+        assertThat(overview.at("/lists/badges/0/title").asText()).isEqualTo("[vi] Explorer");
+        assertThat(overview.at("/lists/skills/1/body").asText()).isEqualTo("[vi] Hears animal names");
+        assertThat(overview.at("/lists/certificate/0/body").asText()).isEqualTo("[vi] " + CERT_BODY);
+        assertThat(overview.at("/lists/parentTools/0/title").asText()).isEqualTo("[vi] Reports");
+        assertThat(overview.at("/stages/0/theme").asText()).isEqualTo("[vi] Animals around us");
+        assertThat(overview.at("/stages/0/outcome").asText()).isEqualTo("[vi] Names ten animals");
+        assertThat(jdbc.queryForObject("SELECT payload->>'titles' FROM audit_log WHERE action = 'ai.studio_translate' ORDER BY id DESC LIMIT 1", String.class)).isEqualTo("17");
+        // Dịch lại: không còn ô chữ nào thiếu.
+        requestTranslate(course, 0);
+    }
+
+    @Test
+    void theIntroductionTheTeacherTranslatedIsKeptEvenWhenTypedWhileTheJobWasRunning() throws Exception {
+        UUID course = courseWithIntroduction();
+        postAs(ownerA, "a", "/api/admin/courses/" + course + "/languages", Map.of("language", "vi")).andExpect(status().isCreated());
+        // Trước khi gọi AI: kỹ năng đã dịch tiêu đề, còn trống hai mô tả; chủ đề chặng đã dịch.
+        saveOverview(course, "vi", List.of(), List.of(item("Nói", ""), item("Nghe", "")), List.of(), List.of(), "Con vật", "");
+        // 3 tên + 2 khung + nhãn 2 + mô tả kỹ năng 2 + chứng chỉ 2 + phụ huynh 2 + "sau chặng này".
+        UUID job = requestTranslate(course, 14);
+        processor.runOnce();
+        send(put("/api/admin/courses/" + course + "/texts/vi"), ownerA, "a", Map.of("title", "", "intro", List.of("Chào con", "Bắt đầu nào"))).andExpect(status().isOk());
+        saveOverview(course, "vi", List.of(item("Nhãn tay", "Mô tả tay")), List.of(item("Nói", "Nói tay"), item("Nghe", "")), List.of(), List.of(), "Con vật", "Kết quả tay");
+        // Còn lại: tên khoá, chương, bài học, mô tả kỹ năng thứ hai, chứng chỉ 2, phụ huynh 2.
+        applyJob(job).andExpect(jsonPath("$.titles").value(8));
+
+        assertThat(viTexts(course).path("intro")).extracting(JsonNode::asText).containsExactly("Chào con", "Bắt đầu nào");
+        JsonNode overview = viOverview(course);
+        assertThat(overview.at("/lists/badges/0/title").asText()).isEqualTo("Nhãn tay");
+        assertThat(overview.at("/lists/skills/0/body").asText()).isEqualTo("Nói tay");
+        assertThat(overview.at("/lists/skills/1/title").asText()).isEqualTo("Nghe");
+        assertThat(overview.at("/lists/skills/1/body").asText()).isEqualTo("[vi] Hears animal names");
+        assertThat(overview.at("/lists/certificate/0/title").asText()).isEqualTo("[vi] Finish");
+        assertThat(overview.at("/stages/0/theme").asText()).isEqualTo("Con vật");
+        assertThat(overview.at("/stages/0/outcome").asText()).isEqualTo("Kết quả tay");
+    }
+
+    @Test
+    void aBadAiTextIsDroppedWithoutFailingTheRest() throws Exception {
+        UUID course = courseWithIntroduction();
+        Map<String, String> bad = new java.util.HashMap<>();
+        bad.put("o:certificate:0:b", "Học đủ {baiHoc} bài");
+        bad.put("o:skills:0:t", "x".repeat(121));
+        bad.put("mt:" + moduleOf(course), "Gọi 0901 234 567 {passScore}");
+        bad.put("mo:" + moduleOf(course), "   ");
+        bad.put("i:1", "Xem thêm tại bit.ly/abc");
+        answerTranslations(bad);
+        UUID job = requestTranslate(course, 17);
+        processor.runOnce();
+        // Bỏ: 2 khung mở đầu (một khung hỏng là bỏ cả), cả danh sách kỹ năng (4 ô, hỏng một tiêu đề), cả danh sách chứng chỉ (2 ô, hỏng mô tả), chủ đề, "sau chặng này".
+        applyJob(job).andExpect(jsonPath("$.titles").value(7));
+
+        assertThat(viTexts(course).hasNonNull("intro")).isFalse();
+        JsonNode overview = viOverview(course);
+        assertThat(overview.at("/lists/skills")).isEmpty();
+        assertThat(overview.at("/lists/certificate")).isEmpty();
+        assertThat(overview.at("/lists/badges/0/title").asText()).isEqualTo("[vi] Explorer");
+        assertThat(overview.at("/stages/0/theme").asText("")).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM module_texts WHERE theme IS NOT NULL OR outcome IS NOT NULL", Long.class)).isZero();
+        // Lượt sau chỉ xin lại ô còn thiếu.
+        requestTranslate(course, 10);
+    }
+
+    @Test
+    void openingLinesAreAllOrNothing() throws Exception {
+        UUID course = courseWithIntroduction();
+        answerTranslations(java.util.Collections.singletonMap("i:1", null));
+        UUID job = requestTranslate(course, 17);
+        processor.runOnce();
+        applyJob(job).andExpect(jsonPath("$.titles").value(15));
+        assertThat(viTexts(course).hasNonNull("intro")).isFalse();
+    }
+
+    @Test
+    void theBaseChangingWhileTheJobRunsDropsOnlyWhatChanged() throws Exception {
+        UUID course = courseWithIntroduction();
+        UUID job = requestTranslate(course, 17);
+        processor.runOnce();
+        // Bớt một kỹ năng ở cuối, sửa một khung mở đầu và chủ đề chặng.
+        saveOverview(course, "en", List.of(item("Explorer", "Sees the world")), List.of(item("Speaking", "Says animal names")), List.of(item("Finish", CERT_BODY)),
+                List.of(item("Reports", "Weekly report")), "Farm animals", "Names ten animals");
+        send(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/api/admin/courses/" + course), ownerA, "a",
+                Map.of("title", "English A1", "intro", List.of(Map.of("say", "Hello there"), Map.of("say", "Let us start")))).andExpect(status().isOk());
+        // 3 tên + nhãn 2 + chứng chỉ 2 + phụ huynh 2 + "sau chặng này".
+        applyJob(job).andExpect(jsonPath("$.titles").value(10));
+
+        assertThat(viTexts(course).hasNonNull("intro")).isFalse();
+        JsonNode overview = viOverview(course);
+        assertThat(overview.at("/lists/skills")).isEmpty();
+        assertThat(overview.at("/lists/badges/0/title").asText()).isEqualTo("[vi] Explorer");
+        assertThat(overview.at("/stages/0/theme").asText("")).isEmpty();
+        assertThat(overview.at("/stages/0/outcome").asText()).isEqualTo("[vi] Names ten animals");
+    }
+
+    @Test
+    void aTranslateJobCreatedBeforeTheIntroductionWasTranslatedStillApplies() throws Exception {
+        UUID course = courseWithIntroduction();
+        UUID job = requestTranslate(course, 17);
+        // Job cũ trong DB: params chỉ có tên.
+        jdbc.update("UPDATE ai_studio_jobs SET params = jsonb_set(params, '{titles}', (SELECT jsonb_agg(t) FROM jsonb_array_elements(params->'titles') t WHERE t->>'key' ~ '^(course$|m:|l:)')) WHERE id = ?", job);
+        processor.runOnce();
+        applyJob(job).andExpect(jsonPath("$.titles").value(3)).andExpect(jsonPath("$.activities").value(1));
+        assertThat(viTexts(course).hasNonNull("intro")).isFalse();
+        assertThat(viOverview(course).at("/lists/badges")).isEmpty();
+    }
+
+    @Test
+    void theIntroductionIsSentInCallsWithinTheLimitsOfTheAiService() throws Exception {
+        UUID course = courseWithIntroduction();
+        for (int i = 2; i <= 30; i++) {
+            postAs(ownerA, "a", "/api/admin/courses/" + course + "/modules", Map.of("title", "Unit " + i)).andExpect(status().isCreated());
+        }
+        jdbc.update("UPDATE course_modules SET theme = repeat('a', 120), outcome = repeat('b', 240) WHERE course_id = ?", course);
+        jdbc.update("UPDATE courses SET description = repeat('d', 2000) WHERE id = ?", course);
+        // 1 tên khoá + 1 mô tả + 30 chương + 1 bài học + 2 khung + 10 ô danh sách + 60 ô chặng.
+        requestTranslate(course, 105);
+        processor.runOnce();
+
+        org.mockito.ArgumentCaptor<List<AiGateway.TextItem>> calls = org.mockito.ArgumentCaptor.captor();
+        verify(gateway, org.mockito.Mockito.atLeast(3)).translateTexts(any(), any(), calls.capture());
+        assertThat(calls.getAllValues().stream().mapToInt(List::size).sum()).isEqualTo(105);
+        // Xin đúng trần của ô: ai-service tự rút gọn hay bỏ ô quá trần.
+        assertThat(calls.getAllValues().stream().flatMap(List::stream).filter(i -> i.key().startsWith("i:"))).extracting(AiGateway.TextItem::max).containsExactly(160, 160);
+        assertThat(calls.getAllValues()).allSatisfy(items -> {
+            assertThat(items.size()).isLessThanOrEqualTo(40);
+            assertThat(items.stream().mapToInt(i -> i.text().length()).sum()).isLessThanOrEqualTo(6_000);
+            assertThat(items).allSatisfy(i -> {
+                assertThat(i.key().length()).isLessThanOrEqualTo(64);
+                assertThat(i.max()).isLessThanOrEqualTo(2000);
+                assertThat(i.text().length()).isLessThanOrEqualTo(2000);
+            });
+        });
+    }
+
     @Test
     void aTeacherWhoLeavesStopsTheJobWhichFreesTheSlotAndNoOneElseCanStopIt() throws Exception {
         UUID course = courseWithActivities(ownerA, "a", "English A1", List.of(activity("FLASHCARD", "Words", "{\"cards\":[{\"front\":\"cat\",\"back\":\"mèo\"}]}", false)));

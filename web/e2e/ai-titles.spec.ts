@@ -31,7 +31,7 @@ test('một lần dịch khoá dịch cả bài tập lẫn tên chương, bài 
 
     await page.goto(adminUrl(center.slug, `/courses/${course}/translate?to=vi`));
     await page.getByRole('button', { name: /^Dịch sang/ }).click();
-    await expect(page.getByText(/Tên khoá, chương, bài học: AI đã dịch (\d+)\/\1/)).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText(/Tên và phần giới thiệu khoá: AI đã dịch (\d+)\/\1 mục/)).toBeVisible({ timeout: 60_000 });
     const apply = page.getByRole('button', { name: 'Áp dụng bản dịch' });
     await expect(apply).toBeVisible({ timeout: 60_000 });
     await apply.click();

@@ -31,6 +31,7 @@ const TONE = { MISSING: 'neutral', STALE: 'warning', TRANSLATED: 'positive' } as
 export function TranslationScreen({ courseId, lang }: { courseId: string; lang: string }) {
   const t = useTranslations('centerAdmin.translation');
   const tLang = useTranslations('centerAdmin.studio.languages');
+  const tIntro = useTranslations('centerAdmin.studio.intro');
   const tCommon = useTranslations('common');
   const router = useRouter();
   const pathname = usePathname();
@@ -64,6 +65,11 @@ export function TranslationScreen({ courseId, lang }: { courseId: string; lang: 
   const requested = params.get('activity');
   const selected = view.activities.find((activity) => activity.id === requested) ?? null;
   const done = view.activities.filter((activity) => activity.status === 'TRANSLATED').length;
+  // Ô tên còn trống ở ngôn ngữ này (học sinh thấy chữ gốc ở đó). Mô tả chỉ tính khi bản gốc có mô tả.
+  const missingTitles = [view.title, ...(view.baseDescription?.trim() ? [view.description] : []), ...[...view.modules, ...view.lessons].map((node) => node.title)].filter((text) => !text).length;
+
+  // Vừa áp dụng bản dịch AI: số chữ AI trả mà không ghi được (`?unsaved=` do trang tiến độ gắn).
+  const unsaved = Number(params.get('unsaved'));
 
   function pick(id: string | null) {
     router.replace(id ? `${pathname}?activity=${id}` : pathname, { scroll: false });
@@ -109,7 +115,18 @@ export function TranslationScreen({ courseId, lang }: { courseId: string; lang: 
       </div>
       <p className="mt-1 max-w-[70ch] text-sm text-muted">{t('subtitle', { base: tLang(view.baseLanguage as CourseLanguage) })}</p>
       {remove.isError ? <div className="mt-3"><ErrorNotice error={remove.error} /></div> : null}
+      {Number.isInteger(unsaved) && unsaved > 0 ? (
+        <div className="mt-3">
+          <Notice tone="warning">
+            {t('unsaved', { count: unsaved })}{' '}
+            <Link href={`/admin/courses/${courseId}/intro`} className="font-medium underline underline-offset-2">
+              {tIntro('title')}
+            </Link>
+          </Notice>
+        </div>
+      ) : null}
       <p className="mt-2 text-sm">{t('progress', { done, total: view.activities.length })}</p>
+      {missingTitles > 0 ? <p className="mt-1 text-sm">{t('missingTitles', { count: missingTitles })}</p> : null}
       <p className="mt-1 text-xs text-muted">{t('publishHint')}</p>
 
       {selected ? (

@@ -19,7 +19,7 @@ import { CourseJobPanel } from './CourseJobPanel';
  * Thêm ngôn ngữ cho khoá bằng AI (Figma V6-05, B19b, V83): AI dịch từng bài tập rồi bản dịch được GHI VÀO CHÍNH khoá này (cùng cấu trúc, mã và tiến độ),
  * không tạo khoá mới. Ngôn ngữ đích là ngôn ngữ (vi, en) khoá chưa có. Khoá ngoại ngữ chỉ dịch phần hướng dẫn. Là một trang (không phải hộp thoại)
  * để mã job và ngôn ngữ đích nằm trên URL (`?job=`, `to=`): đang dịch mà tải lại trang vẫn thấy tiến độ. Bài loại AI chưa dịch được và bài AI dịch lỗi
- * chưa có bản dịch (app phát chữ gốc); tên khoá, chương và bài học AI chưa dịch được: giáo viên sửa ở màn bản dịch.
+ * chưa có bản dịch (app phát chữ gốc). Cùng lượt, AI dịch tên khoá, mô tả, chương, bài học và phần giới thiệu khoá còn trống; ô AI chưa dịch được thì giáo viên nhập tay.
  */
 export function AiTranslateScreen({ courseId }: { courseId: string }) {
   const t = useTranslations('centerAdmin.aiTranslate');

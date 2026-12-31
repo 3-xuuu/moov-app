@@ -24,6 +24,7 @@ const TONE = { PENDING: 'neutral', DONE: 'positive', KEPT: 'accent', FAILED: 'ne
  */
 export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job: CourseJob; onRestart?: () => void; restartLabel?: string; /** Nơi mở kết quả đã áp dụng; mặc định là khoá của job (job dịch ghi vào chính khoá gốc nên màn dịch đưa tới bản dịch). */ openHref?: string }) {
   const t = useTranslations('centerAdmin.aiCourse.job');
+  const tIntro = useTranslations('centerAdmin.studio.intro');
   const tType = useTranslations('centerAdmin.activityType');
   const failureText = useFailureText();
   const tLeave = useTranslations('centerAdmin.aiLeave');
@@ -58,7 +59,10 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
 
   async function create() {
     const result = await apply.mutateAsync();
-    router.push(openHref ?? (kind === 'EXAM' ? examHref(result.courseId, result.lessonId) : `/admin/courses/${result.courseId}`));
+    const target = openHref ?? (kind === 'EXAM' ? examHref(result.courseId, result.lessonId) : `/admin/courses/${result.courseId}`);
+    // AI trả nhiều chữ hơn số ô ghi được: màn bản dịch (nơi giáo viên tới) báo số còn lại, vì trang này rời đi ngay.
+    const unsaved = kind === 'TRANSLATE' ? job.titlesDone - result.titles : 0;
+    router.push(unsaved > 0 ? `${target}?unsaved=${unsaved}` : target);
   }
 
   const modules = job.structure?.modules ?? [];
@@ -194,7 +198,19 @@ export function CourseJobPanel({ job, onRestart, restartLabel, openHref }: { job
             {restartLabel}
           </Button>
         ) : null}
-        {job.status === 'DONE' && !job.courseId ? <span className="text-xs text-muted">{t(`applyHint.${kind}`)}</span> : null}
+        {job.status === 'DONE' && !job.courseId ? (
+          <span className="text-xs text-muted">
+            {t(`applyHint.${kind}`)}
+            {kind === 'TRANSLATE' && job.sourceCourseId ? (
+              <>
+                {' '}
+                <Link href={`/admin/courses/${job.sourceCourseId}/intro`} className="font-medium text-accent-ink underline underline-offset-2">
+                  {tIntro('title')}
+                </Link>
+              </>
+            ) : null}
+          </span>
+        ) : null}
       </div>
     </div>
   );

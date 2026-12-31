@@ -11,9 +11,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -35,6 +38,20 @@ class CourseOverviewService {
 
     record Lists(List<Item> badges, List<Item> skills, List<Item> certificate, List<Item> parentTools) {
         static final Lists EMPTY = new Lists(List.of(), List.of(), List.of(), List.of());
+
+        /** Bốn danh sách theo tên khoá JSON, đúng thứ tự khai báo. */
+        Map<String, List<Item>> byName() {
+            Map<String, List<Item>> out = new LinkedHashMap<>();
+            out.put("badges", badges);
+            out.put("skills", skills);
+            out.put("certificate", certificate);
+            out.put("parentTools", parentTools);
+            return out;
+        }
+
+        static Lists of(Map<String, List<Item>> byName) {
+            return new Lists(byName.get("badges"), byName.get("skills"), byName.get("certificate"), byName.get("parentTools"));
+        }
     }
 
     /** @param baseStages, baseLists bản gốc để đối chiếu khi sửa bản dịch (cùng giá trị với stages/lists khi language là ngôn ngữ gốc) */
@@ -85,8 +102,7 @@ class CourseOverviewService {
             }
         }
         if (!base) {
-            Lists baseLists = readLists(jdbc.sql("SELECT overview::text FROM courses WHERE id = :id").param("id", courseId).query(String.class).optional().orElse(null));
-            sameShape(baseLists, clean);
+            sameShape(baseLists(courseId), clean);
         }
         putDescription(courseId, language, base, description);
         String overviewJson = write(clean);
@@ -97,21 +113,173 @@ class CourseOverviewService {
                         .param("theme", stage.theme()).param("outcome", stage.outcome()).param("id", stage.id()).param("course", courseId).update();
             }
         } else {
-            jdbc.sql("""
-                            INSERT INTO course_texts (course_id, lang, overview) VALUES (:id, :lang, CAST(:overview AS jsonb))
-                            ON CONFLICT (course_id, lang) DO UPDATE SET overview = EXCLUDED.overview, updated_at = now()""")
-                    .param("lang", language).param("overview", overviewJson).param("id", courseId).update();
+            upsertOverview(courseId, language, overviewJson);
             for (Stage stage : cleanStages) {
-                jdbc.sql("""
-                                INSERT INTO module_texts (module_id, lang, theme, outcome) VALUES (:id, :lang, :theme, :outcome)
-                                ON CONFLICT (module_id, lang) DO UPDATE SET theme = EXCLUDED.theme, outcome = EXCLUDED.outcome, updated_at = now()""")
-                        .param("id", stage.id()).param("lang", language).param("theme", stage.theme()).param("outcome", stage.outcome()).update();
+                upsertStage(stage.id(), language, stage.theme(), stage.outcome());
             }
             // Ô gửi trống ghi NULL vào hàng: dọn hàng không còn chữ nào, kể cả hàng vừa tạo.
             CourseTextService.deleteEmptyCourseText(jdbc, courseId, language);
             CourseTextService.deleteEmptyModuleTexts(jdbc, courseId, language);
         }
         return view(courseId, langs, language);
+    }
+
+    // ── AI dịch ───────────────────────────────────────────────────────────────
+
+    /**
+     * Ô giới thiệu chưa dịch: tiêu đề và mô tả của bốn danh sách ({@code o:<danh sách>:<thứ tự>:t|b}), chủ đề ({@code mt:<id chương>}) và "sau chặng này" ({@code mo:<id chương>}).
+     * Chỉ ô có chữ gốc. Bản dịch có số mục khác bản gốc là của giáo viên đang làm dở hoặc bản gốc đã đổi: để nguyên cả danh sách.
+     */
+    List<CourseTextService.TextGap> translationGaps(UUID courseId, String language) {
+        List<CourseTextService.TextGap> gaps = new ArrayList<>();
+        Map<String, List<Item>> translated = translatedLists(courseId, language).byName();
+        baseLists(courseId).byName().forEach((name, base) -> {
+            List<Item> current = translated.get(name);
+            if (!current.isEmpty() && current.size() != base.size()) {
+                return;
+            }
+            for (int i = 0; i < base.size(); i++) {
+                Item item = current.isEmpty() ? new Item("", "") : current.get(i);
+                gap(gaps, itemKey(name, i) + ":t", base.get(i).title(), item.title(), TITLE_MAX);
+                gap(gaps, itemKey(name, i) + ":b", base.get(i).body(), item.body(), BODY_MAX);
+            }
+        });
+        Map<UUID, Stage> current = new LinkedHashMap<>();
+        translatedStages(courseId, language).forEach(stage -> current.put(stage.id(), stage));
+        for (Stage base : baseStages(courseId)) {
+            Stage stage = current.get(base.id());
+            gap(gaps, "mt:" + base.id(), base.theme(), stage.theme(), THEME_MAX);
+            gap(gaps, "mo:" + base.id(), base.outcome(), stage.outcome(), OUTCOME_MAX);
+        }
+        return gaps;
+    }
+
+    /**
+     * Ghi phần giới thiệu AI đã dịch, chỉ vào ô còn trống lúc này. Người gọi đã khoá khoá học. Không đánh dấu "có thay đổi": phần này không nằm trong bản xuất bản.
+     *
+     * <p>Luật danh sách. Trang hiển thị dùng TRỌN bản dịch khi đủ số mục như bản gốc, không bù từng ô bằng chữ gốc. Nên danh sách MỚI chỉ ghi khi số mục không đổi từ lúc nhận job và MỌI mục có
+     * tiêu đề dùng được, kèm mô tả dùng được nếu bản gốc có mô tả; thiếu một là bỏ cả danh sách để phụ huynh thấy đủ bản gốc thay vì mục cụt. Danh sách giáo viên đã có: chỉ điền ô trống.</p>
+     *
+     * <p>Ô bị bỏ chưa chắc dịch lại là được: ai-service nhớ bản dịch theo chữ gốc nên lượt sau thường trả đúng chữ đó (ví dụ vẫn mất {@code {lessonsTotal}}). Khi đó giáo viên nhập tay.</p>
+     *
+     * @param byKey bản dịch AI theo khoá; @param sources chữ gốc đã gửi đi theo khoá, để bỏ bản dịch của chữ đã đổi
+     * @return số ô đã ghi
+     */
+    int fillTranslation(UUID courseId, String language, Map<String, String> byKey, Map<String, String> sources) {
+        int filled = 0;
+        Map<String, List<Item>> translated = translatedLists(courseId, language).byName();
+        Map<String, List<Item>> merged = new LinkedHashMap<>(translated);
+        for (var entry : baseLists(courseId).byName().entrySet()) {
+            String name = entry.getKey();
+            List<Item> base = entry.getValue();
+            List<Item> current = translated.get(name);
+            boolean fresh = current.isEmpty();
+            if (base.isEmpty() || (fresh ? !sameItems(sources, name, base.size()) : current.size() != base.size())) {
+                continue;
+            }
+            List<Item> out = new ArrayList<>();
+            int cells = 0;
+            for (int i = 0; i < base.size(); i++) {
+                Item item = fresh ? new Item("", "") : current.get(i);
+                String title = item.title().isBlank() ? usable(byKey, sources, itemKey(name, i) + ":t", base.get(i).title(), TITLE_MAX) : null;
+                String body = item.body().isBlank() ? usable(byKey, sources, itemKey(name, i) + ":b", base.get(i).body(), BODY_MAX) : null;
+                if (fresh && (title == null || body == null && !base.get(i).body().isBlank())) {
+                    break;
+                }
+                cells += (title == null ? 0 : 1) + (body == null ? 0 : 1);
+                out.add(new Item(title == null ? item.title() : title, body == null ? item.body() : body));
+            }
+            if (out.size() == base.size() && cells > 0) {
+                merged.put(name, out);
+                filled += cells;
+            }
+        }
+        if (filled > 0) {
+            upsertOverview(courseId, language, write(Lists.of(merged)));
+        }
+        Map<UUID, Stage> current = new LinkedHashMap<>();
+        translatedStages(courseId, language).forEach(stage -> current.put(stage.id(), stage));
+        for (Stage base : baseStages(courseId)) {
+            Stage stage = current.get(base.id());
+            String theme = blank(stage.theme()) == null ? usable(byKey, sources, "mt:" + base.id(), base.theme(), THEME_MAX) : null;
+            String outcome = blank(stage.outcome()) == null ? usable(byKey, sources, "mo:" + base.id(), base.outcome(), OUTCOME_MAX) : null;
+            if (theme == null && outcome == null) {
+                continue;
+            }
+            upsertStage(base.id(), language, theme == null ? stage.theme() : theme, outcome == null ? stage.outcome() : outcome);
+            filled += (theme == null ? 0 : 1) + (outcome == null ? 0 : 1);
+        }
+        return filled;
+    }
+
+    /**
+     * Bản AI dùng được cho một ô, null là bỏ (một ô hỏng không được làm hỏng cả lượt áp dụng): trống, chữ gốc đã đổi từ lúc nhận job, quá trần, hoặc bộ chỗ giữ chỗ (đếm cả số lần) khác
+     * bản gốc: mất {@code {lessonsTotal}} thì trang hiện câu cụt.
+     */
+    static String usable(Map<String, String> byKey, Map<String, String> sources, String key, String base, int max) {
+        String text = byKey.get(key);
+        if (text == null || base == null || !base.equals(sources.get(key))) {
+            return null;
+        }
+        text = text.strip();
+        return text.isEmpty() || text.length() > max || !placeholdersOf(text).equals(placeholdersOf(base)) ? null : text;
+    }
+
+    private static List<String> placeholdersOf(String text) {
+        return PLACEHOLDER.matcher(text).results().map(MatchResult::group).sorted().toList();
+    }
+
+    private static void gap(List<CourseTextService.TextGap> gaps, String key, String base, String translated, int max) {
+        if (base != null && !base.isBlank() && blank(translated) == null) {
+            gaps.add(new CourseTextService.TextGap(key, base, max));
+        }
+    }
+
+    private static String itemKey(String list, int index) {
+        return "o:" + list + ":" + index;
+    }
+
+    /** Job đã gửi đúng tiêu đề của các mục {@code 0..size-1}: danh sách gốc không thêm, không bớt mục từ lúc đó. */
+    private static boolean sameItems(Map<String, String> sources, String list, int size) {
+        String prefix = "o:" + list + ":";
+        long titles = sources.keySet().stream().filter(key -> key.startsWith(prefix) && key.endsWith(":t")).count();
+        return titles == size && java.util.stream.IntStream.range(0, size).allMatch(i -> sources.containsKey(itemKey(list, i) + ":t"));
+    }
+
+    private void upsertOverview(UUID courseId, String language, String overviewJson) {
+        jdbc.sql("""
+                        INSERT INTO course_texts (course_id, lang, overview) VALUES (:id, :lang, CAST(:overview AS jsonb))
+                        ON CONFLICT (course_id, lang) DO UPDATE SET overview = EXCLUDED.overview, updated_at = now()""")
+                .param("lang", language).param("overview", overviewJson).param("id", courseId).update();
+    }
+
+    private void upsertStage(UUID moduleId, String language, String theme, String outcome) {
+        jdbc.sql("""
+                        INSERT INTO module_texts (module_id, lang, theme, outcome) VALUES (:id, :lang, :theme, :outcome)
+                        ON CONFLICT (module_id, lang) DO UPDATE SET theme = EXCLUDED.theme, outcome = EXCLUDED.outcome, updated_at = now()""")
+                .param("id", moduleId).param("lang", language).param("theme", theme).param("outcome", outcome).update();
+    }
+
+    private Lists baseLists(UUID courseId) {
+        return readLists(jdbc.sql("SELECT overview::text FROM courses WHERE id = :id").param("id", courseId).query(String.class).optional().orElse(null));
+    }
+
+    private Lists translatedLists(UUID courseId, String language) {
+        return readLists(jdbc.sql("SELECT overview::text FROM course_texts WHERE course_id = :id AND lang = :lang").param("id", courseId).param("lang", language)
+                .query(String.class).optional().orElse(null));
+    }
+
+    private List<Stage> baseStages(UUID courseId) {
+        return jdbc.sql("SELECT id, title, theme, outcome FROM course_modules WHERE course_id = :id ORDER BY position").param("id", courseId)
+                .query((rs, i) -> new Stage(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("theme"), rs.getString("outcome"))).list();
+    }
+
+    /** Mọi chương theo thứ tự; tên là tên gốc, chủ đề và "sau chặng này" là bản dịch (null nếu chưa có). */
+    private List<Stage> translatedStages(UUID courseId, String language) {
+        return jdbc.sql("""
+                        SELECT m.id, m.title, t.theme, t.outcome FROM course_modules m LEFT JOIN module_texts t ON t.module_id = m.id AND t.lang = :lang
+                         WHERE m.course_id = :id ORDER BY m.position""").param("id", courseId).param("lang", language)
+                .query((rs, i) -> new Stage(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("theme"), rs.getString("outcome"))).list();
     }
 
     /** @param description null là không đổi (màn chỉ gửi khi đã sửa); trống là xoá */
@@ -166,19 +334,10 @@ class CourseOverviewService {
 
     private View view(UUID courseId, String[] langs, String language) {
         boolean base = language.equals(langs[0]);
-        List<Stage> baseStages = jdbc.sql("SELECT id, title, theme, outcome FROM course_modules WHERE course_id = :id ORDER BY position").param("id", courseId)
-                .query((rs, i) -> new Stage(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("theme"), rs.getString("outcome"))).list();
-        Lists baseLists = readLists(jdbc.sql("SELECT overview::text FROM courses WHERE id = :id").param("id", courseId).query(String.class).optional().orElse(null));
-        List<Stage> stages = baseStages;
-        Lists lists = baseLists;
-        if (!base) {
-            stages = jdbc.sql("""
-                            SELECT m.id, m.title, t.theme, t.outcome FROM course_modules m LEFT JOIN module_texts t ON t.module_id = m.id AND t.lang = :lang
-                             WHERE m.course_id = :id ORDER BY m.position""").param("id", courseId).param("lang", language)
-                    .query((rs, i) -> new Stage(rs.getObject("id", UUID.class), rs.getString("title"), rs.getString("theme"), rs.getString("outcome"))).list();
-            lists = readLists(jdbc.sql("SELECT overview::text FROM course_texts WHERE course_id = :id AND lang = :lang").param("id", courseId).param("lang", language)
-                    .query(String.class).optional().orElse(null));
-        }
+        List<Stage> baseStages = baseStages(courseId);
+        Lists baseLists = baseLists(courseId);
+        List<Stage> stages = base ? baseStages : translatedStages(courseId, language);
+        Lists lists = base ? baseLists : translatedLists(courseId, language);
         String baseDescription = jdbc.sql("SELECT description FROM courses WHERE id = :id").param("id", courseId).query(String.class).optional().orElse(null);
         String description = base ? baseDescription
                 : jdbc.sql("SELECT description FROM course_texts WHERE course_id = :id AND lang = :lang").param("id", courseId).param("lang", language).query(String.class).optional().orElse(null);
