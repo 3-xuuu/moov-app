@@ -3,6 +3,7 @@ package com.moovpark.moovapp.code.internal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.testsupport.CourseTranslations;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -221,6 +222,55 @@ class EnrollmentExpiryReminderIT {
         assertThat(reminder.runOnce()).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM student_notifications", Long.class)).isEqualTo(2); // cả hai vẫn có thông báo trong app
         assertThat(jdbc.queryForObject("SELECT count(*) FROM email_outbox", Long.class)).isEqualTo(1); // thư chỉ cho em có email đọc được
+    }
+
+    // ── Tên khoá theo ngôn ngữ người nhận ─────────────────────────────────────
+
+    @Test
+    void courseNamesFollowEachRecipientInTheAppAndInTheEmail() throws Exception {
+        CourseTranslations.publish(jdbc, course, Map.of("fr", "Débutants", "en", "Beginners"));
+        UUID bob = student("bob");
+        UUID carol = student("carol");
+        jdbc.update("UPDATE students SET locale = 'fr' WHERE id = ?", anna);
+        jdbc.update("UPDATE students SET locale = 'en' WHERE id = ?", bob);
+        enroll(anna, "now() + interval '5 days'");
+        enroll(bob, "now() + interval '5 days'");
+        enroll(carol, "now() + interval '5 days'");
+        // Carol để app tiếng Việt nhưng học khoá bằng tiếng Pháp: chuông theo tiếng em học, thư theo tiếng của hộp thư.
+        jdbc.update("UPDATE enrollments SET language = 'fr' WHERE student_id = ?", carol);
+
+        assertThat(reminder.runOnce()).isEqualTo(3);
+
+        assertThat(noticeTitle(anna)).isEqualTo("Débutants");
+        assertThat(noticeTitle(bob)).isEqualTo("Beginners");
+        assertThat(noticeTitle(carol)).isEqualTo("Débutants");
+        assertThat(mailTitle("fr")).isEqualTo("Débutants");
+        assertThat(mailTitle("en")).isEqualTo("Beginners");
+        assertThat(mailTitle("vi")).isEqualTo("Starters <A1>");
+    }
+
+    @Test
+    void aFrenchReaderFallsBackToEnglishThenToTheOriginalName() throws Exception {
+        CourseTranslations.publish(jdbc, course, Map.of("en", "Beginners"));
+        UUID untranslated = UUID.randomUUID();
+        jdbc.update("INSERT INTO courses (id, center_id, title, created_by) SELECT ?, center_id, 'Movers', created_by FROM courses WHERE id = ?", untranslated, course);
+        jdbc.update("UPDATE students SET locale = 'fr' WHERE id = ?", anna);
+        enroll(anna, "now() + interval '5 days'");
+        jdbc.update("INSERT INTO enrollments (student_id, center_id, course_id, access_start, access_end) VALUES (?, ?, ?, now() - interval '1 day', now() + interval '6 days')", anna, center, untranslated);
+
+        assertThat(reminder.runOnce()).isEqualTo(2);
+
+        assertThat(jdbc.queryForList("SELECT params ->> 'courseTitle' FROM student_notifications", String.class)).containsExactlyInAnyOrder("Beginners", "Movers");
+        JsonNode lines = json.readTree(jdbc.queryForObject("SELECT payload::text FROM email_outbox WHERE locale = 'fr'", String.class)).get("courses");
+        assertThat(List.of(lines.get(0).get("courseTitle").asText(), lines.get(1).get("courseTitle").asText())).containsExactlyInAnyOrder("Beginners", "Movers");
+    }
+
+    private String noticeTitle(UUID student) {
+        return jdbc.queryForObject("SELECT params ->> 'courseTitle' FROM student_notifications WHERE student_id = ?", String.class, student);
+    }
+
+    private String mailTitle(String locale) throws Exception {
+        return json.readTree(jdbc.queryForObject("SELECT payload::text FROM email_outbox WHERE locale = ?", String.class, locale)).at("/courses/0/courseTitle").asText();
     }
 
     // ── Quy mô và cạnh tranh ──────────────────────────────────────────────────

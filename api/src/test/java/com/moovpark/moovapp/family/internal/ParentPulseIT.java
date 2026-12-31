@@ -2,12 +2,15 @@ package com.moovpark.moovapp.family.internal;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.testsupport.CourseTranslations;
+import com.moovpark.moovapp.ai.ParentPulseAi;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.shared.crypto.TokenCodec;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
 import jakarta.servlet.http.Cookie;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -28,6 +32,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -58,6 +64,7 @@ class ParentPulseIT {
     @Autowired PasswordEncoder encoder;
     @Autowired EmailOutbox outbox;
     @Autowired ParentPulseJob job;
+    @MockitoSpyBean ParentPulseAi parentPulseAi;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -202,6 +209,22 @@ class ParentPulseIT {
         jdbc.update("UPDATE parent_pulse_state SET last_sent_at = last_sent_at - interval '25 hours'");
         assertThat(job.runOnce(Instant.now())).isEqualTo(1);
         assertThat(jdbc.queryForMap("SELECT to_email, locale FROM email_outbox")).containsEntry("to_email", "other@example.com").containsEntry("locale", "en");
+    }
+
+    @Test
+    void theAiSummaryNamesTheCourseInTheEmailsLanguage() throws Exception {
+        CourseTranslations.publish(jdbc, course, Map.of("en", "Block stage", "fr", "Scène à blocs"));
+        // Con dùng app tiếng Pháp, phụ huynh đọc thư tiếng Anh: thư theo tiếng của phụ huynh.
+        jdbc.update("UPDATE students SET locale = 'fr' WHERE id = ?", anna.studentId());
+        jdbc.update("UPDATE platform_settings SET value = 'true' WHERE key = 'ai.enabled'");
+        putContact("parent@example.com", "en").andExpect(status().isOk());
+        takeMock(true);
+
+        assertThat(job.runOnce(Instant.now())).isEqualTo(1);
+
+        ArgumentCaptor<ParentPulseAi.Request> sent = ArgumentCaptor.forClass(ParentPulseAi.Request.class);
+        verify(parentPulseAi).summarize(any(), sent.capture());
+        assertThat(sent.getValue().courseTitle()).isEqualTo("Block stage");
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.moovpark.moovapp.code;
 
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.student.StudentProfiles;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -75,11 +76,29 @@ public class StudentEnrollments {
     private final JdbcClient jdbc;
     private final PlatformSettings settings;
     private final CourseCatalog catalog;
+    private final StudentProfiles profiles;
 
-    StudentEnrollments(JdbcClient jdbc, PlatformSettings settings, CourseCatalog catalog) {
+    StudentEnrollments(JdbcClient jdbc, PlatformSettings settings, CourseCatalog catalog, StudentProfiles profiles) {
         this.jdbc = jdbc;
         this.settings = settings;
         this.catalog = catalog;
+        this.profiles = profiles;
+    }
+
+    /**
+     * Tên khoá như MỘT học sinh đọc trong app ({@link CourseCatalog.Localized#studentLocale}), cho màn kích hoạt, màn phụ huynh và chuông. Số câu SELECT không tăng theo số khoá.
+     * Id không tồn tại thì vắng. Chỗ phải giữ tên gốc (chứng chỉ, sổ, đơn, báo cáo) dùng {@code CourseCatalog.titles(ids)}.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> courseTitles(UUID studentId, UUID centerId, Collection<UUID> courseIds) {
+        Map<UUID, String> titles = new java.util.HashMap<>();
+        if (courseIds.isEmpty()) {
+            return titles;
+        }
+        Map<UUID, String> chosen = languages(studentId, centerId);
+        String appLocale = profiles.localeOf(studentId);
+        catalog.publishedTexts(courseIds).forEach((id, course) -> titles.put(id, course.title(course.studentLocale(chosen.get(id), appLocale))));
+        return titles;
     }
 
     /**
@@ -137,7 +156,7 @@ public class StudentEnrollments {
         }
         Held first = courseIds.stream().map(held::get).min(Comparator.comparing(Held::accessEnd)).orElseThrow();
         Map<String, Object> details = new LinkedHashMap<>();
-        details.put("courseTitle", catalog.titles(List.of(first.courseId())).get(first.courseId()));
+        details.put("courseTitle", courseTitles(studentId, centerId, List.of(first.courseId())).get(first.courseId()));
         details.put("currentEnd", first.accessEnd());
         details.put("renewFrom", first.renewFrom());
         throw new ApiException(HttpStatus.CONFLICT, "COURSE_ALREADY_OWNED", "Tài khoản này đã có khoá học và còn hạn.", details);
@@ -169,8 +188,12 @@ public class StudentEnrollments {
         return out;
     }
 
-    /** Một em đang học một khoá ở một trung tâm. {@code id} là id dòng quyền học: con trỏ quét keyset của {@link #activeLearners}. */
-    public record Learner(UUID id, UUID studentId, UUID centerId) {
+    /**
+     * Một em đang học một khoá ở một trung tâm. {@code id} là id dòng quyền học: con trỏ quét keyset của {@link #activeLearners}.
+     *
+     * @param language ngôn ngữ em đã chọn cho khoá, null nếu chưa chọn
+     */
+    public record Learner(UUID id, UUID studentId, UUID centerId, String language) {
     }
 
     /**
@@ -182,11 +205,11 @@ public class StudentEnrollments {
     @Transactional(readOnly = true)
     public List<Learner> activeLearners(UUID courseId, Instant startedBefore, UUID afterId, int limit) {
         return jdbc.sql("""
-                        SELECT id, student_id, center_id FROM enrollments
+                        SELECT id, student_id, center_id, language FROM enrollments
                          WHERE course_id = :course AND access_end > now() AND access_start < :before AND (CAST(:after AS uuid) IS NULL OR id > :after)
                          ORDER BY id LIMIT :limit""")
                 .param("course", courseId).param("before", OffsetDateTime.ofInstant(startedBefore, java.time.ZoneOffset.UTC)).param("after", afterId).param("limit", limit)
-                .query((rs, i) -> new Learner(rs.getObject("id", UUID.class), rs.getObject("student_id", UUID.class), rs.getObject("center_id", UUID.class)))
+                .query((rs, i) -> new Learner(rs.getObject("id", UUID.class), rs.getObject("student_id", UUID.class), rs.getObject("center_id", UUID.class), rs.getString("language")))
                 .list();
     }
 

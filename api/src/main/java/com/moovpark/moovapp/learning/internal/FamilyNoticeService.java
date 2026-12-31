@@ -1,6 +1,8 @@
 package com.moovpark.moovapp.learning.internal;
 
 import com.moovpark.moovapp.center.CenterLookup;
+import com.moovpark.moovapp.code.StudentEnrollments;
+import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.learning.FamilyNotices;
 import com.moovpark.moovapp.notification.EmailOutbox;
 import com.moovpark.moovapp.notification.InAppNotifications;
@@ -26,8 +28,13 @@ class FamilyNoticeService implements FamilyNotices {
     private final StudentMailAddresses accounts;
     private final CenterLookup centers;
     private final AppUrls urls;
+    private final StudentEnrollments enrollments;
+    private final CourseCatalog catalog;
 
-    FamilyNoticeService(InAppNotifications inApp, EmailOutbox outbox, ParentContacts parents, StudentMailAddresses accounts, CenterLookup centers, AppUrls urls) {
+    FamilyNoticeService(InAppNotifications inApp, EmailOutbox outbox, ParentContacts parents, StudentMailAddresses accounts, CenterLookup centers, AppUrls urls,
+                        StudentEnrollments enrollments, CourseCatalog catalog) {
+        this.enrollments = enrollments;
+        this.catalog = catalog;
         this.inApp = inApp;
         this.outbox = outbox;
         this.parents = parents;
@@ -39,15 +46,21 @@ class FamilyNoticeService implements FamilyNotices {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void tell(UUID studentId, UUID centerId, UUID courseId, String courseTitle, InAppNotifications.Kind kind, String dedupeKey, boolean mail) {
-        String course = courseTitle == null ? "" : courseTitle;
+        String original = courseTitle == null ? "" : courseTitle;
+        // Chuông và thư về chứng chỉ phải gọi đúng tên in trên chứng chỉ.
+        String course = isCertificate(kind) ? original : enrollments.courseTitles(studentId, centerId, List.of(courseId)).getOrDefault(courseId, original);
         boolean fresh = inApp.push(studentId, centerId, kind, Map.of("courseId", courseId.toString(), "courseTitle", course), dedupeKey);
         if (fresh && mail) {
-            email(studentId, centerId, courseId, course, kind);
+            email(studentId, centerId, courseId, original, kind);
         }
     }
 
+    private static boolean isCertificate(InAppNotifications.Kind kind) {
+        return kind.name().startsWith("CERTIFICATE_");
+    }
+
     /** Thư tới email riêng của phụ huynh; chưa có thì email tài khoản học sinh (của gia đình). Không chứa điểm, nhận xét hay tên bé. */
-    private void email(UUID studentId, UUID centerId, UUID courseId, String course, InAppNotifications.Kind kind) {
+    private void email(UUID studentId, UUID centerId, UUID courseId, String original, InAppNotifications.Kind kind) {
         CenterLookup.CenterRef center = centers.findById(centerId).orElse(null);
         if (center == null) {
             return;
@@ -66,10 +79,11 @@ class FamilyNoticeService implements FamilyNotices {
             to = account.email();
             locale = account.locale();
         }
-        boolean certificate = kind.name().startsWith("CERTIFICATE_");
+        boolean certificate = isCertificate(kind);
         Map<String, Object> params = new LinkedHashMap<>();
         params.put("kind", kind.name());
-        params.put("courseTitle", course);
+        CourseCatalog.Localized course = certificate ? null : catalog.publishedTexts(List.of(courseId)).get(courseId);
+        params.put("courseTitle", course == null ? original : course.title(UiLanguages.normalize(locale)));
         params.put("centerName", center.name());
         params.put("openUrl", urls.student(center.slug(), certificate ? "/parent" : "/courses/" + courseId));
         outbox.enqueue(to, EmailOutbox.FAMILY_PROGRESS_TEMPLATE, UiLanguages.normalize(locale), EmailOutbox.branded(params, centers.hidesMoovBadge(centerId)));

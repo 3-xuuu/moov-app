@@ -1,6 +1,7 @@
 package com.moovpark.moovapp.student;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -22,6 +23,9 @@ public interface StudentProfiles {
 
     /** Ngôn ngữ app của em (vi hoặc en), đặt lúc đăng nhập: ngôn ngữ mặc định khi học khoá nhiều ngôn ngữ mà em chưa chọn. Em không có thì {@code vi}. */
     String localeOf(UUID studentId);
+
+    /** Như {@link #localeOf} cho nhiều em, một câu SELECT: job báo hàng loạt không hỏi từng em. Id không tồn tại thì vắng. */
+    Map<UUID, String> localesOf(Collection<UUID> studentIds);
 
     /**
      * Tên thật phụ huynh đặt cho hồ sơ con (giải mã từ {@code students.display_name_enc}). Dữ liệu của trẻ: CHỈ trả ra cho chính gia đình (chế độ phụ huynh), không cho giáo viên, AI hay nhật ký.

@@ -120,14 +120,14 @@ class ActivationService {
     }
 
     /** Hạn mới tính như câu gia hạn ở {@code doActivate}: lô "từ lúc kích hoạt" cộng số tháng vào hạn hiện tại; lô "từ ngày cấp" lấy hạn cố định của lô nếu xa hơn. */
-    private ApiException alreadyActive(Consumed consumed, Instant currentEnd) {
+    private ApiException alreadyActive(UUID studentId, UUID centerId, Consumed consumed, Instant currentEnd) {
         OffsetDateTime end = OffsetDateTime.ofInstant(currentEnd, java.time.ZoneOffset.UTC);
         OffsetDateTime newEnd = "ACTIVATION".equals(consumed.validityFrom())
                 ? end.plusMonths(consumed.months())
                 : (consumed.batchExpiresAt() != null && consumed.batchExpiresAt().isAfter(currentEnd) ? OffsetDateTime.ofInstant(consumed.batchExpiresAt(), java.time.ZoneOffset.UTC) : end);
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("courseId", consumed.courseId());
-        details.put("courseTitle", catalog.titles(List.of(consumed.courseId())).get(consumed.courseId()));
+        details.put("courseTitle", enrollments.courseTitles(studentId, centerId, List.of(consumed.courseId())).get(consumed.courseId()));
         details.put("currentEnd", currentEnd);
         details.put("newEnd", newEnd.toInstant());
         details.put("months", consumed.months());
@@ -189,7 +189,7 @@ class ActivationService {
                     .param("student", studentId).param("center", center.id()).param("course", consumed.courseId())
                     .query((rs, i) -> instant(rs.getObject("access_end", OffsetDateTime.class))).optional().orElse(null);
             if (current != null) {
-                throw alreadyActive(consumed, current);
+                throw alreadyActive(studentId, center.id(), consumed, current);
             }
         }
 
@@ -214,7 +214,7 @@ class ActivationService {
         }
         audit.record(AuditLog.ACTOR_STUDENT, studentId, center.id(), "code.activate", "activation_code", consumed.codeId().toString(), payload);
 
-        String title = catalog.titles(List.of(consumed.courseId())).get(consumed.courseId());
+        String title = enrollments.courseTitles(studentId, center.id(), List.of(consumed.courseId())).get(consumed.courseId());
         return new Activated(consumed.courseId(), title, center.name(), granted.start(), granted.end(), !granted.inserted());
     }
 
@@ -260,7 +260,7 @@ class ActivationService {
                 .query((rs, i) -> new Row(rs.getObject("course_id", UUID.class), instant(rs.getObject("access_start", OffsetDateTime.class)),
                         instant(rs.getObject("access_end", OffsetDateTime.class))))
                 .list();
-        Map<UUID, String> titles = catalog.titles(rows.stream().map(Row::courseId).toList());
+        Map<UUID, String> titles = enrollments.courseTitles(studentId, center.id(), rows.stream().map(Row::courseId).toList());
         Instant now = Instant.now();
         return rows.stream().map(r -> new Enrollment(r.courseId(), titles.get(r.courseId()), r.start(), r.end(), !r.end().isAfter(now))).toList();
     }

@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.shop.internal;
 
+import com.moovpark.moovapp.testsupport.CourseTranslations;
 import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -369,6 +370,19 @@ class ShopIT {
                     .containsEntry("dedupe_key", "order:" + orderId);
             assertThat(row.get("params").toString()).contains("\"orderId\"", "\"ref\"", "\"productName\"", "\"amountMinor\"", "\"currency\"").doesNotContain("@");
         });
+    }
+
+    @Test
+    void theCodeEmailNamesTheCourseInTheBuyersLanguage() throws Exception {
+        CourseTranslations.publish(jdbc, courseJr, Map.of("en", "Junior stage"));
+        UUID product = productId(createProduct("a", ownerA, single("JR-6", courseJr, true)));
+        UUID french = UUID.fromString(body(createOrder("a", product, PARENT, UUID.randomUUID()).andExpect(status().isCreated())).get("id").asText());
+        jdbc.update("UPDATE course_orders SET locale = 'fr' WHERE id = ?", french);
+
+        markPaid("a", ownerA, french).andExpect(status().isOk());
+
+        // Khoá chưa có tên tiếng Pháp: người mua đọc tiếng Anh, không phải tên gốc.
+        assertThat(jdbc.queryForObject("SELECT payload ->> 'courseTitle' FROM email_outbox WHERE template = 'activation-code' AND locale = 'fr'", String.class)).isEqualTo("Junior stage");
     }
 
     @Test

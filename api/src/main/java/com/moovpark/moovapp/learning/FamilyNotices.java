@@ -10,6 +10,9 @@ import java.util.UUID;
  */
 public interface FamilyNotices {
 
-    /** @param courseTitle tên khoá lúc báo; web và thư dùng luôn, không tra lại */
+    /**
+     * @param courseTitle tên GỐC của khoá lúc báo. Chuông đổi sang tiếng của em, thư sang tiếng của người nhận thư; riêng chuông và thư về CHỨNG CHỈ ({@code CERTIFICATE_*}) giữ tên gốc này
+     *                    (chủ dự án chốt: chứng chỉ giữ tên bản gốc)
+     */
     void tell(UUID studentId, UUID centerId, UUID courseId, String courseTitle, InAppNotifications.Kind kind, String dedupeKey, boolean mail);
 }

@@ -131,6 +131,7 @@ class JobTextGoldenIT {
         Mockito.clearInvocations(ai);
         when(exams.examResults(any(), any(), any(), any())).thenReturn(results);
         when(published.outline(any(), any())).thenReturn(java.util.Optional.ofNullable(outline));
+        when(published.outline(any(), any(), any())).thenReturn(java.util.Optional.ofNullable(outline));
         Map<UUID, ParentReports.CourseCompletion> completion = Map.of();
         if (outline != null && results.isEmpty()) {
             UUID lesson = outline.modules().getFirst().lessons().getFirst().id();

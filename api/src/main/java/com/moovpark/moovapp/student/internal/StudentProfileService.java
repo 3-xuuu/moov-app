@@ -10,7 +10,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -70,6 +72,19 @@ class StudentProfileService implements StudentProfiles {
     @Transactional(readOnly = true)
     public String localeOf(UUID studentId) {
         return jdbc.sql("SELECT locale FROM students WHERE id = :id").param("id", studentId).query(String.class).optional().orElse("vi");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<UUID, String> localesOf(Collection<UUID> studentIds) {
+        Map<UUID, String> out = new HashMap<>();
+        if (studentIds.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("SELECT id, locale FROM students WHERE id IN (:ids)").param("ids", studentIds)
+                .query((rs, i) -> out.put(rs.getObject("id", UUID.class), rs.getString("locale")))
+                .list();
+        return out;
     }
 
     @Override

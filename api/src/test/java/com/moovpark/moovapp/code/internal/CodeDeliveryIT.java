@@ -3,6 +3,7 @@ package com.moovpark.moovapp.code.internal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.testsupport.CourseTranslations;
 import com.moovpark.moovapp.testsupport.QueryCounter;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
@@ -138,6 +139,18 @@ class CodeDeliveryIT {
         sendOne("a", ownerA, codeId(batchA, 1), "parent@example.com").andExpect(status().isOk());
 
         assertThat(jdbc.queryForObject("SELECT locale FROM email_outbox", String.class)).isEqualTo("en");
+    }
+
+    @Test
+    void theEmailNamesTheCourseInTheEmailsLanguage() throws Exception {
+        CourseTranslations.publish(jdbc, courseA, Map.of("fr", "Débutants", "en", "Beginners"));
+        // Ba thư tới ba tiếng: tiếng có bản dịch, tiếng chưa có (lấy tiếng Anh) và tiếng gốc.
+        String[][] expected = {{"fr", "Débutants"}, {"es", "Beginners"}, {"vi", "Cambridge Starters"}};
+        for (int i = 0; i < expected.length; i++) {
+            jdbc.update("UPDATE centers SET locale = ? WHERE id = ?", expected[i][0], centerA);
+            sendOne("a", ownerA, codeId(batchA, i + 1), "parent" + i + "@example.com").andExpect(status().isOk());
+            assertThat(jdbc.queryForObject("SELECT payload ->> 'courseTitle' FROM email_outbox WHERE locale = ?", String.class, expected[i][0])).isEqualTo(expected[i][1]);
+        }
     }
 
     @Test
