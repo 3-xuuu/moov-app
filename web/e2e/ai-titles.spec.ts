@@ -40,6 +40,12 @@ test('một lần dịch khoá dịch cả bài tập lẫn tên chương, bài 
     await expect(page.getByRole('textbox', { name: 'Tên khoá' })).toHaveValue('[vi] English A1');
     await expect(page.getByRole('textbox', { name: 'Tên chương' })).toHaveValue('[vi] Unit 1');
     await expect(page.getByRole('button', { name: 'AI dịch tên' })).toHaveCount(0);
+
+    // Áp dụng xong app mở màn bản dịch của tiếng đó: cả 6 tiếng phải có trang (trước đây chỉ vi và en, tiếng khác là 404).
+    for (const lang of ['vi', 'en', 'zh', 'fr', 'es', 'id']) {
+      expect((await page.request.get(adminUrl(center.slug, `/courses/${course}/languages/${lang}`))).status(), lang).toBe(200);
+    }
+    expect((await page.request.get(adminUrl(center.slug, `/courses/${course}/languages/de`))).status()).toBe(404);
   } finally {
     setSetting('ai.enabled', enabled);
   }

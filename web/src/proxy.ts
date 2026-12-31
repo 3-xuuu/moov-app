@@ -82,7 +82,7 @@ function centerPath(path: string): string {
   const work = /^\/showcase\/(?:free\/)?([^/]+)\/?$/.exec(path);
   if (work && !UUID.test(work[1])) return NOWHERE;
   const lang = /^\/admin\/courses\/[^/]+\/languages\/([^/]+)\/?$/.exec(path);
-  if (lang && lang[1] !== 'vi' && lang[1] !== 'en') return `/admin${NOWHERE}`;
+  if (lang && !isLocale(lang[1])) return `/admin${NOWHERE}`;
   return path;
 }
 
