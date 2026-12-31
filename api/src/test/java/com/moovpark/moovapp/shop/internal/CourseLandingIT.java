@@ -147,7 +147,7 @@ class CourseLandingIT {
         publicPage("fr").andExpect(jsonPath("$.title").value("Scratch for kids")).andExpect(jsonPath("$.chapters[0].title").value("Étape un"))
                 .andExpect(jsonPath("$.chapters[0].lessons[0]").value("Dancing sprite"));
         // Trang khoá trên web đọc intro (không đọc chapters): khoá mới dịch dở sang tiếng Pháp thì ô thiếu phải là tiếng Anh, không phải tiếng Việt.
-        jdbc.update("UPDATE course_modules SET theme = 'Chủ đề', outcome = 'Kết quả' WHERE course_id = ?", course);
+        jdbc.update("INSERT INTO course_modules (center_id, course_id, title, position, theme, outcome) SELECT center_id, id, 'Chặng 1', 1, 'Chủ đề', 'Kết quả' FROM courses WHERE id = ?", course);
         jdbc.update("INSERT INTO module_texts (module_id, lang, theme, outcome) SELECT id, 'en', 'Theme', 'Outcome' FROM course_modules WHERE course_id = ?", course);
         jdbc.update("INSERT INTO module_texts (module_id, lang, theme) SELECT id, 'fr', 'Thème' FROM course_modules WHERE course_id = ?", course);
         jdbc.update("UPDATE courses SET overview = '{\"skills\":[{\"title\":\"Kỹ năng\",\"body\":\"\"}]}' WHERE id = ?", course);

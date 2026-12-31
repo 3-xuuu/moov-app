@@ -163,8 +163,8 @@ class ParentFamilyIT {
         overview(anna, 7).andExpect(jsonPath("$.courses[0].title").value("Débutants"))
                 .andExpect(jsonPath("$.strengths[0].courseTitle").value("Débutants")).andExpect(jsonPath("$.strengths[0].lessonTitle").value("Les couleurs"))
                 .andExpect(jsonPath("$.needsWork[0].lessonTitle").value("Les animaux"));
-        // Con chọn học bản gốc dù app tiếng Pháp: phụ huynh thấy đúng tên con thấy.
-        jdbc.update("UPDATE enrollments SET language = 'vi'");
+        // Con chọn học bản gốc (khoá này gốc tiếng Anh) dù app tiếng Pháp: phụ huynh thấy đúng tên con thấy.
+        jdbc.update("UPDATE enrollments SET language = 'en'");
         overview(anna, 7).andExpect(jsonPath("$.courses[0].title").value("Starters")).andExpect(jsonPath("$.strengths[0].lessonTitle").value("Màu sắc"));
     }
 
