@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -27,7 +27,7 @@ type Option = components['schemas']['Option'];
 export function ParentUpgrade({ emailHint }: { emailHint?: string }) {
   const t = useTranslations('student.parent.upgrade');
   const locale = useLocale();
-  const quote = useQuery({ queryKey: ['student', 'parent', 'shop', 'upgrade', locale], queryFn: () => api.get<Quote>(`/api/student/parent/shop/upgrade?lang=${encodeURIComponent(locale)}`), retry: false });
+  const quote = useQuery({ queryKey: ['student', 'parent', 'shop', 'upgrade', locale], queryFn: () => api.get<Quote>(`/api/student/parent/shop/upgrade?lang=${encodeURIComponent(locale)}`), placeholderData: keepPreviousData, retry: false });
   const options = quote.data?.options ?? [];
   const methods = quote.data?.methods ?? [];
   const [open, setOpen] = useState<string | null>(null);

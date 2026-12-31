@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useId, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
@@ -60,8 +60,9 @@ export function BuyScreen() {
   // Đơn vừa tạo có số tiền khác số đã hiện (giá vừa đổi): nói rõ rồi mới đưa đi trả.
   const [repriced, setRepriced] = useState<{ created: CreatedOrder; content: string } | null>(null);
 
-  // Tên và mô tả khoá theo tiếng giao diện (api lùi về tiếng Anh, rồi chữ gốc): tiếng nằm trong key để mỗi tiếng một bản nhớ.
-  const products = useQuery({ queryKey: ['public', 'shop', 'products', locale], queryFn: () => api.get<PublicProduct[]>(`/api/public/shop/products?lang=${encodeURIComponent(locale)}`) });
+  // Tên và mô tả khoá theo tiếng giao diện (api lùi về tiếng Anh, rồi chữ gốc): tiếng nằm trong key để mỗi tiếng một bản nhớ. Đổi tiếng giữa chừng thì
+  // giữ danh sách cũ trong lúc tải, không thì form tháo ra và mất chữ phụ huynh đã gõ.
+  const products = useQuery({ queryKey: ['public', 'shop', 'products', locale], queryFn: () => api.get<PublicProduct[]>(`/api/public/shop/products?lang=${encodeURIComponent(locale)}`), placeholderData: keepPreviousData });
   const methods = useQuery({ queryKey: ['public', 'shop', 'methods'], queryFn: () => api.get<string[]>('/api/public/shop/payment-methods') });
 
   // Đang đăng nhập trên máy này: khoá em đã có thì không cho mua lại, dù email nhận mã là email khác (không hoàn tiền, và mã không kích hoạt được).

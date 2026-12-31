@@ -160,6 +160,11 @@ class CourseLandingIT {
             publicPage(base).andExpect(jsonPath("$.title").value("Scratch")).andExpect(jsonPath("$.chapters[0].title").value("Chặng 1"))
                     .andExpect(jsonPath("$.chapters[0].lessons[0]").value("Tên nhảy múa"));
         }
+        // Gỡ tiếng Anh ở Studio mà chưa xuất bản lại: tên khoá vẫn tiếng Anh như chương và bài.
+        jdbc.update("UPDATE course_versions SET snapshot = jsonb_set(snapshot, '{texts}', '{\"en\":{\"title\":\"Scratch for kids\"}}') WHERE course_id = ?", course);
+        jdbc.update("DELETE FROM course_texts WHERE course_id = ? AND lang = 'en'", course);
+        jdbc.update("UPDATE courses SET extra_languages = '{fr}' WHERE id = ?", course);
+        publicPage("en").andExpect(jsonPath("$.title").value("Scratch for kids")).andExpect(jsonPath("$.chapters[0].title").value("Stage one"));
     }
 
     private org.springframework.test.web.servlet.ResultActions save(String body) throws Exception {

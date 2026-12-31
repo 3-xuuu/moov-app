@@ -49,7 +49,7 @@ class ProductService {
      * @param countries nước mua được gói: phần chung của các khoá (V160); null là mọi nước, rỗng là không nước nào (không bán được)
      * @param name      tên gốc: đơn hàng, hoá đơn, doanh thu và màn quản trị luôn dùng nó
      * @param texts     tên và mô tả theo ngôn ngữ (V194), chỉ ngôn ngữ đã nhập
-     * @param nameLang  ngôn ngữ của tên và mô tả gốc: ngôn ngữ trung tâm lúc tạo gói, không đổi khi trung tâm đổi ngôn ngữ app; chỉ dùng trong api
+     * @param nameLang  ngôn ngữ của tên và mô tả gốc: ngôn ngữ trung tâm lúc đặt tên gói (tạo hay đổi tên), không đổi theo khi trung tâm chỉ đổi ngôn ngữ app; chỉ dùng trong api
      */
     record ShopProductView(UUID id, String sku, String kind, String name, String description, int durationMonths, long priceVnd, Long listPriceVnd,
                        Integer priceUsdCents, boolean active, int sortOrder, List<ShopCourseRef> courses, boolean aiBuddyIncluded, Integer aiBuddyDailyCap,
@@ -212,7 +212,8 @@ class ProductService {
             jdbc.sql("""
                             UPDATE course_products SET sku = :sku, kind = :kind, name = :name, description = :description, duration_months = :months,
                                    price_vnd = :price, list_price_vnd = :list, price_usd_cents = :usd, active = :active, sort_order = :sort,
-                                   ai_buddy_included = :buddy, ai_buddy_daily_cap = :buddyCap, updated_at = now()
+                                   ai_buddy_included = :buddy, ai_buddy_daily_cap = :buddyCap, updated_at = now(),
+                                   name_lang = CASE WHEN name = :name THEN name_lang ELSE (SELECT locale FROM centers WHERE id = :center) END
                              WHERE id = :id AND center_id = :center""")
                     .params(bind(centerId, input)).param("id", productId).update();
         } catch (DuplicateKeyException e) {

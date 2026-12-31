@@ -264,6 +264,16 @@ class ShopIT {
         createProduct("a", ownerA, single("ST-6", courseStage, false)).andExpect(status().isCreated());
         assertThat(jdbc.queryForList("SELECT name_lang FROM course_products ORDER BY sku", String.class)).containsExactly("vi", "en");
 
+        // Đặt lại tên thì tên mới là tiếng của trung tâm lúc này; sửa ô khác thì không.
+        product.put("priceVnd", 580_000);
+        updateProduct("a", ownerA, id, product).andExpect(status().isOk());
+        storefront("vi", "Gói Bé", "Mô tả gốc");
+        product.put("name", "Kids pack");
+        updateProduct("a", ownerA, id, product).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT name_lang FROM course_products WHERE id = ?", String.class, id)).isEqualTo("en");
+        product.put("name", "Gói Bé");
+        updateProduct("a", ownerA, id, product).andExpect(status().isOk());
+
         // Đơn chụp tên gốc dù phụ huynh đặt bằng tiếng Anh.
         createOrder("a", id, PARENT, UUID.randomUUID()).andExpect(status().isCreated()).andExpect(jsonPath("$.productName").value("Gói Bé"));
         assertThat(jdbc.queryForObject("SELECT product_name FROM course_orders", String.class)).isEqualTo("Gói Bé");

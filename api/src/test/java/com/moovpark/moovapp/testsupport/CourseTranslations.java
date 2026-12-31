@@ -21,7 +21,7 @@ public final class CourseTranslations {
      */
     public static void publish(JdbcTemplate jdbc, UUID course, Map<String, String> titles) {
         // Cột này mặc định là 'en': không đặt thì bản dịch tiếng Anh bị coi là chữ gốc.
-        jdbc.update("UPDATE courses SET teaching_language = 'vi' WHERE id = ?", course);
+        jdbc.update("UPDATE courses SET teaching_language = 'vi', extra_languages = CAST(? AS text[]) WHERE id = ?", "{" + String.join(",", titles.keySet()) + "}", course);
         String languages = "[\"vi\"" + titles.keySet().stream().map(lang -> ",\"" + lang + "\"").reduce("", String::concat) + "]";
         titles.forEach((lang, title) -> jdbc.update("INSERT INTO course_texts (course_id, lang, title) VALUES (?, ?, ?)", course, lang, title));
         // Bản chụp giữ cả chữ, như lúc xuất bản thật.

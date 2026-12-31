@@ -504,6 +504,9 @@ class ActivationIT {
         // Ngôn ngữ em chọn cho khoá thắng ngôn ngữ app, như trang chủ.
         jdbc.update("UPDATE enrollments SET language = 'en'");
         getAs("a", mai, "/api/student/enrollments").andExpect(jsonPath("$[0].courseTitle").value("Beginners"));
+        // Đổi ngôn ngữ gốc mà chưa xuất bản lại: vẫn theo ngôn ngữ của bản đã xuất bản.
+        jdbc.update("UPDATE courses SET teaching_language = 'en' WHERE id = ?", courseA);
+        getAs("a", mai, "/api/student/enrollments").andExpect(jsonPath("$[0].courseTitle").value("Beginners"));
     }
 
     @Test

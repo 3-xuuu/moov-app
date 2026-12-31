@@ -224,12 +224,15 @@ public class CourseCatalog {
 
     /**
      * Chữ mọi ngôn ngữ của các khoá, MỘT câu SELECT cho cả danh sách; id không tồn tại thì vắng. Tên và mô tả đọc thẳng như chữ gốc (sửa không cần xuất
-     * bản lại); bản xuất bản mới nhất chỉ quyết định ngôn ngữ NÀO được hiện.
+     * bản lại); bản xuất bản mới nhất quyết định ngôn ngữ NÀO được hiện. Ngôn ngữ vừa gỡ ở Studio mà chưa xuất bản lại thì dùng chữ của bản xuất bản,
+     * để trang khoá không nửa tiếng này nửa tiếng kia.
      */
     @Transactional(readOnly = true)
     public Map<UUID, Localized> localized(Collection<UUID> courseIds) {
         return localized(courseIds, """
-                c.title, COALESCE(c.description, '') AS description, t.title AS translated_title, t.description AS translated_description""");
+                c.teaching_language AS base_language, c.title, COALESCE(c.description, '') AS description,
+                CASE WHEN p.lang = ANY (c.extra_languages) THEN t.title ELSE v.snapshot -> 'texts' -> p.lang ->> 'title' END AS translated_title,
+                CASE WHEN p.lang = ANY (c.extra_languages) THEN t.description ELSE v.snapshot -> 'texts' -> p.lang ->> 'description' END AS translated_description""");
     }
 
     /**
@@ -239,6 +242,7 @@ public class CourseCatalog {
     @Transactional(readOnly = true)
     public Map<UUID, Localized> publishedTexts(Collection<UUID> courseIds) {
         return localized(courseIds, """
+                COALESCE(v.snapshot -> 'languages' ->> 0, c.teaching_language) AS base_language,
                 COALESCE(NULLIF(btrim(v.snapshot ->> 'title'), ''), c.title) AS title,
                 COALESCE(CASE WHEN v.snapshot IS NULL THEN c.description ELSE v.snapshot ->> 'description' END, '') AS description,
                 v.snapshot -> 'texts' -> p.lang ->> 'title' AS translated_title, v.snapshot -> 'texts' -> p.lang ->> 'description' AS translated_description""");
@@ -251,7 +255,7 @@ public class CourseCatalog {
             return out;
         }
         jdbc.sql("""
-                        SELECT c.id, c.teaching_language, p.lang, %s
+                        SELECT c.id, p.lang, %s
                           FROM courses c
                           LEFT JOIN LATERAL (
                               SELECT snapshot FROM course_versions cv WHERE cv.course_id = c.id ORDER BY cv.version DESC LIMIT 1
@@ -264,7 +268,7 @@ public class CourseCatalog {
                     UUID id = rs.getObject("id", UUID.class);
                     Localized course = out.get(id);
                     if (course == null) {
-                        course = new Localized(rs.getString("teaching_language"), rs.getString("title"), rs.getString("description"), new HashMap<>());
+                        course = new Localized(rs.getString("base_language"), rs.getString("title"), rs.getString("description"), new HashMap<>());
                         out.put(id, course);
                     }
                     String language = rs.getString("lang");

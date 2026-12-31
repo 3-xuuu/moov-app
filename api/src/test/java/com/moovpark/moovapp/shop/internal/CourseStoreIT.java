@@ -413,6 +413,7 @@ class CourseStoreIT {
     }
 
     private void text(UUID course, String language, String title, String description) {
+        jdbc.update("UPDATE courses SET extra_languages = array_append(array_remove(extra_languages, ?), ?) WHERE id = ?", language, language, course);
         jdbc.update("INSERT INTO course_texts (course_id, lang, title, description) VALUES (?, ?, ?, ?) "
                 + "ON CONFLICT (course_id, lang) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description", course, language, title, description);
     }
