@@ -51,12 +51,17 @@ function afterActivation(queryClient: QueryClient) {
  * Trang đích của link trong QR trên thẻ (`/activate?code=...`; Figma V3-01 tới V3-06): mã đã điền sẵn. Học sinh chưa đăng
  * nhập thì đăng nhập trước ngay tại đây rồi vào thẳng bước kích hoạt, không bị đưa đi trang khác. Bé chưa có tài khoản tạo luôn bằng mã trên thẻ (Nhóm 19).
  */
-export function ActivateScreen({ initialCode, center }: { initialCode: string; center: Center }) {
+export function ActivateScreen({ initialCode, initialSignUp = false, center }: { initialCode: string; initialSignUp?: boolean; center: Center }) {
   const t = useTranslations('student.activate');
   const me = useStudentMe();
   const queryClient = useQueryClient();
   const router = useRouter();
-  const [signingUp, setSigningUp] = useState(false);
+  const [wantsSignUp, setSigningUp] = useState(initialSignUp);
+  // Mở thẳng form từ link chỉ khi đã BIẾT là chưa đăng nhập: em đang đăng nhập mở lại link cũ thì vào kích hoạt như thường. Đã mở form rồi thì giữ (xem dưới).
+  const [opened, setOpened] = useState(false);
+  if (wantsSignUp && !opened && me.data === null) setOpened(true);
+  if (wantsSignUp && !opened && me.data) setSigningUp(false);
+  const signingUp = wantsSignUp && opened;
   // Tài khoản vừa tạo bằng mã: hiện tên và mật khẩu một lần (chỉ trong bộ nhớ), rồi màn mở khoá như kích hoạt thường.
   const [created, setCreated] = useState<{ result: Registered; password: string } | null>(null);
   const [copied, setCopied] = useState(false);

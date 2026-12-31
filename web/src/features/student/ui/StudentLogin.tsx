@@ -25,7 +25,7 @@ const CHILD_KEY = 'moov:login-as-child';
  * Đăng nhập của app học sinh, hai lựa chọn: "Bố mẹ" (email và mã 6 số, plan mục 4.5; Figma V3-02, V3-03) và "Bé" (tên đăng nhập và mật khẩu 6 số, Nhóm 19, chủ dự án chốt
  * 31/12, thay "chỉ email" của 19/11). Lần đầu mở sẵn "Bố mẹ", sau đó theo lần trước. Không có đăng nhập bằng SĐT hay Zalo.
  */
-export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) => void }) {
+export function StudentLogin({ onLoggedIn, signUpHref }: { onLoggedIn: (session: Session) => void; signUpHref?: string }) {
   const t = useTranslations('student.child');
   const tLogin = useTranslations('student.login');
   const [remembered, remember] = useLocalFlag(CHILD_KEY);
@@ -59,7 +59,7 @@ export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) =>
     </div>
   );
 
-  return child ? <ChildLogin header={header} onLoggedIn={onLoggedIn} /> : <EmailLogin header={header} onLoggedIn={onLoggedIn} />;
+  return child ? <ChildLogin header={header} onLoggedIn={onLoggedIn} signUpHref={signUpHref} /> : <EmailLogin header={header} onLoggedIn={onLoggedIn} />;
 }
 
 /** "Bố mẹ": hai bước trên cùng một chỗ, nhập email rồi nhập mã. Gửi lại mã chỉ bấm được sau thời gian chờ api trả về (60 giây). */
