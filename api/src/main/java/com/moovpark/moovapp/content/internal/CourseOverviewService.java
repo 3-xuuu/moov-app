@@ -11,9 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -21,7 +19,8 @@ import java.util.regex.Pattern;
 
 /**
  * Soạn phần giới thiệu khoá ở Studio (V139): chủ đề và "sau chặng này" của từng chặng, cùng bốn danh sách của khoá (nhãn, kỹ năng, điều kiện chứng chỉ, tính năng
- * phụ huynh). Ngôn ngữ gốc ghi vào {@code courses}/{@code course_modules}; ngôn ngữ thêm ghi vào {@code course_texts}/{@code module_texts} (thiếu hàng thì tạo với tên gốc).
+ * phụ huynh). Ngôn ngữ gốc ghi vào {@code courses}/{@code course_modules}; ngôn ngữ thêm ghi vào {@code course_texts}/{@code module_texts}. Hàng mới để trống tên: chép tên gốc vào thì AI dịch
+ * tưởng tên đã dịch.
  * Chữ này không nằm trong bản xuất bản nên không đánh dấu "có thay đổi chưa xuất bản": sửa có hiệu lực ngay (đọc ở {@code CourseOverviews}). Ngoại lệ: mô tả khoá cũng sửa được ở đây, nhưng app
  * học sinh đọc nó từ bản xuất bản nên đổi mô tả thì đánh dấu khoá có thay đổi.
  */
@@ -79,13 +78,9 @@ class CourseOverviewService {
         boolean base = language.equals(langs[0]);
         Lists clean = validate(lists);
         List<Stage> cleanStages = validateStages(stages);
-        Map<UUID, String> moduleTitles = new LinkedHashMap<>();
-        jdbc.sql("SELECT id, title FROM course_modules WHERE course_id = :id").param("id", courseId).query((rs, i) -> {
-            moduleTitles.put(rs.getObject("id", UUID.class), rs.getString("title"));
-            return 0;
-        }).list();
+        Set<UUID> moduleIds = Set.copyOf(jdbc.sql("SELECT id FROM course_modules WHERE course_id = :id").param("id", courseId).query(UUID.class).list());
         for (Stage stage : cleanStages) {
-            if (!moduleTitles.containsKey(stage.id())) {
+            if (!moduleIds.contains(stage.id())) {
                 throw new ApiException(HttpStatus.NOT_FOUND, "MODULE_NOT_FOUND", "Không tìm thấy module.");
             }
         }
@@ -103,21 +98,18 @@ class CourseOverviewService {
             }
         } else {
             jdbc.sql("""
-                            INSERT INTO course_texts (course_id, lang, title, overview) SELECT id, :lang, title, CAST(:overview AS jsonb) FROM courses WHERE id = :id
+                            INSERT INTO course_texts (course_id, lang, overview) VALUES (:id, :lang, CAST(:overview AS jsonb))
                             ON CONFLICT (course_id, lang) DO UPDATE SET overview = EXCLUDED.overview, updated_at = now()""")
                     .param("lang", language).param("overview", overviewJson).param("id", courseId).update();
             for (Stage stage : cleanStages) {
-                // Cả hai ô trống: chỉ xoá chữ của hàng bản dịch đã có, không tạo hàng rỗng (trang dùng chữ gốc).
-                if (stage.theme() == null && stage.outcome() == null) {
-                    jdbc.sql("UPDATE module_texts SET theme = NULL, outcome = NULL, updated_at = now() WHERE module_id = :id AND lang = :lang")
-                            .param("id", stage.id()).param("lang", language).update();
-                    continue;
-                }
                 jdbc.sql("""
-                                INSERT INTO module_texts (module_id, lang, title, theme, outcome) VALUES (:id, :lang, :title, :theme, :outcome)
+                                INSERT INTO module_texts (module_id, lang, theme, outcome) VALUES (:id, :lang, :theme, :outcome)
                                 ON CONFLICT (module_id, lang) DO UPDATE SET theme = EXCLUDED.theme, outcome = EXCLUDED.outcome, updated_at = now()""")
-                        .param("id", stage.id()).param("lang", language).param("title", moduleTitles.get(stage.id())).param("theme", stage.theme()).param("outcome", stage.outcome()).update();
+                        .param("id", stage.id()).param("lang", language).param("theme", stage.theme()).param("outcome", stage.outcome()).update();
             }
+            // Ô gửi trống ghi NULL vào hàng: dọn hàng không còn chữ nào, kể cả hàng vừa tạo.
+            CourseTextService.deleteEmptyCourseText(jdbc, courseId, language);
+            CourseTextService.deleteEmptyModuleTexts(jdbc, courseId, language);
         }
         return view(courseId, langs, language);
     }
@@ -140,7 +132,7 @@ class CourseOverviewService {
                     .param("id", courseId).param("lang", language).update();
         } else {
             changed = jdbc.sql("""
-                            INSERT INTO course_texts (course_id, lang, title, description) SELECT id, :lang, title, :text FROM courses WHERE id = :id
+                            INSERT INTO course_texts (course_id, lang, description) VALUES (:id, :lang, :text)
                             ON CONFLICT (course_id, lang) DO UPDATE SET description = EXCLUDED.description, updated_at = now()""")
                     .param("lang", language).param("text", text).param("id", courseId).update();
         }

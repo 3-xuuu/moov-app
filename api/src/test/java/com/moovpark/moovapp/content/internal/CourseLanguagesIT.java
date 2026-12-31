@@ -54,6 +54,8 @@ class CourseLanguagesIT {
     PasswordEncoder encoder;
     @Autowired
     PublishedCourses published;
+    @Autowired
+    CourseTextService courseTexts;
     final ObjectMapper json = new ObjectMapper();
 
     UUID centerA;
@@ -177,7 +179,6 @@ class CourseLanguagesIT {
         call(post(base() + "/languages"), ownerA, "a", Map.of("language", "vi")).andExpect(status().isCreated());
         call(put(base() + "/texts/vi"), ownerA, "a", Map.of("title", "Tiếng Anh A1", "description", "Khoá mở đầu", "modules", List.of(Map.of("id", module, "title", "Bài 1")), "lessons", List.of(Map.of("id", lesson, "title", "Con vật"))))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Tiếng Anh A1"));
-        call(put(base() + "/texts/vi"), ownerA, "a", Map.of("title", "", "description", "Chỉ có mô tả")).andExpect(status().isBadRequest());
         call(put(base() + "/activities/" + mcq + "/texts/vi"), ownerA, "a", Map.of("title", "Câu hỏi con vật", "content", json.readTree(MCQ_VI))).andExpect(status().isOk());
         // fill chưa dịch: phát chữ gốc.
         call(post(base() + "/publish"), ownerA, "a", null).andExpect(status().isOk());
@@ -230,7 +231,104 @@ class CourseLanguagesIT {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM activity_texts", Long.class)).isZero();
     }
 
+    /** Lỗi cũ: lưu giới thiệu hay mô tả ở ngôn ngữ thêm chép tên gốc vào ô tên bản dịch, nên AI tưởng tên đã dịch và bỏ qua. */
+    @Test
+    void savingTheOverviewDescriptionOrStageThemeLeavesTheTranslatedTitlesEmpty() throws Exception {
+        call(post(base() + "/languages"), ownerA, "a", Map.of("language", "vi")).andExpect(status().isCreated());
+        saveOverview("vi", List.of(Map.of("id", module, "theme", "Con vật quanh em")), List.of(Map.of("title", "Gọi tên con vật", "body", "")), null);
+        saveOverview("vi", List.of(), List.of(), "Khoá mở đầu");
+
+        assertThat(jdbc.queryForObject("SELECT title FROM course_texts WHERE course_id = ?", String.class, course)).isNull();
+        assertThat(jdbc.queryForObject("SELECT title FROM module_texts WHERE module_id = ?", String.class, module)).isNull();
+        CourseTextService.TitleGap gap = courseTexts.titleGaps(centerA, course, "vi");
+        assertThat(gap.courseTitle()).isEqualTo("English A1");
+        assertThat(gap.modules()).extracting(CourseTextService.NodeText::id).containsExactly(module);
+    }
+
+    @Test
+    void clearingATranslatedTitleKeepsTheOtherTextsAndNoEmptyRowIsLeft() throws Exception {
+        call(patch(base()), ownerA, "a", Map.of("title", "English A1", "intro", List.of(Map.of("say", "Hello")))).andExpect(status().isOk());
+        call(post(base() + "/languages"), ownerA, "a", Map.of("language", "vi")).andExpect(status().isCreated());
+        // Mô tả không cần có tên đi trước.
+        call(put(base() + "/texts/vi"), ownerA, "a", Map.of("title", "", "description", "Chỉ có mô tả")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").doesNotExist()).andExpect(jsonPath("$.description").value("Chỉ có mô tả"));
+        saveOverview("vi", List.of(Map.of("id", module, "theme", "Chủ đề", "outcome", "Biết gọi tên")), List.of(Map.of("title", "Kỹ năng", "body", "")), null);
+        call(put(base() + "/texts/vi"), ownerA, "a", Map.of("title", "Tiếng Anh A1", "description", "Mô tả dịch", "intro", List.of("Xin chào"),
+                "modules", List.of(Map.of("id", module, "title", "Bài 1")), "lessons", List.of(Map.of("id", lesson, "title", "Con vật")))).andExpect(status().isOk());
+
+        // Không gửi description và intro là giữ nguyên.
+        call(put(base() + "/texts/vi"), ownerA, "a", Map.of("title", "", "modules", List.of(Map.of("id", module, "title", "")), "lessons", List.of(Map.of("id", lesson, "title", ""))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.title").doesNotExist()).andExpect(jsonPath("$.description").value("Mô tả dịch"))
+                .andExpect(jsonPath("$.intro[0]").value("Xin chào")).andExpect(jsonPath("$.modules[0].title").doesNotExist());
+        call(get(base() + "/overview?language=vi"), ownerA, "a", null).andExpect(jsonPath("$.lists.skills[0].title").value("Kỹ năng"))
+                .andExpect(jsonPath("$.stages[0].theme").value("Chủ đề")).andExpect(jsonPath("$.stages[0].outcome").value("Biết gọi tên"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM lesson_texts", Long.class)).isZero();
+
+        // Xoá nốt chữ cuối cùng ở cả hai màn thì không còn hàng nào.
+        call(put(base() + "/texts/vi"), ownerA, "a", Map.of("title", "", "description", "", "intro", List.of())).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM course_texts", Long.class)).as("còn giới thiệu nên còn hàng").isEqualTo(1);
+        saveOverview("vi", List.of(Map.of("id", module)), List.of(), null);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM course_texts", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM module_texts", Long.class)).isZero();
+
+        // Lưu form trống khi chưa dịch gì cũng không tạo hàng.
+        saveOverview("vi", List.of(Map.of("id", module)), List.of(), "");
+        call(put(base() + "/texts/vi"), ownerA, "a", Map.of("title", "", "description", "", "modules", List.of(Map.of("id", module, "title", "")))).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM course_texts", Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM module_texts", Long.class)).isZero();
+
+        // Tên chương trống mà chưa có chủ đề: xoá hàng. Mô tả là chữ cuối cùng: xoá mô tả ở màn giới thiệu cũng xoá hàng.
+        call(put(base() + "/texts/vi"), ownerA, "a", Map.of("title", "", "modules", List.of(Map.of("id", module, "title", "Bài 1")))).andExpect(status().isOk());
+        call(put(base() + "/texts/vi"), ownerA, "a", Map.of("title", "", "modules", List.of(Map.of("id", module, "title", "")))).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM module_texts", Long.class)).isZero();
+        saveOverview("vi", List.of(), List.of(), "Mô tả");
+        saveOverview("vi", List.of(), List.of(), "");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM course_texts", Long.class)).isZero();
+    }
+
+    @Test
+    void aCourseWithoutTranslatedTitlesIsPublishedWithTheBaseTitlesAndTheOtherTranslatedTexts() throws Exception {
+        call(post(base() + "/languages"), ownerA, "a", Map.of("language", "vi")).andExpect(status().isCreated());
+        saveOverview("vi", List.of(Map.of("id", module, "theme", "Chủ đề")), List.of(), "Mô tả dịch");
+        call(post(base() + "/publish"), ownerA, "a", null).andExpect(status().isOk());
+
+        JsonNode snapshot = json.readTree(jdbc.queryForObject("SELECT snapshot::text FROM course_versions WHERE course_id = ?", String.class, course));
+        assertThat(snapshot.at("/modules/0").has("texts")).as("chương chỉ có chủ đề, không có chữ nào cho bản xuất bản").isFalse();
+        PublishedCourses.Outline vi = published.outline(centerA, course, "vi").orElseThrow();
+        assertThat(vi.title()).isEqualTo("English A1");
+        assertThat(vi.description()).isEqualTo("Mô tả dịch");
+        assertThat(vi.modules().get(0).title()).isEqualTo("Unit 1");
+    }
+
+    @Test
+    void theAiFillsTheDescriptionEvenWhenTheCourseTitleIsStillMissing() throws Exception {
+        call(post(base() + "/languages"), ownerA, "a", Map.of("language", "vi")).andExpect(status().isCreated());
+
+        assertThat(courseTexts.fillTitles(centerA, course, "vi", Map.of("description", "[vi] mô tả"))).isEqualTo(1);
+        CourseTextService.TextsView view = courseTexts.texts(centerA, course, "vi");
+        assertThat(view.title()).isNull();
+        assertThat(view.description()).isEqualTo("[vi] mô tả");
+        // Ô đã có chữ thì không bị ghi đè.
+        assertThat(courseTexts.fillTitles(centerA, course, "vi", Map.of("course", "Tên", "description", "khác"))).isEqualTo(1);
+        assertThat(courseTexts.texts(centerA, course, "vi").description()).isEqualTo("[vi] mô tả");
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /** Lưu phần giới thiệu ở một ngôn ngữ; bản gốc có cùng số phần tử vì api đòi vậy. */
+    private void saveOverview(String language, List<?> stages, List<?> skills, String description) throws Exception {
+        if (!skills.isEmpty()) {
+            call(put(base() + "/overview?language=en"), ownerA, "a", lists(skills)).andExpect(status().isOk());
+        }
+        Map<String, Object> body = new java.util.HashMap<>(lists(skills));
+        body.put("stages", stages);
+        body.put("description", description);
+        call(put(base() + "/overview?language=" + language), ownerA, "a", body).andExpect(status().isOk());
+    }
+
+    private static Map<String, Object> lists(List<?> skills) {
+        return Map.of("badges", List.of(), "skills", skills, "certificate", List.of(), "parentTools", List.of());
+    }
 
     private UUID addActivity(String type, String title, String content) throws Exception {
         JsonNode tree = body(call(post(base() + "/lessons/" + lesson + "/activities"), ownerA, "a", activityBody(type, title, json.readTree(content))).andExpect(status().isCreated()));

@@ -111,7 +111,7 @@ public class CourseTextService {
 
     private static String requireLanguage(String language) {
         if (language == null || !LANGUAGES.contains(language)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "LANGUAGE_INVALID", "Ngôn ngữ phải là en hoặc vi.");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "LANGUAGE_INVALID", "Ngôn ngữ phải là " + String.join(", ", UiLanguages.SUPPORTED) + ".");
         }
         return language;
     }
@@ -225,7 +225,7 @@ public class CourseTextService {
 
     /**
      * Ghi các bản dịch tên do AI trả, CHỈ vào ô còn trống lúc này (giáo viên có thể vừa dịch tay một ô trong lúc AI chạy): không ghi đè gì. Khoá của bản dịch: {@code course},
-     * {@code description}, {@code m:<id chương>}, {@code l:<id bài học>}. Mô tả chỉ ghi khi khoá đã có tên dịch (cột tên bắt buộc).
+     * {@code description}, {@code m:<id chương>}, {@code l:<id bài học>}.
      *
      * @return số ô đã ghi
      */
@@ -240,7 +240,7 @@ public class CourseTextService {
             filled++;
         }
         String description = view.description();
-        if (title != null && description == null && byKey.get("description") != null) {
+        if (description == null && byKey.get("description") != null) {
             description = byKey.get("description");
             filled++;
         }
@@ -267,7 +267,8 @@ public class CourseTextService {
     }
 
     /**
-     * Ghi chữ khoá, chương, bài học ở một ngôn ngữ thêm. Tên rỗng là xoá bản dịch (phát lại chữ gốc). Id chương hay bài học không thuộc khoá thì bỏ qua.
+     * Ghi chữ khoá, chương, bài học ở một ngôn ngữ thêm. Tên rỗng chỉ xoá tên đã dịch (phát lại tên gốc): mô tả, lời mở đầu, giới thiệu, chủ đề chặng vẫn còn. {@code description}: {@code null} là giữ
+     * nguyên, rỗng là xoá. Id chương hay bài học không thuộc khoá thì bỏ qua.
      */
     @Transactional
     public TextsView putTitles(UUID centerId, UUID courseId, String language, String title, String description, List<TitleEntry> modules, List<TitleEntry> lessons) {
@@ -277,33 +278,28 @@ public class CourseTextService {
     /**
      * Như {@link #putTitles(UUID, UUID, String, String, String, List, List)}, kèm bản dịch lời mở đầu của khoá (Nhóm 13): {@code intro} là lời của từng khung theo thứ tự khung của bản gốc (chỉ chữ; ảnh và
      * cảm xúc lấy từ bản gốc). {@code null} là giữ nguyên bản dịch hiện có, danh sách rỗng là xoá. Phải cùng số khung với bản gốc và qua cùng luật chữ với bản gốc (400 {@code INTRO_TRANSLATION_INVALID}).
-     * Bản dịch gắn với dòng tên khoá: tên khoá rỗng thì cả dòng (kể cả lời mở đầu) bị xoá.
      */
     @Transactional
     public TextsView putTitles(UUID centerId, UUID courseId, String language, String title, String description, List<TitleEntry> modules, List<TitleEntry> lessons, List<String> intro) {
         tree.lockCourse(centerId, courseId);
         requireExtra(centerId, courseId, language);
         String courseTitle = clean(title, 200);
-        if (courseTitle == null && clean(description, 2000) != null) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "Nhập tên khoá trước khi nhập mô tả.");
-        }
         String introJson = intro == null || intro.isEmpty() ? null : introJson(courseId, intro);
-        if (courseTitle == null) {
-            jdbc.sql("DELETE FROM course_texts WHERE course_id = :id AND lang = :lang").param("id", courseId).param("lang", language).update();
-        } else {
-            jdbc.sql("""
-                            INSERT INTO course_texts (course_id, lang, title, description, intro) VALUES (:id, :lang, :title, :description, CAST(:intro AS jsonb))
-                            ON CONFLICT (course_id, lang) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description,
-                                   intro = CASE WHEN :setIntro THEN EXCLUDED.intro ELSE course_texts.intro END, updated_at = now()""")
-                    .param("id", courseId).param("lang", language).param("title", courseTitle).param("description", clean(description, 2000))
-                    .param("intro", introJson).param("setIntro", intro != null).update();
-        }
+        jdbc.sql("""
+                        INSERT INTO course_texts (course_id, lang, title, description, intro) VALUES (:id, :lang, :title, :description, CAST(:intro AS jsonb))
+                        ON CONFLICT (course_id, lang) DO UPDATE SET title = EXCLUDED.title,
+                               description = CASE WHEN :setDescription THEN EXCLUDED.description ELSE course_texts.description END,
+                               intro = CASE WHEN :setIntro THEN EXCLUDED.intro ELSE course_texts.intro END, updated_at = now()""")
+                .param("id", courseId).param("lang", language).param("title", courseTitle).param("description", clean(description, 2000)).param("setDescription", description != null)
+                .param("intro", introJson).param("setIntro", intro != null).update();
+        deleteEmptyCourseText(jdbc, courseId, language);
         for (TitleEntry entry : modules == null ? List.<TitleEntry>of() : modules) {
             upsertNodeTitle("module_texts", "module_id", "course_modules", courseId, language, entry);
         }
         for (TitleEntry entry : lessons == null ? List.<TitleEntry>of() : lessons) {
             upsertNodeTitle("lesson_texts", "lesson_id", "lessons", courseId, language, entry);
         }
+        deleteEmptyModuleTexts(jdbc, courseId, language);
         tree.touch(courseId);
         return texts(centerId, courseId, language);
     }
@@ -339,13 +335,27 @@ public class CourseTextService {
     private void upsertNodeTitle(String table, String idColumn, String parentTable, UUID courseId, String language, TitleEntry entry) {
         String title = clean(entry.title(), 200);
         if (title == null) {
-            jdbc.sql("DELETE FROM " + table + " WHERE " + idColumn + " = :id AND lang = :lang AND " + idColumn + " IN (SELECT id FROM " + parentTable + " WHERE course_id = :course)")
+            // Hàng của chương còn chủ đề và "sau chặng này" nên chỉ bỏ tên; hàng của bài học chỉ có tên nên xoá.
+            String clear = "module_texts".equals(table) ? "UPDATE module_texts SET title = NULL, updated_at = now()" : "DELETE FROM " + table;
+            jdbc.sql(clear + " WHERE " + idColumn + " = :id AND lang = :lang AND " + idColumn + " IN (SELECT id FROM " + parentTable + " WHERE course_id = :course)")
                     .param("id", entry.id()).param("lang", language).param("course", courseId).update();
             return;
         }
         jdbc.sql("INSERT INTO " + table + " (" + idColumn + ", lang, title) SELECT id, :lang, :title FROM " + parentTable + " WHERE id = :id AND course_id = :course "
                         + "ON CONFLICT (" + idColumn + ", lang) DO UPDATE SET title = EXCLUDED.title, updated_at = now()")
                 .param("id", entry.id()).param("lang", language).param("title", title).param("course", courseId).update();
+    }
+
+    /** Mọi ô đều được trống, nên xoá hàng khi không còn chữ nào: hàng rỗng không nói được gì mà vẫn đi vào bản xuất bản. Dùng chung với {@link CourseOverviewService}. */
+    static void deleteEmptyCourseText(JdbcClient jdbc, UUID courseId, String language) {
+        jdbc.sql("DELETE FROM course_texts WHERE course_id = :id AND lang = :lang AND title IS NULL AND description IS NULL AND intro IS NULL AND overview IS NULL")
+                .param("id", courseId).param("lang", language).update();
+    }
+
+    /** Như {@link #deleteEmptyCourseText}, cho mọi chương của khoá. */
+    static void deleteEmptyModuleTexts(JdbcClient jdbc, UUID courseId, String language) {
+        jdbc.sql("DELETE FROM module_texts WHERE lang = :lang AND title IS NULL AND theme IS NULL AND outcome IS NULL AND module_id IN (SELECT id FROM course_modules WHERE course_id = :id)")
+                .param("id", courseId).param("lang", language).update();
     }
 
     private static String clean(String text, int max) {
@@ -634,7 +644,7 @@ public class CourseTextService {
                     byKind.computeIfAbsent("course", k -> new LinkedHashMap<>()).computeIfAbsent(courseId, k -> new LinkedHashMap<>()).put(rs.getString("lang"), entry);
                     return null;
                 }).list();
-        jdbc.sql("SELECT t.module_id, t.lang, t.title FROM module_texts t JOIN course_modules m ON m.id = t.module_id WHERE m.course_id = :id").param("id", courseId)
+        jdbc.sql("SELECT t.module_id, t.lang, t.title FROM module_texts t JOIN course_modules m ON m.id = t.module_id WHERE m.course_id = :id AND t.title IS NOT NULL").param("id", courseId)
                 .query((rs, i) -> {
                     byKind.computeIfAbsent("module", k -> new LinkedHashMap<>()).computeIfAbsent(rs.getObject("module_id", UUID.class), k -> new LinkedHashMap<>()).put(rs.getString("lang"), Map.of("title", rs.getString("title")));
                     return null;
