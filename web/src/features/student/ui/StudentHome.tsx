@@ -54,7 +54,7 @@ export function StudentHome({ slug, centerName, logoUrl }: { slug: string; cente
     // Chưa đăng nhập (V3-01, V3-02): màn cửa vào nền navy phủ cả thanh điều hướng.
     return (
       <NightShell center={{ name: centerName, logoUrl }} bubble={t('signInBubble')}>
-        <StudentLogin onLoggedIn={onLoggedIn} />
+        <StudentLogin onLoggedIn={onLoggedIn} signUpHref="/activate?signup=1" />
       </NightShell>
     );
   }

@@ -203,6 +203,26 @@ test('bé tạo tài khoản bằng mã thẻ, đăng nhập lại ở máy khá
   await expect(late.getByLabel('Mã kích hoạt')).toBeVisible();
 });
 
+test('trang chủ có lối tạo tài khoản cho bé, mở thẳng form', async ({ page, browser }) => {
+  test.setTimeout(90_000);
+  const { home, codes } = await centerWithCodes(page, 1);
+  const kid = await newDevice(browser);
+  await kid.goto(home);
+  await kid.getByRole('button', { name: 'Bé', exact: true }).click();
+  await kid.getByRole('link', { name: 'Em chưa có tài khoản' }).click();
+  await expect(kid.getByRole('heading', { name: 'Tạo tài khoản' })).toBeVisible();
+  await kid.getByLabel('Mã kích hoạt').fill(codes[0]!);
+  const name = username();
+  await fillSignUp(kid, name);
+  await kid.getByRole('button', { name: 'Em chép xong rồi' }).click();
+  expect((await me(kid, home))?.student.username).toBe(name);
+  // Đang đăng nhập mà mở lại link đó thì vào màn kích hoạt, không phải form tạo tài khoản.
+  await kid.goto(`${home}/activate?signup=1`);
+  await kid.getByRole('button', { name: 'Đổi tài khoản' }).click();
+  await expect(kid.getByRole('heading', { name: 'Đăng nhập' })).toBeVisible();
+  await expect(kid.getByRole('heading', { name: 'Tạo tài khoản' })).toHaveCount(0);
+});
+
 test('nhập sai nhiều lần thì khoá; sai quá nhiều trong ngày thì phải đặt mật khẩu mới', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const { home, codes } = await centerWithCodes(page, 1);

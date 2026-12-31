@@ -2,6 +2,7 @@
 
 import { useMutation } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
+import Link from 'next/link';
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, isApiError } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
@@ -20,8 +21,9 @@ type OtpSent = components['schemas']['OtpSent'];
  *
  * Đang gửi thì khoá cả form (`fieldset`), và `networkMode: 'always'` để mất mạng báo lỗi ngay thay vì treo form tới lúc có mạng.
  */
-export function ChildLogin({ header, onLoggedIn }: { header: ReactNode; onLoggedIn: (session: StudentSession) => void }) {
+export function ChildLogin({ header, onLoggedIn, signUpHref }: { header: ReactNode; onLoggedIn: (session: StudentSession) => void; signUpHref?: string }) {
   const t = useTranslations('student.child');
+  const tActivate = useTranslations('student.activate');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [forgot, setForgot] = useState(false);
@@ -92,6 +94,12 @@ export function ChildLogin({ header, onLoggedIn }: { header: ReactNode; onLogged
         <button type="button" onClick={() => setForgot(true)} className={`${TEXT_BUTTON} mx-auto`}>
           {t('forgot.link')}
         </button>
+        {/* Trang chủ: tài khoản tạo bằng mã thẻ ở `/activate`. Ở chính trang đó đã có nút riêng. */}
+        {signUpHref ? (
+          <Link href={signUpHref} className={`${BTN_NAVY} w-full`}>
+            {tActivate('noAccount')}
+          </Link>
+        ) : null}
       </fieldset>
     </form>
   );
