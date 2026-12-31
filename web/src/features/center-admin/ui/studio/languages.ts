@@ -29,8 +29,9 @@ export type ActivityText = { id: string; type: string; title: string; content: u
 export const textsKey = (courseId: string, lang: string) => ['admin', 'course', courseId, 'texts', lang] as const;
 export const activityTextKey = (courseId: string, activityId: string, lang: string) => ['admin', 'course', courseId, 'texts', lang, 'activity', activityId] as const;
 
+/** `gcTime: 0`: form tên chỉ nạp chữ lúc dựng, nên bản cache cũ (ví dụ trước khi áp dụng bản dịch AI) mà hiện ra trước rồi bấm Lưu sẽ xoá mất chữ mới. */
 export function useTexts(courseId: string, lang: string) {
-  return useQuery({ queryKey: textsKey(courseId, lang), queryFn: () => api.get<TextsView>(`/api/admin/courses/${courseId}/texts/${lang}`) });
+  return useQuery({ queryKey: textsKey(courseId, lang), queryFn: () => api.get<TextsView>(`/api/admin/courses/${courseId}/texts/${lang}`), gcTime: 0 });
 }
 
 export function usePutTitles(courseId: string, lang: string) {

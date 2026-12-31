@@ -4,9 +4,11 @@ import com.moovpark.moovapp.shared.error.ApiException;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class CourseOverviewServiceTest {
@@ -50,5 +52,21 @@ class CourseOverviewServiceTest {
         CourseOverviewService.sameShape(base, skills());
         CourseOverviewService.sameShape(base, skills(item("x", ""), item("y", "")));
         assertThrows(ApiException.class, () -> CourseOverviewService.sameShape(base, skills(item("x", ""))));
+    }
+
+    @Test
+    void anAiTextIsUsedOnlyWhenItFitsKeepsThePlaceholdersAndItsSourceHasNotChanged() {
+        String base = "Học {lessonsTotal} bài, đạt {passScore}, thi lại sau {waitHours} giờ ({waitHours}h)";
+        Map<String, String> sources = Map.of("k", base);
+        String good = "{waitHours}h {waitHours} {passScore} {lessonsTotal}";
+
+        assertEquals(good, CourseOverviewService.usable(Map.of("k", "  " + good + " "), sources, "k", base, 300));
+        // Mất một lần lặp, thêm chỗ giữ chỗ, mất hẳn, trống, quá trần, không trả về, chữ gốc đã đổi, không gửi đi.
+        for (String bad : List.of("{waitHours} {passScore} {lessonsTotal}", good + " {minLessons}", "no placeholders", "   ", good + "x".repeat(300))) {
+            assertNull(CourseOverviewService.usable(Map.of("k", bad), sources, "k", base, 300), bad);
+        }
+        assertNull(CourseOverviewService.usable(Map.of(), sources, "k", base, 300));
+        assertNull(CourseOverviewService.usable(Map.of("k", good), sources, "k", base + "!", 300));
+        assertNull(CourseOverviewService.usable(Map.of("k", good), Map.of(), "k", base, 300));
     }
 }

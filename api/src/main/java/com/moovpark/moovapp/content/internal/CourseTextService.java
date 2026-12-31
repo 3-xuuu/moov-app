@@ -10,8 +10,10 @@ import com.moovpark.moovapp.content.internal.activity.ActivityContent;
 import com.moovpark.moovapp.content.ProjectTexts;
 import com.moovpark.moovapp.content.internal.activity.ActivitySkeletons;
 import com.moovpark.moovapp.content.internal.activity.ActivityType;
+import com.moovpark.moovapp.content.internal.activity.Block;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.text.FreeTextPolicy;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -76,8 +78,10 @@ public class CourseTextService {
     private final ActivityCodec codec;
     private final AuditLog audit;
     private final ObjectMapper json;
+    private final CourseOverviewService overview;
 
-    CourseTextService(JdbcClient jdbc, CourseTreeService tree, ActivityCodec codec, AuditLog audit, ObjectMapper json) {
+    CourseTextService(JdbcClient jdbc, CourseTreeService tree, ActivityCodec codec, AuditLog audit, ObjectMapper json, CourseOverviewService overview) {
+        this.overview = overview;
         this.jdbc = jdbc;
         this.tree = tree;
         this.codec = codec;
@@ -197,16 +201,21 @@ public class CourseTextService {
         return new TextsView(language, languages.base(), head.title(), head.description(), head.ctitle(), head.cdescription(), modules, lessons, activities, head.baseIntro(), head.intro());
     }
 
+    /** Một ô chữ giới thiệu (lời mở đầu, giới thiệu khoá, chủ đề chặng) cần dịch: {@code key} riêng của ô, chữ gốc và trần độ dài của bản dịch. */
+    public record TextGap(String key, String text, int max) {
+    }
+
     /**
-     * Những ô tên CHƯA dịch ở một ngôn ngữ (tên khoá, mô tả, tên chương, tên bài học còn trống), kèm chữ gốc: phần tên của lượt AI dịch khoá. Ô giáo viên đã dịch tay không có ở đây
+     * Những ô chữ CHƯA dịch ở một ngôn ngữ (tên khoá, mô tả, tên chương, tên bài học, lời mở đầu và giới thiệu khoá còn trống), kèm chữ gốc: phần chữ rời của lượt AI dịch khoá. Ô giáo viên đã dịch tay không có ở đây
      * nên AI không bao giờ ghi đè. Ngôn ngữ khoá chưa thêm: mọi ô (lượt dịch sẽ thêm ngôn ngữ đó).
      *
      * @param courseTitle chữ gốc của tên khoá, null nếu tên khoá đã dịch; @param description chữ gốc của mô tả, null nếu đã dịch hay khoá không có mô tả
+     * @param texts lời mở đầu ({@code i:<thứ tự khung>}) và giới thiệu khoá ({@link CourseOverviewService#translationGaps})
      */
-    public record TitleGap(String courseTitle, String description, List<NodeText> modules, List<NodeText> lessons) {
+    public record TitleGap(String courseTitle, String description, List<NodeText> modules, List<NodeText> lessons, List<TextGap> texts) {
 
         public boolean isEmpty() {
-            return courseTitle == null && description == null && modules.isEmpty() && lessons.isEmpty();
+            return courseTitle == null && description == null && modules.isEmpty() && lessons.isEmpty() && texts.isEmpty();
         }
     }
 
@@ -218,35 +227,45 @@ public class CourseTextService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "LANGUAGE_IS_BASE", "Đây là ngôn ngữ gốc của khoá.");
         }
         TextsView view = view(centerId, courseId, language, languages);
+        List<TextGap> extra = new java.util.ArrayList<>();
+        // Lời mở đầu chỉ là ô trống khi chưa có bản dịch nào, và chỉ dịch khi dịch được đủ khung.
+        if (view.intro() == null && view.baseIntro() != null && view.baseIntro().stream().noneMatch(String::isBlank)) {
+            for (int i = 0; i < view.baseIntro().size(); i++) {
+                extra.add(new TextGap("i:" + i, view.baseIntro().get(i), Block.MAX_SAY));
+            }
+        }
+        extra.addAll(overview.translationGaps(courseId, language));
         return new TitleGap(view.title() == null ? view.baseTitle() : null,
                 view.description() == null && view.baseDescription() != null && !view.baseDescription().isBlank() ? view.baseDescription() : null,
-                view.modules().stream().filter(n -> n.title() == null).toList(), view.lessons().stream().filter(n -> n.title() == null).toList());
+                view.modules().stream().filter(n -> n.title() == null).toList(), view.lessons().stream().filter(n -> n.title() == null).toList(), extra);
     }
 
     /**
-     * Ghi các bản dịch tên do AI trả, CHỈ vào ô còn trống lúc này (giáo viên có thể vừa dịch tay một ô trong lúc AI chạy): không ghi đè gì. Khoá của bản dịch: {@code course},
-     * {@code description}, {@code m:<id chương>}, {@code l:<id bài học>}.
+     * Ghi các bản dịch chữ rời do AI trả, CHỈ vào ô còn trống lúc này (giáo viên có thể vừa dịch tay một ô trong lúc AI chạy): không ghi đè gì. Ô AI trả hỏng bị bỏ, không làm lỗi cả lượt.
+     * Khoá của bản dịch: {@code course}, {@code description}, {@code m:<id chương>}, {@code l:<id bài học>}, {@code i:<thứ tự khung>} và các khoá giới thiệu
+     * ({@link CourseOverviewService#translationGaps}).
      *
+     * @param sources chữ gốc đã gửi đi theo khoá; lời mở đầu và giới thiệu chỉ ghi khi chữ gốc chưa đổi (job cũ không gửi các ô này nên không ghi gì thêm)
      * @return số ô đã ghi
      */
     @Transactional
-    public int fillTitles(UUID centerId, UUID courseId, String language, Map<String, String> byKey) {
+    public int fillTitles(UUID centerId, UUID courseId, String language, Map<String, String> byKey, Map<String, String> sources) {
         tree.lockCourse(centerId, courseId);
         TextsView view = texts(centerId, courseId, language);
         int filled = 0;
         String title = view.title();
-        if (title == null && byKey.get("course") != null) {
-            title = byKey.get("course");
+        if (title == null && name(byKey, "course", 200) != null) {
+            title = name(byKey, "course", 200);
             filled++;
         }
         String description = view.description();
-        if (description == null && byKey.get("description") != null) {
-            description = byKey.get("description");
+        if (description == null && name(byKey, "description", 2000) != null) {
+            description = name(byKey, "description", 2000);
             filled++;
         }
         List<TitleEntry> modules = new java.util.ArrayList<>();
         for (NodeText node : view.modules()) {
-            String text = byKey.get("m:" + node.id());
+            String text = name(byKey, "m:" + node.id(), 200);
             if (node.title() == null && text != null) {
                 modules.add(new TitleEntry(node.id(), text));
                 filled++;
@@ -254,16 +273,46 @@ public class CourseTextService {
         }
         List<TitleEntry> lessons = new java.util.ArrayList<>();
         for (NodeText node : view.lessons()) {
-            String text = byKey.get("l:" + node.id());
+            String text = name(byKey, "l:" + node.id(), 200);
             if (node.title() == null && text != null) {
                 lessons.add(new TitleEntry(node.id(), text));
                 filled++;
             }
         }
-        if (filled > 0) {
-            putTitles(centerId, courseId, language, title, description, modules, lessons);
+        List<String> intro = view.intro() == null ? translatedIntro(view.baseIntro(), byKey, sources) : null;
+        if (intro != null) {
+            filled += intro.size();
         }
-        return filled;
+        if (filled > 0) {
+            putTitles(centerId, courseId, language, title, description, modules, lessons, intro);
+        }
+        return filled + overview.fillTranslation(courseId, language, byKey, sources);
+    }
+
+    /** Tên hay mô tả AI trả, null nếu trống hay quá trần ({@code putTitles} từ chối cả lượt nếu một ô quá dài). */
+    private static String name(Map<String, String> byKey, String key, int max) {
+        String text = byKey.get(key);
+        return text == null || text.isBlank() || text.strip().length() > max ? null : text.strip();
+    }
+
+    /**
+     * Lời mở đầu AI dịch: đủ mọi khung hoặc không ghi gì (một nửa tiếng này một nửa tiếng kia thì tệ hơn chữ gốc). null cả khi số khung hay chữ gốc đã đổi từ lúc nhận job, và khi có lời không qua
+     * cùng luật với lời giáo viên nhập ({@link #introJson}).
+     */
+    private static List<String> translatedIntro(List<String> base, Map<String, String> byKey, Map<String, String> sources) {
+        if (base == null || sources.keySet().stream().filter(key -> key.startsWith("i:")).count() != base.size()) {
+            return null;
+        }
+        List<String> out = new java.util.ArrayList<>();
+        for (int i = 0; i < base.size(); i++) {
+            String text = CourseOverviewService.usable(byKey, sources, "i:" + i, base.get(i), Block.MAX_SAY);
+            String accepted = text == null ? null : FreeTextPolicy.accept(text, 1, Block.MAX_SAY);
+            if (accepted == null) {
+                return null;
+            }
+            out.add(accepted);
+        }
+        return out;
     }
 
     /**
@@ -313,7 +362,7 @@ public class CourseTextService {
         }
         com.fasterxml.jackson.databind.node.ArrayNode frames = json.createArrayNode();
         for (String say : intro) {
-            String accepted = say == null ? null : com.moovpark.moovapp.shared.text.FreeTextPolicy.accept(say, 1, com.moovpark.moovapp.content.internal.activity.Block.MAX_SAY);
+            String accepted = say == null ? null : FreeTextPolicy.accept(say, 1, Block.MAX_SAY);
             if (accepted == null) {
                 throw new ApiException(HttpStatus.BAD_REQUEST, "INTRO_TRANSLATION_INVALID", "Lời của mỗi khung từ 1 đến 160 ký tự, không có đường dẫn, email, số điện thoại hay ký tự ẩn.");
             }

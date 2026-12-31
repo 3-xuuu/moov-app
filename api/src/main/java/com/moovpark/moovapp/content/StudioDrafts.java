@@ -104,12 +104,17 @@ public class StudioDrafts {
      * Các ô tên chưa dịch ở một ngôn ngữ của khoá (phần tên của lượt AI dịch khoá); chữ gốc nằm trong từng ô. Rỗng ở mọi ô nghĩa là không còn gì để dịch.
      *
      * @param modules, lessons chỉ các ô còn trống, mỗi ô {@code (id, chữ gốc)}
+     * @param texts lời mở đầu và giới thiệu khoá còn trống
      */
-    public record TitleGap(String courseTitle, String description, List<NodeTitle> modules, List<NodeTitle> lessons) {
+    public record TitleGap(String courseTitle, String description, List<NodeTitle> modules, List<NodeTitle> lessons, List<TextGap> texts) {
 
         public boolean isEmpty() {
-            return courseTitle == null && description == null && modules.isEmpty() && lessons.isEmpty();
+            return courseTitle == null && description == null && modules.isEmpty() && lessons.isEmpty() && texts.isEmpty();
         }
+    }
+
+    /** @param max trần độ dài của bản dịch */
+    public record TextGap(String key, String text, int max) {
     }
 
     public record NodeTitle(UUID id, String title) {
@@ -146,13 +151,13 @@ public class StudioDrafts {
     public TitleGap titleGaps(UUID centerId, UUID courseId, String language) {
         CourseTextService.TitleGap gap = texts.titleGaps(centerId, courseId, language);
         return new TitleGap(gap.courseTitle(), gap.description(), gap.modules().stream().map(n -> new NodeTitle(n.id(), n.baseTitle())).toList(),
-                gap.lessons().stream().map(n -> new NodeTitle(n.id(), n.baseTitle())).toList());
+                gap.lessons().stream().map(n -> new NodeTitle(n.id(), n.baseTitle())).toList(), gap.texts().stream().map(t -> new TextGap(t.key(), t.text(), t.max())).toList());
     }
 
-    /** Ghi tên AI đã dịch, chỉ vào ô còn trống (xem {@link CourseTextService#fillTitles}). Khoá: {@code course}, {@code description}, {@code m:<id>}, {@code l:<id>}. */
+    /** Ghi chữ rời AI đã dịch (tên, lời mở đầu, giới thiệu), chỉ vào ô còn trống (xem {@link CourseTextService#fillTitles}). */
     @Transactional
-    public int fillTitles(UUID centerId, UUID courseId, String language, java.util.Map<String, String> byKey) {
-        return texts.fillTitles(centerId, courseId, language, byKey);
+    public int fillTitles(UUID centerId, UUID courseId, String language, java.util.Map<String, String> byKey, java.util.Map<String, String> sources) {
+        return texts.fillTitles(centerId, courseId, language, byKey, sources);
     }
 
     /**

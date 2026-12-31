@@ -976,7 +976,7 @@ class StudioCourseService {
         // Khoá ngoại ngữ: chữ em học giữ nguyên, chỉ dịch phần hướng dẫn (tên và lời giải thích). Môn khác dịch toàn bộ.
         params.put("scope", CourseSubjects.LANGUAGE.equals(course.subject()) ? "INSTRUCTIONS" : "ALL");
         params.set("tree", tree);
-        // Cùng lượt dịch: các ô tên còn trống (ngôn ngữ mới: mọi ô). Ô giáo viên đã dịch tay không gửi AI và không bị ghi đè.
+        // Cùng lượt dịch: tên, lời mở đầu và giới thiệu khoá còn trống (ngôn ngữ mới: mọi ô). Ô giáo viên đã dịch tay không gửi AI và không bị ghi đè.
         StudioDrafts.TitleGap gap = drafts.titleGaps(centerId, courseId, targetLanguage);
         ArrayNode titles = params.putArray("titles");
         if (gap.courseTitle() != null) {
@@ -987,6 +987,7 @@ class StudioCourseService {
         }
         gap.modules().forEach(n -> titles.addObject().put("key", "m:" + n.id()).put("text", n.title()).put("max", 200));
         gap.lessons().forEach(n -> titles.addObject().put("key", "l:" + n.id()).put("text", n.title()).put("max", 200));
+        gap.texts().forEach(t -> titles.addObject().put("key", t.key()).put("text", t.text()).put("max", t.max()));
         UUID id;
         try {
             id = tx.execute(status -> {
@@ -1274,7 +1275,7 @@ class StudioCourseService {
     }
 
     /**
-     * Ghi kết quả job TRANSLATE vào khoá nguồn: mỗi bài DONE là một bản dịch (cùng khung với bài gốc, nếu không bị bỏ qua), bài KEPT hay FAILED không có bản dịch nên phát chữ gốc. Tên AI đã
+     * Ghi kết quả job TRANSLATE vào khoá nguồn: mỗi bài DONE là một bản dịch (cùng khung với bài gốc, nếu không bị bỏ qua), bài KEPT hay FAILED không có bản dịch nên phát chữ gốc. Chữ rời AI đã
      * dịch chỉ vào ô còn trống lúc này: ô giáo viên vừa dịch tay trong lúc AI chạy được giữ.
      *
      * @return id khoá nguồn
@@ -1304,7 +1305,9 @@ class StudioCourseService {
         Map<String, String> titles = new LinkedHashMap<>();
         result.path("titles").properties().forEach(e -> titles.put(e.getKey(), e.getValue().asText()));
         if (!titles.isEmpty()) {
-            counts[2] = drafts.fillTitles(centerId, courseId, p.path("targetLanguage").asText(), titles);
+            Map<String, String> sources = new LinkedHashMap<>();
+            p.path("titles").forEach(t -> sources.put(t.path("key").asText(), t.path("text").asText()));
+            counts[2] = drafts.fillTitles(centerId, courseId, p.path("targetLanguage").asText(), titles, sources);
         }
         return courseId;
     }

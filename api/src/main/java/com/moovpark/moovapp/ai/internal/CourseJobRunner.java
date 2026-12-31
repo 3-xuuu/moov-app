@@ -33,8 +33,12 @@ import java.util.UUID;
 class CourseJobRunner {
 
     private static final Logger log = LoggerFactory.getLogger(CourseJobRunner.class);
-    /** Số ô tên mỗi lượt gọi ai-service ({@code texts/translate}), bằng một lượt gọi model bên đó. */
+    /**
+     * Trần một lượt gọi ai-service ({@code texts/translate}): số ô và số ký tự chữ gốc. Bên đó tách lượt gọi model ở 40 ô và 6.000 ký tự, mọi lượt model chung một hạn 55 giây: gửi quá thì dễ quá
+     * giờ và mất cả lượt. Ô dài hơn 6.000 ký tự đi một mình.
+     */
     static final int TITLES_PER_CALL = 40;
+    static final int TITLE_CHARS_PER_CALL = 6_000;
 
     private final StudioJobStore store;
     private final ObjectMapper json;
@@ -645,7 +649,7 @@ class CourseJobRunner {
     }
 
     /**
-     * Dịch các ô tên đã chọn lúc nhận job ({@code params.titles}: tên khoá, mô tả, chương, bài học còn trống) vào {@code result.titles} ({@code key → bản dịch}); {@code apply} ghi chúng vào ô
+     * Dịch các ô chữ rời đã chọn lúc nhận job ({@code params.titles}: tên khoá, mô tả, chương, bài học, lời mở đầu, giới thiệu khoá còn trống) vào {@code result.titles} ({@code key → bản dịch}); {@code apply} ghi chúng vào ô
      * còn trống. Lần chạy lại chỉ dịch ô chưa có. Lượt lỗi không làm hỏng job: ô đó để trống, giáo viên dịch tay hoặc dịch lại.
      */
     private void translateTitles(StudioJobStore.Claimed job, JsonNode p, ObjectNode result, String target) {
@@ -660,8 +664,7 @@ class CourseJobRunner {
                 left.add(new AiGateway.TextItem(title.path("key").asText(), title.path("text").asText(), title.path("max").asInt(200)));
             }
         }
-        for (int from = 0; from < left.size(); from += TITLES_PER_CALL) {
-            List<AiGateway.TextItem> chunk = left.subList(from, Math.min(left.size(), from + TITLES_PER_CALL));
+        for (List<AiGateway.TextItem> chunk : textChunks(left)) {
             try {
                 gateway.translateTexts(UUID.randomUUID(), target, chunk).forEach(t -> translated.put(t.key(), t.text()));
             } catch (AiGatewayException e) {
@@ -671,6 +674,26 @@ class CourseJobRunner {
             }
             store.save(job, result);
         }
+    }
+
+    /** Chia các ô thành từng lượt gọi, giữ thứ tự, mỗi lượt không quá {@link #TITLES_PER_CALL} ô và {@link #TITLE_CHARS_PER_CALL} ký tự. */
+    static List<List<AiGateway.TextItem>> textChunks(List<AiGateway.TextItem> items) {
+        List<List<AiGateway.TextItem>> chunks = new ArrayList<>();
+        int from = 0;
+        int chars = 0;
+        for (int i = 0; i < items.size(); i++) {
+            int length = items.get(i).text().length();
+            if (i > from && (i - from == TITLES_PER_CALL || chars + length > TITLE_CHARS_PER_CALL)) {
+                chunks.add(items.subList(from, i));
+                from = i;
+                chars = 0;
+            }
+            chars += length;
+        }
+        if (from < items.size()) {
+            chunks.add(items.subList(from, items.size()));
+        }
+        return chunks;
     }
 
     /** Nội dung gốc, chỉ thay {@code explanation} bằng bản đã dịch (nếu có): phần hướng dẫn của bài, còn chữ em học giữ nguyên. */

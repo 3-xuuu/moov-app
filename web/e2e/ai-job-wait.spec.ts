@@ -89,14 +89,14 @@ test('AI dịch khoá: khối chạy có tiến độ, đồng hồ, ước tín
 
   // Chưa có bài nào rời trạng thái chờ nhưng đang dịch tên: nói rõ để thanh 0/8 không trông như đứng yên; chưa ước tính được.
   await expect(page.getByText('AI đang dịch: 0/8 bài')).toBeVisible();
-  await expect(page.getByText('Đang dịch tên khoá, chương, bài học trước: 1/4.')).toBeVisible();
+  await expect(page.getByText('Đang dịch tên và phần giới thiệu khoá trước: 1/4.')).toBeVisible();
   await expect(page.getByText(/Đã chạy 1:\d\d/)).toBeVisible();
   await expect(page.getByText(/còn khoảng/)).toHaveCount(0);
 
   // 3 bài KEPT xong ngay (không tốn AI): hết giai đoạn tên (dù một tên dịch lỗi nên 3/4), và KHÔNG có ước tính nào dựa trên các bài đó.
   current = job(3, 0, 3);
   await expect(page.getByText('AI đang dịch: 3/8 bài')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/Đang dịch tên khoá/)).toHaveCount(0);
+  await expect(page.getByText(/Đang dịch tên và phần giới thiệu/)).toHaveCount(0);
   await page.waitForTimeout(3500);
   await expect(page.getByText(/còn khoảng/)).toHaveCount(0);
 
