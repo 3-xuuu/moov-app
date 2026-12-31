@@ -4,7 +4,8 @@ import type { CourseIntroData, IntroItem, IntroStage } from './types';
 
 type Overview = NonNullable<CourseState['overview']>;
 
-const STAGE_PREFIX = /^\s*(Chặng|Stage)\s*\d+\s*[:·.-]\s*/i;
+// Tên chặng đã dịch mang tiền tố theo tiếng của bản dịch (6 tiếng, cùng từ với `courseIntro.path.stage`); không bỏ thì màn hình đánh số chặng hai lần.
+const STAGE_PREFIX = /^\s*(?:(?:Chặng|Stage|Étape|Etapa|Tahap)\s*\d+|第\s*[\d一二三四五六七八九十]+\s*阶段|阶段\s*\d+)\s*[:：·.-]\s*/i;
 
 /** Mô tả khoá có nhiều đoạn (cấu trúc, điều kiện chứng chỉ…) mà các con số trong đó dễ lệch: hero chỉ lấy đoạn mở đầu, còn lại tính từ dữ liệu. */
 const lead = (text: string | null | undefined) => text?.trim().split(/\n\s*\n/)[0]?.trim() || null;

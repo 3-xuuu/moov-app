@@ -45,7 +45,8 @@ class CourseStoreController {
                                                             @RequestParam(required = false) String country,
                                                             @RequestParam(required = false) String q,
                                                             @RequestParam(required = false) Integer page,
-                                                            @RequestParam(required = false) Integer size) {
+                                                            @RequestParam(required = false) Integer size,
+                                                            @RequestParam(required = false) String lang) {
         limit(http);
         String chosen = category == null || category.isBlank() ? null : category;
         if (chosen != null && !CourseSubjects.CATEGORIES.contains(chosen)) {
@@ -55,7 +56,7 @@ class CourseStoreController {
         String code = country == null ? null : country.trim().toUpperCase(Locale.ROOT);
         String text = q == null ? null : q.substring(0, Math.min(q.length(), QUERY_MAX));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(store.search(chosen, IsoCountries.valid(code) ? code : null, text, Paging.of(page, size)));
+                .body(store.search(chosen, IsoCountries.valid(code) ? code : null, text, lang, Paging.of(page, size)));
     }
 
     @GetMapping("/links")

@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -33,6 +34,9 @@ import java.util.stream.Stream;
  * <p>Cả danh sách dựng bằng một số câu SELECT cố định rồi nhớ {@link #TTL} (trang công khai, VM nhỏ), nên thay đổi của trung tâm hiện sau
  * tối đa chừng đó. Lọc theo nước, phân hệ, từ khoá và phân trang làm trên bản đã nhớ; số khoá bán được còn nhỏ (mỗi trung tâm tối đa
  * {@code shop.max_products_per_center} gói). Chặn mua sai nước không dựa vào đây: {@code OrderService} đọc dữ liệu đang lưu.
+ *
+ * <p>Bản nhớ chung cho mọi người xem nên giữ chữ của MỌI ngôn ngữ; ngôn ngữ chọn theo từng request ({@link CourseCatalog.Localized}), không nhớ riêng
+ * theo ngôn ngữ. Thứ tự luôn theo tên gốc để phân trang không nhảy khi đổi tiếng.</p>
  */
 @Service
 class CourseStoreService {
@@ -70,8 +74,13 @@ class CourseStoreService {
         }
     }
 
-    private record Entry(String centerSlug, String centerOrigin, UUID courseId, String title, String description, String category, String world, Integer ageMin,
-                         Integer ageMax, int lessons, String imageUrl, String searchText, int sortOrder, List<Offer> offers) {
+    /** @param intro lời giới thiệu trung tâm viết, dùng khi khoá không có mô tả */
+    private record Entry(String centerSlug, String centerOrigin, UUID courseId, CourseCatalog.Localized text, String intro, String category, String world,
+                         Integer ageMin, Integer ageMax, int lessons, String imageUrl, String searchText, int sortOrder, List<Offer> offers) {
+
+        String baseTitle() {
+            return text.baseTitle();
+        }
     }
 
     private record Snapshot(List<Entry> entries, Instant loadedAt) {
@@ -102,9 +111,10 @@ class CourseStoreService {
     /**
      * @param category slug phân hệ, null là mọi phân hệ
      * @param country  nước của khách (ISO alpha-2); null là chưa biết: chỉ thấy khoá bán ở mọi nước
-     * @param query    từ khoá, không cần dấu; khớp tên khoá, mô tả và tên trung tâm
+     * @param query    từ khoá, không cần dấu; khớp tên khoá, mô tả (bản gốc và mọi bản dịch, bất kể đang xem tiếng nào) và tên trung tâm
+     * @param lang     ngôn ngữ của người xem; null hay mã lạ là chữ gốc
      */
-    ShopStorePage search(String category, String country, String query, Paging paging) {
+    ShopStorePage search(String category, String country, String query, String lang, Paging paging) {
         record Hit(Entry entry, Offer offer) {
         }
         List<Hit> here = new ArrayList<>();
@@ -120,7 +130,7 @@ class CourseStoreService {
                 .filter(h -> needle.isEmpty() || h.entry().searchText().contains(needle))
                 .toList();
         List<ShopStoreCourse> items = matched.stream().skip(paging.offset()).limit(paging.size())
-                .map(h -> card(h.entry(), h.offer())).toList();
+                .map(h -> card(h.entry(), h.offer(), lang)).toList();
         return new ShopStorePage(items, paging.page(), paging.size(), matched.size(),
                 CourseSubjects.CATEGORIES.stream().map(c -> new ShopStoreCategory(c, counts.getOrDefault(c, 0L))).toList());
     }
@@ -145,9 +155,22 @@ class CourseStoreService {
         snapshot.set(null);
     }
 
-    private static ShopStoreCourse card(Entry e, Offer offer) {
-        return new ShopStoreCourse(e.centerSlug(), e.centerOrigin(), e.courseId(), e.title(), e.description(), e.category(), e.world(), e.ageMin(), e.ageMax(),
-                e.lessons(), e.imageUrl(), offer.priceVnd(), offer.priceUsdCents());
+    private static ShopStoreCourse card(Entry e, Offer offer, String lang) {
+        return new ShopStoreCourse(e.centerSlug(), e.centerOrigin(), e.courseId(), e.text().title(lang), summary(e.text().description(lang), e.intro()),
+                e.category(), e.world(), e.ageMin(), e.ageMax(), e.lessons(), e.imageUrl(), offer.priceVnd(), offer.priceUsdCents());
+    }
+
+    /** Đoạn chữ trên thẻ khoá: mô tả, không có thì lời giới thiệu của trang khoá. */
+    private static String summary(String description, String intro) {
+        return shorten(description.isBlank() ? intro : description);
+    }
+
+    /** Mọi chữ tìm được: bản gốc và mọi bản dịch đã xuất bản, đúng như có thể hiện trên thẻ. */
+    private static String searchText(CourseCatalog.Localized text, String intro, String centerName) {
+        Stream<String> translated = text.translations().values().stream()
+                .flatMap(t -> Stream.of(t.title(), t.description() == null ? null : shorten(t.description())));
+        return fold(Stream.concat(Stream.of(text.baseTitle(), summary(text.baseDescription(), intro), centerName), translated)
+                .filter(Objects::nonNull).collect(Collectors.joining(" ")));
     }
 
     /** Hai lượt cùng thấy hết hạn thì cùng tính lại: kết quả như nhau, không cần khoá. */
@@ -188,19 +211,19 @@ class CourseStoreService {
         }
 
         Map<CourseCatalog.CenterCourse, Landing> landings = landings(listed.keySet());
+        Map<UUID, CourseCatalog.Localized> texts = catalog.localized(offers.keySet().stream().map(CourseCatalog.CenterCourse::courseId).distinct().toList());
         return offers.keySet().stream()
                 .map(courses::get)
                 .filter(course -> course.published() && landings.getOrDefault(course.key(), Landing.DEFAULT).visible())
                 .map(course -> {
                     CenterLookup.ListedCenter center = listed.get(course.key().centerId());
                     Landing landing = landings.getOrDefault(course.key(), Landing.DEFAULT);
-                    String description = shorten(course.description().isBlank() ? landing.intro() : course.description());
-                    String searchText = fold(Stream.of(course.title(), description, center.name()).collect(Collectors.joining(" ")));
-                    return new Entry(center.slug(), urls.studentOrigin(center.slug(), center.customHost()), course.key().courseId(), course.title(), description, CourseSubjects.categoryOf(course.subject()),
-                            course.world(), course.ageMin(), course.ageMax(), course.lessons(), landing.imageUrl(), searchText,
-                            order.get(course.key()), offers.get(course.key()));
+                    CourseCatalog.Localized text = texts.get(course.key().courseId());
+                    return new Entry(center.slug(), urls.studentOrigin(center.slug(), center.customHost()), course.key().courseId(), text, landing.intro(),
+                            CourseSubjects.categoryOf(course.subject()), course.world(), course.ageMin(), course.ageMax(), course.lessons(), landing.imageUrl(),
+                            searchText(text, landing.intro(), center.name()), order.get(course.key()), offers.get(course.key()));
                 })
-                .sorted(Comparator.comparingInt(Entry::sortOrder).thenComparing(Entry::title).thenComparing(Entry::courseId))
+                .sorted(Comparator.comparingInt(Entry::sortOrder).thenComparing(Entry::baseTitle).thenComparing(Entry::courseId))
                 .toList();
     }
 

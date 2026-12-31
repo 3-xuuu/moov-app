@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
-import { localeTag, viOrEn } from '@/i18n/config';
+import { localeTag } from '@/i18n/config';
 import { siteWithoutApi } from '@/features/public-site/apiMode';
 import { isCategory } from '@/features/public-site/categories';
 import { introFromLanding } from '@/features/course-intro/model';
@@ -30,11 +30,12 @@ async function resolve({ slug, course: param }: Params): Promise<{ course: Cours
   const known = slug === COURSE_CENTER_SLUG ? courseByKeyOrId(param) : null;
   const courseId = known?.courseId ?? (UUID.test(param) ? param : null);
   if (!courseId) return null;
-  const [landing, center] = await Promise.all([getCourseLanding(slug, courseId, viOrEn(await getLocale())), getDirectoryEntry(slug)]);
+  const locale = await getLocale();
+  const [landing, center] = await Promise.all([getCourseLanding(slug, courseId, locale), getDirectoryEntry(slug)]);
   const intro = landing ? introFromLanding(landing) : null;
   if (!landing || !intro) return null;
   const course: CourseRef = { key: known?.key ?? courseId, courseId, name: landing.title };
-  const sold = known ? await getCenterShopProducts(slug) : [];
+  const sold = known ? await getCenterShopProducts(slug, locale) : [];
   return { course, landing, intro, center, centerName: center?.name ?? (slug === COURSE_CENTER_SLUG ? 'Future Education' : slug), sold };
 }
 

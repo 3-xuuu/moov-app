@@ -60,7 +60,8 @@ export function BuyScreen() {
   // Đơn vừa tạo có số tiền khác số đã hiện (giá vừa đổi): nói rõ rồi mới đưa đi trả.
   const [repriced, setRepriced] = useState<{ created: CreatedOrder; content: string } | null>(null);
 
-  const products = useQuery({ queryKey: ['public', 'shop', 'products'], queryFn: () => api.get<PublicProduct[]>('/api/public/shop/products') });
+  // Tên và mô tả khoá theo tiếng giao diện (api lùi về tiếng Anh, rồi chữ gốc): tiếng nằm trong key để mỗi tiếng một bản nhớ.
+  const products = useQuery({ queryKey: ['public', 'shop', 'products', locale], queryFn: () => api.get<PublicProduct[]>(`/api/public/shop/products?lang=${encodeURIComponent(locale)}`) });
   const methods = useQuery({ queryKey: ['public', 'shop', 'methods'], queryFn: () => api.get<string[]>('/api/public/shop/payment-methods') });
 
   // Đang đăng nhập trên máy này: khoá em đã có thì không cho mua lại, dù email nhận mã là email khác (không hoàn tiền, và mã không kích hoạt được).

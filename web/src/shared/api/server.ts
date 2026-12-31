@@ -156,13 +156,14 @@ export const getDirectoryEntry = cache(async (slug: string): Promise<DirectoryEn
 });
 
 /**
- * Sản phẩm/khoá đang bán của một trung tâm trên danh bạ, cho trang giới thiệu `/parents/<slug>`: gọi api theo slug (không theo Host).
+ * Sản phẩm/khoá đang bán của một trung tâm trên danh bạ, cho trang giới thiệu `/parents/<slug>`: gọi api theo slug (không theo Host). `lang` là ngôn ngữ giao diện:
+ * tên và mô tả khoá theo tiếng đó (thiếu thì tiếng Anh, rồi chữ gốc, api quyết).
  * Lỗi mạng hay api cũ không có endpoint thì trả rỗng để trang trung tâm vẫn mở bình thường.
  */
-export const getCenterShopProducts = cache(async (slug: string): Promise<CenterShopProduct[]> => {
+export const getCenterShopProducts = cache(async (slug: string, lang: string): Promise<CenterShopProduct[]> => {
   const clientIp = clientIpOf(await headers());
   try {
-    const res = await apiFetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/products`, {
+    const res = await apiFetch(`${API_INTERNAL_URL}/api/public/shop/centers/${encodeURIComponent(slug)}/products?lang=${encodeURIComponent(lang)}`, {
       headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },
       cache: 'no-store',
       signal: AbortSignal.timeout(5_000),
@@ -213,7 +214,7 @@ export type StoreCourse = {
 };
 /** `counts`: số khoá của từng phân hệ ở nước đang xem, không theo từ khoá hay phân hệ đang lọc. */
 export type Catalog = { items: StoreCourse[]; total: number; size: number; counts: Record<string, number> };
-export type CatalogQuery = { category?: string; country?: string; q?: string; page?: number; size?: number };
+export type CatalogQuery = { category?: string; country?: string; q?: string; page?: number; size?: number; lang: string };
 
 export async function getCatalog(query: CatalogQuery): Promise<Catalog> {
   const params = new URLSearchParams();
@@ -222,6 +223,7 @@ export async function getCatalog(query: CatalogQuery): Promise<Catalog> {
   if (query.q) params.set('q', query.q);
   if (query.page) params.set('page', String(query.page));
   if (query.size) params.set('size', String(query.size));
+  params.set('lang', query.lang);
   const clientIp = clientIpOf(await headers());
   const res = await apiFetch(`${API_INTERNAL_URL}/api/public/shop/catalog?${params}`, {
     headers: { 'X-Forwarded-Host': APP_DOMAIN, Accept: 'application/json', ...(clientIp ? { 'X-Client-IP': clientIp } : {}) },

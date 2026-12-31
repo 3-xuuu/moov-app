@@ -55,7 +55,8 @@ export default async function CourseStorePage({ searchParams }: { searchParams: 
   const page = Math.min(MAX_PAGE, Math.max(0, (Number.parseInt(one(raw.page), 10) || 1) - 1));
   const listing = Boolean(filters.q) || one(raw.view) === 'all' || page > 0;
   const country = await viewerCountry(filters.country);
-  const [t, origin, catalog] = await Promise.all([getTranslations('site.directory'), requestOrigin(), getCatalog({ q: filters.q, country, page, size: listing ? undefined : BROWSE_SIZE })]);
+  const lang = await getLocale();
+  const [t, origin, catalog] = await Promise.all([getTranslations('site.directory'), requestOrigin(), getCatalog({ q: filters.q, country, page, size: listing ? undefined : BROWSE_SIZE, lang })]);
   const links = { origin, country, urlCountry: filters.country };
   const pages = Math.max(1, Math.ceil(catalog.total / catalog.size));
   // Trang vượt quá cuối (link cũ, danh mục đã ngắn lại): về trang cuối.

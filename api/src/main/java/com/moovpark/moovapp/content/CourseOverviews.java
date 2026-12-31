@@ -2,6 +2,7 @@ package com.moovpark.moovapp.content;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -9,7 +10,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -74,21 +74,17 @@ public class CourseOverviews {
                 cert == null ? null : cert.maxAttempts(), cert == null ? null : cert.waitHours());
     }
 
-    /** Mô tả khoá ở một ngôn ngữ thêm, đọc thẳng (không qua bản xuất bản); rỗng khi chưa dịch hay là ngôn ngữ gốc. */
-    public Optional<String> translatedDescription(UUID courseId, String lang) {
-        if (lang == null) {
-            return Optional.empty();
-        }
-        return jdbc.sql("SELECT description FROM course_texts WHERE course_id = :id AND lang = :lang AND btrim(description) <> ''")
-                .param("id", courseId).param("lang", lang).query(String.class).optional();
-    }
-
-    /** @param lang ngôn ngữ của chữ; thiếu bản dịch (hay khác số phần tử) thì dùng chữ gốc */
+    /** @param lang ngôn ngữ của chữ; thiếu bản dịch (hay khác số phần tử) thì dùng tiếng Anh, rồi chữ gốc (cùng luật với {@link CourseCatalog.Localized}) */
     public IntroOverview overview(PublishedCourses.Outline outline, String lang) {
         UUID courseId = outline.courseId();
         IntroStats stats = stats(outline);
         JsonNode base = read("SELECT overview::text FROM courses WHERE id = :id", courseId, null);
-        JsonNode translated = lang == null ? null : read("SELECT overview::text FROM course_texts WHERE course_id = :id AND lang = :lang", courseId, lang);
+        // Đang phát chữ gốc thì không lùi về tiếng Anh; tiếng Anh chỉ tính khi đã xuất bản.
+        List<String> published = outline.languages();
+        boolean translating = lang != null && !published.isEmpty() && !lang.equals(published.get(0));
+        String fallback = translating && !UiLanguages.EN.equals(lang) && published.indexOf(UiLanguages.EN) > 0 ? UiLanguages.EN : null;
+        JsonNode own = translating ? read("SELECT overview::text FROM course_texts WHERE course_id = :id AND lang = :lang", courseId, lang) : null;
+        JsonNode english = fallback == null ? null : read("SELECT overview::text FROM course_texts WHERE course_id = :id AND lang = :lang", courseId, fallback);
         Map<String, Object> values = new HashMap<>();
         values.put("lessonsTotal", stats.lessonsTotal());
         values.put("projectsTotal", stats.projectsTotal());
@@ -97,13 +93,20 @@ public class CourseOverviews {
         values.put("maxAttempts", stats.maxAttempts());
         values.put("waitHours", stats.waitHours());
         List<IntroStage> stages = jdbc.sql("""
-                        SELECT m.id, COALESCE(t.theme, m.theme) AS theme, COALESCE(t.outcome, m.outcome) AS outcome
+                        SELECT m.id, COALESCE(t.theme, e.theme, m.theme) AS theme, COALESCE(t.outcome, e.outcome, m.outcome) AS outcome
                           FROM course_modules m LEFT JOIN module_texts t ON t.module_id = m.id AND t.lang = :lang
+                          LEFT JOIN module_texts e ON e.module_id = m.id AND e.lang = :fallback
                          WHERE m.course_id = :id ORDER BY m.position""")
-                .param("id", courseId).param("lang", lang == null ? "" : lang)
+                .param("id", courseId).param("lang", translating ? lang : "").param("fallback", fallback == null ? "" : fallback)
                 .query((rs, i) -> new IntroStage(rs.getObject("id", UUID.class), blank(rs.getString("theme")), blank(rs.getString("outcome"))))
                 .list();
-        return new IntroOverview(items(base, translated, "badges", values), items(base, translated, "skills", values), items(base, translated, "certificate", values), items(base, translated, "parentTools", values), stages, stats);
+        return new IntroOverview(items(base, pick(base, own, english, "badges"), "badges", values), items(base, pick(base, own, english, "skills"), "skills", values),
+                items(base, pick(base, own, english, "certificate"), "certificate", values), items(base, pick(base, own, english, "parentTools"), "parentTools", values), stages, stats);
+    }
+
+    /** Bản dịch dùng cho một danh sách: bản của người xem nếu khớp số phần tử với bản gốc, không thì bản tiếng Anh ({@link #items} tự kiểm lại nó). */
+    private static JsonNode pick(JsonNode base, JsonNode own, JsonNode english, String key) {
+        return base != null && own != null && own.path(key).isArray() && own.path(key).size() == base.path(key).size() ? own : english;
     }
 
     private JsonNode read(String sql, UUID courseId, String lang) {

@@ -133,12 +133,33 @@ class CourseLandingIT {
         overview("vi", "x".repeat(2001)).andExpect(status().isBadRequest());
     }
 
+    /** Tên khoá đọc sống từ course_texts; tên chặng, bài lấy bản dịch trong bản xuất bản, xét riêng từng ô: tiếng người xem, tiếng Anh, chữ gốc. */
     @Test
-    void theTitleFollowsThePublishedTranslation() throws Exception {
-        jdbc.update("UPDATE course_versions SET snapshot = jsonb_set(jsonb_set(snapshot, '{languages}', '[\"vi\",\"en\"]'), '{texts}', '{\"en\":{\"title\":\"Scratch for kids\"}}') WHERE course_id = ?", course);
-        publicPage("en").andExpect(jsonPath("$.title").value("Scratch for kids"));
-        publicPage("fr").andExpect(jsonPath("$.title").value("Scratch for kids"));
-        publicPage("vi").andExpect(jsonPath("$.title").value("Scratch"));
+    void theTitleAndTheChaptersFollowTheReaderLanguage() throws Exception {
+        jdbc.update("UPDATE courses SET teaching_language = 'vi', extra_languages = '{en,fr}' WHERE id = ?", course);
+        jdbc.update("""
+                UPDATE course_versions SET snapshot = jsonb_set(jsonb_set(jsonb_set(snapshot, '{languages}', '["vi","en","fr"]'),
+                       '{modules,0,texts}', '{"en":{"title":"Stage one"},"fr":{"title":"Étape un"}}'),
+                       '{modules,0,lessons,0,texts}', '{"en":{"title":"Dancing sprite"}}') WHERE course_id = ?""", course);
+        jdbc.update("INSERT INTO course_texts (course_id, lang, title) VALUES (?, 'en', 'Scratch for kids')", course);
+        publicPage("en").andExpect(jsonPath("$.title").value("Scratch for kids")).andExpect(jsonPath("$.chapters[0].title").value("Stage one"))
+                .andExpect(jsonPath("$.chapters[0].lessons[0]").value("Dancing sprite"));
+        publicPage("fr").andExpect(jsonPath("$.title").value("Scratch for kids")).andExpect(jsonPath("$.chapters[0].title").value("Étape un"))
+                .andExpect(jsonPath("$.chapters[0].lessons[0]").value("Dancing sprite"));
+        // Trang khoá trên web đọc intro (không đọc chapters): khoá mới dịch dở sang tiếng Pháp thì ô thiếu phải là tiếng Anh, không phải tiếng Việt.
+        jdbc.update("UPDATE course_modules SET theme = 'Chủ đề', outcome = 'Kết quả' WHERE course_id = ?", course);
+        jdbc.update("INSERT INTO module_texts (module_id, lang, theme, outcome) SELECT id, 'en', 'Theme', 'Outcome' FROM course_modules WHERE course_id = ?", course);
+        jdbc.update("INSERT INTO module_texts (module_id, lang, theme) SELECT id, 'fr', 'Thème' FROM course_modules WHERE course_id = ?", course);
+        jdbc.update("UPDATE courses SET overview = '{\"skills\":[{\"title\":\"Kỹ năng\",\"body\":\"\"}]}' WHERE id = ?", course);
+        jdbc.update("UPDATE course_texts SET overview = '{\"skills\":[{\"title\":\"Skill\",\"body\":\"\"}]}' WHERE course_id = ? AND lang = 'en'", course);
+        publicPage("fr").andExpect(jsonPath("$.intro.language").value("fr")).andExpect(jsonPath("$.intro.stages[0].title").value("Étape un"))
+                .andExpect(jsonPath("$.intro.stages[0].lessons[0].title").value("Dancing sprite")).andExpect(jsonPath("$.intro.overview.stages[0].theme").value("Thème"))
+                .andExpect(jsonPath("$.intro.overview.stages[0].outcome").value("Outcome")).andExpect(jsonPath("$.intro.overview.skills[0].title").value("Skill"));
+        publicPage("vi").andExpect(jsonPath("$.intro.overview.stages[0].theme").value("Chủ đề")).andExpect(jsonPath("$.intro.overview.skills[0].title").value("Kỹ năng"));
+        for (String base : new String[]{"vi", "de"}) {
+            publicPage(base).andExpect(jsonPath("$.title").value("Scratch")).andExpect(jsonPath("$.chapters[0].title").value("Chặng 1"))
+                    .andExpect(jsonPath("$.chapters[0].lessons[0]").value("Tên nhảy múa"));
+        }
     }
 
     private org.springframework.test.web.servlet.ResultActions save(String body) throws Exception {

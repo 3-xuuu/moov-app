@@ -4,12 +4,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * API công khai của module {@code content} cho module khác: khoá nào trung tâm được gắn mã, tên khoá để hiển thị.
@@ -160,7 +162,106 @@ public class CourseCatalog {
         return new java.util.HashSet<>(jdbc.sql("SELECT id FROM courses WHERE removed_at IS NULL AND id IN (:ids)").param("ids", courseIds).query(UUID.class).list());
     }
 
-    /** Tên khoá, một câu SELECT cho cả danh sách. Id không tồn tại thì vắng trong kết quả. */
+    /** Chữ của một ngôn ngữ thêm đã xuất bản; ô nào chưa dịch là null. */
+    public record Translation(String title, String description) {
+    }
+
+    /**
+     * Tên và mô tả khoá ở mọi ngôn ngữ người xem được thấy. MỘT chỗ giữ luật chọn chữ, để thẻ khoá và trang khoá không lệch nhau: tiếng người xem,
+     * rồi tiếng Anh, rồi chữ gốc ({@link PublishedCourses#preferredFor}), xét RIÊNG từng ô vì bản dịch có thể mới có mô tả mà chưa có tên.
+     *
+     * @param baseLanguage ngôn ngữ của chữ gốc ({@code courses.teaching_language})
+     * @param translations theo ngôn ngữ, CHỈ ngôn ngữ thêm có trong bản xuất bản mới nhất: ngôn ngữ vừa thêm, còn dịch dở thì chưa hiện
+     */
+    public record Localized(String baseLanguage, String baseTitle, String baseDescription, Map<String, Translation> translations) {
+
+        public String title(String locale) {
+            return pick(locale, Translation::title, baseTitle);
+        }
+
+        public String description(String locale) {
+            return pick(locale, Translation::description, baseDescription);
+        }
+
+        /** Các ngôn ngữ thêm được xét trước chữ gốc cho người xem {@code locale}, theo thứ tự ưu tiên; rỗng là phát chữ gốc (null hay mã lạ cũng vậy). */
+        public List<String> languagesFor(String locale) {
+            List<String> out = new ArrayList<>();
+            for (String candidate : PublishedCourses.preferredFor(locale)) {
+                if (candidate == null) {
+                    continue;
+                }
+                // Tới ngôn ngữ gốc thì dừng: chữ gốc đứng trước mọi ngôn ngữ xếp sau nó.
+                if (candidate.equals(baseLanguage)) {
+                    break;
+                }
+                if (translations.containsKey(candidate)) {
+                    out.add(candidate);
+                }
+            }
+            return out;
+        }
+
+        private String pick(String locale, Function<Translation, String> field, String base) {
+            for (String language : languagesFor(locale)) {
+                String text = field.apply(translations.get(language));
+                if (text != null && !text.isBlank()) {
+                    return text;
+                }
+            }
+            return base;
+        }
+    }
+
+    /**
+     * Chữ mọi ngôn ngữ của các khoá, MỘT câu SELECT cho cả danh sách; id không tồn tại thì vắng. Tên và mô tả đọc thẳng như chữ gốc (sửa không cần xuất
+     * bản lại); bản xuất bản mới nhất chỉ quyết định ngôn ngữ NÀO được hiện.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, Localized> localized(Collection<UUID> courseIds) {
+        Map<UUID, Localized> out = new HashMap<>();
+        if (courseIds.isEmpty()) {
+            return out;
+        }
+        jdbc.sql("""
+                        SELECT c.id, c.teaching_language, c.title, COALESCE(c.description, '') AS description, p.lang,
+                               t.title AS translated_title, t.description AS translated_description
+                          FROM courses c
+                          LEFT JOIN LATERAL (
+                              SELECT snapshot FROM course_versions cv WHERE cv.course_id = c.id ORDER BY cv.version DESC LIMIT 1
+                          ) v ON true
+                          LEFT JOIN LATERAL jsonb_array_elements_text(v.snapshot -> 'languages') AS p(lang) ON true
+                          LEFT JOIN course_texts t ON t.course_id = c.id AND t.lang = p.lang
+                         WHERE c.id IN (:ids)""")
+                .param("ids", courseIds)
+                .query((rs, i) -> {
+                    UUID id = rs.getObject("id", UUID.class);
+                    Localized course = out.get(id);
+                    if (course == null) {
+                        course = new Localized(rs.getString("teaching_language"), rs.getString("title"), rs.getString("description"), new HashMap<>());
+                        out.put(id, course);
+                    }
+                    String language = rs.getString("lang");
+                    if (language != null && !language.equals(course.baseLanguage())) {
+                        course.translations().put(language, new Translation(rs.getString("translated_title"), rs.getString("translated_description")));
+                    }
+                    return id;
+                })
+                .list();
+        return out;
+    }
+
+    /** Như {@link #titles(Collection)} nhưng theo ngôn ngữ người đọc, cho chữ gửi ra ngoài (thư). Luật chọn ở {@link Localized}. */
+    @Transactional(readOnly = true)
+    public Map<UUID, String> titles(Collection<UUID> courseIds, String locale) {
+        Map<UUID, String> titles = new HashMap<>();
+        localized(courseIds).forEach((id, course) -> titles.put(id, course.title(locale)));
+        return titles;
+    }
+
+    /**
+     * Tên GỐC của khoá, một câu SELECT cho cả danh sách. Id không tồn tại thì vắng trong kết quả. Màn quản trị, báo cáo, file xuất, sổ, đơn hàng, hoá đơn
+     * và chứng chỉ dùng hàm này: chúng phải giữ tên gốc.
+     */
     @Transactional(readOnly = true)
     public Map<UUID, String> titles(Collection<UUID> courseIds) {
         Map<UUID, String> titles = new HashMap<>();
@@ -177,7 +278,16 @@ public class CourseCatalog {
     /** Tên các khoá nối bằng dấu phẩy, giữ thứ tự truyền vào và bỏ id trùng/khoá không còn; dùng cho thư nêu tên khoá học. */
     @Transactional(readOnly = true)
     public String joinedTitles(Collection<UUID> courseIds) {
-        Map<UUID, String> titles = titles(courseIds);
+        return join(courseIds, titles(courseIds));
+    }
+
+    /** Như {@link #joinedTitles(Collection)} theo ngôn ngữ người đọc. */
+    @Transactional(readOnly = true)
+    public String joinedTitles(Collection<UUID> courseIds, String locale) {
+        return join(courseIds, titles(courseIds, locale));
+    }
+
+    private static String join(Collection<UUID> courseIds, Map<UUID, String> titles) {
         StringBuilder out = new StringBuilder();
         java.util.Set<UUID> seen = new java.util.HashSet<>();
         for (UUID id : courseIds) {
@@ -293,8 +403,7 @@ public class CourseCatalog {
     }
 
     /** @param published đã từng xuất bản (chỉ khoá đã xuất bản được bày ở trang tìm khoá) */
-    public record StoreCourse(CenterCourse key, boolean published, String title, String description, String world, Integer ageMin, Integer ageMax,
-                              int lessons, String subject) {
+    public record StoreCourse(CenterCourse key, boolean published, String world, Integer ageMin, Integer ageMax, int lessons, String subject) {
     }
 
     /**
@@ -308,7 +417,7 @@ public class CourseCatalog {
             return out;
         }
         jdbc.sql("""
-                        SELECT p.center_id, c.id, c.title, COALESCE(c.description, '') AS description, c.world, c.age_min, c.age_max, c.subject,
+                        SELECT p.center_id, c.id, c.world, c.age_min, c.age_max, c.subject,
                                c.published_at IS NOT NULL AS published,
                                COALESCE((SELECT sum(jsonb_array_length(COALESCE(m -> 'lessons', '[]'::jsonb)))
                                            FROM jsonb_array_elements(COALESCE(v.snapshot -> 'modules', '[]'::jsonb)) m), 0) AS lessons
@@ -324,9 +433,8 @@ public class CourseCatalog {
                 .param("courses", pairs.stream().map(pair -> pair.courseId().toString()).toArray(String[]::new))
                 .query((rs, i) -> {
                     CenterCourse key = new CenterCourse(rs.getObject("center_id", UUID.class), rs.getObject("id", UUID.class));
-                    return out.put(key, new StoreCourse(key, rs.getBoolean("published"), rs.getString("title"), rs.getString("description"),
-                            rs.getString("world"), (Integer) rs.getObject("age_min"), (Integer) rs.getObject("age_max"), rs.getInt("lessons"),
-                            rs.getString("subject")));
+                    return out.put(key, new StoreCourse(key, rs.getBoolean("published"), rs.getString("world"), (Integer) rs.getObject("age_min"),
+                            (Integer) rs.getObject("age_max"), rs.getInt("lessons"), rs.getString("subject")));
                 })
                 .list();
         return out;
@@ -357,24 +465,34 @@ public class CourseCatalog {
     public record Landing(PublicCourse course, List<LandingChapter> chapters, boolean hasCertificate, boolean hasCapstone) {
     }
 
-    /** Rỗng nếu khoá không dùng được ở trung tâm (cùng luật với {@link #publicDetails}: chưa xuất bản, đã gỡ hay lưu trữ, không của trung tâm). */
+    /**
+     * Rỗng nếu khoá không dùng được ở trung tâm (cùng luật với {@link #publicDetails}: chưa xuất bản, đã gỡ hay lưu trữ, không của trung tâm). Tên, mô tả theo
+     * ngôn ngữ người xem ({@link Localized}); tên chặng, bài lấy bản dịch trong bản xuất bản theo cùng thứ tự ngôn ngữ.
+     */
     @Transactional(readOnly = true)
-    public Optional<Landing> landing(UUID centerId, UUID courseId) {
-        PublicCourse course = publicDetails(centerId, List.of(courseId)).get(courseId);
-        if (course == null) {
+    public Optional<Landing> landing(UUID centerId, UUID courseId, String locale) {
+        PublicCourse found = publicDetails(centerId, List.of(courseId)).get(courseId);
+        if (found == null) {
             return Optional.empty();
         }
+        Localized text = localized(List.of(courseId)).get(courseId);
+        PublicCourse course = new PublicCourse(found.id(), text.title(locale), text.description(locale), found.world(), found.ageMin(), found.ageMax(),
+                found.durationWeeks(), found.modules(), found.lessons(), found.activities());
         record Row(int module, String moduleTitle, String lessonTitle, String kind, String examRole, boolean capstone) {
         }
         List<Row> rows = jdbc.sql("""
-                        SELECT m.ord::int AS module, m.val ->> 'title' AS module_title, l.val ->> 'title' AS lesson_title,
+                        SELECT m.ord::int AS module,
+                               COALESCE((SELECT m.val -> 'texts' -> x.lang ->> 'title' FROM unnest(CAST(:langs AS text[])) WITH ORDINALITY AS x(lang, n)
+                                          WHERE btrim(m.val -> 'texts' -> x.lang ->> 'title') <> '' ORDER BY x.n LIMIT 1), m.val ->> 'title') AS module_title,
+                               COALESCE((SELECT l.val -> 'texts' -> x.lang ->> 'title' FROM unnest(CAST(:langs AS text[])) WITH ORDINALITY AS x(lang, n)
+                                          WHERE btrim(l.val -> 'texts' -> x.lang ->> 'title') <> '' ORDER BY x.n LIMIT 1), l.val ->> 'title') AS lesson_title,
                                COALESCE(l.val ->> 'kind', '') AS kind, l.val ->> 'examRole' AS exam_role,
                                COALESCE((l.val ->> 'capstone')::boolean, false) AS capstone
                           FROM (SELECT snapshot FROM course_versions WHERE course_id = :id ORDER BY version DESC LIMIT 1) v
                           CROSS JOIN LATERAL jsonb_array_elements(COALESCE(v.snapshot -> 'modules', '[]'::jsonb)) WITH ORDINALITY AS m(val, ord)
                           CROSS JOIN LATERAL jsonb_array_elements(COALESCE(m.val -> 'lessons', '[]'::jsonb)) WITH ORDINALITY AS l(val, ord)
                          ORDER BY m.ord, l.ord""")
-                .param("id", courseId)
+                .param("id", courseId).param("langs", text.languagesFor(locale).toArray(String[]::new))
                 .query((rs, i) -> new Row(rs.getInt("module"), rs.getString("module_title"), rs.getString("lesson_title"), rs.getString("kind"),
                         rs.getString("exam_role"), rs.getBoolean("capstone")))
                 .list();

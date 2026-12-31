@@ -53,6 +53,7 @@ class CourseStoreIT {
     UUID centerB;
     Cookie ownerA;
     Cookie ownerB;
+    UUID publisher;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -285,15 +286,178 @@ class CourseStoreIT {
     }
 
     @Test
+    void cardsAndCoursePageShowTheViewerLanguageThenEnglishThenTheBaseFieldByField() throws Exception {
+        UUID maths = course("a", ownerA, "Toán vui", "MATH");
+        base(maths, "vi", "Mô tả gốc");
+        text(maths, "en", "Fun maths", "English description");
+        text(maths, "fr", "Maths amusantes", null);
+        text(maths, "zh", null, "中文说明");
+        text(maths, "es", "Mates divertidas", "Descripción");
+        publish(maths, "vi", "en", "fr", "zh");
+        everywhere(maths);
+        sell("a", ownerA, "m", 500_000, maths);
+
+        assertShownAs(maths, "fr", "Maths amusantes", "English description");
+        assertShownAs(maths, "zh", "Fun maths", "中文说明");
+        assertShownAs(maths, "en", "Fun maths", "English description");
+        assertShownAs(maths, "id", "Fun maths", "English description");
+        assertShownAs(maths, "vi", "Toán vui", "Mô tả gốc");
+        assertShownAs(maths, "de", "Toán vui", "Mô tả gốc");
+        assertShownAs(maths, null, "Toán vui", "Mô tả gốc");
+        // Ngôn ngữ vừa thêm (es) chưa xuất bản lại thì còn ẩn; xuất bản rồi mới hiện.
+        assertShownAs(maths, "es", "Fun maths", "English description");
+        publish(maths, "vi", "en", "fr", "zh", "es");
+        store.evict();
+        assertShownAs(maths, "es", "Mates divertidas", "Descripción");
+    }
+
+    @Test
+    void anEnglishBaseBeatsOtherTranslationsAndATranslatedDescriptionKeepsTheBaseTitle() throws Exception {
+        UUID english = course("a", ownerA, "Robot lab", "CODING");
+        base(english, "en", "Build robots");
+        text(english, "vi", "Xưởng robot", "Lắp robot");
+        publish(english, "en", "vi", "fr");
+        everywhere(english);
+        sell("a", ownerA, "e", 500_000, english);
+
+        assertShownAs(english, "fr", "Robot lab", "Build robots");
+        assertShownAs(english, "vi", "Xưởng robot", "Lắp robot");
+
+        text(english, "fr", null, "Construire des robots");
+        store.evict();
+        assertShownAs(english, "fr", "Robot lab", "Construire des robots");
+    }
+
+    @Test
+    void searchMatchesTheBaseAndEveryPublishedTranslationInAnyViewerLanguage() throws Exception {
+        UUID maths = course("a", ownerA, "Toán vui", "MATH");
+        base(maths, "vi", "Đếm số");
+        text(maths, "fr", "Maths amusantes", "Compter les nombres");
+        text(maths, "es", "Mates divertidas", null);
+        publish(maths, "vi", "fr");
+        everywhere(maths);
+        sell("a", ownerA, "m", 500_000, maths);
+
+        for (String query : List.of("toan vui&lang=fr", "dem so&lang=fr", "amusantes&lang=vi", "compter&lang=vi", "amusantes", "anh duong&lang=fr")) {
+            assertThat(ids(catalog("?q=" + query))).as(query).containsExactly(maths);
+        }
+        assertThat(ids(catalog("?q=divertidas&lang=es"))).as("chưa xuất bản thì không tìm ra").isEmpty();
+    }
+
+    /** Bản nhớ chung 60 giây: hai người xem khác tiếng không nhận chữ của nhau, và đổi tiếng không tốn thêm câu SELECT. */
+    @Test
+    void theRememberedListGivesEveryViewerTheirOwnLanguageInTheSameOrder() throws Exception {
+        UUID first = course("a", ownerA, "An", "CODING");
+        UUID second = course("a", ownerA, "Bình", "CODING");
+        for (UUID id : List.of(first, second)) {
+            base(id, "vi", "");
+            publish(id, "vi", "fr");
+            everywhere(id);
+        }
+        // Tên tiếng Pháp xếp ngược tên gốc: thứ tự thẻ vẫn theo tên gốc để phân trang không nhảy khi đổi tiếng.
+        text(first, "fr", "Zèbre", null);
+        text(second, "fr", "Abeille", null);
+        sell("a", ownerA, "1", 500_000, first);
+        sell("a", ownerA, "2", 500_000, second);
+        store.evict();
+
+        assertThat(catalog("?country=VN&lang=fr").findValuesAsText("title")).containsExactly("Zèbre", "Abeille");
+        assertThat(catalog("?country=VN&lang=vi").findValuesAsText("title")).containsExactly("An", "Bình");
+        assertThat(catalog("?country=VN&lang=fr").findValuesAsText("title")).containsExactly("Zèbre", "Abeille");
+        assertThat(QueryCounter.count(() -> catalog("?country=VN&lang=fr"))).isEqualTo(QueryCounter.count(() -> catalog("?country=VN")));
+    }
+
+    @Test
+    void translationsNeverLeakIntoAnotherCentersShop() throws Exception {
+        UUID mine = course("a", ownerA, "Khoá A", "CODING");
+        UUID theirs = course("b", ownerB, "Khoá B", "CODING");
+        for (UUID id : List.of(mine, theirs)) {
+            base(id, "vi", "");
+            publish(id, "vi", "fr");
+            everywhere(id);
+        }
+        text(mine, "fr", "Cours A", null);
+        text(theirs, "fr", "Cours B", null);
+        sell("a", ownerA, "a", 500_000, mine);
+        sell("b", ownerB, "b", 500_000, theirs);
+
+        JsonNode byHost = body(mvc.perform(get("/api/public/shop/products?lang=fr").header("X-Forwarded-Host", host("a"))).andExpect(status().isOk()));
+        JsonNode bySlug = body(mvc.perform(get("/api/public/shop/centers/center-a/products?lang=fr")).andExpect(status().isOk()));
+        for (JsonNode products : List.of(byHost, bySlug)) {
+            assertThat(products.findValuesAsText("title")).containsExactly("Cours A");
+        }
+        mvc.perform(get("/api/public/shop/centers/center-a/courses/" + theirs + "/landing?lang=fr")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void theCatalogUsesTheSameNumberOfQueriesForMoreCourses() throws Exception {
-        sell("a", ownerA, "one", 500_000, course("a", ownerA, "Một", "CODING"));
+        sell("a", ownerA, "one", 500_000, translated(course("a", ownerA, "Một", "CODING")));
         store.evict();
-        int one = QueryCounter.count(() -> catalog("?country=VN"));
-        sell("a", ownerA, "two", 500_000, course("a", ownerA, "Hai", "MATH"));
-        sell("b", ownerB, "three", 500_000, course("b", ownerB, "Ba", "SKILLS"));
+        int one = QueryCounter.count(() -> catalog("?country=VN&lang=fr"));
+        int oneProducts = QueryCounter.count(() -> centerProducts("fr"));
+        sell("a", ownerA, "two", 500_000, translated(course("a", ownerA, "Hai", "MATH")));
+        sell("a", ownerA, "more", 500_000, translated(course("a", ownerA, "Bốn", "MATH")));
+        sell("b", ownerB, "three", 500_000, translated(course("b", ownerB, "Ba", "SKILLS")));
         store.evict();
-        int three = QueryCounter.count(() -> assertThat(ids(catalog("?country=VN"))).hasSize(2));
-        assertThat(three).isEqualTo(one);
+        int more = QueryCounter.count(() -> assertThat(ids(catalog("?country=VN&lang=fr"))).hasSize(4));
+        assertThat(more).isEqualTo(one);
+        assertThat(QueryCounter.count(() -> assertThat(centerProducts("fr")).hasSize(3))).isEqualTo(oneProducts);
+    }
+
+    private JsonNode centerProducts(String lang) throws Exception {
+        return body(mvc.perform(get("/api/public/shop/centers/center-a/products" + (lang == null ? "" : "?lang=" + lang))).andExpect(status().isOk()));
+    }
+
+    private void base(UUID course, String language, String description) {
+        jdbc.update("UPDATE courses SET teaching_language = ?, description = ? WHERE id = ?", language, description, course);
+    }
+
+    private void text(UUID course, String language, String title, String description) {
+        jdbc.update("INSERT INTO course_texts (course_id, lang, title, description) VALUES (?, ?, ?, ?) "
+                + "ON CONFLICT (course_id, lang) DO UPDATE SET title = EXCLUDED.title, description = EXCLUDED.description", course, language, title, description);
+    }
+
+    /** Một bản xuất bản mới chỉ ghi ngôn ngữ của khoá (ngôn ngữ gốc trước), đủ cho trang bán. */
+    private void publish(UUID course, String... languages) {
+        jdbc.update("""
+                INSERT INTO course_versions (center_id, course_id, version, snapshot, published_by)
+                SELECT c.center_id, c.id, COALESCE((SELECT max(version) FROM course_versions WHERE course_id = c.id), 0) + 1,
+                       jsonb_build_object('languages', to_jsonb(CAST(? AS text[])), 'modules', CAST('[]' AS jsonb)), ?
+                  FROM courses c WHERE c.id = ?""", "{" + String.join(",", languages) + "}", publisher, course);
+    }
+
+    private UUID translated(UUID course) {
+        base(course, "vi", "Mô tả");
+        text(course, "fr", "Cours", "Description");
+        publish(course, "vi", "fr");
+        everywhere(course);
+        return course;
+    }
+
+    /** Cùng một khoá ở mọi nơi công khai (thẻ tìm khoá, hai danh sách gói, trang khoá) phải mang đúng một tên và mô tả. */
+    private void assertShownAs(UUID course, String lang, String title, String description) throws Exception {
+        String param = lang == null ? "" : "&lang=" + lang;
+        JsonNode card = catalog("?country=VN" + param).at("/items");
+        JsonNode found = null;
+        for (JsonNode item : card) {
+            if (course.toString().equals(item.get("courseId").asText())) {
+                found = item;
+            }
+        }
+        assertThat(found).isNotNull();
+        assertThat(List.of(found.get("title").asText(), found.get("description").asText())).as("thẻ %s", lang).containsExactly(title, description);
+
+        String query = lang == null ? "" : "?lang=" + lang;
+        JsonNode byHost = body(mvc.perform(get("/api/public/shop/products" + query).header("X-Forwarded-Host", host("a"))).andExpect(status().isOk()));
+        for (JsonNode products : List.of(byHost, centerProducts(lang))) {
+            JsonNode product = products.get(0);
+            assertThat(product.at("/courses/0").asText()).as("gói %s", lang).isEqualTo(title);
+            assertThat(product.at("/courseDetails/0/title").asText()).isEqualTo(title);
+            assertThat(product.at("/courseDetails/0/description").asText()).isEqualTo(description);
+        }
+        JsonNode landing = body(mvc.perform(get("/api/public/shop/centers/center-a/courses/" + course + "/landing" + query)).andExpect(status().isOk()));
+        assertThat(List.of(landing.get("title").asText(), landing.get("description").asText())).as("trang khoá %s", lang).containsExactly(title, description);
+        assertThat(landing.at("/products/0/courses/0").asText()).isEqualTo(title);
     }
 
     private void assertShown(UUID course) throws Exception {
@@ -303,6 +467,7 @@ class CourseStoreIT {
 
     private Cookie owner(UUID centerId, String email) throws Exception {
         UUID id = staff.createStaff(email, "NONE");
+        publisher = id;
         staff.addMember(centerId, id, "OWNER", "ACTIVE");
         return staff.login(email);
     }

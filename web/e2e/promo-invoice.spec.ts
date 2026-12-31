@@ -348,7 +348,7 @@ test('đọc lại hỏng không nuốt màn đang xem: trang mua, ví, form n�
   test.setTimeout(180_000);
   const { center, buy } = await shopWithCode(page);
   const { context, page: buyer } = await newBuyer(browser);
-  const products = await breakable(buyer, '**/api/public/shop/products');
+  const products = await breakable(buyer, '**/api/public/shop/products?lang=*');
   const methods = await breakable(buyer, '**/api/public/shop/payment-methods');
   await buyer.clock.install();
   await buyer.goto(buy);

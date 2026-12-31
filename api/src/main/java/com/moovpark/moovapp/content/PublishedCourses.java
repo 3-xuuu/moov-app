@@ -1211,30 +1211,30 @@ public class PublishedCourses {
                 } else if ("EXAM".equals(lessonKind)) {
                     timeLimit = settings.getInt("exam.default_minutes");
                 }
-                lessons.add(new LessonOutline(lessonId, textOr(texts(lesson, lang), "title", lesson.path("title").asText()), lessonKind, timeLimit, List.copyOf(outlines), "EXAM".equals(lessonKind) ? examConfig(lesson) : null,
+                lessons.add(new LessonOutline(lessonId, textOr(lesson, lang, "title", lesson.path("title").asText()), lessonKind, timeLimit, List.copyOf(outlines), "EXAM".equals(lessonKind) ? examConfig(lesson) : null,
                         lesson.path("capstone").asBoolean(false), practiceSet(lesson.path("practiceSet"), rubrics, talkRubrics), Math.max(1, sections.size()), List.copyOf(writingTasks)));
             }
-            modules.add(new ModuleOutline(UUID.fromString(module.path("id").asText()), textOr(texts(module, lang), "title", module.path("title").asText()), List.copyOf(lessons)));
+            modules.add(new ModuleOutline(UUID.fromString(module.path("id").asText()), textOr(module, lang, "title", module.path("title").asText()), List.copyOf(lessons)));
         }
-        JsonNode courseTexts = texts(root, lang);
-        String description = courseTexts.path("description").isTextual() ? courseTexts.path("description").asText() : root.path("description").isNull() ? null : root.path("description").asText(null);
+        String description = textOr(root, lang, "description", root.path("description").isNull() ? null : root.path("description").asText(null));
         // Lời mở đầu (schema 17): bản dịch chỉ có chữ và chỉ dùng khi cùng số khung với bản gốc; ảnh và cảm xúc luôn của bản gốc.
         JsonNode baseIntro = root.path("intro");
-        JsonNode translatedIntro = courseTexts.path("intro");
-        boolean introTranslated = baseIntro.isArray() && translatedIntro.isArray() && translatedIntro.size() == baseIntro.size();
+        String introLang = fallbacks(lang).stream().filter(l -> baseIntro.isArray() && texts(root, l).path("intro").isArray() && texts(root, l).path("intro").size() == baseIntro.size())
+                .findFirst().orElse(null);
+        JsonNode translatedIntro = texts(root, introLang).path("intro");
         List<IntroFrame> intro = new ArrayList<>();
         for (int i = 0; baseIntro.isArray() && i < baseIntro.size(); i++) {
             JsonNode frame = baseIntro.get(i);
-            String say = introTranslated && translatedIntro.get(i).path("say").isTextual() ? translatedIntro.get(i).path("say").asText() : frame.path("say").asText();
+            String say = introLang != null && translatedIntro.get(i).path("say").isTextual() ? translatedIntro.get(i).path("say").asText() : frame.path("say").asText();
             intro.add(new IntroFrame(say, uuidOrNull(frame.path("imageMediaId")), frame.path("mood").asText("HAPPY")));
         }
         String baseLanguage = languages.isEmpty() ? null : languages.get(0);
-        Outline outline = new Outline(courseId, row.version(), textOr(courseTexts, "title", root.path("title").asText()), description,
+        Outline outline = new Outline(courseId, row.version(), textOr(root, lang, "title", root.path("title").asText()), description,
                 root.path("world").isTextual() ? root.path("world").asText() : null, customWorldId(root), List.copyOf(modules), List.copyOf(languages),
                 lang != null ? lang : baseLanguage,
                 root.path("ageMin").isInt() ? root.path("ageMin").asInt() : null, root.path("ageMax").isInt() ? root.path("ageMax").asInt() : null,
                 root.path("durationWeeks").isInt() ? root.path("durationWeeks").asInt() : null, List.copyOf(intro));
-        return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities), root.path("readAloud").asBoolean(false), introTranslated ? lang : baseLanguage);
+        return new Snapshot(versionId, row.centerId(), row.version(), outline, Map.copyOf(activities), root.path("readAloud").asBoolean(false), introLang != null ? introLang : baseLanguage);
     }
 
     private static UUID uuidOrNull(JsonNode node) {
@@ -1250,8 +1250,20 @@ public class PublishedCourses {
         return lang == null ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : node.path("texts").path(lang);
     }
 
-    private static String textOr(JsonNode texts, String field, String fallback) {
-        return texts.path(field).isTextual() && !texts.path(field).asText().isBlank() ? texts.path(field).asText() : fallback;
+    /** Thứ tự ngôn ngữ thêm của một ô chữ: tiếng đang phát, rồi tiếng Anh; {@code lang} null là đang phát chữ gốc. Khoá gốc tiếng Anh không có {@code texts.en} nên tự rơi về chữ gốc. */
+    private static List<String> fallbacks(String lang) {
+        return lang == null ? List.of() : UiLanguages.EN.equals(lang) ? List.of(lang) : List.of(lang, UiLanguages.EN);
+    }
+
+    /** Một ô chữ, cùng luật với {@link CourseCatalog.Localized}: bản dịch dở thì ô thiếu hiện tiếng Anh trước, chữ gốc sau cùng. Không áp cho bài tập (tên và nội dung phải cùng một tiếng). */
+    private static String textOr(JsonNode node, String lang, String field, String base) {
+        for (String candidate : fallbacks(lang)) {
+            JsonNode text = texts(node, candidate).path(field);
+            if (text.isTextual() && !text.asText().isBlank()) {
+                return text.asText();
+            }
+        }
+        return base;
     }
 
     private static PracticeSet practiceSet(JsonNode set, List<String> rubrics, List<String> talkRubrics) {

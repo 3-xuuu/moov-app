@@ -56,7 +56,7 @@ export default async function CenterProfilePage({ params, searchParams }: { para
   const [p, tc] = await Promise.all([getTranslations('site.directory.profile'), getTranslations('site.coursePage.centerCourses')]);
   const param = Array.isArray(search.country) ? search.country[0] : search.country;
   const urlCountry = /^[A-Za-z]{2}$/.test(param ?? '') ? param!.toUpperCase() : '';
-  const [products, country] = await Promise.all([getCenterShopProducts(center.slug), viewerCountry(param)]);
+  const [products, country] = await Promise.all([getCenterShopProducts(center.slug, locale), viewerCountry(param)]);
   // Chỉ khoá mua được ở nước của khách; có gói giới hạn nước hay có giá USD (nước quyết định loại tiền ở trang mua) thì hiện ô đổi nước.
   const pickCountry = products.some((product) => product.countries || product.priceUsdCents);
   const sellable = products.filter((product) => !product.countries || !country || product.countries.includes(country));

@@ -22450,7 +22450,9 @@ export interface operations {
     };
     products: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -22534,7 +22536,9 @@ export interface operations {
     };
     centerProducts: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: string;
+            };
             header?: never;
             path: {
                 slug: string;
@@ -22587,6 +22591,7 @@ export interface operations {
                 q?: string;
                 page?: number;
                 size?: number;
+                lang?: string;
             };
             header?: never;
             path?: never;

@@ -40,7 +40,8 @@ export default async function CategoryPage({ params, searchParams }: { params: P
   const fromUrl = /^[A-Z]{2}$/.test(urlCountry) ? urlCountry : '';
   const page = Math.min(MAX_PAGE, Math.max(0, (Number.parseInt(one(raw.page), 10) || 1) - 1));
   const country = await viewerCountry(fromUrl);
-  const [t, origin, catalog] = await Promise.all([getTranslations('site.directory'), requestOrigin(), getCatalog({ category, q, country, page })]);
+  const lang = await getLocale();
+  const [t, origin, catalog] = await Promise.all([getTranslations('site.directory'), requestOrigin(), getCatalog({ category, q, country, page, lang })]);
   const pages = Math.max(1, Math.ceil(catalog.total / catalog.size));
   const link = (next: number) => {
     const search = new URLSearchParams();

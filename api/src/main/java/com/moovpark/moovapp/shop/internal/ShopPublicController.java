@@ -111,21 +111,23 @@ class ShopPublicController {
     }
 
     @GetMapping("/products")
-    ResponseEntity<List<ShopPublicProduct>> products(HttpServletRequest http) {
+    ResponseEntity<List<ShopPublicProduct>> products(@RequestParam(required = false) String lang, HttpServletRequest http) {
         limit(http);
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(publicProducts(center()));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(publicProducts(center(), lang));
     }
 
     /**
      * Sản phẩm công khai của một trung tâm theo slug, cho trang giới thiệu trung tâm ở app.moovpark.com (không theo Host, không cần đăng nhập).
      * Chỉ trung tâm ACTIVE; cùng dữ liệu với {@link #products} của app trung tâm.
+     *
+     * <p>{@code lang}: ngôn ngữ của người xem, cho tên và mô tả KHOÁ ({@link CourseCatalog.Localized}); tên gói giữ nguyên.</p>
      */
     @GetMapping("/centers/{slug}/products")
-    ResponseEntity<List<ShopPublicProduct>> centerProducts(@PathVariable String slug, HttpServletRequest http) {
+    ResponseEntity<List<ShopPublicProduct>> centerProducts(@PathVariable String slug, @RequestParam(required = false) String lang, HttpServletRequest http) {
         limit(http);
         CenterLookup.CenterRef center = centers.findBySlug(slug).filter(CenterLookup.CenterRef::active)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(publicProducts(center));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(publicProducts(center, lang));
     }
 
     record ShopLandingChapter(String title, List<String> lessons) {
@@ -158,21 +160,16 @@ class ShopPublicController {
         limit(http);
         CenterLookup.CenterRef center = centers.findBySlug(slug).filter(CenterLookup.CenterRef::active)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "CENTER_NOT_FOUND", "Không tìm thấy trung tâm."));
-        CourseCatalog.Landing landing = catalog.landing(center.id(), courseId)
+        CourseCatalog.Landing landing = catalog.landing(center.id(), courseId, lang)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học."));
         // Trung tâm tắt trang, hay Moov admin gỡ: như không có khoá.
         if (!landingContent.visible(center.id(), courseId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "COURSE_NOT_FOUND", "Không tìm thấy khoá học.");
         }
         CourseCatalog.PublicCourse c = landing.course();
-        List<ShopPublicProduct> mine = publicProducts(center).stream().filter(p -> p.courseDetails().stream().anyMatch(d -> courseId.equals(d.id()))).toList();
+        List<ShopPublicProduct> mine = publicProducts(center, lang).stream().filter(p -> p.courseDetails().stream().anyMatch(d -> courseId.equals(d.id()))).toList();
         ShopCourseIntro intro = intro(center.id(), courseId, lang);
-        // Trang đang xem ngôn ngữ thêm thì mô tả theo bản dịch; chưa dịch thì giữ mô tả gốc.
-        String description = intro == null ? c.description() : overviews.translatedDescription(courseId, intro.language()).orElse(c.description());
-        // Tên khoá cũng theo bản dịch đã xuất bản; đang xem ngôn ngữ gốc thì giữ tên hiện tại của khoá.
-        String title = intro == null || intro.languages().isEmpty() || intro.language().equals(intro.languages().get(0)) ? c.title()
-                : published.outline(center.id(), courseId, intro.language()).map(PublishedCourses.Outline::title).orElse(c.title());
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ShopCourseLanding(c.id(), title, description, c.world(), c.ageMin(), c.ageMax(),
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ShopCourseLanding(c.id(), c.title(), c.description(), c.world(), c.ageMin(), c.ageMax(),
                 c.durationWeeks(), c.lessons(), landing.hasCertificate(), landing.hasCapstone(),
                 landing.chapters().stream().map(ch -> new ShopLandingChapter(ch.title(), ch.lessons())).toList(), mine, landingContent.content(center.id(), courseId),
                 intro, catalog.saleCountries(List.of(courseId)).get(courseId), category(center.id(), courseId)));
@@ -203,18 +200,21 @@ class ShopPublicController {
                 overviews.overview(outline, outline.language()))).orElse(null);
     }
 
-    private List<ShopPublicProduct> publicProducts(CenterLookup.CenterRef center) {
+    private List<ShopPublicProduct> publicProducts(CenterLookup.CenterRef center, String lang) {
         List<ProductService.ShopProductView> buyable = products.listBuyable(center.id());
         List<UUID> courseIds = buyable.stream().flatMap(p -> p.courses().stream()).map(ProductService.ShopCourseRef::id).distinct().toList();
         var details = catalog.publicDetails(center.id(), courseIds);
+        var texts = catalog.localized(courseIds);
         boolean usd = usdSales.accepts(center.id());
         return buyable.stream().map(p -> new ShopPublicProduct(p.id(), p.kind(), p.name(), p.description(), p.durationMonths(), p.priceVnd(), p.listPriceVnd(),
-                usd ? p.priceUsdCents() : null, p.courses().stream().map(ProductService.ShopCourseRef::title).toList(), false, null,
+                usd ? p.priceUsdCents() : null, p.courses().stream().map(c -> texts.get(c.id()).title(lang)).toList(), false, null,
                 p.courses().stream().map(c -> {
                     var d = details.get(c.id());
+                    var text = texts.get(c.id());
                     return d == null
-                            ? new ShopPublicCourse(c.id(), c.title(), null, null, null, null, null, 0, 0, 0)
-                            : new ShopPublicCourse(d.id(), d.title(), d.description(), d.world(), d.ageMin(), d.ageMax(), d.durationWeeks(), d.modules(), d.lessons(), d.activities());
+                            ? new ShopPublicCourse(c.id(), text.title(lang), null, null, null, null, null, 0, 0, 0)
+                            : new ShopPublicCourse(d.id(), text.title(lang), text.description(lang), d.world(), d.ageMin(), d.ageMax(), d.durationWeeks(), d.modules(),
+                                    d.lessons(), d.activities());
                 }).toList(), p.countries())).toList();
     }
 
