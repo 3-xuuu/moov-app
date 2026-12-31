@@ -4,6 +4,7 @@ import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.notification.InAppNotifications;
 import com.moovpark.moovapp.platform.PlatformSettings;
+import com.moovpark.moovapp.student.StudentProfiles;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -47,9 +48,11 @@ class NewContentNotifier {
     private final InAppNotifications notifications;
     private final PlatformSettings settings;
     private final TransactionTemplate tx;
+    private final StudentProfiles profiles;
 
     NewContentNotifier(JdbcClient jdbc, CourseCatalog courses, StudentEnrollments enrollments, InAppNotifications notifications, PlatformSettings settings,
-                       TransactionTemplate tx) {
+                       TransactionTemplate tx, StudentProfiles profiles) {
+        this.profiles = profiles;
         this.jdbc = jdbc;
         this.courses = courses;
         this.enrollments = enrollments;
@@ -113,6 +116,8 @@ class NewContentNotifier {
     private int notifyPage(List<CourseCatalog.PublishedVersion> page, List<UUID> unseen) {
         Map<UUID, CourseCatalog.NewContent> fresh = new LinkedHashMap<>();
         courses.newContent(unseen).forEach(n -> fresh.put(n.versionId(), n));
+        // Tên khoá mọi ngôn ngữ, một câu cho cả trang bản xuất bản.
+        Map<UUID, CourseCatalog.Localized> names = courses.publishedTexts(fresh.values().stream().map(CourseCatalog.NewContent::courseId).distinct().toList());
         Map<UUID, CourseCatalog.PublishedVersion> byId = new LinkedHashMap<>();
         page.forEach(v -> byId.put(v.versionId(), v));
         int total = 0;
@@ -120,7 +125,7 @@ class NewContentNotifier {
             CourseCatalog.NewContent news = fresh.get(versionId);
             int count = 0;
             if (news != null && (news.newModules() > 0 || news.newLessons() > 0)) {
-                count = push(news, byId.get(versionId));
+                count = push(news, names.get(news.courseId()), byId.get(versionId));
             }
             jdbc.sql("INSERT INTO course_version_notices (version_id, notified) VALUES (:id, :count) ON CONFLICT DO NOTHING")
                     .param("id", versionId).param("count", count).update();
@@ -129,12 +134,7 @@ class NewContentNotifier {
         return total;
     }
 
-    private int push(CourseCatalog.NewContent news, CourseCatalog.PublishedVersion published) {
-        Map<String, Object> params = new LinkedHashMap<>();
-        params.put("courseId", news.courseId().toString());
-        params.put("courseTitle", news.title());
-        params.put("newModules", news.newModules());
-        params.put("newLessons", news.newLessons());
+    private int push(CourseCatalog.NewContent news, CourseCatalog.Localized course, CourseCatalog.PublishedVersion published) {
         String key = "content:" + news.courseId() + ":" + published.version();
         int count = 0;
         UUID after = null;
@@ -143,11 +143,21 @@ class NewContentNotifier {
             if (page.isEmpty()) {
                 return count;
             }
-            List<InAppNotifications.Target> targets = new ArrayList<>();
+            // Mỗi em một tiếng: gom theo tên khoá, mỗi tên một lượt đẩy (tối đa vài lượt mỗi trang). Khoá chống trùng giữ nguyên, vì mỗi em chỉ nằm trong một nhóm.
+            Map<UUID, String> appLocales = profiles.localesOf(page.stream().map(StudentEnrollments.Learner::studentId).toList());
+            Map<String, List<InAppNotifications.Target>> byTitle = new LinkedHashMap<>();
             for (StudentEnrollments.Learner learner : page) {
-                targets.add(new InAppNotifications.Target(learner.studentId(), learner.centerId()));
+                String title = course == null ? news.title() : course.title(course.studentLocale(learner.language(), appLocales.get(learner.studentId())));
+                byTitle.computeIfAbsent(title, k -> new ArrayList<>()).add(new InAppNotifications.Target(learner.studentId(), learner.centerId()));
             }
-            count += notifications.pushAll(targets, InAppNotifications.Kind.CONTENT_NEW, params, key);
+            for (Map.Entry<String, List<InAppNotifications.Target>> group : byTitle.entrySet()) {
+                Map<String, Object> params = new LinkedHashMap<>();
+                params.put("courseId", news.courseId().toString());
+                params.put("courseTitle", group.getKey());
+                params.put("newModules", news.newModules());
+                params.put("newLessons", news.newLessons());
+                count += notifications.pushAll(group.getValue(), InAppNotifications.Kind.CONTENT_NEW, params, key);
+            }
             after = page.get(page.size() - 1).id();
             if (page.size() < PAGE) {
                 return count;

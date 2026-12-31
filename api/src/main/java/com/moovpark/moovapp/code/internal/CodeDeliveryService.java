@@ -335,7 +335,8 @@ class CodeDeliveryService {
 
         outbox.enqueue(email, EmailOutbox.CODE_TEMPLATE, context.locale(), EmailOutbox.branded(Map.of(
                 "centerName", context.name(),
-                "courseTitle", catalog.joinedTitles(courseIds),
+                // Theo ngôn ngữ của chính thư này, không phải tên gốc.
+                "courseTitle", catalog.joinedTitles(courseIds, context.locale()),
                 "code", CodeFormat.display(code.get()),
                 "activateUrl", activateUrl), hideMoov));
         return Outcome.SENT;

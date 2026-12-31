@@ -769,7 +769,7 @@ class OrderService implements CourseOrderSettlement {
         String email = cipher.decrypt(EMAIL_CONTEXT, row.emailEnc());
         outbox.enqueue(email, EmailOutbox.CODE_TEMPLATE, row.locale(), EmailOutbox.branded(Map.of(
                 "centerName", center.name(),
-                "courseTitle", catalog.joinedTitles(row.courseIds()),
+                "courseTitle", catalog.joinedTitles(row.courseIds(), row.locale()),
                 "code", displayCode,
                 "activateUrl", urls.student(center.slug(), "/activate")), centers.hidesMoovBadge(center.id())));
     }

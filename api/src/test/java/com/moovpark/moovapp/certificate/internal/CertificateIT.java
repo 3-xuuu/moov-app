@@ -1,5 +1,6 @@
 package com.moovpark.moovapp.certificate.internal;
 
+import com.moovpark.moovapp.testsupport.CourseTranslations;
 import com.moovpark.moovapp.testsupport.StaffNoticeRows;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -448,6 +449,30 @@ class CertificateIT {
         assertThat(mails("family-progress")).isEqualTo(3);
         // Thư không mang tên bé hay lý do.
         assertThat(jdbc.queryForList("SELECT payload::text FROM email_outbox WHERE template = 'family-progress'", String.class)).noneMatch(p -> p.contains("Minh An") || p.contains("Ghi đủ"));
+    }
+
+    @Test
+    void familyNoticesUseEachReadersLanguageButTheCertificateKeepsTheOriginalName() throws Exception {
+        CourseTranslations.publish(jdbc, course, Map.of("fr", "Atelier d'applis", "en", "App workshop"));
+        // Con dùng app tiếng Pháp, phụ huynh đặt email riêng tiếng Anh: chuông và thư khác ngôn ngữ.
+        jdbc.update("UPDATE students SET locale = 'fr' WHERE id = ?", anna.studentId());
+        mvc.perform(put("/api/student/parent/contact").header("X-Forwarded-Host", host("a")).header("Origin", ORIGIN).cookie(anna.cookies()).cookie(unlocked(anna))
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("email", "parent@example.com", "locale", "en")))).andExpect(status().isOk());
+        jdbc.update("DELETE FROM email_outbox");
+
+        takeExam(true);
+        saveAndSubmitCapstone();
+        gradeCapstone();
+        UUID request = UUID.fromString(body(claim("Nguyễn Minh An", false).andExpect(status().isCreated())).get("id").asText());
+        approve("a", ownerA, request, "Nguyễn Minh An").andExpect(status().isOk());
+
+        assertThat(jdbc.queryForList("SELECT DISTINCT params ->> 'courseTitle' FROM student_notifications WHERE student_id = ? AND kind LIKE 'CAPSTONE_%'", String.class, anna.studentId())).containsExactly("Atelier d'applis");
+        assertThat(jdbc.queryForList("SELECT DISTINCT params ->> 'courseTitle' FROM student_notifications WHERE student_id = ? AND kind LIKE 'CERTIFICATE_%'", String.class, anna.studentId())).containsExactly("Xưởng App");
+        assertThat(jdbc.queryForList("SELECT concat_ws('|', payload ->> 'kind', locale, payload ->> 'courseTitle') FROM email_outbox WHERE template = 'family-progress'", String.class))
+                .containsExactlyInAnyOrder("CAPSTONE_APPROVED|en|App workshop", "CERTIFICATE_ELIGIBLE|en|Xưởng App", "CERTIFICATE_ISSUED|en|Xưởng App");
+        // Chứng chỉ giữ tên gốc (chủ dự án chốt).
+        String code = jdbc.queryForObject("SELECT public_code FROM certificates", String.class);
+        mvc.perform(get("/api/public/certificates/" + code)).andExpect(jsonPath("$.courseTitle").value("Xưởng App"));
     }
 
     @Test

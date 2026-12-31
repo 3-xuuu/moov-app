@@ -7,6 +7,7 @@ import com.moovpark.moovapp.code.StudentEnrollments;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.content.PublishedCourses;
 import com.moovpark.moovapp.learning.ParentReports;
+import com.moovpark.moovapp.learning.StudentLanguages;
 import com.moovpark.moovapp.learning.StudentReports;
 import com.moovpark.moovapp.shared.error.ApiException;
 import org.springframework.http.HttpStatus;
@@ -76,17 +77,17 @@ class ParentOverviewService {
     private final ParentReports parentReports;
     private final StudentEnrollments enrollments;
     private final CourseCatalog catalog;
-    private final PublishedCourses published;
+    private final StudentLanguages languages;
     private final PlatformSettings settings;
 
     ParentOverviewService(CenterLookup centers, StudentReports reports, ParentReports parentReports, StudentEnrollments enrollments, CourseCatalog catalog,
-                          PublishedCourses published, PlatformSettings settings) {
+                          StudentLanguages languages, PlatformSettings settings) {
         this.centers = centers;
         this.reports = reports;
         this.parentReports = parentReports;
         this.enrollments = enrollments;
         this.catalog = catalog;
-        this.published = published;
+        this.languages = languages;
         this.settings = settings;
     }
 
@@ -126,6 +127,8 @@ class ParentOverviewService {
         List<StudentEnrollments.Entitlement> entitlements = enrollments.list(studentId, centerId);
         List<UUID> courseIds = entitlements.stream().map(StudentEnrollments.Entitlement::courseId).toList();
         Map<UUID, CourseCatalog.Summary> summaries = catalog.summaries(courseIds);
+        // Tên khoá và tên bài theo ngôn ngữ em đang học, cho khớp trang chủ.
+        Map<UUID, String> titles = enrollments.courseTitles(studentId, centerId, courseIds);
         Map<UUID, ParentReports.CourseCompletion> completion = parentReports.completion(studentId, centerId, courseIds);
         List<ParentCourse> courses = new ArrayList<>();
         int lessonsDoneAll = 0;
@@ -155,7 +158,7 @@ class ParentOverviewService {
             }
             boolean expired = !e.activeAt(now);
             long daysLeft = expired ? 0 : Math.max(1, Duration.between(now, e.accessEnd()).plusHours(23).toDays());
-            courses.add(new ParentCourse(e.courseId(), summary.title(), summary.world(), c.lessonsDone(), c.lessonsTotal(), c.percent(), e.accessEnd(), (int) daysLeft, expired));
+            courses.add(new ParentCourse(e.courseId(), titles.getOrDefault(e.courseId(), summary.title()), summary.world(), c.lessonsDone(), c.lessonsTotal(), c.percent(), e.accessEnd(), (int) daysLeft, expired));
         }
 
         ParentReports.Accuracy current = parentReports.accuracy(studentId, centerId, from, today);
@@ -219,7 +222,7 @@ class ParentOverviewService {
     }
 
     private List<LessonInsight> insights(UUID studentId, UUID centerId, Collection<ParentCourse> courses) {
-        Map<UUID, PublishedCourses.Outline> outlines = published.outlines(centerId, courses.stream().map(ParentCourse::courseId).toList());
+        Map<UUID, PublishedCourses.Outline> outlines = languages.outlines(centerId, studentId, courses.stream().map(ParentCourse::courseId).toList());
         Map<UUID, List<StudentReports.LessonAccuracy>> accuracies = reports.lessonAccuracyByCourse(studentId, centerId, courses.stream().map(ParentCourse::courseId).toList());
         // Bài học cần ít nhất chừng này bài có điểm mới đưa vào điểm mạnh, yếu (ít hơn thì chưa đủ để nói).
         int minScored = settings.getInt("parent.insight_min_scored");

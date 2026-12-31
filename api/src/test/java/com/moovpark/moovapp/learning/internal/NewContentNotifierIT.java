@@ -3,6 +3,7 @@ package com.moovpark.moovapp.learning.internal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.testsupport.CourseTranslations;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -234,7 +235,38 @@ class NewContentNotifierIT {
         assertThat(notifier.runOnce()).isEqualTo(1);
     }
 
+    @Test
+    void eachLearnerIsToldTheCourseNameInTheirOwnLanguage() throws Exception {
+        addLesson(module, "Bài 2");
+        publish();
+        CourseTranslations.publish(jdbc, course, Map.of("fr", "Les animaux", "en", "Animals in English"));
+        // Giáo viên đang sửa tên mà chưa xuất bản: chuông vẫn dùng tên đã xuất bản, như trang chủ của em.
+        jdbc.update("UPDATE courses SET title = 'Nháp' WHERE id = ?", course);
+        jdbc.update("UPDATE course_texts SET title = 'Nháp ' || lang WHERE course_id = ?", course);
+        StudentFixtures students = new StudentFixtures(mvc, jdbc, outbox);
+        StudentFixtures.Browser carol = students.login("student3@example.com", null);
+        StudentFixtures.Browser dan = students.login("student4@example.com", null);
+        for (StudentFixtures.Browser student : List.of(carol, dan)) {
+            enroll(student, centerA, "now() + interval '30 days'");
+        }
+        jdbc.update("UPDATE students SET locale = 'fr' WHERE id IN (?, ?)", anna.studentId(), dan.studentId());
+        jdbc.update("UPDATE students SET locale = 'es' WHERE id = ?", carol.studentId()); // khoá không có tiếng es: đọc tiếng Anh
+        jdbc.update("UPDATE enrollments SET language = 'vi' WHERE student_id = ?", dan.studentId()); // app tiếng Pháp nhưng học bản gốc
+
+        assertThat(notifier.runOnce()).isEqualTo(3);
+
+        assertThat(title(anna)).isEqualTo("Les animaux");
+        assertThat(title(carol)).isEqualTo("Animals in English");
+        assertThat(title(dan)).isEqualTo("Animals");
+        assertThat(jdbc.queryForList("SELECT DISTINCT dedupe_key FROM student_notifications", String.class)).containsExactly("content:" + course + ":2");
+        assertThat(notifier.runOnce()).isZero();
+    }
+
     // ── Giúp việc ─────────────────────────────────────────────────────────────
+
+    private String title(StudentFixtures.Browser student) {
+        return jdbc.queryForObject("SELECT params ->> 'courseTitle' FROM student_notifications WHERE student_id = ?", String.class, student.studentId());
+    }
 
     private long count() {
         return jdbc.queryForObject("SELECT count(*) FROM student_notifications", Long.class);

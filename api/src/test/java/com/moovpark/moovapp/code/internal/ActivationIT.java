@@ -3,6 +3,7 @@ package com.moovpark.moovapp.code.internal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.testsupport.CourseTranslations;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -485,6 +486,34 @@ class ActivationIT {
 
     private static String display(String code) {
         return CodeFormat.display(code);
+    }
+
+    @Test
+    void theActivationScreensNameTheCourseInTheStudentsLanguage() throws Exception {
+        CourseTranslations.publish(jdbc, courseA, Map.of("fr", "Débutants", "en", "Beginners"));
+        jdbc.update("UPDATE students SET locale = 'fr' WHERE id = ?", mai.studentId());
+        List<String> codes = batch("a", ownerA, courseA, 3, 6, "ACTIVATION");
+
+        activate("a", mai, codes.get(0), true).andExpect(status().isOk()).andExpect(jsonPath("$.courseTitle").value("Débutants"));
+        getAs("a", mai, "/api/student/enrollments").andExpect(jsonPath("$[0].courseTitle").value("Débutants"));
+        activate("a", mai, codes.get(1), false).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_OWNED"))
+                .andExpect(jsonPath("$.details.courseTitle").value("Débutants"));
+        jdbc.update("UPDATE enrollments SET access_end = now() + interval '6 days'");
+        activate("a", mai, codes.get(1), false).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("COURSE_ALREADY_ACTIVE"))
+                .andExpect(jsonPath("$.details.courseTitle").value("Débutants"));
+        // Ngôn ngữ em chọn cho khoá thắng ngôn ngữ app, như trang chủ.
+        jdbc.update("UPDATE enrollments SET language = 'en'");
+        getAs("a", mai, "/api/student/enrollments").andExpect(jsonPath("$[0].courseTitle").value("Beginners"));
+    }
+
+    @Test
+    void aCourseWithoutAFrenchNameShowsEnglishAndOneWithoutTranslationsShowsTheOriginal() throws Exception {
+        CourseTranslations.publish(jdbc, courseA, Map.of("en", "Beginners"));
+        UUID untranslated = createCourse("a", ownerA, "Cambridge Movers");
+        jdbc.update("UPDATE students SET locale = 'fr' WHERE id = ?", mai.studentId());
+
+        activate("a", mai, batch("a", ownerA, courseA, 1, 6, "ACTIVATION").getFirst(), true).andExpect(jsonPath("$.courseTitle").value("Beginners"));
+        activate("a", mai, batch("a", ownerA, untranslated, 1, 6, "ACTIVATION").getFirst(), true).andExpect(jsonPath("$.courseTitle").value("Cambridge Movers"));
     }
 
     private Cookie owner(UUID centerId, String email) throws Exception {

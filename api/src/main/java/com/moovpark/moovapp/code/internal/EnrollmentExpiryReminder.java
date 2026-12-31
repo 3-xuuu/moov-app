@@ -9,6 +9,7 @@ import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.AppUrls;
 import com.moovpark.moovapp.shared.text.UiTexts;
 import com.moovpark.moovapp.student.StudentMailAddresses;
+import com.moovpark.moovapp.student.StudentProfiles;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -61,9 +62,11 @@ class EnrollmentExpiryReminder {
     private final CenterLookup centers;
     private final AppUrls urls;
     private final TransactionTemplate tx;
+    private final StudentProfiles profiles;
 
     EnrollmentExpiryReminder(JdbcClient jdbc, PlatformSettings settings, InAppNotifications notifications, EmailOutbox outbox, StudentMailAddresses mail,
-                             CourseCatalog courses, CenterLookup centers, AppUrls urls, TransactionTemplate tx) {
+                             CourseCatalog courses, CenterLookup centers, AppUrls urls, TransactionTemplate tx, StudentProfiles profiles) {
+        this.profiles = profiles;
         this.jdbc = jdbc;
         this.settings = settings;
         this.notifications = notifications;
@@ -127,7 +130,8 @@ class EnrollmentExpiryReminder {
         return out;
     }
 
-    private record Due(UUID studentId, UUID centerId, UUID courseId, Instant accessEnd) {
+    /** @param language ngôn ngữ em đã chọn cho khoá, null nếu chưa chọn */
+    private record Due(UUID studentId, UUID centerId, UUID courseId, Instant accessEnd, String language) {
     }
 
     /**
@@ -147,10 +151,12 @@ class EnrollmentExpiryReminder {
                         INSERT INTO enrollment_expiry_reminders (student_id, center_id, course_id, access_end, days_before)
                         SELECT student_id, center_id, course_id, access_end, :days FROM due
                         ON CONFLICT DO NOTHING
-                        RETURNING student_id, center_id, course_id, access_end""")
+                        RETURNING student_id, center_id, course_id, access_end,
+                                  (SELECT e.language FROM enrollments e WHERE e.student_id = enrollment_expiry_reminders.student_id
+                                      AND e.center_id = enrollment_expiry_reminders.center_id AND e.course_id = enrollment_expiry_reminders.course_id) AS language""")
                 .param("lower", lower).param("days", days).param("batch", BATCH)
                 .query((rs, i) -> new Due(rs.getObject("student_id", UUID.class), rs.getObject("center_id", UUID.class), rs.getObject("course_id", UUID.class),
-                        rs.getObject("access_end", OffsetDateTime.class).toInstant()))
+                        rs.getObject("access_end", OffsetDateTime.class).toInstant(), rs.getString("language")))
                 .list();
         if (due.isEmpty()) {
             return 0;
@@ -158,13 +164,15 @@ class EnrollmentExpiryReminder {
         Set<UUID> courseIds = due.stream().map(Due::courseId).collect(Collectors.toSet());
         // Khoá bị gỡ (Moov admin gỡ khi khiếu nại) thì không nhắc gia hạn một thứ em không còn mở được; dòng chiếm vẫn ghi để không quét lại.
         Set<UUID> live = courses.live(courseIds);
-        Map<UUID, String> titles = courses.titles(live);
+        // Chữ mọi ngôn ngữ đọc một lần cho cả lô, chọn theo từng người nhận bên dưới.
+        Map<UUID, CourseCatalog.Localized> texts = courses.publishedTexts(live);
+        Map<UUID, String> appLocales = profiles.localesOf(due.stream().map(Due::studentId).collect(Collectors.toSet()));
         Map<UUID, CenterLookup.Brand> brands = centers.brands(due.stream().map(Due::centerId).collect(Collectors.toSet()));
         Map<UUID, StudentMailAddresses.Recipient> recipients = mail.forEmail(new LinkedHashSet<>(due.stream().map(Due::studentId).toList()));
         Instant now = Instant.now();
         // Một thư cho mỗi (học sinh, trung tâm) trong một lượt, liệt kê mọi khoá sắp hết hạn: hạn thường trùng nhau (cả lô mã cùng hạn), một em
         // nhiều khoá thì không nhận cả loạt thư giống nhau.
-        record Line(String title, long daysLeft, Instant accessEnd) {
+        record Line(CourseCatalog.Localized course, long daysLeft, Instant accessEnd) {
         }
         Map<List<UUID>, List<Line>> perMail = new LinkedHashMap<>();
         for (Due d : due) {
@@ -172,7 +180,9 @@ class EnrollmentExpiryReminder {
                 continue;
             }
             long daysLeft = Math.max(1, Duration.between(now, d.accessEnd()).plusHours(23).toDays());
-            String title = titles.getOrDefault(d.courseId(), "");
+            CourseCatalog.Localized course = texts.get(d.courseId());
+            // Chuông theo ngôn ngữ em đang học khoá; thư (bên dưới) theo ngôn ngữ của hộp thư nhận. Hai tiếng có thể khác nhau.
+            String title = course == null ? "" : course.title(course.studentLocale(d.language(), appLocales.get(d.studentId())));
             Map<String, Object> params = new LinkedHashMap<>();
             params.put("courseId", d.courseId().toString());
             params.put("courseTitle", title);
@@ -180,7 +190,7 @@ class EnrollmentExpiryReminder {
             params.put("accessEnd", d.accessEnd().toString());
             notifications.push(d.studentId(), d.centerId(), InAppNotifications.Kind.COURSE_EXPIRING, params, "expiring:" + d.courseId() + ":" + d.accessEnd().getEpochSecond() + ":" + days);
             if (!title.isEmpty()) {
-                perMail.computeIfAbsent(List.of(d.studentId(), d.centerId()), k -> new ArrayList<>()).add(new Line(title, daysLeft, d.accessEnd()));
+                perMail.computeIfAbsent(List.of(d.studentId(), d.centerId()), k -> new ArrayList<>()).add(new Line(course, daysLeft, d.accessEnd()));
             }
         }
         for (Map.Entry<List<UUID>, List<Line>> entry : perMail.entrySet()) {
@@ -189,20 +199,20 @@ class EnrollmentExpiryReminder {
             if (to == null || center == null) {
                 continue;
             }
-            UiTexts texts = UiTexts.of(to.locale());
+            UiTexts mailTexts = UiTexts.of(to.locale());
             List<Map<String, Object>> lines = new ArrayList<>();
             for (Line line : entry.getValue()) {
                 Map<String, Object> item = new LinkedHashMap<>();
-                item.put("courseTitle", line.title());
+                item.put("courseTitle", line.course().title(mailTexts.language()));
                 item.put("daysLeft", line.daysLeft());
-                item.put("accessEnd", texts.date("date.expiry").format(line.accessEnd().atZone(MAIL_ZONE)));
+                item.put("accessEnd", mailTexts.date("date.expiry").format(line.accessEnd().atZone(MAIL_ZONE)));
                 lines.add(item);
             }
             Map<String, Object> mailParams = new LinkedHashMap<>();
             mailParams.put("centerName", center.name());
             mailParams.put("activateUrl", urls.student(center.slug(), "/activate"));
             mailParams.put("courses", lines);
-            outbox.enqueue(to.email(), EmailOutbox.EXPIRY_TEMPLATE, texts.language(), EmailOutbox.branded(mailParams, center.hideMoovBadge()));
+            outbox.enqueue(to.email(), EmailOutbox.EXPIRY_TEMPLATE, mailTexts.language(), EmailOutbox.branded(mailParams, center.hideMoovBadge()));
         }
         return due.size();
     }

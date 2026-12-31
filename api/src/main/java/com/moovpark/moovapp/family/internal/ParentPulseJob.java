@@ -255,7 +255,7 @@ class ParentPulseJob {
             });
             String line = result.percent() == null ? texts.get("pulse.exam", Map.of("label", label, "title", title))
                     : texts.get("pulse.examScored", Map.of("label", label, "title", title, "score", Math.round(result.percent())));
-            String courseTitle = aiOn ? safe(published.outline(centerId, result.courseId()).map(PublishedCourses.Outline::title).orElse(""), texts.get("pulse.fallback.course")) : "";
+            String courseTitle = aiOn ? safe(courseTitle(centerId, result.courseId(), texts), texts.get("pulse.fallback.course")) : "";
             List<ParentPulseAi.ExamSection> sections = new ArrayList<>();
             if (aiOn && result.sections() != null && result.sections().isArray()) {
                 for (JsonNode section : result.sections()) {
@@ -297,7 +297,7 @@ class ParentPulseJob {
                 Instant finished = required.stream().map(l -> doneAt.get(l.id())).max(Instant::compareTo).orElseThrow();
                 if (finished.isAfter(since) && !finished.isAfter(until)) {
                     out.add(new Event("STAGE", finished, texts.get("pulse.stageDone", "title", safe(module.title(), texts.get("pulse.fallback.stage"))),
-                            aiOn ? stageContext(outline.get(), module, required, scoresByLesson, hintCounts, texts) : new AiContext("", "", List.of(), List.of())));
+                            aiOn ? stageContext(courseTitle(centerId, courseId, texts), module, required, scoresByLesson, hintCounts, texts) : new AiContext("", "", List.of(), List.of())));
                     // Sản phẩm em đã lưu trong chặng này: link chạy thử cho phụ huynh (chỉ tạo khi sắp gửi thư, tối đa MAX_PLAY_LINKS).
                     for (PublishedCourses.LessonOutline lesson : required) {
                         for (PublishedCourses.ActivityOutline activity : lesson.activities()) {
@@ -313,8 +313,14 @@ class ParentPulseJob {
         return out;
     }
 
+    /** Tên khoá đã xuất bản theo ngôn ngữ của thư, để đoạn AI viết gọi đúng tên phụ huynh đọc được; rỗng nếu khoá không còn đọc được. */
+    private String courseTitle(UUID centerId, UUID courseId, UiTexts texts) {
+        String lang = PublishedCourses.choose(published.languagesOf(centerId, courseId), PublishedCourses.preferredFor(texts.language()));
+        return published.outline(centerId, courseId, lang).map(PublishedCourses.Outline::title).orElse("");
+    }
+
     /** Số liệu học tập của chặng đã xong cho AI: tên bài, điểm trung bình lần tốt nhất, số lần làm, số gợi ý; không có tên hay mã học sinh. */
-    private static AiContext stageContext(PublishedCourses.Outline outline, PublishedCourses.ModuleOutline module, List<PublishedCourses.LessonOutline> required,
+    private static AiContext stageContext(String courseTitle, PublishedCourses.ModuleOutline module, List<PublishedCourses.LessonOutline> required,
                                           Map<UUID, List<StudentReports.ActivityScore>> scoresByLesson, Map<UUID, Integer> hintCounts, UiTexts texts) {
         List<ParentPulseAi.Lesson> lessons = new ArrayList<>();
         for (PublishedCourses.LessonOutline lesson : required) {
@@ -324,7 +330,7 @@ class ParentPulseJob {
             Integer percent = scores.isEmpty() ? null : (int) Math.round(scores.stream().mapToDouble(StudentReports.ActivityScore::bestFraction).average().orElse(0) * 100);
             lessons.add(new ParentPulseAi.Lesson(safe(lesson.title(), texts.get("pulse.fallback.lesson")), true, percent, attempts, hints));
         }
-        return new AiContext(safe(outline.title(), texts.get("pulse.fallback.course")), safe(module.title(), texts.get("pulse.fallback.stage")), lessons, List.of());
+        return new AiContext(safe(courseTitle, texts.get("pulse.fallback.course")), safe(module.title(), texts.get("pulse.fallback.stage")), lessons, List.of());
     }
 
     /** Chữ giáo viên đặt chỉ vào thư khi không mang liên hệ; không thì dùng nhãn chung. */

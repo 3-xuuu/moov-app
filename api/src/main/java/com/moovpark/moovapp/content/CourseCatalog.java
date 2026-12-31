@@ -183,6 +183,16 @@ public class CourseCatalog {
             return pick(locale, Translation::description, baseDescription);
         }
 
+        /**
+         * Ngôn ngữ một học sinh đang đọc khoá này: ngôn ngữ em đã chọn cho khoá nếu khoá còn có, không thì ngôn ngữ app. Cùng thứ tự với {@code learning.StudentLanguages}, để chuông
+         * và màn phụ huynh gọi tên khoá giống trang chủ của em. Đặt ở đây vì {@code code} không phụ thuộc {@code learning} được.
+         *
+         * @param chosen ngôn ngữ em đã chọn ({@code enrollments.language}), null nếu chưa chọn
+         */
+        public String studentLocale(String chosen, String appLocale) {
+            return chosen != null && (chosen.equals(baseLanguage) || translations.containsKey(chosen)) ? chosen : appLocale;
+        }
+
         /** Các ngôn ngữ thêm được xét trước chữ gốc cho người xem {@code locale}, theo thứ tự ưu tiên; rỗng là phát chữ gốc (null hay mã lạ cũng vậy). */
         public List<String> languagesFor(String locale) {
             List<String> out = new ArrayList<>();
@@ -218,20 +228,37 @@ public class CourseCatalog {
      */
     @Transactional(readOnly = true)
     public Map<UUID, Localized> localized(Collection<UUID> courseIds) {
+        return localized(courseIds, """
+                c.title, COALESCE(c.description, '') AS description, t.title AS translated_title, t.description AS translated_description""");
+    }
+
+    /**
+     * Như {@link #localized} nhưng chữ lấy từ bản xuất bản mới nhất, đúng tên học sinh thấy ở trang chủ: cho chuông, thư và màn của gia đình. Tên giáo viên đang sửa mà
+     * chưa xuất bản không lọt ra ngoài. Khoá chưa xuất bản lần nào thì dùng chữ đang có.
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, Localized> publishedTexts(Collection<UUID> courseIds) {
+        return localized(courseIds, """
+                COALESCE(NULLIF(btrim(v.snapshot ->> 'title'), ''), c.title) AS title,
+                COALESCE(CASE WHEN v.snapshot IS NULL THEN c.description ELSE v.snapshot ->> 'description' END, '') AS description,
+                v.snapshot -> 'texts' -> p.lang ->> 'title' AS translated_title, v.snapshot -> 'texts' -> p.lang ->> 'description' AS translated_description""");
+    }
+
+    /** @param texts các cột chữ của câu SELECT (hằng trong lớp này, không phải dữ liệu người dùng) */
+    private Map<UUID, Localized> localized(Collection<UUID> courseIds, String texts) {
         Map<UUID, Localized> out = new HashMap<>();
         if (courseIds.isEmpty()) {
             return out;
         }
         jdbc.sql("""
-                        SELECT c.id, c.teaching_language, c.title, COALESCE(c.description, '') AS description, p.lang,
-                               t.title AS translated_title, t.description AS translated_description
+                        SELECT c.id, c.teaching_language, p.lang, %s
                           FROM courses c
                           LEFT JOIN LATERAL (
                               SELECT snapshot FROM course_versions cv WHERE cv.course_id = c.id ORDER BY cv.version DESC LIMIT 1
                           ) v ON true
                           LEFT JOIN LATERAL jsonb_array_elements_text(v.snapshot -> 'languages') AS p(lang) ON true
                           LEFT JOIN course_texts t ON t.course_id = c.id AND t.lang = p.lang
-                         WHERE c.id IN (:ids)""")
+                         WHERE c.id IN (:ids)""".formatted(texts))
                 .param("ids", courseIds)
                 .query((rs, i) -> {
                     UUID id = rs.getObject("id", UUID.class);

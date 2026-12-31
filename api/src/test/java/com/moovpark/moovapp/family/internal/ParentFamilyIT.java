@@ -149,6 +149,26 @@ class ParentFamilyIT {
     }
 
     @Test
+    void theOverviewNamesCoursesAndLessonsAsTheChildSeesThem() throws Exception {
+        List<UUID> lessons = jdbc.queryForList("SELECT l.id FROM lessons l JOIN course_modules m ON m.id = l.module_id WHERE m.course_id = ? ORDER BY l.title = 'Màu sắc'", UUID.class, course);
+        staff(post(base() + "/languages"), Map.of("language", "fr")).andExpect(status().isCreated());
+        staff(put(base() + "/texts/fr"), Map.of("title", "Débutants", "lessons", List.of(
+                Map.of("id", lessons.get(0), "title", "Les animaux"), Map.of("id", lessons.get(1), "title", "Les couleurs")))).andExpect(status().isOk());
+        staff(post(base() + "/publish"), Map.of()).andExpect(status().isOk());
+        jdbc.update("UPDATE students SET locale = 'fr' WHERE id = ?", anna.studentId());
+        for (int i = 0; i < 6; i++) {
+            submit(anna, activities.get(i), i == 2 ? "b" : "a", 1000);
+        }
+
+        overview(anna, 7).andExpect(jsonPath("$.courses[0].title").value("Débutants"))
+                .andExpect(jsonPath("$.strengths[0].courseTitle").value("Débutants")).andExpect(jsonPath("$.strengths[0].lessonTitle").value("Les couleurs"))
+                .andExpect(jsonPath("$.needsWork[0].lessonTitle").value("Les animaux"));
+        // Con chọn học bản gốc dù app tiếng Pháp: phụ huynh thấy đúng tên con thấy.
+        jdbc.update("UPDATE enrollments SET language = 'vi'");
+        overview(anna, 7).andExpect(jsonPath("$.courses[0].title").value("Starters")).andExpect(jsonPath("$.strengths[0].lessonTitle").value("Màu sắc"));
+    }
+
+    @Test
     void strengthsAndNeedsWorkComeFromFirstTryAccuracyPerLessonWithEnoughAnswers() throws Exception {
         for (int i = 0; i < 3; i++) {
             submit(anna, activities.get(i), i == 2 ? "b" : "a", 1000); // Động vật: 2/3 = 67%
