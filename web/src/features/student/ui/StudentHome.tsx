@@ -15,10 +15,11 @@ import { AvatarPrompt } from './hub/AvatarPrompt';
 import { ResumeHero } from './hub/ResumeHero';
 import { StreakCard } from './hub/StreakCard';
 import { WorldCards } from './hub/WorldCards';
+import { enterSession } from './child/childAuth';
 import { InstallGuide } from './auth/InstallGuide';
 import { NightShell } from './auth/NightShell';
 import { StudentLogin } from './StudentLogin';
-import { STUDENT_ME_KEY, useStudentMe } from './useStudentMe';
+import { useStudentMe } from './useStudentMe';
 import { BrandBanner } from './hub/BrandBanner';
 
 /**
@@ -31,14 +32,24 @@ export function StudentHome({ slug, centerName, logoUrl }: { slug: string; cente
   const queryClient = useQueryClient();
   const me = useStudentMe();
 
-  const onLoggedIn = (session: Parameters<Parameters<typeof StudentLogin>[0]['onLoggedIn']>[0]) => {
-    queryClient.setQueryData(STUDENT_ME_KEY, session);
+  const onLoggedIn = async (session: Parameters<Parameters<typeof StudentLogin>[0]['onLoggedIn']>[0]) => {
+    await enterSession(queryClient, session);
+    // Phải đặt mật khẩu mới trước: màn đó (PasswordGate) tự đi tiếp `next`; tải lại trang ngay thì mất mật khẩu tạm đang nhớ.
+    if (session.student?.mustChangePassword) return;
     // "Đăng nhập lại" ở khối lỗi (`ErrorNotice`) dẫn về đây kèm `next` là trang đang học dở; chỉ nhận đường dẫn của chính trang này.
     const next = safeNext(new URLSearchParams(window.location.search).get('next'), window.location.origin);
     if (next) window.location.assign(next);
   };
 
   if (me.isPending) return <HomeSkeleton />;
+  // CHƯA BIẾT có đăng nhập không (`undefined`, khác `null`): không hiện form đăng nhập, lần hỏi lại sau sẽ gỡ nó cùng những gì em đang gõ.
+  if (me.data === undefined) {
+    return (
+      <NightShell center={{ name: centerName, logoUrl }}>
+        <LoadError error={me.error} onRetry={() => void me.refetch()} />
+      </NightShell>
+    );
+  }
   if (!me.data) {
     // Chưa đăng nhập (V3-01, V3-02): màn cửa vào nền navy phủ cả thanh điều hướng.
     return (

@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createDecipheriv, createHmac } from 'node:crypto';
 
 /**
@@ -69,7 +69,7 @@ export function setAccessEndInDays(slug: string, days: number): void {
  * OTP mới nhất gửi tới email của học sinh (dev: email không gửi đi, mã nằm mã hoá trong hàng đợi). Test gọi ngay sau khi
  * bấm "Gửi mã", lúc request có thể chưa ghi xong hàng đợi: thử lại tới 10 giây thay vì đọc một lần (lỗi chập chờn trước đây).
  */
-export function latestOtp(email: string, template: 'student-otp' | 'parent-pin-otp' = 'student-otp'): string {
+export function latestOtp(email: string, template: 'student-otp' | 'parent-pin-otp' | 'parent-email-otp' | 'child-password-otp' = 'student-otp'): string {
   if (!/^[a-z0-9@.+-]+$/.test(email)) throw new Error('email lạ');
   const deadline = Date.now() + 10_000;
   for (;;) {
@@ -242,4 +242,37 @@ export function addStaffNotice(
               now() - interval '${minutesAgo} minutes', now() - interval '${minutesAgo} minutes'
        FROM staff_users WHERE email = '${email}' RETURNING id`);
   if (!inserted) throw new Error(`Không có tài khoản nhân sự ${email}`);
+}
+
+/**
+ * Giữ khoá dòng học sinh trong một transaction riêng, để một request ghi vào em đó (đổi mật khẩu) đứng đợi ở server: câu trả lời của nó về muộn thật, qua đúng đường của trình
+ * duyệt (kể cả cookie), không phải giả bằng `page.route`. Gọi hàm trả về để nhả khoá.
+ */
+export async function lockStudent(studentId: string): Promise<() => Promise<void>> {
+  if (!/^[0-9a-f-]{36}$/.test(studentId)) throw new Error('id lạ');
+  const psql = spawn('docker', ['exec', '-i', CONTAINER, 'psql', '-U', 'moovapp', '-d', 'moovapp', '-At'], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const ended = new Promise<void>((resolve) => psql.on('exit', () => resolve()));
+  const locked = new Promise<void>((resolve, reject) => {
+    psql.stdout.on('data', (chunk: Buffer) => {
+      if (chunk.toString().includes('locked')) resolve();
+    });
+    void ended.then(() => reject(new Error('psql thoát trước khi khoá được')));
+  });
+  psql.stdin.write(`BEGIN;\nSELECT id FROM students WHERE id = '${studentId}' FOR UPDATE;\nSELECT 'locked';\n`);
+  await locked;
+  return async () => {
+    psql.stdin.end('COMMIT;\n');
+    await ended;
+  };
+}
+
+/** Số câu đang đứng đợi khoá trong DB. */
+export function waitingOnLock(): number {
+  return Number(sql(`SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'`));
+}
+
+/** Em còn phải đổi mật khẩu tạm không. */
+export function mustChangePassword(studentId: string): boolean {
+  if (!/^[0-9a-f-]{36}$/.test(studentId)) throw new Error('id lạ');
+  return sql(`SELECT must_change FROM student_logins WHERE student_id = '${studentId}'`) === 't';
 }

@@ -550,7 +550,17 @@
     "ANNOUNCEMENT_NOT_FOUND": "Không tìm thấy thông báo này.",
     "WRITING_DRAFT_BUSY": "AI đang chấm bài này. Đợi một chút rồi mở lại.",
     "SPEAKING_NOT_FOUND": "Không tìm thấy bài nói cần chấm.",
-    "EXAM_WRITING_SCALE_MIXED": "Một đề chỉ dùng một hệ chấm viết: không trộn IELTS, TOEIC, Cambridge. Đề TOEIC thì mọi phần viết chọn dạng TOEIC."
+    "EXAM_WRITING_SCALE_MIXED": "Một đề chỉ dùng một hệ chấm viết: không trộn IELTS, TOEIC, Cambridge. Đề TOEIC thì mọi phần viết chọn dạng TOEIC.",
+    "LOGIN_INVALID": "Tên đăng nhập hoặc mật khẩu chưa đúng.",
+    "LOGIN_LOCKED": "Thử sai nhiều lần quá. Nghỉ ít phút rồi thử lại nhé.",
+    "LOGIN_RESET_REQUIRED": "Hôm nay thử sai nhiều quá. Hãy đặt mật khẩu mới để vào lại.",
+    "LOGIN_OTHER_CENTER": "Em này tạo tài khoản ở trung tâm khác nên ở đây không đặt lại được.",
+    "LOGIN_RESET_TOO_OFTEN": "Hôm nay đã đặt lại mật khẩu cho em này nhiều lần. Mai thử lại.",
+    "PARENT_EMAIL_EXISTS": "Tài khoản đã có email bố mẹ. Lấy lại mật khẩu bằng mục Quên mật khẩu.",
+    "PASSWORD_UNCHANGED": "Mật khẩu mới phải khác mật khẩu cũ.",
+    "PASSWORD_WEAK": "Số này dễ đoán quá. Chọn 6 số khác nhé.",
+    "USERNAME_INVALID": "Tên đăng nhập gồm 4 đến 20 chữ không dấu và số, bắt đầu bằng chữ, không chứa số điện thoại.",
+    "USERNAME_TAKEN": "Tên này có người dùng rồi. Chọn tên khác nhé."
   },
   "errorScreen": {
     "code": "Mã lỗi: {code}",
@@ -616,7 +626,7 @@
       "redirecting": "Đã đăng nhập. Đang mở trang quản trị…",
       "registerFree": "Đăng ký miễn phí",
       "studentNoteBold": "Học sinh không đăng nhập ở đây.",
-      "studentNote": "Mở app của trung tâm bằng link hoặc QR trên thẻ, rồi đăng nhập bằng mã OTP."
+      "studentNote": "Mở app của trung tâm bằng link hoặc QR trên thẻ, rồi đăng nhập bằng mã OTP gửi về email hoặc bằng tên đăng nhập."
     },
     "register": {
       "title": "Đăng ký trung tâm",
@@ -784,7 +794,9 @@
         "CODE_CANCELLED": "Mã đã bị huỷ",
         "CODE_EXPIRED": "Mã đã hết hạn",
         "ACTIVATION_LOCKED": "Tạm khoá nhập mã"
-      }
+      },
+      "noAccount": "Em chưa có tài khoản",
+      "noAccountLead": "Lần đầu dùng thẻ? Tạo tài khoản ở đây. Có tài khoản rồi thì đăng nhập bên dưới."
     },
     "devices": {
       "title": "Thiết bị",
@@ -4163,6 +4175,27 @@
         "codeOther": "Mã gửi tới email cần gắn",
         "confirm": "Gắn vào gia đình",
         "done": "Đã gắn. Hồ sơ này giờ nằm trong gia đình."
+      },
+      "login": {
+        "create": "Tạo đăng nhập",
+        "createLead": "Con vào app bằng tên này và 6 số, không cần email.",
+        "current": "Tên đăng nhập: <b>{username}</b>",
+        "rename": "Đổi tên đăng nhập",
+        "resetPassword": "Đặt lại mật khẩu",
+        "disable": "Tắt đăng nhập",
+        "disableConfirm": "Tắt đăng nhập bằng tên của {name}? Con sẽ bị đăng xuất ở các máy khác.",
+        "saveName": "Lưu tên",
+        "savePassword": "Lưu mật khẩu",
+        "signedOut": "Con sẽ bị đăng xuất ở các máy khác.",
+        "renamed": "Đã đổi tên đăng nhập.",
+        "disabled": "Đã tắt đăng nhập bằng tên.",
+        "writeDown": "Chép lại cho con. Màn này chỉ hiện một lần.",
+        "written": "Đã chép xong",
+        "invite": {
+          "title": "Tạo đăng nhập cho con",
+          "lead": "Con vào app bằng tên và 6 số, không cần email.",
+          "skip": "Để sau"
+        }
       }
     },
     "lookup": {
@@ -4225,6 +4258,66 @@
       "seek": "Tua âm thanh",
       "failed": "Chưa tải được âm thanh. Kiểm tra mạng rồi bấm lại.",
       "speed": "Tốc độ nghe"
+    },
+    "child": {
+      "who": "Ai đang đăng nhập?",
+      "parent": "Bố mẹ",
+      "kid": "Bé",
+      "username": "Tên đăng nhập",
+      "password": "Mật khẩu (6 số)",
+      "showDigits": "Hiện số",
+      "signIn": "Đăng nhập",
+      "forgot": {
+        "link": "Em quên mật khẩu",
+        "open": "Đặt mật khẩu mới",
+        "title": "Quên mật khẩu",
+        "lead": "Gõ tên đăng nhập của em.",
+        "send": "Tiếp tục",
+        "sent": "Nếu tài khoản có email bố mẹ, mã 6 số đã gửi vào hộp thư đó: em nhờ bố mẹ đọc mã. Chưa có email bố mẹ thì em nhờ thầy cô ở trung tâm đặt lại mật khẩu.",
+        "newPassword": "Mật khẩu mới (6 số)",
+        "passwordHint": "Đừng chọn số dễ đoán như 123456 hay 111111.",
+        "submit": "Đặt mật khẩu và vào học",
+        "change": "Đổi tên đăng nhập",
+        "back": "Quay lại đăng nhập"
+      },
+      "signup": {
+        "bubble": "Chào em! Mình tạo tài khoản nhé.",
+        "title": "Tạo tài khoản",
+        "usernameHint": "Đừng dùng tên thật kèm năm sinh.",
+        "anotherName": "Đổi tên khác",
+        "useName": "Dùng tên {name}",
+        "submit": "Tạo tài khoản",
+        "haveAccount": "Em đã có tài khoản"
+      },
+      "created": {
+        "bubble": "Nhớ chép lại nhé!",
+        "title": "Tài khoản của em",
+        "lead": "Em chép vào vở, hoặc nhờ người lớn chụp lại. Màn này chỉ hiện một lần.",
+        "done": "Em chép xong rồi"
+      },
+      "change": {
+        "bubble": "Mật khẩu của riêng em nhé.",
+        "title": "Đặt mật khẩu mới",
+        "lead": "Em đang dùng mật khẩu tạm. Hãy chọn 6 số mới cho tên {username}.",
+        "current": "Mật khẩu tạm (6 số)",
+        "new": "Mật khẩu mới (6 số)",
+        "hint": "Đừng chọn số dễ đoán như 123456 hay 111111.",
+        "submit": "Lưu mật khẩu",
+        "wrongCurrent": "Mật khẩu tạm chưa đúng."
+      },
+      "parentEmail": {
+        "title": "Email bố mẹ",
+        "lead": "Để em lấy lại được mật khẩu khi quên, và để bố mẹ vào khu phụ huynh.",
+        "open": "Thêm email bố mẹ",
+        "later": "Để sau",
+        "done": "Đã thêm email bố mẹ.",
+        "email": "Email của bố mẹ",
+        "password": "Mật khẩu của em (6 số)",
+        "submit": "Thêm email",
+        "wrongPassword": "Mật khẩu của em chưa đúng.",
+        "parentArea": "Tài khoản này chưa có email bố mẹ. Thêm email để đặt PIN phụ huynh, nhận chứng chỉ và lấy lại mật khẩu khi quên.",
+        "noCredit": "Chưa có email bố mẹ nên link chưa tự gửi được."
+      }
     }
   },
   "moovAdmin": {
@@ -4752,7 +4845,8 @@
         "payment_amount_mismatch": "Đơn nạp lệch số tiền",
         "content_course_removal": "Gỡ khoá học",
         "content_media_removal": "Gỡ file media",
-        "center_directory_block": "Gỡ hoặc cho hiện lại trên danh bạ"
+        "center_directory_block": "Gỡ hoặc cho hiện lại trên danh bạ",
+        "student_login_reset": "Đặt lại mật khẩu học sinh"
       }
     },
     "area": "Quản trị nền tảng",
@@ -5415,6 +5509,14 @@
         "announcement": {
           "center_per_day": "Số thông báo tự soạn mỗi trung tâm gửi được mỗi ngày (0 là tắt)",
           "moov_per_day": "Số thông báo Moov gửi trung tâm mỗi ngày (0 là tắt)"
+        },
+        "child_login": {
+          "max_failures": "Đăng nhập của bé: số lần sai trước khi khoá tạm",
+          "lock_minutes": "Đăng nhập của bé: thời gian khoá tạm",
+          "max_failures_per_day": "Đăng nhập của bé: số lần sai mỗi ngày trước khi bắt đặt lại mật khẩu",
+          "ip_failures_per_quarter_hour": "Đăng nhập của bé: số lần sai từ một IP",
+          "signup_taken_per_ip_per_hour": "Đăng nhập của bé: số lần chọn trùng tên từ một IP",
+          "center_resets_per_day": "Đăng nhập của bé: số lần giáo viên đặt lại mật khẩu cho một bé"
         }
       }
     },
@@ -6066,7 +6168,8 @@
         "quick": "Xem nhanh {shown}/{total} mã",
         "openBatch": "Mở chi tiết lô",
         "secret": "Mã là bí mật. Mỗi lần tải PDF hoặc Excel đều được ghi vào nhật ký.",
-        "crumb": "Lô {number}"
+        "crumb": "Lô {number}",
+        "consent": "Học sinh tự tạo được tài khoản bằng mã thẻ. Với em dưới 16 tuổi, trung tâm cần có sự đồng ý của phụ huynh."
       },
       "overview": "{batches} lô · {codes} mã · {activated} đang học · {available} chưa dùng",
       "sendEmail": "Gửi mã qua email",
@@ -7534,7 +7637,19 @@
       "resetDone": "Đã reset {count} thiết bị.",
       "retakes": "thi lại {count} lần",
       "retry": "Thử lại",
-      "exportExpired": "File đã hết hạn. Xuất lại để có file mới."
+      "exportExpired": "File đã hết hạn. Xuất lại để có file mới.",
+      "login": {
+        "open": "Đặt lại mật khẩu",
+        "title": "Đặt lại mật khẩu đăng nhập?",
+        "text": "{name}: mật khẩu đang dùng sẽ hết hiệu lực và em bị đăng xuất trên mọi máy. Mật khẩu tạm chỉ hiện một lần.",
+        "confirm": "Đặt lại",
+        "cancel": "Thôi",
+        "doneTitle": "Mật khẩu tạm",
+        "username": "Tên đăng nhập",
+        "password": "Mật khẩu tạm (6 số)",
+        "mustChange": "Em phải đặt mật khẩu mới ở lần đăng nhập kế tiếp. Đóng hộp này là không xem lại được.",
+        "close": "Đã chép, đóng"
+      }
     },
     "wallet": {
       "title": "Ví & Thanh toán",
@@ -9820,8 +9935,8 @@
       "safety1Body": "Email của con được mã hoá. Giáo viên chỉ thấy dạng che như a•••@gmail.com.",
       "safety2Title": "Chỉ hiện biệt danh",
       "safety2Body": "Bảng xếp hạng chỉ có biệt danh, không có tên thật hay số điện thoại.",
-      "safety3Title": "Không cần mật khẩu",
-      "safety3Body": "Đăng nhập bằng mã OTP gửi về email. Không có mật khẩu để lộ.",
+      "safety3Title": "Đăng nhập đơn giản",
+      "safety3Body": "Bằng mã OTP gửi về email, hoặc tên đăng nhập và mật khẩu 6 số cho bé chưa có email. Mật khẩu không lưu dạng đọc được.",
       "safety4Title": "Máy dùng chung vẫn an toàn",
       "safety4Body": "App không lưu bài làm trên máy, nên anh chị em dùng chung máy không xem được bài của nhau.",
       "safetyMascotAlt": "Robot Moov vẫy tay",
@@ -9836,7 +9951,7 @@
       "faq5Q": "Có cần tải app từ App Store hay Google Play không?",
       "faq5A": "Không. App của trung tâm mở trên trình duyệt, rồi thêm ra màn hình chính để dùng như một app.",
       "faq6Q": "Con học ở hai trung tâm được không?",
-      "faq6A": "Được. Mỗi trung tâm có app riêng. Em đăng nhập cùng email, rồi chuyển trung tâm ở menu trên cùng.",
+      "faq6A": "Được. Mỗi trung tâm có app riêng. Em đăng nhập cùng một tài khoản, rồi chuyển trung tâm ở menu trên cùng.",
       "faq7Q": "Phụ huynh xem kết quả học của con ở đâu?",
       "faq7A": "Giáo viên theo dõi tiến độ và điểm từng bài của học sinh trong trang quản trị của trung tâm. Trang riêng cho phụ huynh sắp ra mắt.",
       "faq8Q": "Dữ liệu của con được bảo vệ thế nào?",
@@ -9971,7 +10086,7 @@
       },
       "start": {
         "metaTitle": "Bắt đầu học với Moov App: mã thẻ, đăng nhập, cài app",
-        "metaDescription": "Ba bước để vào học: nhận mã từ trung tâm, đăng nhập bằng OTP, nhập mã. Cách cài app ra màn hình chính trên iPhone và Android."
+        "metaDescription": "Ba bước để vào học: nhận mã từ trung tâm, đăng nhập hoặc tạo tài khoản, nhập mã. Cách cài app ra màn hình chính trên iPhone và Android."
       },
       "world": {
         "metaTitle": "{name}: thế giới học của Moov App",
@@ -10002,7 +10117,7 @@
       "step2Title": "Tạo mã, in thẻ QR",
       "step2Body": "Chọn khoá, số mã, thời hạn 1, 3, 6, 9 hoặc 12 tháng. Tải PDF thẻ in, Excel, hoặc gửi email cho phụ huynh.",
       "step3Title": "Học sinh quét và học",
-      "step3Body": "Quét QR, đăng nhập bằng mã OTP, vào thẳng thế giới của khoá. Tiến độ giữ nguyên khi gia hạn.",
+      "step3Body": "Quét QR, đăng nhập bằng email hoặc tạo tên đăng nhập, vào thẳng thế giới của khoá. Tiến độ giữ nguyên khi gia hạn.",
       "pricingTitle": "Trả theo số mã, không phí tháng",
       "pricingLead": "Trung tâm chỉ tiêu code khi tạo mã. Mã dư huỷ được, hoàn đủ code.",
       "price1Tag": "Trung tâm",
@@ -10077,12 +10192,12 @@
     },
     "start": {
       "title": "Bắt đầu học trong 3 bước",
-      "lead": "Không cần tạo tài khoản trước, không cần mật khẩu. Chỉ cần mã thẻ từ trung tâm.",
+      "lead": "Không cần tạo tài khoản trước. Chỉ cần mã thẻ từ trung tâm.",
       "stepsTitle": "Bắt đầu học trong 3 bước",
       "step1Title": "Nhận mã từ trung tâm",
       "step1Body": "Mã 16 ký tự in trên thẻ có QR, hoặc gửi qua email cho phụ huynh.",
-      "step2Title": "Đăng nhập bằng OTP",
-      "step2Body": "Mở app của trung tâm, nhập email của phụ huynh, gõ mã OTP 6 số.",
+      "step2Title": "Đăng nhập",
+      "step2Body": "Mở app của trung tâm, nhập email của phụ huynh và mã OTP 6 số. Chưa có email thì tạo tên đăng nhập và mật khẩu 6 số bằng mã thẻ.",
       "step3Title": "Nhập mã, vào học",
       "step3Body": "Nhập mã hoặc quét QR. Khoá học mở ngay, em vào thế giới của khoá.",
       "installTitle": "Cài app ra màn hình chính",
@@ -10299,7 +10414,7 @@
         "s1Title": "1. Moov App là gì",
         "s1Body": "Moov App là nền tảng để trung tâm tự tạo app học cho học sinh. Công ty TNHH Công Nghệ L&A (L&A Tech, gọi tắt là Moov) vận hành nền tảng; bài học trong app do từng trung tâm soạn và chịu trách nhiệm về nội dung của mình. Mẫu khoá học do Moov soạn.",
         "s2Title": "2. Tài khoản và mã thẻ",
-        "s2Body": "Học sinh đăng nhập bằng mã OTP gửi về email, không cần mật khẩu.\n\nMỗi mã thẻ do trung tâm phát và mở một khoá học trong thời hạn trung tâm chọn khi tạo lô (1, 3, 6, 9 hoặc 12 tháng). Mã đã kích hoạt gắn với tài khoản của học sinh. Hết hạn thì nhập mã mới của cùng khoá học để học tiếp, tiến độ và điểm được giữ nguyên.",
+        "s2Body": "Học sinh đăng nhập bằng mã OTP gửi về email, hoặc bằng tên đăng nhập và mật khẩu 6 số. Học sinh chưa có email có thể tự tạo tài khoản bằng mã thẻ do trung tâm phát.\n\nMỗi mã thẻ do trung tâm phát và mở một khoá học trong thời hạn trung tâm chọn khi tạo lô (1, 3, 6, 9 hoặc 12 tháng). Mã đã kích hoạt gắn với tài khoản của học sinh. Hết hạn thì nhập mã mới của cùng khoá học để học tiếp, tiến độ và điểm được giữ nguyên.",
         "s3Title": "3. Thiết bị",
         "s3Body": "Mỗi tài khoản dùng tối đa 2 thiết bị, mỗi lúc một máy đang học. Học sinh có thể xoá thiết bị cũ trong app (có giới hạn số lần mỗi năm) hoặc nhờ trung tâm đặt lại. Không chia sẻ tài khoản cho người khác.",
         "s4Title": "4. Quy tắc sử dụng",
@@ -10312,20 +10427,21 @@
         "s7Title": "7. Tạm khoá và gỡ nội dung",
         "s7Body": "Khi có khiếu nại hoặc vi phạm, Moov có thể tạm khoá một trung tâm hoặc gỡ nội dung vi phạm. Nội dung bị gỡ dừng ngay với mọi trung tâm; học sinh đã kích hoạt mã của một trung tâm bị tạm khoá vẫn học được đến hết hạn mã.",
         "s8Title": "8. Thay đổi và liên hệ",
-        "s8Body": "Moov có thể cập nhật điều khoản này; bản mới ghi rõ ngày cập nhật ở đầu trang và được thông báo trong app khi thay đổi quan trọng. Câu hỏi về điều khoản, gửi tới contact@moovpark.com."
+        "s8Body": "Moov có thể cập nhật điều khoản này; bản mới ghi rõ ngày cập nhật ở đầu trang và được thông báo trong app khi thay đổi quan trọng. Câu hỏi về điều khoản, gửi tới contact@moovpark.com.",
+        "updated": "Cập nhật lần cuối: 31/12/2026"
       },
       "privacy": {
-        "updated": "Cập nhật lần cuối: 29/12/2026",
+        "updated": "Cập nhật lần cuối: 31/12/2026",
         "metaTitle": "Chính sách bảo mật | Moov App",
         "metaDescription": "Moov App thu thập dữ liệu gì của học sinh, bảo vệ ra sao và quyền của phụ huynh: mã hoá email, biệt danh, không theo dõi.",
         "title": "Chính sách bảo mật",
         "lead": "Moov App dành cho trẻ em, nên dữ liệu được giữ ít nhất có thể và bảo vệ ngay từ thiết kế.",
         "s1Title": "1. Dữ liệu chúng tôi thu thập",
         "s1Body": "Học sinh:",
-        "s1List": "Email dùng để đăng nhập bằng OTP|Biệt danh (tuỳ chọn) để hiện trên bảng xếp hạng|Tiến độ, điểm, huy hiệu và chuỗi ngày học|Mã thiết bị lưu trong cookie để áp dụng giới hạn 2 thiết bị|Mã thẻ đã kích hoạt và thời hạn học|Giọng đọc khi làm bài luyện nói: chỉ để chấm phát âm, không lưu bản ghi|Bản chữ lời nói khi nhờ AI chấm bài nói tự do: giữ cùng kết quả chấm, tự xoá sau 180 ngày",
+        "s1List": "Email dùng để đăng nhập bằng OTP, hoặc email của phụ huynh|Tên đăng nhập và mật khẩu 6 số, nếu học sinh đăng nhập bằng tên|Biệt danh (tuỳ chọn) để hiện trên bảng xếp hạng|Tiến độ, điểm, huy hiệu và chuỗi ngày học|Mã thiết bị lưu trong cookie để áp dụng giới hạn 2 thiết bị|Mã thẻ đã kích hoạt và thời hạn học|Giọng đọc khi làm bài luyện nói: chỉ để chấm phát âm, không lưu bản ghi|Bản chữ lời nói khi nhờ AI chấm bài nói tự do: giữ cùng kết quả chấm, tự xoá sau 180 ngày",
         "s1Body2": "Nhân sự trung tâm: email, họ tên và vai trò. Phụ huynh nhận mã qua email: địa chỉ email chỉ dùng để gửi thư và bị xoá khỏi hàng đợi gửi sau khi gửi xong. Người mua yêu cầu xuất hoá đơn: tên cá nhân hoặc công ty, mã số thuế (với cá nhân ở Việt Nam là số định danh cá nhân), địa chỉ, email và ghi chú, do người mua tự điền; không cần hoá đơn thì không phải điền.",
         "s2Title": "2. Chúng tôi bảo vệ dữ liệu thế nào",
-        "s2List": "Email của học sinh được mã hoá khi lưu; giáo viên chỉ thấy dạng che (ví dụ a•••@gmail.com)|Thông tin xuất hoá đơn được mã hoá khi lưu|Mã OTP chỉ lưu dạng băm, hết hạn sau ít phút|Đáp án không bao giờ được gửi xuống máy học sinh, việc chấm điểm làm trên máy chủ|Bảng xếp hạng chỉ hiện biệt danh, không hiện tên thật hay số điện thoại|Ảnh và âm thanh của bài học phát qua đường dẫn có hạn 1 giờ|Mỗi trung tâm chỉ đọc được dữ liệu của chính trung tâm đó",
+        "s2List": "Email của học sinh được mã hoá khi lưu; giáo viên chỉ thấy dạng che (ví dụ a•••@gmail.com)|Tên đăng nhập được mã hoá khi lưu. Với học sinh chưa có email phụ huynh, trung tâm nơi em tạo tài khoản thấy tên này để đặt lại mật khẩu; trung tâm khác chỉ thấy dạng che|Mật khẩu 6 số chỉ lưu dạng băm có khoá, không lưu bản đọc được. Giáo viên đặt lại thì thấy mật khẩu tạm một lần và học sinh phải đổi ở lần đăng nhập kế tiếp|Thông tin xuất hoá đơn được mã hoá khi lưu|Mã OTP chỉ lưu dạng băm, hết hạn sau ít phút|Đáp án không bao giờ được gửi xuống máy học sinh, việc chấm điểm làm trên máy chủ|Bảng xếp hạng chỉ hiện biệt danh, không hiện tên thật hay số điện thoại|Ảnh và âm thanh của bài học phát qua đường dẫn có hạn 1 giờ|Mỗi trung tâm chỉ đọc được dữ liệu của chính trung tâm đó",
         "s3Title": "3. Mục đích sử dụng",
         "s3Body": "Dữ liệu chỉ dùng để cung cấp dịch vụ học: đăng nhập, mở khoá học, chấm điểm, tính chuỗi ngày và xếp hạng, báo cáo tiến độ cho trung tâm của học sinh, và chống chia sẻ tài khoản.\n\nKhi học sinh làm bài luyện nói hoặc phần Nói của đề thi, app ghi âm giọng đọc và gửi tới máy chấm phát âm của Moov để chấm điểm. Bản ghi chỉ dùng để chấm điểm, không được lưu lại sau khi chấm và không gửi cho bên thứ ba.\n\nKhi học sinh bấm nhờ AI chấm bài nói tự do, máy của Moov chuyển lời nói thành chữ để AI đọc và chấm. Bản ghi âm không được lưu lại. Bản chữ được lưu cùng kết quả chấm để học sinh xem lại, trong app chỉ học sinh đó xem được, và tự xoá sau 180 ngày.\n\nThông tin xuất hoá đơn chỉ dùng để bên bán xuất hoá đơn và báo kết quả cho người mua qua email. Nếu đơn không được thanh toán, thông tin này tự xoá sau 30 ngày; nếu đơn đã thanh toán, thông tin được giữ cùng đơn hàng để đối chiếu hoá đơn.",
         "s4Title": "4. Cookie và theo dõi",
@@ -10333,7 +10449,7 @@
         "s5Title": "5. Ai nhận được dữ liệu",
         "s5Body": "Trung tâm nơi học sinh học xem được tiến độ và điểm của học sinh đó. Moov dùng một số đơn vị hỗ trợ để vận hành (gửi OTP và email, thanh toán VNPAY, lưu trữ), họ chỉ xử lý dữ liệu theo yêu cầu của Moov để thực hiện dịch vụ. Moov không bán dữ liệu của học sinh.\n\nThông tin xuất hoá đơn được chuyển cho bên bán của đơn đó sau khi đơn đã thanh toán: chủ trung tâm với đơn mua khoá học, Moov với đơn nạp code và Kim cương. Bên bán dùng thông tin này để lập hoá đơn trên phần mềm hoá đơn của mình.",
         "s6Title": "6. Quyền của phụ huynh và học sinh",
-        "s6Body": "Phụ huynh có thể yêu cầu xem, sửa hoặc xoá dữ liệu của con, hoặc rút lại sự đồng ý, bằng cách gửi email tới contact@moovpark.com hoặc nhắn Zalo của Moov. Chúng tôi xác minh người yêu cầu trước khi xử lý để dữ liệu của trẻ không bị lấy nhầm.",
+        "s6Body": "Phụ huynh có thể yêu cầu xem, sửa hoặc xoá dữ liệu của con, hoặc rút lại sự đồng ý, bằng cách gửi email tới contact@moovpark.com hoặc nhắn Zalo của Moov. Chúng tôi xác minh người yêu cầu trước khi xử lý để dữ liệu của trẻ không bị lấy nhầm.\n\nHọc sinh có thể tự tạo tài khoản bằng mã thẻ do trung tâm phát, không cần email. Trung tâm phát mã chịu trách nhiệm có sự đồng ý của phụ huynh hoặc người giám hộ cho học sinh dưới 16 tuổi.",
         "s7Title": "7. Cảm biến, camera, micro và vị trí trong Xưởng App",
         "s7Body": "Xưởng App cho phép học sinh làm app dùng nghiêng máy, la bàn, đếm bước, vị trí, camera quét mã và giọng nói. Các tính năng này mặc định TẮT. Chỉ khi phụ huynh bật trong chế độ phụ huynh (cần PIN), app của con mới dùng cảm biến thật của máy; ngoài ra, trình duyệt còn hỏi quyền riêng cho vị trí, camera và micro và con có thể từ chối. Phụ huynh tắt lại bất cứ lúc nào.\n\nDữ liệu cảm biến, hình từ camera và vị trí chỉ nằm trong trình duyệt của con khi app chạy. Moov không nhận, không lưu và không ghi log những dữ liệu này; hình từ camera không được chụp hay lưu. Chữ do con quét hoặc nói ra chỉ nằm trong bộ nhớ khi app chạy.",
         "s7Body2": "Riêng giọng nói: tính năng nhận giọng nói dùng dịch vụ có sẵn của trình duyệt (Chrome, Safari...), nên âm thanh được trình duyệt gửi tới máy chủ của hãng làm trình duyệt (Google, Apple...) để chuyển thành chữ, theo chính sách của hãng đó. Moov không nhận âm thanh này. Nếu phụ huynh không muốn, hãy để cảm biến ở trạng thái tắt: con vẫn gõ chữ thay cho nói.",
@@ -10513,7 +10629,7 @@
         "languageOne": "Bài học bằng {languages}.",
         "languageMany": "Bài học có {languages}. Con chọn một tiếng khi bắt đầu, sau này đổi được và không mất tiến độ.",
         "codeQ": "Mã kích hoạt là gì, ba mẹ nhận bằng cách nào?",
-        "codeA": "Đó là mã mở khoá học cho con. Ba mẹ nhập email khi đặt mua, tiền về thì mã được gửi vào email đó. Con đăng nhập app bằng email, nhập mã, và thời hạn gói tính từ ngày đó.",
+        "codeA": "Đó là mã mở khoá học cho con. Ba mẹ nhập email khi đặt mua, tiền về thì mã được gửi vào email đó. Con đăng nhập app (bằng email, hoặc tên đăng nhập và mật khẩu 6 số), nhập mã, và thời hạn gói tính từ ngày đó.",
         "installQ": "Có phải cài phần mềm không?",
         "installA": "Không. Khoá học chạy trên trình duyệt, chỉ cần có mạng.",
         "installProjects": "Không. Khoá học chạy trên trình duyệt, chỉ cần có mạng. Phần làm dự án nên dùng máy tính hoặc máy tính bảng: điện thoại chỉ chạy thử được dự án kéo khối, không sửa được.",
@@ -10870,7 +10986,7 @@
       "mailed": "Mã cũng đã gửi vào email của phụ huynh.",
       "activate": "Kích hoạt cho bé",
       "step1": "Bấm “Kích hoạt cho bé” bên dưới.",
-      "step2": "Bé đăng nhập bằng email, mã điền sẵn.",
+      "step2": "Bé đăng nhập hoặc tạo tài khoản, mã điền sẵn.",
       "step3": "{months} tháng học tính từ lúc kích hoạt.",
       "codeUsed": "Mã của đơn này đã được kích hoạt hoặc không còn dùng được.",
       "expiredTitle": "Đơn đã hết hạn",

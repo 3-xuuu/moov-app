@@ -38,21 +38,41 @@ class StudentContactDirectory implements StudentContacts {
 
     @Override
     @Transactional(readOnly = true)
-    public Map<UUID, String> masked(Collection<UUID> studentIds) {
+    public Map<UUID, String> masked(UUID centerId, Collection<UUID> studentIds) {
         Map<UUID, String> masked = new HashMap<>();
         if (studentIds.isEmpty()) {
             return masked;
         }
-        jdbc.sql("SELECT s.id, s.phone_enc, COALESCE(s.email_enc, f.email_enc) AS email_enc FROM students s LEFT JOIN family_accounts f ON f.id = s.family_id WHERE s.id IN (:ids)")
+        jdbc.sql("""
+                        SELECT s.id, s.phone_enc, COALESCE(s.email_enc, f.email_enc) AS email_enc, s.username_enc, l.created_center_id
+                          FROM students s
+                          LEFT JOIN family_accounts f ON f.id = s.family_id
+                          LEFT JOIN student_logins l ON l.student_id = s.id
+                         WHERE s.id IN (:ids)""")
                 .param("ids", studentIds)
                 .query((rs, i) -> {
+                    UUID id = rs.getObject("id", UUID.class);
                     byte[] phone = rs.getBytes("phone_enc");
-                    Identifier identifier = phone != null
-                            ? new Identifier(Identifier.Channel.PHONE, pii.decrypt(StudentAccounts.PHONE_CONTEXT, phone))
-                            : new Identifier(Identifier.Channel.EMAIL, pii.decrypt(StudentAccounts.EMAIL_CONTEXT, rs.getBytes("email_enc")));
-                    return masked.put(rs.getObject("id", UUID.class), identifier.masked());
+                    byte[] email = rs.getBytes("email_enc");
+                    byte[] username = rs.getBytes("username_enc");
+                    if (phone != null) {
+                        masked.put(id, new Identifier(Identifier.Channel.PHONE, pii.decrypt(StudentAccounts.PHONE_CONTEXT, phone)).masked());
+                    } else if (email != null) {
+                        masked.put(id, new Identifier(Identifier.Channel.EMAIL, pii.decrypt(StudentAccounts.EMAIL_CONTEXT, email)).masked());
+                    } else if (username != null) {
+                        // Bé chưa có email bố mẹ (Nhóm 19): tên đăng nhập là cách duy nhất giáo viên nhận ra em để đặt lại mật khẩu. Tên này do app gợi ý, không phải tên thật.
+                        // Chỉ trung tâm nơi bé tự tạo thấy nguyên: biết tên là thử được mật khẩu.
+                        String name = pii.decrypt(StudentAccounts.USERNAME_CONTEXT, username);
+                        masked.put(id, centerId.equals(rs.getObject("created_center_id", UUID.class)) ? name : maskedUsername(name));
+                    }
+                    return null;
                 })
                 .list();
         return masked;
+    }
+
+    /** Hai ký tự đầu, và hai ký tự cuối nếu còn giấu được ít nhất ba: tên 4 ký tự mà hiện cả hai đầu là hiện hết. */
+    static String maskedUsername(String name) {
+        return name.substring(0, 2) + "***" + (name.length() >= 7 ? name.substring(name.length() - 2) : "");
     }
 }

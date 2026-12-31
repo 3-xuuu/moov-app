@@ -550,7 +550,17 @@
     "ANNOUNCEMENT_NOT_FOUND": "Cette annonce est introuvable.",
     "WRITING_DRAFT_BUSY": "L’IA corrige déjà cette rédaction. Rouvrez-la dans un instant.",
     "SPEAKING_NOT_FOUND": "Exercice oral introuvable.",
-    "EXAM_WRITING_SCALE_MIXED": "Un examen utilise un seul barème d’écrit : ne mélangez pas IELTS, TOEIC et Cambridge. Dans un examen TOEIC, chaque partie écrite doit avoir un sujet TOEIC."
+    "EXAM_WRITING_SCALE_MIXED": "Un examen utilise un seul barème d’écrit : ne mélangez pas IELTS, TOEIC et Cambridge. Dans un examen TOEIC, chaque partie écrite doit avoir un sujet TOEIC.",
+    "LOGIN_INVALID": "Le nom d'utilisateur ou le mot de passe n'est pas le bon.",
+    "LOGIN_LOCKED": "Trop d'essais ratés. Fais une petite pause, puis réessaie.",
+    "LOGIN_RESET_REQUIRED": "Trop d'essais ratés aujourd'hui. Choisis un nouveau mot de passe pour revenir.",
+    "LOGIN_OTHER_CENTER": "Cet élève a créé son compte dans un autre centre : impossible de le réinitialiser ici.",
+    "LOGIN_RESET_TOO_OFTEN": "Trop de réinitialisations aujourd'hui. Réessayez demain.",
+    "PARENT_EMAIL_EXISTS": "Ce compte a déjà l'e-mail d'un parent. Utilisez « Mot de passe oublié ».",
+    "PASSWORD_UNCHANGED": "Le nouveau mot de passe doit être différent de l'ancien.",
+    "PASSWORD_WEAK": "Ce nombre est trop facile à deviner. Choisis 6 autres chiffres.",
+    "USERNAME_INVALID": "Le nom d'utilisateur compte 4 à 20 lettres sans accent et chiffres, commence par une lettre et ne contient pas de numéro de téléphone.",
+    "USERNAME_TAKEN": "Ce nom est déjà pris. Choisis-en un autre."
   },
   "errorScreen": {
     "code": "Code d’erreur : {code}",
@@ -616,7 +626,7 @@
       "redirecting": "Connexion réussie. Ouverture de l’administration…",
       "registerFree": "S’inscrire gratuitement",
       "studentNoteBold": "Les élèves ne se connectent pas ici.",
-      "studentNote": "Ouvrez l’appli de votre centre avec le lien ou le QR de la carte, puis connectez-vous avec un code à usage unique."
+      "studentNote": "Ouvrez l’appli de votre centre avec le lien ou le QR de la carte, puis connectez-vous avec le code reçu par e-mail ou votre nom d’utilisateur."
     },
     "register": {
       "title": "Inscrire un centre",
@@ -784,7 +794,9 @@
         "CODE_CANCELLED": "Code annulé",
         "CODE_EXPIRED": "Code expiré",
         "ACTIVATION_LOCKED": "Saisie bloquée"
-      }
+      },
+      "noAccount": "Je n'ai pas de compte",
+      "noAccountLead": "Première fois avec une carte ? Crée ton compte ici. Tu en as déjà un ? Connecte-toi en dessous."
     },
     "devices": {
       "title": "Appareils",
@@ -4163,6 +4175,27 @@
         "codeOther": "Code envoyé à l’e-mail à associer",
         "confirm": "Associer à la famille",
         "done": "Compte associé. Ce profil fait maintenant partie de la famille."
+      },
+      "login": {
+        "create": "Créer la connexion",
+        "createLead": "Votre enfant se connecte avec ce nom et 6 chiffres, sans e-mail.",
+        "current": "Nom d'utilisateur : <b>{username}</b>",
+        "rename": "Changer le nom d'utilisateur",
+        "resetPassword": "Réinitialiser le mot de passe",
+        "disable": "Désactiver la connexion",
+        "disableConfirm": "Désactiver la connexion par nom de {name} ? L’enfant sera déconnecté des autres appareils.",
+        "saveName": "Enregistrer le nom",
+        "savePassword": "Enregistrer le mot de passe",
+        "signedOut": "Votre enfant sera déconnecté des autres appareils.",
+        "renamed": "Nom d'utilisateur modifié.",
+        "disabled": "La connexion par nom est désactivée.",
+        "writeDown": "Recopiez-le pour votre enfant. Il ne s’affiche qu’une fois.",
+        "written": "C’est noté",
+        "invite": {
+          "title": "Créez la connexion de votre enfant",
+          "lead": "Il se connecte avec un nom et 6 chiffres, sans e-mail.",
+          "skip": "Plus tard"
+        }
       }
     },
     "lookup": {
@@ -4225,6 +4258,66 @@
       "seek": "Se déplacer dans l’audio",
       "failed": "Impossible de charger l’audio. Vérifie ta connexion et appuie de nouveau.",
       "speed": "Vitesse de lecture"
+    },
+    "child": {
+      "who": "Qui se connecte ?",
+      "parent": "Parent",
+      "kid": "Enfant",
+      "username": "Nom d'utilisateur",
+      "password": "Mot de passe (6 chiffres)",
+      "showDigits": "Voir les chiffres",
+      "signIn": "Se connecter",
+      "forgot": {
+        "link": "J'ai oublié mon mot de passe",
+        "open": "Choisir un nouveau mot de passe",
+        "title": "Mot de passe oublié",
+        "lead": "Écris ton nom d'utilisateur.",
+        "send": "Continuer",
+        "sent": "Si le compte a l'e-mail d'un parent, un code à 6 chiffres est arrivé dans cette boîte : demande à ton parent de te le lire. S'il n'y a pas d'e-mail de parent, demande à ton professeur au centre de réinitialiser ton mot de passe.",
+        "newPassword": "Nouveau mot de passe (6 chiffres)",
+        "passwordHint": "Évite les chiffres faciles comme 123456 ou 111111.",
+        "submit": "Enregistrer et commencer",
+        "change": "Changer de nom d'utilisateur",
+        "back": "Retour à la connexion"
+      },
+      "signup": {
+        "bubble": "Salut ! Créons ton compte.",
+        "title": "Créer un compte",
+        "usernameHint": "N'utilise pas ton vrai nom avec ton année de naissance.",
+        "anotherName": "Un autre nom",
+        "useName": "Prendre {name}",
+        "submit": "Créer un compte",
+        "haveAccount": "J'ai déjà un compte"
+      },
+      "created": {
+        "bubble": "Note-les bien !",
+        "title": "Ton compte",
+        "lead": "Recopie-les dans ton cahier, ou demande à un adulte de prendre une photo. Cet écran ne s'affiche qu'une fois.",
+        "done": "C'est noté"
+      },
+      "change": {
+        "bubble": "Choisis un mot de passe rien qu'à toi.",
+        "title": "Nouveau mot de passe",
+        "lead": "Tu utilises un mot de passe provisoire. Choisis 6 nouveaux chiffres pour {username}.",
+        "current": "Mot de passe provisoire (6 chiffres)",
+        "new": "Nouveau mot de passe (6 chiffres)",
+        "hint": "Évite les chiffres faciles comme 123456 ou 111111.",
+        "submit": "Enregistrer le mot de passe",
+        "wrongCurrent": "Le mot de passe provisoire n'est pas le bon."
+      },
+      "parentEmail": {
+        "title": "E-mail d'un parent",
+        "lead": "Pour retrouver ton mot de passe, et pour que tes parents ouvrent l'espace parents.",
+        "open": "Ajouter l'e-mail d'un parent",
+        "later": "Plus tard",
+        "done": "L'e-mail du parent est ajouté.",
+        "email": "E-mail d'un parent",
+        "password": "Ton mot de passe (6 chiffres)",
+        "submit": "Ajouter l'e-mail",
+        "wrongPassword": "Ton mot de passe n'est pas le bon.",
+        "parentArea": "Ce compte n'a pas encore l'e-mail d'un parent. Ajoutez-en un pour créer le code PIN parents, recevoir les certificats et retrouver le mot de passe.",
+        "noCredit": "Il n'y a pas encore d'e-mail de parent : le lien n'a pas été envoyé automatiquement."
+      }
     }
   },
   "centerAdmin": {
@@ -4748,7 +4841,8 @@
         "quick": "Aperçu de {shown}/{total} codes",
         "openBatch": "Ouvrir le détail du lot",
         "secret": "Les codes sont confidentiels. Chaque téléchargement PDF ou Excel est inscrit au journal.",
-        "crumb": "Lot {number}"
+        "crumb": "Lot {number}",
+        "consent": "Les élèves peuvent créer eux-mêmes leur compte avec le code de la carte. Pour les enfants de moins de 16 ans, le centre doit avoir l’accord d’un parent."
       },
       "overview": "Lots : {batches} · codes : {codes} · en cours : {activated} · inutilisés : {available}",
       "sendEmail": "Envoyer des codes par e-mail",
@@ -6216,7 +6310,19 @@
       "resetDone": "{count, plural, one {# appareil réinitialisé.} many {# d’appareils réinitialisés.} other {# appareils réinitialisés.}}",
       "retakes": "{count, plural, one {# nouvelle tentative} many {# de nouvelles tentatives} other {# nouvelles tentatives}}",
       "retry": "Réessayer",
-      "exportExpired": "Ce fichier a expiré. Exportez à nouveau pour en obtenir un autre."
+      "exportExpired": "Ce fichier a expiré. Exportez à nouveau pour en obtenir un autre.",
+      "login": {
+        "open": "Réinitialiser le mot de passe",
+        "title": "Réinitialiser le mot de passe de connexion ?",
+        "text": "{name} : le mot de passe actuel ne fonctionnera plus et l’élève sera déconnecté de tous les appareils. Le mot de passe provisoire ne s’affiche qu’une fois.",
+        "confirm": "Réinitialiser",
+        "cancel": "Annuler",
+        "doneTitle": "Mot de passe provisoire",
+        "username": "Nom d'utilisateur",
+        "password": "Mot de passe provisoire (6 chiffres)",
+        "mustChange": "L’élève devra choisir un nouveau mot de passe à la prochaine connexion. Une fois cette fenêtre fermée, il ne sera plus visible.",
+        "close": "C’est noté, fermer"
+      }
     },
     "wallet": {
       "title": "Solde et facturation",
@@ -8502,8 +8608,8 @@
       "safety1Body": "L’e-mail de votre enfant est chiffré. Les enseignants n’en voient qu’une forme masquée, comme a•••@gmail.com.",
       "safety2Title": "Des pseudos, rien d’autre",
       "safety2Body": "Les classements affichent un pseudo, jamais un vrai nom ni un numéro de téléphone.",
-      "safety3Title": "Aucun mot de passe",
-      "safety3Body": "La connexion se fait avec un code à usage unique envoyé par e-mail. Aucun mot de passe ne peut fuiter.",
+      "safety3Title": "Connexion simple",
+      "safety3Body": "Avec un code à usage unique envoyé par e-mail, ou un nom d’utilisateur et un mot de passe à 6 chiffres pour les enfants sans e-mail. Le mot de passe n’est jamais conservé en clair.",
       "safety4Title": "Sûre même sur un appareil partagé",
       "safety4Body": "L’appli ne garde aucun travail sur l’appareil : frères et sœurs qui partagent un téléphone ne voient pas les réponses des autres.",
       "safetyMascotAlt": "Le robot Moov qui fait signe",
@@ -8518,7 +8624,7 @@
       "faq5Q": "Faut-il l’App Store ou Google Play ?",
       "faq5A": "Non. L’appli du centre s’ouvre dans le navigateur ; ajoutez-la à l’écran d’accueil pour l’utiliser comme une appli.",
       "faq6Q": "Mon enfant peut-il apprendre dans deux centres ?",
-      "faq6A": "Oui. Chaque centre a sa propre appli. On se connecte avec le même e-mail, puis on change de centre dans le menu du haut.",
+      "faq6A": "Oui. Chaque centre a sa propre appli. On se connecte avec le même compte, puis on change de centre dans le menu du haut.",
       "faq7Q": "Où les parents voient-ils les résultats ?",
       "faq7A": "Les enseignants suivent la progression et les scores de chaque élève dans l’administration du centre. Une page dédiée aux parents arrive bientôt.",
       "faq8Q": "Comment les données de mon enfant sont-elles protégées ?",
@@ -8653,7 +8759,7 @@
       },
       "start": {
         "metaTitle": "Bien démarrer avec Moov App : code, connexion, installation",
-        "metaDescription": "Trois étapes : recevoir un code du centre, se connecter avec un code à usage unique, saisir le code. Installer l’appli sur iPhone et Android."
+        "metaDescription": "Trois étapes : recevoir un code du centre, se connecter ou créer un compte, saisir le code. Installer l’appli sur iPhone et Android."
       },
       "world": {
         "metaTitle": "{name} : un monde de Moov App",
@@ -8684,7 +8790,7 @@
       "step2Title": "Créer les codes, imprimer les cartes QR",
       "step2Body": "Choisissez le cours, le nombre de codes et la durée : 1, 3, 6, 9 ou 12 mois. Téléchargez des cartes PDF à imprimer, un fichier Excel, ou envoyez-les par e-mail aux parents.",
       "step3Title": "Les élèves scannent et apprennent",
-      "step3Body": "Ils scannent le QR, se connectent avec un code à usage unique et entrent directement dans le monde du cours. La progression est conservée au renouvellement.",
+      "step3Body": "Ils scannent le QR, se connectent par e-mail ou créent un nom d’utilisateur et entrent directement dans le monde du cours. La progression est conservée au renouvellement.",
       "pricingTitle": "Paiement au code, sans abonnement",
       "pricingLead": "Votre centre ne dépense des codes qu’en créant des codes d’activation. Les codes d’activation inutilisés peuvent être annulés et vos codes sont recrédités en totalité.",
       "price1Tag": "Centres",
@@ -8759,12 +8865,12 @@
     },
     "start": {
       "title": "Commence en 3 étapes",
-      "lead": "Pas de compte à créer d’abord, pas de mot de passe. Il te faut juste le code de la carte de ton centre.",
+      "lead": "Pas de compte à créer d’abord. Il te faut juste le code de la carte de ton centre.",
       "stepsTitle": "Commence en 3 étapes",
       "step1Title": "Recevoir un code du centre",
       "step1Body": "Un code à 16 caractères sur une carte avec un QR code, ou envoyé par e-mail aux parents.",
-      "step2Title": "Se connecter avec un code à usage unique",
-      "step2Body": "Ouvre l’appli du centre, saisis l’e-mail d’un parent, tape le code à 6 chiffres.",
+      "step2Title": "Se connecter",
+      "step2Body": "Ouvre l’appli du centre, saisis l’e-mail d’un parent et le code à 6 chiffres. Pas d’e-mail ? Crée un nom d’utilisateur et un mot de passe à 6 chiffres avec le code de la carte.",
       "step3Title": "Saisir le code et commencer",
       "step3Body": "Tape le code ou scanne le QR. Le cours s’ouvre et tu entres dans son monde.",
       "installTitle": "Ajouter à l’écran d’accueil",
@@ -9133,7 +9239,7 @@
         "languageOne": "Les leçons sont en {languages}.",
         "languageMany": "Les leçons sont disponibles en {languages}. Vous en choisissez une au démarrage et pouvez en changer ensuite ; la progression est conservée.",
         "codeQ": "Qu’est-ce qu’un code d’activation et comment l’obtenir ?",
-        "codeA": "C’est le code qui ouvre le cours à votre enfant. Vous saisissez votre e-mail en commandant, et le code y est envoyé dès réception du paiement. Votre enfant se connecte à l’appli avec un e-mail, saisit le code, et la durée de la formule court à partir de ce jour.",
+        "codeA": "C’est le code qui ouvre le cours à votre enfant. Vous saisissez votre e-mail en commandant, et le code y est envoyé dès réception du paiement. Votre enfant se connecte à l’appli (par e-mail, ou avec un nom d’utilisateur et un mot de passe à 6 chiffres), saisit le code, et la durée de la formule court à partir de ce jour.",
         "installQ": "Faut-il installer quelque chose ?",
         "installA": "Non. Le cours fonctionne dans un navigateur avec une connexion Internet.",
         "installProjects": "Non. Le cours fonctionne dans un navigateur avec une connexion Internet. Pour créer des projets, préférez un ordinateur ou une tablette : sur téléphone, les projets de programmation par blocs peuvent être lancés, mais pas modifiés.",
@@ -9490,7 +9596,7 @@
       "mailed": "Le code a aussi été envoyé par e-mail au parent.",
       "activate": "Activer pour mon enfant",
       "step1": "Touchez « Activer pour mon enfant » ci-dessous.",
-      "step2": "Votre enfant se connecte avec l’e-mail : le code est déjà rempli.",
+      "step2": "Votre enfant se connecte ou crée un compte : le code est déjà rempli.",
       "step3": "Les {months} mois commencent à l’activation.",
       "codeUsed": "Le code de cette commande a déjà été activé ou n’est plus utilisable.",
       "expiredTitle": "Commande expirée",

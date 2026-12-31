@@ -94,6 +94,8 @@ export function IssueSuccess({ batch, onDone }: { batch: Batch; onDone: () => vo
         <ShieldIcon />
         {ts('secret')}
       </p>
+      {/* Bé tự tạo được tài khoản bằng mã thẻ (Nhóm 19): sự đồng ý của phụ huynh là việc của trung tâm. */}
+      <p className="mt-2 max-w-[640px] text-[13px] text-muted">{ts('consent')}</p>
       <button type="button" onClick={onDone} className={`${BUTTON_BASE} ${SECONDARY_BUTTON} mt-5`}>
         {ts('done')}
       </button>

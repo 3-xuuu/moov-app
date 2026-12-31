@@ -3,6 +3,7 @@ package com.moovpark.moovapp.code.internal;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.moovpark.moovapp.notification.EmailOutbox;
+import com.moovpark.moovapp.shared.crypto.PiiCipher;
 import com.moovpark.moovapp.testsupport.StaffFixtures;
 import com.moovpark.moovapp.testsupport.StudentFixtures;
 import com.moovpark.moovapp.testsupport.TestDb;
@@ -40,6 +41,8 @@ class EnrollmentExpiryReminderIT {
     EmailOutbox outbox;
     @Autowired
     EnrollmentExpiryReminder reminder;
+    @Autowired
+    PiiCipher pii;
     final ObjectMapper json = new ObjectMapper();
 
     UUID center;
@@ -62,6 +65,20 @@ class EnrollmentExpiryReminderIT {
     void cleanUp() {
         TestDb.resetStaffAndCenters(jdbc);
         jdbc.update("DELETE FROM email_outbox");
+    }
+
+    /** Bé tự tạo tài khoản bằng mã thẻ (Nhóm 19) không có email lẫn SĐT: vẫn được thông báo trong app, không có thư, không làm hỏng lượt nhắc của em khác. */
+    @Test
+    void aStudentWithOnlyAUsernameIsRemindedInTheAppWithoutAnEmail() {
+        UUID kid = jdbc.queryForObject("INSERT INTO students (username_enc, username_idx) VALUES (?, 'kid-idx') RETURNING id", UUID.class,
+                pii.encrypt("students.username", "cao4827"));
+        enroll(kid, "now() + interval '5 days'");
+        enroll(anna, "now() + interval '5 days'");
+
+        assertThat(reminder.runOnce()).isEqualTo(2);
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM student_notifications WHERE student_id = ?", Long.class, kid)).isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT to_email FROM email_outbox", String.class)).containsExactly("student1@example.com");
     }
 
     // ── Mốc và cửa sổ ─────────────────────────────────────────────────────────

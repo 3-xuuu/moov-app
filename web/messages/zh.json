@@ -550,7 +550,17 @@
     "ANNOUNCEMENT_NOT_FOUND": "找不到这条通知。",
     "WRITING_DRAFT_BUSY": "AI 正在批改这篇作文，请稍后重新打开。",
     "SPEAKING_NOT_FOUND": "未找到需要评分的口语题。",
-    "EXAM_WRITING_SCALE_MIXED": "一场考试只能使用一种写作评分体系：不要混用 IELTS、TOEIC 和 Cambridge。TOEIC 考试中每个写作部分都须选择 TOEIC 题型。"
+    "EXAM_WRITING_SCALE_MIXED": "一场考试只能使用一种写作评分体系：不要混用 IELTS、TOEIC 和 Cambridge。TOEIC 考试中每个写作部分都须选择 TOEIC 题型。",
+    "LOGIN_INVALID": "用户名或密码不正确。",
+    "LOGIN_LOCKED": "输错太多次了。休息几分钟再试吧。",
+    "LOGIN_RESET_REQUIRED": "今天输错太多次了。请设置新密码后再登录。",
+    "LOGIN_OTHER_CENTER": "这位同学是在其他中心创建的账号，这里无法重置。",
+    "LOGIN_RESET_TOO_OFTEN": "今天重置次数太多了。请明天再试。",
+    "PARENT_EMAIL_EXISTS": "账号已经有家长邮箱。请用“忘记密码”找回。",
+    "PASSWORD_UNCHANGED": "新密码不能和旧密码一样。",
+    "PASSWORD_WEAK": "这个数字太容易猜了。换 6 个数字吧。",
+    "USERNAME_INVALID": "用户名由 4 到 20 个不带声调的字母和数字组成，以字母开头，不能包含电话号码。",
+    "USERNAME_TAKEN": "这个名字已经有人用了。换一个吧。"
   },
   "errorScreen": {
     "code": "错误代码：{code}",
@@ -616,7 +626,7 @@
       "redirecting": "登录成功，正在打开管理后台…",
       "registerFree": "免费注册",
       "studentNoteBold": "学生不在这里登录。",
-      "studentNote": "请通过链接或卡片上的二维码打开机构的应用，再用一次性验证码登录。"
+      "studentNote": "请通过链接或卡片上的二维码打开机构的应用，再用邮件验证码或用户名登录。"
     },
     "register": {
       "title": "注册机构",
@@ -784,7 +794,9 @@
         "CODE_CANCELLED": "激活码已取消",
         "CODE_EXPIRED": "激活码已过期",
         "ACTIVATION_LOCKED": "暂时不能输入激活码"
-      }
+      },
+      "noAccount": "我还没有账号",
+      "noAccountLead": "第一次用卡片？在这里创建账号。已经有账号就在下面登录。"
     },
     "devices": {
       "title": "设备",
@@ -4163,6 +4175,27 @@
         "codeOther": "发到待关联邮箱的验证码",
         "confirm": "关联到本家庭",
         "done": "关联好了，这个档案现在属于本家庭。"
+      },
+      "login": {
+        "create": "开通登录",
+        "createLead": "孩子用这个用户名和6位数字登录，不需要邮箱。",
+        "current": "用户名：<b>{username}</b>",
+        "rename": "修改用户名",
+        "resetPassword": "重置密码",
+        "disable": "关闭登录",
+        "disableConfirm": "关闭{name}的用户名登录吗？孩子会在其他设备上退出登录。",
+        "saveName": "保存用户名",
+        "savePassword": "保存密码",
+        "signedOut": "孩子会在其他设备上退出登录。",
+        "renamed": "用户名已修改。",
+        "disabled": "用户名登录已关闭。",
+        "writeDown": "请抄给孩子。这个内容只显示一次。",
+        "written": "我抄好了",
+        "invite": {
+          "title": "给孩子开通登录",
+          "lead": "孩子用用户名和6位数字登录，不需要邮箱。",
+          "skip": "以后再说"
+        }
       }
     },
     "lookup": {
@@ -4225,6 +4258,66 @@
       "seek": "拖动音频进度",
       "failed": "音频加载失败。检查网络后再点一次。",
       "speed": "播放速度"
+    },
+    "child": {
+      "who": "谁在登录？",
+      "parent": "家长",
+      "kid": "孩子",
+      "username": "用户名",
+      "password": "密码（6位数字）",
+      "showDigits": "显示数字",
+      "signIn": "登录",
+      "forgot": {
+        "link": "我忘记密码了",
+        "open": "设置新密码",
+        "title": "忘记密码",
+        "lead": "输入你的用户名。",
+        "send": "继续",
+        "sent": "如果账号有家长邮箱，6位验证码已发到那个邮箱：请家长读给你听。如果还没有家长邮箱，请中心的老师帮你重置密码。",
+        "newPassword": "新密码（6位数字）",
+        "passwordHint": "不要用 123456 或 111111 这样容易猜的数字。",
+        "submit": "保存密码并开始学习",
+        "change": "换一个用户名",
+        "back": "返回登录"
+      },
+      "signup": {
+        "bubble": "你好！我们来创建账号吧。",
+        "title": "创建账号",
+        "usernameHint": "不要用真实姓名加出生年份。",
+        "anotherName": "换个名字",
+        "useName": "使用 {name}",
+        "submit": "创建账号",
+        "haveAccount": "我已经有账号了"
+      },
+      "created": {
+        "bubble": "记得抄下来！",
+        "title": "你的账号",
+        "lead": "抄到本子上，或请大人拍照。这个页面只显示一次。",
+        "done": "我抄好了"
+      },
+      "change": {
+        "bubble": "设一个只属于你的密码吧。",
+        "title": "设置新密码",
+        "lead": "你现在用的是临时密码。请为 {username} 选 6 个新数字。",
+        "current": "临时密码（6位数字）",
+        "new": "新密码（6位数字）",
+        "hint": "不要用 123456 或 111111 这样容易猜的数字。",
+        "submit": "保存密码",
+        "wrongCurrent": "临时密码不对。"
+      },
+      "parentEmail": {
+        "title": "家长邮箱",
+        "lead": "忘记密码时可以找回，家长也能进入家长中心。",
+        "open": "添加家长邮箱",
+        "later": "以后再说",
+        "done": "已添加家长邮箱。",
+        "email": "家长的邮箱",
+        "password": "你的密码（6位数字）",
+        "submit": "添加邮箱",
+        "wrongPassword": "你的密码不对。",
+        "parentArea": "这个账号还没有家长邮箱。添加邮箱后即可设置家长 PIN、领取证书，忘记密码时也能找回。",
+        "noCredit": "还没有家长邮箱，所以链接没有自动发送。"
+      }
     }
   },
   "centerAdmin": {
@@ -4748,7 +4841,8 @@
         "quick": "快速预览 {shown}/{total} 个激活码",
         "openBatch": "打开批次详情",
         "secret": "激活码属于保密信息。每次下载 PDF 或 Excel 都会记入日志。",
-        "crumb": "批次 {number}"
+        "crumb": "批次 {number}",
+        "consent": "学生可以凭卡上的激活码自行创建账号。对于16岁以下的学生，中心需要取得家长同意。"
       },
       "overview": "{batches} 个批次 · {codes} 个激活码 · {activated} 个在学 · {available} 个未使用",
       "sendEmail": "邮件发码",
@@ -6216,7 +6310,19 @@
       "resetDone": "{count, plural, other {已重置 # 台设备}}。",
       "retakes": "{count, plural, other {重考 # 次}}",
       "retry": "重试",
-      "exportExpired": "该文件已过期。请重新导出。"
+      "exportExpired": "该文件已过期。请重新导出。",
+      "login": {
+        "open": "重置密码",
+        "title": "要重置登录密码吗？",
+        "text": "{name}：当前密码将失效，学生会在所有设备上退出登录。临时密码只显示一次。",
+        "confirm": "重置",
+        "cancel": "取消",
+        "doneTitle": "临时密码",
+        "username": "用户名",
+        "password": "临时密码（6位数字）",
+        "mustChange": "学生下次登录时必须设置新密码。关闭此窗口后无法再次查看。",
+        "close": "已记下，关闭"
+      }
     },
     "wallet": {
       "title": "钱包与账单",
@@ -8502,8 +8608,8 @@
       "safety1Body": "孩子的邮箱经过加密，老师只能看到 a•••@gmail.com 这样的隐藏形式。",
       "safety2Title": "只显示昵称",
       "safety2Body": "排行榜只显示昵称，绝不显示真实姓名或电话号码。",
-      "safety3Title": "无需密码",
-      "safety3Body": "用邮件发送的一次性验证码登录，没有密码可泄露。",
+      "safety3Title": "登录简单",
+      "safety3Body": "用邮件发送的一次性验证码登录；没有邮箱的孩子可用用户名和6位数字密码。密码不会以可读形式保存。",
       "safety4Title": "共用设备也放心",
       "safety4Body": "应用不在设备上保存作业内容，兄弟姐妹共用一部手机也看不到彼此的答案。",
       "safetyMascotAlt": "挥手的 Moov 机器人",
@@ -8518,7 +8624,7 @@
       "faq5Q": "需要从 App Store 或 Google Play 下载吗？",
       "faq5A": "不需要。机构的应用在浏览器里打开，添加到主屏幕后就能像普通应用一样使用。",
       "faq6Q": "孩子可以同时在两家机构学习吗？",
-      "faq6A": "可以。每家机构有自己的应用。用同一个邮箱登录，再在顶部菜单切换机构即可。",
+      "faq6A": "可以。每家机构有自己的应用。用同一个账号登录，再在顶部菜单切换机构即可。",
       "faq7Q": "家长在哪里看学习成果？",
       "faq7A": "老师在机构的管理后台查看每个学生的学习进度和分数。家长专属页面即将推出。",
       "faq8Q": "孩子的数据如何保护？",
@@ -8653,7 +8759,7 @@
       },
       "start": {
         "metaTitle": "Moov App 入门：激活码、登录、安装",
-        "metaDescription": "三步开始学习：向机构领取激活码，用一次性验证码登录，输入激活码。附 iPhone 和 Android 安装应用的方法。"
+        "metaDescription": "三步开始学习：向机构领取激活码，登录或创建账号，输入激活码。附 iPhone 和 Android 安装应用的方法。"
       },
       "world": {
         "metaTitle": "{name}：Moov App 学习世界",
@@ -8684,7 +8790,7 @@
       "step2Title": "生成激活码，打印二维码卡片",
       "step2Body": "选择课程、激活码数量和 1、3、6、9 或 12 个月的期限。下载可打印的 PDF 卡片或 Excel，也可直接邮件发给家长。",
       "step3Title": "学生扫码即学",
-      "step3Body": "扫描二维码，用一次性验证码登录，直接进入课程世界。续期后学习进度不变。",
+      "step3Body": "扫描二维码，用邮箱登录或创建用户名，直接进入课程世界。续期后学习进度不变。",
       "pricingTitle": "按码付费，没有月费",
       "pricingLead": "机构只在生成激活码时扣码。未使用的激活码可以取消，扣掉的码全额退回。",
       "price1Tag": "机构",
@@ -8759,12 +8865,12 @@
     },
     "start": {
       "title": "3 步开始学习",
-      "lead": "不用先注册账号，也不用设密码，只要有机构发的卡片激活码。",
+      "lead": "不用先注册账号，只要有机构发的卡片激活码。",
       "stepsTitle": "3 步开始学习",
       "step1Title": "向机构领取激活码",
       "step1Body": "16 位激活码，印在带二维码的卡片上，或发到爸爸妈妈的邮箱。",
-      "step2Title": "用一次性验证码登录",
-      "step2Body": "打开机构的应用，输入爸爸妈妈的邮箱，填写 6 位验证码。",
+      "step2Title": "登录",
+      "step2Body": "打开机构的应用，输入爸爸妈妈的邮箱和 6 位验证码。没有邮箱的话，可凭卡片激活码创建用户名和 6 位数字密码。",
       "step3Title": "输入激活码，开始学习",
       "step3Body": "输入激活码或扫二维码，课程马上开启，走进它的世界。",
       "installTitle": "添加到主屏幕",
@@ -9133,7 +9239,7 @@
         "languageOne": "课程用{languages}授课。",
         "languageMany": "课程提供{languages}。孩子开始学习时选一种，之后可以更换，学习进度保留。",
         "codeQ": "什么是激活码？怎么拿到？",
-        "codeA": "激活码用来为孩子开通课程。下单时填写您的邮箱，收到款项后激活码就会发到邮箱。孩子用邮箱登录应用并输入激活码，套餐时间从这一天开始计算。",
+        "codeA": "激活码用来为孩子开通课程。下单时填写您的邮箱，收到款项后激活码就会发到邮箱。孩子登录应用（用邮箱，或用户名和6位数字密码）并输入激活码，套餐时间从这一天开始计算。",
         "installQ": "需要安装软件吗？",
         "installA": "不需要。课程在浏览器里运行，能上网即可。",
         "installProjects": "不需要。课程在浏览器里运行，能上网即可。做项目时建议使用电脑或平板：手机上只能运行积木编程项目，不能编辑。",
@@ -9490,7 +9596,7 @@
       "mailed": "激活码也已发到家长邮箱。",
       "activate": "为孩子激活",
       "step1": "点下面的“为孩子激活”。",
-      "step2": "孩子用邮箱登录，激活码会自动填好。",
+      "step2": "孩子登录或创建账号，激活码会自动填好。",
       "step3": "{months} 个月的学习期从激活时开始计算。",
       "codeUsed": "这笔订单的激活码已经激活，或已无法使用。",
       "expiredTitle": "订单已过期",

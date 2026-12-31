@@ -46,6 +46,10 @@ class StudentSessions {
         String hash = TokenCodec.hash(rawToken);
         record Used(UUID studentId, UUID familyId) {
         }
+        // Khoá dòng students TRƯỚC dòng token (KEY SHARE: các lượt làm mới không chặn nhau, chỉ đợi nơi đang giữ FOR UPDATE). Nơi thu hồi phiên cũng khoá students rồi mới tới token: ngược thứ tự là
+        // khoá chéo, và token mới chèn giữa chừng lọt khỏi câu thu hồi. Câu riêng, để câu UPDATE sau thấy được lượt thu hồi vừa commit.
+        jdbc.sql("SELECT s.id FROM students s JOIN student_refresh_tokens t ON t.student_id = s.id WHERE t.token_hash = :hash FOR KEY SHARE OF s")
+                .param("hash", hash).query(UUID.class).optional();
         Optional<Used> used = jdbc.sql("""
                         UPDATE student_refresh_tokens SET used_at = now()
                          WHERE token_hash = :hash AND used_at IS NULL AND revoked_at IS NULL AND expires_at > now()
@@ -76,13 +80,20 @@ class StudentSessions {
      * Token vừa được đổi cách đây chưa tới thời gian ân hạn (còn chưa thu hồi): một yêu cầu làm mới SONG SONG (tab khác, PWA cùng
      * Safari) đã đổi nó và đã nhận cặp token mới trong cookie dùng chung. Yêu cầu thua không được xoá cookie, nếu không nó xoá luôn
      * cặp mới của bên thắng và đá học sinh ra, phải nhập lại OTP.
+     *
+     * <p>Cũng vậy khi tab khác vừa đổi mật khẩu: token bị thu hồi trong thời gian ân hạn mà bé đã có phiên mới cấp từ lúc đó (Nhóm 19). Thu hồi không kèm phiên mới (giáo viên đặt lại, khoá hồ sơ)
+     * thì vẫn là hết phiên.</p>
      */
     @Transactional(readOnly = true)
     boolean justRotated(String rawToken) {
         return jdbc.sql("""
-                        SELECT EXISTS (SELECT 1 FROM student_refresh_tokens
-                                        WHERE token_hash = :hash AND used_at IS NOT NULL AND revoked_at IS NULL
-                                          AND used_at >= now() - make_interval(secs => CAST(:grace AS double precision)))""")
+                        SELECT EXISTS (SELECT 1 FROM student_refresh_tokens t
+                                        WHERE t.token_hash = :hash
+                                          AND ((t.used_at IS NOT NULL AND t.revoked_at IS NULL
+                                                AND t.used_at >= now() - make_interval(secs => CAST(:grace AS double precision)))
+                                            OR (t.revoked_at >= now() - make_interval(secs => CAST(:grace AS double precision))
+                                                AND EXISTS (SELECT 1 FROM student_refresh_tokens n
+                                                             WHERE n.student_id = t.student_id AND n.revoked_at IS NULL AND n.created_at >= t.revoked_at))))""")
                 .param("hash", TokenCodec.hash(rawToken)).param("grace", REUSE_GRACE.toSeconds())
                 .query(Boolean.class).single();
     }

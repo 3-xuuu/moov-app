@@ -2,6 +2,7 @@ package com.moovpark.moovapp.student.internal;
 
 import com.moovpark.moovapp.shared.error.ApiException;
 import com.moovpark.moovapp.shared.web.ClientIp;
+import com.moovpark.moovapp.student.StudentSignIn;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -55,12 +56,11 @@ class FamilyAuthController {
 
     /** Cấp phiên học cho hồ sơ đã chọn (cùng cookie và hình dạng trả về như {@code /otp/verify}). Quá cửa sổ sau OTP thì cần {@code pin} (403 {@code PIN_REQUIRED}). */
     @PostMapping("/profiles/{studentId}/select")
-    StudentAuthController.Session select(@PathVariable UUID studentId, @Valid @RequestBody(required = false) SelectRequest request, HttpServletRequest http, HttpServletResponse response) {
+    StudentSignIn.Session select(@PathVariable UUID studentId, @Valid @RequestBody(required = false) SelectRequest request, HttpServletRequest http, HttpServletResponse response) {
         StudentAuthService.Login login = families.select(token(http), studentId, request == null ? null : request.pin(), cookies.readDevice(http), http.getHeader(HttpHeaders.USER_AGENT), clientIp.of(http));
         cookies.writeSession(response, login.accessToken(), login.refreshToken());
         cookies.writeDevice(response, login.deviceUid());
-        StudentAccounts.Account account = login.account();
-        return new StudentAuthController.Session(new StudentAuthController.StudentView(account.id(), account.contact(), account.locale()), login.deviceId().isPresent());
+        return new StudentSignIn.Session(ChildSignIn.view(login.account()), login.deviceId().isPresent());
     }
 
     /** "Máy riêng của con": máy này không đổi được sang hồ sơ khác nữa (phiên gia đình bị thu hồi). Luôn 204, kể cả khi không có cookie. */

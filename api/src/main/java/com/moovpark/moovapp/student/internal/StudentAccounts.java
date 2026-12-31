@@ -11,15 +11,27 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Tài khoản học sinh: tạo ở lần OTP đầu tiên, tra bằng blind index. SĐT và email chỉ nằm trong DB dạng mã hoá. */
+/**
+ * Tài khoản học sinh: tạo ở lần OTP đầu tiên (hay bé tự tạo bằng mã thẻ, {@link ChildLogins#create}), tra bằng blind index. SĐT, email và tên đăng nhập chỉ nằm trong DB dạng mã hoá.
+ */
 @Service
 class StudentAccounts {
 
     static final String PHONE_CONTEXT = "students.phone";
     static final String EMAIL_CONTEXT = "students.email";
+    static final String USERNAME_CONTEXT = "students.username";
 
-    record Account(UUID id, String locale, boolean disabled, String contact) {
+    record Account(UUID id, String locale, boolean disabled, String contact, String username, boolean mustChangePassword, boolean hasParentEmail) {
     }
+
+    /** Email của gia đình bù cho hồ sơ con không có email riêng; đăng nhập bằng tên nằm ở {@code student_logins} (Nhóm 19). */
+    private static final String SELECT_ACCOUNT = """
+            SELECT s.id, s.locale, s.disabled_at IS NOT NULL AS disabled, s.phone_enc, COALESCE(s.email_enc, f.email_enc) AS email_enc, s.username_enc,
+                   COALESCE(l.must_change, false) AS must_change
+              FROM students s
+              LEFT JOIN family_accounts f ON f.id = s.family_id
+              LEFT JOIN student_logins l ON l.student_id = s.id
+            """;
 
     private final JdbcClient jdbc;
     private final PiiCipher pii;
@@ -61,7 +73,7 @@ class StudentAccounts {
 
     @Transactional(readOnly = true)
     Account require(UUID studentId) {
-        return jdbc.sql("SELECT s.id, s.locale, s.disabled_at IS NOT NULL AS disabled, s.phone_enc, COALESCE(s.email_enc, f.email_enc) AS email_enc FROM students s LEFT JOIN family_accounts f ON f.id = s.family_id WHERE s.id = :id")
+        return jdbc.sql(SELECT_ACCOUNT + "WHERE s.id = :id")
                 .param("id", studentId)
                 .query(this::map)
                 .optional()
@@ -71,7 +83,7 @@ class StudentAccounts {
     private Optional<Account> findByIndex(Identifier.Channel channel, String idx) {
         String column = channel == Identifier.Channel.PHONE ? "phone_idx" : "email_idx";
         // Tên cột chọn từ enum, không từ dữ liệu người dùng.
-        return jdbc.sql("SELECT id, locale, disabled_at IS NOT NULL AS disabled, phone_enc, email_enc FROM students WHERE " + column + " = :idx")
+        return jdbc.sql(SELECT_ACCOUNT + "WHERE s." + column + " = :idx")
                 .param("idx", idx)
                 .query(this::map)
                 .optional();
@@ -80,11 +92,13 @@ class StudentAccounts {
     private Account map(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
         byte[] phone = rs.getBytes("phone_enc");
         byte[] email = rs.getBytes("email_enc");
-        // Hiện cho chính học sinh dạng đã che, không trả bản rõ ra ngoài service.
+        byte[] name = rs.getBytes("username_enc");
+        String username = name == null ? null : pii.decrypt(USERNAME_CONTEXT, name);
+        // Hiện cho chính học sinh dạng đã che, không trả bản rõ ra ngoài service. Bé không có email lẫn SĐT thì nhận ra mình bằng tên đăng nhập.
         String contact = phone != null
                 ? new Identifier(Identifier.Channel.PHONE, pii.decrypt(PHONE_CONTEXT, phone)).masked()
-                : new Identifier(Identifier.Channel.EMAIL, pii.decrypt(EMAIL_CONTEXT, email)).masked();
-        return new Account(rs.getObject("id", UUID.class), rs.getString("locale"), rs.getBoolean("disabled"), contact);
+                : email != null ? new Identifier(Identifier.Channel.EMAIL, pii.decrypt(EMAIL_CONTEXT, email)).masked() : username;
+        return new Account(rs.getObject("id", UUID.class), rs.getString("locale"), rs.getBoolean("disabled"), contact, username, rs.getBoolean("must_change"), email != null);
     }
 
     private static String context(Identifier.Channel channel) {

@@ -3,53 +3,97 @@
 import { useMutation } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { api } from '@/shared/api/http';
 import type { components } from '@/shared/api/schema';
+import { useLocalFlag } from '@/shared/useLocalFlag';
 import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { SegmentedCode } from './auth/SegmentedCode';
+import { ChildLogin } from './child/ChildLogin';
+import { unlessAborted, useRequestAbort } from './child/childAuth';
 import { BTN_ORANGE, FOCUS, KID_INPUT } from './hub/styles';
 import { ProfilePicker } from './family/ProfilePicker';
+import { useResendCountdown } from './useResendCountdown';
 
 type OtpSent = components['schemas']['OtpSent'];
 type Session = components['schemas']['Session'];
 
+/** Chỉ lựa chọn "Bố mẹ" hay "Bé" được nhớ trên máy; tên đăng nhập thì không (máy ở lớp dùng chung). */
+const CHILD_KEY = 'moov:login-as-child';
+
 /**
- * Đăng nhập bằng email và mã 6 số (plan mục 4.5; Figma V3-02, V3-03), không mật khẩu. Hai bước trên cùng một chỗ: nhập
- * email, rồi nhập mã. Gửi lại mã chỉ bấm được sau thời gian chờ api trả về (60 giây). Chỉ email: chủ dự án bỏ đăng nhập
- * bằng SĐT/Zalo ngày 19/11 (plan GĐ2, Lát 0), nên không còn hai thẻ chọn SĐT/email của Figma V3-02.
+ * Đăng nhập của app học sinh, hai lựa chọn: "Bố mẹ" (email và mã 6 số, plan mục 4.5; Figma V3-02, V3-03) và "Bé" (tên đăng nhập và mật khẩu 6 số, Nhóm 19, chủ dự án chốt
+ * 31/12, thay "chỉ email" của 19/11). Lần đầu mở sẵn "Bố mẹ", sau đó theo lần trước. Không có đăng nhập bằng SĐT hay Zalo.
  */
 export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) => void }) {
+  const t = useTranslations('student.child');
+  const tLogin = useTranslations('student.login');
+  const [remembered, remember] = useLocalFlag(CHILD_KEY);
+  // Lựa chọn đang dùng nằm ở state: trình duyệt không ghi được localStorage thì bấm "Bé" vẫn phải có tác dụng. localStorage chỉ để nhớ cho lần sau.
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const child = chosen ?? remembered;
+  const choose = (value: boolean) => {
+    setChosen(value);
+    remember(value);
+  };
+
+  const choice = (value: boolean, label: string) => (
+    <button
+      type="button"
+      aria-pressed={child === value}
+      onClick={() => choose(value)}
+      className={`min-h-12 flex-1 touch-manipulation rounded-xl border-b-[3px] font-display text-base font-bold ${FOCUS} ${
+        child === value ? 'border-site-cyan bg-white text-site-ink' : 'border-transparent text-site-text-2'
+      }`}
+    >
+      {label}
+    </button>
+  );
+  const header = (
+    <div className="flex flex-col gap-3">
+      <h1 className="font-display text-[28px] leading-tight font-bold">{tLogin('title')}</h1>
+      <div role="group" aria-label={t('who')} className="flex gap-2 rounded-2xl bg-site-paper-2 p-1">
+        {choice(false, t('parent'))}
+        {choice(true, t('kid'))}
+      </div>
+    </div>
+  );
+
+  return child ? <ChildLogin header={header} onLoggedIn={onLoggedIn} /> : <EmailLogin header={header} onLoggedIn={onLoggedIn} />;
+}
+
+/** "Bố mẹ": hai bước trên cùng một chỗ, nhập email rồi nhập mã. Gửi lại mã chỉ bấm được sau thời gian chờ api trả về (60 giây). */
+function EmailLogin({ header, onLoggedIn }: { header: ReactNode; onLoggedIn: (session: Session) => void }) {
   const t = useTranslations('student.login');
   const locale = useLocale();
   const fieldId = useId();
   const [identifier, setIdentifier] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(0);
+  const { secondsLeft, time, start } = useResendCountdown();
 
   const request = useMutation({
     mutationFn: () => api.post<OtpSent>('/api/student/auth/otp', { identifier: identifier.trim(), locale }),
     onSuccess: (result) => {
       setSent(true);
-      setSecondsLeft(result.resendAfterSeconds ?? 60);
+      start(result.resendAfterSeconds);
     },
   });
+  // Rời form (ví dụ bấm "Em chưa có tài khoản") thì bỏ: câu trả lời muộn sẽ đặt cookie của phụ huynh đè lên tài khoản bé vừa tạo.
+  const verifyRequest = useRequestAbort();
   const verify = useMutation({
-    mutationFn: () => api.post<Session>('/api/student/auth/otp/verify', { identifier: identifier.trim(), code, locale }),
+    mutationFn: () => {
+      const signal = verifyRequest.start();
+      return unlessAborted(signal, () => api.post<Session>('/api/student/auth/otp/verify', { identifier: identifier.trim(), code, locale }, signal));
+    },
+    gcTime: 0,
     // Gia đình nhiều con: api chưa cấp phiên học, chỉ trả danh sách hồ sơ (student rỗng) để chọn.
     onSuccess: (session) => {
+      if (!session) return;
       if (!session.student && session.profiles && session.profiles.length > 0) return;
       onLoggedIn(session);
     },
   });
-
-  // Đếm ngược để mở lại nút gửi mã. Chỉ chạy khi còn thời gian chờ.
-  useEffect(() => {
-    if (secondsLeft <= 0) return;
-    const timer = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [secondsLeft]);
 
   function submitIdentifier(event: FormEvent) {
     event.preventDefault();
@@ -68,10 +112,8 @@ export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) =>
   if (!sent) {
     return (
       <form onSubmit={submitIdentifier} className="flex flex-col gap-4">
-        <div>
-          <h1 className="font-display text-[28px] leading-tight font-bold">{t('title')}</h1>
-          <p className="mt-1 text-base text-site-text-2">{t('lead')}</p>
-        </div>
+        {header}
+        <p className="-mt-2 text-base text-site-text-2">{t('lead')}</p>
         {request.isError ? <ErrorNotice error={request.error} /> : null}
         <div>
           <label htmlFor={fieldId} className="mb-2 block font-display text-[15px] font-semibold text-site-text-2">
@@ -143,7 +185,7 @@ export function StudentLogin({ onLoggedIn }: { onLoggedIn: (session: Session) =>
           onClick={() => request.mutate()}
           className={`num min-h-11 touch-manipulation font-display font-semibold text-site-navy disabled:text-site-muted ${FOCUS}`}
         >
-          {secondsLeft > 0 ? t('resendIn', { time: `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}` }) : t('resend')}
+          {secondsLeft > 0 ? t('resendIn', { time }) : t('resend')}
         </button>
         <button
           type="button"

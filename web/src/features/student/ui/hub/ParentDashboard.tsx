@@ -22,9 +22,9 @@ import { BTN_NAVY, BTN_ORANGE, CARD, FOCUS, H2 } from './styles';
 /**
  * Tổng quan của phụ huynh (Figma V4-02 máy tính, V4-03 điện thoại): vài con số lớn rồi chi tiết. Hôm nay, 7 ngày hoặc 30 ngày; số liệu
  * "thời gian học" chỉ tính lúc con đang mở bài tập (app đo). Dưới tổng quan: khoá học và hạn dùng, cài đặt cho con, thiết bị. Nhật ký AI và
- * AI Credit (V4-04) ở lát AI.
+ * AI Credit (V4-04) ở lát AI. Hồ sơ của các con nằm trên cùng (Nhóm 19).
  */
-export function ParentDashboard({ emailHint }: { emailHint?: string }) {
+export function ParentDashboard({ emailHint, invite, onInviteDone }: { emailHint?: string; invite?: boolean; onInviteDone?: () => void }) {
   const t = useTranslations('student.parent');
   const lock = useLock();
   const [days, setDays] = useState<OverviewDays>(7);
@@ -62,12 +62,13 @@ export function ParentDashboard({ emailHint }: { emailHint?: string }) {
         </div>
       </div>
       {lock.isError ? <ErrorNotice error={lock.error} /> : null}
+      {/* Hồ sơ và đăng nhập của các con lên đầu: việc phụ huynh mới cần làm trước khi xem số liệu (Nhóm 19). */}
+      <FamilyPanel invite={invite} onInviteDone={onInviteDone} />
       {overview.isError && !locked ? <LoadError error={overview.error} onRetry={() => overview.refetch()} /> : null}
       {overview.isPending ? <OverviewSkeleton /> : overview.data ? <OverviewBody data={overview.data} days={days} /> : null}
       <PushCard />
       <ParentUpgrade emailHint={emailHint} />
       <ParentCertificates />
-      <FamilyPanel />
       <ParentContact />
       <ParentAi />
       <Settings />

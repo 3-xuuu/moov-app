@@ -155,6 +155,8 @@ class ParentPinService implements ParentMode {
         Duration ttl = Duration.ofMinutes(settings.getInt("parent.session_minutes"));
         String token = TokenCodec.newRawToken();
         tx.executeWithoutResult(status -> {
+            // Khoá dòng students TRƯỚC dòng phiên, cùng thứ tự với nơi thu hồi phiên của bé (đổi mật khẩu, khoá hồ sơ): câu INSERT dưới cần dòng students, để sau thì hai bên khoá chéo.
+            jdbc.sql("SELECT id FROM students WHERE id = :id FOR KEY SHARE").param("id", studentId).query(UUID.class).single();
             jdbc.sql("UPDATE parent_mode_sessions SET revoked_at = now() WHERE student_id = :id AND device_uid = :device AND revoked_at IS NULL")
                     .param("id", studentId).param("device", deviceUid).update();
             jdbc.sql("""

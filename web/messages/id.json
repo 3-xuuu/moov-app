@@ -550,7 +550,17 @@
     "ANNOUNCEMENT_NOT_FOUND": "Pengumuman ini tidak ditemukan.",
     "WRITING_DRAFT_BUSY": "AI sedang menilai karangan ini. Buka lagi sebentar lagi.",
     "SPEAKING_NOT_FOUND": "Tugas berbicara tidak ditemukan.",
-    "EXAM_WRITING_SCALE_MIXED": "Satu ujian hanya memakai satu skala menulis: jangan campur IELTS, TOEIC, dan Cambridge. Pada ujian TOEIC setiap bagian menulis harus memilih tugas TOEIC."
+    "EXAM_WRITING_SCALE_MIXED": "Satu ujian hanya memakai satu skala menulis: jangan campur IELTS, TOEIC, dan Cambridge. Pada ujian TOEIC setiap bagian menulis harus memilih tugas TOEIC.",
+    "LOGIN_INVALID": "Nama pengguna atau kata sandi salah.",
+    "LOGIN_LOCKED": "Terlalu sering salah. Istirahat sebentar lalu coba lagi.",
+    "LOGIN_RESET_REQUIRED": "Hari ini terlalu sering salah. Buat kata sandi baru untuk masuk lagi.",
+    "LOGIN_OTHER_CENTER": "Siswa ini membuat akun di pusat belajar lain, jadi tidak bisa diatur ulang di sini.",
+    "LOGIN_RESET_TOO_OFTEN": "Hari ini sudah terlalu sering diatur ulang. Coba lagi besok.",
+    "PARENT_EMAIL_EXISTS": "Akun ini sudah punya email orang tua. Gunakan \"Lupa kata sandi\".",
+    "PASSWORD_UNCHANGED": "Kata sandi baru harus berbeda dari yang lama.",
+    "PASSWORD_WEAK": "Angka ini terlalu mudah ditebak. Pilih 6 angka lain.",
+    "USERNAME_INVALID": "Nama pengguna berisi 4 sampai 20 huruf tanpa aksen dan angka, diawali huruf, tanpa nomor telepon.",
+    "USERNAME_TAKEN": "Nama ini sudah dipakai. Pilih yang lain."
   },
   "errorScreen": {
     "code": "Kode galat: {code}",
@@ -616,7 +626,7 @@
       "redirecting": "Berhasil masuk. Membuka halaman admin…",
       "registerFree": "Daftar gratis",
       "studentNoteBold": "Siswa tidak masuk di sini.",
-      "studentNote": "Buka aplikasi lembaga Anda dari tautan atau QR di kartu, lalu masuk dengan kode sekali pakai."
+      "studentNote": "Buka aplikasi lembaga Anda dari tautan atau QR di kartu, lalu masuk dengan kode dari email atau dengan nama pengguna."
     },
     "register": {
       "title": "Daftarkan lembaga",
@@ -784,7 +794,9 @@
         "CODE_CANCELLED": "Kode dibatalkan",
         "CODE_EXPIRED": "Kode kedaluwarsa",
         "ACTIVATION_LOCKED": "Input kode dijeda"
-      }
+      },
+      "noAccount": "Aku belum punya akun",
+      "noAccountLead": "Baru pertama pakai kartu? Buat akun di sini. Sudah punya akun? Masuk di bawah."
     },
     "devices": {
       "title": "Perangkat",
@@ -4163,6 +4175,27 @@
         "codeOther": "Kode yang dikirim ke email yang ditautkan",
         "confirm": "Tautkan ke keluarga",
         "done": "Sudah ditautkan. Profil ini sekarang ada di keluarga."
+      },
+      "login": {
+        "create": "Buat akses masuk",
+        "createLead": "Anak masuk dengan nama ini dan 6 angka, tanpa email.",
+        "current": "Nama pengguna: <b>{username}</b>",
+        "rename": "Ganti nama pengguna",
+        "resetPassword": "Atur ulang kata sandi",
+        "disable": "Matikan akses masuk",
+        "disableConfirm": "Matikan masuk dengan nama untuk {name}? Anak akan keluar di perangkat lain.",
+        "saveName": "Simpan nama",
+        "savePassword": "Simpan kata sandi",
+        "signedOut": "Anak akan keluar di perangkat lain.",
+        "renamed": "Nama pengguna sudah diganti.",
+        "disabled": "Masuk dengan nama sudah dimatikan.",
+        "writeDown": "Salin untuk anak Anda. Hanya muncul sekali.",
+        "written": "Sudah dicatat",
+        "invite": {
+          "title": "Buat akses masuk untuk anak",
+          "lead": "Anak masuk dengan nama dan 6 angka, tanpa email.",
+          "skip": "Nanti saja"
+        }
       }
     },
     "lookup": {
@@ -4225,6 +4258,66 @@
       "seek": "Geser posisi audio",
       "failed": "Audio belum bisa dimuat. Cek koneksimu lalu tekan lagi.",
       "speed": "Kecepatan putar"
+    },
+    "child": {
+      "who": "Siapa yang masuk?",
+      "parent": "Orang tua",
+      "kid": "Anak",
+      "username": "Nama pengguna",
+      "password": "Kata sandi (6 angka)",
+      "showDigits": "Tampilkan angka",
+      "signIn": "Masuk",
+      "forgot": {
+        "link": "Aku lupa kata sandi",
+        "open": "Buat kata sandi baru",
+        "title": "Lupa kata sandi",
+        "lead": "Ketik nama penggunamu.",
+        "send": "Lanjut",
+        "sent": "Kalau akun ini punya email orang tua, kode 6 angka sudah dikirim ke sana: minta orang tua membacakannya. Kalau belum ada email orang tua, minta guru di pusat belajar mengatur ulang kata sandimu.",
+        "newPassword": "Kata sandi baru (6 angka)",
+        "passwordHint": "Jangan pakai angka yang mudah ditebak seperti 123456 atau 111111.",
+        "submit": "Simpan dan mulai belajar",
+        "change": "Ganti nama pengguna",
+        "back": "Kembali ke halaman masuk"
+      },
+      "signup": {
+        "bubble": "Halo! Ayo buat akunmu.",
+        "title": "Buat akun",
+        "usernameHint": "Jangan pakai nama asli dengan tahun lahir.",
+        "anotherName": "Ganti nama lain",
+        "useName": "Pakai {name}",
+        "submit": "Buat akun",
+        "haveAccount": "Aku sudah punya akun"
+      },
+      "created": {
+        "bubble": "Catat baik-baik ya!",
+        "title": "Akunmu",
+        "lead": "Salin ke buku, atau minta orang dewasa memotretnya. Layar ini hanya muncul sekali.",
+        "done": "Sudah kucatat"
+      },
+      "change": {
+        "bubble": "Buat kata sandi milikmu sendiri.",
+        "title": "Buat kata sandi baru",
+        "lead": "Kamu memakai kata sandi sementara. Pilih 6 angka baru untuk {username}.",
+        "current": "Kata sandi sementara (6 angka)",
+        "new": "Kata sandi baru (6 angka)",
+        "hint": "Jangan pakai angka yang mudah ditebak seperti 123456 atau 111111.",
+        "submit": "Simpan kata sandi",
+        "wrongCurrent": "Kata sandi sementaranya salah."
+      },
+      "parentEmail": {
+        "title": "Email orang tua",
+        "lead": "Supaya kata sandi bisa dipulihkan kalau lupa, dan orang tua bisa membuka area orang tua.",
+        "open": "Tambah email orang tua",
+        "later": "Nanti saja",
+        "done": "Email orang tua sudah ditambahkan.",
+        "email": "Email orang tua",
+        "password": "Kata sandimu (6 angka)",
+        "submit": "Tambahkan email",
+        "wrongPassword": "Kata sandimu salah.",
+        "parentArea": "Akun ini belum punya email orang tua. Tambahkan untuk membuat PIN orang tua, menerima sertifikat, dan memulihkan kata sandi.",
+        "noCredit": "Belum ada email orang tua, jadi tautannya tidak terkirim otomatis."
+      }
     }
   },
   "centerAdmin": {
@@ -4748,7 +4841,8 @@
         "quick": "Lihat sekilas {shown}/{total} kode",
         "openBatch": "Buka detail batch",
         "secret": "Kode bersifat rahasia. Setiap unduhan PDF atau Excel dicatat di log.",
-        "crumb": "Batch {number}"
+        "crumb": "Batch {number}",
+        "consent": "Siswa bisa membuat akun sendiri dengan kode di kartu. Untuk anak di bawah 16 tahun, pusat belajar perlu persetujuan orang tua."
       },
       "overview": "{batches} batch · {codes} kode · {activated} aktif belajar · {available} belum dipakai",
       "sendEmail": "Kirim kode lewat email",
@@ -6216,7 +6310,19 @@
       "resetDone": "{count, plural, other {# perangkat}} diatur ulang.",
       "retakes": "{count, plural, other {# kali ulang ujian}}",
       "retry": "Coba lagi",
-      "exportExpired": "File ini sudah kedaluwarsa. Ekspor lagi untuk file baru."
+      "exportExpired": "File ini sudah kedaluwarsa. Ekspor lagi untuk file baru.",
+      "login": {
+        "open": "Atur ulang kata sandi",
+        "title": "Atur ulang kata sandi masuk?",
+        "text": "{name}: kata sandi sekarang tidak berlaku lagi dan siswa keluar di semua perangkat. Kata sandi sementara hanya muncul sekali.",
+        "confirm": "Atur ulang",
+        "cancel": "Batal",
+        "doneTitle": "Kata sandi sementara",
+        "username": "Nama pengguna",
+        "password": "Kata sandi sementara (6 angka)",
+        "mustChange": "Siswa harus membuat kata sandi baru saat masuk berikutnya. Setelah jendela ini ditutup, tidak bisa dilihat lagi.",
+        "close": "Sudah dicatat, tutup"
+      }
     },
     "wallet": {
       "title": "Dompet & pembayaran",
@@ -8502,8 +8608,8 @@
       "safety1Body": "Email anak Anda dienkripsi. Guru hanya melihat bentuk tersamar seperti a•••@gmail.com.",
       "safety2Title": "Hanya nama panggilan",
       "safety2Body": "Papan peringkat menampilkan nama panggilan, tidak pernah nama asli atau nomor telepon.",
-      "safety3Title": "Tanpa kata sandi",
-      "safety3Body": "Masuk dengan kode sekali pakai yang dikirim lewat email. Tidak ada kata sandi yang bisa bocor.",
+      "safety3Title": "Masuk yang mudah",
+      "safety3Body": "Dengan kode sekali pakai lewat email, atau nama pengguna dan kata sandi 6 angka untuk anak tanpa email. Kata sandi tidak disimpan dalam bentuk yang bisa dibaca.",
       "safety4Title": "Aman di perangkat bersama",
       "safety4Body": "Aplikasi tidak menyimpan hasil kerja di perangkat, jadi kakak adik yang memakai ponsel yang sama tidak bisa melihat jawaban satu sama lain.",
       "safetyMascotAlt": "Robot Moov melambaikan tangan",
@@ -8518,7 +8624,7 @@
       "faq5Q": "Apakah perlu App Store atau Google Play?",
       "faq5A": "Tidak. Aplikasi lembaga dibuka di peramban; tambahkan ke layar utama untuk memakainya seperti aplikasi biasa.",
       "faq6Q": "Bisakah anak saya belajar di dua lembaga?",
-      "faq6A": "Bisa. Setiap lembaga punya aplikasi sendiri. Masuk dengan email yang sama, lalu ganti lembaga di menu atas.",
+      "faq6A": "Bisa. Setiap lembaga punya aplikasi sendiri. Masuk dengan akun yang sama, lalu ganti lembaga di menu atas.",
       "faq7Q": "Di mana orang tua bisa melihat hasil belajar?",
       "faq7A": "Guru memantau progres dan nilai tiap siswa di halaman admin lembaga. Halaman khusus untuk orang tua segera hadir.",
       "faq8Q": "Bagaimana data anak saya dilindungi?",
@@ -8653,7 +8759,7 @@
       },
       "start": {
         "metaTitle": "Mulai belajar di Moov App: kode kartu, masuk, pasang",
-        "metaDescription": "Tiga langkah untuk mulai: dapatkan kode dari lembaga, masuk dengan kode sekali pakai, masukkan kodenya. Cara memasang aplikasi di iPhone dan Android."
+        "metaDescription": "Tiga langkah untuk mulai: dapatkan kode dari lembaga, masuk atau buat akun, masukkan kodenya. Cara memasang aplikasi di iPhone dan Android."
       },
       "world": {
         "metaTitle": "{name}: dunia belajar Moov App",
@@ -8684,7 +8790,7 @@
       "step2Title": "Buat kode, cetak kartu QR",
       "step2Body": "Pilih kursus, jumlah kode, dan masa 1, 3, 6, 9, atau 12 bulan. Unduh kartu PDF siap cetak, Excel, atau kirim email ke orang tua.",
       "step3Title": "Siswa memindai lalu belajar",
-      "step3Body": "Pindai QR, masuk dengan kode sekali pakai, langsung ke dunia kursusnya. Progres tetap tersimpan saat diperpanjang.",
+      "step3Body": "Pindai QR, masuk lewat email atau buat nama pengguna, langsung ke dunia kursusnya. Progres tetap tersimpan saat diperpanjang.",
       "pricingTitle": "Bayar per kode, tanpa biaya bulanan",
       "pricingLead": "Lembaga hanya memakai kode saat membuat kode aktivasi. Kode aktivasi yang belum terpakai bisa dibatalkan dan kodenya dikembalikan penuh.",
       "price1Tag": "Lembaga",
@@ -8759,12 +8865,12 @@
     },
     "start": {
       "title": "Mulai belajar dalam 3 langkah",
-      "lead": "Tidak perlu membuat akun dulu, tidak perlu kata sandi. Cukup kode kartu dari lembagamu.",
+      "lead": "Tidak perlu membuat akun dulu. Cukup kode kartu dari lembagamu.",
       "stepsTitle": "Mulai belajar dalam 3 langkah",
       "step1Title": "Dapatkan kode dari lembaga",
       "step1Body": "Kode 16 karakter di kartu yang ada QR-nya, atau dikirim lewat email ke orang tuamu.",
-      "step2Title": "Masuk dengan kode sekali pakai",
-      "step2Body": "Buka aplikasi lembagamu, masukkan email orang tua, lalu ketik kode 6 angka.",
+      "step2Title": "Masuk",
+      "step2Body": "Buka aplikasi lembagamu, masukkan email orang tua dan kode 6 angka. Tidak punya email? Buat nama pengguna dan kata sandi 6 angka dengan kode kartu.",
       "step3Title": "Masukkan kode, mulai",
       "step3Body": "Ketik kodenya atau pindai QR. Kursus langsung terbuka dan kamu masuk ke dunianya.",
       "installTitle": "Pasang di layar utama",
@@ -9133,7 +9239,7 @@
         "languageOne": "Pelajaran disajikan dalam {languages}.",
         "languageMany": "Pelajaran tersedia dalam {languages}. Anda memilih satu saat anak mulai belajar dan bisa menggantinya nanti; progres tetap tersimpan.",
         "codeQ": "Apa itu kode aktivasi dan bagaimana cara mendapatkannya?",
-        "codeA": "Kode yang membuka kursus untuk anak Anda. Anda mengisi email saat memesan, lalu kode dikirim ke sana setelah pembayaran diterima. Anak Anda masuk ke aplikasi dengan email, memasukkan kode, dan masa paket dihitung mulai hari itu.",
+        "codeA": "Kode yang membuka kursus untuk anak Anda. Anda mengisi email saat memesan, lalu kode dikirim ke sana setelah pembayaran diterima. Anak Anda masuk ke aplikasi (lewat email, atau nama pengguna dan kata sandi 6 angka), memasukkan kode, dan masa paket dihitung mulai hari itu.",
         "installQ": "Apakah perlu memasang sesuatu?",
         "installA": "Tidak. Kursus berjalan di peramban web dengan koneksi internet.",
         "installProjects": "Tidak. Kursus berjalan di peramban web dengan koneksi internet. Gunakan komputer atau tablet untuk membuat proyek: di ponsel, proyek koding blok hanya bisa dimainkan, tidak bisa diubah.",
@@ -9490,7 +9596,7 @@
       "mailed": "Kode juga sudah dikirim ke email orang tua.",
       "activate": "Aktifkan untuk anak saya",
       "step1": "Tekan “Aktifkan untuk anak saya” di bawah.",
-      "step2": "Anak Anda masuk dengan email, kodenya sudah terisi.",
+      "step2": "Anak Anda masuk atau membuat akun, kodenya sudah terisi.",
       "step3": "Masa {months} bulan mulai saat kode diaktifkan.",
       "codeUsed": "Kode pesanan ini sudah diaktifkan atau tidak bisa dipakai lagi.",
       "expiredTitle": "Pesanan kedaluwarsa",

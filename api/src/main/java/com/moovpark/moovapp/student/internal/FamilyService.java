@@ -64,8 +64,11 @@ class FamilyService {
     private final StudentAccounts accounts;
     private final OtpService otp;
 
+    private final ChildLogins logins;
+
     FamilyService(JdbcClient jdbc, TransactionTemplate tx, PiiCipher pii, PlatformSettings settings, StudentJwt jwt, StudentSessions sessions, DeviceService devices,
-                  ParentPinService pins, StudentAccounts accounts, OtpService otp) {
+                  ParentPinService pins, StudentAccounts accounts, OtpService otp, ChildLogins logins) {
+        this.logins = logins;
         this.otp = otp;
         this.jdbc = jdbc;
         this.tx = tx;
@@ -233,6 +236,8 @@ class FamilyService {
         if (childId.equals(owner) || childId.equals(studentId)) {
             throw new ApiException(HttpStatus.CONFLICT, "PROFILE_PROTECTED", "Không khoá được hồ sơ chính của gia đình hay hồ sơ đang dùng.");
         }
+        // Khoá dòng học sinh trước khi đụng dòng token, cùng thứ tự với làm mới phiên (StudentSessions.rotate). Lọc theo gia đình: id nhà khác không bị khoá.
+        jdbc.sql("SELECT id FROM students WHERE id = :id AND family_id = :family FOR UPDATE").param("id", childId).param("family", familyId).query(UUID.class).optional();
         int updated = jdbc.sql("UPDATE students SET disabled_at = now(), updated_at = now() WHERE id = :id AND family_id = :family AND disabled_at IS NULL")
                 .param("id", childId).param("family", familyId).update();
         if (updated == 0) {
@@ -241,6 +246,8 @@ class FamilyService {
         // Phiên đang mở của hồ sơ bị khoá chết ngay (không đợi hết hạn access token).
         jdbc.sql("UPDATE student_refresh_tokens SET revoked_at = now() WHERE student_id = :id AND revoked_at IS NULL").param("id", childId).update();
         jdbc.sql("UPDATE parent_mode_sessions SET revoked_at = now() WHERE student_id = :id AND revoked_at IS NULL").param("id", childId).update();
+        // Hồ sơ đã khoá không đăng nhập được nữa: trả lại tên đăng nhập (Nhóm 19).
+        logins.remove(childId);
     }
 
     // ── Gắn tài khoản có sẵn (F5) ─────────────────────────────────────────────

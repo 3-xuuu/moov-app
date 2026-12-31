@@ -21,7 +21,7 @@ const PLATFORMS = [
 const DEVICES = ['dev1', 'dev2', 'dev3', 'dev4'] as const;
 
 /**
- * app.moovpark.com/start (khu gia đình): bắt đầu học. Ba bước (nhận mã, đăng nhập OTP, nhập mã), cách cài app ra màn hình
+ * app.moovpark.com/start (khu gia đình): bắt đầu học. Ba bước (nhận mã, đăng nhập, nhập mã), cách cài app ra màn hình
  * chính trên iPhone và Android (AGENTS.md, mục PWA: iOS không có prompt cài, app đã cài có cookie riêng nên phải đăng
  * nhập lại), và luật thiết bị (plan mục 4.6).
  */

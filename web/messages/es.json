@@ -550,7 +550,17 @@
     "ANNOUNCEMENT_NOT_FOUND": "No se encontró este aviso.",
     "WRITING_DRAFT_BUSY": "La IA ya está corrigiendo esta redacción. Vuelve a abrirla en un momento.",
     "SPEAKING_NOT_FOUND": "No se encontró la tarea oral.",
-    "EXAM_WRITING_SCALE_MIXED": "Un examen usa una sola escala de escritura: no mezcle IELTS, TOEIC y Cambridge. En un examen TOEIC cada parte escrita necesita una tarea TOEIC."
+    "EXAM_WRITING_SCALE_MIXED": "Un examen usa una sola escala de escritura: no mezcle IELTS, TOEIC y Cambridge. En un examen TOEIC cada parte escrita necesita una tarea TOEIC.",
+    "LOGIN_INVALID": "El usuario o la contraseña no son correctos.",
+    "LOGIN_LOCKED": "Demasiados intentos fallidos. Descansa un rato y prueba otra vez.",
+    "LOGIN_RESET_REQUIRED": "Demasiados intentos fallidos hoy. Pon una contraseña nueva para volver a entrar.",
+    "LOGIN_OTHER_CENTER": "Este alumno creó su cuenta en otro centro, así que aquí no se puede restablecer.",
+    "LOGIN_RESET_TOO_OFTEN": "Hoy ya se restableció demasiadas veces. Prueba mañana.",
+    "PARENT_EMAIL_EXISTS": "La cuenta ya tiene el correo de los padres. Usa «Olvidé mi contraseña».",
+    "PASSWORD_UNCHANGED": "La contraseña nueva tiene que ser distinta de la anterior.",
+    "PASSWORD_WEAK": "Ese número es muy fácil de adivinar. Elige otros 6 números.",
+    "USERNAME_INVALID": "El usuario tiene de 4 a 20 letras sin acentos y números, empieza por letra y no lleva un número de teléfono.",
+    "USERNAME_TAKEN": "Ese nombre ya está cogido. Elige otro."
   },
   "errorScreen": {
     "code": "Código de error: {code}",
@@ -616,7 +626,7 @@
       "redirecting": "Sesión iniciada. Abriendo la administración…",
       "registerFree": "Registrarse gratis",
       "studentNoteBold": "Los estudiantes no inician sesión aquí.",
-      "studentNote": "Abra la app de su centro con el enlace o el QR de la tarjeta e inicie sesión con un código de un solo uso."
+      "studentNote": "Abra la app de su centro con el enlace o el QR de la tarjeta e inicie sesión con el código enviado por correo o con su nombre de usuario."
     },
     "register": {
       "title": "Registrar un centro",
@@ -784,7 +794,9 @@
         "CODE_CANCELLED": "Código cancelado",
         "CODE_EXPIRED": "Código vencido",
         "ACTIVATION_LOCKED": "Códigos en pausa"
-      }
+      },
+      "noAccount": "Todavía no tengo cuenta",
+      "noAccountLead": "¿Primera vez con una tarjeta? Crea tu cuenta aquí. ¿Ya tienes una? Entra más abajo."
     },
     "devices": {
       "title": "Dispositivos",
@@ -4163,6 +4175,27 @@
         "codeOther": "Código enviado al correo que se va a vincular",
         "confirm": "Vincular a la familia",
         "done": "Cuenta vinculada. Este perfil ya está en la familia."
+      },
+      "login": {
+        "create": "Crear acceso",
+        "createLead": "Su hijo entra con este nombre y 6 números, sin correo.",
+        "current": "Nombre de usuario: <b>{username}</b>",
+        "rename": "Cambiar el nombre de usuario",
+        "resetPassword": "Restablecer la contraseña",
+        "disable": "Desactivar el acceso",
+        "disableConfirm": "¿Desactivar el acceso con nombre de {name}? Se cerrará su sesión en los demás dispositivos.",
+        "saveName": "Guardar nombre",
+        "savePassword": "Guardar contraseña",
+        "signedOut": "Se cerrará la sesión de su hijo en los demás dispositivos.",
+        "renamed": "Nombre de usuario cambiado.",
+        "disabled": "El acceso con nombre está desactivado.",
+        "writeDown": "Cópielo para su hijo. Solo se muestra una vez.",
+        "written": "Ya lo apunté",
+        "invite": {
+          "title": "Cree el acceso de su hijo",
+          "lead": "Entra con un nombre y 6 números, sin correo.",
+          "skip": "Más tarde"
+        }
       }
     },
     "lookup": {
@@ -4225,6 +4258,66 @@
       "seek": "Moverse por el audio",
       "failed": "No se pudo cargar el audio. Revisa la conexión y vuelve a tocar.",
       "speed": "Velocidad de reproducción"
+    },
+    "child": {
+      "who": "¿Quién va a entrar?",
+      "parent": "Mamá o papá",
+      "kid": "Peque",
+      "username": "Nombre de usuario",
+      "password": "Contraseña (6 números)",
+      "showDigits": "Ver números",
+      "signIn": "Iniciar sesión",
+      "forgot": {
+        "link": "Olvidé mi contraseña",
+        "open": "Poner una contraseña nueva",
+        "title": "Olvidé la contraseña",
+        "lead": "Escribe tu nombre de usuario.",
+        "send": "Continuar",
+        "sent": "Si la cuenta tiene el correo de tus padres, enviamos un código de 6 números a ese buzón: pídeles que te lo lean. Si no hay correo de tus padres, pide a tu profe del centro que te ponga una contraseña nueva.",
+        "newPassword": "Contraseña nueva (6 números)",
+        "passwordHint": "No uses números fáciles como 123456 o 111111.",
+        "submit": "Guardar y empezar",
+        "change": "Cambiar de usuario",
+        "back": "Volver a iniciar sesión"
+      },
+      "signup": {
+        "bubble": "¡Hola! Vamos a crear tu cuenta.",
+        "title": "Crear cuenta",
+        "usernameHint": "No uses tu nombre real con tu año de nacimiento.",
+        "anotherName": "Otro nombre",
+        "useName": "Usar {name}",
+        "submit": "Crear cuenta",
+        "haveAccount": "Ya tengo cuenta"
+      },
+      "created": {
+        "bubble": "¡Apúntalo bien!",
+        "title": "Tu cuenta",
+        "lead": "Cópialo en tu cuaderno o pide a un adulto que haga una foto. Solo se muestra una vez.",
+        "done": "Ya lo apunté"
+      },
+      "change": {
+        "bubble": "Pon una contraseña solo tuya.",
+        "title": "Contraseña nueva",
+        "lead": "Estás usando una contraseña temporal. Elige 6 números nuevos para {username}.",
+        "current": "Contraseña temporal (6 números)",
+        "new": "Contraseña nueva (6 números)",
+        "hint": "No uses números fáciles como 123456 o 111111.",
+        "submit": "Guardar contraseña",
+        "wrongCurrent": "La contraseña temporal no es correcta."
+      },
+      "parentEmail": {
+        "title": "Correo de tus padres",
+        "lead": "Para recuperar la contraseña si la olvidas, y para que tus padres entren en la zona de padres.",
+        "open": "Añadir el correo de tus padres",
+        "later": "Más tarde",
+        "done": "Correo de tus padres añadido.",
+        "email": "Correo de mamá o papá",
+        "password": "Tu contraseña (6 números)",
+        "submit": "Añadir correo",
+        "wrongPassword": "Tu contraseña no es correcta.",
+        "parentArea": "Esta cuenta aún no tiene el correo de los padres. Añádelo para crear el PIN de padres, recibir certificados y recuperar la contraseña.",
+        "noCredit": "Todavía no hay correo de tus padres, así que el enlace no se envió solo."
+      }
     }
   },
   "centerAdmin": {
@@ -4748,7 +4841,8 @@
         "quick": "Vista rápida de {shown}/{total} códigos",
         "openBatch": "Abrir detalles del lote",
         "secret": "Los códigos son secretos. Cada descarga en PDF o Excel queda registrada.",
-        "crumb": "Lote {number}"
+        "crumb": "Lote {number}",
+        "consent": "Los estudiantes pueden crear su cuenta con el código de la tarjeta. Para menores de 16 años, el centro necesita el consentimiento de los padres."
       },
       "overview": "Lotes: {batches} · códigos: {codes} · en uso: {activated} · sin usar: {available}",
       "sendEmail": "Enviar códigos por correo",
@@ -6216,7 +6310,19 @@
       "resetDone": "{count, plural, one {# dispositivo restablecido} many {# de dispositivos restablecidos} other {# dispositivos restablecidos}}.",
       "retakes": "{count, plural, one {# repetición} many {# de repeticiones} other {# repeticiones}}",
       "retry": "Reintentar",
-      "exportExpired": "Este archivo ha caducado. Exporte de nuevo para obtener uno nuevo."
+      "exportExpired": "Este archivo ha caducado. Exporte de nuevo para obtener uno nuevo.",
+      "login": {
+        "open": "Restablecer contraseña",
+        "title": "¿Restablecer la contraseña de acceso?",
+        "text": "{name}: la contraseña actual dejará de funcionar y se cerrará su sesión en todos los dispositivos. La contraseña temporal solo se muestra una vez.",
+        "confirm": "Restablecer",
+        "cancel": "Cancelar",
+        "doneTitle": "Contraseña temporal",
+        "username": "Nombre de usuario",
+        "password": "Contraseña temporal (6 números)",
+        "mustChange": "El estudiante tendrá que poner una contraseña nueva la próxima vez que entre. Al cerrar esta ventana no podrá volver a verla.",
+        "close": "Anotado, cerrar"
+      }
     },
     "wallet": {
       "title": "Monedero y pagos",
@@ -8502,8 +8608,8 @@
       "safety1Body": "El correo de su hijo se guarda cifrado. Los docentes solo ven una forma oculta, como a•••@gmail.com.",
       "safety2Title": "Solo apodos",
       "safety2Body": "Las clasificaciones muestran un apodo, nunca el nombre real ni un número de teléfono.",
-      "safety3Title": "Sin contraseña",
-      "safety3Body": "Se entra con un código de un solo uso enviado por correo. No hay contraseña que se pueda filtrar.",
+      "safety3Title": "Acceso sencillo",
+      "safety3Body": "Con un código de un solo uso enviado por correo, o con nombre de usuario y contraseña de 6 números para quienes no tienen correo. La contraseña nunca se guarda en formato legible.",
       "safety4Title": "Seguro en un dispositivo compartido",
       "safety4Body": "La app no guarda tareas en el dispositivo, así que los hermanos que comparten teléfono no ven las respuestas de los demás.",
       "safetyMascotAlt": "El robot Moov saludando",
@@ -8518,7 +8624,7 @@
       "faq5Q": "¿Hace falta App Store o Google Play?",
       "faq5A": "No. La app del centro se abre en el navegador; al añadirla a la pantalla de inicio se usa como cualquier app.",
       "faq6Q": "¿Mi hijo puede estudiar en dos centros?",
-      "faq6A": "Sí. Cada centro tiene su propia app. Se inicia sesión con el mismo correo y se cambia de centro en el menú superior.",
+      "faq6A": "Sí. Cada centro tiene su propia app. Se inicia sesión con la misma cuenta y se cambia de centro en el menú superior.",
       "faq7Q": "¿Dónde ven los padres los resultados?",
       "faq7A": "Los docentes siguen el progreso y las puntuaciones de cada estudiante en la administración del centro. Pronto habrá una página para padres.",
       "faq8Q": "¿Cómo se protegen los datos de mi hijo?",
@@ -8653,7 +8759,7 @@
       },
       "start": {
         "metaTitle": "Empezar con Moov App: código de tarjeta, acceso e instalación",
-        "metaDescription": "Tres pasos para empezar: recibir el código del centro, entrar con un código de un solo uso y escribir el código. Cómo instalar la app en iPhone y Android."
+        "metaDescription": "Tres pasos para empezar: recibir el código del centro, entrar o crear una cuenta y escribir el código. Cómo instalar la app en iPhone y Android."
       },
       "world": {
         "metaTitle": "{name}: un mundo de aprendizaje de Moov App",
@@ -8684,7 +8790,7 @@
       "step2Title": "Crear códigos e imprimir tarjetas QR",
       "step2Body": "Elija el curso, la cantidad de códigos y 1, 3, 6, 9 o 12 meses. Descargue tarjetas PDF para imprimir, Excel o envíelos por correo a los padres.",
       "step3Title": "Los estudiantes escanean y aprenden",
-      "step3Body": "Escanean el QR, entran con un código de un solo uso y van directo al mundo del curso. El progreso se conserva al renovar.",
+      "step3Body": "Escanean el QR, entran con su correo o crean un nombre de usuario y van directo al mundo del curso. El progreso se conserva al renovar.",
       "pricingTitle": "Pago por código, sin cuota mensual",
       "pricingLead": "Su centro solo gasta códigos al crear códigos de activación. Los códigos de activación sin usar se pueden cancelar con devolución completa.",
       "price1Tag": "Centros",
@@ -8759,12 +8865,12 @@
     },
     "start": {
       "title": "Empieza a aprender en 3 pasos",
-      "lead": "Sin crear cuenta antes y sin contraseña. Solo necesitas el código de la tarjeta de tu centro.",
+      "lead": "Sin crear una cuenta antes. Solo necesitas el código de la tarjeta de tu centro.",
       "stepsTitle": "Empieza a aprender en 3 pasos",
       "step1Title": "Recibe un código de tu centro",
       "step1Body": "Un código de 16 caracteres en una tarjeta con QR o enviado por correo a tus padres.",
-      "step2Title": "Entra con un código de un solo uso",
-      "step2Body": "Abre la app del centro, escribe el correo de tus padres y el código de 6 dígitos.",
+      "step2Title": "Entra",
+      "step2Body": "Abre la app del centro, escribe el correo de tus padres y el código de 6 dígitos. ¿Sin correo? Crea un nombre de usuario y una contraseña de 6 números con el código de la tarjeta.",
       "step3Title": "Usa tu código y empieza",
       "step3Body": "Escribe el código o escanea el QR. El curso se abre y entras en su mundo.",
       "installTitle": "Instalar en la pantalla de inicio",
@@ -9133,7 +9239,7 @@
         "languageOne": "Las lecciones son en {languages}.",
         "languageMany": "Las lecciones están disponibles en {languages}. Se elige un idioma al empezar y se puede cambiar después; el progreso se conserva.",
         "codeQ": "¿Qué es un código de activación y cómo lo recibo?",
-        "codeA": "Es el código que abre el curso para su hijo. Al hacer el pedido usted escribe su correo y el código llega allí cuando se recibe el pago. Su hijo inicia sesión en la app con un correo, escribe el código y el plan empieza a contar ese día.",
+        "codeA": "Es el código que abre el curso para su hijo. Al hacer el pedido usted escribe su correo y el código llega allí cuando se recibe el pago. Su hijo entra en la app (con correo, o con nombre de usuario y contraseña de 6 números), escribe el código y el plan empieza a contar ese día.",
         "installQ": "¿Hay que instalar algo?",
         "installA": "No. El curso funciona en un navegador con conexión a internet.",
         "installProjects": "No. El curso funciona en un navegador con conexión a internet. Para crear proyectos, use un equipo o una tableta: en un teléfono, los proyectos de programación con bloques solo se pueden probar, no editar.",
@@ -9490,7 +9596,7 @@
       "mailed": "El código también se envió al correo de los padres.",
       "activate": "Activar para mi hijo",
       "step1": "Toque “Activar para mi hijo” abajo.",
-      "step2": "Su hijo inicia sesión con el correo y el código ya aparece escrito.",
+      "step2": "Su hijo entra o crea una cuenta y el código ya aparece escrito.",
       "step3": "Los {months} meses empiezan al activarlo.",
       "codeUsed": "El código de este pedido ya se activó o no se puede usar.",
       "expiredTitle": "Pedido vencido",

@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,7 +43,8 @@ class OtpService {
      * không đặt được PIN và ngược lại. {@code LOGIN} giữ nguyên tiền tố cũ nên hạn mức đăng nhập không đổi.
      */
     enum Purpose {
-        LOGIN("student-otp", "student-otp"), PARENT_PIN("parent-pin-otp", "parent-pin-otp"), FAMILY_ATTACH("family-attach-otp", "family-attach-otp");
+        LOGIN("student-otp", "student-otp"), PARENT_PIN("parent-pin-otp", "parent-pin-otp"), FAMILY_ATTACH("family-attach-otp", "family-attach-otp"),
+        CHILD_PASSWORD("child-password-otp", "child-password-otp"), PARENT_EMAIL("parent-email-otp", "parent-email-otp");
 
         final String template;
         final String keyPrefix;
@@ -84,16 +86,34 @@ class OtpService {
 
     Sent request(Purpose purpose, Identifier identifier, String locale, String clientIp) {
         String idx = accounts.index(identifier);
+        Sent sent = allow(purpose, idx, clientIp);
+        issue(purpose, idx, Optional.of(identifier), locale, Map.of());
+        return sent;
+    }
+
+    /**
+     * Hạn mức gửi: theo IP, rồi theo {@code limitKey} (blind index của email, hay của tên đăng nhập ở CHILD_PASSWORD để tên nào cũng như nhau). Đạt thì trả thời hạn để báo cho client.
+     */
+    Sent allow(Purpose purpose, String limitKey, String clientIp) {
         // Các bộ đếm chạy NGOÀI transaction (RateLimiter): lượt bị từ chối vẫn được tính, nên không né được bằng cách lặp.
         limiter.check(RateLimiter.key(purpose.keyPrefix + ":ip", clientIp), settings.getInt("student.otp_per_ip_per_day"), Duration.ofDays(1));
         int minutes = settings.getInt("student.otp_minutes");
         // Hai setting đặt riêng: mã đã hết hạn thì luôn xin được mã mới, không bắt em đợi thêm.
         int resendSeconds = Math.min(settings.getInt("student.otp_resend_seconds"), minutes * 60);
-        if (!limiter.tryAcquire(purpose.keyPrefix + ":resend:" + idx, 1, Duration.ofSeconds(resendSeconds))) {
+        if (!limiter.tryAcquire(purpose.keyPrefix + ":resend:" + limitKey, 1, Duration.ofSeconds(resendSeconds))) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "OTP_RESEND_TOO_SOON", "Hãy đợi một lát rồi gửi lại mã.");
         }
-        limiter.check(purpose.keyPrefix + ":target:" + idx, settings.getInt("student.otp_per_email_per_day"), Duration.ofDays(1));
+        limiter.check(purpose.keyPrefix + ":target:" + limitKey, settings.getInt("student.otp_per_email_per_day"), Duration.ofDays(1));
+        return new Sent(resendSeconds, minutes * 60);
+    }
 
+    /**
+     * Sinh một lượt mã cho {@code targetIdx} và gửi thư. Không có người nhận (tên đăng nhập lạ) thì vẫn sinh lượt mã nhưng không mã nào khớp được: bước kiểm mã trả lời y hệt tên có thật.
+     *
+     * @param extra tham số thêm của mẫu thư
+     */
+    void issue(Purpose purpose, String targetIdx, Optional<Identifier> to, String locale, Map<String, Object> extra) {
+        int minutes = settings.getInt("student.otp_minutes");
         String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
         UUID challengeId = UUID.randomUUID();
         tx.executeWithoutResult(status -> {
@@ -101,15 +121,19 @@ class OtpService {
                             INSERT INTO otp_challenges (id, channel, target_idx, code_hash, expires_at, purpose)
                             VALUES (:id, :channel, :idx, :hash, now() + make_interval(secs => CAST(:ttl AS double precision)), :purpose)""")
                     .param("id", challengeId).param("purpose", purpose.name())
-                    .param("channel", identifier.channel().name())
-                    .param("idx", idx)
-                    .param("hash", pii.otpHash(challengeId.toString(), code))
+                    .param("channel", to.map(Identifier::channel).orElse(Identifier.Channel.EMAIL).name())
+                    .param("idx", targetIdx)
+                    .param("hash", pii.otpHash(challengeId.toString(), to.isPresent() ? code : UUID.randomUUID().toString()))
                     .param("ttl", minutes * 60)
                     .update();
             // Email đi qua hàng đợi trong cùng transaction: worker gửi sau commit, lỗi SMTP thì thử lại (module notification).
-            emailOutbox.enqueue(identifier.value(), purpose.template, locale, EmailOutbox.branded(Map.of("code", code, "minutes", minutes), hidesMoovBadge()));
+            to.ifPresent(recipient -> {
+                Map<String, Object> params = new HashMap<>(extra);
+                params.put("code", code);
+                params.put("minutes", minutes);
+                emailOutbox.enqueue(recipient.value(), purpose.template, locale, EmailOutbox.branded(params, hidesMoovBadge()));
+            });
         });
-        return new Sent(resendSeconds, minutes * 60);
     }
 
     /**
@@ -123,9 +147,13 @@ class OtpService {
     }
 
     void verify(Purpose purpose, Identifier identifier, String code, String clientIp) {
+        verify(purpose, accounts.index(identifier), code, clientIp);
+    }
+
+    /** Như trên, cho mã gắn với một đích riêng (một bé), không chỉ với email: xem {@link #issue}. */
+    void verify(Purpose purpose, String idx, String code, String clientIp) {
         // Mỗi IP thử OTP tối đa N lần trong 15 phút, ngoài giới hạn số lần nhập sai của từng OTP (student.otp_max_attempts).
         limiter.check(RateLimiter.key(purpose.keyPrefix + "-verify:ip", clientIp), settings.getInt("student.otp_verify_per_ip_per_quarter_hour"), Duration.ofMinutes(15));
-        String idx = accounts.index(identifier);
 
         Outcome outcome = tx.execute(status -> check(purpose, idx, code));
         switch (outcome) {

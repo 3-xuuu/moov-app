@@ -10,11 +10,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Việc trung tâm làm thay học sinh (B10, plan mục 4.6): reset thiết bị. Chỉ áp dụng cho học sinh đã từng vào trung tâm
+ * Việc trung tâm làm thay học sinh (B10, plan mục 4.6): reset thiết bị, đặt lại mật khẩu đăng nhập (Nhóm 19). Chỉ áp dụng cho học sinh đã từng vào trung tâm
  * (có dòng {@code student_center_profiles} do kích hoạt mã tạo), nên trung tâm A không đụng được học sinh chỉ học ở B.
  */
 @Service
@@ -23,12 +25,18 @@ class StudentAdminService {
     record ResetResult(int removedDevices) {
     }
 
+    /** Mật khẩu tạm bản rõ: chỉ đi ra response của đúng lần đặt lại, không lưu, không ghi nhật ký. */
+    record LoginReset(String username, String password) {
+    }
+
+    private final ChildLogins logins;
     private final JdbcClient jdbc;
     private final AuditLog audit;
     private final RateLimiter limiter;
     private final PlatformSettings settings;
 
-    StudentAdminService(JdbcClient jdbc, AuditLog audit, RateLimiter limiter, PlatformSettings settings) {
+    StudentAdminService(JdbcClient jdbc, AuditLog audit, RateLimiter limiter, PlatformSettings settings, ChildLogins logins) {
+        this.logins = logins;
         this.jdbc = jdbc;
         this.audit = audit;
         this.limiter = limiter;
@@ -78,6 +86,39 @@ class StudentAdminService {
                     Map.of("devicesRemoved", removed));
         }
         return new ResetResult(removed);
+    }
+
+    /**
+     * Đặt lại mật khẩu cho bé đã tự tạo tài khoản ở trung tâm này và chưa có email bố mẹ (Nhóm 19). Mọi phiên cũ bị thu hồi và bật cờ {@code must_change}: api CHỈ báo cờ (Session), việc bắt bé đổi ở
+     * lần vào kế tiếp do web làm.
+     *
+     * @throws ApiException 404 {@code STUDENT_NOT_FOUND}; 409 {@code PARENT_EMAIL_EXISTS}, {@code LOGIN_OTHER_CENTER}; 429 {@code LOGIN_RESET_TOO_OFTEN}
+     */
+    @Transactional
+    LoginReset resetLogin(UUID centerId, UUID studentId, UUID actorStaffId) {
+        // Khoá dòng học sinh: bé thêm email bố mẹ cùng lúc thì một bên đợi bên kia, đã có email là trung tâm không đặt lại được.
+        jdbc.sql("SELECT id FROM students WHERE id = :id FOR UPDATE").param("id", studentId)
+                .query(UUID.class).optional()
+                .orElseThrow(StudentAdminService::studentNotFound);
+        boolean belongs = jdbc.sql("SELECT EXISTS (SELECT 1 FROM student_center_profiles WHERE student_id = :student AND center_id = :center)")
+                .param("student", studentId).param("center", centerId).query(Boolean.class).single();
+        if (!belongs) {
+            throw studentNotFound();
+        }
+        if (logins.hasParentEmail(studentId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "PARENT_EMAIL_EXISTS", "Bé đã có email bố mẹ: dùng \"Quên mật khẩu\" để gửi mã về bố mẹ.");
+        }
+        if (!logins.resettableBy(centerId, List.of(studentId)).contains(studentId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "LOGIN_OTHER_CENTER", "Chỉ trung tâm nơi bé tự tạo tài khoản mới đặt lại được mật khẩu.");
+        }
+        if (!limiter.tryAcquire("child-login-reset:student:" + studentId, settings.getInt("child_login.center_resets_per_day"), Duration.ofDays(1))) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "LOGIN_RESET_TOO_OFTEN", "Mật khẩu của bé vừa được đặt lại nhiều lần, hãy thử lại vào ngày mai.");
+        }
+        String password = logins.randomPassword();
+        logins.savePassword(studentId, password, true);
+        logins.revokeSessions(studentId, Optional.empty());
+        audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "student.login_reset", "student", studentId.toString(), Map.of());
+        return new LoginReset(logins.usernameOf(studentId).orElseThrow(), password);
     }
 
     private static ApiException studentNotFound() {

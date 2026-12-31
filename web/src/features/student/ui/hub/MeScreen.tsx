@@ -1,7 +1,6 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element -- ảnh tĩnh trong public/site, không qua image optimizer (AGENTS.md, mục Giao diện) */
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -9,7 +8,6 @@ import type { ComponentType } from 'react';
 import { rememberLocale, type Locale } from '@/i18n/config';
 import { ErrorNotice } from '@/shared/ui/ErrorNotice';
 import { LanguageOptions, useUiLocale } from '@/shared/ui/languageChoice';
-import { api } from '@/shared/api/http';
 import { shown, type AppLayout, type MenuItem } from '@/shared/appLayout';
 import { CenterAvatar } from '@/shared/ui/CenterAvatar';
 import { InstallGuide } from '../auth/InstallGuide';
@@ -17,7 +15,9 @@ import { DevicesPanel } from '../DevicesPanel';
 import { SwitchProfile } from '../family/SwitchProfile';
 import { setSfxEnabled, useSfxEnabled } from '../fx/sfx';
 import { useStudentBrand } from '../brandContext';
-import { STUDENT_ME_KEY, useStudentMe } from '../useStudentMe';
+import { ParentEmailCard } from '../child/ParentEmail';
+import { useStudentMe } from '../useStudentMe';
+import { useSignOut } from '../useSignOut';
 import { centerName, useCenterHome } from './centerLinks';
 import { BellIcon, CheckIcon, ChevronRightIcon, ClipboardIcon, ExternalIcon, GlobeIcon, LogOutIcon, VolumeIcon } from './icons';
 import { topItems } from './HubTopBar';
@@ -26,9 +26,7 @@ import { useStudentCenters, useStudentProgress, type StudentCenter } from './que
 import { CARD, FOCUS } from './styles';
 import { StudentAvatar } from './StudentAvatar';
 import { useShowcaseOpen } from '../showcase/showcase';
-import { clearOffline, confirmSignOut } from '../../offline/sync';
 import { PushCard } from '../../push/PushCard';
-import { disablePush } from '../../push/pushClient';
 
 /**
  * Menu "Em" (V3-17): hồ sơ (biệt danh, chuỗi ngày), trung tâm của em, ngôn ngữ, thiết bị, đăng xuất. Âm thanh hiệu ứng
@@ -45,6 +43,7 @@ export function MeScreen({ center }: { center: { name: string; logoUrl: string |
     <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <h1 className="sr-only">{t('title')}</h1>
       <ProfileCard contact={me.data.student?.contact ?? ''} />
+      <ParentEmailCard />
       <InstallGuide center={center} />
       <NotificationsLink />
       <PushCard />
@@ -405,27 +404,11 @@ function SoundRow() {
 
 function SignOutButton() {
   const t = useTranslations('student.me');
-  const studentId = useStudentMe().data?.student?.id;
-  const queryClient = useQueryClient();
   const router = useRouter();
-  const signOut = useMutation({
-    mutationFn: async () => {
-      // Gửi nốt các bài làm lúc mất mạng (cần phiên còn hiệu lực); còn bài chưa gửi được thì hỏi em trước khi xoá.
-      if (!(await confirmSignOut(studentId, (count) => t('signOutPending', { count })))) return false;
-      // Máy dùng chung: thông báo của em này không được tới em sau. Huỷ đăng ký khi còn phiên (cần đăng nhập để api xoá).
-      await disablePush().catch(() => undefined);
-      await api.post<void>('/api/student/auth/logout');
-      return true;
-    },
-    onSuccess: (done) => {
-      if (!done) return;
-      void clearOffline();
-      // Xoá cả cache học bài: máy dùng chung trong nhà, em sau đăng nhập không được thấy dữ liệu của em trước.
-      queryClient.removeQueries({ queryKey: ['student'] });
-      queryClient.setQueryData(STUDENT_ME_KEY, null);
-      router.push('/');
-    },
-  });
+  const signOut = useSignOut(
+    (count) => t('signOutPending', { count }),
+    () => router.push('/'),
+  );
   return (
     <div className="flex flex-col gap-2">
       <button

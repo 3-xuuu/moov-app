@@ -7,13 +7,14 @@ import { LoadError } from '@/shared/ui/LoadError';
 import { Notice } from '@/shared/ui/Notice';
 import { BTN_NAVY, CARD, FOCUS, KID_INPUT } from '../hub/styles';
 import { AVATARS, avatarEmoji } from './avatars';
+import { ChildLoginSection, type LoginForm } from './ChildLoginSection';
 import { useAttach, useAttachOtp, useFamilyChildren, useLeaveFamily, useRemoveChild, useSaveChild, type FamilyChild } from './family';
 
 /**
  * Hồ sơ con của gia đình ở chế độ phụ huynh (đã mở khoá bằng PIN): xem, thêm, sửa tên và hình, khoá hồ sơ, và "Máy riêng của con". Tên con chỉ hiện ở đây và trong màn chọn hồ sơ
  * của chính gia đình; giáo viên chỉ thấy biệt danh như trước. Hồ sơ chính (giữ PIN) và hồ sơ đang dùng không khoá được.
  */
-export function FamilyPanel() {
+export function FamilyPanel({ invite = false, onInviteDone }: { invite?: boolean; onInviteDone?: () => void }) {
   const t = useTranslations('student.family');
   const children = useFamilyChildren(true);
   const save = useSaveChild();
@@ -22,6 +23,10 @@ export function FamilyPanel() {
   const [editing, setEditing] = useState<FamilyChild | 'new' | null>(null);
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState<string>(AVATARS[0].id);
+  const [loginForms, setLoginForms] = useState<Record<string, LoginForm | undefined>>({});
+  const setLoginForm = (id: string, form: LoginForm | undefined) => setLoginForms((forms) => ({ ...forms, [id]: form }));
+  // Thẻ mời phụ huynh mới: chỉ khi chưa con nào có tên đăng nhập.
+  const invited = invite && children.data?.length && children.data.every((child) => !child.username) ? children.data[0] : undefined;
 
   function open(target: FamilyChild | 'new') {
     save.reset();
@@ -45,31 +50,55 @@ export function FamilyPanel() {
         <p className="mt-1 text-[15px] text-site-text-2">{t('lead')}</p>
       </div>
       {children.isError ? <LoadError error={children.error} onRetry={() => children.refetch()} /> : null}
+      {invited ? (
+        <div className="rounded-xl border-2 border-site-cyan bg-site-cyan-soft p-4">
+          <h3 className="font-display text-base font-semibold text-site-ink">{t('login.invite.title')}</h3>
+          <p className="mt-1 text-sm text-site-text-2">{t('login.invite.lead')}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setLoginForm(invited.id, 'create');
+                onInviteDone?.();
+              }}
+              className={BTN_NAVY}
+            >
+              {t('login.create')}
+            </button>
+            <button type="button" onClick={onInviteDone} className={`min-h-11 px-3 text-sm font-semibold text-site-navy underline ${FOCUS}`}>
+              {t('login.invite.skip')}
+            </button>
+          </div>
+        </div>
+      ) : null}
       <ul className="flex flex-col gap-2">
         {(children.data ?? []).map((child, index) => (
-          <li key={child.id} className="flex flex-wrap items-center gap-3 rounded-xl border-2 border-site-lift px-3 py-2">
-            <span aria-hidden="true" className="text-3xl leading-none">
-              {avatarEmoji(child.avatar)}
-            </span>
-            <span className="min-w-0 flex-1 font-display text-base font-semibold break-words">
-              {child.name ?? t('unnamed', { n: index + 1 })}
-              {child.current ? <span className="ml-2 text-sm font-normal text-site-muted">{t('current')}</span> : null}
-            </span>
-            <button type="button" onClick={() => open(child)} className={`min-h-11 px-2 text-sm font-semibold text-site-navy underline ${FOCUS}`}>
-              {t('edit')}
-            </button>
-            {!child.owner && !child.current ? (
-              <button
-                type="button"
-                disabled={remove.isPending}
-                onClick={() => {
-                  if (window.confirm(t('removeConfirm', { name: child.name ?? t('unnamed', { n: index + 1 }) }))) remove.mutate(child.id);
-                }}
-                className={`min-h-11 px-2 text-sm font-semibold text-site-red-ink underline disabled:opacity-60 ${FOCUS}`}
-              >
-                {t('remove')}
+          <li key={child.id} className="flex flex-col gap-2 rounded-xl border-2 border-site-lift px-3 py-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <span aria-hidden="true" className="text-3xl leading-none">
+                {avatarEmoji(child.avatar)}
+              </span>
+              <span className="min-w-0 flex-1 font-display text-base font-semibold break-words">
+                {child.name ?? t('unnamed', { n: index + 1 })}
+                {child.current ? <span className="ml-2 text-sm font-normal text-site-muted">{t('current')}</span> : null}
+              </span>
+              <button type="button" onClick={() => open(child)} className={`min-h-11 px-2 text-sm font-semibold text-site-navy underline ${FOCUS}`}>
+                {t('edit')}
               </button>
-            ) : null}
+              {!child.owner && !child.current ? (
+                <button
+                  type="button"
+                  disabled={remove.isPending}
+                  onClick={() => {
+                    if (window.confirm(t('removeConfirm', { name: child.name ?? t('unnamed', { n: index + 1 }) }))) remove.mutate(child.id);
+                  }}
+                  className={`min-h-11 px-2 text-sm font-semibold text-site-red-ink underline disabled:opacity-60 ${FOCUS}`}
+                >
+                  {t('remove')}
+                </button>
+              ) : null}
+            </div>
+            <ChildLoginSection child={child} name={child.name ?? t('unnamed', { n: index + 1 })} form={loginForms[child.id]} onForm={(form) => setLoginForm(child.id, form)} />
           </li>
         ))}
       </ul>

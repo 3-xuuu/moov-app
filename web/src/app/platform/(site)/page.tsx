@@ -157,7 +157,7 @@ export default async function PlatformHomePage() {
           <GameCards />
         </section>
 
-        {/* Ba bước của gia đình: nhận mã, đăng nhập OTP, nhập mã (bản đầy đủ ở /start). */}
+        {/* Ba bước của gia đình: nhận mã, đăng nhập, nhập mã (bản đầy đủ ở /start). */}
         <section className="bg-site-paper-2">
           <div className={`site-reveal ${WRAP} py-10 md:py-[88px]`}>
             <h2 className={H2}>{ts('stepsTitle')}</h2>

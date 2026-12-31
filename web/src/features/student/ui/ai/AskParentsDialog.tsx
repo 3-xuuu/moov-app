@@ -22,7 +22,7 @@ export function AskParentsDialog({ open, onClose }: { open: boolean; onClose: ()
         {t('plus')}
       </h2>
       <p className="mt-1 text-[15px] text-site-text-2">{t('noCredit.text')}</p>
-      {open ? <AskParents /> : null}
+      {open ? <AskParents onNavigate={onClose} /> : null}
       <button type="button" onClick={onClose} className="mt-4 min-h-11 w-full rounded-xl font-display text-[15px] font-bold text-site-text-2 hover:bg-site-paper-2 focus-visible:outline-2 focus-visible:outline-site-navy">
         {t('close')}
       </button>

@@ -4,6 +4,7 @@ import com.moovpark.moovapp.shared.text.UiLanguages;
 import com.moovpark.moovapp.shared.web.ClientIp;
 import com.moovpark.moovapp.student.ParentMode;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -34,13 +36,23 @@ class FamilyParentController {
     private final FamilyService families;
     private final ClientIp clientIp;
 
-    FamilyParentController(ParentMode parentMode, FamilyService families, ClientIp clientIp) {
+    private final ChildLogins logins;
+    private final ChildPasswordService passwords;
+
+    FamilyParentController(ParentMode parentMode, FamilyService families, ClientIp clientIp, ChildLogins logins, ChildPasswordService passwords) {
+        this.logins = logins;
+        this.passwords = passwords;
         this.parentMode = parentMode;
         this.families = families;
         this.clientIp = clientIp;
     }
 
-    record Child(UUID id, String name, String avatar, boolean owner, boolean current) {
+    /** @param username null nếu hồ sơ chưa bật đăng nhập bằng tên (Nhóm 19) */
+    record Child(UUID id, String name, String avatar, boolean owner, boolean current, String username) {
+    }
+
+    /** @param password trống nghĩa là chỉ đổi tên (hồ sơ đã bật đăng nhập bằng tên) */
+    record ChildLoginRequest(@NotBlank @Size(max = 64) String username, @Size(max = 32) String password) {
     }
 
     record ChildRequest(@NotBlank @Size(max = 60) String name, @NotBlank @Size(max = 24) String avatar) {
@@ -55,7 +67,9 @@ class FamilyParentController {
     @GetMapping
     List<Child> list(HttpServletRequest http) {
         UUID me = parentMode.requireUnlocked(http);
-        return families.childrenOf(me).stream().map(c -> view(c, me)).toList();
+        List<FamilyService.Child> children = families.childrenOf(me);
+        Map<UUID, String> usernames = logins.usernames(children.stream().map(FamilyService.Child::id).toList());
+        return children.stream().map(c -> view(c, me, usernames.get(c.id()))).toList();
     }
 
     @PostMapping("/children")
@@ -92,7 +106,24 @@ class FamilyParentController {
         families.remove(parentMode.requireUnlocked(http), id);
     }
 
-    private static Child view(FamilyService.Child c, UUID me) {
-        return new Child(c.id(), c.name(), c.avatar(), c.owner(), c.id().equals(me));
+    /** Bật hay sửa đăng nhập bằng tên cho một con (Nhóm 19). */
+    @PutMapping("/children/{id}/login")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void setLogin(@PathVariable UUID id, @Valid @RequestBody ChildLoginRequest request, HttpServletRequest http, HttpServletResponse response) {
+        passwords.setByParent(parentMode.requireUnlocked(http), id, request.username(), request.password(), clientIp.of(http), http, response);
+    }
+
+    @DeleteMapping("/children/{id}/login")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void removeLogin(@PathVariable UUID id, HttpServletRequest http, HttpServletResponse response) {
+        passwords.disableByParent(parentMode.requireUnlocked(http), id, http, response);
+    }
+
+    private Child view(FamilyService.Child c, UUID me) {
+        return view(c, me, logins.usernameOf(c.id()).orElse(null));
+    }
+
+    private static Child view(FamilyService.Child c, UUID me, String username) {
+        return new Child(c.id(), c.name(), c.avatar(), c.owner(), c.id().equals(me), username);
     }
 }

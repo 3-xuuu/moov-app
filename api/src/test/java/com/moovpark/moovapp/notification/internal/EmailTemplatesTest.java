@@ -96,6 +96,8 @@ class EmailTemplatesTest {
         Map<String, Map<String, Object>> byTemplate = Map.of(
                 "student-otp", Map.of("code", "123456", "minutes", 5),
                 "parent-pin-otp", Map.of("code", "123456", "minutes", 5),
+                "child-password-otp", Map.of("code", "123456", "minutes", 5, "username", "cao4827"),
+                "parent-email-otp", Map.of("code", "123456", "minutes", 5, "username", "cao4827"),
                 "activation-code", Map.of("centerName", "Bee", "code", "ABCD-EFGH", "activateUrl", "https://bee.app.moovpark.com/activate"),
                 "course-expiring", expiring,
                 "ai-pay-link", Map.of("centerName", "Bee", "credits", 10, "amountVnd", "100000", "price", "100000 đồng", "hours", 24, "payUrl", "https://pay.example/x"),
@@ -125,6 +127,18 @@ class EmailTemplatesTest {
                 String html = templates.render(email(template, locale, params)).html();
                 assertThat(html).contains(">Moov App</div>").contains("background:#f2f6fb")
                         .contains("vi".equals(locale) ? "Vui lòng không trả lời" : "Please do not reply");
+            }
+        }
+    }
+
+    /** Thư của đăng nhập bằng tên (Nhóm 19): đủ sáu ngôn ngữ, nói đúng tài khoản nào. */
+    @Test
+    void theChildLoginEmailsNameTheAccountAndCarryTheCodeInEveryLanguage() {
+        for (String locale : com.moovpark.moovapp.shared.text.UiLanguages.SUPPORTED) {
+            for (String template : new String[]{"child-password-otp", "parent-email-otp"}) {
+                EmailTemplates.Rendered rendered = templates.render(email(template, locale, Map.of("code", "123456", "minutes", 5, "username", "cao4827")));
+                assertThat(rendered.subject()).as(template + " " + locale).contains("123456").doesNotContain("cao4827");
+                assertThat(rendered.html()).as(template + " " + locale).contains("cao4827").contains("123456").doesNotContain("{");
             }
         }
     }

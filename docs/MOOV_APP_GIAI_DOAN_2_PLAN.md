@@ -79,6 +79,8 @@ Ngoài GĐ2 (để GĐ3): Đấu trường, thách đấu, lập trình khối l
 
 ## 3. Lát 0 — Đăng nhập học sinh chỉ bằng email
 
+> Đổi ngày 31/12/2026: quyết định "chỉ email" của 19/11 không còn đúng. Học sinh đăng nhập được bằng email và OTP, hoặc tên đăng nhập và mật khẩu 6 số (cho bé không có email). Xem `MOOV_APP_NHOM_19_DANG_NHAP_CHO_BE.md`. Mục dưới giữ làm lịch sử.
+
 Lý do: chủ dự án chốt 19/11. Prod đã chạy với `MOOVAPP_OTP_SENDER=off` (chưa có Zalo OA), nhưng web vẫn ghi "SĐT hoặc email" và code Zalo vẫn còn.
 
 Api (module `student`):

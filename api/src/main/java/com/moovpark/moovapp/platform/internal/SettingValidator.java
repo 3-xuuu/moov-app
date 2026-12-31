@@ -279,6 +279,13 @@ final class SettingValidator {
             case "family.pick_without_pin_minutes" -> integer(key, value, 0, 1_440);
             case "family.session_days" -> integer(key, value, 1, 90);
             case "workshop.share_days" -> integer(key, value, 1, 365);
+            // Đăng nhập cho bé bằng tên (Nhóm 19): mật khẩu chỉ 6 số nên trần nhập sai phải thấp. Khoá và bộ đếm nằm ở `rate_limits` (dọn sau 1 ngày) nên khoá tối đa 24 giờ.
+            case "child_login.max_failures" -> integer(key, value, 1, 20);
+            case "child_login.lock_minutes" -> integer(key, value, 1, 1_440);
+            case "child_login.max_failures_per_day" -> integer(key, value, 1, 100);
+            case "child_login.ip_failures_per_quarter_hour" -> integer(key, value, 5, 300);
+            case "child_login.signup_taken_per_ip_per_hour" -> integer(key, value, 1, 300);
+            case "child_login.center_resets_per_day" -> integer(key, value, 1, 20);
             case "exam.practical_weight" -> integer(key, value, 1, 99);
             case "workshop.share_reads_per_minute" -> integer(key, value, 1, 10_000);
             case "workshop.shares_per_student" -> integer(key, value, 1, 200);
