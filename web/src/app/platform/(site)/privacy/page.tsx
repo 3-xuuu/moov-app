@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * app.moovpark.com/privacy: chính sách bảo mật, dùng chung cho cả hai khu. Link từ chân trang của khu trung tâm có `?from=educators`
- * để trang giữ thanh trên và chân trang của khu đó (xem `features/public-site/area.ts`). Nội dung là bản nháp chờ pháp lý duyệt.
+ * để trang giữ thanh trên và chân trang của khu đó (xem `features/public-site/area.ts`).
  */
 export default async function PrivacyPage({ searchParams }: { searchParams: Promise<AreaSearch> }) {
   const [area, t, locale] = await Promise.all([searchParams.then(siteArea), getTranslations('site.legal.privacy'), getLocale()]);

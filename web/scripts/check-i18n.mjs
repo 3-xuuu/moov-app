@@ -14,7 +14,7 @@ import { parseArgs } from 'node:util';
 import { parse } from '@formatjs/icu-messageformat-parser';
 
 /** Khu Moov admin và hai văn bản pháp lý không dịch sang bốn ngôn ngữ mới: app lấy bản tiếng Anh (`src/i18n/messages.ts`). Khoá kết thúc bằng dấu chấm là cả nhóm. */
-const ENGLISH_ONLY = ['moovAdmin.', 'site.legal.terms.', 'site.legal.privacy.', 'site.legal.updated', 'site.legal.draftTitle', 'site.legal.draftBody', 'site.legal.toc'];
+const ENGLISH_ONLY = ['moovAdmin.', 'site.legal.terms.', 'site.legal.privacy.', 'site.legal.updated', 'site.legal.toc'];
 /** Chuỗi là danh sách cách nhau bằng dấu phẩy ASCII (code `split(',')`): số phần phải bằng en, dấu phẩy kiểu chữ Trung (，) không tính. */
 const COMMA_LISTS = ['student.hub.weekdays', 'site.edu.card3Tags'];
 const FULL = ['vi', 'en'];

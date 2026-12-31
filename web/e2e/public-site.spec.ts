@@ -198,7 +198,7 @@ test('chân trang có Điều khoản, Chính sách bảo mật, Liên hệ; tra
   await expect(page.getByRole('heading', { level: 1, name: 'Điều khoản dịch vụ và bảo hành kỹ thuật dành cho đối tác' })).toBeVisible();
   const articles = page.getByRole('main').getByRole('heading', { level: 3, name: /^Điều \d+\./ });
   await expect(articles).toHaveCount(13);
-  await expect(page.getByText('Bản nháp, đang chờ rà soát pháp lý')).toBeVisible();
+  await expect(page.getByText(/bản nháp/i)).toHaveCount(0);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/terms$/);
   // Vào từ khu trung tâm thì thanh trên vẫn là của khu trung tâm.
   if (isMobile) await page.getByRole('button', { name: 'Mở menu' }).click();

@@ -22,7 +22,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 /**
  * app.moovpark.com/terms: điều khoản sử dụng của học sinh và phụ huynh. Có `?from=educators` (chân trang khu trung tâm và form
  * đăng ký trung tâm) thì là điều khoản dành cho đối tác, với thanh trên và chân trang của khu đó (xem
- * `features/public-site/area.ts`). Hai bản đều còn chờ pháp lý duyệt.
+ * `features/public-site/area.ts`).
  */
 export default async function TermsPage({ searchParams }: Props) {
   const [area, t, locale] = await Promise.all([searchParams.then(siteArea), getTranslations('site.legal.terms'), getLocale()]);
