@@ -7558,6 +7558,10 @@ export interface components {
             scene?: components["schemas"]["JsonNode"];
             preview?: components["schemas"]["JsonNode"];
         };
+        ShopProductText: {
+            name?: string;
+            description?: string;
+        };
         ShopProductRequest: {
             sku: string;
             kind: string;
@@ -7578,6 +7582,9 @@ export interface components {
             aiBuddyIncluded?: boolean;
             /** Format: int32 */
             aiBuddyDailyCap?: number;
+            texts?: {
+                [key: string]: components["schemas"]["ShopProductText"];
+            };
         };
         ShopCourseRef: {
             /** Format: uuid */
@@ -7607,6 +7614,9 @@ export interface components {
             /** Format: int32 */
             aiBuddyDailyCap?: number;
             countries?: string[];
+            texts?: {
+                [key: string]: components["schemas"]["ShopProductText"];
+            };
         };
         ShopLandingInput: {
             enabled?: boolean;
@@ -21387,7 +21397,9 @@ export interface operations {
     };
     quote: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

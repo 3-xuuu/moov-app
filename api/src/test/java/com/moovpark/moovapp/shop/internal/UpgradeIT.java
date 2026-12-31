@@ -208,6 +208,17 @@ class UpgradeIT {
     }
 
     @Test
+    void theUpgradeOptionFollowsTheViewerLanguageButTheOrderKeepsTheOriginalName() throws Exception {
+        jdbc.update("INSERT INTO course_product_texts (product_id, lang, name) VALUES (?, 'en', 'Full bundle')", combo);
+        buyAndActivate(singles.get(0));
+        mvc.perform(get("/api/student/parent/shop/upgrade").param("lang", "en").header("X-Forwarded-Host", HOST).cookie(mai.cookies()).cookie(unlocked(mai)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.options[0].name").value("Full bundle"));
+        mvc.perform(get("/api/student/parent/shop/upgrade").header("X-Forwarded-Host", HOST).cookie(mai.cookies()).cookie(unlocked(mai)))
+                .andExpect(jsonPath("$.options[0].name").value("Combo"));
+        upgradeOrder(combo, "BANK_QR", UUID.randomUUID()).andExpect(status().isCreated()).andExpect(jsonPath("$.productName").value("Combo"));
+    }
+
+    @Test
     void theBuyerCannotCancelAnUpgradeOrderButTheCenterStillCan() throws Exception {
         buyAndActivate(singles.get(0));
         JsonNode created = body(upgradeOrder(combo, "BANK_QR", UUID.randomUUID()).andExpect(status().isCreated()));

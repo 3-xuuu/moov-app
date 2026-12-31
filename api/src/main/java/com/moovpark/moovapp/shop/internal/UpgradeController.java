@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -58,10 +59,10 @@ class UpgradeController {
 
     /** Combo bé nâng lên được, kèm giá phải trả thêm, và cách trả tiền dùng được (chuyển khoản, VNPAY; PayPal không dùng cho nâng cấp). */
     @GetMapping("/upgrade")
-    ResponseEntity<ShopUpgradeQuote> quote(HttpServletRequest request) {
+    ResponseEntity<ShopUpgradeQuote> quote(@RequestParam(required = false) String lang, HttpServletRequest request) {
         UUID studentId = parentMode.requireUnlocked(request);
         CenterLookup.CenterRef center = center();
-        List<UpgradeService.Option> options = upgrades.options(center.id(), studentId);
+        List<UpgradeService.Option> options = upgrades.options(center.id(), studentId, lang);
         List<String> methods = options.isEmpty() ? List.of() : orders.paymentMethods(center).stream().filter(m -> !"PAYPAL".equals(m) && !"STRIPE".equals(m)).toList();
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ShopUpgradeQuote(options, methods));
     }

@@ -2,6 +2,7 @@ package com.moovpark.moovapp.shop.internal;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.moovpark.moovapp.content.CourseCatalog;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -38,11 +40,13 @@ class UpgradeService {
     private final JdbcClient jdbc;
     private final ProductService products;
     private final ObjectMapper json;
+    private final CourseCatalog catalog;
 
-    UpgradeService(JdbcClient jdbc, ProductService products, ObjectMapper json) {
+    UpgradeService(JdbcClient jdbc, ProductService products, ObjectMapper json, CourseCatalog catalog) {
         this.jdbc = jdbc;
         this.products = products;
         this.json = json;
+        this.catalog = catalog;
     }
 
     /** Các đơn lẻ còn trừ được cho em này: đã trả bằng VND, mã do em kích hoạt, khoá của nó em còn hạn, chưa bị đơn nâng cấp khác giữ chỗ. */
@@ -78,25 +82,29 @@ class UpgradeService {
     /**
      * Các Combo đang bán mà em nâng lên được: có ít nhất một khoá em chưa có, và em có gói lẻ để trừ (không có gói lẻ nào thì không có "nâng cấp", em mua
      * Combo thường ở trang mua). Mỗi Combo kèm giá phải trả thêm.
+     *
+     * <p>Tên gói và tên khoá theo {@code lang} của người xem như ở trang mua; null là chữ gốc. Đơn tạo ra vẫn chụp tên gốc.</p>
      */
     @Transactional(readOnly = true)
-    List<Option> options(UUID centerId, UUID studentId) {
+    List<Option> options(UUID centerId, UUID studentId, String lang) {
         Credit credit = credit(centerId, studentId);
         if (credit.credited().isEmpty()) {
             return List.of();
         }
         Set<UUID> held = activeCourses(centerId, studentId);
         List<Option> options = new ArrayList<>();
-        for (ProductService.ShopProductView p : products.listBuyable(centerId)) {
+        List<ProductService.ShopProductView> buyable = products.listBuyable(centerId);
+        Map<UUID, String> titles = catalog.titles(buyable.stream().flatMap(p -> p.courses().stream()).map(ProductService.ShopCourseRef::id).distinct().toList(), lang);
+        for (ProductService.ShopProductView p : buyable) {
             if (!"COMBO".equals(p.kind())) {
                 continue;
             }
-            List<String> fresh = p.courses().stream().filter(c -> !held.contains(c.id())).map(ProductService.ShopCourseRef::title).toList();
+            List<String> fresh = p.courses().stream().filter(c -> !held.contains(c.id())).map(c -> titles.get(c.id())).toList();
             if (fresh.isEmpty()) {
                 continue;
             }
             long payable = Math.max(p.priceVnd() - credit.creditVnd(), MIN_PAYABLE_VND);
-            options.add(new Option(p.id(), p.name(), p.durationMonths(), p.priceVnd(), p.priceVnd() - payable, payable, fresh));
+            options.add(new Option(p.id(), p.nameFor(lang), p.durationMonths(), p.priceVnd(), p.priceVnd() - payable, payable, fresh));
         }
         return options;
     }

@@ -371,6 +371,7 @@
     "PRODUCT_LIMIT": "Vous avez atteint le nombre maximum de produits.",
     "INVALID_COURSES": "Un produit simple contient exactement un cours ; un pack en contient au moins deux différents.",
     "INVALID_LIST_PRICE": "Le prix normal ne peut pas être inférieur au prix de vente.",
+    "INVALID_TEXTS": "Le nom du produit compte au plus 120 caractères et la description 500, dans une langue prise en charge par l’application.",
     "BANK_INVALID": "Cette banque ne figure pas dans la liste.",
     "ACCOUNT_NUMBER_INVALID": "Le numéro de compte compte de 6 à 19 chiffres.",
     "ACCOUNT_NAME_INVALID": "Le nom du titulaire compte de 2 à 60 caractères, sans lien ni numéro de téléphone.",
@@ -7532,7 +7533,14 @@
           "save": "Enregistrer",
           "cancel": "Annuler",
           "noCourses": "Aucun cours à choisir pour l’instant.",
-          "trialHint": "Essai gratuit : un cours d’essai que vous préparez (les premières leçons), prix 0. Un essai par enfant (selon l’e-mail et le prénom) ; chaque code d’activation coûte un code, comme un code vendu."
+          "trialHint": "Essai gratuit : un cours d’essai que vous préparez (les premières leçons), prix 0. Un essai par enfant (selon l’e-mail et le prénom) ; chaque code d’activation coûte un code, comme un code vendu.",
+          "languages": "Autres langues{count, plural, =0 { (facultatif)} one { (# ajoutée)} many { (# ajoutées)} other { (# ajoutées)}}",
+          "languagesHint": "Les parents qui lisent dans la langue de votre centre voient le nom et la description d’origine ci-dessus. Dans les autres langues, un champ vide affiche la version anglaise, ou à défaut le texte d’origine.",
+          "language": "Langue",
+          "chooseLanguage": "Choisir une langue",
+          "addLanguage": "Ajouter la langue",
+          "remove": "Retirer",
+          "removeLanguage": "Retirer {language}"
         },
         "saved": "Produit enregistré.",
         "buddyTag": "Inclut AI Buddy",
@@ -9124,7 +9132,7 @@
         "deviceProjects": "Un navigateur et une connexion Internet, rien à installer. Pour créer des projets, préférez un ordinateur ou une tablette.",
         "price": "Prix",
         "priceSingle": "<b>{price}</b> pour {n, plural, one {# mois} many {# de mois} other {# mois}}, ce cours uniquement",
-        "priceCombo": "<b>{price}</b> pour <n>{name}</n> ({months, plural, one {# mois} many {# de mois} other {# mois}}, {courses, plural, one {# cours} many {# de cours} other {# cours}})",
+        "priceCombo": "<b>{price}</b> pour {name} ({months, plural, one {# mois} many {# de mois} other {# mois}}, {courses, plural, one {# cours} many {# de cours} other {# cours}})",
         "priceAsk": "Demandez le prix au centre"
       },
       "faq": {

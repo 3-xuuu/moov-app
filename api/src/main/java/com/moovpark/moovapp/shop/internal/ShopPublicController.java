@@ -120,7 +120,8 @@ class ShopPublicController {
      * Sản phẩm công khai của một trung tâm theo slug, cho trang giới thiệu trung tâm ở app.moovpark.com (không theo Host, không cần đăng nhập).
      * Chỉ trung tâm ACTIVE; cùng dữ liệu với {@link #products} của app trung tâm.
      *
-     * <p>{@code lang}: ngôn ngữ của người xem, cho tên và mô tả KHOÁ ({@link CourseCatalog.Localized}); tên gói giữ nguyên.</p>
+     * <p>{@code lang}: ngôn ngữ của người xem, cho tên và mô tả KHOÁ ({@link CourseCatalog.Localized}) và của GÓI
+     * ({@link ProductService.ShopProductView#nameFor}).</p>
      */
     @GetMapping("/centers/{slug}/products")
     ResponseEntity<List<ShopPublicProduct>> centerProducts(@PathVariable String slug, @RequestParam(required = false) String lang, HttpServletRequest http) {
@@ -206,7 +207,7 @@ class ShopPublicController {
         var details = catalog.publicDetails(center.id(), courseIds);
         var texts = catalog.localized(courseIds);
         boolean usd = usdSales.accepts(center.id());
-        return buyable.stream().map(p -> new ShopPublicProduct(p.id(), p.kind(), p.name(), p.description(), p.durationMonths(), p.priceVnd(), p.listPriceVnd(),
+        return buyable.stream().map(p -> new ShopPublicProduct(p.id(), p.kind(), p.nameFor(lang), p.descriptionFor(lang), p.durationMonths(), p.priceVnd(), p.listPriceVnd(),
                 usd ? p.priceUsdCents() : null, p.courses().stream().map(c -> texts.get(c.id()).title(lang)).toList(), false, null,
                 p.courses().stream().map(c -> {
                     var d = details.get(c.id());

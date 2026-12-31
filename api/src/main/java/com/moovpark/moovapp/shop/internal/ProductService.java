@@ -1,10 +1,12 @@
 package com.moovpark.moovapp.shop.internal;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.moovpark.moovapp.center.CenterStatusGuard;
 import com.moovpark.moovapp.content.CourseCatalog;
 import com.moovpark.moovapp.platform.AuditLog;
 import com.moovpark.moovapp.platform.PlatformSettings;
 import com.moovpark.moovapp.shared.error.ApiException;
+import com.moovpark.moovapp.shared.text.UiLanguages;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,13 +16,16 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Sản phẩm của cửa hàng khoá (Nhóm 11, K1): một khoá (SINGLE) hoặc nhiều khoá (COMBO) với một giá và một thời hạn.
@@ -35,25 +40,66 @@ class ProductService {
     record ShopCourseRef(UUID id, String title) {
     }
 
+    /** Tên và mô tả gói ở một ngôn ngữ; ô nào không nhập là null. */
+    record ShopProductText(String name, String description) {
+    }
+
     /**
      * @param courses   các khoá theo thứ tự; khoá đầu là khoá chính
      * @param countries nước mua được gói: phần chung của các khoá (V160); null là mọi nước, rỗng là không nước nào (không bán được)
+     * @param name      tên gốc: đơn hàng, hoá đơn, doanh thu và màn quản trị luôn dùng nó
+     * @param texts     tên và mô tả theo ngôn ngữ (V194), chỉ ngôn ngữ đã nhập
+     * @param nameLang  ngôn ngữ của tên và mô tả gốc: ngôn ngữ trung tâm lúc tạo gói, không đổi khi trung tâm đổi ngôn ngữ app; chỉ dùng trong api
      */
     record ShopProductView(UUID id, String sku, String kind, String name, String description, int durationMonths, long priceVnd, Long listPriceVnd,
                        Integer priceUsdCents, boolean active, int sortOrder, List<ShopCourseRef> courses, boolean aiBuddyIncluded, Integer aiBuddyDailyCap,
-                       List<String> countries) {
+                       List<String> countries, Map<String, ShopProductText> texts, @JsonIgnore String nameLang) {
+
+        /**
+         * Tên gói cho người xem: tiếng của họ, rồi tiếng Anh, rồi tên gốc. Người xem đúng ngôn ngữ của chữ gốc
+         * ({@code nameLang}) đọc chữ gốc, không bị đẩy sang tiếng Anh. Null hay mã lạ là chữ gốc.
+         */
+        String nameFor(String viewer) {
+            return pick(viewer, ShopProductText::name, name);
+        }
+
+        /** Như {@link #nameFor}, xét riêng: bản dịch có thể mới có tên mà chưa có mô tả. */
+        String descriptionFor(String viewer) {
+            return pick(viewer, ShopProductText::description, description);
+        }
+
+        private String pick(String viewer, Function<ShopProductText, String> field, String original) {
+            if (!UiLanguages.isSupported(viewer)) {
+                return original;
+            }
+            String own = texts.containsKey(viewer) ? field.apply(texts.get(viewer)) : null;
+            if (own != null) {
+                return own;
+            }
+            // Ô gốc trống thì không có chữ nào ở ngôn ngữ đó: vẫn lấy tiếng Anh.
+            if (viewer.equals(nameLang) && original != null) {
+                return original;
+            }
+            String english = texts.containsKey(UiLanguages.EN) ? field.apply(texts.get(UiLanguages.EN)) : null;
+            return english != null ? english : original;
+        }
     }
 
+    /** @param texts null là giữ chữ đang lưu; có giá trị (kể cả rỗng) là thay toàn bộ */
     record ProductInput(String sku, String kind, String name, String description, int durationMonths, long priceVnd, Long listPriceVnd,
-                        Integer priceUsdCents, boolean active, int sortOrder, List<UUID> courseIds) {
+                        Integer priceUsdCents, boolean active, int sortOrder, List<UUID> courseIds, Map<String, ShopProductText> texts) {
     }
+
+    /** Trần độ dài của chữ theo ngôn ngữ: bằng trần của tên và mô tả gốc. */
+    private static final int TEXT_NAME_MAX = 120;
+    private static final int TEXT_DESCRIPTION_MAX = 500;
 
     private record Row(UUID id, String sku, String kind, String name, String description, int durationMonths, long priceVnd, Long listPriceVnd,
-                       Integer priceUsdCents, boolean active, int sortOrder) {
+                       Integer priceUsdCents, boolean active, int sortOrder, String nameLang) {
     }
 
     private static final String COLUMNS =
-            "id, sku, kind, name, description, duration_months, price_vnd, list_price_vnd, price_usd_cents, active, sort_order";
+            "id, sku, kind, name, description, duration_months, price_vnd, list_price_vnd, price_usd_cents, active, sort_order, name_lang";
 
     private final JdbcClient jdbc;
     private final CenterStatusGuard centerStatus;
@@ -131,6 +177,7 @@ class ProductService {
     ShopProductView create(UUID centerId, ProductInput input, UUID actorStaffId) {
         centerStatus.lockActive(centerId);
         validate(centerId, input);
+        Map<String, ShopProductText> texts = cleanTexts(input.texts());
         long count = jdbc.sql("SELECT count(*) FROM course_products WHERE center_id = :center").param("center", centerId).query(Long.class).single();
         if (count >= settings.getInt("shop.max_products_per_center")) {
             throw new ApiException(HttpStatus.CONFLICT, "PRODUCT_LIMIT", "Trung tâm đã đạt số sản phẩm tối đa.");
@@ -139,14 +186,15 @@ class ProductService {
         try {
             id = jdbc.sql("""
                             INSERT INTO course_products (center_id, sku, kind, name, description, duration_months, price_vnd, list_price_vnd,
-                                                         price_usd_cents, active, sort_order, ai_buddy_included, ai_buddy_daily_cap)
-                            VALUES (:center, :sku, :kind, :name, :description, :months, :price, :list, :usd, :active, :sort, :buddy, :buddyCap)
+                                                         price_usd_cents, active, sort_order, ai_buddy_included, ai_buddy_daily_cap, name_lang)
+                            VALUES (:center, :sku, :kind, :name, :description, :months, :price, :list, :usd, :active, :sort, :buddy, :buddyCap, (SELECT locale FROM centers WHERE id = :center))
                             RETURNING id""")
                     .params(bind(centerId, input)).query(UUID.class).single();
         } catch (DuplicateKeyException e) {
             throw new ApiException(HttpStatus.CONFLICT, "SKU_TAKEN", "Mã sản phẩm này đã có.");
         }
         replaceItems(id, input.courseIds());
+        replaceTexts(id, texts);
         audit.record(AuditLog.ACTOR_STAFF, actorStaffId, centerId, "shop.product_create", "course_product", id.toString(), summary(input));
         return get(centerId, id);
     }
@@ -159,6 +207,7 @@ class ProductService {
                 .param("id", productId).param("center", centerId).query(ProductService::mapRow).optional()
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
         validate(centerId, input);
+        Map<String, ShopProductText> texts = cleanTexts(input.texts());
         try {
             jdbc.sql("""
                             UPDATE course_products SET sku = :sku, kind = :kind, name = :name, description = :description, duration_months = :months,
@@ -170,6 +219,8 @@ class ProductService {
             throw new ApiException(HttpStatus.CONFLICT, "SKU_TAKEN", "Mã sản phẩm này đã có.");
         }
         replaceItems(productId, input.courseIds());
+        // Đã khoá dòng sản phẩm theo trung tâm ở trên nên không đụng được chữ gói của trung tâm khác.
+        replaceTexts(productId, texts);
         Map<String, Object> payload = summary(input);
         payload.put("priceBefore", before.priceVnd());
         payload.put("activeBefore", before.active());
@@ -230,6 +281,48 @@ class ProductService {
         }
     }
 
+    /**
+     * Cắt khoảng trắng, bỏ ô trống và ngôn ngữ không còn chữ nào. Null giữ nghĩa "không đổi": client cũ không gửi {@code texts} thì không xoá mất bản dịch.
+     */
+    private static Map<String, ShopProductText> cleanTexts(Map<String, ShopProductText> texts) {
+        if (texts == null) {
+            return null;
+        }
+        Map<String, ShopProductText> out = new TreeMap<>();
+        texts.forEach((lang, text) -> {
+            if (!UiLanguages.isSupported(lang)) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TEXTS", "Ngôn ngữ của tên hay mô tả gói không được hỗ trợ.");
+            }
+            String name = text == null ? null : clean(text.name(), TEXT_NAME_MAX);
+            String description = text == null ? null : clean(text.description(), TEXT_DESCRIPTION_MAX);
+            if (name != null || description != null) {
+                out.put(lang, new ShopProductText(name, description));
+            }
+        });
+        return out;
+    }
+
+    private static String clean(String value, int max) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String stripped = value.strip();
+        if (stripped.length() > max) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_TEXTS",
+                    "Tên gói tối đa " + TEXT_NAME_MAX + " ký tự, mô tả tối đa " + TEXT_DESCRIPTION_MAX + " ký tự.");
+        }
+        return stripped;
+    }
+
+    private void replaceTexts(UUID productId, Map<String, ShopProductText> texts) {
+        if (texts == null) {
+            return;
+        }
+        jdbc.sql("DELETE FROM course_product_texts WHERE product_id = :id").param("id", productId).update();
+        texts.forEach((lang, text) -> jdbc.sql("INSERT INTO course_product_texts (product_id, lang, name, description) VALUES (:id, :lang, :name, :description)")
+                .param("id", productId).param("lang", lang).param("name", text.name()).param("description", text.description()).update());
+    }
+
     private static Map<String, Object> bind(UUID centerId, ProductInput in) {
         Map<String, Object> p = new LinkedHashMap<>();
         p.put("center", centerId);
@@ -266,7 +359,7 @@ class ProductService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND", "Không tìm thấy sản phẩm."));
     }
 
-    /** Ba câu SELECT cố định cho cả danh sách (khoá của các sản phẩm, tên và nước bán của các khoá). */
+    /** Bốn câu SELECT cố định cho cả danh sách (khoá và chữ theo ngôn ngữ của các sản phẩm, tên và nước bán của các khoá). */
     private List<ShopProductView> views(UUID centerId, List<Row> rows) {
         if (rows.isEmpty()) {
             return List.of();
@@ -276,18 +369,24 @@ class ProductService {
                 .param("ids", rows.stream().map(Row::id).toList())
                 .query((rs, i) -> items.computeIfAbsent(rs.getObject("product_id", UUID.class), k -> new ArrayList<>()).add(rs.getObject("course_id", UUID.class)))
                 .list();
+        Map<UUID, Map<String, ShopProductText>> texts = new HashMap<>();
+        jdbc.sql("SELECT product_id, lang, name, description FROM course_product_texts WHERE product_id IN (:ids) ORDER BY product_id, lang")
+                .param("ids", rows.stream().map(Row::id).toList())
+                .query((rs, i) -> texts.computeIfAbsent(rs.getObject("product_id", UUID.class), k -> new LinkedHashMap<>())
+                        .put(rs.getString("lang"), new ShopProductText(rs.getString("name"), rs.getString("description"))))
+                .list();
         List<UUID> courseIds = items.values().stream().flatMap(List::stream).distinct().toList();
         Map<UUID, String> titles = catalog.titles(courseIds);
         Map<UUID, List<String>> restricted = catalog.saleCountries(courseIds);
         return rows.stream().map(r -> new ShopProductView(r.id(), r.sku(), r.kind(), r.name(), r.description(), r.durationMonths(), r.priceVnd(),
                 r.listPriceVnd(), r.priceUsdCents(), r.active(), r.sortOrder(),
                 items.getOrDefault(r.id(), List.of()).stream().map(c -> new ShopCourseRef(c, titles.get(c))).toList(), false, null,
-                SaleCountries.common(items.getOrDefault(r.id(), List.of()), restricted))).toList();
+                SaleCountries.common(items.getOrDefault(r.id(), List.of()), restricted), texts.getOrDefault(r.id(), Map.of()), r.nameLang())).toList();
     }
 
     private static Row mapRow(java.sql.ResultSet rs, int i) throws java.sql.SQLException {
         return new Row(rs.getObject("id", UUID.class), rs.getString("sku"), rs.getString("kind"), rs.getString("name"), rs.getString("description"),
                 rs.getInt("duration_months"), rs.getLong("price_vnd"), (Long) rs.getObject("list_price_vnd"),
-                (Integer) rs.getObject("price_usd_cents"), rs.getBoolean("active"), rs.getInt("sort_order"));
+                (Integer) rs.getObject("price_usd_cents"), rs.getBoolean("active"), rs.getInt("sort_order"), rs.getString("name_lang"));
     }
 }

@@ -444,6 +444,7 @@
     "PRODUCT_LIMIT": "You reached the maximum number of products.",
     "INVALID_COURSES": "A single product takes exactly one course; a bundle takes two or more different courses.",
     "INVALID_LIST_PRICE": "The list price cannot be lower than the price.",
+    "INVALID_TEXTS": "Package names can have up to 120 characters and descriptions up to 500, in a language the app supports.",
     "BANK_INVALID": "This bank is not in the list.",
     "ACCOUNT_NUMBER_INVALID": "The account number has 6 to 19 digits.",
     "ACCOUNT_NAME_INVALID": "The account holder name is 2 to 60 characters, with no links or phone numbers.",
@@ -8850,7 +8851,14 @@
           "save": "Save",
           "cancel": "Cancel",
           "noCourses": "No course to choose from yet.",
-          "trialHint": "Free trial: one trial course you prepared (the first few lessons), price 0. One trial per child (by email and child name); each activation code costs a code like a sold one."
+          "trialHint": "Free trial: one trial course you prepared (the first few lessons), price 0. One trial per child (by email and child name); each activation code costs a code like a sold one.",
+          "languages": "Other languages{count, plural, =0 { (optional)} other { (# added)}}",
+          "languagesHint": "Parents reading in your center's language see the original name and description above. In other languages, an empty field shows the English version, or the original if there is none.",
+          "language": "Language",
+          "chooseLanguage": "Choose a language",
+          "addLanguage": "Add language",
+          "remove": "Remove",
+          "removeLanguage": "Remove {language}"
         },
         "saved": "Product saved.",
         "buddyTag": "Includes AI Buddy",
@@ -10504,7 +10512,7 @@
         "deviceProjects": "A web browser and an internet connection, nothing to install. Use a computer or tablet for building projects.",
         "price": "Price",
         "priceSingle": "<b>{price}</b> for {n, plural, one {# month} other {# months}}, this course only",
-        "priceCombo": "<b>{price}</b> for <n>{name}</n> ({months, plural, one {# month} other {# months}}, {courses, plural, one {# course} other {# courses}})",
+        "priceCombo": "<b>{price}</b> for {name} ({months, plural, one {# month} other {# months}}, {courses, plural, one {# course} other {# courses}})",
         "priceAsk": "Ask the center for the price"
       },
       "faq": {

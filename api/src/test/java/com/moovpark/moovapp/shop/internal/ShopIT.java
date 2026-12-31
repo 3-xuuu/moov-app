@@ -38,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -175,6 +176,96 @@ class ShopIT {
                 .andExpect(jsonPath("$[0].active").doesNotExist());
         // Trung tâm B không có sản phẩm nào.
         mvc.perform(get("/api/public/shop/products").header("X-Forwarded-Host", host("b"))).andExpect(jsonPath("$.length()").value(0));
+    }
+
+    // ── Tên và mô tả gói theo ngôn ngữ ────────────────────────────────────────
+
+    @Test
+    void productTextsAreSavedReplacedKeptWhenAbsentAndBlanksAreDropped() throws Exception {
+        Map<String, Object> product = single("JR-6", courseJr, true);
+        product.put("texts", Map.of("en", Map.of("name", "  Junior pack  ", "description", " "), "fr", Map.of("description", "Description FR"),
+                "zh", Map.of("name", " ", "description", "")));
+        UUID id = productId(createProduct("a", ownerA, product).andExpect(jsonPath("$.texts.en.name").value("Junior pack"))
+                .andExpect(jsonPath("$.texts.en.description").isEmpty()).andExpect(jsonPath("$.texts.fr.description").value("Description FR"))
+                .andExpect(jsonPath("$.texts.zh").doesNotExist()));
+        mvc.perform(get("/api/admin/shop/products/" + id).header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(jsonPath("$.texts.length()").value(2)).andExpect(jsonPath("$.texts.en.name").value("Junior pack"));
+        mvc.perform(get("/api/admin/shop/products").header("X-Forwarded-Host", host("a")).cookie(ownerA))
+                .andExpect(jsonPath("$[0].texts.fr.description").value("Description FR"));
+
+        // Không gửi texts (hay gửi null) thì giữ nguyên.
+        product.remove("texts");
+        updateProduct("a", ownerA, id, product).andExpect(status().isOk()).andExpect(jsonPath("$.texts.length()").value(2));
+        product.put("texts", null);
+        updateProduct("a", ownerA, id, product).andExpect(status().isOk()).andExpect(jsonPath("$.texts.length()").value(2));
+        // Gửi thì thay toàn bộ; map rỗng là xoá hết.
+        product.put("texts", Map.of("es", Map.of("name", "Paquete")));
+        updateProduct("a", ownerA, id, product).andExpect(status().isOk()).andExpect(jsonPath("$.texts.length()").value(1))
+                .andExpect(jsonPath("$.texts.es.name").value("Paquete"));
+        product.put("texts", Map.of());
+        updateProduct("a", ownerA, id, product).andExpect(status().isOk()).andExpect(jsonPath("$.texts.length()").value(0));
+        assertThat(count("course_product_texts")).isZero();
+    }
+
+    @Test
+    void productTextsInAnUnsupportedLanguageOrTooLongAreRefused() throws Exception {
+        Map<String, Object> product = single("JR-6", courseJr, true);
+        for (Map<String, Object> texts : List.<Map<String, Object>>of(Map.of("ja", Map.of("name", "x")), Map.of("EN", Map.of("name", "x")),
+                Map.of("en", Map.of("name", "x".repeat(121))), Map.of("en", Map.of("description", "x".repeat(501))))) {
+            product.put("texts", texts);
+            createProduct("a", ownerA, product).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("INVALID_TEXTS"));
+        }
+        assertThat(count("course_products")).isZero();
+        product.put("texts", Map.of("en", Map.of("name", "x".repeat(120), "description", "y".repeat(500))));
+        createProduct("a", ownerA, product).andExpect(status().isCreated());
+    }
+
+    @Test
+    void anotherCenterCannotReadOrChangeProductTexts() throws Exception {
+        Map<String, Object> product = single("JR-6", courseJr, true);
+        product.put("texts", Map.of("en", Map.of("name", "Junior pack")));
+        UUID id = productId(createProduct("a", ownerA, product));
+        mvc.perform(get("/api/admin/shop/products/" + id).header("X-Forwarded-Host", host("b")).cookie(ownerB))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+        mvc.perform(get("/api/admin/shop/products").header("X-Forwarded-Host", host("b")).cookie(ownerB)).andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/public/shop/products").param("lang", "en").header("X-Forwarded-Host", host("b"))).andExpect(jsonPath("$.length()").value(0));
+
+        Map<String, Object> mine = single("B-6", courseB, true);
+        mine.put("texts", Map.of("en", Map.of("name", "Taken over")));
+        updateProduct("b", ownerB, id, mine).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+        updateProduct("a", ownerB, id, mine).andExpect(status().isForbidden());
+        assertThat(jdbc.queryForList("SELECT name FROM course_product_texts WHERE product_id = ?", String.class, id)).containsExactly("Junior pack");
+    }
+
+    @Test
+    void thePackageTextFollowsTheViewerThenEnglishThenTheOriginalPerFieldAndOrdersKeepTheOriginal() throws Exception {
+        jdbc.update("UPDATE centers SET locale = 'vi' WHERE id = ?", centerA);
+        Map<String, Object> product = single("JR-6", courseJr, true);
+        product.put("name", "Gói Bé");
+        product.put("description", "Mô tả gốc");
+        product.put("texts", Map.of("en", Map.of("name", "Junior pack"), "fr", Map.of("description", "Description FR")));
+        UUID id = productId(createProduct("a", ownerA, product));
+
+        // Trung tâm tiếng Việt: người xem tiếng Việt đọc chữ gốc, không bị đẩy sang tiếng Anh.
+        storefront("vi", "Gói Bé", "Mô tả gốc");
+        storefront("en", "Junior pack", "Mô tả gốc");
+        storefront("fr", "Junior pack", "Description FR");
+        storefront("zh", "Junior pack", "Mô tả gốc");
+        storefront("xx", "Gói Bé", "Mô tả gốc");
+        mvc.perform(get("/api/public/shop/products").header("X-Forwarded-Host", host("a"))).andExpect(jsonPath("$[0].name").value("Gói Bé"));
+        mvc.perform(get("/api/public/shop/centers/center-a/products").param("lang", "fr").header("X-Forwarded-Host", "app.moovpark.com"))
+                .andExpect(jsonPath("$[0].name").value("Junior pack")).andExpect(jsonPath("$[0].description").value("Description FR"));
+
+        // Trung tâm đổi ngôn ngữ app: gói cũ vẫn là tiếng Việt. Gói tạo SAU đó mới có chữ gốc là tiếng Anh.
+        jdbc.update("UPDATE centers SET locale = 'en' WHERE id = ?", centerA);
+        storefront("vi", "Gói Bé", "Mô tả gốc");
+        storefront("fr", "Junior pack", "Description FR");
+        createProduct("a", ownerA, single("ST-6", courseStage, false)).andExpect(status().isCreated());
+        assertThat(jdbc.queryForList("SELECT name_lang FROM course_products ORDER BY sku", String.class)).containsExactly("vi", "en");
+
+        // Đơn chụp tên gốc dù phụ huynh đặt bằng tiếng Anh.
+        createOrder("a", id, PARENT, UUID.randomUUID()).andExpect(status().isCreated()).andExpect(jsonPath("$.productName").value("Gói Bé"));
+        assertThat(jdbc.queryForObject("SELECT product_name FROM course_orders", String.class)).isEqualTo("Gói Bé");
     }
 
     // ── Đơn của phụ huynh ─────────────────────────────────────────────────────
@@ -684,6 +775,18 @@ class ShopIT {
     private ResultActions createProduct(String suffix, Cookie by, Map<String, Object> product) throws Exception {
         return mvc.perform(post("/api/admin/shop/products").header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by)
                 .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(product)));
+    }
+
+    private ResultActions updateProduct(String suffix, Cookie by, UUID id, Map<String, Object> product) throws Exception {
+        return mvc.perform(put("/api/admin/shop/products/" + id).header("X-Forwarded-Host", host(suffix)).header("Origin", ORIGIN).cookie(by)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(product)));
+    }
+
+    /** Tên và mô tả của gói đầu tiên ở cửa hàng của trung tâm A, cho một ngôn ngữ người xem. */
+    private void storefront(String lang, String name, String description) throws Exception {
+        mvc.perform(get("/api/public/shop/products").param("lang", lang).header("X-Forwarded-Host", host("a")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].name").value(name)).andExpect(jsonPath("$[0].description").value(description))
+                .andExpect(jsonPath("$[0].texts").doesNotExist());
     }
 
     private UUID productId(ResultActions created) throws Exception {

@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** Sản phẩm của cửa hàng khoá, phía trung tâm. Chỉ OWNER: giá và khoá bán là quyết định kinh doanh. Trung tâm lấy từ host. */
@@ -51,11 +52,12 @@ class ProductAdminController {
             @Min(0) @Max(10_000) int sortOrder,
             @NotNull @Size(min = 1, max = 10) List<UUID> courseIds,
             boolean aiBuddyIncluded,
-            @Min(1) @Max(500) Integer aiBuddyDailyCap) {
+            @Min(1) @Max(500) Integer aiBuddyDailyCap,
+            Map<String, ProductService.ShopProductText> texts) {
 
         ProductService.ProductInput toInput() {
             return new ProductService.ProductInput(sku, kind, name.trim(), description == null || description.isBlank() ? null : description.trim(),
-                    durationMonths, priceVnd, listPriceVnd, priceUsdCents, active, sortOrder, courseIds);
+                    durationMonths, priceVnd, listPriceVnd, priceUsdCents, active, sortOrder, courseIds, texts);
         }
     }
 

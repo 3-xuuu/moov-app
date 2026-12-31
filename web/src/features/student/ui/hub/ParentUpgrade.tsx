@@ -26,7 +26,8 @@ type Option = components['schemas']['Option'];
  */
 export function ParentUpgrade({ emailHint }: { emailHint?: string }) {
   const t = useTranslations('student.parent.upgrade');
-  const quote = useQuery({ queryKey: ['student', 'parent', 'shop', 'upgrade'], queryFn: () => api.get<Quote>('/api/student/parent/shop/upgrade'), retry: false });
+  const locale = useLocale();
+  const quote = useQuery({ queryKey: ['student', 'parent', 'shop', 'upgrade', locale], queryFn: () => api.get<Quote>(`/api/student/parent/shop/upgrade?lang=${encodeURIComponent(locale)}`), retry: false });
   const options = quote.data?.options ?? [];
   const methods = quote.data?.methods ?? [];
   const [open, setOpen] = useState<string | null>(null);

@@ -371,6 +371,7 @@
     "PRODUCT_LIMIT": "Jumlah produk sudah maksimal.",
     "INVALID_COURSES": "Produk satuan berisi tepat satu kursus; paket bundel berisi dua atau lebih kursus yang berbeda.",
     "INVALID_LIST_PRICE": "Harga normal tidak boleh lebih rendah dari harga jual.",
+    "INVALID_TEXTS": "Nama produk maksimal 120 karakter dan deskripsi maksimal 500 karakter, dalam bahasa yang didukung aplikasi.",
     "BANK_INVALID": "Bank ini tidak ada dalam daftar.",
     "ACCOUNT_NUMBER_INVALID": "Nomor rekening terdiri dari 6 sampai 19 angka.",
     "ACCOUNT_NAME_INVALID": "Nama pemilik rekening 2 sampai 60 karakter, tanpa tautan atau nomor telepon.",
@@ -7532,7 +7533,14 @@
           "save": "Simpan",
           "cancel": "Batal",
           "noCourses": "Belum ada kursus untuk dipilih.",
-          "trialHint": "Uji coba gratis: satu kursus uji coba yang Anda siapkan (beberapa pelajaran awal), harga 0. Satu uji coba per anak (menurut email dan nama anak); tiap kode aktivasi memakai satu kode seperti kode yang dijual."
+          "trialHint": "Uji coba gratis: satu kursus uji coba yang Anda siapkan (beberapa pelajaran awal), harga 0. Satu uji coba per anak (menurut email dan nama anak); tiap kode aktivasi memakai satu kode seperti kode yang dijual.",
+          "languages": "Bahasa lain{count, plural, =0 { (opsional)} other { (# ditambahkan)}}",
+          "languagesHint": "Orang tua yang membaca dalam bahasa pusat Anda melihat nama dan deskripsi asli di atas. Dalam bahasa lain, kolom kosong menampilkan versi bahasa Inggris, atau teks asli jika belum ada.",
+          "language": "Bahasa",
+          "chooseLanguage": "Pilih bahasa",
+          "addLanguage": "Tambah bahasa",
+          "remove": "Hapus",
+          "removeLanguage": "Hapus {language}"
         },
         "saved": "Produk tersimpan.",
         "buddyTag": "Termasuk AI Buddy",
@@ -9124,7 +9132,7 @@
         "deviceProjects": "Peramban web dan koneksi internet, tidak perlu memasang apa pun. Gunakan komputer atau tablet untuk membuat proyek.",
         "price": "Harga",
         "priceSingle": "<b>{price}</b> untuk {n, plural, other {# bulan}}, hanya kursus ini",
-        "priceCombo": "<b>{price}</b> untuk <n>{name}</n> ({months, plural, other {# bulan}}, {courses, plural, other {# kursus}})",
+        "priceCombo": "<b>{price}</b> untuk {name} ({months, plural, other {# bulan}}, {courses, plural, other {# kursus}})",
         "priceAsk": "Tanyakan harga ke lembaga"
       },
       "faq": {

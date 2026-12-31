@@ -371,6 +371,7 @@
     "PRODUCT_LIMIT": "Alcanzó el máximo de productos.",
     "INVALID_COURSES": "Un producto individual lleva exactamente un curso; un paquete lleva dos o más cursos distintos.",
     "INVALID_LIST_PRICE": "El precio normal no puede ser menor que el precio de venta.",
+    "INVALID_TEXTS": "El nombre del producto admite hasta 120 caracteres y la descripción hasta 500, en un idioma compatible con la aplicación.",
     "BANK_INVALID": "Este banco no está en la lista.",
     "ACCOUNT_NUMBER_INVALID": "El número de cuenta tiene de 6 a 19 cifras.",
     "ACCOUNT_NAME_INVALID": "El nombre del titular tiene de 2 a 60 caracteres, sin enlaces ni teléfonos.",
@@ -7532,7 +7533,14 @@
           "save": "Guardar",
           "cancel": "Cancelar",
           "noCourses": "Todavía no hay cursos para elegir.",
-          "trialHint": "Prueba gratuita: un curso de prueba preparado por usted (las primeras lecciones), precio 0. Una prueba por niño (según correo y nombre); cada código de activación cuesta un código, como uno vendido."
+          "trialHint": "Prueba gratuita: un curso de prueba preparado por usted (las primeras lecciones), precio 0. Una prueba por niño (según correo y nombre); cada código de activación cuesta un código, como uno vendido.",
+          "languages": "Otros idiomas{count, plural, =0 { (opcional)} one { (# añadido)} many { (# añadidos)} other { (# añadidos)}}",
+          "languagesHint": "Los padres que leen en el idioma de su centro ven el nombre y la descripción originales de arriba. En otros idiomas, un campo vacío muestra la versión en inglés o, si no la hay, el texto original.",
+          "language": "Idioma",
+          "chooseLanguage": "Elegir un idioma",
+          "addLanguage": "Añadir idioma",
+          "remove": "Quitar",
+          "removeLanguage": "Quitar {language}"
         },
         "saved": "Producto guardado.",
         "buddyTag": "Incluye AI Buddy",
@@ -9124,7 +9132,7 @@
         "deviceProjects": "Un navegador y conexión a internet, sin instalar nada. Para crear proyectos, use un equipo o una tableta.",
         "price": "Precio",
         "priceSingle": "<b>{price}</b> por {n, plural, one {# mes} many {# de meses} other {# meses}}, solo este curso",
-        "priceCombo": "<b>{price}</b> por <n>{name}</n> ({months, plural, one {# mes} many {# de meses} other {# meses}}, {courses, plural, one {# curso} many {# de cursos} other {# cursos}})",
+        "priceCombo": "<b>{price}</b> por {name} ({months, plural, one {# mes} many {# de meses} other {# meses}}, {courses, plural, one {# curso} many {# de cursos} other {# cursos}})",
         "priceAsk": "Pregunte el precio al centro"
       },
       "faq": {

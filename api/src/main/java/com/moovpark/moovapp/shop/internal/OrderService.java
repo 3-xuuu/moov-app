@@ -362,7 +362,7 @@ class OrderService implements CourseOrderSettlement {
             if (usd(provider)) {
                 throw providerUnavailable();
             }
-            option = upgrades.options(center.id(), upgradeStudent).stream().filter(o -> o.productId().equals(product.id())).findFirst()
+            option = upgrades.options(center.id(), upgradeStudent, null).stream().filter(o -> o.productId().equals(product.id())).findFirst()
                     .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "UPGRADE_NOT_AVAILABLE", "Combo này không phải là nâng cấp của bé."));
             credited = upgrades.credit(center.id(), upgradeStudent).credited();
         }

@@ -102,11 +102,10 @@ export async function CoursePage({ course, intro, world: worldSlug, products, pa
   const pickCountry = restricted || [...prices.single, ...prices.combo].some((p) => p.priceUsdCents);
   const buy = buyHref(appBase, { course: course.courseId, product: cheapest?.id, country: pickCountry ? country : '' });
 
-  // Chữ của khoá, kể cả tên khoá này, ở tiếng api đã chọn; tên gói vẫn ở tiếng gốc. Cùng tiếng giao diện thì không đặt `lang`.
-  // Tên khoá khác trong form đã theo tiếng người xem nhưng api không nói rơi về tiếng nào: không đặt `lang`.
+  // Chữ của khoá, kể cả tên khoá này, ở tiếng api đã chọn. Cùng tiếng giao diện thì không đặt `lang`.
+  // Tên gói và tên khoá khác trong form đã theo tiếng người xem nhưng api không nói rơi về tiếng nào: không đặt `lang`.
   const otherLang = (code: string | null | undefined) => (code && code !== locale ? code : undefined);
   const contentLang = { title: otherLang(intro.language), text: otherLang(intro.language) };
-  const originalLang = otherLang(intro.languages[0] ?? intro.language);
   const languageNames = new Intl.DisplayNames([tag], { type: 'language' });
   const languageName = (code: string) => {
     const name = languageNames.of(code) ?? code;
@@ -278,7 +277,7 @@ export async function CoursePage({ course, intro, world: worldSlug, products, pa
                       ))}
                       {prices.combo.map((p) => (
                         <li key={p.id}>
-                          {tp.rich('summary.priceCombo', { b, n: (chunks) => <span lang={originalLang}>{chunks}</span>, price: priceOf(p), name: p.name, months: p.durationMonths, courses: p.courses.length })}
+                          {tp.rich('summary.priceCombo', { b, price: priceOf(p), name: p.name, months: p.durationMonths, courses: p.courses.length })}
                         </li>
                       ))}
                     </ul>

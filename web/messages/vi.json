@@ -444,6 +444,7 @@
     "PRODUCT_LIMIT": "Đã đủ số sản phẩm tối đa.",
     "INVALID_COURSES": "Khoá lẻ chọn đúng một khoá, Combo chọn từ hai khoá khác nhau.",
     "INVALID_LIST_PRICE": "Giá niêm yết không được thấp hơn giá bán.",
+    "INVALID_TEXTS": "Tên gói tối đa 120 ký tự, mô tả tối đa 500 ký tự, theo ngôn ngữ app hỗ trợ.",
     "BANK_INVALID": "Ngân hàng này không có trong danh sách.",
     "ACCOUNT_NUMBER_INVALID": "Số tài khoản gồm 6 đến 19 chữ số.",
     "ACCOUNT_NAME_INVALID": "Tên chủ tài khoản từ 2 đến 60 ký tự, không có liên kết hay số điện thoại.",
@@ -8850,7 +8851,14 @@
           "save": "Lưu",
           "cancel": "Huỷ",
           "noCourses": "Chưa có khoá nào để chọn.",
-          "trialHint": "Học thử miễn phí: một khoá học thử bạn soạn sẵn (vài bài đầu), giá 0. Mỗi bé học thử một lần (tính theo email và tên bé); mỗi mã trừ code như mã bán."
+          "trialHint": "Học thử miễn phí: một khoá học thử bạn soạn sẵn (vài bài đầu), giá 0. Mỗi bé học thử một lần (tính theo email và tên bé); mỗi mã trừ code như mã bán.",
+          "languages": "Ngôn ngữ khác{count, plural, =0 { (không bắt buộc)} other { (đã nhập #)}}",
+          "languagesHint": "Phụ huynh xem bằng ngôn ngữ của trung tâm thấy tên và mô tả gốc ở trên. Với tiếng khác, ô để trống thì hiện bản tiếng Anh, chưa có thì hiện chữ gốc.",
+          "language": "Ngôn ngữ",
+          "chooseLanguage": "Chọn ngôn ngữ",
+          "addLanguage": "Thêm ngôn ngữ",
+          "remove": "Gỡ",
+          "removeLanguage": "Gỡ {language}"
         },
         "saved": "Đã lưu sản phẩm.",
         "duration": "{months} tháng",
@@ -10504,7 +10512,7 @@
         "deviceProjects": "Trình duyệt và mạng internet, không phải cài gì. Phần làm dự án nên dùng máy tính hoặc máy tính bảng.",
         "price": "Học phí",
         "priceSingle": "<b>{price}</b> cho gói {n, plural, other {# tháng}} (riêng khoá này)",
-        "priceCombo": "<b>{price}</b> cho <n>{name}</n> ({months, plural, other {# tháng}}, gồm {courses, plural, other {# khoá}})",
+        "priceCombo": "<b>{price}</b> cho {name} ({months, plural, other {# tháng}}, gồm {courses, plural, other {# khoá}})",
         "priceAsk": "Liên hệ trung tâm để biết học phí"
       },
       "faq": {

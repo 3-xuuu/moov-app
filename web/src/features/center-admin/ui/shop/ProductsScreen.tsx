@@ -2,7 +2,8 @@
 
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { LANGUAGES, locales, type Locale } from '@/i18n/config';
 import { Button, SECONDARY_BUTTON } from '@/shared/ui/Button';
 import { availabilityText } from '@/shared/ui/CountryAvailability';
 import { FormDialog } from '@/shared/ui/FormDialog';
@@ -138,6 +139,7 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
   const [kind, setKind] = useState<'SINGLE' | 'COMBO' | 'TRIAL'>(product?.kind === 'COMBO' ? 'COMBO' : product?.kind === 'TRIAL' ? 'TRIAL' : 'SINGLE');
   const [picked, setPicked] = useState<string[]>((product?.courses ?? []).map((c) => c.id!).filter(Boolean));
   const options = courses.data?.items ?? [];
+  const [texts, setTexts] = useState<ProductTexts>(product?.texts ?? {});
 
   const toggle = (courseId: string) =>
     setPicked((current) => (kind !== 'COMBO' ? [courseId] : current.includes(courseId) ? current.filter((c) => c !== courseId) : [...current, courseId]));
@@ -168,6 +170,8 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
           active: data.get('active') === 'on',
           sortOrder: number(data, 'sort') ?? 0,
           courseIds: kind === 'COMBO' ? picked : picked.slice(0, 1),
+          // Luôn gửi cả bộ: api thay toàn bộ và bỏ ô trống, nên gỡ một ngôn ngữ ở đây là xoá nó.
+          texts,
         };
         save.mutate({ id: product?.id, body }, { onSuccess: onSaved });
       }}
@@ -176,6 +180,7 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
         <TextField label={t('sku')} hint={t('skuHint')} name="sku" defaultValue={product?.sku ?? ''} readOnly={!!product} required maxLength={40} autoFocus={!product} />
         <TextField label={t('name')} name="name" defaultValue={product?.name ?? ''} required maxLength={80} autoFocus={!!product} />
         <TextField label={t('description')} name="description" defaultValue={product?.description ?? ''} maxLength={300} />
+        <OtherLanguages texts={texts} onChange={setTexts} />
         <div>
           <label htmlFor={`${id}-kind`} className="mb-2 block text-sm font-medium">{t('kind')}</label>
           <select
@@ -243,5 +248,72 @@ function ProductDialog({ product, onClose, onSaved }: { product: ShopProduct | n
         </label>
       </div>
     </FormDialog>
+  );
+}
+
+type ProductTexts = NonNullable<ShopProductInput['texts']>;
+
+/**
+ * Tên và mô tả gói ở ngôn ngữ khác (V194), trung tâm tự nhập. Gấp sẵn vì phần lớn gói không cần. Ô trống thì phụ huynh thấy bản tiếng Anh hay chữ gốc,
+ * nên không ô nào bắt buộc. Trần độ dài theo api, rộng hơn ô gốc: bản dịch thường dài hơn.
+ */
+function OtherLanguages({ texts, onChange }: { texts: ProductTexts; onChange: (texts: ProductTexts) => void }) {
+  const t = useTranslations('centerAdmin.shop.products.form');
+  const id = useId();
+  const summary = useRef<HTMLElement>(null);
+  const [choice, setChoice] = useState<Locale | ''>('');
+  // Ngôn ngữ vừa thêm nhận focus, để người dùng bàn phím gõ tiếp ngay.
+  const [added, setAdded] = useState<Locale | null>(null);
+  const shown = locales.filter((code) => texts[code]);
+  const rest = locales.filter((code) => !texts[code]);
+
+  const add = () => {
+    if (!choice) return;
+    onChange({ ...texts, [choice]: {} });
+    setAdded(choice);
+    setChoice('');
+  };
+  const remove = (code: Locale) => {
+    const next = { ...texts };
+    delete next[code];
+    onChange(next);
+    // Nút vừa bấm biến mất: đưa focus về đầu phần này thay vì rơi ra ngoài hộp thoại.
+    summary.current?.focus();
+  };
+
+  return (
+    <details className="rounded-[var(--radius-control)] border border-control px-4 py-3">
+      <summary ref={summary} className="cursor-pointer text-sm font-medium focus-visible:outline-3 focus-visible:outline-offset-2">
+        {t('languages', { count: shown.length })}
+      </summary>
+      <p className="mt-2 text-xs text-muted">{t('languagesHint')}</p>
+      {shown.map((code) => (
+        <fieldset key={code} className="mt-3 flex min-w-0 flex-col gap-3 border-t border-control pt-3">
+          <legend className="sr-only">{LANGUAGES[code].name}</legend>
+          <div className="flex items-center justify-between gap-3">
+            <span aria-hidden="true" lang={code} className="text-sm font-semibold">{LANGUAGES[code].name}</span>
+            <Button variant="ghost" aria-label={t('removeLanguage', { language: LANGUAGES[code].name })} onClick={() => remove(code)}>{t('remove')}</Button>
+          </div>
+          <TextField label={t('name')} lang={code} value={texts[code]?.name ?? ''} maxLength={120} autoFocus={added === code}
+            onChange={(e) => onChange({ ...texts, [code]: { ...texts[code], name: e.target.value } })} />
+          <TextField label={t('description')} lang={code} value={texts[code]?.description ?? ''} maxLength={500}
+            onChange={(e) => onChange({ ...texts, [code]: { ...texts[code], description: e.target.value } })} />
+        </fieldset>
+      ))}
+      {rest.length > 0 ? (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1 basis-40">
+            <label htmlFor={`${id}-language`} className="mb-2 block text-sm font-medium">{t('language')}</label>
+            <select id={`${id}-language`} value={choice} onChange={(e) => setChoice(e.target.value as Locale | '')} className={SELECT}>
+              <option value="">{t('chooseLanguage')}</option>
+              {rest.map((code) => (
+                <option key={code} value={code} lang={code}>{LANGUAGES[code].name}</option>
+              ))}
+            </select>
+          </div>
+          <Button disabled={!choice} onClick={add}>{t('addLanguage')}</Button>
+        </div>
+      ) : null}
+    </details>
   );
 }

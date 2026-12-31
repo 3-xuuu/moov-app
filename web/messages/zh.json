@@ -371,6 +371,7 @@
     "PRODUCT_LIMIT": "商品数量已达上限。",
     "INVALID_COURSES": "单课商品只能选一门课程；组合套餐要选两门或更多不同课程。",
     "INVALID_LIST_PRICE": "原价不能低于售价。",
+    "INVALID_TEXTS": "商品名称最多 120 个字符，描述最多 500 个字符，且语言须为应用支持的语言。",
     "BANK_INVALID": "列表中没有这家银行。",
     "ACCOUNT_NUMBER_INVALID": "银行账号应为 6 到 19 位数字。",
     "ACCOUNT_NAME_INVALID": "账户持有人姓名应为 2 到 60 个字符，不能包含链接或电话号码。",
@@ -7532,7 +7533,14 @@
           "save": "保存",
           "cancel": "取消",
           "noCourses": "暂无可选课程。",
-          "trialHint": "免费试学：一门您预先准备的试学课程（前几节课），价格为 0。每个孩子限试学一次（按邮箱和孩子姓名判断）；每个激活码与售出的激活码一样扣减码。"
+          "trialHint": "免费试学：一门您预先准备的试学课程（前几节课），价格为 0。每个孩子限试学一次（按邮箱和孩子姓名判断）；每个激活码与售出的激活码一样扣减码。",
+          "languages": "其他语言{count, plural, =0 {（选填）} other {（已添加 # 种）}}",
+          "languagesHint": "使用本中心语言浏览的家长看到上方的原名称和描述。其他语言中，留空的项目显示英文版本；没有英文版本时显示原文。",
+          "language": "语言",
+          "chooseLanguage": "选择语言",
+          "addLanguage": "添加语言",
+          "remove": "移除",
+          "removeLanguage": "移除{language}"
         },
         "saved": "商品已保存。",
         "buddyTag": "含 AI Buddy",
@@ -9124,7 +9132,7 @@
         "deviceProjects": "浏览器和网络即可，无需安装任何软件。做项目时建议使用电脑或平板。",
         "price": "价格",
         "priceSingle": "<b>{price}</b>，{n, plural, other {# 个月}}，仅含本课程",
-        "priceCombo": "<b>{price}</b>，<n>{name}</n>（{months, plural, other {# 个月}}，含 {courses, plural, other {# 门课程}}）",
+        "priceCombo": "<b>{price}</b>，{name}（{months, plural, other {# 个月}}，含 {courses, plural, other {# 门课程}}）",
         "priceAsk": "价格请咨询机构"
       },
       "faq": {
